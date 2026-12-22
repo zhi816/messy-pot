@@ -1,0 +1,35 @@
+{
+  "_說明": "計分、時間、難度的 v1 設定，說明見 BENCHMARK.md §4–§6。全部是我們自訂的起始值，靠試玩調整。改數字就要改 rulesVersion。",
+  "rulesVersion": 1,
+  "maxPlayers": 4,
+  "price": { "perIngredient": 10, "perStep": 5 },
+  "tip": [
+    { "patienceAbove": 0.6, "color": "green", "rate": 0.5 },
+    { "patienceAbove": 0.3, "color": "yellow", "rate": 0.25 },
+    { "patienceAbove": 0.0, "color": "red", "rate": 0 }
+  ],
+  "roundTo": 5,
+  "penalty": { "customerLeft": 10, "burnt": 5, "maxPerMistake": 10, "wrongDish": 0, "trash": 0, "fire": 0 },
+  "scoreFloor": 0,
+  "starRatio": {
+    "1": [0.20, 0.50, 0.85],
+    "2": [0.20, 0.50, 0.85],
+    "3": [0.25, 0.60, 0.95],
+    "4": [0.25, 0.65, 1.00]
+  },
+  "playerEfficiency": { "1": 1.0, "2": 1.8, "3": 2.4, "4": 2.8 },
+  "initialOrders": { "1": 1, "2": 2, "3": 2, "4": 3 },
+  "maxOrders": { "1": 2, "2": 3, "3": 4, "4": 5 },
+  "refillAfterSec": 3,
+  "stages": {
+    "intro": { "load": 0.60, "patienceFactor": 1.2, "levelSec": 180 },
+    "advanced": { "load": 0.75, "patienceFactor": 1.0, "levelSec": 240 },
+    "gimmick": { "load": 0.85, "patienceFactor": 0.9, "levelSec": 240 },
+    "challenge": { "load": 0.95, "patienceFactor": 0.8, "levelSec": 240 }
+  },
+  "patience": { "timesWork": 2.5, "minSec": 45, "maxSec": 110 },
+  "lastOrderSec": 30,
+  "stationSec": { "chop": 3, "cook": 10, "warnAfterDone": 6, "burnAfterDone": 14, "fireAfterBurnt": 10, "extinguish": 3, "wash": 3 },
+  "disconnect": { "compensateAfterSec": 10, "dropHeldItemAfterSec": 10, "pauseWhenEmptyMaxSec": 60 },
+  "recordMinConnectedRatio": 0.5
+}

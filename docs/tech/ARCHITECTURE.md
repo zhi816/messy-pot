@@ -64,7 +64,8 @@ JSON 訊息，之後視頻寬改二進位。
 ## 5. 存檔（D1）
 - `players`：id（匿名）、暱稱、外觀 JSON、建立時間
 - `save_codes`：6 字元代碼 → player id
-- `level_records`：player id、關卡、最佳星數、最佳分數
+- `level_records`：每人每關一筆最佳（player id、關卡、星數、分數、人數、隊友、run id、規則版本、時間）；先比星數再比分數，每個人各自更新，見 [BENCHMARK §7](../design/BENCHMARK.md)
+- `runs`：run id，防止重複寫入
 - 合併：在新裝置輸入存檔代碼 → 該裝置改用同一個 player id
 
 ## 6. 待決
