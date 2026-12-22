@@ -47,11 +47,11 @@
 - 連線細節見 [ARCHITECTURE.md](../tech/ARCHITECTURE.md) 與 [NETWORK.md](../tech/NETWORK.md)
 
 ## 6. 存檔與身分
-見 [ADR-0002](../decisions/0002-anonymous-saves.md)。
+見 [ADR-0002](../decisions/0002-anonymous-saves.md)、[ADR-0024](../decisions/0024-login-id.md)。
 - 不需登入（不做 Facebook 登入）
 - 第一次開啟：產生匿名 ID，玩家取暱稱
 - 進度存在雲端（D1）
-- 6 字元存檔代碼：換裝置時輸入即可接回進度。Messenger 內建瀏覽器和 Safari 的儲存空間是分開的，也用這組代碼合併
+- 登入 ID：自己取一個，沒有密碼；換裝置時輸入同一個即可接回紀錄。Messenger 內建瀏覽器和 Safari 的儲存空間是分開的，也用同一個 ID 合併
 - 存的內容：每人每關的最佳星數與分數（各自留、附和誰一起）、角色外觀設定、暱稱。規格見 [BENCHMARK §7](BENCHMARK.md)
 
 ## 7. 角色
@@ -63,7 +63,7 @@
 - 角色自訂樣本正在另一個工作中製作
 
 ## 8. 關卡
-約 8–12 關，從簡單廚房到輸送帶、移動流理台。見 [levels/README.md](../levels/README.md)。
+4 個場地共 28 關：三個基本場地各 6 關，各有自己的上菜方式，越後面越大並有分區（[ADR-0026](../decisions/0026-venues-and-service.md)）；家常廚房 10 關。見 [levels/README.md](../levels/README.md)。
 
 ## 9. 待決事項
 - 最終美術風格（見 [ART_BIBLE.md](../art/ART_BIBLE.md)）

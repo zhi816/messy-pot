@@ -17,6 +17,13 @@
     "3": [0.25, 0.60, 0.95],
     "4": [0.25, 0.65, 1.00]
   },
+  "starRatioByStage": {
+    "_說明": "依 COMPARISON.md §1.6：每個難度階段各一組，優先於 starRatio（ADR-0022）",
+    "intro": { "1": [0.20, 0.65, 1.00], "2": [0.20, 0.65, 1.00], "3": [0.25, 0.70, 1.05], "4": [0.25, 0.75, 1.05] },
+    "advanced": { "1": [0.20, 0.60, 0.90], "2": [0.20, 0.60, 0.90], "3": [0.25, 0.70, 1.05], "4": [0.25, 0.80, 1.15] },
+    "gimmick": { "1": [0.20, 0.55, 0.85], "2": [0.20, 0.50, 0.80], "3": [0.25, 0.60, 0.90], "4": [0.25, 0.70, 1.00] },
+    "challenge": { "1": [0.20, 0.55, 0.85], "2": [0.20, 0.50, 0.80], "3": [0.25, 0.60, 0.95], "4": [0.25, 0.70, 1.05] }
+  },
   "playerEfficiency": { "1": 1.0, "2": 1.8, "3": 2.4, "4": 2.8 },
   "initialOrders": { "1": 1, "2": 2, "3": 2, "4": 3 },
   "maxOrders": { "1": 2, "2": 3, "3": 4, "4": 5 },
@@ -29,7 +36,10 @@
   },
   "patience": { "timesWork": 2.5, "minSec": 45, "maxSec": 110 },
   "lastOrderSec": 30,
+  "teachStartMaxSec": 60,
   "stationSec": { "chop": 3, "cook": 10, "warnAfterDone": 6, "burnAfterDone": 14, "fireAfterBurnt": 10, "extinguish": 3, "wash": 3 },
+  "tray": { "size": 6, "guestTakesAfterSec": 1.5 },
+  "table": { "eatSec": 6, "tipStaysSec": 20 },
   "disconnect": { "compensateAfterSec": 10, "dropHeldItemAfterSec": 10, "pauseWhenEmptyMaxSec": 60 },
   "recordMinConnectedRatio": 0.5
 }

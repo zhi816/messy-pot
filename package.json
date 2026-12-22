@@ -1,0 +1,47 @@
+{
+  "name": "messy-pot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "一鍋亂：2–4 人手機橫向合作廚房遊戲",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "npm run db:local && concurrently -k -n api,web \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "wrangler dev --port 8787",
+    "dev:web": "vite",
+    "build": "vite build && node scripts/check-size.mjs",
+    "preview": "npm run build && npm run db:local && wrangler dev --port 8787",
+    "db:local": "wrangler d1 migrations apply messy-pot --local",
+    "db:remote": "wrangler d1 migrations apply messy-pot --remote",
+    "deploy": "npm run build && wrangler deploy",
+    "types": "wrangler types src/server/worker-configuration.d.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p src/server/tsconfig.json --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:server": "vitest run --project server",
+    "docs:levels": "vitest run --project unit tests/unit/level-docs.test.ts -u",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "dependencies": {
+    "@preact/signals": "2.12.0",
+    "preact": "11.3.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "concurrently": "10.1.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
+  }
+}
