@@ -99,7 +99,7 @@ export async function register(player = newPlayer()): Promise<Player> {
 }
 
 export const signIn = (as: Player, login: unknown, mine?: boolean) =>
-  api('POST', '/api/login', { as, body: { login, ...(mine === undefined ? {} : { mine }) } });
+  api('POST', '/api/login', { as, body: { login, create: true, ...(mine === undefined ? {} : { mine }) } });
 
 export const newRoom = async (): Promise<string> => (await api('POST', '/api/rooms')).body.code as string;
 

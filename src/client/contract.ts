@@ -31,6 +31,19 @@ export interface LevelRecord {
 
 export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'failed';
 
+/**
+ * 登入的結果。物件 = 要先問玩家一句，確認後帶著同一個 answer 再呼叫一次：
+ * new：還沒有人用過，要建立新的嗎？ mine：有人用過，這是你嗎？（附總星數好認人）
+ */
+export type SignInAnswer = 'new' | 'mine';
+export type SignInResult =
+  | 'ok'
+  | 'invalid'
+  | 'rate-limit'
+  | 'offline'
+  | { ask: 'new' }
+  | { ask: 'mine'; stars: number };
+
 export interface Platform {
   identity: {
     /** 目前身分。第一次開啟時在本機產生，不等網路 */
@@ -48,9 +61,9 @@ export interface Platform {
     refresh(): Promise<void>;
     /**
      * 設定登入 ID，或用它登入。這台裝置的訪客紀錄會併進去，每關留較好的一筆。
-     * ID 已經有人用時回 'taken'：畫面問「這是你嗎？」，選「是」就帶 mine = true 再呼叫一次。
+     * 建立新的 ID、或換成已有的 ID 之前都會先回一個問題（防呆），玩家確認後才真的做。
      */
-    signIn(login: string, mine?: boolean): Promise<'ok' | 'taken' | 'invalid' | 'rate-limit' | 'offline'>;
+    signIn(login: string, answer?: SignInAnswer): Promise<SignInResult>;
     /** 登出：這台裝置換成全新的訪客。紀錄留在伺服器 */
     signOut(): void;
   };

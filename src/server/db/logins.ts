@@ -4,14 +4,23 @@ import { checkPlayer } from './players.ts';
 import { KEEP_BETTER } from './records.ts';
 
 /**
- * ok：現在是這個 ID 了，key 是這台裝置要用的鑰匙；taken：有人在用，要玩家確認「這是我」；
+ * ok：現在是這個 ID 了，key 是這台裝置要用的鑰匙；new：還沒有人用過，要玩家確認「建立新的」；
+ * taken：有人在用，要玩家確認「這是我」，附上總星數好認人；
  * signed-in：這台已經用別的 ID 登入，要先登出；denied：密鑰不對或還沒註冊。
  */
 export type SignIn =
-  { status: 'ok'; id: string; key: string } | { status: 'taken' | 'signed-in' | 'denied' | 'rate-limit' };
+  | { status: 'ok'; id: string; key: string }
+  | { status: 'taken'; stars: number }
+  | { status: 'new' | 'signed-in' | 'denied' | 'rate-limit' };
 
 const ownerOf = (db: D1Database, login: string) =>
   db.prepare('SELECT player_id FROM logins WHERE login = ?1').bind(login).first<string>('player_id');
+
+const starsOf = async (db: D1Database, id: string) =>
+  (await db
+    .prepare('SELECT SUM(best_stars) AS stars FROM level_records WHERE player_id = ?1')
+    .bind(id)
+    .first<number>('stars')) ?? 0;
 
 const loginOf = (db: D1Database, id: string) =>
   db.prepare('SELECT login FROM logins WHERE player_id = ?1').bind(id).first<string>('login');
@@ -19,13 +28,14 @@ const loginOf = (db: D1Database, id: string) =>
 /**
  * 設定登入 ID，或用它登入。沒有密碼（ADR-0024）：說「這是我」就能進去，
  * 所以任何人能做的事都只會讓紀錄變好，也不會讓原本的裝置失效。
+ * sure：玩家在畫面上確認過什麼。沒確認「建立新的」就不寫資料庫，打錯字才不會多出一堆 ID。
  * allow：要發新鑰匙之前問一聲，用來擋大量亂試。
  */
 export async function signIn(
   db: D1Database,
   who: Credentials,
   login: string,
-  mine: boolean,
+  sure: { mine: boolean; create: boolean },
   allow: () => Promise<boolean>,
 ): Promise<SignIn> {
   let allowed = false;
@@ -36,7 +46,8 @@ export async function signIn(
     const owner = await ownerOf(db, login);
 
     if (owner !== null && owner === me) return { status: 'ok', id: me, key: who.key };
-    if (owner !== null && !mine) return { status: 'taken' };
+    if (owner !== null && !sure.mine) return { status: 'taken', stars: await starsOf(db, owner) };
+    if (owner === null && !sure.create) return { status: 'new' };
     if (owner === null && me === null) return { status: 'denied' };
 
     const current = me === null ? null : await loginOf(db, me);

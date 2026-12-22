@@ -6,6 +6,8 @@ export class HttpError extends Error {
     readonly status: number,
     readonly code: string,
     readonly headers: Record<string, string> = {},
+    /** 畫面要一起顯示的內容 */
+    readonly detail: Record<string, unknown> = {},
   ) {
     super(code);
   }

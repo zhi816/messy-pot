@@ -5,7 +5,7 @@ const TIMEOUT_MS = 8000;
 export type ApiResult =
   | { ok: true; body: Record<string, unknown> }
   /** status 0 = 沒連上（離線、逾時、回應不是 JSON）；error = 伺服器給的錯誤代碼，沒有就是空字串 */
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; body?: Record<string, unknown> };
 
 export type Api = (
   method: 'GET' | 'PUT' | 'POST',
@@ -34,7 +34,8 @@ export function createApi(origin: () => string, send: typeof fetch): Api {
       const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
       const reply = typeof data === 'object' ? data : null;
       if (!res.ok) {
-        return { ok: false, status: res.status, error: typeof reply?.error === 'string' ? reply.error : '' };
+        const error = typeof reply?.error === 'string' ? reply.error : '';
+        return { ok: false, status: res.status, error, ...(reply ? { body: reply } : {}) };
       }
       return reply ? { ok: true, body: reply } : { ok: false, status: 0, error: '' };
     } catch {
