@@ -1,0 +1,239 @@
+import type { LevelDef, LevelMap, Station } from '../../../shared/levels/types.ts';
+import { TILE, TOP, worldX, worldZ } from '../model/view.ts';
+import { foodShape, stackShape, type Ware } from './food.ts';
+import type { Kit } from './kit.ts';
+import { ball, box, dice, disc, fuse, grounded, pill, put, ring, type Shape } from './shape.ts';
+
+/**
+ * 一關的廚房：地板、牆、設備合成一塊不動的模型，畫一次就好。
+ * 會變的東西（鍋裡的料、檯面上的菜、客人）由 play-view.ts 另外畫。
+ */
+
+/** 每種設備上，東西放在多高 */
+export function topHeight(s: Station): number {
+  if (s.kind === 'board') return 0.575;
+  if (s.kind === 'table') return 0.4;
+  if (s.kind === 'belt') return 0.5;
+  if (s.kind === 'stove') return s.item === 'boil' ? 0.7 : s.item === 'pour' ? 0.55 : 0.57;
+  return TOP;
+}
+
+/** 進度環、提示要浮在多高 */
+export const badgeHeight = (s: Station): number => (s.kind === 'table' ? 1.0 : topHeight(s) + 0.28);
+
+/** 設備正面朝哪裡：轉向站得到人的那一側，靠鏡頭的優先 */
+function facing(map: LevelMap, x: number, y: number): number {
+  const { w, h, walk } = map.grid;
+  const open = (cx: number, cy: number) => cx >= 0 && cy >= 0 && cx < w && cy < h && walk[cy * w + cx] === 1;
+  if (open(x, y + 1)) return 0;
+  if (open(x + 1, y)) return Math.PI / 2;
+  if (open(x - 1, y)) return -Math.PI / 2;
+  if (open(x, y - 1)) return Math.PI;
+  return 0;
+}
+
+const METAL = '#b9c4c8';
+const DARK = '#4a4340';
+
+/** 煎台：整塊黑鐵板 */
+const griddle = (): Shape =>
+  fuse(
+    put(box(0.7, 0.07, 0.66, 0.02, METAL), { y: 0.535 }),
+    put(box(0.6, 0.012, 0.54, 0.006, '#57504d'), { y: 0.57, z: -0.02 }),
+    put(box(0.6, 0.02, 0.035, 0.008, '#8d989c'), { y: 0.572, z: 0.285 }),
+    ...[-0.2, 0, 0.2].map((x) => put(disc(0.032, 0.024, '#ef5a45', 0.008), { x, y: 0.4, z: 0.37, rx: Math.PI / 2 })),
+  );
+
+/** 炒鍋：半球形的鍋加長柄 */
+const wok = (): Shape =>
+  fuse(
+    put(ring(0.2, 0.028, DARK, 20), { y: 0.535 }),
+    put(ball(0.27, '#5d5552', 20), { y: 0.6, s: [1, 0.3, 1] }),
+    put(disc(0.245, 0.01, '#3b3533', 0.004, 0.245, 22), { y: 0.597 }),
+    put(ring(0.262, 0.014, '#6d6460', 24), { y: 0.605 }),
+    put(pill(0.026, 0.2, '#b9763f', 10), { x: 0.27, y: 0.64, z: 0.19, rz: Math.PI / 2, ry: -0.6 }),
+    ...[-0.15, 0.15].map((x) => put(disc(0.032, 0.024, '#f7c95b', 0.008), { x, y: 0.4, z: 0.37, rx: Math.PI / 2 })),
+  );
+
+/** 炸爐：方形油槽 */
+const fryer = (): Shape =>
+  fuse(
+    put(box(0.62, 0.1, 0.56, 0.03, METAL), { y: 0.55 }),
+    put(box(0.5, 0.012, 0.42, 0.005, '#edb84a'), { y: 0.6 }),
+    put(box(0.54, 0.02, 0.46, 0.008, '#8d989c'), { y: 0.594 }),
+    put(pill(0.018, 0.22, DARK, 8), { x: 0.2, y: 0.66, z: 0.3, rx: 1.1 }),
+    put(disc(0.036, 0.024, '#ef5a45', 0.008), { y: 0.4, z: 0.37, rx: Math.PI / 2 }),
+  );
+
+/** 飲料機：上面一桶奶茶，前面放杯子 */
+const drinks = (): Shape =>
+  fuse(
+    put(box(0.58, 0.46, 0.26, 0.06, '#f2705a'), { y: 0.75, z: -0.17 }),
+    put(disc(0.19, 0.16, '#d9a877', 0.03, 0.17), { y: 0.97, z: -0.15 }),
+    put(disc(0.2, 0.04, '#fffaf1', 0.015), { y: 1.12, z: -0.15 }),
+    put(box(0.4, 0.09, 0.03, 0.014, '#fffaf1'), { y: 0.87, z: -0.03 }),
+    put(box(0.12, 0.08, 0.1, 0.02, DARK), { y: 0.78, z: 0 }),
+    put(box(0.34, 0.02, 0.26, 0.008, METAL), { y: 0.53, z: 0.14 }),
+  );
+
+/** 木箱，裡面堆著看得到的食材 */
+function crate(kit: Kit, item: string): Shape {
+  const food = foodShape(kit, item);
+  const wood = '#c98f55';
+  const spots: [number, number, number][] = [
+    [-0.13, 0.66, -0.1],
+    [0.13, 0.66, -0.1],
+    [-0.13, 0.66, 0.11],
+    [0.13, 0.66, 0.11],
+    [0, 0.72, 0.01],
+  ];
+  return fuse(
+    put(box(0.6, 0.02, 0.54, 0.008, '#8e5f36'), { y: 0.55 }),
+    ...[-1, 1].flatMap((s) => [
+      put(box(0.64, 0.075, 0.04, 0.014, wood), { y: 0.57, z: s * 0.27 }),
+      put(box(0.64, 0.06, 0.04, 0.014, '#dba66b'), { y: 0.655, z: s * 0.27 }),
+      put(box(0.04, 0.075, 0.54, 0.014, wood), { x: s * 0.31, y: 0.57 }),
+      put(box(0.04, 0.06, 0.54, 0.014, '#dba66b'), { x: s * 0.31, y: 0.655 }),
+    ]),
+    ...spots.map(([x, y, z], k) => put(food, { x, y: y - 0.07, z, ry: k * 1.3, s: k === 4 ? 1.25 : 1.1 })),
+  );
+}
+
+/** 客人的桌子：圓桌、桌布、椅子。客人坐在遠離走道的一側（seatOf） */
+const table = (cloth: string): Shape =>
+  fuse(
+    disc(0.17, 0.03, '#8e5f36', 0.012, 0.13),
+    put(disc(0.05, 0.33, '#a9743f', 0.012), { y: 0.02 }),
+    put(disc(0.34, 0.05, '#dba66b', 0.02, 0.34, 26), { y: 0.33 }),
+    put(disc(0.3, 0.022, cloth, 0.009, 0.29, 26), { y: 0.375 }),
+  );
+
+export interface Seat {
+  x: number;
+  y: number;
+  z: number;
+  ry: number;
+}
+/** 客人相對桌子的位置：坐在走道的對面，臉朝桌子 */
+export function seatOf(map: LevelMap, s: Station): Seat {
+  const face = facing(map, s.x, s.y);
+  const back = face + Math.PI;
+  // 坐在靠鏡頭這一側的客人放低一點、坐遠一點，頭才不會擋住桌上的菜
+  const near = Math.abs(Math.abs(face) - Math.PI) < 0.1;
+  const far = near ? 0.47 : 0.36;
+  return { x: Math.sin(back) * far, y: near ? -0.24 : 0.08, z: Math.cos(back) * far, ry: face };
+}
+
+const DIR = [Math.PI, Math.PI / 2, 0, -Math.PI / 2] as const;
+/** 輸送帶：前進方向畫箭頭，讓人一眼知道往哪送 */
+const belt = (dir: 0 | 1 | 2 | 3): Shape =>
+  put(
+    fuse(
+      put(box(0.6, 0.4, 0.75, 0.02, '#7f8b90'), { y: 0.22 }),
+      put(box(0.5, 0.04, 0.75, 0.008, '#4d4a4a'), { y: 0.455 }),
+      ...[-1, 1].map((s) => put(box(0.05, 0.1, 0.75, 0.016, '#f7c95b'), { x: s * 0.29, y: 0.46 })),
+      ...[-1, 1].map((s) => put(box(0.2, 0.008, 0.05, 0.003, '#f7e2a6', false), { x: s * 0.06, y: 0.478, z: 0, ry: s * 0.75 })),
+    ),
+    { ry: DIR[dir] },
+  );
+
+/** 不能走也不能用的格子：矮櫃，有些放盆栽 */
+function block(hex: string, plant: boolean): Shape {
+  const base = put(box(0.75, 0.44, 0.75, 0.05, hex), { y: 0.22 });
+  if (!plant) return grounded(base, 0.4);
+  return fuse(
+    grounded(base, 0.4),
+    put(disc(0.13, 0.17, '#e98a5b', 0.02, 0.17), { y: 0.44 }),
+    ...[0, 1, 2, 3, 4].map((k) =>
+      put(ball(0.11, k % 2 ? '#6cb65c' : '#8bc79b', 10), {
+        x: Math.sin(k * 1.26) * 0.09,
+        y: 0.7 + (k % 3) * 0.05,
+        z: Math.cos(k * 1.26) * 0.09,
+        s: [0.8, 1.2, 0.8],
+      }),
+    ),
+  );
+}
+
+export interface KitchenModel {
+  /** 不動的部分 */
+  still: Shape;
+  /** 會移動的流理台：群組名稱 → 模型（位置以原位為準） */
+  movers: ReadonlyMap<string, Shape>;
+}
+
+function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
+  const venue = level.venue;
+  const piece = (name: string) => kit.piece(name, venue);
+  const own = (() => {
+    switch (s.kind) {
+      case 'board':
+        return piece('board');
+      case 'box':
+        return fuse(piece('counter'), crate(kit, s.item!));
+      case 'stove': {
+        if (s.item === 'boil') return piece('stove_pot');
+        const machine = { stirfry: wok, grill: griddle, fry: fryer, pour: drinks }[s.item as 'fry'];
+        return fuse(piece('counter'), machine());
+      }
+      case 'plates':
+        // 盤架上的數量會變，由 play-view 疊上去；這裡只放墊子
+        return fuse(piece('counter'), put(box(0.46, 0.014, 0.4, 0.006, '#8bc79b'), { y: TOP + 0.004 }));
+      case 'sink':
+        return piece('sink');
+      case 'serve':
+        return piece('pass_bell');
+      case 'trash':
+        return piece('bin');
+      case 'table':
+        return table(kit.palette(venue).pal.awning ?? '#ef6a52');
+      case 'belt':
+        return belt(s.dir ?? 1);
+      case 'door':
+        return piece('divider');
+      default:
+        return piece('counter');
+    }
+  })();
+  return s.kind === 'belt' || s.kind === 'table' ? own : put(own, { ry: turn });
+}
+
+export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenModel {
+  const { w, h } = map.grid;
+  const venue = level.venue;
+  const roll = dice(level.index * 7 + 3);
+  const still: Shape[] = [];
+  const movers = new Map<string, Shape[]>();
+  const place = (shape: Shape, x: number, y: number) => put(shape, { x: worldX(w, x), z: worldZ(h, y) });
+  const floors = [kit.piece('floor', venue), kit.piece('floor', venue, true)] as const;
+  const walls = ['wall', 'wall_window', 'wall', 'wall_shelf'].map((name) => kit.piece(name, venue));
+  const wood = kit.palette(venue).pal.woodDark ?? '#b9763f';
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      still.push(place(floors[(x + y) % 2]!, x, y));
+      const station = map.byCell.get(y * w + x);
+      if (station) {
+        const shape = place(equipment(kit, level, station, facing(map, x, y)), x, y);
+        if (station.mover) movers.set(station.mover, [...(movers.get(station.mover) ?? []), shape]);
+        else still.push(shape);
+      } else if (map.grid.walk[y * w + x] === 0) {
+        still.push(place(block(wood, roll() < 0.6), x, y));
+      }
+    }
+  }
+  // 後牆在最上排設備的後面，不佔格子
+  for (let x = 0; x < w; x++) still.push(place(walls[(x * 3 + level.index) % 4]!, x, 0));
+  // 地基：整間廚房像放在桌上的模型
+  still.push(
+    grounded(put(box(w * TILE + 0.16, 0.3, h * TILE + 0.16, 0.06, wood), { y: -0.2 }), 0.01, 0.8),
+  );
+  return {
+    still: fuse(...still),
+    movers: new Map([...movers].map(([name, list]) => [name, fuse(...list)])),
+  };
+}
+
+/** 水槽旁、盤架上疊著的乾淨容器 */
+export const rackShape = (kit: Kit, level: LevelDef, n: number): Shape =>
+  stackShape(kit, (level.container ?? 'plate') as Ware, n);
