@@ -101,12 +101,14 @@ export interface ResultInfo {
   best: Record<string, { better: boolean; old: BestInfo | null }>;
 }
 
-/** 結算逐行：dishes + tips − left − burnt = 總分（扣分用正數，已扣掉「不低於 0」沒真的扣到的部分） */
+/** 結算逐行：dishes + tips − late − left − burnt = 總分（扣分用正數，已扣掉「不低於 0」沒真的扣到的部分） */
 export interface ScoreLines {
   dishes: number;
   tips: number;
   left: number;
   burnt: number;
+  /** 指名結帳來晚了少收的 */
+  late: number;
 }
 
 export interface ChefStats {

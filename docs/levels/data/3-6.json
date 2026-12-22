@@ -34,7 +34,7 @@
       "3": {"intervalSec": 14.5, "orders": 16, "fullScore": 710, "stars": [250, 535, 640]},
       "4": {"intervalSec": 12.4, "orders": 20, "fullScore": 930, "stars": [325, 700, 835]}
     },
-    "workSec": {"tray-cabbage": 23.3, "tray-porkchop": 28.4, "tray-egg": 18.7, "tray-fish": 32.0},
+    "workSec": {"tray-cabbage": 23.34, "tray-porkchop": 28.438, "tray-egg": 18.66, "tray-fish": 32.038},
     "patienceSec": [88.0, 56.9, 74.6]
   }
 }

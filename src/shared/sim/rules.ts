@@ -7,26 +7,19 @@ import { TICK_HZ } from '../config.ts';
  */
 const sec = (s: number) => Math.round(s * TICK_HZ);
 
-/** JSON 裡以人數當鍵的表 → 依人數查詢；超出範圍取最接近的 */
-function byCrew<T>(table: Record<string, T>): (crew: number) => T {
-  const sizes = Object.keys(table)
+/** JSON 裡以數字當鍵的表 → 依數字查詢；超出範圍取最接近的 */
+function byNumber<T>(table: Record<string, T>): (n: number) => T {
+  const keys = Object.keys(table)
     .map(Number)
     .sort((a, b) => a - b);
-  const last = sizes[sizes.length - 1]!;
-  return (crew) => table[String(Math.min(Math.max(Math.round(crew), sizes[0]!), last))]!;
+  const last = keys[keys.length - 1]!;
+  return (n) => table[String(Math.min(Math.max(Math.round(n), keys[0]!), last))]!;
 }
 
-export type Tier = keyof typeof scoring.stages;
 export type Mood = 'green' | 'yellow' | 'red';
 
-export const TIER_NAMES: Record<Tier, string> = {
-  intro: '入門',
-  advanced: '進階',
-  gimmick: '機關',
-  challenge: '挑戰',
-};
-
 const station = scoring.stationSec;
+const named = scoring.namedCheckout;
 
 export const RULES = {
   version: scoring.rulesVersion,
@@ -37,6 +30,8 @@ export const RULES = {
   washTicks: sec(station.wash),
   douseTicks: sec(station.extinguish),
   cookTicks: sec(station.cook),
+  /** 飲料機：比較快，而且不會燒焦 */
+  pourTicks: sec(4),
   /** 以下從「煮好」起算 */
   warnTicks: sec(station.warnAfterDone),
   burnTicks: sec(station.burnAfterDone),
@@ -44,12 +39,9 @@ export const RULES = {
   fireTicks: sec(station.fireAfterBurnt),
   /** 輸送帶每格多久 */
   beltTicks: sec(1),
-  /** 出餐後多久盤子回來（BENCHMARK §2.4） */
-  plateReturnTicks: sec(5),
+  /** 櫃檯模式又要洗盤子的關卡：出餐後多久用過的容器回到水槽 */
+  returnTicks: sec(5),
 
-  /** 自助餐檯最多放幾份；客人看到有菜，過這麼久就自己拿走 */
-  traySize: scoring.tray.size,
-  trayTakeTicks: sec(scoring.tray.guestTakesAfterSec),
   /** 桌邊：吃多久、小費留在桌上多久 */
   eatTicks: sec(scoring.table.eatSec),
   tipStaysTicks: sec(scoring.table.tipStaysSec),
@@ -61,6 +53,10 @@ export const RULES = {
   tips: scoring.tip as { patienceAbove: number; color: Mood; rate: number }[],
   /** 邊界差這麼多以內，算較好的那一級（網路差的人不吃虧，BENCHMARK §5.2） */
   tipGraceTicks: sec(0.3),
+  /** 「一起上」的單：第一道和最後一道差超過這麼久就沒有小費 */
+  togetherTicks: sec(scoring.customerTypes.together.withinSec),
+  /** 趕時間的客人：耐心乘上這個係數 */
+  hurryFactor: scoring.customerTypes.hurry.patienceFactor,
 
   leavePenalty: scoring.penalty.customerLeft,
   burntPenalty: scoring.penalty.burnt,
@@ -68,20 +64,36 @@ export const RULES = {
   maxPenaltyPerMistake: scoring.penalty.maxPerMistake,
   scoreFloor: scoring.scoreFloor,
 
-  /** 三顆星各佔 M 的比例，依難度階段與人數（ADR-0022） */
-  starRatio: (tier: Tier, crew: number) => byCrew(scoring.starRatioByStage[tier])(crew),
-  power: byCrew(scoring.playerEfficiency),
-  opening: byCrew(scoring.initialOrders),
-  limit: byCrew(scoring.maxOrders),
+  /** 三顆星各佔滿分的比例；關卡檔有自己的星線時不用這個 */
+  starRatio: byNumber(scoring.starRatio) as (crew: number) => readonly number[],
+  power: byNumber(scoring.playerEfficiency),
+  opening: byNumber(scoring.initialOrders),
+  limit: byNumber(scoring.maxOrders),
+  /** 場地裡第幾關 → 忙碌程度、耐心、長度 */
+  stage: byNumber(scoring.stages),
   /** 場上訂單少於開場數這麼久，下一張就提早來 */
   refillTicks: sec(scoring.refillAfterSec),
   /** 剩下不到這麼久就不收新單（或這道菜的 W，取較長的） */
-  lastOrderTicks: sec(scoring.lastOrderSec),
+  lastOrderSec: scoring.lastOrderSec,
   rushTicks: sec(30),
   /** 教學關太久沒送出第一道菜也要開始計時，免得先囤一堆菜 */
   teachStartTicks: sec(scoring.teachStartMaxSec),
   patience: scoring.patience,
-  tiers: scoring.stages,
+
+  /** 指名結帳（BENCHMARK §4.5） */
+  named: {
+    fromIndex: named.fromLevelIndex,
+    minConnected: named.minConnected,
+    firstTicks: sec(named.firstSec),
+    gapTicks: (index: number): number => sec(byNumber(named.gapSec)(index)),
+    graceTicks: sec(named.graceSec),
+    walkMargin: named.walkMargin,
+    counterDelayTicks: sec(named.counterDelaySec),
+    anyoneTicks: sec(named.anyoneAfterSec),
+    shrinkTicks: sec(named.shrink.everySec),
+    shrinkBy: named.shrink.amount,
+    floorRatio: named.shrink.floorRatio,
+  },
 
   compensateTicks: sec(scoring.disconnect.compensateAfterSec),
   dropHeldTicks: sec(scoring.disconnect.dropHeldItemAfterSec),

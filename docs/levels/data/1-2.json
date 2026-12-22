@@ -28,7 +28,7 @@
       "3": {"intervalSec": 10.3, "orders": 16, "fullScore": 645, "stars": [225, 515, 615]},
       "4": {"intervalSec": 8.8, "orders": 20, "fullScore": 795, "stars": [280, 725, 845]}
     },
-    "workSec": {"plain-noodles": 21.2, "tomato-soup": 16.8},
+    "workSec": {"plain-noodles": 21.181, "tomato-soup": 16.838},
     "patienceSec": [58.2, 49.5, 58.2]
   }
 }
