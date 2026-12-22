@@ -5,7 +5,6 @@
 ## 待決事項
 - [ ] 美術細節數值：色票、倒角、材質（方向已定為 3D 公仔風，[ART_BIBLE.md](art/ART_BIBLE.md)）
 - [ ] 遊戲正式名稱
-- [ ] 關卡清單（[levels/README.md](levels/README.md)）
 - [ ] game-audio skill 授權不明（[ASSET_REGISTER.md](art/ASSET_REGISTER.md)）
 - [ ] 專案授權：程式碼與美術各用什麼授權，或保留所有權利（由宇決定）
 - [ ] 介面層框架；GLB 壓縮用 meshopt 或 Draco
@@ -43,11 +42,14 @@
 
 ### M3 存檔與角色
 - [ ] 匿名 ID、暱稱、D1 存檔
-- [ ] 存檔代碼換裝置
+- [ ] 自己取的 ID，換裝置接回紀錄（[GDD §6](design/GDD.md)）
 - [ ] 角色自訂
 
 ### M4 內容與上線
-- [ ] 8–12 關
+- [x] 18 關的地圖、星線與模擬（[levels/README.md](levels/README.md)）
+- [ ] 每個場地第 1–3 關可玩（9 關）
+- [ ] 每個場地第 4–6 關可玩（共 18 關），含指名結帳
+- [ ] 宇和朋友試玩，用真人分數校正星線
 - [ ] 音樂音效
 - [ ] 在 iPhone、Android、Messenger 內建瀏覽器實機測試，通過「邊通話邊玩」發佈檢查（[NETWORK.md](tech/NETWORK.md) §11.6）
 - [ ] 正式部署

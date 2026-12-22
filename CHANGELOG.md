@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 ### Changed
+- 計分規則第 2 版：客人離開改扣 5（和原作一樣），同一失誤最多扣 5；星線改成每關、每種人數各一組，寫在關卡檔
+- BENCHMARK 依兩段實玩影片更正：原作 4 分鐘一關、兩關的星線、指名結帳
+- 存檔方式改為自己取的 ID，不用存檔代碼（宇的決定）
 - 斷線規則：有人斷線時其他人繼續玩；沒有人連著才暫停，最多 60 秒（ADR-0008）；掉線滿 10 秒後出單變慢、星線下降
 - 計分：客人離開 −10、燒焦 −5、同一失誤最多扣 10；1 到 4 人門檻分開；紀錄改為每人每關各留一筆最佳（ADR-0009）
 
@@ -11,6 +14,9 @@
 - `pixijs`、`pixijs-sound` skills（改用 3D Three.js）
 
 ### Added
+- 18 關資料 `docs/levels/data/`（3 個場地各 6 關）與檢查、模擬工具 `docs/levels/tools/levels.py`
+- 客人指名結帳與客人種類的規則和數字（BENCHMARK §2.4、§4.5）
+- 手機橫向的地圖大小規則（UI_LAYOUT §3.1）、關卡結束後的流程（GDD §5）
 - 同類遊戲比較 `docs/design/COMPARISON.md`：評分難度、關卡變化的採用與避開清單（對應每場地 6 關）、各遊戲優缺點、之後場地評估；附 `docs/design/sim/star_fit.py`（程度不齊的隊伍模擬），建議三星門檻改成依難度階段分開
 - `docs/design/scoring.v1.json` 計分設定與 `docs/design/sim/score_sim.py` 過關率模擬
 - 玩法基準 BENCHMARK.md：對照 Ready, Set, Cook! 的查證結果、及格線，以及計分、時間、難度、紀錄的 v1 起始規則

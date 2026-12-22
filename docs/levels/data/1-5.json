@@ -1,0 +1,40 @@
+{
+  "id": "1-5",
+  "venue": "alley-diner",
+  "index": 5,
+  "name": "樓中樓",
+  "size": [12, 8],
+  "grid": [
+    "#1=2DSSD3=4#",
+    "5..........K",
+    "C..........K",
+    "C..........T",
+    "#.==#==#==.#",
+    "t..........t",
+    "t..........W",
+    "#tt=tt=tt==#"
+  ],
+  "crates": {"1": "noodle", "2": "scallion", "3": "pork", "4": "rice", "5": "greens"},
+  "spawns": [[3, 2], [8, 2], [3, 5], [8, 5]],
+  "service": "table",
+  "features": {"wash": true, "fire": true},
+  "orderCycle": [["plain-noodles"], ["stir-fried-greens"], ["braised-pork-rice"], ["plain-noodles"]],
+  "secondRoundEvery": 4,
+  "doors": [[1, 4], [10, 4]],
+  "zones": [{"name": "樓上廚房", "cell": [5, 2]}, {"name": "樓下外場", "cell": [5, 5]}],
+  "rush": [{"fromSec": 100, "toSec": 150, "gapFactor": 0.7}],
+  "teaches": "上下兩區：樓上做菜，樓下送餐和洗盤子，菜從欄杆檯面遞下去，中段有一波人潮",
+  "starTune": {"1": [0.23, 0.58, 0.84], "2": [0.23, 0.58, 0.84], "3": [0.32, 0.72, 0.9], "4": [0.35, 0.75, 0.91]},
+  "generated": {
+    "rulesVersion": 2,
+    "levelSec": 240,
+    "players": {
+      "1": {"intervalSec": 34.8, "orders": 7, "fullScore": 285, "stars": [65, 165, 240]},
+      "2": {"intervalSec": 19.3, "orders": 13, "fullScore": 540, "stars": [125, 315, 455]},
+      "3": {"intervalSec": 14.5, "orders": 17, "fullScore": 705, "stars": [225, 510, 635]},
+      "4": {"intervalSec": 12.4, "orders": 21, "fullScore": 870, "stars": [305, 655, 790]}
+    },
+    "workSec": {"plain-noodles": 32.4, "stir-fried-greens": 33.3, "braised-pork-rice": 38.2},
+    "patienceSec": [72.9, 74.9, 85.9, 72.9]
+  }
+}
