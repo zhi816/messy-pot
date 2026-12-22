@@ -6,6 +6,8 @@
 
 **下一步**：瀏覽器畫面已寫在 `src/client/play/`（入口 `play.html`），在模擬環境從首頁玩到結算都走通，但**還沒在真的瀏覽器開過**。先 `npm ci`、`npm run check`，再用真的瀏覽器測兩人同房、斷線重進，照 §5 逐項勾掉。
 
+**要開哪個分支**：`cloud/v1-playable`。它包含 `build/v1`（到 `8ddcb4c`）的全部內容，再加上 `main` 的 18 關和可以玩的畫面，草稿 PR #3 合併回 `build/v1`。`build/v1` 本身沒有 `index.html`，單獨無法建置。
+
 **兩份畫面**：Mac 上的 `Documents/messy-pot` 有一份還沒提交的畫面（`index.html`、`src/client/main.tsx`、`src/client/{ui,render,dev}`），照舊的 28 關規則寫。雲端這份放在別的資料夾，不會蓋到它。合併前先在 Mac 提交那一份，再兩份比較、挑好的留下。
 
 ## 1. 部署到 Cloudflare（要宇本人做）

@@ -279,7 +279,7 @@ describe('登入 ID', () => {
     await t.run(0);
     const { id } = t.platform.identity.profile.value;
     t.platform.identity.update({ name: '新名字' });
-    expect(await t.platform.saves.signIn(' New Id ')).toBe('ok');
+    expect(await t.platform.saves.signIn(' NewId ')).toBe('ok');
     expect(t.calls.at(-1)).toMatchObject({ path: '/api/login', body: { login: 'newid' } });
     expect(t.platform.identity.profile.value).toMatchObject({ id, name: '新名字' });
     expect(t.platform.saves.login.value).toBe('newid');

@@ -30,7 +30,7 @@ describe('登入 ID', () => {
   it('訪客取一個 ID：身分不變，寫法不同也是同一個；重送沒有副作用', async () => {
     const p = await register(newPlayer('小明'));
     expect((await me(p)).login).toBeNull();
-    const first = await signIn(p, ' Ming 123 ');
+    const first = await signIn(p, ' Ming123 ');
     expect(first.status).toBe(200);
     expect(first.body).toMatchObject({ id: p.id, key: p.key, name: '小明', login: 'ming123', records: [] });
     expect((await signIn(p, 'ＭＩＮＧ１２３')).body).toEqual(first.body);
@@ -40,7 +40,7 @@ describe('登入 ID', () => {
 
   it('不合規則的 ID 是 400；還沒註冊、密鑰不對是 401', async () => {
     const p = await register();
-    for (const bad of ['', ' ', 'x'.repeat(13), 'a@b.c', '<b>', '😀😀', 5, null, undefined]) {
+    for (const bad of ['', ' ', 'Ming 123', 'x'.repeat(13), 'a@b.c', '<b>', '😀😀', 5, null, undefined]) {
       expect(await signIn(p, bad)).toMatchObject({ status: 400, body: { error: 'bad-login' } });
     }
     expect((await signIn(newPlayer(), '沒註冊')).status).toBe(401);

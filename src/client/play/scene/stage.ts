@@ -5,6 +5,7 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  type Material,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -80,7 +81,7 @@ export class Stage {
     this.sun.color.set(light);
   }
 
-  mesh(shape: Shape, material = this.toy, shadow = true): Mesh {
+  mesh(shape: Shape, material: Material = this.toy, shadow = true): Mesh {
     const m = new Mesh(geometryOf(shape), material);
     m.castShadow = shadow;
     m.receiveShadow = shadow;
