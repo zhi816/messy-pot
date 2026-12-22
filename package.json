@@ -21,6 +21,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:server": "vitest run --project server",
+    "docs:levels": "vitest run --project unit tests/unit/level-docs.test.ts -u",
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
