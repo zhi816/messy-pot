@@ -15,13 +15,24 @@ export type StationKind =
   | 'sink' // 水槽
   | 'serve' // 出餐口
   | 'trash' // 垃圾桶
-  | 'belt'; // 輸送帶（dir = 前進方向）
+  | 'belt' // 輸送帶（dir = 前進方向）
+  | 'door'; // 小門：分隔廚房，單人或有一側沒人時會打開
 
 export interface StationDef {
   kind: StationKind;
   item?: string;
   /** 輸送帶方向：0 上、1 右、2 下、3 左 */
   dir?: 0 | 1 | 2 | 3;
+  /** 屬於哪一組移動流理台，對應 LevelDef.movers */
+  mover?: string;
+}
+
+/** 一組會來回移動的流理台：停 rest 秒 → 花 travel 秒滑到另一邊 → 再停 */
+export interface MoverDef {
+  dx: number;
+  dy: number;
+  rest: number;
+  travel: number;
 }
 
 export interface MenuEntry {
@@ -43,6 +54,7 @@ export interface LevelDef {
   menu: MenuEntry[];
   map: string[];
   legend: Record<string, StationDef>;
+  movers?: Record<string, MoverDef>;
   /** 第 1 關：送出第一道菜才開始計時與倒數耐心 */
   teach?: boolean;
   /** 出餐後回來的是髒盤，要洗（第 3 關起） */
@@ -59,7 +71,10 @@ export interface Station extends StationDef {
   y: number;
 }
 
-/** 解析後的地圖：尋路用的格子、工作站清單、出生點 */
+/**
+ * 解析後的地圖：尋路用的格子、工作站清單、出生點。
+ * 有會動的地形時，Terrain 會就地更新 grid.walk 與 stations 的位置；station.id 永遠不變。
+ */
 export interface LevelMap {
   grid: Grid;
   stations: Station[];

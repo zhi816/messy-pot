@@ -12,7 +12,7 @@
 | [0006](0006-3d-threejs-blender.md) | 改用 3D（Three.js），素材用 Blender | 已接受 | 2026-12-22 |
 | [0007](0007-platform-interface.md) | 第一版就為上架預留路，但只做網頁 | 已接受 | 2026-12-22 |
 | [0008](0008-disconnect-keeps-playing.md) | 有人斷線時其他人繼續玩 | 已接受（暫定，宇尚未確認） | 2026-12-23 |
-| [0009](0009-client-stack.md) | 前端用 Vite＋Preact，GLB 用 meshopt | 已接受（AI 代決，可推翻） | 2026-12-23 |
-| [0010](0010-move-backdating.md) | 移動起點可往回推，角色互不阻擋 | 已接受（AI 代決，可推翻） | 2026-12-23 |
+| [0020](0020-client-stack.md) | 前端用 Vite＋Preact，GLB 用 meshopt | 已接受（AI 代決，可推翻） | 2026-12-23 |
+| [0021](0021-move-backdating.md) | 移動起點可往回推，角色互不阻擋 | 已接受（AI 代決，可推翻） | 2026-12-23 |
 
 範本：[template.md](template.md)

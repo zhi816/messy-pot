@@ -1,5 +1,5 @@
 import { MOTION, Q, TICK_HZ } from './config.ts';
-import { type Cell, cellOf, cellX, cellY, type Facing, type Grid, standCells } from './grid.ts';
+import { type Cell, cellOf, cellX, cellY, type Facing, type Grid, standCells, walkable } from './grid.ts';
 import { findPath, lineClear } from './path.ts';
 
 /**
@@ -88,6 +88,24 @@ export function settle(m: Motion, tick: number): Motion {
   return { x: m.w.p[n - 2]!, y: m.w.p[n - 1]!, f: m.f, w: null };
 }
 
+/** 平常就是所在的格子；被移動的流理台壓到時，改從最近的空地出發 */
+function startCell(g: Grid, x: number, y: number): Cell | null {
+  const cx = Math.round(x / Q);
+  const cy = Math.round(y / Q);
+  if (walkable(g, cx, cy)) return cellOf(g, cx, cy);
+  let best: Cell | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (let c = 0; c < g.walk.length; c++) {
+    if (g.walk[c] !== 1) continue;
+    const d = distance(cellX(g, c) * Q - x, cellY(g, c) * Q - y);
+    if (d < bestDistance) {
+      best = c;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
 function plan(
   g: Grid,
   m: Motion,
@@ -98,10 +116,10 @@ function plan(
   const pose = poseAt(m, tick);
   const x = Math.round(pose.x);
   const y = Math.round(pose.y);
-  const cx = Math.round(x / Q);
-  const cy = Math.round(y / Q);
-  const cost = Math.round(distance(x - cx * Q, y - cy * Q));
-  const cells = findPath(g, [{ cell: cellOf(g, cx, cy), cost }], goals, nearest);
+  const from = startCell(g, x, y);
+  if (from === null) return null;
+  const cost = Math.round(distance(x - cellX(g, from) * Q, y - cellY(g, from) * Q));
+  const cells = findPath(g, [{ cell: from, cost }], goals, nearest);
   if (!cells) return null;
 
   // 拉直：能直線走到更後面的點就略過中間的格子
@@ -152,6 +170,31 @@ export function planInteract(
   const face = stands.find((s) => s.cell === r.end)!.face;
   const next: Motion = { ...r.m, f: face };
   return { m: next, arrive: next.w ? arrivalTick(next.w) : tick };
+}
+
+/** 剩下的路是否還走得通（地形改變後檢查） */
+export function pathClear(g: Grid, m: Motion, tick: number): boolean {
+  const pose = poseAt(m, tick);
+  const here = { x: pose.x / Q, y: pose.y / Q };
+  if (!walkable(g, Math.round(here.x), Math.round(here.y))) return false;
+  if (!m.w || !pose.moving) return true;
+  const p = m.w.p;
+  // 找出目前在第幾段：從那一段的終點往後都要檢查
+  let left = Math.max(0, tick - m.w.k) * STEP;
+  let i = 0;
+  while (i + 3 < p.length && left >= segment(p, i)) {
+    left -= segment(p, i);
+    i += 2;
+  }
+  let { x, y } = here;
+  for (let j = i + 2; j + 1 < p.length; j += 2) {
+    const nx = p[j]! / Q;
+    const ny = p[j + 1]! / Q;
+    if (!lineClear(g, x, y, nx, ny, START_RADIUS)) return false;
+    x = nx;
+    y = ny;
+  }
+  return true;
 }
 
 /** 目前所在的格子（四捨五入） */

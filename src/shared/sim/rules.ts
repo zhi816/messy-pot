@@ -21,6 +21,8 @@ export const RULES = {
   burnTicks: sec(14),
   /** 從「燒焦」起算 */
   fireTicks: sec(10),
+  /** 輸送帶每格多久 */
+  beltTicks: sec(1),
   /** 出餐後多久盤子回來 */
   plateReturnTicks: sec(5),
 

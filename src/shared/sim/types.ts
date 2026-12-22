@@ -9,6 +9,7 @@ import type { ChefStats } from '../protocol.ts';
  *   s<格子>     StationWire   有動態內容的工作站（沒有內容時不出現）
  *   o<編號>     OrderWire     訂單
  *   g           BoardWire     分數與計時
+ *   m           TerrainWire   會動的地形（只有用到的關卡才有）
  */
 
 /**
@@ -53,6 +54,19 @@ export interface StationWire {
   n?: number;
   /** 著火中（w 是滅火進度） */
   fire?: 1;
+  /** 輸送帶：東西在這個 tick 從上一格移進來（畫面用來補滑動） */
+  m?: number;
+}
+
+/**
+ * 會動的地形。只傳「第幾次移動、何時開始」，位置由 levels/terrain.ts 依 tick 算出，
+ * 所以客戶端能提前預告，也能和伺服器得到同樣的可走格子。
+ */
+export interface TerrainWire {
+  /** 1 = 小門已打開 */
+  door: 0 | 1;
+  /** 群組 → 已完成的移動次數 n、下一次（或進行中）移動開始的 tick k */
+  g: Record<string, { n: number; k: number }>;
 }
 
 export interface ChefWire {
