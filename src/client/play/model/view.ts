@@ -30,8 +30,9 @@ export interface Point {
 export const worldX = (w: number, col: number): number => (col - (w - 1) / 2) * TILE;
 export const worldZ = (h: number, row: number): number => (row - (h - 1) / 2) * TILE;
 
-/** 一台固定方向的鏡頭。shift 是把畫面平移幾個像素，讓廚房避開瀏海和計分列 */
+/** 一台只會俯仰、不會左右轉的鏡頭。shift 是把畫面平移幾個像素，讓廚房避開瀏海和計分列 */
 export interface View {
+  pitch: number;
   width: number;
   height: number;
   focal: number;
@@ -39,10 +40,8 @@ export interface View {
   shift: Point;
 }
 
-const SIN = Math.sin(PITCH);
-const COS = Math.cos(PITCH);
-
 export function project(v: View, x: number, y: number, z: number): Point {
+  const [SIN, COS] = [Math.sin(v.pitch), Math.cos(v.pitch)];
   const [dx, dy, dz] = [x - v.eye.x, y - v.eye.y, z - v.eye.z];
   const depth = -dy * SIN - dz * COS;
   const up = dy * COS - dz * SIN;
@@ -54,6 +53,7 @@ export function project(v: View, x: number, y: number, z: number): Point {
 
 /** 畫面上一點往下看，碰到高度 y 的水平面時在哪裡 */
 export function unproject(v: View, at: Point, y: number): { x: number; z: number } {
+  const [SIN, COS] = [Math.sin(v.pitch), Math.cos(v.pitch)];
   const right = (at.x - v.width / 2 - v.shift.x) / v.focal;
   const up = -(at.y - v.height / 2 - v.shift.y) / v.focal;
   const dy = up * COS - SIN;
@@ -62,19 +62,18 @@ export function unproject(v: View, at: Point, y: number): { x: number; z: number
   return { x: v.eye.x + right * t, z: v.eye.z + dz * t };
 }
 
-/** 讓整間 w×h 的廚房（含檯面與後牆）剛好放進扣掉邊距的畫面 */
-export function fitView(width: number, height: number, pad: Insets, w: number, h: number): View {
+type Spot = readonly [number, number, number];
+
+/** 讓這些點剛好放進扣掉邊距的畫面，置中 */
+function frame(width: number, height: number, pad: Insets, pitch: number, corners: readonly Spot[]): View {
   const focal = height / 2 / Math.tan((FOV * Math.PI) / 360);
   const free = { w: Math.max(1, width - pad.left - pad.right), h: Math.max(1, height - pad.top - pad.bottom) };
-  const [hx, hz] = [(w * TILE) / 2, (h * TILE) / 2];
-  const corners: [number, number, number][] = [];
-  for (const x of [-hx, hx]) corners.push([x, 0, hz], [x, TOP, hz], [x, 0, -hz], [x, WALL, -hz]);
-
   const at = (dist: number): View => ({
+    pitch,
     width,
     height,
     focal,
-    eye: { x: 0, y: dist * SIN, z: dist * COS },
+    eye: { x: 0, y: dist * Math.sin(pitch), z: dist * Math.cos(pitch) },
     shift: { x: 0, y: 0 },
   });
   const box = (v: View) => {
@@ -83,7 +82,7 @@ export function fitView(width: number, height: number, pad: Insets, w: number, h
     const ys = pts.map((p) => p.y);
     return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
   };
-  let [near, far] = [Math.hypot(hx, hz) + 1, 200];
+  let [near, far] = [Math.max(...corners.map((c) => Math.hypot(...c))) + 0.5, 200];
   for (let i = 0; i < 40; i++) {
     const mid = (near + far) / 2;
     const b = box(at(mid));
@@ -97,6 +96,30 @@ export function fitView(width: number, height: number, pad: Insets, w: number, h
     y: pad.top + free.h / 2 - (b.t + b.b) / 2,
   };
   return view;
+}
+
+/** 讓整間 w×h 的廚房（含檯面與後牆）剛好放進扣掉邊距的畫面 */
+export function fitView(width: number, height: number, pad: Insets, w: number, h: number): View {
+  const [hx, hz] = [(w * TILE) / 2, (h * TILE) / 2];
+  const corners = [-hx, hx].flatMap((x): Spot[] => [
+    [x, 0, hz],
+    [x, TOP, hz],
+    [x, 0, -hz],
+    [x, WALL, -hz],
+  ]);
+  return frame(width, height, pad, PITCH, corners);
+}
+
+/** 大廳裡角色之間的距離 */
+export const LINE_UP = 0.82;
+/** 平視一排角色：首頁、大廳、換造型用 */
+export function fitChefs(width: number, height: number, pad: Insets, count: number): View {
+  const half = ((count - 1) * LINE_UP) / 2 + 0.42;
+  const corners = [-half, half].flatMap((x): Spot[] => [
+    [x, 0, 0.3],
+    [x, 1.12, 0],
+  ]);
+  return frame(width, height, pad, 0.2, corners);
 }
 
 /** 廚房中央一格在畫面上有多寬 */
