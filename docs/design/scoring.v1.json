@@ -1,6 +1,6 @@
 {
   "_說明": "計分、時間、難度的 v1 設定，說明見 BENCHMARK.md §4–§6。全部是我們自訂的起始值，靠試玩調整。改數字就要改 rulesVersion。",
-  "rulesVersion": 1,
+  "rulesVersion": 2,
   "maxPlayers": 4,
   "price": { "perIngredient": 10, "perStep": 5 },
   "tip": [
@@ -9,7 +9,7 @@
     { "patienceAbove": 0.0, "color": "red", "rate": 0 }
   ],
   "roundTo": 5,
-  "penalty": { "customerLeft": 10, "burnt": 5, "maxPerMistake": 10, "wrongDish": 0, "trash": 0, "fire": 0 },
+  "penalty": { "customerLeft": 5, "burnt": 5, "maxPerMistake": 5, "wrongDish": 0, "trash": 0, "fire": 0 },
   "scoreFloor": 0,
   "starRatio": {
     "1": [0.20, 0.50, 0.85],
@@ -17,26 +17,38 @@
     "3": [0.25, 0.60, 0.95],
     "4": [0.25, 0.65, 1.00]
   },
-  "starRatioByStage": {
-    "_說明": "依 COMPARISON.md §1.6：每個難度階段各一組，優先於 starRatio（ADR-0022）",
-    "intro": { "1": [0.20, 0.65, 1.00], "2": [0.20, 0.65, 1.00], "3": [0.25, 0.70, 1.05], "4": [0.25, 0.75, 1.05] },
-    "advanced": { "1": [0.20, 0.60, 0.90], "2": [0.20, 0.60, 0.90], "3": [0.25, 0.70, 1.05], "4": [0.25, 0.80, 1.15] },
-    "gimmick": { "1": [0.20, 0.55, 0.85], "2": [0.20, 0.50, 0.80], "3": [0.25, 0.60, 0.90], "4": [0.25, 0.70, 1.00] },
-    "challenge": { "1": [0.20, 0.55, 0.85], "2": [0.20, 0.50, 0.80], "3": [0.25, 0.60, 0.95], "4": [0.25, 0.70, 1.05] }
+  "starRule": {
+    "_說明": "關卡檔 starTune 的算法，見 BENCHMARK.md §4.3。1★＝新手團約 95% 拿得到，限制在 M 的 oneMin 到 oneMax；2★＝第一次玩的團約 80%；3★＝第一次玩約 20% 和練過的團約 70% 的中間，而且練過的團至少 60% 拿得到。相鄰兩顆星至少差 M 的 minGap。",
+    "oneMin": 0.10, "oneMax": 0.35, "minGap": 0.15
   },
   "playerEfficiency": { "1": 1.0, "2": 1.8, "3": 2.4, "4": 2.8 },
   "initialOrders": { "1": 1, "2": 2, "3": 2, "4": 3 },
   "maxOrders": { "1": 2, "2": 3, "3": 4, "4": 5 },
   "refillAfterSec": 3,
   "stages": {
-    "intro": { "load": 0.60, "patienceFactor": 1.2, "levelSec": 180 },
-    "advanced": { "load": 0.75, "patienceFactor": 1.0, "levelSec": 240 },
-    "gimmick": { "load": 0.85, "patienceFactor": 0.9, "levelSec": 240 },
-    "challenge": { "load": 0.95, "patienceFactor": 0.8, "levelSec": 240 }
+    "1": { "load": 0.70, "patienceFactor": 1.20, "levelSec": 180 },
+    "2": { "load": 0.80, "patienceFactor": 1.10, "levelSec": 180 },
+    "3": { "load": 0.88, "patienceFactor": 1.00, "levelSec": 240 },
+    "4": { "load": 0.88, "patienceFactor": 0.95, "levelSec": 240 },
+    "5": { "load": 0.98, "patienceFactor": 0.90, "levelSec": 240 },
+    "6": { "load": 1.08, "patienceFactor": 0.80, "levelSec": 240 }
   },
+  "work": { "walkCellsPerSec": 4.2, "walkFactor": 1.1, "actionSec": 0.6, "unattendedRatio": 0.5 },
   "patience": { "timesWork": 2.5, "minSec": 45, "maxSec": 110 },
   "lastOrderSec": 30,
   "teachStartMaxSec": 60,
+  "namedCheckout": {
+    "_說明": "客人指名結帳，見 BENCHMARK.md §4.5。只在每個場地第 fromLevelIndex 關起、連線玩家至少 minConnected 人時出現，同時最多一位。時限＝graceSec＋被指名的人走到那裡的秒數×walkMargin。超過後每 everySec 秒少收 amount，最少收菜價的 floorRatio；從開始叫人算起 anyoneAfterSec 秒後，誰都可以收。gapSec 從上一次收完錢算起。",
+    "fromLevelIndex": 4, "minConnected": 2, "firstSec": 40,
+    "gapSec": { "4": 18, "5": 12, "6": 6 },
+    "graceSec": 10, "walkMargin": 1.5, "counterDelaySec": 2, "anyoneAfterSec": 30,
+    "shrink": { "everySec": 3, "amount": 5, "floorRatio": 0.5 }
+  },
+  "customerTypes": {
+    "_說明": "關卡檔用 hurryEvery、secondRoundEvery、serveTogether 開啟，見 docs/levels/README.md。",
+    "hurry": { "patienceFactor": 0.75 },
+    "together": { "withinSec": 12 }
+  },
   "stationSec": { "chop": 3, "cook": 10, "warnAfterDone": 6, "burnAfterDone": 14, "fireAfterBurnt": 10, "extinguish": 3, "wash": 3 },
   "tray": { "size": 6, "guestTakesAfterSec": 1.5 },
   "table": { "eatSec": 6, "tipStaysSec": 20 },
