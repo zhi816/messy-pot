@@ -2,7 +2,11 @@
 
 > 摘要：夜間開發期間累積、只有宇能做或該由宇決定的事。每一項都不影響其他工作繼續進行。
 
-狀態：持續更新中（2026-12-23）
+狀態：持續更新中（2026-12-23，雲端分支 `cloud/v1-playable`）
+
+**下一步**：在 `src/client/play/` 做瀏覽器畫面（選關、點擊移動、開房、登入、結算），再用真的瀏覽器測兩人同房。
+
+**兩份畫面**：Mac 上的 `Documents/messy-pot` 有一份還沒提交的畫面（`index.html`、`src/client/main.tsx`、`src/client/{ui,render,dev}`），照舊的 28 關規則寫。雲端這份放在別的資料夾，不會蓋到它。合併前先在 Mac 提交那一份，再兩份比較、挑好的留下。
 
 ## 1. 部署到 Cloudflare（要宇本人做）
 程式只在本機跑過，還沒有部署。以下指令在專案資料夾裡依序執行；需要 Node 22.19 以上。
@@ -64,11 +68,12 @@ npx wrangler tail
 |---|---|---|
 | 登入只要一個 ID，沒有密碼；知道別人 ID 的人可以改對方的暱稱和外觀，但弄不掉紀錄 | 只給朋友玩，輸入越少越好 | [ADR-0024](decisions/0024-login-id.md)、`src/shared/login.ts` |
 | 音樂預設關，音效 60% | 邊通話邊玩 | [ADR-0025](decisions/0025-quiet-audio.md)、`src/client/audio/index.ts` |
-| 三個基本場地各 6 關，原本 10 關放在第四個場地 | 每個場地玩法要不同 | [ADR-0026](decisions/0026-venues-and-service.md)、`src/shared/levels/` |
-| 拿 1★ 或失敗 2 次就解鎖下一關 | 不讓任何人卡關 | `isUnlocked`（`src/shared/levels/index.ts`） |
+| 18 關照基準重接，原本的 28 關（含家常廚房）退役，留在 git 紀錄 | 規則和星線只留一套，不會兩邊對不上 | [ADR-0027](decisions/0027-benchmark-levels-in-sim.md)、`docs/levels/data/` |
+| 指名結帳：第 4 關起、2 人以上、一次一位；來晚了最多扣一半，30 秒後誰都能收 | 被叫到要緊張，但不會因為一個人卡住全隊 | 同上、`docs/design/scoring.v1.json` |
+| 裝走第一份就關火，剩下的不會焦 | 忘記關火不該是主要失誤 | `src/shared/sim/cooking.ts` |
+| 拿 1★ 或失敗 2 次就解鎖下一關；早餐店要先過 1-2，自助餐要先過 2-2；同房有一人解鎖就都能玩 | 不讓任何人卡關 | `isUnlocked`（`src/shared/levels/index.ts`） |
 | 桌上的小費要走過去收，20 秒後消失 | 跑堂的人有事做 | `docs/design/scoring.v1.json` 的 `table` |
-| 餐檯每格最多 6 份，一鍋 3 份 | 可以先補貨，但不能一次補完整場 | 同檔的 `tray`、關卡的 `batch` |
-| 三星門檻依階段與人數分開 | 後面的關失誤較多，用同一條線會太難 | [ADR-0022](decisions/0022-star-ratio-by-stage.md) |
+| 星線每關、每種人數各一組 | 同一條線套不到每張地圖 | 關卡檔的 `starTune` |
 | 前端也放 Workers，不用 Pages | 一個指令部署 | [ADR-0023](decisions/0023-one-worker-for-everything.md) |
 
 ## 3. 要宇決定
@@ -79,7 +84,7 @@ npx wrangler tail
 | 合併到 main | 草稿 PR 等宇看過 | 分支與發佈流程尚未定（AGENTS.md 規則 6） |
 
 ## 4. 關卡完成度
-28 關都由測試機器人用 1–4 人各玩一遍，全部至少拿到一星，並做過亂按與中途存檔再載入的測試。**還沒有真人玩過**，難度和樂趣要靠試玩調整。
+18 關都由測試機器人用 1–4 人各玩一遍，72 局全部 2★ 以上；動作慢的機器人多半 1–2★，星線有分開。也做過亂按與中途存檔再載入的測試。**還沒有真人玩過**，難度和樂趣要靠試玩調整。
 
 ## 5. 沒測到的項目
 （整合測試後補上）

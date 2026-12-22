@@ -21,7 +21,6 @@
 | `npm run preview` | 用正式建置在本機跑完整遊戲（<http://localhost:8787>） |
 | `npm run check` | 格式、型別、單元與伺服器測試、建置、大小檢查；提交前必跑 |
 | `npm run test:e2e` | 兩個瀏覽器實測同一房間（需要電腦上有 Google Chrome） |
-| `npm run docs:levels` | 改關卡後更新 `docs/levels/` |
 | `npm run deploy` | 部署（要先照 [HANDOFF](docs/HANDOFF.md) 登入；只有宇能做） |
 
 ## 程式地圖

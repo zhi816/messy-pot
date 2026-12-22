@@ -1,27 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import scoring from '../../docs/design/scoring.v1.json';
-import { CAMPAIGN } from '../../src/shared/levels/campaign.ts';
-import { levelById } from '../../src/shared/levels/index.ts';
-import type { LevelDef } from '../../src/shared/levels/types.ts';
+import { LEVELS, levelById } from '../../src/shared/levels/index.ts';
+import { RAW_LEVELS } from '../../src/shared/levels/data.ts';
+import { priceOf, recipeOf } from '../../src/shared/recipes.ts';
 import {
   marksFor,
   orderInterval,
-  patienceSeconds,
   planLevel,
-  priceOfId,
+  priceOfOrder,
   round5,
   starsFor,
   tipFor,
 } from '../../src/shared/sim/orders.ts';
 
-const firstSoup = levelById('first-soup')!;
+const CREWS = [1, 2, 3, 4];
 
 describe('計分公式（BENCHMARK §4）', () => {
   it('菜價 = 10 × 食材數 + 5 × 加工次數', () => {
-    expect(priceOfId('tomato-soup')).toBe(20);
-    expect(priceOfId('garden-salad')).toBe(30);
-    expect(priceOfId('mushroom-soup')).toBe(35);
-    expect(priceOfId('fish-bowl')).toBe(35);
+    const price = (r: string) => priceOf(recipeOf(r));
+    expect(price('tomato-soup')).toBe(20);
+    expect(price('plain-noodles')).toBe(30);
+    expect(price('milk-tea')).toBe(15);
+    expect(price('beef-noodles')).toBe(50);
+    expect(priceOfOrder(['egg-pancake', 'milk-tea'])).toBe(45);
   });
 
   it('小費看剩餘耐心：綠 50%、黃 25%、紅沒有', () => {
@@ -38,62 +39,43 @@ describe('計分公式（BENCHMARK §4）', () => {
 });
 
 describe('出單排程（BENCHMARK §6）', () => {
-  it('重算 §6.3 入門那一列：間隔、訂單數、M', () => {
-    const rows = [1, 2, 3, 4].map((crew) => {
-      const plan = planLevel(firstSoup, crew);
-      return [plan.planned, plan.max];
-    });
-    expect(rows).toEqual([
-      [5, 150],
-      [10, 300],
-      [12, 360],
-      [15, 450],
-    ]);
-    expect(orderInterval(firstSoup, 1)).toBeCloseTo(33.3, 1);
-    expect(patienceSeconds(20, firstSoup)).toBe(60);
-  });
-
-  it('同一關、同人數每次出單都一樣；人數不同可以不同', () => {
-    for (const level of CAMPAIGN) {
-      expect(planLevel(level, 3)).toEqual(planLevel(level, 3));
-    }
-  });
-
-  it('菜單上每道菜在預定名單裡都會出現，同一道不會連三張', () => {
-    for (const level of CAMPAIGN) {
-      for (const crew of [1, 2, 3, 4]) {
+  it('和關卡檔算好的單數、滿分、間隔、星線一致：程式和試算用同一套規則', () => {
+    for (const [i, level] of LEVELS.entries()) {
+      for (const crew of CREWS) {
+        const want = RAW_LEVELS[i]!.generated.players[String(crew)]!;
         const plan = planLevel(level, crew);
-        const dishes = plan.orders.slice(0, plan.planned).map((o) => o.r);
-        const menu = level.menu.filter((m) => m.share !== 0);
-        expect(new Set(dishes).size, `${level.id}/${crew}`).toBe(menu.length);
-        if (menu.length === 1) continue;
-        dishes.forEach((d, i) => {
-          expect(i >= 2 && d === dishes[i - 1] && d === dishes[i - 2], `${level.id}/${crew}`).toBe(false);
-        });
+        const name = `${level.id}／${crew} 人`;
+        expect(plan.planned, name).toBe(want.orders);
+        expect(plan.max, name).toBe(want.fullScore);
+        expect(Math.abs(orderInterval(level, crew) - want.intervalSec), name).toBeLessThan(0.11);
+        expect(marksFor(level, crew, plan.max), name).toEqual(want.stars);
       }
     }
   });
 
-  it('來不及做完的單不算進 M', () => {
-    const level: LevelDef = { ...firstSoup, seconds: 60, menu: [{ r: 'tomato-soup', w: 45 }] };
-    const plan = planLevel(level, 1);
-    for (const o of plan.orders.slice(0, plan.planned)) expect(o.at / 20).toBeLessThanOrEqual(15);
+  it('同一關、同人數每次出單都一樣', () => {
+    for (const level of LEVELS) expect(planLevel(level, 3)).toEqual(planLevel(level, 3));
   });
 
-  it('人數超過設定表時用最後一格', () => {
-    expect(planLevel(firstSoup, 6).max).toBe(planLevel(firstSoup, 4).max);
-    expect(marksFor(1000, firstSoup, 6)).toEqual(marksFor(1000, firstSoup, 4));
+  it('人數超過設定表時用最後一格（之後要開 6 人不用改程式）', () => {
+    const level = levelById('1-1')!;
+    const { max } = planLevel(level, 4);
+    expect(planLevel(level, 6).max).toBe(max);
+    expect(marksFor(level, 6, max)).toEqual(marksFor(level, 4, max));
   });
 
   it('星線遞增，剛好到線就給星', () => {
     expect(starsFor(29, [30, 75, 130])).toBe(0);
     expect(starsFor(30, [30, 75, 130])).toBe(1);
     expect(starsFor(9999, [30, 75, 130])).toBe(3);
-    expect(marksFor(300, firstSoup, 2)).toEqual([60, 195, 300]);
-    for (const tier of Object.keys(scoring.stages) as (keyof typeof scoring.stages)[]) {
-      for (const [a, b, c] of Object.values(scoring.starRatioByStage[tier]) as number[][]) {
-        expect(a! < b! && b! < c!).toBe(true);
+    for (const level of LEVELS) {
+      for (const crew of CREWS) {
+        const [a, b, c] = marksFor(level, crew, planLevel(level, crew).max);
+        expect(0 < a && a < b && b < c, `${level.id}/${crew}`).toBe(true);
       }
+    }
+    for (const [a, b, c] of Object.values(scoring.starRatio) as number[][]) {
+      expect(a! < b! && b! < c!).toBe(true);
     }
   });
 });

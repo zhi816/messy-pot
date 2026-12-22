@@ -1,7 +1,7 @@
 import type { LevelDef } from '../../src/shared/levels/types.ts';
 import type { GameEvent } from '../../src/shared/protocol.ts';
 import { Game } from '../../src/shared/sim/game.ts';
-import type { Item } from '../../src/shared/sim/types.ts';
+import type { BoardWire, CallWire, Item, OrderWire, StationWire } from '../../src/shared/sim/types.ts';
 
 /** 測試用：直接下令「某人去用某站」，走到並做完為止 */
 export class Bench {
@@ -47,15 +47,26 @@ export class Bench {
     return this.game.kitchen.at(id).i;
   }
 
-  get wire() {
-    return this.game.entities() as unknown as Record<string, never> & {
-      g: { score: number; marks: number[]; end: number | null; easy?: 1; served: number; missed: number };
-    };
+  /** 直接把東西放到手上，省去前置動作 */
+  give(item: Item | null, seat = 0): void {
+    this.game.chefs.get(seat)!.hold = item;
   }
 
-  get orders(): { r: string; b: number; d: number | null }[] {
+  get board(): BoardWire {
+    return this.game.entities().g as unknown as BoardWire;
+  }
+
+  get call(): CallWire | undefined {
+    return this.game.entities().n as unknown as CallWire | undefined;
+  }
+
+  station(id: string): StationWire {
+    return (this.game.entities()[id] ?? {}) as StationWire;
+  }
+
+  get orders(): OrderWire[] {
     return Object.entries(this.game.entities())
       .filter(([k]) => /^o\d+$/.test(k))
-      .map(([, v]) => v as never);
+      .map(([, v]) => v as unknown as OrderWire);
   }
 }

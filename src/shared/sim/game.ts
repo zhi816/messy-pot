@@ -910,7 +910,7 @@ export class Game {
           ? Math.min(RULES.leavePenalty, RULES.maxPenaltyPerMistake - RULES.burntPenalty)
           : RULES.leavePenalty;
       this.lines.left += this.deduct(pay);
-      this.emit('miss', { r: order.r, pay: -pay }, order.at ? { id: order.at } : {});
+      this.emit('miss', { r: order.r, pay: 0 - pay }, order.at ? { id: order.at } : {});
     }
     this.releaseOrders();
   }

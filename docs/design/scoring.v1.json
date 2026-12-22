@@ -50,7 +50,6 @@
     "together": { "withinSec": 12 }
   },
   "stationSec": { "chop": 3, "cook": 10, "warnAfterDone": 6, "burnAfterDone": 14, "fireAfterBurnt": 10, "extinguish": 3, "wash": 3 },
-  "tray": { "size": 6, "guestTakesAfterSec": 1.5 },
   "table": { "eatSec": 8, "tipStaysSec": 20 },
   "disconnect": { "compensateAfterSec": 10, "dropHeldItemAfterSec": 10, "pauseWhenEmptyMaxSec": 60 },
   "recordMinConnectedRatio": 0.5

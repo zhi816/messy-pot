@@ -3,7 +3,7 @@
 > 摘要：v1 共 18 關，3 個場地各 6 關，全部原創。每關是一份 `data/<場地>-<第幾關>.json`，地圖用字元畫，星線和出單由工具算好寫在檔案裡。先做每個場地的第 1–3 關（9 關），再做第 4–6 關。
 > 計分公式見 [BENCHMARK §4–§6](../design/BENCHMARK.md)，數字在 [`scoring.v1.json`](../design/scoring.v1.json)。之後的場地見 [extensions.md](extensions.md)。
 
-狀態：18 關已通過地圖檢查和模擬（2026-12-23），**還沒有真人玩過**。
+狀態：18 關已接進遊戲規則，測試機器人 1–4 人各玩過一遍都有 2★ 以上（2026-12-23），**還沒有真人玩過**。
 
 ## 1. 設計原則
 - 每關只加一件新事，菜變難時地圖變簡單，地圖變難時用學過的菜
@@ -120,27 +120,5 @@ python3 -I docs/levels/tools/levels.py sim 400 1-5    # 看四種程度的過關
 ```
 改地圖的順序：改檔案 → `check` → `tune` → `sim` → 試玩。模擬裡的玩家程度是假設，**試玩後用真人分數換掉**。
 
-## 7. 和 build/v1 現有程式的對照
-程式現在的 `LevelDef`（`src/shared/levels/types.ts`）是照舊規格寫的。建議由載入程式把這裡的 JSON 轉成 `LevelDef`，不要手抄地圖。
-
-| 這裡 | 程式現在 | 要做的事 |
-|---|---|---|
-| `venue`＋`index`＋`stages` | `tier` 四級 | 改成每關 1–6 級的負載和耐心 |
-| `generated.players[n].stars` | `RULES.starRatios` 一組比例 | 讀關卡檔的分數，不再自己乘比例 |
-| `generated.workSec` | `menu[].w` | 直接搬 |
-| `orderCycle` | `menu[].share` 隨機比重 | 改成固定順序，重刷才公平 |
-| `S`、`K`、`G`、`F`、`M` | `stove`（pot、pan） | 每種加工對應一種站：煮、炒、煎、炸、裝飲料。規則相同，只差 `process` 和會不會燒焦 |
-| `D`、容器 | `plates` | 容器分盤子、紙袋、鐵盤；紙袋不會回來 |
-| `P`、`T`、`W`、`C`、`=`、`1`–`9` | `serve`、`trash`、`sink`、`board`、`counter`、`box` | 相同 |
-| `t` | 無 | 桌邊服務新增 |
-| `spawns` 座標 | 地圖裡的 `1`–`4` | 轉換時寫進去；注意這裡的數字是食材箱 |
-
-**建議的開發順序**（前面的做好，後面的關卡就會一批一批能玩）
-1. 讀 JSON、逐關星線、扣分改成 5、固定訂單順序 → 1-1、1-2
-2. 煎台、紙袋 → 2-1；飲料機 → 2-2
-3. 一鍋兩份、炒鍋、鐵盤 → 3-1、3-2
-4. 一張單多樣、整張單才給小費 → 2-3、3-3
-5. 桌邊服務和洗盤子 → 1-3。**到這裡 9 關能玩**
-6. 著火、指名結帳、多出餐口 → 1-4、2-4；炸鍋 → 3-4
-7. 人潮、續點、急客、輸送帶 → 1-5、2-5、3-5
-8. 半場變化、整桌一起上 → 1-6、2-6、3-6
+## 7. 程式怎麼讀
+`src/shared/levels/data.ts` 直接匯入這裡的 JSON 轉成 `LevelDef`，星線讀 `generated`。加一關：新增檔案 → `levels.py write` → 在 `data.ts` 匯入 → 跑 `tests/unit/levels.test.ts` 與 `bots.test.ts`。規則的決定見 [ADR-0027](../decisions/0027-benchmark-levels-in-sim.md)。

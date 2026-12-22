@@ -1,5 +1,5 @@
 import type { LevelDef, Station } from '../levels/types.ts';
-import { cookedPart, isCut } from '../recipes.ts';
+import { cookedPart } from '../recipes.ts';
 import { heatState, isReady, Menu } from './cooking.ts';
 import { RULES } from './rules.ts';
 import { BURNT, type Cooking, type EventMap, type Item, type Part, type Process, type StationWire, type Work } from './types.ts';
@@ -320,6 +320,3 @@ export class Kitchen {
     return Object.keys(out).length > 0 ? out : null;
   }
 }
-
-/** 生的、切好的還沒進設備的料（畫面與測試用） */
-export const isRaw = (p: Part): boolean => p !== BURNT && !p.includes('(') && !isCut(p);

@@ -5,7 +5,7 @@ import { time } from '../../src/server/time.ts';
 import { NET } from '../../src/shared/config.ts';
 import type { Entities, Json } from '../../src/shared/entities.ts';
 import { applyPatch } from '../../src/shared/entities.ts';
-import { LEVELS, levelsOf, VENUES } from '../../src/shared/levels/index.ts';
+import { LEVELS, levelsOf } from '../../src/shared/levels/index.ts';
 import { DEFAULT_LOOK } from '../../src/shared/look.ts';
 import type {
   ClientMsg,
@@ -18,12 +18,12 @@ import type {
 import type { Game } from '../../src/shared/sim/game.ts';
 
 export const ORIGIN = 'https://game.test';
-/** 家常廚房的關卡，依解鎖順序。測試只用這個場地，其他場地加關卡時不受影響 */
-export const HOME = levelsOf('home').map((l) => l.id);
+/** 第一個場地的關卡，依解鎖順序。測試只用這個場地，其他場地加關卡時不受影響 */
+export const HOME = levelsOf(LEVELS[0]!.venue).map((l) => l.id);
 /** 不帶教學的關卡：一開始就計時 */
 export const LEVEL = HOME[1]!;
-/** 新玩家就能選的關：每個場地的第一關 */
-export const OPEN = LEVELS.filter((l) => VENUES.some((v) => levelsOf(v.id)[0] === l)).map((l) => l.id);
+/** 新玩家就能選的關：只有 1-1 */
+export const OPEN = [HOME[0]!];
 
 export const migrate = () => applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
 
