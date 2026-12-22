@@ -116,8 +116,6 @@ export interface GameSummary {
 }
 
 const BACKDATE_TICKS = Math.floor(NET.backdateMaxMs / TICK_MS);
-/** 第 1 關教學：太久沒送出第一道菜也要開始計時，房間才不會永遠掛著 */
-const TEACH_LIMIT_TICKS = Math.round((5 * 60_000) / TICK_MS);
 /** 所有單都處理完後，留一點時間看完最後的金幣動畫再結束 */
 const WRAP_UP_TICKS = Math.round(2000 / TICK_MS);
 
@@ -647,7 +645,7 @@ export class Game {
 
   private stepClock(): void {
     if (this.start === null) {
-      if (this.tick >= TEACH_LIMIT_TICKS) this.startClock();
+      if (this.tick >= RULES.teachStartTicks) this.startClock();
       return;
     }
     const now = this.tick - this.start;
@@ -710,7 +708,7 @@ export class Game {
   }
 
   get marks(): [number, number, number] {
-    return marksFor(this.max, this.crew);
+    return marksFor(this.max, this.level, this.crew);
   }
 
   entities(): Entities {

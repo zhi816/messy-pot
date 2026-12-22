@@ -37,16 +37,16 @@ describe('計分公式（BENCHMARK §4）', () => {
 });
 
 describe('出單排程（BENCHMARK §6）', () => {
-  it('重算 §6.3 入門那一列：間隔、訂單數、M、三條星線', () => {
+  it('重算 §6.3 入門那一列：間隔、訂單數、M', () => {
     const rows = [1, 2, 3, 4].map((crew) => {
       const plan = planLevel(firstSoup, crew);
-      return [plan.planned, plan.max, ...marksFor(plan.max, crew)];
+      return [plan.planned, plan.max];
     });
     expect(rows).toEqual([
-      [5, 150, 30, 75, 130],
-      [10, 300, 60, 150, 255],
-      [12, 360, 90, 215, 340],
-      [15, 450, 115, 295, 450],
+      [5, 150],
+      [10, 300],
+      [12, 360],
+      [15, 450],
     ]);
     expect(orderInterval(firstSoup, 1)).toBeCloseTo(33.3, 1);
     expect(patienceSeconds(20, firstSoup)).toBe(60);
@@ -80,15 +80,18 @@ describe('出單排程（BENCHMARK §6）', () => {
 
   it('人數超過設定表時用最後一格', () => {
     expect(planLevel(firstSoup, 6).max).toBe(planLevel(firstSoup, 4).max);
-    expect(marksFor(1000, 6)).toEqual(marksFor(1000, 4));
+    expect(marksFor(1000, firstSoup, 6)).toEqual(marksFor(1000, firstSoup, 4));
   });
 
   it('星線遞增，剛好到線就給星', () => {
     expect(starsFor(29, [30, 75, 130])).toBe(0);
     expect(starsFor(30, [30, 75, 130])).toBe(1);
     expect(starsFor(9999, [30, 75, 130])).toBe(3);
-    for (const [a, b, c] of Object.values(scoring.starRatio) as number[][]) {
-      expect(a! < b! && b! < c!).toBe(true);
+    expect(marksFor(300, firstSoup, 2)).toEqual([60, 195, 300]);
+    for (const tier of Object.keys(scoring.stages) as (keyof typeof scoring.stages)[]) {
+      for (const [a, b, c] of Object.values(scoring.starRatioByStage[tier]) as number[][]) {
+        expect(a! < b! && b! < c!).toBe(true);
+      }
     }
   });
 });

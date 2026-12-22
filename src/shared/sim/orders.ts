@@ -60,8 +60,8 @@ export function tipFor(price: number, patienceLeft: number): { tip: number; mood
   return { tip: round5(price * level.rate), mood: level.color };
 }
 
-export function marksFor(max: number, crew: number): [number, number, number] {
-  const [a, b, c] = RULES.starRatio(crew) as [number, number, number];
+export function marksFor(max: number, level: LevelDef, crew: number): [number, number, number] {
+  const [a, b, c] = RULES.starRatio(level.tier, crew) as [number, number, number];
   return [round5(a * max), round5(b * max), round5(c * max)];
 }
 

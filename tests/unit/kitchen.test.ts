@@ -189,7 +189,7 @@ describe('分數與計時', () => {
 
   it('教學關送出第一道菜才開始計時，在那之前客人不會不耐煩', () => {
     const b = new Bench(level('first-soup'));
-    b.run(2000);
+    b.run(400);
     expect(b.wire.g.end).toBeNull();
     expect(b.orders).toHaveLength(1);
     cutTomato(b);
@@ -200,6 +200,13 @@ describe('分數與計時', () => {
     b.use(b.id('serve'));
     expect(b.wire.g.end).toBeGreaterThan(b.game.tick);
     expect(b.game.score).toBe(30);
+  });
+
+  it('教學關太久沒送出第一道菜，也會開始計時', () => {
+    const b = new Bench(level('first-soup'));
+    b.run(RULES.teachStartTicks + 1);
+    expect(b.wire.g.end).toBeGreaterThan(b.game.tick);
+    expect(b.orders[0]!.d).toBeGreaterThan(b.game.tick);
   });
 
   it('時間到還沒過期的訂單不扣分', () => {
@@ -261,7 +268,7 @@ describe('隊友斷線（BENCHMARK §5.3、NETWORK §8）', () => {
     const full = b.game.plan.max;
     b.game.halt(1);
     b.run(6000);
-    const ratio = b.game.marks[2] / (0.85 * full);
+    const ratio = b.game.marks[2] / (RULES.starRatio(FULL.tier, 2)[2]! * full);
     expect(ratio).toBeGreaterThan(RULES.power(1) / RULES.power(2) - 0.02);
   });
 

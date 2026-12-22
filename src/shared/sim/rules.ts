@@ -61,7 +61,8 @@ export const RULES = {
   maxPenaltyPerMistake: scoring.penalty.maxPerMistake,
   scoreFloor: scoring.scoreFloor,
 
-  starRatio: byCrew(scoring.starRatio),
+  /** 三顆星各佔 M 的比例，依難度階段與人數（ADR-0022） */
+  starRatio: (tier: Tier, crew: number) => byCrew(scoring.starRatioByStage[tier])(crew),
   power: byCrew(scoring.playerEfficiency),
   opening: byCrew(scoring.initialOrders),
   limit: byCrew(scoring.maxOrders),
@@ -70,6 +71,8 @@ export const RULES = {
   /** 剩下不到這麼久就不收新單（或這道菜的 W，取較長的） */
   lastOrderTicks: sec(scoring.lastOrderSec),
   rushTicks: sec(30),
+  /** 教學關太久沒送出第一道菜也要開始計時，免得先囤一堆菜 */
+  teachStartTicks: sec(scoring.teachStartMaxSec),
   patience: scoring.patience,
   tiers: scoring.stages,
 
