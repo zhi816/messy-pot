@@ -1,0 +1,123 @@
+import type { ChefStats } from '../protocol.ts';
+
+/**
+ * 廚房狀態在線上的格式。所有進度都用「累積量＋起算 tick」表示，
+ * 客戶端自己算進度條，不必每個 tick 傳（docs/tech/NETWORK.md §3.2）。
+ *
+ * 實體鍵：
+ *   c<座位>     ChefWire      角色
+ *   s<格子>     StationWire   有動態內容的工作站（沒有內容時不出現）
+ *   o<編號>     OrderWire     訂單
+ *   g           BoardWire     分數與計時
+ */
+
+/**
+ * 盤子或鍋子裡的一份料，用字串表示：
+ *   'tomato'        生的
+ *   'tomato+'       切好的
+ *   'pot(tomato+)'  鍋子煮好的一份；多種料依字母排序以逗號分隔，例如 'pan(egg,rice)'
+ */
+export type Part = string;
+
+export type Item =
+  | { t: 'food'; p: Part }
+  /** 盤子。d = 1 是髒的；裝了哪些料見 c（已排序） */
+  | { t: 'plate'; d?: 1; c: Part[] }
+  | Cookware;
+
+/** 鍋具。c = 裡面的料；熱度 = b + (在火上 ? tick − k : 0)，再用 COOK 的時間表換算狀態 */
+export interface Cookware {
+  t: 'pot' | 'pan';
+  c: Part[];
+  /** 離開爐火時已累積的 tick */
+  b: number;
+  /** 開始受熱的 tick；沒有受熱時省略 */
+  k?: number;
+}
+
+/** 要有人站著才會前進的工作（切、洗、滅火） */
+export interface Work {
+  /** 已完成的 tick */
+  d: number;
+  /** 總共需要的 tick */
+  n: number;
+  /** 正在進行時的起算 tick；停住時省略 */
+  k?: number;
+}
+
+export interface StationWire {
+  /** 檯面、砧板、爐子上的東西 */
+  i?: Item;
+  w?: Work;
+  /** 盤架的乾淨盤數、回收處或水槽裡的髒盤數 */
+  n?: number;
+  /** 著火中（w 是滅火進度） */
+  fire?: 1;
+}
+
+export interface ChefWire {
+  /** 座標單位 1/256 格；走路時看 w */
+  x: number;
+  y: number;
+  f: 0 | 1 | 2 | 3 | null;
+  w?: { k: number; p: number[] };
+  /** 手上的東西 */
+  h?: Item;
+  /** 正要去的工作站 */
+  g?: string;
+  /** 正在工作的工作站（切、洗、滅火） */
+  j?: string;
+}
+
+export interface OrderWire {
+  /** 食譜 id */
+  r: string;
+  /** 出現的 tick */
+  b: number;
+  /** 過期的 tick；第 1 關送出第一道菜之前不倒數，為 null */
+  d: number | null;
+  /** 耐心總長（tick） */
+  n: number;
+}
+
+export interface BoardWire {
+  score: number;
+  /** 關卡結束的 tick；尚未開始計時為 null */
+  end: number | null;
+  /** 關卡總長（tick） */
+  len: number;
+  marks: [number, number, number];
+  served: number;
+  missed: number;
+}
+
+/** 遊戲事件 GameEvent.e 的種類與附加資料 x */
+export interface EventMap {
+  /** 拿起／放下 */
+  take: { p?: Part };
+  put: { p?: Part };
+  /** 切好、洗好、滅火完成、煮好 */
+  cut: { p: Part };
+  washed: null;
+  out: null;
+  cooked: null;
+  /** 快燒焦、燒焦、著火 */
+  warn: null;
+  burnt: null;
+  fire: null;
+  /** 裝盤 */
+  plate: { dish?: string };
+  trash: null;
+  order: { r: string };
+  /** 出餐：r 食譜、pay 菜價、tip 小費、mood 耐心等級 */
+  serve: { r: string; pay: number; tip: number; mood: 'green' | 'yellow' | 'red' };
+  /** 訂單過期 */
+  miss: { r: string; pay: number };
+  /** 做不到。why：taken 被拿走了、wrong 不合理、order 沒有這張單、far 過不去 */
+  nope: { why: 'taken' | 'wrong' | 'order' | 'far' };
+  /** 最後 30 秒 */
+  rush: null;
+  end: null;
+}
+
+export const emptyStats = (): ChefStats => ({ cut: 0, cooked: 0, plated: 0, served: 0, washed: 0, fires: 0 });

@@ -26,8 +26,12 @@ export const NET = {
   /** 心跳間隔；連續遺失幾次視為斷線 */
   pingMs: 2000,
   missedPongs: 3,
-  /** 斷線後座位保留 */
-  seatHoldMs: 60_000,
+  /** 沒有任何人連著時，暫停多久後結束這關（ADR-0008） */
+  emptyPauseMs: 60_000,
+  /** 斷線的人手上的東西，多久後放到最近的空檯面 */
+  dropHeldMs: 10_000,
+  /** 大廳滿員時，離線超過這段時間的座位可以讓給新朋友 */
+  seatStealMs: 60_000,
   /** 沒有人連線多久後關閉房間 */
   roomIdleMs: 10 * 60_000,
   /** 切到背景多久才算離開（短暫看通知不觸發暫停） */
@@ -61,4 +65,11 @@ export const ROOM = {
   /** 等所有人載完素材的上限 */
   loadTimeoutMs: 20_000,
   countdownMs: 3000,
+  /** 暫停後繼續前的倒數 */
+  resumeMs: 3000,
+  /**
+   * 有人斷線時怎麼辦（ADR-0008）。'continue'：還有人連著就照常進行；
+   * 'wait'：任何人斷線就暫停等他（最多 NET.emptyPauseMs，其他人可以選擇不等）。
+   */
+  onDisconnect: 'continue' as 'continue' | 'wait',
 } as const;

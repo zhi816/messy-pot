@@ -36,7 +36,7 @@ export type LobbyMsg =
   /** 素材載完，可以倒數 */
   | { t: 'loaded' }
   | { t: 'pause'; on: boolean }
-  /** 有人斷線太久時：不等了，繼續 */
+  /** onDisconnect = 'wait' 時：不等了，繼續 */
   | { t: 'skip' }
   /** 結束這關回大廳 */
   | { t: 'quit' }
@@ -64,12 +64,53 @@ export interface SeatInfo {
 export type Phase = 'lobby' | 'loading' | 'countdown' | 'playing' | 'result';
 
 export interface PauseInfo {
-  /** wait = 等斷線的人；user = 有人按暫停 */
-  why: 'wait' | 'user';
-  /** 等的人或按暫停的人 */
+  /** user = 有人按暫停；empty = 沒有人連著；wait = 等斷線的人（ROOM.onDisconnect = 'wait' 時） */
+  why: 'user' | 'empty' | 'wait';
+  /** 按暫停的人，或正在等的人 */
   seats: number[];
-  /** why = wait：到這個伺服器時間後，其他人可以選擇不等 */
-  until?: number;
+  /** 正在倒數繼續：到這個伺服器時間恢復 */
+  resumeAt?: number;
+}
+
+/** 某一關的紀錄（docs/design/BENCHMARK.md §7） */
+export interface BestInfo {
+  stars: number;
+  score: number;
+}
+
+export type SaveState = 'saving' | 'saved' | 'none';
+
+export interface ResultInfo {
+  /** 防止重複寫入的識別碼 */
+  run: string;
+  level: string;
+  /** 開始時的人數，決定門檻與出單量 */
+  crew: number;
+  score: number;
+  stars: number;
+  /** 1★／2★／3★ 門檻 */
+  marks: [number, number, number];
+  served: number;
+  missed: number;
+  /** 每個人做了什麼（只誇獎，不排名） */
+  stats: Record<string, ChefStats>;
+  /** 寫進資料庫成功才是 saved；none = 不寫紀錄（訪客、沒人連著而結束） */
+  save: SaveState;
+  /** 這一組之前的最佳；沒有紀錄為 null */
+  groupBest: BestInfo | null;
+  /** 這次刷新了小組最佳分數 */
+  groupRecord: boolean;
+  /** 刷新個人最佳的座位 */
+  personalRecords: number[];
+}
+
+export interface ChefStats {
+  cut: number;
+  cooked: number;
+  plated: number;
+  served: number;
+  washed: number;
+  fires: number;
 }
 
 export interface RoomState {
@@ -80,10 +121,15 @@ export interface RoomState {
   /** 目前的房主座位；沒人在線時為 -1 */
   host: number;
   pause: PauseInfo | null;
+  /** 這一局開始時的人數；大廳時等於目前人數 */
+  crew: number;
+  /** 可以選的關卡：在場所有人解鎖的聯集 */
+  unlocked: string[];
+  /** 這一組人每關的最佳 */
+  groupBest: Record<string, BestInfo>;
   /** countdown 階段：開始的伺服器時間 */
   startAt?: number;
-  /** result 階段：關卡結算，格式由關卡邏輯決定 */
-  result?: Json;
+  result?: ResultInfo;
 }
 
 /** tick 與伺服器時間的對應。run = false 時 tick 停在 k（暫停、大廳）。 */

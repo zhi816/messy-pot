@@ -1,9 +1,13 @@
 import type { LevelDef } from './types.ts';
 
-/** 移動測試用廚房：只有走路與工作站點擊，沒有玩法。正式關卡等 docs/design/BENCHMARK.md。 */
+/** 移動測試用廚房：只有走路與工作站點擊，沒有玩法。不會出現在選關畫面。 */
 export const SANDBOX: LevelDef = {
   id: 'sandbox',
   name: '試走廚房',
+  blurb: '開發用',
+  tier: '入門',
+  seconds: 180,
+  menu: [{ r: 'tomato-soup', w: 20 }],
   map: [
     '#TTB#CC#SS#',
     '#.........P',
@@ -16,9 +20,9 @@ export const SANDBOX: LevelDef = {
   legend: {
     '#': { kind: 'counter' },
     T: { kind: 'box', item: 'tomato' },
-    B: { kind: 'box', item: 'bread' },
+    B: { kind: 'box', item: 'lettuce' },
     C: { kind: 'board' },
-    S: { kind: 'stove' },
+    S: { kind: 'stove', item: 'pot' },
     P: { kind: 'serve' },
     D: { kind: 'plates' },
     W: { kind: 'sink' },

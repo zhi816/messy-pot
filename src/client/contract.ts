@@ -20,8 +20,10 @@ export interface Profile {
 
 export interface LevelRecord {
   level: string;
+  /** 個人最佳星數（只增不減） */
   stars: number;
-  score: number;
+  /** 人數 → 最佳分數 */
+  best: Partial<Record<1 | 2 | 3 | 4, number>>;
 }
 
 export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'failed';

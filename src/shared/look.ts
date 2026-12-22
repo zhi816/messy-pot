@@ -3,16 +3,16 @@
  * 增加選項只要改 LOOK_OPTIONS 的數量並補上零件，協定與存檔不用動。
  */
 export const LOOK_OPTIONS = {
-  /** 膚色 */
-  skin: 6,
+  /** 膚色（BENCHMARK §3.10：≥ 8） */
+  skin: 8,
   /** 臉 */
   face: 6,
   /** 髮型（0 = 沒有） */
   hair: 6,
   /** 髮色 */
   hairColor: 6,
-  /** 帽子造型（0 = 招牌大廚師帽） */
-  hat: 6,
+  /** 帽子造型（≥ 8，0 = 招牌大廚師帽） */
+  hat: 8,
   /** 帽子顏色 */
   hatColor: 8,
   /** 圍裙顏色 */

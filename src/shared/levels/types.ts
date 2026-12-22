@@ -1,24 +1,58 @@
 import type { Cell, Grid } from '../grid.ts';
+import type { Tier } from '../sim/rules.ts';
 
 /**
  * 關卡＝純資料。地圖用字元畫，每個字元在 legend 裡對應一種東西。
  * '.' 地板、' ' 空的（不能走）、'1'–'4' 出生點，其餘字元都是工作站。
  */
+export type StationKind =
+  | 'counter' // 檯面，可放一樣東西
+  | 'box' // 食材箱（item = 食材 id）
+  | 'board' // 砧板
+  | 'stove' // 爐子（item = 'pot' 或 'pan'，開場就在上面）
+  | 'plates' // 乾淨盤架
+  | 'return' // 髒盤回收處
+  | 'sink' // 水槽
+  | 'serve' // 出餐口
+  | 'trash' // 垃圾桶
+  | 'belt'; // 輸送帶（dir = 前進方向）
+
 export interface StationDef {
-  /** 工作站種類：counter、box、board、stove、sink、serve、plates、trash… */
-  kind: string;
-  /** 食材箱放什麼、爐子上有沒有鍋子等，由玩法邏輯解讀 */
+  kind: StationKind;
   item?: string;
+  /** 輸送帶方向：0 上、1 右、2 下、3 左 */
+  dir?: 0 | 1 | 2 | 3;
+}
+
+export interface MenuEntry {
+  /** 食譜 id */
+  r: string;
+  /** W：一個人從頭做到出餐的估計秒數（含走路、裝盤、洗盤） */
+  w: number;
+  /** 出現比重，預設 1 */
+  share?: number;
 }
 
 export interface LevelDef {
   id: string;
   name: string;
+  /** 選關畫面的一句話 */
+  blurb: string;
+  tier: Tier;
+  seconds: number;
+  menu: MenuEntry[];
   map: string[];
   legend: Record<string, StationDef>;
+  /** 第 1 關：送出第一道菜才開始計時與倒數耐心 */
+  teach?: boolean;
+  /** 出餐後回來的是髒盤，要洗（第 3 關起） */
+  dirty?: boolean;
+  /** 燒焦後會著火（第 4 關起） */
+  fire?: boolean;
 }
 
 export interface Station extends StationDef {
+  /** 's' + 格子編號 */
   id: string;
   cell: Cell;
   x: number;
