@@ -8,7 +8,7 @@
 ## 技術棧（已定案）
 - 前端：Three.js 3D＋Preact 介面，Vite 建置（素材 Blender → GLB），手機橫向為主
 - 連線：一個 Cloudflare Worker 提供網頁、API 和房間（每個房間一個 Durable Object，WebSocket，伺服器權威）
-- 存檔：Cloudflare D1，匿名 ID，無登入
+- 存檔：Cloudflare D1，訪客匿名 ID，可設登入 ID（沒有密碼，見 [ADR-0024](docs/decisions/0024-login-id.md)）
 - 語言：TypeScript（嚴格模式），前後端共用 `src/shared`
 
 ## 指令

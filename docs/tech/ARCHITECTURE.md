@@ -1,6 +1,6 @@
 # ARCHITECTURE — 技術架構
 
-> 摘要：一個 Cloudflare Worker 提供網頁、API 和房間；每個遊戲房間是一個 Durable Object，透過 WebSocket 連線並由伺服器決定所有結果；存檔放 D1，用匿名 ID 與存檔代碼。前後端共用同一份遊戲邏輯。
+> 摘要：一個 Cloudflare Worker 提供網頁、API 和房間；每個遊戲房間是一個 Durable Object，透過 WebSocket 連線並由伺服器決定所有結果；存檔放 D1，用匿名 ID 與登入 ID。前後端共用同一份遊戲邏輯。
 
 狀態：v1 實作中（2026-12-23）。決定理由見 [ADR-0001](../decisions/0001-hosting-cloudflare.md)、[ADR-0023](../decisions/0023-one-worker-for-everything.md)。
 
@@ -14,7 +14,7 @@ Cloudflare Worker
    ├─► /api/*：建房、存檔
    ├─► /room/<代碼>：WebSocket
    ├─► Durable Object：GameRoom（每個房間一個，跑遊戲邏輯）
-   └─► D1：玩家、存檔代碼、關卡紀錄
+   └─► D1：玩家、登入 ID、關卡紀錄
 ```
 
 ## 1.1 前端渲染
@@ -29,7 +29,7 @@ Cloudflare Worker
 |---|---|
 | `identity` | 匿名 ID＋暱稱（[ADR-0002](../decisions/0002-anonymous-saves.md)） |
 | `invite` | Web Share 分享面板，退而求其次複製連結 |
-| `saves` | Worker API → D1，存檔代碼 |
+| `saves` | Worker API → D1，登入 ID（[ADR-0024](../decisions/0024-login-id.md)） |
 | `shareLink` | `https://<網域>/r/<代碼>` |
 日後上架 Discord Activities 或 Facebook Instant Games（路線圖最後一階段），只要新增該平台的實作，不動遊戲邏輯。第一版**不加入**任何平台 SDK。見 [ADR-0007](../decisions/0007-platform-interface.md)。
 
@@ -57,10 +57,10 @@ Cloudflare Worker
 
 ## 5. 存檔（D1）
 - `players`：id（匿名）、暱稱、外觀 JSON、建立時間
-- `save_codes`：6 字元代碼 → player id
+- `logins`：登入 ID → player id
 - `level_records`：每人每關一筆最佳（player id、關卡、星數、分數、人數、隊友、run id、規則版本、時間）；先比星數再比分數，每個人各自更新，見 [BENCHMARK §7](../design/BENCHMARK.md)
 - `runs`：run id，防止重複寫入
-- 合併：在新裝置輸入存檔代碼 → 該裝置改用同一個 player id
+- 合併：在新裝置輸入同一個登入 ID → 該裝置改用同一個 player id，訪客期間的紀錄取較好的併進去
 
 ## 6. 遊戲模擬
 `Game`（`src/shared/sim/game.ts`）只依 tick 前進，不碰時間、網路、畫面，所以同一份程式可以在 Durable Object、測試、機器人裡跑出同樣結果，整個狀態能轉成 JSON 存起來再接著跑。
@@ -68,7 +68,7 @@ Cloudflare Worker
 | 檔案 | 內容 |
 |---|---|
 | `rules.ts` | 把 `scoring.v1.json` 換算成 tick |
-| `kitchen.ts`、`cooking.ts` | 手上的東西 × 工作站 → 唯一合理的動作；爐火狀態 |
+| `kitchen.ts`、`cooking.ts` | 手上的東西 × 工作站 → 唯一合理的動作；爐火狀態；餐檯與桌子（[ADR-0026](../decisions/0026-venues-and-service.md)） |
 | `orders.ts` | 出單排程、菜價、小費、星線 |
 | `../levels/terrain.ts` | 移動流理台、小門 |
 
