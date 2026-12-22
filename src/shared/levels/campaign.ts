@@ -255,7 +255,7 @@ export const CAMPAIGN: readonly LevelDef[] = [
       'C.....=.....P',
       'T.3.<<<<..4.D',
       'W.....#.....R',
-      '##G##C#S#SAA#',
+      '##G##C#SGSAA#',
     ],
     legend: COMMON,
   },

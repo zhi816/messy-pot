@@ -84,6 +84,7 @@ export interface GameSave {
   shortSince: number | null;
   /** 盤子回來的 tick */
   returning: number[];
+  idleSince: number | null;
   terrain: TerrainWire;
   over: boolean;
 }
@@ -774,6 +775,7 @@ export class Game {
       served: this.served,
       missed: this.missed,
       returning: this.returning,
+      idleSince: this.idleSince,
       terrain: this.ground,
       over: this.over,
     };
@@ -797,6 +799,7 @@ export class Game {
     game.served = d.served;
     game.missed = d.missed;
     game.returning = d.returning;
+    game.idleSince = d.idleSince;
     game.ground = d.terrain;
     game.terrain.update(game.ground, game.tick);
     game.over = d.over;

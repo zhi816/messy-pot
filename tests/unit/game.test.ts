@@ -21,22 +21,24 @@ describe('Game', () => {
     expect(game.chefs.get(0)!.m.w!.k).toBe(100);
   });
 
-  it('走到工作站才觸發一次抵達事件；改道會取消', () => {
+  it('走到工作站才動手，而且只動手一次；中途改道就不動手', () => {
     const game = new Game(SANDBOX);
     game.addChef(0);
-    const serve = game.map.stations.find((s) => s.kind === 'serve')!;
-    game.interact(0, serve.id, 0);
-    run(game, 5);
-    expect(game.takeEvents()).toEqual([]);
-    run(game, 100);
-    expect(game.takeEvents()).toMatchObject([{ e: 'reach', seat: 0, id: serve.id }]);
-    game.interact(0, 's0', game.tick); // 牆角，走不到
     const box = game.map.stations.find((s) => s.kind === 'box')!;
-    game.interact(0, box.id, game.tick);
+    game.interact(0, box.id, 0);
+    game.takeEvents();
+    game.step();
+    expect(game.takeEvents()).toEqual([]);
+    run(game, 200);
+    expect(game.takeEvents().filter((e) => e.e === 'take')).toMatchObject([{ seat: 0, id: box.id }]);
+
+    const trash = game.map.stations.find((s) => s.kind === 'serve')!;
+    expect(game.interact(0, 's0', game.tick)).toBe(false); // 牆角，走不到
+    game.interact(0, trash.id, game.tick);
     run(game, 3);
     game.move(0, cellOf(game.map.grid, 5, 5), game.tick);
     run(game, 200);
-    expect(game.takeEvents()).toEqual([]);
+    expect(game.takeEvents().filter((e) => e.seat === 0)).toEqual([]);
   });
 
   it('存檔再載入後，後續結果完全相同', () => {
