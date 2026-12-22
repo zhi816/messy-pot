@@ -11,8 +11,6 @@
 | 美術 | `algorithmic-art` | 程式生成背景、特效、紋理 | Anthropic [anthropics/skills](https://github.com/anthropics/skills)（`c82f95b`） | Apache-2.0 |
 | UI | `frontend-design` | 做選單、HUD、大廳等介面 | Anthropic [anthropics/skills](https://github.com/anthropics/skills)（`c82f95b`） | Apache-2.0 |
 | UI | `ui-ux-pro-max` | 配色、字型搭配、UX 規則檢查 | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)（`1752d28`） | MIT |
-| 引擎 | `pixijs` | 寫 PixiJS v8 繪圖程式（若選 PixiJS） | PixiJS 官方 [pixijs/pixijs-skills](https://github.com/pixijs/pixijs-skills)（`85b33ab`） | MIT |
-| 音效 | `pixijs-sound` | 用 @pixi/sound 播音效、音樂（若選 PixiJS） | PixiJS 官方 [pixijs/pixijs-skills](https://github.com/pixijs/pixijs-skills)（`85b33ab`） | MIT |
 | 音效 | `game-audio` | 用 Web Audio API 程式合成音效與背景音樂，不需音檔 | [playableintelligence/game-creator](https://github.com/playableintelligence/game-creator)（`53676bd`） | MIT（見 `LICENSE-NOTE.md`，不使用其中的 AGPL Strudel 選項） |
 | 伺服器 | `durable-objects` | 寫多人房間、WebSocket、房間狀態 | Cloudflare 官方 [cloudflare/skills](https://github.com/cloudflare/skills)（`632f781`） | Apache-2.0 |
 | 伺服器 | `cloudflare` | 選 Cloudflare 產品；D1、Pages、靜態資源等參考資料 | Cloudflare 官方（`632f781`） | Apache-2.0 |
@@ -41,8 +39,9 @@
 | Skill | 原因 |
 |---|---|
 | `elevenlabs/skills` sound-effects（官方，MIT） | 需要 ElevenLabs API 金鑰，可能要付費方案，且 SKILL.md 會要求執行登入指令。需要用 AI 生成音效時再加，屆時由宇決定帳號與金鑰 |
-| Phaser 相關 skill | Phaser 沒有官方 skill；社群版本來源分散。若引擎選 Phaser 再重新評估 |
-| `pixijs-3d` | 本作是 2D |
+| Phaser 相關 skill | 已改用 3D，不採用 2D 引擎 |
+| `pixijs`、`pixijs-sound`、`pixijs-3d`（PixiJS 官方） | 原本裝了前兩個，2026-12-22 改用 3D Three.js 後移除（[ADR-0006](../../docs/decisions/0006-3d-threejs-blender.md)） |
+| 3D／Blender skill（EL4CTEO/blender-skills、majidmanzarpour/threejs-game-skills） | 審查中，結果出來再決定是否安裝 |
 | game-creator 的其他 skill（phaser、add-multiplayer 等） | 偏向它自己的工具鏈與變現平台，不符本專案架構 |
 | Cloudflare 其他 skill（agents-sdk、sandbox、email 等） | 本專案用不到 |
 | 文件與 git 流程 skill | 沒找到權威來源；文件分層已由 AGENTS.md 與 docs/ 結構處理 |

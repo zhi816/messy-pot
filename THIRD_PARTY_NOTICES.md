@@ -11,7 +11,6 @@
 | canvas-design 內附字型 | `canvas-design/canvas-fonts/` | 各字型作者 | SIL OFL 1.1 | `*-OFL.txt` |
 | [cloudflare/skills](https://github.com/cloudflare/skills) | durable-objects、cloudflare、cf-cli、wrangler、workers-best-practices、workers-development、web-perf | Cloudflare | Apache-2.0 | 各資料夾 `LICENSE`（複製自上游根目錄） |
 | [microsoft/playwright-cli](https://github.com/microsoft/playwright-cli) | playwright-cli | Microsoft | Apache-2.0 | `LICENSE` |
-| [pixijs/pixijs-skills](https://github.com/pixijs/pixijs-skills) | pixijs、pixijs-sound | PixiJS | MIT | `LICENSE` |
 | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) | accessibility、performance、core-web-vitals、best-practices、seo、web-quality-audit | Addy Osmani | MIT | `LICENSE` |
 | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | ui-ux-pro-max | Next Level Builder | MIT | `LICENSE` |
 | [playableintelligence/game-creator](https://github.com/playableintelligence/game-creator) | game-audio | OpusGameLabs | MIT（依上游 README；上游無 LICENSE 檔） | `LICENSE-NOTE.md` |

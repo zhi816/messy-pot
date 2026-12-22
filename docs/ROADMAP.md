@@ -3,19 +3,29 @@
 > 摘要：目前在企劃階段。下一步是定美術風格與角色，接著做單人原型、再做多人房間。細項待辦之後改用 GitHub Issues 追蹤，這裡只列里程碑與待決事項。
 
 ## 待決事項
-- [ ] 最終美術風格（[ART_BIBLE.md](art/ART_BIBLE.md)）
+- [ ] 美術細節數值：色票、倒角、材質（方向已定為 3D 公仔風，[ART_BIBLE.md](art/ART_BIBLE.md)）
 - [ ] 遊戲正式名稱
 - [ ] 關卡清單（[levels/README.md](levels/README.md)）
+- [ ] game-audio skill 授權不明（[ASSET_REGISTER.md](art/ASSET_REGISTER.md)）
 - [ ] 專案授權：程式碼與美術各用什麼授權，或保留所有權利（由宇決定）
-- [ ] 前端框架或遊戲引擎
+- [ ] 介面層框架；GLB 壓縮用 meshopt 或 Draco
 - [ ] 網域
+
+## 上架平台（最後一階段，見 M5）
+以下是 2026-12-22 讀廠商文件得到的資訊，**實際採用前要重新查證**：
+- **Discord Activities**：網頁 App 透過 Embedded App SDK 在 iframe 內執行；未驗證的 App 可在 25 人以下的伺服器給受邀測試者使用。
+- **Facebook Instant Games**：需加入 Approved Partner Program（要驗證過的公司，並連結已上架的 iOS 或 Android 遊戲），再通過品質審查；允許自己的 WebSocket 後端與橫向；AI 生成內容有另外的規範。門檻高。
+- 第一版做法：維持 Messenger 通話在背景，從房間連結開遊戲（見 [GDD](design/GDD.md) §5）。
+- 架構預留：[ADR-0007](decisions/0007-platform-interface.md)。
 
 ## 里程碑
 ### M0 企劃（進行中）
 - [x] 建立 repo 與文件架構
 - [x] 核心技術與存檔方式定案
-- [ ] 角色自訂樣本確認
-- [ ] 美術風格定案
+- [ ] 3D 角色樣本確認
+- [x] 美術方向定案：3D 盲盒公仔風（[ADR-0006](decisions/0006-3d-threejs-blender.md)）
+- [ ] 安裝審查過的 3D／Blender skills
+- [ ] 實測後鎖定素材預算
 
 ### M1 單人原型
 - [ ] 格子地圖與 A* 點擊移動
@@ -39,5 +49,10 @@
 ### M4 內容與上線
 - [ ] 8–12 關
 - [ ] 音樂音效
-- [ ] 在 iPhone Safari 與 Messenger 內建瀏覽器實機測試
+- [ ] 在 iPhone、Android、Messenger 內建瀏覽器實機測試，通過「邊通話邊玩」發佈檢查（[NETWORK.md](tech/NETWORK.md) §11.6）
 - [ ] 正式部署
+
+### M5 上架其他平台（最後才做）
+- [ ] 重新查證 Facebook Instant Games 與 Discord Activities 的規定
+- [ ] 決定是否申請、用什麼身分申請
+- [ ] 新增該平台的平台介面實作

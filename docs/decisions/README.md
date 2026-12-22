@@ -9,5 +9,7 @@
 | [0003](0003-tap-to-move-controls.md) | 點擊移動操作 | 已接受 | 2026-12-22 |
 | [0004](0004-original-ip-only.md) | 只使用原創 IP | 已接受 | 2026-12-22 |
 | [0005](0005-network-robustness.md) | 以弱網路為一級需求 | 已接受 | 2026-12-22 |
+| [0006](0006-3d-threejs-blender.md) | 改用 3D（Three.js），素材用 Blender | 已接受 | 2026-12-22 |
+| [0007](0007-platform-interface.md) | 第一版就為上架預留路，但只做網頁 | 已接受 | 2026-12-22 |
 
 範本：[template.md](template.md)

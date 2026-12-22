@@ -1,6 +1,6 @@
 # ARCHITECTURE — 技術架構
 
-> 摘要：前端放 Cloudflare Pages；每個遊戲房間是一個 Durable Object，透過 WebSocket 連線並由伺服器決定所有結果；存檔放 D1，用匿名 ID 與存檔代碼。通訊協定與 tick 率在第一個原型時定案。
+> 摘要：前端是 Three.js 3D 網頁，放 Cloudflare Pages；每個遊戲房間是一個 Durable Object，透過 WebSocket 連線並由伺服器決定所有結果；存檔放 D1，用匿名 ID 與存檔代碼。通訊協定與 tick 率在第一個原型時定案。
 
 狀態：草稿 v0.1（2026-12-22）。決定理由見 [ADR-0001](../decisions/0001-hosting-cloudflare.md)。
 
@@ -16,6 +16,22 @@ Cloudflare Worker（路由、建房、存檔 API）
    ├─► Durable Object：GameRoom（每個房間一個，跑遊戲邏輯）
    └─► D1：玩家、存檔代碼、關卡紀錄
 ```
+
+## 1.1 前端渲染
+- Three.js（WebGL），素材為 Blender 匯出的壓縮 GLB，見 [ASSETS.md](ASSETS.md)、[ADR-0006](../decisions/0006-3d-threejs-blender.md)
+- 遊戲邏輯（格子、A* 尋路、tick）和渲染分開，客戶端與伺服器共用邏輯程式；渲染只負責把狀態畫出來
+- 攝影機：俯視略斜，依螢幕比例自動縮放讓整個廚房在安全區內（見 [UI_LAYOUT.md](../design/UI_LAYOUT.md)）
+- 介面用 HTML/CSS 疊在 3D 畫面上，方便處理安全區與無障礙
+
+## 1.2 平台介面（Platform）
+身分、邀請、存檔、分享連結放在一層薄薄的平台介面後面，遊戲邏輯不直接呼叫任何平台 API：
+| 介面 | 網頁版（第一版）實作 |
+|---|---|
+| `identity` | 匿名 ID＋暱稱（[ADR-0002](../decisions/0002-anonymous-saves.md)） |
+| `invite` | Web Share 分享面板，退而求其次複製連結 |
+| `saves` | Worker API → D1，存檔代碼 |
+| `shareLink` | `https://<網域>/r/<代碼>` |
+日後上架 Discord Activities 或 Facebook Instant Games（路線圖最後一階段），只要新增該平台的實作，不動遊戲邏輯。第一版**不加入**任何平台 SDK。見 [ADR-0007](../decisions/0007-platform-interface.md)。
 
 ## 2. 房間
 - 房間代碼：4 字元，避開易混淆字元（0/O、1/I/L）
@@ -53,6 +69,6 @@ JSON 訊息，之後視頻寬改二進位。
 
 ## 6. 待決
 - tick 率、快照頻率（初始目標見 NETWORK.md）
-- 前端框架或遊戲引擎
+- 介面層框架（純 DOM 或小型框架）
 - 防作弊範圍（朋友間遊戲，先求正確不求嚴格）
 - 監控與錯誤回報

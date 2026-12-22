@@ -6,7 +6,7 @@
 2–4 位好友在手機橫向網頁上合作經營混亂廚房的原創多人遊戲，以商業品質標準開發。
 
 ## 技術棧（已定案）
-- 前端：網頁，部署在 Cloudflare Pages，手機橫向為主
+- 前端：Three.js 3D 網頁（素材 Blender → GLB），部署在 Cloudflare Pages，手機橫向為主
 - 連線：Cloudflare Workers + Durable Objects（每個房間一個 DO，WebSocket，伺服器權威）
 - 存檔：Cloudflare D1，匿名 ID，無登入
 - 尚未建立程式碼；建置與測試指令待定（見下方「指令」）
@@ -27,7 +27,9 @@
 |---|---|
 | [docs/design/GDD.md](docs/design/GDD.md) | 要做玩法、操作、房間、存檔、角色相關功能時 |
 | [docs/levels/README.md](docs/levels/README.md) | 要設計或實作關卡時 |
-| [docs/art/ART_BIBLE.md](docs/art/ART_BIBLE.md) | 要畫圖、做 UI、選配色或字型時 |
+| [docs/art/ART_BIBLE.md](docs/art/ART_BIBLE.md) | 要做任何角色、場景、食材、介面素材時 |
+| [docs/design/UI_LAYOUT.md](docs/design/UI_LAYOUT.md) | 要做任何畫面版面、按鈕、觸控時（手機橫向最優先） |
+| [docs/tech/ASSETS.md](docs/tech/ASSETS.md) | 要建模、匯出、載入 3D 素材，或檢查檔案大小時 |
 | [docs/tech/ARCHITECTURE.md](docs/tech/ARCHITECTURE.md) | 要寫前端、伺服器、通訊協定或資料庫時 |
 | [docs/tech/NETWORK.md](docs/tech/NETWORK.md) | 要寫連線、同步、預測、重連，或測試弱網路時 |
 | [docs/decisions/](docs/decisions/README.md) | 想知道某件事為什麼這樣定，或要推翻一個決定時 |
@@ -35,14 +37,15 @@
 | [docs/devlog/](docs/devlog/README.md) | 想知道最近做了什麼時 |
 | [CHANGELOG.md](CHANGELOG.md) | 發佈或合併改動時 |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 加入任何第三方程式、字型、素材時 |
+| [docs/art/ASSET_REGISTER.md](docs/art/ASSET_REGISTER.md) | 每加一個會發佈的素材時（必填） |
 | [.claude/skills/README.md](.claude/skills/README.md) | 要找適合的 skill、或想知道來源與授權時 |
 
 ## 可用的 skills
 完整索引（用途、來源、授權）見 [.claude/skills/README.md](.claude/skills/README.md)。快速對照：
 - 美術：`canvas-design`、`algorithmic-art`
 - UI：`frontend-design`、`ui-ux-pro-max`
-- 引擎（若選 PixiJS）：`pixijs`、`pixijs-sound`
-- 音效：`game-audio`（Web Audio 程式合成）、`pixijs-sound`
+- 3D 與 Blender：審查中，尚未安裝
+- 音效：`game-audio`（Web Audio 程式合成）
 - 伺服器與部署：`durable-objects`、`cloudflare`、`workers-best-practices`、`workers-development`、`cf-cli`、`wrangler`
 - 測試：`playwright-cli`、`webapp-testing`
 - 效能與品質：`performance`、`core-web-vitals`、`web-perf`、`accessibility`、`best-practices`、`web-quality-audit`
