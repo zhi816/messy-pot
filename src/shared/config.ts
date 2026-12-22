@@ -1,3 +1,5 @@
+import scoring from '../../docs/design/scoring.v1.json';
+
 /**
  * 全專案共用的技術常數。數字來自 docs/tech/NETWORK.md 的「初始目標」，實測後只改這裡。
  * 玩法數值（食譜、分數、時間）不放這裡，見 src/shared/levels 與 sim 的設定檔。
@@ -27,9 +29,7 @@ export const NET = {
   pingMs: 2000,
   missedPongs: 3,
   /** 沒有任何人連著時，暫停多久後結束這關（ADR-0008） */
-  emptyPauseMs: 60_000,
-  /** 斷線的人手上的東西，多久後放到最近的空檯面 */
-  dropHeldMs: 10_000,
+  emptyPauseMs: scoring.disconnect.pauseWhenEmptyMaxSec * 1000,
   /** 大廳滿員時，離線超過這段時間的座位可以讓給新朋友 */
   seatStealMs: 60_000,
   /** 沒有人連線多久後關閉房間 */
@@ -58,7 +58,8 @@ export const NET = {
 } as const;
 
 export const ROOM = {
-  maxPlayers: 4,
+  /** 讀 docs/design/scoring.v1.json，日後可能到 6 */
+  maxPlayers: scoring.maxPlayers,
   codeLength: 4,
   saveCodeLength: 6,
   nameMaxLength: 12,

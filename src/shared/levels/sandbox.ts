@@ -5,7 +5,7 @@ export const SANDBOX: LevelDef = {
   id: 'sandbox',
   name: '試走廚房',
   blurb: '開發用',
-  tier: '入門',
+  tier: 'intro',
   seconds: 180,
   menu: [{ r: 'tomato-soup', w: 20 }],
   map: [

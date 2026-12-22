@@ -14,11 +14,11 @@ import {
   poseAt,
   settle,
 } from '../motion.ts';
-import type { ChefStats, GameEvent } from '../protocol.ts';
-
-import { heatOf, isWare } from './cooking.ts';
+import type { ChefStats, GameEvent, ScoreLines } from '../protocol.ts';
+import { recipeById } from '../recipes.ts';
+import { heatOf, isWare, servingOf } from './cooking.ts';
 import { Kitchen, type Outcome, type StationState } from './kitchen.ts';
-import { type LevelPlan, planLevel, priceOfId, starsFor, tipFor } from './orders.ts';
+import { type LevelPlan, marksFor, planLevel, priceOfId, starsFor, tipFor } from './orders.ts';
 import { RULES } from './rules.ts';
 import {
   type BoardWire,
@@ -47,8 +47,8 @@ export interface ChefState {
   acting: boolean;
   /** 移動起點最多只能往回推到這個 tick（上次改變路線或動手的時間） */
   fence: number;
-  /** 斷線太久：手上的東西要放到檯面給隊友 */
-  dropping: boolean;
+  /** 斷線的 tick；在線為 null */
+  off: number | null;
   stats: ChefStats;
 }
 
@@ -70,15 +70,38 @@ export interface GameSave {
   chefs: ChefState[];
   stations: [string, StationState][];
   orders: OrderState[];
-  /** 下一張要出的單 */
-  next: number;
-  earned: number;
+  score: number;
+  lines: ScoreLines;
   served: number;
   missed: number;
+  /** 出單進度，見 Game.queue */
+  queue: OrderQueue;
+  /** 燒焦已扣的分，等對應的客人離開時抵掉 */
+  credits: BurntCredit[];
+  /** 門檻用的 M，隊友斷線時逐漸下降 */
+  max: number;
+  /** 人數不足從哪個 tick 開始 */
+  shortSince: number | null;
   /** 盤子回來的 tick */
   returning: number[];
   terrain: TerrainWire;
   over: boolean;
+}
+
+interface OrderQueue {
+  /** 下一張要出的單（plan.orders 的索引） */
+  next: number;
+  /** 出單時間表整體往後（正）或往前（負）移了多少 tick */
+  shift: number;
+  /** 場上訂單低於開場數，從哪個 tick 開始 */
+  lowSince: number | null;
+}
+
+interface BurntCredit {
+  /** 燒掉的那份料，例如 'pot(tomato+)' */
+  part: string;
+  /** 燒焦當下已經在等的訂單 */
+  orders: number[];
 }
 
 export interface GameSummary {
@@ -87,6 +110,7 @@ export interface GameSummary {
   marks: [number, number, number];
   served: number;
   missed: number;
+  lines: ScoreLines;
   stats: Record<string, ChefStats>;
 }
 
@@ -108,8 +132,13 @@ export class Game {
   private start: number | null;
   private readonly length: number;
   private orders: OrderState[] = [];
-  private next = 0;
-  private earned = 0;
+  private queue: OrderQueue = { next: 0, shift: 0, lowSince: null };
+  private credits: BurntCredit[] = [];
+  /** 每次加減後立刻套用「不低於 0」，後面賺的不會被前面的負分吃掉 */
+  score = 0;
+  private lines: ScoreLines = { dishes: 0, tips: 0, left: 0, burnt: 0 };
+  private max: number;
+  private shortSince: number | null = null;
   private served = 0;
   private missed = 0;
   private returning: number[] = [];
@@ -127,6 +156,7 @@ export class Game {
     this.ground = { ...this.terrain.initial(), door: crew === 1 ? 1 : 0 };
     this.terrain.update(this.ground, 0);
     this.plan = planLevel(level, crew);
+    this.max = this.plan.max;
     this.kitchen = new Kitchen(level, this.map.stations, this.plan.plates);
     this.length = Math.round((level.seconds * 1000) / TICK_MS);
     this.start = level.teach ? null : 0;
@@ -148,7 +178,7 @@ export class Game {
       job: null,
       acting: false,
       fence: this.tick,
-      dropping: false,
+      off: null,
       stats: emptyStats(),
     });
   }
@@ -212,7 +242,10 @@ export class Game {
     return spot !== null && this.interact(seat, spot.id, claimed);
   }
 
-  /** 斷線：停在原地、手停下來。已經走到一半的路會走完，位置大家算得一樣 */
+  /**
+   * 斷線：停在原地、手停下來。夠久沒回來時，手上的東西會放到檯面、出單變慢、門檻下降
+   * （docs/tech/NETWORK.md §8.2、docs/design/BENCHMARK.md §5.3），都由這裡依 tick 處理。
+   */
   halt(seat: number): void {
     const chef = this.chefs.get(seat);
     if (!chef) return;
@@ -222,19 +255,13 @@ export class Game {
     chef.goal = null;
     chef.acting = false;
     chef.fence = this.tick;
+    chef.off ??= this.tick;
   }
 
-  /** 斷線夠久：手上的東西放到最近的空檯面；沒有空位就等到有 */
-  dropHeld(seat: number): void {
-    const chef = this.chefs.get(seat);
-    if (!chef) return;
-    chef.dropping = true;
-    this.openDoorIfStranded();
-  }
-
+  /** 回來了：接著玩 */
   resume(seat: number): void {
     const chef = this.chefs.get(seat);
-    if (chef) chef.dropping = false;
+    if (chef) chef.off = null;
   }
 
   // ───────── 每個 tick ─────────
@@ -247,7 +274,8 @@ export class Game {
       if (chef.goal && this.tick >= chef.goal.at) {
         const goal = chef.goal;
         chef.goal = null;
-        chef.fence = this.tick;
+        // 用抵達的 tick 而不是現在：客戶端在抵達後馬上離開時，起點才不會被夾住
+        chef.fence = goal.at;
         chef.m = settle(chef.m, this.tick);
         const station = this.map.byId.get(goal.id)!;
         const here = cellAt(this.map.grid, chef.m, this.tick);
@@ -255,13 +283,18 @@ export class Game {
           this.arrive(chef, this.reachOnBelt(chef, station), goal.had);
         } else this.interact(chef.seat, goal.id, this.tick); // 流理台在路上移走了：追過去
       }
-      chef.m = settle(chef.m, this.tick);
-      if (chef.dropping) this.dropNow(chef);
+      // 路徑多留到「不可能再往回推」為止，晚到的意圖才能從當時走到一半的位置改道（ADR-0021）
+      chef.m = settle(chef.m, this.tick - BACKDATE_TICKS);
+      if (chef.off !== null && this.tick - chef.off >= RULES.dropHeldTicks) {
+        if (this.tick - chef.off === RULES.dropHeldTicks) this.openDoorIfStranded();
+        this.dropNow(chef);
+      }
     }
     this.stepBelts();
     this.stepWork();
     this.stepHeat();
     this.stepPlates();
+    this.stepShorthanded();
     this.stepOrders();
     this.stepClock();
   }
@@ -315,7 +348,9 @@ export class Game {
     const left = order.d === null ? 1 : (order.d - this.tick + RULES.tipGraceTicks) / order.n;
     const pay = priceOfId(order.r);
     const { tip, mood } = tipFor(pay, left);
-    this.earned += pay + tip;
+    this.score += pay + tip;
+    this.lines.dishes += pay;
+    this.lines.tips += tip;
     this.served++;
     chef.stats.served++;
     chef.hold = null;
@@ -397,7 +432,7 @@ export class Game {
       if (heat === done) this.emit('cooked', null, at);
       else if (heat === done + RULES.warnTicks) this.emit('warn', null, at);
       else if (heat === burnt) {
-        this.emit('burnt', null, at);
+        this.chargeBurnt(servingOf(st.i), station.id);
         // 不會著火的關卡：燒焦後就停在那裡
         if (!this.level.fire) st.i = { t: st.i.t, c: st.i.c, b: burnt };
       } else if (heat >= burnt + RULES.fireTicks) {
@@ -407,6 +442,21 @@ export class Game {
         this.emit('fire', null, at);
       }
     }
+  }
+
+  /** 扣分，回傳實際扣到的（總分不低於 0） */
+  private deduct(points: number): number {
+    const next = Math.max(RULES.scoreFloor, this.score - points);
+    const taken = this.score - next;
+    this.score = next;
+    return taken;
+  }
+
+  private chargeBurnt(part: string, id: string): void {
+    this.lines.burnt += this.deduct(RULES.burntPenalty);
+    const waiting = this.orders.filter((o) => recipeById(o.r)!.parts.includes(part)).map((o) => o.id);
+    if (waiting.length > 0) this.credits.push({ part, orders: waiting });
+    this.emit('burnt', { pay: -RULES.burntPenalty }, { id });
   }
 
   // ───────── 會動的地形 ─────────
@@ -436,7 +486,7 @@ export class Game {
   /** 小門兩側只要有一側沒有人在，就打開並保持打開，剩下的人才玩得下去 */
   private openDoorIfStranded(): void {
     if (this.ground.door || !this.map.stations.some((s) => s.kind === 'door')) return;
-    const active = [...this.chefs.values()].filter((c) => !c.dropping);
+    const active = [...this.chefs.values()].filter((c) => c.off === null);
     if (active.length === 0) return;
     const cells = active.map((c) => cellAt(this.map.grid, c.m, this.tick));
     const everywhere = this.map.stations.every(
@@ -515,26 +565,76 @@ export class Game {
     }
   }
 
+  private get online(): number {
+    let n = 0;
+    for (const c of this.chefs.values()) if (c.off === null) n++;
+    return n;
+  }
+
+  /** 隊友斷線超過寬限時間，正在補償 */
+  private get shorthanded(): boolean {
+    return this.shortSince !== null && this.tick - this.shortSince >= RULES.compensateTicks;
+  }
+
+  /** 目前適用的人數：平常照開始時的人數，補償中照在線人數 */
+  private get pace(): number {
+    return this.shorthanded ? Math.max(1, this.online) : this.crew;
+  }
+
+  /** 隊友斷線的補償：出單變慢、三條星線按比例下降（docs/design/BENCHMARK.md §5.3） */
+  private stepShorthanded(): void {
+    if (this.online >= this.crew) this.shortSince = null;
+    else this.shortSince ??= this.tick;
+    if (!this.shorthanded || this.start === null) return;
+    const lost = 1 - RULES.power(this.pace) / RULES.power(this.crew);
+    this.queue.shift += lost;
+    this.max = Math.max(0, this.max - (this.plan.max * lost) / this.length);
+    // 超過新上限的訂單，最晚來的先離開，不扣分
+    while (this.orders.length > RULES.limit(this.pace)) {
+      const last = this.orders.reduce((a, b) => (b.b > a.b || (b.b === a.b && b.id > a.id) ? b : a));
+      this.orders = this.orders.filter((o) => o !== last);
+      this.emit('leave', { r: last.r }, {});
+    }
+  }
+
   private stepOrders(): void {
     for (const order of [...this.orders]) {
       // 多留一點點時間，讓網路差的人在邊界上不吃虧
       if (order.d === null || this.tick <= order.d + RULES.tipGraceTicks) continue;
       this.orders = this.orders.filter((o) => o !== order);
       this.missed++;
-      this.emit('miss', { r: order.r, pay: -RULES.missPenalty }, {});
+      // 這位客人在等的東西剛才燒焦、已經扣過分：同一個失誤合計不超過上限
+      const paid = this.credits.findIndex((c) => c.orders.includes(order.id));
+      if (paid >= 0) this.credits.splice(paid, 1);
+      const pay =
+        paid >= 0
+          ? Math.min(RULES.leavePenalty, RULES.maxPenaltyPerMistake - RULES.burntPenalty)
+          : RULES.leavePenalty;
+      this.lines.left += this.deduct(pay);
+      this.emit('miss', { r: order.r, pay: -pay }, {});
     }
     this.releaseOrders();
   }
 
-  /** 到時間就出單；滿了就延後，不跳過 */
+  /** 到時間就出單；滿了就延後，不跳過；場上太空就提早來 */
   private releaseOrders(): void {
+    const q = this.queue;
     const now = this.start === null ? 0 : this.tick - this.start;
-    if (now > this.length - RULES.rushTicks) return;
-    while (this.next < this.plan.orders.length && this.orders.length < this.plan.limit) {
-      const planned = this.plan.orders[this.next]!;
-      if (planned.at > now) break;
+    if (this.orders.length >= RULES.opening(this.pace) || this.start === null) q.lowSince = null;
+    else q.lowSince ??= this.tick;
+
+    while (q.next < this.plan.orders.length && this.orders.length < RULES.limit(this.pace)) {
+      const planned = this.plan.orders[q.next]!;
+      const due = planned.at + q.shift;
+      const early = q.lowSince !== null && this.tick - q.lowSince >= RULES.refillTicks;
+      if (due > now && !early) break;
+      if (due > now) q.shift -= due - now; // 後面的單跟著往前移
+      q.next++;
+      // 來不及做完的單不出
+      if (this.length - now < Math.max(RULES.lastOrderTicks, planned.w)) continue;
+      if (early) q.lowSince = this.tick;
       this.orders.push({
-        id: this.next++,
+        id: q.next - 1,
         r: planned.r,
         b: this.tick,
         n: planned.n,
@@ -550,9 +650,9 @@ export class Game {
       return;
     }
     const now = this.tick - this.start;
-    const rush = this.length - RULES.rushTicks;
-    if (now === rush) this.emit('rush', null, {});
-    const nothingLeft = this.orders.length === 0 && (now > rush || this.next >= this.plan.orders.length);
+    if (now === this.length - RULES.rushTicks) this.emit('rush', null, {});
+    // 不會再有新單、場上也清空了：不用乾等時間到
+    const nothingLeft = this.orders.length === 0 && this.length - now < RULES.lastOrderTicks;
     if (!nothingLeft) this.idleSince = null;
     else this.idleSince ??= this.tick;
     const wrappedUp = this.idleSince !== null && this.tick - this.idleSince >= WRAP_UP_TICKS;
@@ -608,8 +708,8 @@ export class Game {
     return out;
   }
 
-  get score(): number {
-    return Math.max(0, this.earned - RULES.missPenalty * this.missed);
+  get marks(): [number, number, number] {
+    return marksFor(this.max, this.crew);
   }
 
   entities(): Entities {
@@ -628,14 +728,16 @@ export class Game {
     }
     if (this.terrain.dynamic) out.m = this.ground;
     for (const o of this.orders) out[`o${o.id}`] = { r: o.r, b: o.b, d: o.d, n: o.n };
-    out.g = {
+    const board: BoardWire = {
       score: this.score,
       end: this.start === null ? null : this.start + this.length,
       len: this.length,
-      marks: this.plan.marks,
+      marks: this.marks,
       served: this.served,
       missed: this.missed,
     };
+    if (this.shorthanded) board.easy = 1;
+    out.g = board;
     return out as unknown as Entities;
   }
 
@@ -644,10 +746,11 @@ export class Game {
     for (const c of this.chefs.values()) stats[c.seat] = c.stats;
     return {
       score: this.score,
-      stars: starsFor(this.score, this.plan.marks),
-      marks: this.plan.marks,
+      stars: starsFor(this.score, this.marks),
+      marks: this.marks,
       served: this.served,
       missed: this.missed,
+      lines: this.lines,
       stats,
     };
   }
@@ -662,8 +765,12 @@ export class Game {
       chefs: [...this.chefs.values()],
       stations: [...this.kitchen.state],
       orders: this.orders,
-      next: this.next,
-      earned: this.earned,
+      score: this.score,
+      lines: this.lines,
+      queue: this.queue,
+      credits: this.credits,
+      max: this.max,
+      shortSince: this.shortSince,
       served: this.served,
       missed: this.missed,
       returning: this.returning,
@@ -681,8 +788,12 @@ export class Game {
     for (const chef of d.chefs) game.chefs.set(chef.seat, chef);
     for (const [id, st] of d.stations) game.kitchen.state.set(id, st);
     game.orders = d.orders;
-    game.next = d.next;
-    game.earned = d.earned;
+    game.score = d.score;
+    game.lines = d.lines;
+    game.queue = d.queue;
+    game.credits = d.credits;
+    game.max = d.max;
+    game.shortSince = d.shortSince;
     game.served = d.served;
     game.missed = d.missed;
     game.returning = d.returning;

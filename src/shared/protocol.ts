@@ -72,7 +72,7 @@ export interface PauseInfo {
   resumeAt?: number;
 }
 
-/** 某一關的紀錄（docs/design/BENCHMARK.md §7） */
+/** 某一關的個人最佳：先比星數，再比分數（ADR-0009） */
 export interface BestInfo {
   stars: number;
   score: number;
@@ -92,16 +92,21 @@ export interface ResultInfo {
   marks: [number, number, number];
   served: number;
   missed: number;
+  lines: ScoreLines;
   /** 每個人做了什麼（只誇獎，不排名） */
   stats: Record<string, ChefStats>;
   /** 寫進資料庫成功才是 saved；none = 不寫紀錄（訪客、沒人連著而結束） */
   save: SaveState;
-  /** 這一組之前的最佳；沒有紀錄為 null */
-  groupBest: BestInfo | null;
-  /** 這次刷新了小組最佳分數 */
-  groupRecord: boolean;
-  /** 刷新個人最佳的座位 */
-  personalRecords: number[];
+  /** 每個座位和自己舊紀錄的比較；沒有參加到（不記紀錄）的人不會出現 */
+  best: Record<string, { better: boolean; old: BestInfo | null }>;
+}
+
+/** 結算逐行：dishes + tips − left − burnt = 總分（扣分用正數，已扣掉「不低於 0」沒真的扣到的部分） */
+export interface ScoreLines {
+  dishes: number;
+  tips: number;
+  left: number;
+  burnt: number;
 }
 
 export interface ChefStats {
@@ -125,8 +130,6 @@ export interface RoomState {
   crew: number;
   /** 可以選的關卡：在場所有人解鎖的聯集 */
   unlocked: string[];
-  /** 這一組人每關的最佳 */
-  groupBest: Record<string, BestInfo>;
   /** countdown 階段：開始的伺服器時間 */
   startAt?: number;
   result?: ResultInfo;

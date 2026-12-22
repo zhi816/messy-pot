@@ -1,63 +1,82 @@
+import scoring from '../../../docs/design/scoring.v1.json';
 import { TICK_HZ } from '../config.ts';
 
 /**
- * 玩法數值，全部來自 docs/design/BENCHMARK.md §2–§6 的【自訂】起始值。
- * 調平衡只改這個檔案與 src/shared/levels/；改了計分就把 version 加一（紀錄不混著比）。
+ * 玩法數值。計分、時間、難度全部讀 docs/design/scoring.v1.json（說明見 BENCHMARK.md §4–§6），
+ * 這裡只換算成 tick；要調平衡請改那份 JSON，並把 rulesVersion 加一。
  */
 const sec = (s: number) => Math.round(s * TICK_HZ);
 
+/** JSON 裡以人數當鍵的表 → 依人數查詢；超出範圍取最接近的 */
+function byCrew<T>(table: Record<string, T>): (crew: number) => T {
+  const sizes = Object.keys(table)
+    .map(Number)
+    .sort((a, b) => a - b);
+  const last = sizes[sizes.length - 1]!;
+  return (crew) => table[String(Math.min(Math.max(Math.round(crew), sizes[0]!), last))]!;
+}
+
+export type Tier = keyof typeof scoring.stages;
+export type Mood = 'green' | 'yellow' | 'red';
+
+export const TIER_NAMES: Record<Tier, string> = {
+  intro: '入門',
+  advanced: '進階',
+  gimmick: '機關',
+  challenge: '挑戰',
+};
+
+const station = scoring.stationSec;
+
 export const RULES = {
-  /** 計分規則版本，寫進紀錄 */
-  version: 1,
+  version: scoring.rulesVersion,
   /** true：走到砧板、水槽、火源旁就自動開始做；false：要按住按鈕（BENCHMARK §8 第 1 項） */
   autoWork: true,
 
-  cutTicks: sec(3),
-  washTicks: sec(3),
-  douseTicks: sec(3),
-  cookTicks: sec(10),
+  cutTicks: sec(station.chop),
+  washTicks: sec(station.wash),
+  douseTicks: sec(station.extinguish),
+  cookTicks: sec(station.cook),
   /** 以下從「煮好」起算 */
-  warnTicks: sec(6),
-  burnTicks: sec(14),
+  warnTicks: sec(station.warnAfterDone),
+  burnTicks: sec(station.burnAfterDone),
   /** 從「燒焦」起算 */
-  fireTicks: sec(10),
+  fireTicks: sec(station.fireAfterBurnt),
   /** 輸送帶每格多久 */
   beltTicks: sec(1),
-  /** 出餐後多久盤子回來 */
+  /** 出餐後多久盤子回來（BENCHMARK §2.4） */
   plateReturnTicks: sec(5),
 
-  pricePerIngredient: 10,
-  pricePerStep: 5,
-  /** 剩餘耐心比例大於 over 時的小費率，由高到低 */
-  tips: [
-    { over: 0.6, rate: 0.5, mood: 'green' },
-    { over: 0.3, rate: 0.25, mood: 'yellow' },
-    { over: 0, rate: 0, mood: 'red' },
-  ],
-  /** 邊界差這麼多以內，算較好的那一級（網路差的人不吃虧） */
+  pricePerIngredient: scoring.price.perIngredient,
+  pricePerStep: scoring.price.perStep,
+  roundTo: scoring.roundTo,
+  /** 由高到低；剩餘耐心比例大於 patienceAbove 就用這一級 */
+  tips: scoring.tip as { patienceAbove: number; color: Mood; rate: number }[],
+  /** 邊界差這麼多以內，算較好的那一級（網路差的人不吃虧，BENCHMARK §5.2） */
   tipGraceTicks: sec(0.3),
-  missPenalty: 10,
-  starRatios: [0.3, 0.55, 0.8],
 
-  /** 最後這段時間不再出新訂單 */
+  leavePenalty: scoring.penalty.customerLeft,
+  burntPenalty: scoring.penalty.burnt,
+  /** 同一個失誤（燒焦後客人等不到而離開）合計最多扣這麼多 */
+  maxPenaltyPerMistake: scoring.penalty.maxPerMistake,
+  scoreFloor: scoring.scoreFloor,
+
+  starRatio: byCrew(scoring.starRatio),
+  power: byCrew(scoring.playerEfficiency),
+  opening: byCrew(scoring.initialOrders),
+  limit: byCrew(scoring.maxOrders),
+  /** 場上訂單少於開場數這麼久，下一張就提早來 */
+  refillTicks: sec(scoring.refillAfterSec),
+  /** 剩下不到這麼久就不收新單（或這道菜的 W，取較長的） */
+  lastOrderTicks: sec(scoring.lastOrderSec),
   rushTicks: sec(30),
-  patience: { factor: 2.5, min: 45, max: 110 },
-  /** 依人數（1–4）：效率、開場訂單、同時訂單上限 */
-  crew: [
-    { power: 1.0, opening: 1, limit: 2 },
-    { power: 1.8, opening: 2, limit: 3 },
-    { power: 2.4, opening: 2, limit: 4 },
-    { power: 2.8, opening: 3, limit: 5 },
-  ],
-  tiers: {
-    入門: { load: 0.6, patience: 1.2 },
-    進階: { load: 0.75, patience: 1.0 },
-    機關: { load: 0.85, patience: 0.9 },
-    挑戰: { load: 0.95, patience: 0.8 },
-  },
-  /** 同一關連續失敗幾次也解鎖下一關 */
+  patience: scoring.patience,
+  tiers: scoring.stages,
+
+  compensateTicks: sec(scoring.disconnect.compensateAfterSec),
+  dropHeldTicks: sec(scoring.disconnect.dropHeldItemAfterSec),
+  /** 有參加才記紀錄：結束時連著，或連線時間達到這個比例 */
+  recordMinRatio: scoring.recordMinConnectedRatio,
+  /** 同一關失敗幾次也解鎖下一關 */
   failsToUnlock: 2,
 } as const;
-
-export type Tier = keyof typeof RULES.tiers;
-export type Mood = (typeof RULES.tips)[number]['mood'];

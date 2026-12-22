@@ -1,5 +1,6 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { Json } from '../shared/entities.ts';
+import type { Terrain } from '../shared/levels/terrain.ts';
 import type { LevelMap } from '../shared/levels/types.ts';
 import type { Look } from '../shared/look.ts';
 import type { ErrorCode, GameEvent, RoomState } from '../shared/protocol.ts';
@@ -20,10 +21,12 @@ export interface Profile {
 
 export interface LevelRecord {
   level: string;
-  /** 個人最佳星數（只增不減） */
+  /** 每關只留一筆個人最佳：先比星數，再比分數（ADR-0009） */
   stars: number;
-  /** 人數 → 最佳分數 */
-  best: Partial<Record<1 | 2 | 3 | 4, number>>;
+  score: number;
+  /** 那一局開始時的人數與當時隊友的暱稱，只是標籤 */
+  crew: number;
+  mates: string[];
 }
 
 export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'failed';
@@ -92,6 +95,8 @@ export interface Session {
   error: ReadonlySignal<ErrorCode | 'offline' | null>;
   /** 目前關卡解析後的地圖；大廳為 null */
   map: ReadonlySignal<LevelMap | null>;
+  /** 會動的地形（輸送帶以外）；map 就是 terrain.map。畫面用 offsetAt 取得平滑位置 */
+  terrain: ReadonlySignal<Terrain | null>;
 
   /** 目前估計的伺服器時間（毫秒），RoomState 裡的時間都用它比較 */
   serverNow(): number;

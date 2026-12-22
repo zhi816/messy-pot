@@ -28,8 +28,8 @@ export function parseLevel(def: LevelDef): LevelMap {
     }
   });
 
-  for (let i = 0; i < 4; i++) {
-    if (spawns[i] === undefined) throw new Error(`關卡 ${def.id}：缺少出生點 ${i + 1}`);
+  if (spawns.length < 4 || spawns.includes(undefined as unknown as number)) {
+    throw new Error(`關卡 ${def.id}：出生點要有 1–4`);
   }
   return {
     grid,

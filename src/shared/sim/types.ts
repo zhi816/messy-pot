@@ -100,9 +100,12 @@ export interface BoardWire {
   end: number | null;
   /** 關卡總長（tick） */
   len: number;
+  /** 三顆星的分數線；隊友斷線時會下降 */
   marks: [number, number, number];
   served: number;
   missed: number;
+  /** 1 = 有隊友斷線，出單變慢、門檻正在降低 */
+  easy?: 1;
 }
 
 /** 遊戲事件 GameEvent.e 的種類與附加資料 x */
@@ -117,7 +120,7 @@ export interface EventMap {
   cooked: null;
   /** 快燒焦、燒焦、著火 */
   warn: null;
-  burnt: null;
+  burnt: { pay: number };
   fire: null;
   /** 裝盤 */
   plate: { dish?: string };
@@ -125,8 +128,10 @@ export interface EventMap {
   order: { r: string };
   /** 出餐：r 食譜、pay 菜價、tip 小費、mood 耐心等級 */
   serve: { r: string; pay: number; tip: number; mood: 'green' | 'yellow' | 'red' };
-  /** 訂單過期 */
+  /** 客人等不到而離開；pay 是負數 */
   miss: { r: string; pay: number };
+  /** 隊友斷線，多出來的客人先離開，不扣分 */
+  leave: { r: string };
   /** 做不到。why：taken 被拿走了、wrong 不合理、order 沒有這張單、far 過不去 */
   nope: { why: 'taken' | 'wrong' | 'order' | 'far' };
   /** 最後 30 秒 */
