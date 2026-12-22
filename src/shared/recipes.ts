@@ -1,5 +1,5 @@
 import { RULES } from './sim/rules.ts';
-import type { Part } from './sim/types.ts';
+import type { Part, Ware } from './sim/types.ts';
 
 /** 食材。cut = 可以切 */
 export interface IngredientDef {
@@ -19,6 +19,14 @@ export const INGREDIENTS = {
   egg: { id: 'egg', name: '雞蛋', cut: false },
   rice: { id: 'rice', name: '白米', cut: false },
   noodle: { id: 'noodle', name: '麵條', cut: false },
+  bread: { id: 'bread', name: '麵包', cut: false },
+  cheese: { id: 'cheese', name: '起司', cut: false },
+  patty: { id: 'patty', name: '肉排', cut: false },
+  potato: { id: 'potato', name: '馬鈴薯', cut: true },
+  soda: { id: 'soda', name: '氣泡飲', cut: false },
+  cucumber: { id: 'cucumber', name: '小黃瓜', cut: true },
+  melon: { id: 'melon', name: '西瓜', cut: true },
+  chicken: { id: 'chicken', name: '雞肉', cut: true },
 } as const satisfies Record<string, IngredientDef>;
 export type IngredientId = keyof typeof INGREDIENTS;
 
@@ -39,21 +47,52 @@ export const RECIPES = {
   'shrimp-noodle': { id: 'shrimp-noodle', name: '鮮蝦拌麵', parts: ['pan(shrimp+)', 'pot(noodle)'] },
   'tomato-noodle': { id: 'tomato-noodle', name: '番茄拌麵', parts: ['pot(noodle)', 'tomato+'] },
   'fish-salad': { id: 'fish-salad', name: '海風沙拉', parts: ['lettuce+', 'pan(fish+)'] },
+  // 番茄小館
+  'tomato-cheese': { id: 'tomato-cheese', name: '番茄起司冷盤', parts: ['cheese', 'tomato+'] },
+  'mushroom-noodle': { id: 'mushroom-noodle', name: '香煎蘑菇麵', parts: ['pan(mushroom+)', 'pot(noodle)'] },
+  // 吃到飽大廳：一道菜只有一份料，整鍋或整盤直接補上餐檯
+  'cool-melon': { id: 'cool-melon', name: '冰涼西瓜', parts: ['melon+'] },
+  'cucumber-bites': { id: 'cucumber-bites', name: '爽脆小黃瓜', parts: ['cucumber+'] },
+  'plain-rice': { id: 'plain-rice', name: '粒粒白飯', parts: ['pot(rice)'] },
+  'mushroom-stir': { id: 'mushroom-stir', name: '大鍋炒蘑菇', parts: ['pan(mushroom+)'] },
+  'crispy-chicken': { id: 'crispy-chicken', name: '酥酥雞塊', parts: ['fry(chicken+)'] },
+  // 趕時間快餐
+  'cheese-sandwich': {
+    id: 'cheese-sandwich',
+    name: '清脆起司三明治',
+    parts: ['bread', 'cheese', 'lettuce+'],
+  },
+  'patty-burger': { id: 'patty-burger', name: '現煎肉排堡', parts: ['bread', 'pan(patty)'] },
+  fries: { id: 'fries', name: '金黃薯條', parts: ['fry(potato+)'] },
+  'burger-set': {
+    id: 'burger-set',
+    name: '肉排堡套餐',
+    parts: ['bread', 'fry(potato+)', 'pan(patty)', 'soda'],
+  },
+  'chicken-set': {
+    id: 'chicken-set',
+    name: '酥雞堡套餐',
+    parts: ['bread', 'fry(chicken+)', 'fry(potato+)', 'soda'],
+  },
+  'sandwich-set': {
+    id: 'sandwich-set',
+    name: '三明治套餐',
+    parts: ['bread', 'cheese', 'lettuce+', 'soda'],
+  },
 } as const satisfies Record<string, RecipeDef>;
 export type RecipeId = keyof typeof RECIPES;
 
 export const recipeById = (id: string): RecipeDef | undefined => (RECIPES as Record<string, RecipeDef>)[id];
 
-const PART = /^(pot|pan)\((.+)\)$/;
+const PART = /^(pot|pan|fry)\((.+)\)$/;
 
 /** 'pot(corn+,onion+)' → { ware: 'pot', items: ['corn+','onion+'] }；沒下鍋的料 ware = null */
-export function parsePart(part: Part): { ware: 'pot' | 'pan' | null; items: string[] } {
+export function parsePart(part: Part): { ware: Ware | null; items: string[] } {
   const m = PART.exec(part);
-  return m ? { ware: m[1] as 'pot' | 'pan', items: m[2]!.split(',') } : { ware: null, items: [part] };
+  return m ? { ware: m[1] as Ware, items: m[2]!.split(',') } : { ware: null, items: [part] };
 }
 
-export const cookedPart = (ware: 'pot' | 'pan', items: string[]): Part =>
-  `${ware}(${[...items].sort().join(',')})`;
+export const cookedPart = (ware: Ware, items: string[]): Part => `${ware}(${[...items].sort().join(',')})`;
 
 /** 去掉切好的記號 */
 export const ingredientOf = (item: string): string => item.replace(/\+$/, '');

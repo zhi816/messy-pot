@@ -158,6 +158,7 @@ export type ErrorCode =
   | 'kicked'
   | 'replaced' // 同一個人在別處開啟
   | 'closed' // 房間閒置關閉
+  | 'auth' // 這台裝置的身分和伺服器記錄的不符
   | 'bad-message'
   | 'rate-limit';
 
@@ -195,6 +196,7 @@ export const FATAL_ERRORS: ReadonlySet<ErrorCode> = new Set([
   'kicked',
   'replaced',
   'closed',
+  'auth',
 ]);
 
 // ───────── 驗證（伺服器端使用；格式不對一律回傳 null） ─────────

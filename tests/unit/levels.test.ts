@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { Json } from '../../src/shared/entities.ts';
 import { cellOf, standCells } from '../../src/shared/grid.ts';
-import { LEVELS, levelById, nextLevel } from '../../src/shared/levels/index.ts';
+import {
+  isUnlocked,
+  LEVELS,
+  levelById,
+  levelNumber,
+  levelsOf,
+  nextLevel,
+  VENUES,
+} from '../../src/shared/levels/index.ts';
 import { canReach, parseLevel } from '../../src/shared/levels/parse.ts';
 import type { LevelDef, StationKind } from '../../src/shared/levels/types.ts';
 import {
@@ -12,21 +20,42 @@ import {
   parsePart,
   recipeById,
 } from '../../src/shared/recipes.ts';
+import { isWare } from '../../src/shared/sim/cooking.ts';
 import { Game } from '../../src/shared/sim/game.ts';
-import { TIER_NAMES } from '../../src/shared/sim/rules.ts';
+import { RULES, TIER_NAMES } from '../../src/shared/sim/rules.ts';
 import type { Item } from '../../src/shared/sim/types.ts';
 import { play } from '../helpers/play.ts';
 
 const CREWS = [1, 2, 3, 4];
 
 describe('關卡資料', () => {
-  it('編號不重複，順序就是解鎖順序', () => {
+  it('編號不重複，每一關都屬於一個場地，數量不超過預定', () => {
     expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
-    LEVELS.forEach((l, i) => {
+    for (const l of LEVELS) {
       expect(levelById(l.id)).toBe(l);
-      expect(nextLevel(l.id) ?? null).toBe(LEVELS[i + 1]?.id ?? null);
       expect(l.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
-    });
+    }
+    for (const v of VENUES) {
+      const levels = levelsOf(v.id);
+      expect(levels.length).toBeGreaterThan(0);
+      expect(levels.length).toBeLessThanOrEqual(v.slots);
+      expect(v.slots).toBeGreaterThanOrEqual(6);
+      levels.forEach((l, i) => {
+        expect(levelNumber(l)).toBe(i + 1);
+        expect(nextLevel(l.id)).toBe(levels[i + 1]?.id ?? null);
+      });
+    }
+  });
+
+  it('每個場地第 1 關都開著；拿到一星或失敗兩次才開下一關，不影響別的場地', () => {
+    const open = (stars: Record<string, number>, fails: Record<string, number> = {}) =>
+      LEVELS.filter((l) => isUnlocked(l, stars, fails)).map((l) => l.id);
+    const first = VENUES.map((v) => levelsOf(v.id)[0]!.id);
+    expect(open({})).toEqual(first);
+    const [a, b] = levelsOf('bistro') as [LevelDef, LevelDef];
+    expect(open({ [a.id]: 1 }).filter((id) => !first.includes(id))).toEqual([b.id]);
+    expect(open({}, { [a.id]: 1 })).toEqual(first);
+    expect(open({}, { [a.id]: 2 })).toContain(b.id);
   });
 
   describe.each(LEVELS.map((l) => [l.id, l] as const))('%s', (_, level) => {
@@ -35,16 +64,25 @@ describe('關卡資料', () => {
       map.stations.filter((s) => s.kind === kind && (!item || s.item === item));
 
     it('大小適合手機橫向，時間與難度分級合理', () => {
-      expect(map.grid.w).toBeLessThanOrEqual(13);
-      expect(map.grid.h).toBeLessThanOrEqual(7);
+      expect(map.grid.w).toBeLessThanOrEqual(14);
+      expect(map.grid.h).toBeLessThanOrEqual(8);
       expect(TIER_NAMES[level.tier]).toBeTruthy();
       expect([180, 240]).toContain(level.seconds);
-      for (const m of level.menu) expect(m.w).toBeGreaterThanOrEqual(15);
+      for (const m of level.menu) expect(m.w).toBeGreaterThanOrEqual(level.batch ? 6 : 15);
     });
 
     it('每道菜需要的食材、工作站都有', () => {
-      for (const kind of ['serve', 'plates', 'trash', 'counter'] as const)
+      const trays = has('serve').filter((s) => s.item);
+      for (const kind of ['trash', 'counter', trays.length > 0 ? 'serve' : 'plates'] as const)
         expect(has(kind).length).toBeGreaterThan(0);
+      if (trays.length > 0) {
+        // 自助餐：每道菜一格餐檯，不用盤子，所以一道菜只能有一份料
+        const now = level.menu.filter((m) => m.share !== 0);
+        expect(trays.map((s) => s.item).sort()).toEqual(now.map((m) => m.r).sort());
+        for (const m of level.menu) expect(recipeById(m.r)!.parts).toHaveLength(1);
+      } else expect(has('serve').length + has('table').length).toBeGreaterThan(0);
+      // 桌子要夠四個人玩時的客人坐
+      if (has('table').length > 0) expect(has('table').length).toBeGreaterThanOrEqual(RULES.limit(4));
       if (level.dirty) {
         expect(has('return')).toHaveLength(1);
         expect(has('sink').length).toBeGreaterThan(0);
@@ -130,8 +168,8 @@ function plateCount(game: Game): number {
 
 function wareCount(game: Game): number {
   let n = 0;
-  for (const chef of game.chefs.values()) if (chef.hold?.t === 'pot' || chef.hold?.t === 'pan') n++;
-  for (const st of game.kitchen.state.values()) if (st.i?.t === 'pot' || st.i?.t === 'pan') n++;
+  for (const chef of game.chefs.values()) if (isWare(chef.hold)) n++;
+  for (const st of game.kitchen.state.values()) if (isWare(st.i)) n++;
   return n;
 }
 
@@ -143,7 +181,7 @@ describe('機器人試玩每一關（BENCHMARK §6 驗收：1–4 人都至少�
     const { game, summary, events } = play(level, crew, {
       inspect: (g) => {
         if (plates < 0) {
-          plates = g.plan.plates;
+          plates = level.map.join('').includes('D') ? g.plan.plates : 0;
           wares = wareCount(g);
         }
         if (plateCount(g) !== plates)
@@ -185,7 +223,7 @@ function mash(level: LevelDef, seed: number, ticks: number, reload: boolean): { 
   let game = new Game(level, 4);
   for (let i = 0; i < 4; i++) game.addChef(i);
   const log: Json[] = [];
-  const total = game.plan.plates;
+  const total = plateCount(game);
   for (let t = 0; t < ticks && !game.over; t++) {
     const seat = Math.floor(random() * 4);
     const pick = random();

@@ -19,7 +19,7 @@ import { recipeById } from '../recipes.ts';
 import { heatOf, isWare, servingOf } from './cooking.ts';
 import { Kitchen, type Outcome, type StationState } from './kitchen.ts';
 import { type LevelPlan, marksFor, planLevel, priceOfId, starsFor, tipFor } from './orders.ts';
-import { RULES } from './rules.ts';
+import { type Mood, RULES } from './rules.ts';
 import {
   type BoardWire,
   type ChefWire,
@@ -59,6 +59,10 @@ interface OrderState {
   n: number;
   /** 過期 tick；尚未開始計時為 null */
   d: number | null;
+  /** 客人坐在哪張桌子 */
+  at?: string;
+  /** 還沒有人去點餐 */
+  ask?: true;
 }
 
 export interface GameSave {
@@ -86,6 +90,8 @@ export interface GameSave {
   returning: number[];
   idleSince: number | null;
   terrain: TerrainWire;
+  /** 半場變化發生了沒 */
+  half: boolean;
   over: boolean;
 }
 
@@ -144,6 +150,10 @@ export class Game {
   private events: GameEvent[] = [];
   private idleSince: number | null = null;
   private ground: TerrainWire;
+  /** 桌邊模式的桌子；櫃檯和自助餐的關卡是空的 */
+  private readonly tables: readonly Station[];
+  /** 客人會指定的窗口（內用、外帶） */
+  private readonly windows: readonly Station[];
 
   constructor(
     readonly level: LevelDef,
@@ -157,6 +167,8 @@ export class Game {
     this.plan = planLevel(level, crew);
     this.max = this.plan.max;
     this.kitchen = new Kitchen(level, this.map.stations, this.plan.plates);
+    this.tables = this.map.stations.filter((s) => s.kind === 'table');
+    this.windows = this.map.stations.filter((s) => s.tag);
     this.length = Math.round((level.seconds * 1000) / TICK_MS);
     this.start = level.teach ? null : 0;
     this.releaseOrders();
@@ -187,8 +199,19 @@ export class Game {
     if (!chef) return;
     this.leaveJob(chef);
     this.dropNow(chef);
+    this.salvage(chef);
     this.chefs.delete(seat);
     this.openDoorIfStranded();
+  }
+
+  /** 人要消失了但沒有檯面可放：鍋子回爐子、盤子回收，這兩樣不能從廚房裡不見 */
+  private salvage(chef: ChefState): void {
+    const { hold } = chef;
+    chef.hold = null;
+    if (hold?.t === 'plate') this.returning.push(this.tick + RULES.plateReturnTicks);
+    if (!isWare(hold)) return;
+    const stove = this.map.stations.find((s) => s.kind === 'stove' && !this.kitchen.at(s.id).i);
+    if (stove) this.kitchen.at(stove.id).i = hold;
   }
 
   /** 客戶端回報的 tick 只採信到合理範圍：不能早於上次改變，也不能晚於現在 */
@@ -293,12 +316,19 @@ export class Game {
     this.stepWork();
     this.stepHeat();
     this.stepPlates();
+    this.stepTables();
+    this.stepHalf();
     this.stepShorthanded();
     this.stepOrders();
+    this.stepTrays();
     this.stepClock();
   }
 
   private arrive(chef: ChefState, station: Station, had: boolean): void {
+    if (station.kind === 'table' && !this.kitchen.closed(station)) {
+      this.visitTable(chef, station, had);
+      return;
+    }
     const out = this.kitchen.use(chef, station, this.tick, had);
     const at = { seat: chef.seat, id: station.id };
     switch (out.do) {
@@ -334,29 +364,170 @@ export class Game {
     }
   }
 
+  /** 端著 n 份同樣的菜到出餐口或餐檯：先給等最急的客人，餐檯還可以多放幾份 */
   private serve(chef: ChefState, station: Station, out: Extract<Outcome, { do: 'serve' }>): void {
     const at = { seat: chef.seat, id: station.id };
-    // 同一道菜有好幾張單：給剩餘耐心最少的
-    const order = this.orders
-      .filter((o) => o.r === out.dish)
-      .sort((a, b) => (a.d ?? a.b + a.n) - (b.d ?? b.b + b.n) || a.id - b.id)[0];
-    if (!order) {
+    let given = 0;
+    while (given < out.n) {
+      const order = this.mostUrgent(out.dish, station);
+      if (!order) break;
+      const { pay, tip, mood } = this.fulfil(order);
+      this.earn(pay, tip);
+      this.emit('serve', { r: order.r, pay, tip, mood }, at);
+      given++;
+    }
+    const tray = this.kitchen.at(station.id);
+    const stock = station.item ? Math.min(out.n - given, RULES.traySize - tray.n) : 0;
+    if (stock > 0) {
+      tray.n += stock;
+      given += stock;
+      this.emit('stock', { r: out.dish, n: stock }, at);
+    }
+    if (given === 0) {
       this.emit('nope', { why: 'order' }, at);
       return;
     }
+    chef.stats.served += given;
+    if (chef.hold?.t === 'plate') this.returning.push(this.tick + RULES.plateReturnTicks);
+    this.kitchen.handOver(chef, given);
+    // 教學關：第一次把菜送到，就開始計時
+    if (this.start === null) this.startClock();
+  }
+
+  /** 同一道菜有好幾張單：給剩餘耐心最少的。指定別的窗口的客人不會來這裡拿 */
+  private mostUrgent(dish: string, station: Station): OrderState | undefined {
+    return this.orders
+      .filter((o) => o.r === dish && (o.at === undefined || o.at === station.id))
+      .sort((a, b) => (a.d ?? a.b + a.n) - (b.d ?? b.b + b.n) || a.id - b.id)[0];
+  }
+
+  /** 客人拿到菜：算出菜價與小費，把單收掉。錢什麼時候入帳由呼叫端決定 */
+  private fulfil(order: OrderState): { pay: number; tip: number; mood: Mood } {
     const left = order.d === null ? 1 : (order.d - this.tick + RULES.tipGraceTicks) / order.n;
     const pay = priceOfId(order.r);
-    const { tip, mood } = tipFor(pay, left);
+    this.served++;
+    this.orders = this.orders.filter((o) => o !== order);
+    return { pay, ...tipFor(pay, left) };
+  }
+
+  private earn(pay: number, tip: number): void {
     this.score += pay + tip;
     this.lines.dishes += pay;
     this.lines.tips += tip;
-    this.served++;
-    chef.stats.served++;
-    chef.hold = null;
-    this.returning.push(this.tick + RULES.plateReturnTicks);
-    this.orders = this.orders.filter((o) => o !== order);
-    this.emit('serve', { r: order.r, pay, tip, mood }, at);
-    if (this.start === null) this.startClock();
+  }
+
+  // ───────── 桌邊模式（docs/design/BENCHMARK.md §2.4、§4.2） ─────────
+
+  /** 走到桌邊能做的事一次做完：收小費、點餐，然後上菜或收盤子 */
+  private visitTable(chef: ChefState, table: Station, had: boolean): void {
+    const st = this.kitchen.at(table.id);
+    const at = { seat: chef.seat, id: table.id };
+    let did = this.collectTip(table, chef.seat);
+    const order = this.orders.find((o) => o.at === table.id);
+    if (order?.ask) {
+      delete order.ask;
+      this.emit('ask', { r: order.r }, at);
+      did = true;
+    }
+    const { hold } = chef;
+    if (order && hold?.t === 'plate' && !hold.d && this.kitchen.menu.dishOf(hold.c) === order.r) {
+      const { pay, tip, mood } = this.fulfil(order);
+      this.earn(pay, 0);
+      st.i = hold;
+      st.eat = this.tick + RULES.eatTicks;
+      if (tip > 0) st.tip = { pay: tip, d: st.eat + RULES.tipStaysTicks };
+      chef.hold = null;
+      chef.stats.served++;
+      this.emit('serve', { r: order.r, pay, tip: 0, mood }, at);
+      if (this.start === null) this.startClock();
+    } else if (!order && !hold && st.i && st.eat === undefined) {
+      chef.hold = st.i;
+      st.i = null;
+      this.emit('take', {}, at);
+    } else if (!did) {
+      this.emit('nope', { why: order ? 'order' : had && !hold ? 'taken' : 'wrong' }, at);
+    }
+  }
+
+  /** 客人吃完才會留下小費 */
+  private collectTip(table: Station, seat?: number): boolean {
+    const st = this.kitchen.at(table.id);
+    if (!st.tip || (st.eat !== undefined && seat !== undefined)) return false;
+    const { pay } = st.tip;
+    delete st.tip;
+    this.earn(0, pay);
+    this.emit('tip', { tip: pay }, { seat, id: table.id });
+    return true;
+  }
+
+  private stepTables(): void {
+    for (const table of this.tables) {
+      const st = this.kitchen.at(table.id);
+      if (st.eat !== undefined && this.tick >= st.eat) {
+        delete st.eat;
+        st.i = this.level.dirty ? { t: 'plate', d: 1, c: [] } : { t: 'plate', c: [] };
+      }
+      if (st.tip && this.tick > st.tip.d) delete st.tip;
+    }
+  }
+
+  /** 空桌：沒有客人，盤子也收走了。輪流坐，不會老是同一張 */
+  private freeTable(order: number): Station | null {
+    const n = this.tables.length;
+    for (let i = 0; i < n; i++) {
+      const table = this.tables[(order + i) % n]!;
+      if (this.kitchen.closed(table) || this.kitchen.at(table.id).i) continue;
+      if (!this.orders.some((o) => o.at === table.id)) return table;
+    }
+    return null;
+  }
+
+  /** 每三位客人有一位外帶；窗口還沒開放就都去內用 */
+  private windowFor(order: number): Station | null {
+    const open = this.windows.filter((s) => !this.kitchen.closed(s));
+    const tag = order % 3 === 2 ? 'out' : 'in';
+    return open.find((s) => s.tag === tag) ?? open[0] ?? null;
+  }
+
+  // ───────── 半場變化 ─────────
+
+  private get halfAt(): number | null {
+    return this.level.half && this.start !== null ? this.start + Math.round(this.length / 2) : null;
+  }
+
+  private stepHalf(): void {
+    if (this.kitchen.halved || this.halfAt === null || this.tick < this.halfAt) return;
+    this.kitchen.halved = true;
+    this.emit('half', null, {});
+    const swap = this.level.half?.swap;
+    if (!swap) return;
+    // 餐檯換菜：剩的撤掉，等舊菜的客人改點新的並重新算耐心。櫃檯的舊單照樣可以出
+    for (const tray of this.map.stations) {
+      if (tray.kind !== 'serve' || !tray.item || !swap[tray.item]) continue;
+      const next = swap[tray.item]!;
+      const { n } = this.plan.orders.find((o) => o.late?.r === next)!.late!;
+      this.kitchen.at(tray.id).n = 0;
+      for (const o of this.orders.filter((x) => x.r === tray.item)) {
+        Object.assign(o, { r: next, b: this.tick, n, d: this.tick + n });
+      }
+    }
+  }
+
+  // ───────── 自助餐檯 ─────────
+
+  /** 客人看到餐檯上有菜就自己拿 */
+  private stepTrays(): void {
+    for (const tray of this.map.stations) {
+      if (tray.kind !== 'serve' || !tray.item) continue;
+      const st = this.kitchen.at(tray.id);
+      if (st.n === 0) continue;
+      const order = this.mostUrgent(this.kitchen.dishAt(tray)!, tray);
+      if (!order || this.tick - order.b < RULES.trayTakeTicks) continue;
+      st.n--;
+      const { pay, tip, mood } = this.fulfil(order);
+      this.earn(pay, tip);
+      this.emit('serve', { r: order.r, pay, tip, mood }, { id: tray.id });
+    }
   }
 
   private startClock(): void {
@@ -592,7 +763,7 @@ export class Game {
     while (this.orders.length > RULES.limit(this.pace)) {
       const last = this.orders.reduce((a, b) => (b.b > a.b || (b.b === a.b && b.id > a.id) ? b : a));
       this.orders = this.orders.filter((o) => o !== last);
-      this.emit('leave', { r: last.r }, {});
+      this.emit('leave', { r: last.r }, last.at ? { id: last.at } : {});
     }
   }
 
@@ -610,7 +781,7 @@ export class Game {
           ? Math.min(RULES.leavePenalty, RULES.maxPenaltyPerMistake - RULES.burntPenalty)
           : RULES.leavePenalty;
       this.lines.left += this.deduct(pay);
-      this.emit('miss', { r: order.r, pay: -pay }, {});
+      this.emit('miss', { r: order.r, pay: -pay }, order.at ? { id: order.at } : {});
     }
     this.releaseOrders();
   }
@@ -624,22 +795,27 @@ export class Game {
 
     while (q.next < this.plan.orders.length && this.orders.length < RULES.limit(this.pace)) {
       const planned = this.plan.orders[q.next]!;
+      const seat = this.tables.length > 0 ? this.freeTable(q.next) : this.windowFor(q.next);
+      if (this.tables.length > 0 && !seat) break; // 客滿：等有人收桌子
       const due = planned.at + q.shift;
       const early = q.lowSince !== null && this.tick - q.lowSince >= RULES.refillTicks;
       if (due > now && !early) break;
       if (due > now) q.shift -= due - now; // 後面的單跟著往前移
       q.next++;
+      const { r, n, w } = (this.kitchen.halved && planned.late) || planned;
       // 來不及做完的單不出
-      if (this.length - now < Math.max(RULES.lastOrderTicks, planned.w)) continue;
+      if (this.length - now < Math.max(RULES.lastOrderTicks, w)) continue;
       if (early) q.lowSince = this.tick;
       this.orders.push({
         id: q.next - 1,
-        r: planned.r,
+        r,
         b: this.tick,
-        n: planned.n,
-        d: this.start === null ? null : this.tick + planned.n,
+        n,
+        d: this.start === null ? null : this.tick + n,
+        ...(seat ? { at: seat.id } : {}),
+        ...(seat?.kind === 'table' ? { ask: true } : {}),
       });
-      this.emit('order', { r: planned.r }, {});
+      this.emit('order', { r }, seat ? { id: seat.id } : {});
     }
   }
 
@@ -656,6 +832,8 @@ export class Game {
     else this.idleSince ??= this.tick;
     const wrappedUp = this.idleSince !== null && this.tick - this.idleSince >= WRAP_UP_TICKS;
     if (now >= this.length || wrappedUp) {
+      // 桌上還沒過期的小費自動入帳
+      for (const table of this.tables) this.collectTip(table);
       this.over = true;
       this.emit('end', null, {});
     }
@@ -722,11 +900,16 @@ export class Game {
       out[`c${chef.seat}`] = wire;
     }
     for (const station of this.map.stations) {
-      const wire = this.kitchen.wire(station.id);
+      const wire = this.kitchen.wire(station);
       if (wire) out[station.id] = wire;
     }
     if (this.terrain.dynamic) out.m = this.ground;
-    for (const o of this.orders) out[`o${o.id}`] = { r: o.r, b: o.b, d: o.d, n: o.n };
+    for (const o of this.orders) {
+      const wire: OrderWire = { r: o.r, b: o.b, d: o.d, n: o.n };
+      if (o.at) wire.at = o.at;
+      if (o.ask) wire.ask = 1;
+      out[`o${o.id}`] = wire;
+    }
     const board: BoardWire = {
       score: this.score,
       end: this.start === null ? null : this.start + this.length,
@@ -736,6 +919,7 @@ export class Game {
       missed: this.missed,
     };
     if (this.shorthanded) board.easy = 1;
+    if (this.halfAt !== null) board.half = this.halfAt;
     out.g = board;
     return out as unknown as Entities;
   }
@@ -775,6 +959,7 @@ export class Game {
       returning: this.returning,
       idleSince: this.idleSince,
       terrain: this.ground,
+      half: this.kitchen.halved,
       over: this.over,
     };
   }
@@ -798,6 +983,7 @@ export class Game {
     game.missed = d.missed;
     game.returning = d.returning;
     game.idleSince = d.idleSince;
+    game.kitchen.halved = d.half;
     game.ground = d.terrain;
     game.terrain.update(game.ground, game.tick);
     game.over = d.over;

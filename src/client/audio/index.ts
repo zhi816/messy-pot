@@ -6,7 +6,7 @@ import { bass, mallet, noise, noiseBuffer, pluck, type Voice } from './voices.ts
 
 /**
  * 遊戲聲音。設計前提是大家邊通話邊玩（GDD §5）：
- * - 音樂預設很小聲，支援的瀏覽器設成 ambient，不搶通話的聲音
+ * - 音樂預設關、音效小聲；支援的瀏覽器設成 ambient，不搶通話的聲音
  * - 切到背景就整個停掉
  * - 沒有聲音也能玩，所以任何失敗都安靜略過
  */
@@ -40,7 +40,9 @@ export interface GameAudio {
 }
 
 const STORE = 'messy-pot/audio';
-const DEFAULTS: AudioSettings = { music: 0.35, sfx: 0.8 };
+/** 音樂預設關：多半是邊通話邊玩（ADR-0025）；打開時用 MUSIC_ON 的音量 */
+const DEFAULTS: AudioSettings = { music: 0, sfx: 0.6 };
+export const MUSIC_ON = 0.35;
 /** 同時發聲上限：再多手機會破音，也聽不出來 */
 const MAX_VOICES = 14;
 const LOOKAHEAD = 0.25;

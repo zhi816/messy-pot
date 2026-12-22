@@ -3,6 +3,7 @@ import type { LevelDef } from './types.ts';
 /** 移動測試用廚房：只有走路與工作站點擊，沒有玩法。不會出現在選關畫面。 */
 export const SANDBOX: LevelDef = {
   id: 'sandbox',
+  venue: 'home',
   name: '試走廚房',
   blurb: '開發用',
   tier: 'intro',

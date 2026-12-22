@@ -2,7 +2,7 @@ import type { LevelDef, Station } from '../levels/types.ts';
 import { INGREDIENTS, type IngredientId, ingredientOf, isCut } from '../recipes.ts';
 import { heatOf, heatState, isReady, isWare, Menu, servingOf } from './cooking.ts';
 import { RULES } from './rules.ts';
-import type { Cookware, EventMap, Item, Part, StationWire, Work } from './types.ts';
+import type { Cookware, EventMap, Item, Part, StationWire, Ware, Work } from './types.ts';
 
 /** 一個工作站目前的內容 */
 export interface StationState {
@@ -12,6 +12,9 @@ export interface StationState {
   fire: boolean;
   /** 輸送帶：東西移進這格的 tick */
   m?: number;
+  /** 桌子：吃到這個 tick、吃完後留下的小費 */
+  eat?: number;
+  tip?: { pay: number; d: number };
 }
 
 /** 走到工作站後發生的事，由 Game 轉成事件、計分與統計 */
@@ -25,8 +28,8 @@ export type Outcome =
   /** 下鍋；full = 料齊了開始煮 */
   | { do: 'fill'; full: boolean }
   | { do: 'trash' }
-  /** 端著菜到出餐口，由 Game 配對訂單 */
-  | { do: 'serve'; dish: string };
+  /** 端著 n 份菜到出餐口或餐檯，由 Game 配對訂單，再用 handOver 扣掉手上的 */
+  | { do: 'serve'; dish: string; n: number };
 
 export interface Hands {
   hold: Item | null;
@@ -34,14 +37,17 @@ export interface Hands {
 
 const nope = (why: EventMap['nope']['why'] = 'wrong'): Outcome => ({ do: 'nope', why });
 const plate = (c: Part[] = []): Item => ({ t: 'plate', c: [...c].sort() });
+const emptyWare = (t: Ware): Cookware => ({ t, c: [], b: 0 });
 const canCut = (p: Part): boolean => !isCut(p) && INGREDIENTS[ingredientOf(p) as IngredientId]?.cut === true;
 
 export class Kitchen {
   readonly state = new Map<string, StationState>();
   readonly menu: Menu;
+  /** 半場變化發生了沒 */
+  halved = false;
 
   constructor(
-    level: LevelDef,
+    private readonly level: LevelDef,
     readonly stations: readonly Station[],
     plates: number,
   ) {
@@ -49,13 +55,23 @@ export class Kitchen {
     let rackFilled = false;
     for (const s of stations) {
       const st: StationState = { i: null, w: null, n: 0, fire: false };
-      if (s.kind === 'stove') st.i = { t: s.item === 'pan' ? 'pan' : 'pot', c: [], b: 0 };
+      if (s.kind === 'stove') st.i = emptyWare((s.item ?? 'pot') as Ware);
       if (s.kind === 'plates' && !rackFilled) {
         st.n = plates;
         rackFilled = true;
       }
       this.state.set(s.id, st);
     }
+  }
+
+  /** 半場才開放的工作站，現在還不能用 */
+  closed(station: Station): boolean {
+    return station.late === true && !this.halved;
+  }
+
+  /** 餐檯現在放哪道菜 */
+  dishAt(tray: Station): string | undefined {
+    return (this.halved && this.level.half?.swap?.[tray.item!]) || tray.item;
   }
 
   at(id: string): StationState {
@@ -75,6 +91,7 @@ export class Kitchen {
 
   /** 手上的東西 × 工作站 → 當下唯一合理的動作（docs/design/BENCHMARK.md §2.2） */
   use(hands: Hands, station: Station, tick: number, expected: boolean): Outcome {
+    if (this.closed(station)) return nope('closed');
     const st = this.at(station.id);
     if (st.fire) return { do: 'work' };
     const hold = hands.hold;
@@ -151,9 +168,46 @@ export class Kitchen {
       case 'trash':
         hands.hold = null;
         return { do: 'trash' };
+      case 'serve':
+        return this.toServe(station, [p], 1);
       default:
         return nope();
     }
+  }
+
+  /** 出餐口收任何一道菜（要裝盤）；餐檯只收自己那一道，沒裝盤也可以直接補 */
+  private toServe(station: Station, parts: Part[], n: number, plated = false): Outcome {
+    const dish = this.menu.dishOf(parts);
+    if (!dish || (station.item ? this.dishAt(station) !== dish : !plated)) return nope('order');
+    return { do: 'serve', dish, n };
+  }
+
+  /** 送出 n 份之後，手上剩下什麼 */
+  handOver(hands: Hands, n: number): void {
+    const held = hands.hold;
+    if (isWare(held)) this.scoop(held, n);
+    else hands.hold = null;
+  }
+
+  /** 從鍋子盛走 n 份；盛完就變回空鍋 */
+  private scoop(ware: Cookware, n = 1): void {
+    const left = (ware.s ?? 1) - n;
+    if (left > 0) {
+      ware.s = left;
+      return;
+    }
+    ware.c = [];
+    ware.b = 0;
+    delete ware.k;
+    delete ware.s;
+  }
+
+  /** 料加進鍋子；料齊了就決定可以盛幾份 */
+  private addTo(ware: Cookware, p: Part): boolean {
+    ware.c = [...ware.c, p].sort();
+    const full = this.menu.isComplete(ware);
+    if (full && this.level.batch) ware.s = this.level.batch;
+    return full;
   }
 
   private withPlate(
@@ -203,7 +257,7 @@ export class Kitchen {
           return { do: 'plate' };
         }
         if (!isReady(item, tick) || !add([servingOf(item)])) return nope();
-        st.i = { t: item.t, c: [], b: 0 };
+        this.scoop(item);
         return { do: 'plate' };
       }
       case 'box':
@@ -213,10 +267,8 @@ export class Kitchen {
         st.n++;
         hands.hold = null;
         return { do: 'put' };
-      case 'serve': {
-        const dish = this.menu.dishOf(held.c);
-        return dish ? { do: 'serve', dish } : nope('order');
-      }
+      case 'serve':
+        return this.toServe(station, held.c, 1, true);
       case 'trash':
         if (held.c.length === 0) return nope();
         hands.hold = plate();
@@ -239,23 +291,26 @@ export class Kitchen {
           const serving = servingOf(held);
           if (!this.menu.canPlate(item.c, [serving])) return nope();
           st.i = plate([...item.c, serving]);
-          hands.hold = { t: held.t, c: [], b: 0 };
+          this.scoop(held);
           return { do: 'plate' };
         }
         if (item.t === 'food' && !st.w && this.menu.canCook(held, item.p)) {
-          held.c = [...held.c, item.p].sort();
           st.i = null;
-          return { do: 'fill', full: this.menu.isComplete(held) };
+          return { do: 'fill', full: this.addTo(held, item.p) };
         }
         return nope();
       }
       case 'box':
         if (!this.menu.canCook(held, station.item!)) return nope();
-        held.c = [...held.c, station.item!].sort();
-        return { do: 'fill', full: this.menu.isComplete(held) };
+        return { do: 'fill', full: this.addTo(held, station.item!) };
+      case 'serve':
+        // 整鍋端去補餐檯；一般出餐口要先裝盤
+        return station.item && isReady(held, tick)
+          ? this.toServe(station, [servingOf(held)], held.s ?? 1)
+          : nope('order');
       case 'trash':
         if (held.c.length === 0) return nope();
-        hands.hold = { t: held.t, c: [], b: 0 };
+        hands.hold = emptyWare(held.t);
         return { do: 'trash' };
       default:
         return nope();
@@ -264,7 +319,12 @@ export class Kitchen {
 
   private pickUp(hands: Hands, st: StationState, tick: number): Outcome | null {
     if (!st.i) return null;
-    hands.hold = isWare(st.i) ? { t: st.i.t, c: st.i.c, b: heatOf(st.i, tick) } : st.i;
+    if (isWare(st.i)) {
+      // 離開爐火：熱度停在現在
+      st.i.b = heatOf(st.i, tick);
+      delete st.i.k;
+    }
+    hands.hold = st.i;
     st.i = null;
     return hands.hold.t === 'food' ? { do: 'take', p: hands.hold.p } : { do: 'take' };
   }
@@ -281,9 +341,8 @@ export class Kitchen {
   /** tick = null 表示鍋子不在爐上，料齊了也先不加熱 */
   private fill(ware: Cookware, p: Part, hands: Hands, tick: number | null): Outcome {
     if (!this.menu.canCook(ware, p)) return nope();
-    ware.c = [...ware.c, p].sort();
+    const full = this.addTo(ware, p);
     hands.hold = null;
-    const full = this.menu.isComplete(ware);
     if (tick !== null) this.heatUp(ware, tick);
     return { do: 'fill', full };
   }
@@ -293,14 +352,18 @@ export class Kitchen {
     if (this.menu.isComplete(ware) && heatState(ware, tick) !== 'burnt') ware.k = tick;
   }
 
-  wire(id: string): StationWire | null {
-    const st = this.at(id);
+  wire(station: Station): StationWire | null {
+    const st = this.at(station.id);
     const out: StationWire = {};
+    if (this.closed(station)) out.off = 1;
+    if (station.kind === 'serve' && this.dishAt(station) !== station.item) out.r = this.dishAt(station)!;
     if (st.i) out.i = st.i;
     if (st.w) out.w = st.w;
     if (st.n > 0) out.n = st.n;
     if (st.fire) out.fire = 1;
     if (st.i && st.m !== undefined) out.m = st.m;
+    if (st.eat !== undefined) out.eat = st.eat;
+    if (st.tip) out.tip = st.tip;
     return Object.keys(out).length > 0 ? out : null;
   }
 }

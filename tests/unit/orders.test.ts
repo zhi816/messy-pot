@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import scoring from '../../docs/design/scoring.v1.json';
 import { CAMPAIGN } from '../../src/shared/levels/campaign.ts';
+import { levelById } from '../../src/shared/levels/index.ts';
 import type { LevelDef } from '../../src/shared/levels/types.ts';
 import {
   marksFor,
@@ -13,7 +14,7 @@ import {
   tipFor,
 } from '../../src/shared/sim/orders.ts';
 
-const firstSoup = CAMPAIGN[0]!;
+const firstSoup = levelById('first-soup')!;
 
 describe('計分公式（BENCHMARK §4）', () => {
   it('菜價 = 10 × 食材數 + 5 × 加工次數', () => {
@@ -63,8 +64,9 @@ describe('出單排程（BENCHMARK §6）', () => {
       for (const crew of [1, 2, 3, 4]) {
         const plan = planLevel(level, crew);
         const dishes = plan.orders.slice(0, plan.planned).map((o) => o.r);
-        expect(new Set(dishes).size, `${level.id}/${crew}`).toBe(level.menu.length);
-        if (level.menu.length === 1) continue;
+        const menu = level.menu.filter((m) => m.share !== 0);
+        expect(new Set(dishes).size, `${level.id}/${crew}`).toBe(menu.length);
+        if (menu.length === 1) continue;
         dishes.forEach((d, i) => {
           expect(i >= 2 && d === dishes[i - 1] && d === dishes[i - 2], `${level.id}/${crew}`).toBe(false);
         });

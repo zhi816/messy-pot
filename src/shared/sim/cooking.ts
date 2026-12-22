@@ -1,7 +1,7 @@
 import type { LevelDef } from '../levels/types.ts';
 import { cookedPart, parsePart, recipeById } from '../recipes.ts';
 import { RULES } from './rules.ts';
-import type { Cookware, Item, Part, Work } from './types.ts';
+import type { Cookware, Item, Part, Ware, Work } from './types.ts';
 
 /** 菜單查詢與鍋具狀態。都是純函式：伺服器用來判定，客戶端用來畫進度與提示。 */
 
@@ -43,7 +43,7 @@ export class Menu {
   /** 每道菜盤子上要有的料 */
   private readonly dishes: { id: string; parts: Part[] }[];
   /** 每種鍋具煮得出來的組合 */
-  private readonly pots: { ware: 'pot' | 'pan'; items: string[] }[] = [];
+  private readonly pots: { ware: Ware; items: string[] }[] = [];
 
   constructor(level: LevelDef) {
     this.dishes = level.menu.map((m) => {
@@ -84,7 +84,7 @@ export class Menu {
   }
 
   /** 每種鍋具會用到的組合（關卡檢查用） */
-  get combos(): readonly { ware: 'pot' | 'pan'; items: string[] }[] {
+  get combos(): readonly { ware: Ware; items: string[] }[] {
     return this.pots;
   }
 }
@@ -92,4 +92,4 @@ export class Menu {
 export const servingOf = (ware: Cookware): Part => cookedPart(ware.t, ware.c);
 
 export const isWare = (item: Item | null | undefined): item is Cookware =>
-  item?.t === 'pot' || item?.t === 'pan';
+  item?.t === 'pot' || item?.t === 'pan' || item?.t === 'fry';

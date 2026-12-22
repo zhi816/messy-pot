@@ -47,6 +47,13 @@ export const RULES = {
   /** 出餐後多久盤子回來（BENCHMARK §2.4） */
   plateReturnTicks: sec(5),
 
+  /** 自助餐檯最多放幾份；客人看到有菜，過這麼久就自己拿走 */
+  traySize: scoring.tray.size,
+  trayTakeTicks: sec(scoring.tray.guestTakesAfterSec),
+  /** 桌邊：吃多久、小費留在桌上多久 */
+  eatTicks: sec(scoring.table.eatSec),
+  tipStaysTicks: sec(scoring.table.tipStaysSec),
+
   pricePerIngredient: scoring.price.perIngredient,
   pricePerStep: scoring.price.perStep,
   roundTo: scoring.roundTo,

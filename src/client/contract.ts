@@ -12,7 +12,7 @@ import type { ErrorCode, GameEvent, RoomState } from '../shared/protocol.ts';
 
 // ───────── 平台 ─────────
 export interface Profile {
-  /** 匿名 ID 與密鑰：等同帳號，只存在本機並送給自己的伺服器 */
+  /** 裝置的匿名 ID 與密鑰：只存在本機並送給自己的伺服器。和玩家取的登入 ID 是兩回事 */
   id: string;
   key: string;
   name: string;
@@ -42,14 +42,17 @@ export interface Platform {
   };
   saves: {
     records: ReadonlySignal<ReadonlyMap<string, LevelRecord>>;
-    /** 6 字元存檔代碼；離線或尚未同步時為 null */
-    code: ReadonlySignal<string | null>;
+    /** 玩家取的登入 ID；還是訪客時為 null（訪客的紀錄也有保存，只是換裝置找不回來） */
+    login: ReadonlySignal<string | null>;
     /** 重新從伺服器抓紀錄（關卡結束後呼叫） */
     refresh(): Promise<void>;
-    /** 輸入另一台裝置的存檔代碼，換成那個身分並合併兩邊紀錄 */
-    link(code: string): Promise<'ok' | 'not-found' | 'rate-limit' | 'offline'>;
-    /** 換一組新的存檔代碼（舊的立即失效） */
-    rotate(): Promise<boolean>;
+    /**
+     * 設定登入 ID，或用它登入。這台裝置的訪客紀錄會併進去，每關留較好的一筆。
+     * ID 已經有人用時回 'taken'：畫面問「這是你嗎？」，選「是」就帶 mine = true 再呼叫一次。
+     */
+    signIn(login: string, mine?: boolean): Promise<'ok' | 'taken' | 'invalid' | 'rate-limit' | 'offline'>;
+    /** 登出：這台裝置換成全新的訪客。紀錄留在伺服器 */
+    signOut(): void;
   };
   rooms: {
     create(): Promise<{ ok: true; code: string } | { ok: false; why: 'offline' | 'rate-limit' }>;

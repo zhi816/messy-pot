@@ -14,6 +14,8 @@ export interface PlannedOrder {
   n: number;
   /** 做這道菜要的時間 W（tick）；剩餘時間不夠就不出這張單 */
   w: number;
+  /** 半場之後才出的話，改成這道 */
+  late?: Pick<PlannedOrder, 'r' | 'n' | 'w'>;
 }
 
 export interface LevelPlan {
@@ -83,16 +85,17 @@ function seeded(text: string): () => number {
 /** 依比重出菜，但不讓同一道菜連續超過兩次，也不讓任何菜落後太多 */
 function* dishSequence(level: LevelDef, crew: number): Generator<string> {
   const random = seeded(`${level.id}/${crew}`);
-  const total = level.menu.reduce((sum, m) => sum + (m.share ?? 1), 0);
-  const owed = level.menu.map(() => 0);
+  const menu = level.menu.filter((m) => m.share !== 0);
+  const total = menu.reduce((sum, m) => sum + (m.share ?? 1), 0);
+  const owed = menu.map(() => 0);
   let last = '';
   let run = 0;
   for (let i = 0; ; i++) {
     let best = 0;
     let bestScore = Number.NEGATIVE_INFINITY;
-    level.menu.forEach((m, j) => {
+    menu.forEach((m, j) => {
       owed[j]! += (m.share ?? 1) / total;
-      const tired = run >= 2 && last === m.r && level.menu.length > 1;
+      const tired = run >= 2 && last === m.r && menu.length > 1;
       const score = owed[j]! + random() * 0.9 - (tired ? 10 : 0);
       // 第一張單固定是菜單第一道，讓新關卡的開場可以預期
       if (i === 0 ? j === 0 : score > bestScore) {
@@ -101,7 +104,7 @@ function* dishSequence(level: LevelDef, crew: number): Generator<string> {
       }
     });
     owed[best]! -= 1;
-    const dish = level.menu[best]!.r;
+    const dish = menu[best]!.r;
     run = dish === last ? run + 1 : 1;
     last = dish;
     yield dish;
@@ -114,26 +117,33 @@ const SPARE_ORDERS = 160;
 export function planLevel(level: LevelDef, crew: number): LevelPlan {
   const interval = orderInterval(level, crew);
   const opening = RULES.opening(crew);
+  const burst = level.burst ?? 1;
   const work = new Map(level.menu.map((m) => [m.r, m.w]));
+  const ticks = (r: string) => {
+    const w = work.get(r)!;
+    return { r, n: Math.round(patienceSeconds(w, level) * TICK_HZ), w: Math.round(w * TICK_HZ) };
+  };
   const dishes = dishSequence(level, crew);
   const orders: PlannedOrder[] = [];
   let planned = 0;
   let max = 0;
   for (let i = 0; i < SPARE_ORDERS; i++) {
     const r = dishes.next().value as string;
-    const w = work.get(r)!;
-    const at = i < opening ? 0 : (i - opening + 1) * interval;
-    orders.push({
-      r,
-      at: Math.round(at * TICK_HZ),
-      n: Math.round(patienceSeconds(w, level) * TICK_HZ),
-      w: Math.round(w * TICK_HZ),
-    });
-    if (at <= level.seconds - Math.max(RULES.lastOrderTicks / TICK_HZ, w)) {
+    // 一批一批來：同一批都在這批第一位的時間到，平均間隔不變
+    const slot = Math.floor(Math.max(0, i - opening) / burst) * burst + 1;
+    const at = i < opening ? 0 : slot * interval;
+    const order: PlannedOrder = { ...ticks(r), at: Math.round(at * TICK_HZ) };
+    const swap = level.half?.swap?.[r];
+    if (swap) order.late = ticks(swap);
+    orders.push(order);
+    const dish = swap && at >= level.seconds / 2 ? swap : r;
+    if (at <= level.seconds - Math.max(RULES.lastOrderTicks / TICK_HZ, work.get(dish)!)) {
       planned++;
-      const price = priceOfId(r);
+      const price = priceOfId(dish);
       max += price + tipFor(price, 1).tip;
     }
   }
-  return { orders, planned, max, plates: RULES.limit(crew) + 1 };
+  // 桌邊的盤子要等客人吃完、有人去收才回得來，多給兩個
+  const tables = level.map.some((row) => [...row].some((ch) => level.legend[ch]?.kind === 'table'));
+  return { orders, planned, max, plates: RULES.limit(crew) + (tables ? 3 : 1) };
 }

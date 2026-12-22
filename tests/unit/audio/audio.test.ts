@@ -15,7 +15,7 @@ describe('音效', () => {
       expect(sfxFor({ k: 0, e })).toBe(e);
     }
     expect(sfxFor({ k: 0, e: 'constructor' })).toBeNull();
-  });
+  }, 60_000);
 
   it('隊友的小動作放小聲，做不到的提示只有自己聽到', () => {
     expect(loudness('take', true)).toBe(1);

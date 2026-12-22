@@ -27,6 +27,8 @@ export const NET = {
   fullSnapshotMs: 2000,
   /** 心跳間隔；連續遺失幾次視為斷線 */
   pingMs: 2000,
+  /** 大廳與結算畫面的心跳間隔：沒有東西在動，拉長一點讓房間能休眠省用量 */
+  idlePingMs: 20_000,
   missedPongs: 3,
   /** 沒有任何人連著時，暫停多久後結束這關（ADR-0008） */
   emptyPauseMs: scoring.disconnect.pauseWhenEmptyMaxSec * 1000,
@@ -61,7 +63,6 @@ export const ROOM = {
   /** 讀 docs/design/scoring.v1.json，日後可能到 6 */
   maxPlayers: scoring.maxPlayers,
   codeLength: 4,
-  saveCodeLength: 6,
   nameMaxLength: 12,
   /** 等所有人載完素材的上限 */
   loadTimeoutMs: 20_000,

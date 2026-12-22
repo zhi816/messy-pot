@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CODE_ALPHABET, normalizeRoomCode, normalizeSaveCode, randomCode } from '../../src/shared/codes.ts';
+import { CODE_ALPHABET, normalizeRoomCode, randomCode } from '../../src/shared/codes.ts';
+import { LOGIN, parseLogin } from '../../src/shared/login.ts';
 import { DEFAULT_LOOK, parseLook } from '../../src/shared/look.ts';
 import { parseName } from '../../src/shared/name.ts';
 import { parseClientMsg } from '../../src/shared/protocol.ts';
@@ -11,7 +12,19 @@ describe('代碼', () => {
     for (let i = 0; i < 200; i++) expect(normalizeRoomCode(randomCode(4))).not.toBeNull();
     expect(normalizeRoomCode(' ab-c２ ')).toBe('ABC2');
     expect(normalizeRoomCode('AB0C')).toBeNull();
-    expect(normalizeSaveCode('ABC')).toBeNull();
+    expect(normalizeRoomCode('ABC')).toBeNull();
+    expect(normalizeRoomCode('ABCDE')).toBeNull();
+  });
+});
+
+describe('登入 ID', () => {
+  it('大小寫、全形、前後空白都算同一個；太短、太長、有怪字元都不收', () => {
+    expect(parseLogin(' Ａmy_01 ')).toBe('amy_01');
+    expect(parseLogin('小明')).toBe('小明');
+    expect(parseLogin('a')).toBeNull();
+    expect(parseLogin('a'.repeat(LOGIN.max + 1))).toBeNull();
+    for (const bad of ['a/b', 'a\u202eb', '<b>', 5, null])
+      expect(parseLogin(bad as string), String(bad)).toBeNull();
   });
 });
 
