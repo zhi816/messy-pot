@@ -11,6 +11,13 @@
 - `pixijs`、`pixijs-sound` skills（改用 3D Three.js）
 
 ### Added
+- **v1 可玩版本**（分支 `build/v1`）：開房、4 碼房號、邀請連結、選角色、10 關、計分與三星、個人紀錄、再玩一次
+- 房間由 Durable Object 決定所有結果；預測、插值、斷線重連、座位保留；內建弱網路模擬器
+- 匿名 ID、6 碼存檔代碼、D1 存檔；平台介面層（ADR-0007）
+- 手機橫向介面與程式產生的 3D 暫代模型；合成音效與兩首原創背景音樂
+- 自動測試：單元、伺服器、兩個瀏覽器實測；會做菜的測試機器人；首次載入 5 MB 檢查
+- 三星門檻依難度階段分開（ADR-0022）、教學關最多等 60 秒開始計時、前端與 API 用同一個 Worker（ADR-0023）
+- `docs/HANDOFF.md`：部署步驟與待宇決定的事；關卡文件由資料自動產生
 - 同類遊戲比較 `docs/design/COMPARISON.md`（評分與難度先完成）與 `docs/design/sim/star_fit.py`（程度不齊的隊伍模擬），建議三星門檻改成依難度階段分開
 - `docs/design/scoring.v1.json` 計分設定與 `docs/design/sim/score_sim.py` 過關率模擬
 - 玩法基準 BENCHMARK.md：對照 Ready, Set, Cook! 的查證結果、及格線，以及計分、時間、難度、紀錄的 v1 起始規則

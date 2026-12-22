@@ -3,16 +3,38 @@
 > 給 AI 助手與開發者的入口。先讀這頁，需要細節時再依下表打開對應文件，不要一次全讀。
 
 ## 專案一句話
-2–4 位好友在手機橫向網頁上合作經營混亂廚房的原創多人遊戲，以商業品質標準開發。
+1–4 位好友在手機橫向網頁上合作經營混亂廚房的原創多人遊戲，以商業品質標準開發。
 
 ## 技術棧（已定案）
-- 前端：Three.js 3D 網頁（素材 Blender → GLB），部署在 Cloudflare Pages，手機橫向為主
-- 連線：Cloudflare Workers + Durable Objects（每個房間一個 DO，WebSocket，伺服器權威）
+- 前端：Three.js 3D＋Preact 介面，Vite 建置（素材 Blender → GLB），手機橫向為主
+- 連線：一個 Cloudflare Worker 提供網頁、API 和房間（每個房間一個 Durable Object，WebSocket，伺服器權威）
 - 存檔：Cloudflare D1，匿名 ID，無登入
-- 尚未建立程式碼；建置與測試指令待定（見下方「指令」）
+- 語言：TypeScript（嚴格模式），前後端共用 `src/shared`
 
 ## 指令
-尚未有程式碼。建立專案骨架後在這裡補上 `install`、`dev`、`test`、`build`、`deploy` 指令。
+需要 Node 22.19 以上。
+
+| 指令 | 用途 |
+|---|---|
+| `npm ci` | 安裝套件 |
+| `npm run dev` | 本機開發：前端 <http://localhost:5173>、伺服器 8787，改檔即時更新 |
+| `npm run preview` | 用正式建置在本機跑完整遊戲（<http://localhost:8787>） |
+| `npm run check` | 格式、型別、單元與伺服器測試、建置、大小檢查；提交前必跑 |
+| `npm run test:e2e` | 兩個瀏覽器實測同一房間（需要電腦上有 Google Chrome） |
+| `npm run docs:levels` | 改關卡後更新 `docs/levels/` |
+| `npm run deploy` | 部署（要先照 [HANDOFF](docs/HANDOFF.md) 登入；只有宇能做） |
+
+## 程式地圖
+| 路徑 | 內容 |
+|---|---|
+| `src/shared/` | 前後端共用：格子、尋路、移動、協定、食譜、關卡 |
+| `src/shared/sim/` | 遊戲規則與模擬（`Game`），只依 tick 前進 |
+| `docs/design/scoring.v1.json` | 所有玩法數值，改平衡只改這裡 |
+| `src/server/` | Worker 路由、房間 Durable Object、D1 存檔 |
+| `src/client/net/` | 連線、對時、預測、重連、弱網路模擬器 |
+| `src/client/platform/` | 平台介面層：身分、邀請、存檔 |
+| `src/client/render/`、`ui/`、`audio/` | 3D 畫面、介面、音效 |
+| `tests/` | 單元、伺服器、瀏覽器測試；`helpers/bot.ts` 是會做菜的機器人 |
 
 ## 必守規則
 1. **全部原創**：遊戲名稱、角色、關卡、美術、音樂、文字都自己做，不使用任何現有 IP 或其他遊戲的素材。參考別的遊戲只能參考機制，不能參考外觀。見 [ADR-0004](docs/decisions/0004-original-ip-only.md)。
@@ -36,6 +58,7 @@
 | [docs/tech/NETWORK.md](docs/tech/NETWORK.md) | 要寫連線、同步、預測、重連，或測試弱網路時 |
 | [docs/decisions/](docs/decisions/README.md) | 想知道某件事為什麼這樣定，或要推翻一個決定時 |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | 想知道下一步做什麼、還有哪些待辦時 |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | 要部署，或想知道還有什麼等宇處理時 |
 | [docs/devlog/](docs/devlog/README.md) | 想知道最近做了什麼時 |
 | [CHANGELOG.md](CHANGELOG.md) | 發佈或合併改動時 |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 加入任何第三方程式、字型、素材時 |
