@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>html,body{margin:0;background:#f3e3cf;font:12px sans-serif}#l{position:absolute;inset:0;pointer-events:none}#l div{position:absolute;transform:translateX(-50%);color:#5a3b2e;font-weight:700}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body><div id="l"></div><script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const meta=(await (await fetch('../../assets/glb/manifest.json')).json()).files['ingredients/items.glb'];
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(devicePixelRatio);r.setSize(innerWidth,innerHeight);r.toneMapping=THREE.NeutralToneMapping;document.body.prepend(r.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color('#f3e3cf');sc.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),0.04).texture;sc.environmentIntensity=.55;
+sc.add(new THREE.HemisphereLight('#fff4e6','#e2c09a',.85));const sun=new THREE.DirectionalLight('#fff0dc',1.75);sun.position.set(-2,5,4);sc.add(sun);
+const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.1,50);
+const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('../../assets/glb/ingredients/items.glb');
+const pal=meta.slots.map(s=>new THREE.Color(meta.palette[s]));const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4});
+const list=[];g.scene.traverse(o=>{if(o.userData&&o.userData.item){list.push(o)}});
+const cols=7;list.forEach((o,i)=>{const m=o.isMesh?o:o.children.find(c=>c.isMesh);const F=(a,n)=>{const o=new Float32Array(a.count*n);for(let k=0;k<a.count;k++){o[k*n]=a.getX(k);o[k*n+1]=a.getY(k);o[k*n+2]=a.getZ(k)}return new THREE.BufferAttribute(o,n)};const geo=new THREE.BufferGeometry();geo.setAttribute('position',F(m.geometry.attributes.position,3));geo.setAttribute('normal',F(m.geometry.attributes.normal,3));geo.setIndex(m.geometry.index);const c=m.geometry.attributes.color;if(m!==o)geo.applyMatrix4(m.matrix);const a=new Float32Array(c.count*3);for(let k=0;k<c.count;k++){const p=pal[Math.round(c.getY(k)*63)]||new THREE.Color('#f0f');a[k*3]=p.r;a[k*3+1]=p.g;a[k*3+2]=p.b}geo.setAttribute('color',new THREE.BufferAttribute(a,3));
+const mesh=new THREE.Mesh(geo,mat);const x=(i%cols-(cols-1)/2)*.36,z=Math.floor(i/cols)*.4-.55;mesh.position.set(x,0,z);mesh.rotation.y=-.5;sc.add(mesh);o.__p=new THREE.Vector3(x,-.02,z+.12)});
+cam.position.set(0,2.6,2.9);cam.lookAt(0,0,0.05);r.render(sc,cam);
+window.__info=list.map(o=>{const b=new THREE.Box3().setFromObject(o);return o.userData.item+':'+o.isMesh+':'+o.children.length+':'+b.min.toArray().map(v=>v.toFixed(2))+'/'+b.max.toArray().map(v=>v.toFixed(2))}).slice(0,4);window.__r=r;window.__sc=sc;window.__cam=cam;window.__done=1;const L=document.getElementById('l');list.forEach(o=>{const v=o.__p.clone().project(cam);const d=document.createElement('div');d.textContent=o.userData.item.replace('item_','');d.style.left=((v.x+1)/2*innerWidth)+'px';d.style.top=((1-v.y)/2*innerHeight)+'px';L.appendChild(d)});
+</script></body></html>

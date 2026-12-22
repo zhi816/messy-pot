@@ -11,7 +11,18 @@
 ## 登記表
 | 檔案 | 類型 | 來源／作者 | 授權 | 用了 AI？ | 備註 |
 |---|---|---|---|---|---|
-| （尚無） | | | | | |
+| `assets/glb/characters/chef.glb` | 3D 模型（角色全部換裝零件與手持食材） | Claude（AI）用 `art/blender/char.py` 以程式在 Blender 建模，原創 | 本專案所有 | 是：整個模型由 AI 寫程式生成 | 參考圖只參考材質與比例；沒有複製參考圖角色或任何現成 IP |
+| `assets/glb/kitchen/kitchen-kit.glb` | 3D 模型（模組化廚房方塊 20 種） | Claude（AI）用 `art/blender/kit.py` 程式建模，原創 | 本專案所有 | 是：同上 | 沒有使用 KayKit 或其他素材包 |
+| `assets/glb/kitchen/kitchen-sample.glb` | 3D 模型（樣張廚房，由上面方塊組成） | 同上 | 本專案所有 | 是：同上 | 只給預覽與效能測試用 |
+| `assets/glb/ingredients/items.glb` | 3D 模型（10 種食材的生／切／熟／焦、盤子、碗、湯、煙、蒸氣） | Claude（AI）用 `art/blender/items.py` 程式建模，原創 | 本專案所有 | 是：同上 | |
+| `art/blender/*.py`、`art/preview/*` | 建模腳本、預覽頁 | Claude（AI）撰寫 | 本專案所有 | 是 | 預覽頁不是遊戲程式，只是看模型用 |
+
+### 建置工具（不隨遊戲發佈，不影響素材授權）
+| 工具 | 用途 | 授權 | 備註 |
+|---|---|---|---|
+| Blender 5.3.1（PyPI `bpy`） | 無介面執行建模腳本、烘焙 AO | GPL-3.0 | Blender 產出的模型不受 GPL 約束 |
+| gltfpack 1.3.0（meshoptimizer） | 網格壓縮與量化 | MIT | 只在建置時使用 |
+| three.js 0.170（遊戲執行時讀模型） | 3D 引擎 | MIT | 遊戲程式那邊登記 |
 
 ## 待解決的授權問題
 | 項目 | 問題 | 狀態 |
