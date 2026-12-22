@@ -1,0 +1,42 @@
+{
+  "id": "1-6",
+  "venue": "alley-diner",
+  "index": 6,
+  "name": "巷口辦桌",
+  "size": [13, 8],
+  "grid": [
+    "#1=2=SSS=ttt#",
+    "3...........t",
+    "C...=...=...t",
+    "C...=...=...t",
+    "C...=...=...W",
+    "4...=...=...W",
+    "5...........=",
+    "#6=T=KDK=ttt#"
+  ],
+  "crates": {"1": "noodle", "2": "beef", "3": "scallion", "4": "greens", "5": "pork", "6": "rice"},
+  "spawns": [[2, 3], [6, 3], [6, 5], [10, 3]],
+  "service": "table",
+  "features": {"wash": true, "fire": true},
+  "orderCycle": [["plain-noodles"], ["stir-fried-greens"], ["braised-pork-rice"]],
+  "secondRoundEvery": 4,
+  "serveTogether": true,
+  "doors": [[4, 1], [4, 6], [8, 1], [8, 6]],
+  "zones": [{"name": "備料棚", "cell": [2, 3]}, {"name": "爐灶", "cell": [6, 3]}, {"name": "宴席桌", "cell": [10, 3]}],
+  "rush": [{"fromSec": 60, "toSec": 100, "gapFactor": 0.75}, {"fromSec": 150, "toSec": 195, "gapFactor": 0.7}],
+  "change": {"atSec": 120, "warnSec": 10, "orderCycle": [["beef-noodles"], ["stir-fried-greens", "braised-pork-rice"], ["braised-pork-rice"]], "opens": [[9, 7], [10, 7], [11, 7]], "text": "辦桌開席：多開三桌，陽春麵換成牛肉麵"},
+  "teaches": "總驗收：三區接力。半場加開三桌，麵換成牛肉麵",
+  "starTune": {"1": [0.1, 0.41, 0.64], "2": [0.16, 0.44, 0.66], "3": [0.24, 0.56, 0.78], "4": [0.33, 0.66, 0.87]},
+  "generated": {
+    "rulesVersion": 2,
+    "levelSec": 240,
+    "players": {
+      "1": {"intervalSec": 30.4, "orders": 7, "fullScore": 345, "stars": [35, 140, 220]},
+      "2": {"intervalSec": 16.9, "orders": 13, "fullScore": 630, "stars": [100, 275, 415]},
+      "3": {"intervalSec": 12.7, "orders": 17, "fullScore": 825, "stars": [200, 460, 645]},
+      "4": {"intervalSec": 10.9, "orders": 20, "fullScore": 945, "stars": [310, 625, 820]}
+    },
+    "workSec": {"plain-noodles": 34.6, "stir-fried-greens": 29.2, "braised-pork-rice": 34.6, "beef-noodles": 47.6},
+    "patienceSec": [69.2, 58.4, 69.2]
+  }
+}
