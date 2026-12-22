@@ -14,6 +14,7 @@
 - `pixijs`、`pixijs-sound` skills（改用 3D Three.js）
 
 ### Added
+- 之後場地的設計筆記 `docs/levels/extensions.md`：夜市、飲料店、迴轉壽司、韓式炸雞，另有三個亞洲構想
 - 18 關資料 `docs/levels/data/`（3 個場地各 6 關）與檢查、模擬工具 `docs/levels/tools/levels.py`
 - 客人指名結帳與客人種類的規則和數字（BENCHMARK §2.4、§4.5）
 - 手機橫向的地圖大小規則（UI_LAYOUT §3.1）、關卡結束後的流程（GDD §5）

@@ -1,7 +1,7 @@
 # 關卡設計索引
 
 > 摘要：v1 共 18 關，3 個場地各 6 關，全部原創。每關是一份 `data/<場地>-<第幾關>.json`，地圖用字元畫，星線和出單由工具算好寫在檔案裡。先做每個場地的第 1–3 關（9 關），再做第 4–6 關。
-> 計分公式見 [BENCHMARK §4–§6](../design/BENCHMARK.md)，數字在 [`scoring.v1.json`](../design/scoring.v1.json)。之後的場地另外寫。
+> 計分公式見 [BENCHMARK §4–§6](../design/BENCHMARK.md)，數字在 [`scoring.v1.json`](../design/scoring.v1.json)。之後的場地見 [extensions.md](extensions.md)。
 
 狀態：18 關已通過地圖檢查和模擬（2026-12-23），**還沒有真人玩過**。
 
