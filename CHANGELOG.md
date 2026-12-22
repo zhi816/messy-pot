@@ -16,6 +16,8 @@
 - `pixijs`、`pixijs-sound` skills（改用 3D Three.js）
 
 ### Added
+- 可以玩的瀏覽器畫面 `src/client/play/`：首頁、ID 登入、換造型、選關大廳、開場做法、遊戲中資訊、暫停、結算；3D 廚房用 `art/3d-base` 的模型；手機鎖直向也能橫著玩（ADR-0028）
+- 登入時 ID 沒有人用過會先問要不要建立，避免打錯字就多一個帳號
 - 之後場地的設計筆記 `docs/levels/extensions.md`：夜市、飲料店、迴轉壽司、韓式炸雞，另有三個亞洲構想
 - 18 關資料 `docs/levels/data/`（3 個場地各 6 關）與檢查、模擬工具 `docs/levels/tools/levels.py`
 - 客人指名結帳與客人種類的規則和數字（BENCHMARK §2.4、§4.5）

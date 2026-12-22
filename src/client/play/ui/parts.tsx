@@ -60,6 +60,8 @@ export function Button(p: {
       aria-label={p.label}
       disabled={p.disabled}
       onClick={() => {
+        // iPhone 點按鈕時輸入框不會自己放開，剛打的名字會來不及存，鍵盤也收不起來
+        (document.activeElement as HTMLElement | null)?.blur?.();
         p.store.audio.ui(p.back ? 'back' : 'tap');
         p.onClick();
       }}

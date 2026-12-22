@@ -32,6 +32,7 @@
 | `src/server/` | Worker 路由、房間 Durable Object、D1 存檔 |
 | `src/client/net/` | 連線、對時、預測、重連、弱網路模擬器 |
 | `src/client/platform/` | 平台介面層：身分、邀請、存檔 |
+| `src/client/play/` | 遊戲畫面：3D 場景 `scene/`、介面 `ui/`、不碰瀏覽器的計算 `model/` |
 | `src/client/render/`、`ui/`、`audio/` | 3D 畫面、介面、音效 |
 | `tests/` | 單元、伺服器、瀏覽器測試；`helpers/bot.ts` 是會做菜的機器人 |
 

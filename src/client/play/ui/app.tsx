@@ -107,7 +107,7 @@ export function App({ store }: { store: Store }) {
   return (
     <>
       <Touch store={store} />
-      <div class="ui" style={{ padding: edge }}>
+      <div class="ui" style={{ padding: edge, '--low': `${safe.bottom}px` }}>
         {!upright && <Page store={store} />}
         {store.sheet.value === 'login' && <Login store={store} />}
         {store.sheet.value === 'sound' && <Sound store={store} />}

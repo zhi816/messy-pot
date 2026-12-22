@@ -100,7 +100,7 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
                 {chosen.level.name}
                 <small>
                   {minutes(chosen.level.seconds)}
-                  {chosen.score !== null && `・最佳 ${chosen.score} 分`}
+                  {chosen.score !== null && `・最佳 ${chosen.score}`}
                 </small>
               </b>
               <span class="menu">

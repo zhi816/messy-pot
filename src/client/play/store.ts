@@ -130,6 +130,8 @@ export class Store {
     const text = toastOf(e, session.me.peek(), (i) => seats.find((s) => s.i === i)?.name ?? '別人');
     if (text) this.say(text);
     if (e.e === 'rush') this.audio.scene('rush');
+    // 結算畫面上不要留著上一句話
+    if (e.e === 'end') this.toast.value = null;
     if (e.e === 'half') {
       const level = levelById(session.room.peek()?.level ?? '');
       if (level?.change) this.say(level.change.text);

@@ -1,7 +1,7 @@
 import { effect } from '@preact/signals';
 import { render } from 'preact';
 import { browserSeatStore } from '../net/seat-store.ts';
-import { screen, watchScreen } from './screen.ts';
+import { screen, tryLandscape, watchScreen } from './screen.ts';
 import { createStore } from './store.ts';
 import './styles.css';
 import { App } from './ui/app.tsx';
@@ -27,6 +27,10 @@ addEventListener('contextmenu', (e) => {
   if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
 });
 
-// 玩到一半重新整理：座位還在，直接回去
+// 玩到一半重新整理，或是取過名字的人點邀請連結：直接進房間。第一次來的人先在首頁填暱稱
 const code = store.platform.invite.roomFromUrl();
-if (code && browserSeatStore().get(code)) store.join(code, true);
+if (code && (browserSeatStore().get(code) || store.platform.identity.named.peek())) {
+  store.join(code, true);
+  // 全螢幕與鎖橫向要等手指碰過畫面，瀏覽器才准
+  addEventListener('pointerup', tryLandscape, { once: true });
+}
