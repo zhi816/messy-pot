@@ -1,0 +1,43 @@
+# AGENTS.md — messy-pot（一鍋亂）
+
+> 給 AI 助手與開發者的入口。先讀這頁，需要細節時再依下表打開對應文件，不要一次全讀。
+
+## 專案一句話
+2–4 位好友在手機橫向網頁上合作經營混亂廚房的原創多人遊戲，以商業品質標準開發。
+
+## 技術棧（已定案）
+- 前端：網頁，部署在 Cloudflare Pages，手機橫向為主
+- 連線：Cloudflare Workers + Durable Objects（每個房間一個 DO，WebSocket，伺服器權威）
+- 存檔：Cloudflare D1，匿名 ID，無登入
+- 尚未建立程式碼；建置與測試指令待定（見下方「指令」）
+
+## 指令
+尚未有程式碼。建立專案骨架後在這裡補上 `install`、`dev`、`test`、`build`、`deploy` 指令。
+
+## 必守規則
+1. **全部原創**：遊戲名稱、角色、關卡、美術、音樂、文字都自己做，不使用任何現有 IP 或其他遊戲的素材。參考別的遊戲只能參考機制，不能參考外觀。見 [ADR-0004](docs/decisions/0004-original-ip-only.md)。
+2. **伺服器權威＋弱網路優先**：客戶端只送意圖，結果一律由房間的 Durable Object 決定；任何連線相關改動都要過 [NETWORK.md](docs/tech/NETWORK.md) 的弱網路測試情境。見 [ADR-0005](docs/decisions/0005-network-robustness.md)。
+3. **文件內容用繁體中文，檔名用英文。** 每份文件開頭先寫 2–3 行摘要。
+4. 做了決定就寫一份 ADR；做了改動就更新 `CHANGELOG.md`；工作紀錄寫進 `docs/devlog/`。
+5. `.claude/skills/` 裡的腳本執行前要先問過宇。
+6. 分支與發佈流程尚未定；有疑問就先問宇。
+
+## 文件地圖（需要時才讀）
+| 文件 | 什麼時候讀 |
+|---|---|
+| [docs/design/GDD.md](docs/design/GDD.md) | 要做玩法、操作、房間、存檔、角色相關功能時 |
+| [docs/levels/README.md](docs/levels/README.md) | 要設計或實作關卡時 |
+| [docs/art/ART_BIBLE.md](docs/art/ART_BIBLE.md) | 要畫圖、做 UI、選配色或字型時 |
+| [docs/tech/ARCHITECTURE.md](docs/tech/ARCHITECTURE.md) | 要寫前端、伺服器、通訊協定或資料庫時 |
+| [docs/tech/NETWORK.md](docs/tech/NETWORK.md) | 要寫連線、同步、預測、重連，或測試弱網路時 |
+| [docs/decisions/](docs/decisions/README.md) | 想知道某件事為什麼這樣定，或要推翻一個決定時 |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | 想知道下一步做什麼、還有哪些待辦時 |
+| [docs/devlog/](docs/devlog/README.md) | 想知道最近做了什麼時 |
+| [CHANGELOG.md](CHANGELOG.md) | 發佈或合併改動時 |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 加入任何第三方程式、字型、素材時 |
+| [.claude/skills/README.md](.claude/skills/README.md) | 想知道有哪些 skill 可用、來源與授權時 |
+
+## 可用的 skills
+- `frontend-design`、`ui-ux-pro-max`：做介面與 UI 時
+- `canvas-design`、`algorithmic-art`：做美術、視覺概念時
+- `durable-objects`：寫房間連線與 Workers 時

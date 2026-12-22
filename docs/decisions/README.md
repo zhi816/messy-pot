@@ -1,0 +1,13 @@
+# 架構決策紀錄（ADR）
+
+> 摘要：每個重要決定一份檔案，記錄背景、決定、理由與後果。要推翻某個決定時，新增一份 ADR 並把舊的狀態改成「已取代」，不要直接改寫舊檔。
+
+| 編號 | 標題 | 狀態 | 日期 |
+|---|---|---|---|
+| [0001](0001-hosting-cloudflare.md) | 部署在 Cloudflare（Pages + Workers + Durable Objects + D1） | 已接受 | 2026-12-22 |
+| [0002](0002-anonymous-saves.md) | 匿名存檔，不做登入 | 已接受 | 2026-12-22 |
+| [0003](0003-tap-to-move-controls.md) | 點擊移動操作 | 已接受 | 2026-12-22 |
+| [0004](0004-original-ip-only.md) | 只使用原創 IP | 已接受 | 2026-12-22 |
+| [0005](0005-network-robustness.md) | 以弱網路為一級需求 | 已接受 | 2026-12-22 |
+
+範本：[template.md](template.md)

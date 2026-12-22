@@ -1,0 +1,30 @@
+name: 關卡設計
+description: 新關卡或調整既有關卡
+labels: ["level"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: 關卡編號與名稱
+    validations:
+      required: true
+  - type: textarea
+    id: mechanic
+    attributes:
+      label: 主要機制
+      description: 這關新增或練習什麼
+    validations:
+      required: true
+  - type: textarea
+    id: layout
+    attributes:
+      label: 地圖草圖
+      description: 格子圖或圖片
+  - type: textarea
+    id: recipes
+    attributes:
+      label: 食譜與時間
+  - type: textarea
+    id: players
+    attributes:
+      label: 1–4 人的調整

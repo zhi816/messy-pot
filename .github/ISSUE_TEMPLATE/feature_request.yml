@@ -1,0 +1,24 @@
+name: 功能建議
+description: 新功能或改善
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解決什麼問題
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 建議做法
+  - type: dropdown
+    id: area
+    attributes:
+      label: 範圍
+      options: [玩法, 操作, 多人連線, 存檔, 角色, 美術, UI, 音效, 其他]
+  - type: textarea
+    id: docs
+    attributes:
+      label: 需要更新的文件
+      description: 例如 GDD、ART_BIBLE、ARCHITECTURE，或需要新的 ADR

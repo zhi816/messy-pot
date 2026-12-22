@@ -1,0 +1,35 @@
+name: 錯誤回報
+description: 遊戲或網站出現不正常的行為
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生了什麼
+      description: 你看到的情況
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 原本預期
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重現步驟
+      placeholder: "1. 開房間\n2. ...\n3. ..."
+  - type: input
+    id: device
+    attributes:
+      label: 裝置與瀏覽器
+      placeholder: "iPhone 15 / Safari、Messenger 內建瀏覽器…"
+  - type: input
+    id: room
+    attributes:
+      label: 人數與關卡
+  - type: textarea
+    id: media
+    attributes:
+      label: 截圖或錄影
