@@ -53,7 +53,7 @@ Cloudflare Worker
 - 意圖（`mv` 移動、`it` 使用工作站、`ac` 按住、`drop` 放下）帶遞增序號 `s`，重送不會執行兩次；`k` 是客戶端估計的 tick，伺服器用來把起點往回推（[ADR-0021](../decisions/0021-move-backdating.md)）
 - 遊戲狀態是一張「實體 → 內容」的表，每 2 tick 送一次差異；換局、重連時送完整一份
 - 進行中的事（走路、切、煮、訂單耐心）只送開始與結束 tick，客戶端自己算進度
-- 協定不相容時提高 `PROTOCOL_VERSION`，舊頁面會提示重新整理
+- 協定不相容時提高 `NET.protocolVersion`（`src/shared/config.ts`），舊頁面會提示重新整理
 
 ## 5. 存檔（D1）
 - `players`：id（匿名）、暱稱、外觀 JSON、建立時間
