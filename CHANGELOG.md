@@ -3,6 +3,9 @@
 > 摘要：記錄每個版本的重要改動，格式依 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依 [語意化版本](https://semver.org/lang/zh-TW/)。
 
 ## [Unreleased]
+### Changed
+- 斷線規則：有人斷線時其他人繼續玩；沒有人連著才暫停，最多 60 秒（ADR-0008，暫定）
+
 ### Removed
 - `pixijs`、`pixijs-sound` skills（改用 3D Three.js）
 
