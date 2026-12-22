@@ -35,9 +35,14 @@
 | [docs/devlog/](docs/devlog/README.md) | 想知道最近做了什麼時 |
 | [CHANGELOG.md](CHANGELOG.md) | 發佈或合併改動時 |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 加入任何第三方程式、字型、素材時 |
-| [.claude/skills/README.md](.claude/skills/README.md) | 想知道有哪些 skill 可用、來源與授權時 |
+| [.claude/skills/README.md](.claude/skills/README.md) | 要找適合的 skill、或想知道來源與授權時 |
 
 ## 可用的 skills
-- `frontend-design`、`ui-ux-pro-max`：做介面與 UI 時
-- `canvas-design`、`algorithmic-art`：做美術、視覺概念時
-- `durable-objects`：寫房間連線與 Workers 時
+完整索引（用途、來源、授權）見 [.claude/skills/README.md](.claude/skills/README.md)。快速對照：
+- 美術：`canvas-design`、`algorithmic-art`
+- UI：`frontend-design`、`ui-ux-pro-max`
+- 引擎（若選 PixiJS）：`pixijs`、`pixijs-sound`
+- 音效：`game-audio`（Web Audio 程式合成）、`pixijs-sound`
+- 伺服器與部署：`durable-objects`、`cloudflare`、`workers-best-practices`、`workers-development`、`cf-cli`、`wrangler`
+- 測試：`playwright-cli`、`webapp-testing`
+- 效能與品質：`performance`、`core-web-vitals`、`web-perf`、`accessibility`、`best-practices`、`web-quality-audit`
