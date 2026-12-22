@@ -16,6 +16,7 @@
 | [0020](0020-client-stack.md) | 前端用 Vite＋Preact，GLB 用 meshopt | 已接受（AI 代決，可推翻） | 2026-12-23 |
 | [0021](0021-move-backdating.md) | 移動起點可往回推，角色互不阻擋 | 已接受（AI 代決，可推翻） | 2026-12-23 |
 | [0022](0022-star-ratio-by-stage.md) | 三星門檻依難度階段與人數分開 | 已接受（AI 代決，可推翻） | 2026-12-23 |
+| [0023](0023-one-worker-for-everything.md) | 前端靜態檔和 API 由同一個 Worker 提供 | 已接受（AI 代決，可推翻） | 2026-12-23 |
 
 分支 `build/v1` 新增的 ADR 從 0020 起編號，避免和 main 同時進行的編號相撞。
 

@@ -1,6 +1,6 @@
 # Third-Party Notices — 第三方授權聲明
 
-> 摘要：列出 repo 中所有非原創內容的來源與授權。目前只有開發用的 AI skills（不會打包進遊戲）。加入任何第三方程式、字型、圖片、音效前，先在這裡登記並確認可商用。
+> 摘要：列出 repo 中所有非原創內容的來源與授權。分成開發用的 AI skills 與工具（不會打包進遊戲），以及隨遊戲發佈的程式庫。加入任何第三方程式、字型、圖片、音效前，先在這裡登記並確認可商用。
 
 ## 開發工具（不隨遊戲發佈）
 `.claude/skills/` 下的 AI 開發技能，每個資料夾內都保留上游授權檔。完整清單、用途與 commit 見 [.claude/skills/README.md](.claude/skills/README.md)。
@@ -16,4 +16,15 @@
 | [playableintelligence/game-creator](https://github.com/playableintelligence/game-creator) | game-audio | OpusGameLabs | MIT（依上游 README；上游無 LICENSE 檔） | `LICENSE-NOTE.md` |
 
 ## 遊戲內容（隨遊戲發佈）
-目前沒有。
+打包進前端的程式庫，授權全文放在網站的 `/licenses.txt`。
+
+| 套件 | 版本 | 用途 | 版權 | 授權 |
+|---|---|---|---|---|
+| [three](https://github.com/mrdoob/three.js) | 0.188.0 | 3D 繪圖 | © 2010-2026 three.js authors | MIT |
+| [preact](https://github.com/preactjs/preact) | 11.3.0 | 介面 | © 2015-present Jason Miller | MIT |
+| [@preact/signals](https://github.com/preactjs/signals)、@preact/signals-core | 2.12.0、1.15.0 | 介面狀態 | © 2022-present Preact Team | MIT |
+
+模型、圖示、音效、音樂都是本專案自己寫的程式即時產生，沒有第三方素材，見 [ASSET_REGISTER.md](docs/art/ASSET_REGISTER.md)。
+
+## 建置與測試工具（不隨遊戲發佈）
+vite、vitest、typescript、wrangler、@cloudflare/vitest-plugin、@playwright/test、@biomejs/biome、concurrently 及型別套件，只在開發時使用，版本見 `package.json`。
