@@ -1,4 +1,4 @@
-# ADR-0008：前端用 Vite＋Preact，GLB 壓縮用 meshopt
+# ADR-0009：前端用 Vite＋Preact，GLB 壓縮用 meshopt
 
 > 摘要：打包用 Vite，介面用 Preact＋signals（gzip 約 10 KB），3D 用 Three.js；GLB 統一用 meshopt 壓縮。三者都容易更換。
 
