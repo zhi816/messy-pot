@@ -4,7 +4,7 @@
 
 狀態：持續更新中（2026-12-23，雲端分支 `cloud/v1-playable`）
 
-**下一步**：在 `src/client/play/` 做瀏覽器畫面（選關、點擊移動、開房、登入、結算），再用真的瀏覽器測兩人同房。
+**下一步**：瀏覽器畫面已寫在 `src/client/play/`（入口 `play.html`），還沒在真的瀏覽器開過。裝好套件後跑 `npm run check`，再用真的瀏覽器測兩人同房、斷線重進。
 
 **兩份畫面**：Mac 上的 `Documents/messy-pot` 有一份還沒提交的畫面（`index.html`、`src/client/main.tsx`、`src/client/{ui,render,dev}`），照舊的 28 關規則寫。雲端這份放在別的資料夾，不會蓋到它。合併前先在 Mac 提交那一份，再兩份比較、挑好的留下。
 

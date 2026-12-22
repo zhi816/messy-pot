@@ -9,10 +9,12 @@ import {
   type BoardWire,
   BURNT,
   type CallWire,
+  type ChefWire,
   type EventMap,
   type Item,
   type OrderWire,
   type Part,
+  type StationWire,
 } from '../../../shared/sim/types.ts';
 import type { LevelRecord } from '../../contract.ts';
 
@@ -39,6 +41,89 @@ export const itemName = (item: Item): string => {
   if (item.d) return '用過的盤子';
   return item.c.length === 0 ? '空盤' : item.c.map(partName).join('＋');
 };
+
+// ───────── 做法 ─────────
+const STEPS = { boil: '煮', stirfry: '炒', grill: '煎', fry: '炸', pour: '裝' } as const;
+const WHERE = { boil: '鍋子', stirfry: '炒鍋', grill: '煎台', fry: '炸鍋', pour: '飲料機' } as const;
+const WARE = { plate: '盤子', bag: '紙袋', pan: '鐵盤' } as const;
+
+export interface PartStep {
+  /** 食材箱裡的樣子，拿來找小圖 */
+  item: string;
+  name: string;
+  /** 依序要做的事：切、煮… */
+  steps: string[];
+}
+
+/** 一道菜每樣料怎麼處理 */
+export const partSteps = (recipe: string): PartStep[] =>
+  recipeOf(recipe).parts.map((part) => {
+    const { process, item } = parsePart(part);
+    const raw = ingredientOf(item);
+    return {
+      item: raw,
+      name: INGREDIENTS[raw] ?? raw,
+      steps: [...(isCut(item) ? ['切'] : []), ...(process ? [STEPS[process]] : [])],
+    };
+  });
+
+/** 最後裝在哪裡出餐；不用裝的是 null */
+export const wareName = (recipe: string): string | null => {
+  const { container } = recipeOf(recipe);
+  return container && WARE[container];
+};
+
+/** 這一關會出現的所有餐點，照第一次出現的順序 */
+export const menuOf = (level: LevelDef): string[] => [
+  ...new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat()),
+];
+
+/**
+ * 教學關的一句提示：下一步點哪裡。只看場上狀態，不記進度，所以誰做、先做哪一步都不會講錯。
+ * 送出第一道菜之後就不再提示。
+ */
+export function coachLine(entities: Entities, level: LevelDef, me: number): string | null {
+  const board = read<BoardWire>(entities, 'g');
+  const recipe = level.cycle[0]?.[0];
+  const chef = read<ChefWire>(entities, `c${me}`);
+  if (!level.teach || !recipe || !chef || !board || board.served > 0) return null;
+  const { parts, container } = recipeOf(recipe);
+  const part = parts[0]!;
+  const { process, item } = parsePart(part);
+  const raw = INGREDIENTS[ingredientOf(item)] ?? item;
+  const send = level.service === 'table' ? '端到客人的桌子' : '點出餐口送出去';
+  const ware = container ? WARE[container] : null;
+
+  const held = chef.h;
+  if (held?.t === 'plate') {
+    if (held.d) return '拿去水槽洗';
+    const missing = parts.find((p) => !held.c.includes(p));
+    if (!missing) return send;
+    const next = parsePart(missing).process;
+    return next ? `點煮好的${WHERE[next]}，把它盛起來` : `再去拿${partName(missing)}`;
+  }
+  if (held?.t === 'food') {
+    if (held.p === BURNT) return '燒焦了，拿去垃圾桶丟掉';
+    if (!isCut(held.p) && isCut(item)) return '點砧板，會自動切好';
+    if (!parsePart(held.p).process && process) return `點${WHERE[process]}，放進去${STEPS[process]}`;
+    return ware ? `點${ware}，把料裝進去` : send;
+  }
+  let [cooked, cooking, cut, dish] = [false, false, false, false];
+  for (const [key, value] of entities) {
+    if (key[0] !== 's') continue;
+    const s = value as unknown as StationWire;
+    if (s.cook) {
+      if (s.cook.k === undefined) cooked = true;
+      else cooking = true;
+    }
+    if (s.i?.t === 'food' && s.i.p === item && isCut(item)) cut = true;
+    if (s.i?.t === 'plate' && !s.i.d && s.i.c.length > 0) dish = true;
+  }
+  if (dish) return `點裝好的${ware ?? '餐點'}，再${send}`;
+  if ((cooked || cooking) && ware) return `煮好前先去拿一個${ware}`;
+  if (cut) return `點砧板，拿起切好的${raw}`;
+  return `點${raw}箱，拿一份${raw}`;
+}
 
 // ───────── 訂單 ─────────
 /** 剩餘耐心比例 → 綠黃紅；和小費的分級一致 */
