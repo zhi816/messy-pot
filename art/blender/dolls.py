@@ -40,7 +40,7 @@ def main():
     parts = sum((res[k] for k in SETS), [])
     write_glb(out, parts)
     dressed = {k: sum(len(p.f) for p in res[k] if p.cat != 'hairbare') for k in SETS}
-    json.dump(dict(palettes={k: mod(k).PALETTE for k in SETS}, gloss={k: mod(k).GLOSS for k in SETS}, tris={p.name: len(p.f) for p in parts}, tris_dressed=dressed, pivots=PIVOTS,
+    json.dump(dict(palettes={k: mod(k).PALETTE for k in SETS}, gloss={k: mod(k).GLOSS for k in SETS}, tris={p.name: len(p.f) for p in parts}, tris_dressed=dressed, pivots=PIVOTS, stride={k: getattr(mod(k), 'STRIDE', 1.0) for k in SETS},
                    sets={k: {c: k for c in sorted({p.cat for p in sets[k]})} for k in SETS}), open(out.replace('.glb', '.json'), 'w'), indent=1)
     print('PARTS', len(parts), 'DRESSED', dressed)
 

@@ -8,7 +8,7 @@
 6 walking   limbs stay joined to the body at the extreme poses
 7 blinking  shut eyes show skin, not the inside of the head
 """
-import itertools, json, math, struct, sys
+import itertools, json, math, os, struct, sys
 from multiprocessing import Pool
 import numpy as np
 import bpy  # noqa: F401  (makes mathutils available)
@@ -37,6 +37,9 @@ def load(path):
     return out
 
 
+STRIDE = {}          # outfit -> how far the legs swing (dolls.json)
+
+
 def dress(parts, wear, pose=(0, 0), only=None):
     """world-space meshes of a dressed chef in the game's walk pose (w, phase)"""
     w, ph = pose
@@ -45,7 +48,8 @@ def dress(parts, wear, pose=(0, 0), only=None):
     off = {k: np.zeros(3) for k in LIMBS}
     X = lambda a: Euler((a, 0, 0)).to_matrix()
     if w or ph:                                                    # three's x axis equals Blender's x axis
-        R['legL'], R['legR'] = X(w * st * .75), X(-w * st * .75)
+        sw = w * st * .75 * STRIDE.get(wear.get('outfit'), 1)
+        R['legL'], R['legR'] = X(sw), X(-sw)
         off['legL'][2], off['legR'][2] = w * max(0, -st) * .03, w * max(0, st) * .03
         R['armL'], R['armR'] = X(-w * st * .7) @ Matrix.Rotation(-.12, 3, 'Y'), X(w * st * .7) @ Matrix.Rotation(.12, 3, 'Y')
         R['head'] = Matrix.Rotation(w * st * .11 * .6, 3, 'Y') @ X(-.12)
@@ -191,6 +195,8 @@ def walk(parts, wear):
 def job(j):
     k, a = j
     parts = load(sys.argv[1])
+    meta = sys.argv[1].replace('.glb', '.json')
+    STRIDE.update(json.load(open(meta)).get('stride', {}) if os.path.exists(meta) else {})
     full = lambda s: {c: s for c in ('hat', 'hair', 'eyes', 'mouth', 'outfit', 'acc')}
     if k == 'holes':
         hit, w = holes(dress(parts, full(a)))

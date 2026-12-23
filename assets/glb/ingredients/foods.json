@@ -1,0 +1,142 @@
+{
+ "slots": [
+  "tomato",
+  "tomatoTop",
+  "flesh",
+  "fleshCore",
+  "gel",
+  "seed",
+  "leaf",
+  "leafDark",
+  "cap",
+  "capRim",
+  "cut",
+  "cutDark",
+  "gill",
+  "gillDark",
+  "stem",
+  "stemDark",
+  "shell",
+  "shellDark",
+  "freckle",
+  "white",
+  "crisp",
+  "yolk",
+  "yolkDeep",
+  "light",
+  "pepper"
+ ],
+ "palette": {
+  "tomato": "#e6402e",
+  "tomatoTop": "#f58a45",
+  "flesh": "#f27a64",
+  "fleshCore": "#ffc4ac",
+  "gel": "#d9452b",
+  "seed": "#ffe7ad",
+  "leaf": "#6fa84f",
+  "leafDark": "#467f3b",
+  "cap": "#7f4b36",
+  "capRim": "#d2a67c",
+  "cut": "#fff1da",
+  "cutDark": "#e6c49a",
+  "gill": "#f3dcb8",
+  "gillDark": "#94694a",
+  "stem": "#fbead0",
+  "stemDark": "#dcbd92",
+  "shell": "#fbe3cb",
+  "shellDark": "#e8b48b",
+  "freckle": "#d3a07c",
+  "white": "#fffaf0",
+  "crisp": "#c98638",
+  "yolk": "#ffb42e",
+  "yolkDeep": "#f1861a",
+  "light": "#ffffff",
+  "pepper": "#4d3a33"
+ },
+ "blend": {
+  "tomato": "tomatoTop",
+  "flesh": "fleshCore",
+  "leaf": "leafDark",
+  "cap": "capRim",
+  "cut": "cutDark",
+  "gill": "gillDark",
+  "stem": "stemDark",
+  "shell": "shellDark",
+  "white": "crisp",
+  "yolk": "yolkDeep"
+ },
+ "gloss": {
+  "tomato": 0.88,
+  "tomatoTop": 0.8,
+  "flesh": 0.55,
+  "fleshCore": 0.45,
+  "gel": 0.8,
+  "seed": 0.6,
+  "leaf": 0.25,
+  "cap": 0.45,
+  "capRim": 0.25,
+  "cut": 0.18,
+  "shell": 0.3,
+  "white": 0.45,
+  "crisp": 0.4,
+  "yolk": 1.0,
+  "yolkDeep": 0.95,
+  "light": 0.6
+ },
+ "items": {
+  "item_tomato_raw": {
+   "tris": 1188,
+   "size": [
+    0.171,
+    0.181,
+    0.161
+   ],
+   "floor": 0.0
+  },
+  "item_tomato_cut": {
+   "tris": 1788,
+   "size": [
+    0.229,
+    0.179,
+    0.095
+   ],
+   "floor": 0.0
+  },
+  "item_mushroom_raw": {
+   "tris": 1530,
+   "size": [
+    0.171,
+    0.18,
+    0.139
+   ],
+   "floor": 0.0
+  },
+  "item_mushroom_cut": {
+   "tris": 1224,
+   "size": [
+    0.245,
+    0.149,
+    0.098
+   ],
+   "floor": 0.0
+  },
+  "item_egg_raw": {
+   "tris": 830,
+   "size": [
+    0.121,
+    0.12,
+    0.145
+   ],
+   "floor": 0.0
+  },
+  "item_egg_cooked": {
+   "tris": 1273,
+   "size": [
+    0.186,
+    0.174,
+    0.046
+   ],
+   "floor": 0.0004
+  }
+ }
+}

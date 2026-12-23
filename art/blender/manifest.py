@@ -31,9 +31,11 @@ old = json.load(open(MAN))['files'] if os.path.exists(MAN) else {}
 files = {
     'characters/chef.glb': 'Every chef part (all variants). Assemble by userData group/cat/var; colour by userData.slot.',
     'characters/chefs.glb': 'Second-generation chefs (hair, hat, face, clothes as one set each). Assemble by userData group/cat/var; colours in chefs.json.',
+    'characters/dolls.glb': 'Fourth look (samples, not in the game yet). Same rules as chefs.glb, plus cat hairbare = the full hairdo for a bare head; hair = the one worn under headwear.',
     'kitchen/kitchen-kit.glb': 'Modular kitchen pieces, one node each, 1 tile = 0.75 m. Colour by palette slot per venue.',
     'kitchen/kitchen-sample.glb': 'The sample 9x6 kitchen assembled from the kit, merged into one mesh (preview / benchmark only).',
     'ingredients/items.glb': 'Ingredients raw/cut/cooked/burnt, plate, bowl, soup fill, smoke and steam.',
+    'ingredients/foods.glb': 'Fourth look (samples, not in the game yet): same node names, sizes and slot decoding as items.glb, plus COLOR_0.b = blend and gloss per slot.',
 }
 man = dict(
     version=1,
@@ -77,5 +79,12 @@ chefs = load('chefs.json')
 if chefs:
     man['files']['characters/chefs.glb'].update(looks=list(chefs['palettes']), colour='COLOR_0 = (occlusion, mix from slot to slot2, 0); palettes per look are in characters/chefs.json',
                                                 preview='art/preview/chefs.js assembles, dresses and animates them')
+dolls = load('dolls.json')
+if dolls:
+    man['files']['characters/dolls.glb'].update(looks=list(dolls['palettes']), triangles_dressed=dolls['tris_dressed'], colour='COLOR_0 = (occlusion, mix from slot to slot2, 0); palettes and gloss per look are in characters/dolls.json',
+                                                preview='art/preview/dolls.html')
+foods = load('foods.json')
+if foods:
+    man['files']['ingredients/foods.glb'].update(colour='COLOR_0 = (occlusion, slot / 63, blend from slot to blend[slot]); slots, palette, blend and gloss are in ingredients/foods.json', items=foods['items'])
 json.dump(man, open(MAN, 'w'), indent=1, ensure_ascii=False)
 print('manifest', sum(f['bytes'] for f in man['files'].values()), 'bytes in', len(man['files']), 'files')

@@ -108,8 +108,8 @@ export const worn = (p, wear, two = false) => p.cat === 'base' || (p.cat === 'ha
   : p.cat === 'hair' && two ? wear.hair === p.var && !!wear.hat : wear[p.cat] === p.var);
 export class Chef {
   // wear = {hat:'egg', hair:'mushroom', ...}; palOf(cat) returns the palette used for that category
-  constructor(parts, wear, palOf, glossOf = () => ({})) {
-    this.glossOf = glossOf; this.two = parts.some(p => p.cat === 'hairbare');
+  constructor(parts, wear, palOf, glossOf = () => ({}), stride = {}) {   // stride = {outfit: how far its legs swing}, from the json
+    this.glossOf = glossOf; this.strides = stride; this.two = parts.some(p => p.cat === 'hairbare');
     this.parts = parts; this.root = new THREE.Group(); this.bob = new THREE.Group(); this.root.add(this.bob);
     this.j = {}; this.rest = {}; this.meshes = {};
     for (const l of LIMBS) {
@@ -122,6 +122,7 @@ export class Chef {
     this.wear(wear, palOf);
   }
   wear(wear, palOf) {
+    this.stride = this.strides[wear.outfit] ?? 1;
     for (const l of LIMBS) {
       if (this.meshes[l]) { this.meshes[l].geometry.dispose(); this.meshes[l].removeFromParent(); delete this.meshes[l]; }
       const gs = this.parts.filter(p => p.group === l && worn(p, wear, this.two)).map(p => paint(p, palOf(p), this.glossOf(p)));
@@ -142,10 +143,10 @@ export class Chef {
     j.eyes.scale.y = Math.min(1, open);
   }
   pose(w, phase, t = 0, tilt = 1) {   // the game always lifts the face towards the camera
-    const j = this.j, r = this.rest, step = Math.sin(phase), idle = 1 - w;
+    const j = this.j, r = this.rest, step = Math.sin(phase), leg = step * .75 * this.stride, idle = 1 - w;
     this.bob.position.y = w * Math.abs(step) * .045 + idle * Math.sin(t * 2.2) * .006; this.bob.rotation.set(w * .06, 0, w * step * .11);
     const b = 1 + idle * Math.sin(t * 2.2) * .012; this.bob.scale.set(1 / Math.sqrt(b), b, 1 / Math.sqrt(b));
-    j.legL.rotation.x = w * step * .75; j.legR.rotation.x = -w * step * .75;
+    j.legL.rotation.x = w * leg; j.legR.rotation.x = -w * leg;
     j.legL.position.y = r.legL.y + w * Math.max(0, -step) * .03; j.legR.position.y = r.legR.y + w * Math.max(0, step) * .03;
     const sw = w * step * .7, sp = .12 + idle * Math.sin(t * 2.2) * .03;
     j.armL.rotation.set(-sw, 0, sp); j.armR.rotation.set(sw, 0, -sp);

@@ -9,6 +9,7 @@ PALETTE = dict(skin='#fbdcc8', blush='#f58a80', white='#fffaf3', light='#ffffff'
                hair='#e9cda3', hairTip='#bd8a58', hat='#7f4b36', hatRim='#cfa37a', flesh='#fff0d6', flesh2='#e2b98a', gill='#f6e3c5', gillDark='#d2a77c',
                outfit='#7d9163', outfitDark='#627549', trim='#fbf0dc', trim2='#e8d2ae', button='#8a5239', sock='#fbf0dc', shoe='#7b4a35', sole='#ecd6b4')
 GLOSS = dict(hair=.42, iris=.9, pupil=.9, white=.55, hat=.50, hatRim=.30, shoe=.62, button=.6)
+STRIDE = .55          # small steps, so the shoes stay under the skirt
 
 EYE = Eye([(.0700, -.0065), (.0555, .0130), (.0230, .0255), (-.0190, .0270), (-.0500, .0185), (-.0655, -.0020), (-.0550, -.0310), (-.0220, -.0525), (.0180, -.0535), (.0520, -.0360)], x=.114,
           iris=(.0480, .0510), gaze=(.0060, -.0110), pupil=.44, hl=((-.36, .40, .16), (.34, -.34, .08)), lash=((.012, .0040), (.06, .0056), (.20, .0062), (.34, .0052), (.46, .0024)), wing=(.0870, -.0120),
