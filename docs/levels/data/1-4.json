@@ -21,15 +21,15 @@
   "doors": [[4, 1], [4, 5]],
   "zones": [{"name": "備料間", "cell": [2, 3]}, {"name": "爐台和外場", "cell": [7, 2]}],
   "teaches": "第一次分區：左邊備料，右邊煮和上桌，東西從中間的檯面遞過去",
-  "starTune": {"1": [0.35, 0.84, 1.04], "2": [0.32, 0.75, 0.93], "3": [0.35, 0.77, 0.92], "4": [0.35, 0.86, 1.01]},
+  "starTune": {"1": [0.353, 0.647, 1.04], "2": [0.312, 0.516, 0.93], "3": [0.308, 0.6, 0.92], "4": [0.333, 0.652, 1.01]},
   "generated": {
-    "rulesVersion": 2,
+    "rulesVersion": 3,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 33.6, "orders": 7, "fullScore": 255, "stars": [90, 215, 265]},
-      "2": {"intervalSec": 18.7, "orders": 13, "fullScore": 465, "stars": [150, 350, 430]},
-      "3": {"intervalSec": 14.0, "orders": 17, "fullScore": 600, "stars": [210, 460, 550]},
-      "4": {"intervalSec": 12.0, "orders": 20, "fullScore": 705, "stars": [245, 605, 710]}
+      "1": {"intervalSec": 33.6, "orders": 7, "fullScore": 255, "stars": [90, 165, 265]},
+      "2": {"intervalSec": 18.7, "orders": 13, "fullScore": 465, "stars": [145, 240, 430]},
+      "3": {"intervalSec": 14.0, "orders": 17, "fullScore": 600, "stars": [185, 360, 550]},
+      "4": {"intervalSec": 12.0, "orders": 20, "fullScore": 705, "stars": [235, 460, 710]}
     },
     "workSec": {"braised-pork-rice": 31.412, "tomato-soup": 27.069, "stir-fried-greens": 30.212},
     "patienceSec": [74.6, 64.3, 71.8]

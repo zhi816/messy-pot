@@ -26,15 +26,15 @@
   "rush": [{"fromSec": 60, "toSec": 100, "gapFactor": 0.75}, {"fromSec": 150, "toSec": 195, "gapFactor": 0.7}],
   "change": {"atSec": 120, "warnSec": 10, "orderCycle": [["beef-noodles"], ["stir-fried-greens", "braised-pork-rice"], ["braised-pork-rice"]], "opens": [[9, 7], [10, 7], [11, 7]], "text": "辦桌開席：多開三桌，陽春麵換成牛肉麵"},
   "teaches": "總驗收：三區接力。半場加開三桌，麵換成牛肉麵",
-  "starTune": {"1": [0.1, 0.41, 0.64], "2": [0.16, 0.44, 0.66], "3": [0.24, 0.56, 0.78], "4": [0.33, 0.66, 0.87]},
+  "starTune": {"1": [0.101, 0.319, 0.64], "2": [0.159, 0.333, 0.66], "3": [0.242, 0.388, 0.78], "4": [0.291, 0.46, 0.87]},
   "generated": {
-    "rulesVersion": 2,
+    "rulesVersion": 3,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 30.4, "orders": 7, "fullScore": 345, "stars": [35, 140, 220]},
-      "2": {"intervalSec": 16.9, "orders": 13, "fullScore": 630, "stars": [100, 275, 415]},
-      "3": {"intervalSec": 12.7, "orders": 17, "fullScore": 825, "stars": [200, 460, 645]},
-      "4": {"intervalSec": 10.9, "orders": 20, "fullScore": 945, "stars": [310, 625, 820]}
+      "1": {"intervalSec": 30.4, "orders": 7, "fullScore": 345, "stars": [35, 110, 220]},
+      "2": {"intervalSec": 16.9, "orders": 13, "fullScore": 630, "stars": [100, 210, 415]},
+      "3": {"intervalSec": 12.7, "orders": 17, "fullScore": 825, "stars": [200, 320, 645]},
+      "4": {"intervalSec": 10.9, "orders": 20, "fullScore": 945, "stars": [275, 435, 820]}
     },
     "workSec": {"plain-noodles": 34.613, "stir-fried-greens": 29.222, "braised-pork-rice": 34.613, "beef-noodles": 47.632},
     "patienceSec": [69.2, 58.4, 69.2]

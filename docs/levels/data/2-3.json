@@ -20,15 +20,15 @@
   "orderCycle": [["egg-pancake", "milk-tea"], ["radish-cake"], ["radish-cake", "milk-tea"]],
   "tutorial": true,
   "teaches": "套餐：主餐和飲料都送到，這張單才算完成",
-  "starTune": {"1": [0.25, 0.68, 0.83], "2": [0.31, 0.72, 0.92], "3": [0.35, 0.83, 0.98], "4": [0.35, 0.89, 1.06]},
+  "starTune": {"1": [0.247, 0.462, 0.83], "2": [0.308, 0.485, 0.92], "3": [0.327, 0.618, 0.98], "4": [0.351, 0.691, 1.06]},
   "generated": {
-    "rulesVersion": 2,
+    "rulesVersion": 3,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 25.9, "orders": 9, "fullScore": 465, "stars": [115, 315, 385]},
-      "2": {"intervalSec": 14.4, "orders": 16, "fullScore": 845, "stars": [260, 610, 775]},
-      "3": {"intervalSec": 10.8, "orders": 21, "fullScore": 1085, "stars": [380, 900, 1065]},
-      "4": {"intervalSec": 9.2, "orders": 25, "fullScore": 1310, "stars": [460, 1165, 1390]}
+      "1": {"intervalSec": 25.9, "orders": 9, "fullScore": 465, "stars": [115, 215, 385]},
+      "2": {"intervalSec": 14.4, "orders": 16, "fullScore": 845, "stars": [260, 410, 775]},
+      "3": {"intervalSec": 10.8, "orders": 21, "fullScore": 1085, "stars": [355, 670, 1065]},
+      "4": {"intervalSec": 9.2, "orders": 25, "fullScore": 1310, "stars": [460, 905, 1390]}
     },
     "workSec": {"egg-pancake": 19.514, "milk-tea": 6.495, "radish-cake": 17.886},
     "patienceSec": [65.0, 45.0, 61.0]
