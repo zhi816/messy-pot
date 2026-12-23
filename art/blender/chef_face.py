@@ -114,7 +114,7 @@ LID_R = 0.0042             # roundness of the lid edge
 
 def eye_parts(e, var, f):
     """white, pupil, highlights, lash. f = head formula"""
-    white, iris, hl, lash = [], [], [], []
+    white, iris, hl, lash, lid = [], [], [], [], []
     for s in (1, -1):
         fr = Frame(e, s).fit(f)
         ol = outline(e, s, 72)
@@ -125,6 +125,14 @@ def eye_parts(e, var, f):
             return 0.80 * up + 0.30 * smoothstep(0.82, 1.0, r)
         v, fa, n, m = disc_patch((0, 0), lambda d: ray_poly(np.zeros(2), ol, d) + 0.0012, fr.on_ball, (0, .55, .84, 1), 36, 0, shade)
         white.append(Part('w', 'eyes', 'eyes', var, 'white', v, fa, n, 'eyeShade', m))
+        # closed lid: skin behind the eyeball, seen while the eyes blink (the eye group is squashed in height). It lies as deep as
+        # the squashed eyeball ever sinks, but keeps the ball's normals, so it is lit like a round eyelid and not like a hole
+        deep = 0
+        for q in (.1, .25, .4, .55, .7, .85):
+            b = v * [1, 1, q] + V(0, 0, EYE_Z * (1 - q))
+            deep = max(deep, -((b - fr.on_ball(fr.uv(b)[0])[0]) @ fr.N).min())
+        u, fl, nl, ml = disc_patch((0, 0), lambda d: ray_poly(np.zeros(2), ol, d) + 0.0016, lambda uv, l: fr.on_ball(uv, -0.0017), (0, .5, .86, 1), 22, 0, lambda uv, r: r)
+        lid.append(Part('d', 'head', 'eyes', var, 'skin', u - fr.N * ((deep + .0008) * smoothstep(1, .80, ml))[:, None], fl, nl, 'blush', .10 + .22 * smoothstep(0, .05, fr.uv(u)[0][:, 1])))
         g = np.array(e.gaze)
 
         def glow(uv, r):
@@ -153,7 +161,7 @@ def eye_parts(e, var, f):
         sink = 0.0010 * smoothstep(0.0, 0.2, t) * smoothstep(1.02, 0.9, t)      # follow the roll of the lid
         v, fa, n = sweep(p - fr.N * sink[:, None], n, w, 0.0008 + 0.0012 * w / e.lash_w, 5, span=112)
         lash.append(Part('l', 'eyes', 'eyes', var, 'lash', v, fa, n))
-    return [merge(f'eyes_{var}_white', white), merge(f'eyes_{var}_pupil', iris), merge(f'eyes_{var}_light', hl), merge(f'eyes_{var}_lash', lash)]
+    return [merge(f'eyes_{var}_white', white), merge(f'eyes_{var}_pupil', iris), merge(f'eyes_{var}_light', hl), merge(f'eyes_{var}_lash', lash), merge(f'eyes_{var}_lid', lid)]
 
 
 def head_sdf(e, more=None):

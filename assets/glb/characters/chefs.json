@@ -126,6 +126,7 @@
   "eyes_mushroom_pupil": 400,
   "eyes_mushroom_light": 36,
   "eyes_mushroom_lash": 320,
+  "eyes_mushroom_lid": 220,
   "hair_mushroom_coat": 578,
   "hair_mushroom": 1806,
   "hat_mushroom": 1784,
@@ -159,6 +160,7 @@
   "eyes_egg_pupil": 400,
   "eyes_egg_light": 36,
   "eyes_egg_lash": 320,
+  "eyes_egg_lid": 220,
   "acc_egg_freckles": 60,
   "hair_egg_coat": 578,
   "hair_egg": 2110,
@@ -195,6 +197,7 @@
   "eyes_icecream_pupil": 400,
   "eyes_icecream_light": 36,
   "eyes_icecream_lash": 320,
+  "eyes_icecream_lid": 220,
   "hair_icecream_coat": 578,
   "hair_icecream": 2002,
   "hair_icecream_swirls": 1036,
@@ -231,6 +234,7 @@
   "eyes_chili_pupil": 400,
   "eyes_chili_light": 36,
   "eyes_chili_lash": 320,
+  "eyes_chili_lid": 220,
   "hair_chili_coat": 578,
   "hair_chili": 2784,
   "hairtop_chili": 870,
@@ -260,10 +264,10 @@
   "outfit_chili_cuff_armR": 140
  },
  "tris_dressed": {
-  "mushroom": 14878,
-  "egg": 16438,
-  "icecream": 16241,
-  "chili": 16533
+  "mushroom": 15098,
+  "egg": 16658,
+  "icecream": 16461,
+  "chili": 16753
  },
  "pivots": {
   "body": [

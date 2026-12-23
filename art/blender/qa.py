@@ -5,7 +5,8 @@
 3 floating  every part touches the rest of the character
 4 layers    no two visible surfaces lie closer than 0.25 mm on top of each other (flicker)
 5 hats      no hair outside any hat, for every hair x hat pair
-6 walking   limbs stay joined to the body at the extreme poses; closed eyes stay behind the lids
+6 walking   limbs stay joined to the body at the extreme poses
+7 blinking  shut eyes show skin, not the inside of the head
 """
 import itertools, json, math, struct, sys
 from multiprocessing import Pool
@@ -92,7 +93,7 @@ def views(n=26):
     return np.stack([r * np.cos(a), r * np.sin(a), z], 1)
 
 
-def holes(ps, n=26, res=.011):
+def holes(ps, n=26, res=.011, side=None):
     """first hit seen from outside must be a front face"""
     t, own, fn, V, F = tree(ps)
     lo, hi = V.min(0), V.max(0)
@@ -100,6 +101,8 @@ def holes(ps, n=26, res=.011):
     g = np.arange(-rad, rad, res)
     hit, where = 0, {}
     for d in views(n):
+        if side == 'front' and d[1] > -.35:
+            continue
         x = np.cross(d, [0, 0, 1.]); x /= np.linalg.norm(x); y = np.cross(x, d)
         for a in g:
             for b in g:
@@ -193,6 +196,17 @@ def job(j):
     if k == 'bare':
         hit, w = holes(dress(parts, {**full(a), 'hat': None}), 14)
         return k, a, hit, {n: (len(v), v[:2]) for n, v in w.items()}
+    if k == 'blink':                                    # eyes half and fully shut: skin behind them, never the inside of the head
+        w = {}
+        for s in (.5, .1):
+            ps = dress(parts, full(a))
+            z = [p for p in ps if p['group'] == 'eyes'][0]['pivot'][2]
+            for p in ps:
+                if p['group'] == 'eyes':
+                    p['w'] = p['w'] * [1, 1, s] + [0, 0, z * (1 - s)]
+            for n, v in holes([p for p in ps if p['group'] in ('head', 'eyes')], 20, .006, 'front')[1].items():
+                w.setdefault(n, []).extend(h for h in v if h[0][1] < -.1 and abs(h[0][2] - z) < .08)     # round the eyes only
+        return k, a, 0, {n: (len(v), v[:2]) for n, v in w.items()}
     if k == 'touch':
         return k, a, touching(dress(parts, full(a)))
     if k == 'layers':
@@ -206,7 +220,7 @@ def job(j):
 def verdict(r):
     """what counts as a failure: a single stray sample in ~90 000 is rounding, a cluster is a hole somebody will see"""
     k = r[0]
-    if k in ('holes', 'bare'):
+    if k in ('holes', 'bare', 'blink'):
         return [f'{n} {c} back faces' for n, (c, _) in r[3].items() if c > 12]
     if k == 'walk':
         return [f'{n} {c} back faces' for _, _, w in r[2] for n, c in w.items() if c > 12]
@@ -221,7 +235,7 @@ if __name__ == '__main__':
     P = load(sys.argv[1])
     S = sorted({p['var'] for p in P if p['cat'] == 'hat'})
     bad = [f'{n} {k} of {t} normals reversed' for n, k, t in winding(P) if k > .12 * t]
-    jobs = [(k, s) for k in ('holes', 'walk', 'bare', 'layers', 'touch') for s in S] + [('hathair', (h, r)) for h in S for r in S]
+    jobs = [(k, s) for k in ('holes', 'walk', 'bare', 'blink', 'layers', 'touch') for s in S] + [('hathair', (h, r)) for h in S for r in S]
     with Pool(4) as pool:
         for r in pool.imap(job, jobs):
             if '-v' in sys.argv:
