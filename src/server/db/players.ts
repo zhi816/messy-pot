@@ -84,7 +84,9 @@ export async function loadMember(
 export async function loadProfile(db: D1Database, id: string): Promise<ProfileView | null> {
   const [players, records] = await db.batch([
     db
-      .prepare('SELECT name, look, login FROM players LEFT JOIN logins ON player_id = id WHERE id = ?1')
+      .prepare(
+        'SELECT name, look, shown AS login FROM players LEFT JOIN logins ON player_id = id WHERE id = ?1',
+      )
       .bind(id),
     db
       .prepare(

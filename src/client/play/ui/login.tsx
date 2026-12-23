@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { LOGIN, parseLogin } from '../../../shared/login.ts';
 import type { SignInAnswer, SignInResult } from '../../contract.ts';
 import { totalStars } from '../model/hud.ts';
@@ -6,7 +6,7 @@ import type { Store } from '../store.ts';
 import { Button, Dialog, Star } from './parts.tsx';
 
 const TROUBLE = {
-  invalid: `用 ${LOGIN.min} 到 ${LOGIN.max} 個字，中文、英文、數字都可以，不要有空格`,
+  invalid: `用 ${LOGIN.min} 到 ${LOGIN.max} 個字，只用中文、英文、數字，不要有空格`,
   'rate-limit': '試太多次了，等一下再試',
   offline: '連不上線，檢查網路再試一次',
 } as const;
@@ -21,6 +21,8 @@ export function Login({ store }: { store: Store }) {
   const [ask, setAsk] = useState<Extract<SignInResult, object> | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** 注音、拼音選字時按的 Enter 是選字，不是送出 */
+  const composing = useRef(false);
   const id = parseLogin(text);
 
   const go = async (answer?: SignInAnswer) => {
@@ -32,7 +34,7 @@ export function Login({ store }: { store: Store }) {
     if (typeof r === 'object') return setAsk(r);
     setAsk(null);
     if (r !== 'ok') return setTrouble(TROUBLE[r]);
-    store.say(`好了，${id} 的紀錄會一直留著`);
+    store.say(`好了，${saves.login.value ?? id} 的紀錄會一直留著`);
     close();
   };
 
@@ -57,7 +59,7 @@ export function Login({ store }: { store: Store }) {
     return (
       <Dialog title={ask.ask === 'new' ? '還沒有人用過，要建立新的嗎？' : '這是你嗎？'}>
         <p class="who">
-          {id}
+          {ask.ask === 'mine' ? ask.login : id}
           {ask.ask === 'mine' && (
             <span>
               <Star on />
@@ -81,7 +83,7 @@ export function Login({ store }: { store: Store }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void go();
+          if (!composing.current) void go();
         }}
       >
         <input
@@ -93,6 +95,12 @@ export function Login({ store }: { store: Store }) {
           autocapitalize="off"
           spellcheck={false}
           enterkeyhint="go"
+          onCompositionStart={() => {
+            composing.current = true;
+          }}
+          onCompositionEnd={() => {
+            composing.current = false;
+          }}
           onInput={(e) => {
             setText(e.currentTarget.value);
             setTrouble(null);

@@ -2,17 +2,23 @@ import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { LOOK_ROWS } from '../../src/client/play/model/looks.ts';
 import { Cook, gather, startLevel } from './cook.ts';
 
-/** 切斷網路：連線中的 WebSocket 也要一起斷，setOffline 只擋新的請求 */
-async function cut(context: BrowserContext, page: Page, off: boolean): Promise<void> {
+/** 切斷網路：連線中的 WebSocket 也一起斷。回傳「接回來」 */
+async function cut(context: BrowserContext, page: Page): Promise<() => Promise<void>> {
+  // 設定跟著這條除錯連線走，接回來要用同一條
   const cdp = await context.newCDPSession(page);
+  const set = (offline: boolean) =>
+    cdp.send('Network.emulateNetworkConditions', {
+      offline,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
   await cdp.send('Network.enable');
-  await cdp.send('Network.emulateNetworkConditions', {
-    offline: off,
-    latency: 0,
-    downloadThroughput: -1,
-    uploadThroughput: -1,
-  });
-  await context.setOffline(off);
+  await set(true);
+  return async () => {
+    await set(false);
+    await cdp.detach();
+  };
 }
 
 test('斷線 15 秒：朋友照玩，回來坐原位；重新整理也回得來；房主離開換人當', async ({ browser }) => {
@@ -24,7 +30,7 @@ test('斷線 15 秒：朋友照玩，回來坐原位；重新整理也回得來�
   const seat = guest.me;
   await Promise.all([host.cookUntil(() => host.taps > 8), guest.cookUntil(() => guest.taps > 8)]);
 
-  await cut(b, guest.page, true);
+  const restore = await cut(b, guest.page);
   const served = () => host.events.filter((e) => e.e === 'serve').length;
   const before = served();
   const start = Date.now();
@@ -34,7 +40,7 @@ test('斷線 15 秒：朋友照玩，回來坐原位；重新整理也回得來�
   expect(host.room!.phase).toBe('playing');
   expect(host.room!.pause).toBeNull();
   expect(host.room!.seats[seat]!.on).toBe(false);
-  await cut(b, guest.page, false);
+  await restore();
   const back = Date.now();
   await expect.poll(() => host.room!.seats[seat]!.on, { timeout: 15_000 }).toBe(true);
   console.log('回來花了', Date.now() - back, 'ms；斷線期間送出', served() - before);
@@ -103,7 +109,7 @@ test('登入 ID：新的先問、打錯可以取消、換手機輸入同一個 I
   await second.button('確定').tap();
   await expect(second.page.getByText('這是你嗎？')).toBeVisible();
   await second.shot('s3-is-it-you');
-  await second.button('是我').tap();
+  await second.page.getByRole('button', { name: '是我', exact: true }).tap();
   await expect(second.page.getByRole('button', { name: new RegExp(id) })).toBeVisible();
   await second.page.reload();
   await expect(second.page.getByRole('button', { name: new RegExp(id) })).toBeVisible();
@@ -201,9 +207,9 @@ test('每一種表情、髮型、帽子、配件', async ({ browser }) => {
   expect(me.errors).toEqual([]);
 });
 
-for (const net of ['4g', 'bad', 'awful']) {
+for (const net of ['good', '4g', 'bad', 'awful']) {
   test(`弱網路 ${net}：兩人玩完一關`, async ({ browser }) => {
-    const i = { '4g': 12, bad: 14, awful: 16 }[net]!;
+    const i = { good: 18, '4g': 12, bad: 14, awful: 16 }[net]!;
     const cooks = [
       await Cook.open(await browser.newContext(), '小宇', i),
       await Cook.open(await browser.newContext(), '阿明', i + 1),
@@ -215,7 +221,8 @@ for (const net of ['4g', 'bad', 'awful']) {
     await startLevel(cooks);
     await Promise.all(cooks.map((c) => c.cookUntil()));
     const r = cooks[0]!.room!.result!;
-    console.log(net, `${r.score}分 ${r.stars}★`, r.stats);
+    const taps = cooks.map((c) => c.taps).join('、');
+    console.log(`${net} ${r.score}分 ${r.stars}★ 送出${r.served} 點擊${taps} ${JSON.stringify(r.stats)}`);
     expect(r.stars).toBeGreaterThanOrEqual(1);
   });
 }

@@ -181,8 +181,12 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
       if (res.status === 429) return 'rate-limit';
       if (res.status === 409 && res.error === 'new') return { ask: 'new' };
       if (res.status === 409 && res.error === 'taken') {
-        const stars = res.body?.stars;
-        return { ask: 'mine', stars: typeof stars === 'number' ? stars : 0 };
+        const { stars, login: shown } = res.body ?? {};
+        return {
+          ask: 'mine',
+          login: parseLogin(shown) ?? wanted,
+          stars: typeof stars === 'number' ? stars : 0,
+        };
       }
       if (res.status === 409 && res.error === 'signed-in') {
         // 目前的身分已經有登入 ID：用新訪客去登入。成功才換過去，問「這是你嗎？」時按取消就什麼都沒變

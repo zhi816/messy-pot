@@ -1,7 +1,11 @@
 import { DEFAULT_LOOK, type Look, randomLook } from '../../../shared/look.ts';
 import { type Paint, paintOf, wearsPart } from '../model/looks.ts';
-import type { Kit } from './kit.ts';
-import { EMPTY, fuse, put, recolor, type Shape } from './shape.ts';
+import type { Kit, Part } from './kit.ts';
+import { EMPTY, fuse, put, recolor, rgb, type Shape } from './shape.ts';
+import { tuck } from './tuck.ts';
+
+/** 頭的中心高度（char.py 的 HC） */
+const HEAD_Y = 0.6;
 
 /** 角色拆成會各自轉動的幾塊 */
 export const LIMBS = ['body', 'head', 'eyes', 'armL', 'armR', 'legL', 'legR'] as const;
@@ -17,9 +21,13 @@ function assemble(kit: Kit, wears: (cat: string, part: string) => boolean, paint
     const parts = kit.chef.filter(
       (p) => p.extras.group === limb && wears(p.extras.cat ?? '', p.extras.var ?? ''),
     );
+    const hats = parts.filter((p) => p.extras.cat === 'hat');
     const shapes = parts.map((p) => {
       const { color, shade } = paint(p.extras.slot ?? '');
-      return recolor({ p: p.p, n: p.n, i: p.i, c: p.p }, color, shade);
+      const shape = recolor({ p: p.p, n: p.n, i: p.i, c: p.p }, color, shade);
+      const cat = p.extras.cat;
+      if (hats.length === 0 || (cat !== 'hair' && cat !== 'base')) return shape;
+      return lined(shape, hats, HEAD_Y - p.pivot[1], paint('hat').color);
     });
     out[limb] = {
       shape: shapes.length > 0 ? fuse(...shapes) : EMPTY,
@@ -27,6 +35,14 @@ function assemble(kit: Kit, wears: (cat: string, part: string) => boolean, paint
     };
   }
   return out;
+}
+
+/** 帽子底下的頭髮和頭皮：收進帽子裡，並塗成帽子的顏色 */
+function lined(shape: Shape, hats: readonly Part[], center: number, hat: string): Shape {
+  const { p, inside } = tuck(shape.p, hats, center);
+  const lining = rgb(hat, 0.86);
+  const c = shape.c.map((v, k) => (inside[Math.floor(k / 3)] ? lining[k % 3]! : v));
+  return { ...shape, p, c };
 }
 
 export const chefModel = (kit: Kit, look: Look): ChefModel =>

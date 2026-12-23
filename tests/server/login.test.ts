@@ -32,20 +32,40 @@ describe('登入 ID', () => {
     expect((await me(p)).login).toBeNull();
     const first = await signIn(p, ' Ming123 ');
     expect(first.status).toBe(200);
-    expect(first.body).toMatchObject({ id: p.id, key: p.key, name: '小明', login: 'ming123', records: [] });
+    expect(first.body).toMatchObject({ id: p.id, key: p.key, name: '小明', login: 'Ming123', records: [] });
     expect((await signIn(p, 'ＭＩＮＧ１２３')).body).toEqual(first.body);
     expect((await signIn(p, 'ming123', true)).body).toEqual(first.body);
-    expect((await me(p)).login).toBe('ming123');
+    // 畫面上一直是當初打的寫法，資料庫裡只有一筆
+    expect((await me(p)).login).toBe('Ming123');
+    const rows = await env.DB.prepare("SELECT login, shown FROM logins WHERE lower(shown) = 'ming123'").all();
+    expect(rows.results).toEqual([{ login: 'ming123', shown: 'Ming123' }]);
+    const other = await register();
+    expect((await signIn(other, 'MING123')).body).toMatchObject({ error: 'taken', login: 'Ming123' });
   });
 
   it('不合規則的 ID 是 400；還沒註冊、密鑰不對是 401', async () => {
     const p = await register();
-    for (const bad of ['', ' ', 'Ming 123', 'x'.repeat(13), 'a@b.c', '<b>', '😀😀', 5, null, undefined]) {
+    for (const bad of [
+      '',
+      ' ',
+      'Ming 123',
+      'x'.repeat(13),
+      'a@b.c',
+      'a-b',
+      'a_b',
+      '<b>',
+      '😀😀',
+      '小明😀',
+      'ㄒㄧㄠ',
+      5,
+      null,
+      undefined,
+    ]) {
       expect(await signIn(p, bad)).toMatchObject({ status: 400, body: { error: 'bad-login' } });
     }
     expect((await signIn(newPlayer(), '沒註冊')).status).toBe(401);
     expect((await signIn({ ...newPlayer(), id: p.id }, '密鑰不對')).status).toBe(401);
-    expect((await signIn(p, '小廚師')).status).toBe(200);
+    expect((await signIn(p, '小廚師Amy一二三四五6')).status).toBe(200);
   });
 
   it('沒有人用過的 ID 先問要不要建立：沒確認就不寫進資料庫', async () => {
@@ -57,32 +77,39 @@ describe('登入 ID', () => {
     }
     // 說「這是我」也不會順便建立
     expect(await ask({ login: '打錯字', mine: true })).toMatchObject({ status: 409, body: { error: 'new' } });
+    const rows = () => env.DB.prepare('SELECT count(*) AS n FROM logins').first<number>('n');
+    const before = (await rows())!;
+    await ask({ login: '打錯字' });
     expect((await me(p)).login).toBeNull();
-    expect((await ask({ login: '打錯字', create: true })).status).toBe(200);
+    expect(await rows()).toBe(before);
+    // 連按兩下「建立」也只有一筆
+    const twice = await Promise.all([1, 2].map(() => ask({ login: '打錯字', create: true })));
+    expect(twice.map((r) => r.status)).toEqual([200, 200]);
     expect((await me(p)).login).toBe('打錯字');
+    expect(await rows()).toBe(before + 1);
   });
 
   it('另一台裝置輸入同一個 ID：先回 taken，說「這是我」才換過去；舊裝置照常可用', async () => {
     const p = await register(newPlayer('本人'));
-    await signIn(p, 'same-id');
+    await signIn(p, 'sameid');
     const other = await register(newPlayer('新手機'));
-    expect(await signIn(other, 'SAME-ID')).toMatchObject({ status: 409, body: { error: 'taken' } });
+    expect(await signIn(other, 'SameID')).toMatchObject({ status: 409, body: { error: 'taken' } });
     expect((await me(other)).login).toBeNull();
     await putRecord(p.id, '1-1', 3, 100);
     await putRecord(p.id, '1-2', 2, 100);
-    expect((await signIn(other, 'same-id')).body.stars).toBe(5);
-    const { status, body } = await signIn(other, 'SAME-ID', true);
+    expect((await signIn(other, 'sameid')).body.stars).toBe(5);
+    const { status, body } = await signIn(other, 'SameID', true);
     expect(status).toBe(200);
-    expect(body).toMatchObject({ id: p.id, name: '本人', login: 'same-id' });
+    expect(body).toMatchObject({ id: p.id, name: '本人', login: 'sameid' });
     expect(body.key).not.toBe(p.key);
-    expect((await me(become(body))).login).toBe('same-id');
-    expect((await me(p)).login).toBe('same-id');
+    expect((await me(become(body))).login).toBe('sameid');
+    expect((await me(p)).login).toBe('sameid');
     // 還沒註冊過的裝置也能直接登入
-    const fresh = await signIn(newPlayer(), 'same-id', true);
+    const fresh = await signIn(newPlayer(), 'sameid', true);
     expect(await me(become(fresh.body))).toEqual(await me(p));
     // 沒說「這是我」的不算
     for (const mine of ['true', 1, 'yes']) {
-      const res = await api('POST', '/api/login', { as: await register(), body: { login: 'same-id', mine } });
+      const res = await api('POST', '/api/login', { as: await register(), body: { login: 'sameid', mine } });
       expect(res.status).toBe(409);
     }
   });
@@ -152,17 +179,17 @@ describe('登入 ID', () => {
     expect((await me(crowd[winner]!)).login).toBe('popular');
 
     const p = await register();
-    const both = await Promise.all([signIn(p, 'one-1'), signIn(p, 'two-2')]);
+    const both = await Promise.all([signIn(p, 'one1'), signIn(p, 'two2')]);
     expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
     expect(both.find((r) => r.status === 409)!.body.error).toBe('signed-in');
   });
 
   it('同一位訪客同時登入兩個 ID：紀錄只併進其中一個，不會消失也不會變兩份', async () => {
     const [a, b, guest] = [await register(), await register(), await register()];
-    await signIn(a, 'left-1');
-    await signIn(b, 'right-1');
+    await signIn(a, 'left1');
+    await signIn(b, 'right1');
     await putRecord(guest.id, 'x', 2, 200);
-    const both = await Promise.all([signIn(guest, 'left-1', true), signIn(guest, 'right-1', true)]);
+    const both = await Promise.all([signIn(guest, 'left1', true), signIn(guest, 'right1', true)]);
     expect(both.map((r) => r.status)).toEqual([200, 200]);
     const found = [bests(await me(a)), bests(await me(b))].filter((r) => r.length > 0);
     expect(found).toEqual([[['x', 2, 200]]]);
@@ -170,37 +197,37 @@ describe('登入 ID', () => {
 
   it('查完身分到寫入之間，這位訪客在別的分頁取了 ID 或被併走：不會把有 ID 的人併掉', async () => {
     const [owner, a, b, rival] = [await register(), await register(), await register(), await register()];
-    await signIn(owner, 'race-owner');
-    await signIn(rival, 'race-rival');
+    await signIn(owner, 'raceowner');
+    await signIn(rival, 'racerival');
     await putRecord(a.id, 'x', 2, 200);
     await putRecord(b.id, 'x', 3, 300);
     const credentials = async (p: Player) => ({ ...p, keyHash: await sha256(p.key) });
     /** 在最不巧的時間點插進另一件事 */
     const during = async (p: Player, meanwhile: () => Promise<unknown>) =>
-      storeSignIn(env.DB, await credentials(p), 'race-owner', { mine: true, create: false }, async () => {
+      storeSignIn(env.DB, await credentials(p), 'raceowner', { mine: true, create: false }, async () => {
         await meanwhile();
         return true;
       });
 
-    expect(await during(a, () => signIn(a, 'race-a'))).toMatchObject({ status: 'ok', id: owner.id });
-    expect(await me(a)).toMatchObject({ login: 'race-a', records: [{ stars: 2 }] });
+    expect(await during(a, () => signIn(a, 'racea'))).toMatchObject({ status: 'ok', id: owner.id });
+    expect(await me(a)).toMatchObject({ login: 'racea', records: [{ stars: 2 }] });
 
-    expect(await during(b, () => signIn(b, 'race-rival', true))).toMatchObject({
+    expect(await during(b, () => signIn(b, 'racerival', true))).toMatchObject({
       status: 'ok',
       id: owner.id,
     });
-    expect(await me(b)).toMatchObject({ login: 'race-rival', records: [{ stars: 3 }] });
+    expect(await me(b)).toMatchObject({ login: 'racerival', records: [{ stars: 3 }] });
     expect((await me(owner)).records).toEqual([]);
   });
 
   it('登入 ID 不會出現在房間裡', async () => {
     const p = await register(newPlayer('暱稱'));
-    await signIn(p, 'private-id');
+    await signIn(p, 'privateid');
     const code = await newRoom();
     const [a, b] = [await Client.join(code, p), await Client.join(code)];
     await a.ping();
     await b.ping();
-    expect(JSON.stringify([a.log, b.log])).not.toContain('private-id');
+    expect(JSON.stringify([a.log, b.log])).not.toContain('privateid');
   });
 
   it('存檔代碼的舊網址已經不在', async () => {

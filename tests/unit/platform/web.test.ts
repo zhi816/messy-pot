@@ -262,8 +262,8 @@ describe('登入 ID', () => {
       }
       if (!registered.has(who)) return fail(401, 'unauthorized');
       const now = logins.get(who);
-      if (body.login === 'yu' && now !== 'yu') {
-        if (!body.mine) return { ...fail(409, 'taken'), body: { stars: 5 } };
+      if (body.login?.toLowerCase() === 'yu' && now !== 'yu') {
+        if (!body.mine) return { ...fail(409, 'taken'), body: { login: 'Yu', stars: 5 } };
         registered.add(`${other.id}.${other.key}`);
         logins.set(`${other.id}.${other.key}`, 'yu');
         return ok(structuredClone(account));
@@ -280,13 +280,13 @@ describe('登入 ID', () => {
     const { id } = t.platform.identity.profile.value;
     t.platform.identity.update({ name: '新名字' });
     expect(await t.platform.saves.signIn(' NewId ')).toBe('ok');
-    expect(t.calls.at(-1)).toMatchObject({ path: '/api/login', body: { login: 'newid' } });
+    expect(t.calls.at(-1)).toMatchObject({ path: '/api/login', body: { login: 'NewId' } });
     expect(t.platform.identity.profile.value).toMatchObject({ id, name: '新名字' });
-    expect(t.platform.saves.login.value).toBe('newid');
+    expect(t.platform.saves.login.value).toBe('NewId');
     await t.run(1000);
     expect(t.calls.at(-1)).toMatchObject({ method: 'PUT', body: { name: '新名字' } });
     t.server.online = false;
-    expect(t.again().saves.login.value).toBe('newid');
+    expect(t.again().saves.login.value).toBe('NewId');
   });
 
   it('沒有人用過：先問要不要建立，確認後帶 create 再送一次', async () => {
@@ -297,10 +297,10 @@ describe('登入 ID', () => {
         ? ok({ ...t.server.me, id: other.id, key: other.key, login: 'typo' })
         : fail(409, 'new');
     expect(await t.platform.saves.signIn('Typo')).toEqual({ ask: 'new' });
-    expect(t.calls.at(-1)!.body).toEqual({ login: 'typo' });
+    expect(t.calls.at(-1)!.body).toEqual({ login: 'Typo' });
     expect(t.platform.saves.login.value).toBeNull();
     expect(await t.platform.saves.signIn('Typo', 'new')).toBe('ok');
-    expect(t.calls.at(-1)!.body).toEqual({ login: 'typo', create: true });
+    expect(t.calls.at(-1)!.body).toEqual({ login: 'Typo', create: true });
   });
 
   it('還沒登記的訪客：先登記再登入', async () => {
@@ -321,11 +321,11 @@ describe('登入 ID', () => {
     });
     await t.run(0);
     const guest = t.platform.identity.profile.value;
-    expect(await t.platform.saves.signIn('yu')).toEqual({ ask: 'mine', stars: 5 });
+    expect(await t.platform.saves.signIn('yu')).toEqual({ ask: 'mine', login: 'Yu', stars: 5 });
     expect(t.platform.identity.profile.value).toBe(guest);
     expect(t.platform.saves.login.value).toBeNull();
     expect(await t.platform.saves.signIn('YU', 'mine')).toBe('ok');
-    expect(t.calls.at(-1)!.body).toEqual({ login: 'yu', mine: true });
+    expect(t.calls.at(-1)!.body).toEqual({ login: 'YU', mine: true });
     expect(t.platform.identity.profile.value).toMatchObject(other);
     expect(t.platform.identity.named.value).toBe(true);
     expect(levels(t)).toEqual(['a3', 'b2']);
@@ -340,7 +340,7 @@ describe('登入 ID', () => {
     await t.run(0);
     expect(await t.platform.saves.signIn('first')).toBe('ok');
     const first = t.platform.identity.profile.value;
-    expect(await t.platform.saves.signIn('yu')).toEqual({ ask: 'mine', stars: 5 });
+    expect(await t.platform.saves.signIn('yu')).toEqual({ ask: 'mine', login: 'Yu', stars: 5 });
     // 玩家按了「不是我」：什麼都沒變
     expect(t.platform.identity.profile.value).toBe(first);
     expect(t.platform.saves.login.value).toBe('first');
@@ -418,7 +418,7 @@ describe('登入 ID', () => {
       return t.platform.saves.signIn('newid');
     };
     expect(await answer(400, 'bad-login')).toBe('invalid');
-    expect(await answer(409, 'taken')).toEqual({ ask: 'mine', stars: 0 });
+    expect(await answer(409, 'taken')).toEqual({ ask: 'mine', login: 'newid', stars: 0 });
     expect(await answer(409, 'new')).toEqual({ ask: 'new' });
     expect(await answer(429, 'rate-limit')).toBe('rate-limit');
     expect(await answer(503, 'unavailable')).toBe('offline');

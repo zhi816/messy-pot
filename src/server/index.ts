@@ -181,7 +181,7 @@ async function logIn(request: Request, env: Env, limits: Limits): Promise<Respon
     case 'rate-limit':
       throw tooMany();
     case 'taken':
-      throw new HttpError(409, 'taken', {}, { stars: result.stars });
+      throw new HttpError(409, 'taken', {}, { login: result.login, stars: result.stars });
     default:
       throw new HttpError(409, result.status);
   }
