@@ -2,10 +2,11 @@ import type { Json } from '../../../shared/entities.ts';
 import type { LevelMap, Station } from '../../../shared/levels/types.ts';
 import { cookTicks, heatState, workDone } from '../../../shared/sim/cooking.ts';
 import type { CallWire, Process, StationWire } from '../../../shared/sim/types.ts';
-import { callView, EMOTES, orderViews } from '../model/hud.ts';
+import { guestBubbles, layoutBubbles, type PlacedBubble, pieSweep } from '../model/bubbles.ts';
+import { callView, EMOTES } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
 import { type Point, project, type View, worldX, worldZ } from '../model/view.ts';
-import { badgeHeight, seatOf } from './kitchen.ts';
+import { badgeHeight } from './kitchen.ts';
 
 /**
  * 疊在 3D 上面的 2D 畫布：進度環、客人的泡泡、名牌、飄字。
@@ -86,15 +87,18 @@ export class Overlay {
       const wire = f.entities.get(s.id) as StationWire | undefined;
       if (wire) this.station(s, wire, f.tick, spot(s));
     }
-    for (const o of orderViews(f.entities, f.tick)) {
-      const s = o.table ? f.map.byId.get(o.table) : undefined;
-      if (!s) continue;
-      // 客人坐在桌子外側，泡泡要對準人，不能對準桌心
-      const seat = seatOf(f.map, s);
-      const at = project(f.view, worldX(w, s.x) + seat.x, 1.08 + seat.y, worldZ(h, s.y) + seat.z);
-      this.order(at, o, f.view);
-    }
-    this.call(f, spot);
+    const guests = layoutBubbles(
+      guestBubbles(
+        f.view,
+        f.map,
+        f.entities,
+        f.tick,
+        (seat) => f.people.find((p) => p.seat === seat)?.name ?? '',
+      ),
+      f.view,
+    );
+    for (const bubble of guests) this.guest(bubble);
+    this.callArrow(f, spot);
     this.names(f.view, f.people, f.me, KITCHEN_NAME);
     this.rise(f);
   }
@@ -162,6 +166,32 @@ export class Overlay {
     c.strokeStyle = color;
     c.lineWidth = 4;
     c.stroke();
+  }
+  /** 耐心圓餅：從 12 點鐘順時針畫出剩下的那一塊，顏色跟綠黃紅一起變 */
+  private patiencePie(at: Point, r: number, left: number, color: string): void {
+    const { c } = this;
+    const sweep = pieSweep(left);
+    c.beginPath();
+    c.arc(at.x, at.y, r, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(90,59,46,.14)';
+    c.fill();
+    if (sweep > 0) {
+      c.beginPath();
+      c.moveTo(at.x, at.y);
+      c.arc(at.x, at.y, r - 1.2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * sweep);
+      c.closePath();
+      c.fillStyle = color;
+      c.fill();
+    }
+    c.beginPath();
+    c.arc(at.x, at.y, r, 0, Math.PI * 2);
+    c.lineWidth = 1.8;
+    c.strokeStyle = INK;
+    c.stroke();
+    c.beginPath();
+    c.arc(at.x, at.y, r * 0.34, 0, Math.PI * 2);
+    c.fillStyle = CREAM;
+    c.fill();
   }
   private capsule(
     x: number,
@@ -254,62 +284,70 @@ export class Overlay {
   }
 
   // ───────── 客人 ─────────
-  private order(at: Point, o: ReturnType<typeof orderViews>[number], v: View): void {
-    const size = 24;
-    const items = o.asking ? 1 : o.dishes.length;
-    const w = items * size + 12;
-    // 靠邊的桌子泡泡往內推，不要超出畫面
-    const x = Math.min(v.width - w / 2 - 4, Math.max(w / 2 + 4, at.x));
-    const y = Math.max(40, at.y - 26);
-    const tail = Math.max(8, at.y - (y + 17));
-    this.capsule(x, y, w, 34, CREAM, MOOD[o.mood], tail, at.x);
-    if (o.asking) {
-      this.text('!', x, y - 2 + Math.sin(this.t * 6) * 1.5, 21, MOOD.red);
-    } else {
-      o.dishes.forEach((d, i) => {
-        const cx = x - w / 2 + 6 + size * (i + 0.5);
+  private guest(b: PlacedBubble): void {
+    const edge = MOOD[b.mood];
+    this.capsule(b.x, b.y, b.w, b.h, CREAM, edge, b.tail, b.head.x);
+    if (b.kind === 'ask') {
+      this.text('!', b.x - 10, b.y - 1 + Math.sin(this.t * 6) * 1.2, 22, MOOD.red);
+      this.patiencePie({ x: b.x + 12, y: b.y }, 9, b.left, edge);
+    } else if (b.kind === 'order' && b.order) {
+      const dishes = b.order.dishes;
+      const pieR = 9;
+      const left = b.x - b.w / 2 + 8;
+      dishes.forEach((d, i) => {
+        const cx = left + 12 + i * 24;
         const icon = this.icons.get(d.id);
-        this.c.globalAlpha = d.done ? 0.35 : 1;
-        if (icon?.complete && icon.naturalWidth > 0) this.c.drawImage(icon, cx - 13, y - 17, 26, 26);
+        this.c.globalAlpha = d.done ? 0.38 : 1;
+        if (icon?.complete && icon.naturalWidth > 0) this.c.drawImage(icon, cx - 12, b.y - 13, 24, 24);
         this.c.globalAlpha = 1;
         if (d.done) {
-          this.dot({ x: cx, y: y - 4 }, 7, MOOD.green, CREAM);
-          this.tickMark({ x: cx, y: y - 4 }, 3.5);
+          this.dot({ x: cx + 7, y: b.y - 8 }, 6.5, MOOD.green, CREAM);
+          this.tickMark({ x: cx + 7, y: b.y - 8 }, 3.2);
         }
       });
+      this.patiencePie({ x: b.x + b.w / 2 - 14, y: b.y }, pieR, b.left, edge);
+    } else if (b.kind === 'plates') {
+      this.plateIcon({ x: b.x - 8, y: b.y + 1 });
+      this.text(b.plates > 1 ? `×${b.plates}` : '收', b.x + 12, b.y + 1, 13, INK);
+    } else if (b.kind === 'call') {
+      const label = this.short(b.callName ?? '', 13, b.w - 28);
+      this.text(label, b.x - 6, b.y, 13, INK);
+      this.patiencePie({ x: b.x + b.w / 2 - 13, y: b.y }, 8.5, b.callLeft ?? b.left, edge);
     }
-    // 耐心條
-    const { c } = this;
-    c.fillStyle = 'rgba(90,59,46,.18)';
-    c.beginPath();
-    c.roundRect(x - w / 2 + 6, y + 9, w - 12, 5, 2.5);
-    c.fill();
-    c.fillStyle = MOOD[o.mood];
-    c.beginPath();
-    c.roundRect(x - w / 2 + 6, y + 9, Math.max(3, (w - 12) * o.left), 5, 2.5);
-    c.fill();
-    if (o.hurry) this.text('急', x + w / 2 - 1, y - 16, 12, CREAM, MOOD.red);
+    if (b.hurry) this.badge('急', b.x + b.w / 2 - 2, b.y - b.h / 2 + 2, MOOD.red);
+    else if (b.named && b.kind !== 'call') this.badge('指名', b.x + b.w / 2 - 2, b.y - b.h / 2 + 2, '#8b6fc4');
   }
 
-  private call(f: OverlayFrame, spot: (s: Station, y?: number) => Point): void {
+  private badge(text: string, x: number, y: number, fill: string): void {
+    const { c } = this;
+    c.font = `800 11px ${FONT}`;
+    const w = c.measureText(text).width + 10;
+    c.beginPath();
+    c.roundRect(x - w / 2, y - 8, w, 16, 8);
+    c.fillStyle = fill;
+    c.fill();
+    this.text(text, x, y + 0.5, 11, CREAM);
+  }
+
+  private plateIcon(at: Point): void {
+    const { c } = this;
+    c.beginPath();
+    c.ellipse(at.x, at.y + 2, 11, 5.5, 0, 0, Math.PI * 2);
+    c.fillStyle = '#f3e2c4';
+    c.fill();
+    c.lineWidth = 1.8;
+    c.strokeStyle = INK;
+    c.stroke();
+    c.beginPath();
+    c.ellipse(at.x, at.y, 7.5, 3.4, 0, 0, Math.PI * 2);
+    c.stroke();
+  }
+
+  private callArrow(f: OverlayFrame, spot: (s: Station, y?: number) => Point): void {
     const n = callView(f.entities, f.tick);
     const s = n && f.map.byId.get((f.entities.get('n') as unknown as CallWire).at);
-    if (!n || !s) return;
-    const at = spot(s, 1.1);
-    const mine = n.seat === f.me || n.seat === null;
-    const name = n.seat === null ? '誰都可以' : (f.people.find((p) => p.seat === n.seat)?.name ?? '');
-    const label = `${mine && n.seat !== null ? '你' : name}來結帳 $${n.money}`;
-    this.c.font = `800 13px ${FONT}`;
-    const w = this.c.measureText(label).width + 20;
-    const x = Math.min(f.view.width - w / 2 - 6, Math.max(w / 2 + 6, at.x));
-    const y = Math.max(40, at.y - 24 + (mine ? Math.sin(this.t * 8) * 3 : 0));
-    const color = n.seat === null ? INK : seatColor(n.seat);
-    const tail = Math.max(6, at.y - (y + 13));
-    this.capsule(x, y, w, 26, color, CREAM, tail, at.x);
-    this.text(label, x, y + 1, 13, CREAM);
-    this.c.fillStyle = CREAM;
-    this.c.fillRect(x - w / 2 + 10, y + 9, (w - 20) * n.left, 2.5);
-    if (n.seat === f.me) this.arrow(f, at);
+    if (!n || !s || n.seat !== f.me) return;
+    this.arrow(f, spot(s, 1.1));
   }
 
   /** 從自己指向叫你的客人 */
