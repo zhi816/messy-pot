@@ -15,7 +15,7 @@ import bpy  # noqa: F401  (makes mathutils available)
 from mathutils import Vector, Matrix, Euler
 from mathutils.bvhtree import BVHTree
 
-LIMBS = ('body', 'head', 'eyes', 'armL', 'armR', 'legL', 'legR')
+LIMBS = ('body', 'head', 'eyes', 'armL', 'armR', 'legL', 'legR', 'lids')
 
 
 def load(path):
@@ -59,7 +59,7 @@ def dress(parts, wear, pose=(0, 0), only=None):
     for p in parts:
         worn = p['cat'] == 'base' or (wear.get('hair') == p['var'] and not wear.get('hat') if p['cat'] in ('hairtop', 'hairbare')
                                       else wear.get('hair') == p['var'] and bool(wear.get('hat')) if p['cat'] == 'hair' and two else wear.get(p['cat']) == p['var'])
-        if not worn or only and not only(p):
+        if not worn or p['group'] == 'lids' or only and not only(p):          # shut eyes show only in a blink
             continue
         g = 'head' if p['group'] == 'eyes' else p['group']
         M = np.array(R[g])

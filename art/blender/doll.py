@@ -15,7 +15,7 @@ from chef_common import Part, sculpt, mirror, merge, moved, sweep, ball, disc_pa
 EYE_Z = 0.522
 SHOULDER = (.104, .004, .326)                           # a doll's body: small, narrow, short limbs
 HIP = (.060, .002, .118)
-chef_common.PIVOTS.update({'eyes': (0, -.24, EYE_Z), 'armL': SHOULDER, 'armR': (-SHOULDER[0], SHOULDER[1], SHOULDER[2]),
+chef_common.PIVOTS.update({'eyes': (0, -.24, EYE_Z), 'lids': (0, -.24, EYE_Z), 'armL': SHOULDER, 'armR': (-SHOULDER[0], SHOULDER[1], SHOULDER[2]),
                            'legL': HIP, 'legR': (-HIP[0], HIP[1], HIP[2])})          # blinking squashes the eyes around EYE_Z
 
 

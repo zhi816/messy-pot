@@ -1,66 +1,58 @@
 """Fried-egg boy, v4. A soft egg has slid onto his bed hair and hangs over one temple; clothes are a small diner's: tee, denim bib, toast pocket."""
 import functools
 from doll_body import *
+from doll_head import *
 
 K = 'egg'
-PALETTE = dict(skin='#f3c7a2', blush='#ef7d68', white='#fffaf3', light='#ffffff', eyeShade='#cfa48f', pupil='#1c2036', iris='#4a68a0', lash='#6b3a24', lip='#94452f', brow='#5b3323',
-               hair='#6f4230', hairTip='#a56a40', hat='#fffaf0', hatRim='#c98638', yolk='#ffb42e', yolkDeep='#f1861a', pepper='#4d3a33', chive='#7fa34a',
+PALETTE = dict(skin='#fbdac1', blush='#f6917f', white='#fffdf8', light='#ffffff', eyeShade='#d9b9a6', pupil='#1c2036', iris='#76a6da', irisDark='#4f82bf', lash='#8a3a2a', lip='#94452f', brow='#5b3323',
+               hair='#8d6549', hairTip='#bd8c68', hat='#fffaf0', hatRim='#c98638', yolk='#ffb42e', yolkDeep='#f1861a', pepper='#4d3a33', chive='#7fa34a',
                outfit='#fbf1df', outfitDark='#e6d3b4', denim='#5f7690', denimDark='#47596f', turn='#a9bccb', button='#ffb42e', scarf='#e8a033', scarfDark='#c47a1c', toast='#f7dfb0', crust='#b8763a',
                sock='#fbf1df', shoe='#e8a033', sole='#fbf1df')
-GLOSS = dict(hair=.34, iris=.9, pupil=.9, white=.55, hat=.45, hatRim=.45, yolk=1.0, yolkDeep=.9, shoe=.62, button=.85)
-
-EYE = Eye([(.0690, .0085), (.0520, .0265), (.0170, .0355), (-.0220, .0340), (-.0510, .0195), (-.0660, -.0060), (-.0500, -.0310), (-.0130, -.0430), (.0250, -.0405), (.0540, -.0190)], x=.114,
-          iris=(.0505, .0470), gaze=(.0130, -.0030), pupil=.50, hl=((-.36, .38, .24), (.32, -.38, .13)), star=True, frame=.0060,
-          lash=((0, .95), (.08, 1.25), (.22, 1.35), (.38, 1.10), (.5, .85), (.75, .68), (.95, .85), (1, .95)))
-
+GLOSS = dict(hair=.05, iris=.30, irisDark=.30, white=.35, hat=.45, hatRim=.45, yolk=.8, yolkDeep=.7, shoe=.62, button=.85)
 
 def face():
-    p, f = head_part(EYE, K, shadow=.30)
-    m = front_line('mouth_' + K, 'mouth', K, 'lip', f, [(-.0165, .4335), (-.006, .4350), (.006, .4342), (.0170, .4375)], [.0011, .0022, .0023, .0011], n=9)
-    return [p, m] + eye_parts(EYE, K, f)
+    """steady round-topped eyes that look past you, tiny flat mouth"""
+    p = face_part(K)
+    m = front_line('mouth_' + K, 'mouth', K, 'lip', face_form, [(-.0135, .4300), (-.004, .4312), (.005, .4308), (.0135, .4325)], [.0010, .0019, .0019, .0010], n=9, lift=.0002)
+    return [p, m] + eyes(K)
 
 
-form = lambda P: hairform(P, .52, -.2)
+# ------------------------------------------------------------------ hair: one heavy sweep over the brow, two flicked ends
+_h = loop([(0, .570), (30, .568), (52, .560), (74, .538), (95, .524), (125, .500), (150, .480), (180, .474), (210, .480), (235, .500), (265, .524), (286, .538), (308, .562), (335, .574)], 10)
+LIFT = .30            # how far he looks up at the game's camera (radians)
+NOTCH = ((-28, .034, 9), (17, .018, 8), (50, .022, 7), (172, .026, 9))                                   # where two sweeps meet the hem lifts a little
 
 
-def shell(P):
-    d = form(P) - .022 - .012 * smoothstep(.80, .85, P[:, 2])
-    d = smax(d, .530 + .036 * smoothstep(.10, -.10, P[:, 1]) - P[:, 2], .024)
-    return smax(d, -window(P, .222, .668), .014)
+def hem(a):
+    z = _h(a)
+    for c, h, w in NOTCH:
+        d = np.abs((a - c + 180) % 360 - 180)
+        z = z + h * np.exp(-d / w) * (1 - np.exp(-(d / 3.0) ** 2) * .25)
+    return z
 
 
-# thick pointed tufts, each a different size, all pushed over to one side
-A, B, H, T = [.012, .024, .025, .012], [.020, .034, .036, .018], [.020, .036, .042, .014], dict(tip=.10)
-LOCKS = [
-    Lock([(180, .835), (174, .74), (170, .61), (192, .420)], [.03, .082, .092, .001], H, B, .004, lean=.3, **T),
-    Lock([(208, .835), (215, .74), (216, .61), (238, .440)], [.03, .074, .084, .001], H, A, .010, lean=.3, **T),
-    Lock([(150, .835), (136, .74), (128, .61), (146, .432)], [.03, .076, .086, .001], H, A, .006, lean=.3, **T),
-    Lock([(234, .835), (247, .75), (252, .63), (268, .478)], [.03, .068, .076, .001], H, B, .012, lean=.3, **T),
-    Lock([(116, .835), (102, .75), (94, .64), (106, .476)], [.03, .068, .076, .001], H, B, .010, lean=.3, **T),
-    Lock([(262, .835), (275, .75), (281, .66), (290, .522)], [.03, .060, .066, .001], H, A, .010, lean=.3, **T),
-    Lock([(90, .835), (79, .75), (72, .66), (72, .522)], [.03, .060, .066, .001], H, A, .010, **T),
-    # fringe: big, small, big
-    Lock([(-40, .825), (-54, .760), (-52, .690), (-30, .596)], [.03, .054, .058, .013], H, [.012, .026, .030, .028], .002, lean=.35, tip=.056),
-    Lock([(16, .825), (28, .760), (39, .690), (62, .590)], [.03, .054, .060, .013], H, [.014, .030, .034, .032], .002, lean=.35, tip=.056),
-    Lock([(-14, .825), (-20, .765), (-8, .690), (18, .590)], [.03, .060, .064, .013], [.020, .036, .042, .026], [.018, .038, .046, .042], .002, lean=.35, tip=.066),
-]
+GROOVES = [Overlap([(-28, .590), (-33, .65), (-24, .73), (6, .81)], 1, .024, .090), Overlap([(50, .575), (47, .63), (50, .71), (58, .79)], 1, .018, .075),
+           Overlap([(172, .490), (164, .57), (172, .68), (200, .80)], -1, .018, .080)]
+FLIPS = [flip([V(.215, -.020, .628), V(.266, -.012, .576), V(.314, .006, .551), V(.352, .030, .562), V(.374, .050, .592)], [.060, .053, .036, .018, .005], .032),
+         flip([V(-.215, -.020, .626), V(-.264, -.010, .574), V(-.308, .008, .548), V(-.341, .030, .556), V(-.360, .048, .582)], [.060, .052, .034, .017, .005], .032),
+         flip([V(.110, .200, .570), V(.140, .238, .516), V(.168, .266, .484), V(.190, .290, .484), V(.204, .303, .502)], [.050, .046, .031, .016, .005], .032),
+         flip([V(-.120, .200, .570), V(-.150, .235, .514), V(-.178, .260, .480), V(-.200, .282, .478), V(-.214, .296, .494)], [.050, .046, .031, .016, .005], .032)]
 
 
 def hair():
-    return hair_parts(K, functools.partial(strands, LOCKS, shell, form), mix=lambda P, n: smoothstep(.62, .45, P[:, 2]) * .7)
+    return hair_parts(K, hair_form(hem, GROOVES, FLIPS), mix=lambda P, n: .75 * smoothstep(.62, .50, P[:, 2] - .20 * np.maximum(np.abs(P[:, 0]) - .30, 0)))
 
 
-# ------------------------------------------------------------------ the egg: slid onto his head, one side hanging over the temple
-C, AX = V(0, .008, .600), tilt(6, 10)
-EDGE = loop([(0, 47), (22, 54), (44, 84), (62, 91), (82, 72), (104, 60), (128, 70), (152, 78), (176, 66), (200, 58), (224, 70), (246, 73), (268, 58), (290, 56), (312, 62), (334, 54)], 7)
-CRISP = lambda a: 1.4 * np.sin(np.radians(a) * 9 + .4) + 1.0 * np.sin(np.radians(a) * 13 + 2.0)            # little crinkles of a fried rim
-lat_of = lambda a, th: (np.degrees(th) - EDGE(a) - CRISP(a)) * .00520
-YOLK_AT = (28.0, 24.0)                   # where the yolk sits: angle round the head, angle down from the top
-BUBBLES = ((146, 62, .020, .008), (164, 66, .015, .006), (238, 60, .019, .008), (70, 74, .018, .007), (52, 74, .014, .005), (305, 47, .016, .007))
+# ------------------------------------------------------------------ the egg: slid onto his head like a beret, one long lobe over the temple
+C, AX = V(0, .020, .640), tilt(4, 12)
+EDGE = loop([(0, 70), (14, 68), (34, 82), (50, 95), (68, 95), (84, 80), (98, 73), (112, 78), (130, 92), (150, 93), (168, 80), (184, 75), (200, 82), (216, 91), (232, 88), (250, 76), (262, 78), (276, 88), (292, 88),
+             (306, 76), (316, 73), (330, 80), (345, 79)], 7)
+lat_of = rim(EDGE)
+YOLK_AT = (20.0, 25.0)                   # where the yolk sits: angle round the head, angle down from the top
 
 
 @functools.lru_cache(None)
-def at(a, th, f=hat_seat):
+def at(a, th, f=dome):
     """point and normal on the seat in egg coordinates"""
     a, th = math.radians(a), math.radians(th)
     d = AX @ V(math.sin(a) * math.sin(th), -math.cos(a) * math.sin(th), math.cos(th))
@@ -70,47 +62,21 @@ def at(a, th, f=hat_seat):
 def white(P):
     a, th = polar(P, C, AX)
     lat = lat_of(a, th)
-    q = hat_seat(P)
-    yc, _ = at(*YOLK_AT)
-    near = np.linalg.norm(P - yc, axis=1)
-    t = .0165 + .0100 * np.exp(-((lat + .020) / .020) ** 2) + .024 * smoothstep(.200, .070, near)
-    ra = np.radians(a)
-    q = q - (.0025 + .0025 * np.cos(3 * ra + .8)) * smoothstep(-.040, 0, lat)            # the crisp edge curls off a little
-    for b in BUBBLES:                                                                    # blisters: soft swellings, not balls
-        t = t + b[3] * np.exp(-(np.linalg.norm(P - at(*b[:2])[0], axis=1) / b[2]) ** 2 * 1.3)
-    return pad(q, lat, t, .0110) * .92
+    near = np.linalg.norm(P - at(*YOLK_AT)[0], axis=1)
+    t = .0225 + .0085 * np.exp(-((lat + .026) / .022) ** 2) + .020 * smoothstep(.200, .105, near)
+    return pad(dome(P) + .004, lat, t + .004, .0165) * .92
 
 
 def hat():
     lat = lambda P: lat_of(*polar(P, C, AX))
-
-    def fry(P, n):
-        a = np.radians(polar(P, C, AX)[0])
-        k = np.clip(.60 + .42 * np.cos(4 * a + 1.0) * np.cos(7 * a + 2.0) + .22 * np.cos(11 * a), .12, 1)
-        return smoothstep(-.012 - .036 * k, -.006, lat(P)) * (.60 + .40 * k)
-    out = [sculpt('hat_' + K, 'head', 'hat', K, 'hat', white, (-.40, -.38, .44), (.40, .42, .96), 1600, h=.0034, cut=lambda P: (hat_seat(P) < .0045) & (lat(P) < -.030), slot2='hatRim', mix=fry)]
+    out = [sculpt('hat_' + K, 'head', 'hat', K, 'hat', white, (-.40, -.38, .44), (.40, .42, .96), 2100, h=.0030, weight=lambda P: .12 + .30 * smoothstep(-.075, -.030, lat(P)), cut=lambda P: (dome(P) < .004) & (lat(P) < -.030), slot2='hatRim', soft=.007,
+                  mix=lambda P, n: .60 * smoothstep(-.030, -.004, lat(P)))]
     c, n = at(*YOLK_AT)
     B = basis(n)
-    c = c + n * .026
-    yk = lambda P: smin(sdf.ellipsoid(P, c, (.112, .108, .080), B), sdf.ellipsoid(P, c - n * .004, (.120, .116, .034), B), .030)
-    v, f, _, _ = revolve(lambda a: curve(np.array([(0, .080), (.040, .075), (.080, .056), (.106, .026), (.119, .004), (.120, -.014), (.112, -.026)]), 8), 26, c, B)
-    v = sdf.project(yk, v, 4, .01)
-    out.append(Part(f'hat_{K}_yolk', 'head', 'hat', K, 'yolk', v, f, unit(sdf.grad(yk, v, .004)), 'yolkDeep', .9 * smoothstep(.050, .000, (v - c) @ n)))
-    e = unit(n + V(-.42, -.30, .30))                                                        # one painted glint, so the yolk reads as wet even far away
-    p, m_ = on_surface(yk, c + e * .4, -e)
-    out.append(Part(f'hat_{K}_shine_mark', 'head', 'hat', K, 'light', *revolve(lambda _: [(0, .0022), (.016, .0018), (.021, -.0012)], 12, p, basis(m_) @ sdf.rot((0, 0, 1), .15), squash=.42)[:3]))
-    pep = []
-    for a, th, s in ((340, 38, .0062), (330, 45, .0048), (352, 33, .0042), (95, 48, .0062), (104, 41, .0046), (200, 40, .0060), (215, 48, .0046), (268, 52, .0058), (258, 60, .0044), (150, 55, .0056)):
-        p, m_ = at(a, th, white)
-        pep.append(Part('x', 'head', 'hat', K, 'pepper', *revolve(lambda _: [(0, s * .6), (s, -.001)], 6, p, basis(m_), squash=.8)[:3]))
-    out.append(merge(f'hat_{K}_pepper_mark', pep))
-    ch = []
-    for a, th, s, l in ((312, 30, .0125, .5), (70, 52, .0115, 1.6), (178, 46, .0125, .9)):                  # chopped scallion
-        p, m_ = at(a, th, white)
-        E = basis(unit(m_ + V(.2, -.1, 0) * l))
-        v, f, nn = ring(p + m_ * .0045, E, s * .74, .0045, 9, 4, flat=1.2)
-        ch.append(Part('x', 'head', 'hat', K, 'chive', v, f, nn))
-    out.append(merge(f'hat_{K}_chive', ch))
+    c = c + n * .034
+    prof = np.array([(0, .0800), (.040, .0762), (.077, .0615), (.103, .0375), (.1140, .0120), (.1130, -.006), (.1050, -.022)])
+    v, f, nr, (_, row) = revolve(lambda a: curve(prof, 10), 36, c, B)
+    out.append(Part(f'hat_{K}_yolk', 'head', 'hat', K, 'yolk', v, f, normals(v, f, weld=True), 'yolkDeep', .85 * smoothstep(.040, -.004, (v - c) @ n)))
     return out
 
 
@@ -152,7 +118,7 @@ def outfit():
     out.append(merge(f'outfit_{K}_straps', st))
     bt = [Part('b', 'body', 'outfit', K, 'button', *button(lambda P: tee(P) - .0165, (s * .045, -1, .312), (0, 1, 0), .0115, .0095, 9)) for s in (1, -1)]
     out.append(merge(f'outfit_{K}_buttons', bt))
-    v, f, n, m = applique(lambda P: tee(P) - .0125, (0, -1, .266), (0, 1, 0), rounded(TOAST * 1.02, .012, 2), .0075, (0, .82), 22, sink=.003)
+    v, f, n, m = applique(lambda P: tee(P) - .0125, (0, -1, .266), (0, 1, 0), rounded(TOAST * 1.02, .012, 2), .0075, (0, .82), 16, sink=.003)
     out.append(Part(f'outfit_{K}_toast', 'body', 'outfit', K, 'toast', v, f, n, 'crust', smoothstep(.80, .92, m)))
     out.append(band(K, 'denimDark', lambda P: smin(tee(P), seat(P), .012), .240, .0100, .0065))
     # scarf rolled round the neck, knotted on his left
@@ -166,7 +132,7 @@ def outfit():
     knot = lambda P: sdf.union([sc(P), sdf.ellipsoid(P, k_ + V(0, -.008, 0), (.020, .017, .018)),
                                 sdf.ellipsoid(P, k_ + V(.022, -.014, -.030), (.015, .0095, .033), sdf.rot((0, 1, 0), -.55)),
                                 sdf.ellipsoid(P, k_ + V(-.008, -.019, -.036), (.015, .0095, .034), sdf.rot((0, 1, 0), .20))], .007)
-    out.append(sculpt(f'outfit_{K}_scarf', 'body', 'outfit', K, 'scarf', knot, (-.15, -.16, .28), (.15, .14, .42), 460, h=.0028, cut=lambda P: tee(P) < -.003, slot2='scarfDark',
+    out.append(sculpt(f'outfit_{K}_scarf', 'body', 'outfit', K, 'scarf', knot, (-.15, -.16, .28), (.15, .14, .42), 560, h=.0028, cut=lambda P: tee(P) < -.003, slot2='scarfDark',
                       mix=lambda P, n: .7 * smoothstep(.366, .345, P[:, 2])))
     out += sleeve(K, [(0, -.028), (.028, -.022), (.045, .000), (.0495, .032), (.0490, .060), (.0440, .074)], 'outfit', 'outfitDark', (.070, .0455, .0110, .0085), 'outfitDark', folds=(4, .0008))
     out += shoes(K, toe=1.06)
@@ -176,6 +142,6 @@ def outfit():
     return out
 
 
-PIECES = [face, hair, hat, outfit]
+PIECES = [face, hair, hat, outfit, hands]
 for _p in PIECES:
     _p.whole_module = True

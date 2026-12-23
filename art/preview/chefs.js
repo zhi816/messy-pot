@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // a url, or the bytes themselves (single-file build)
 const read = src => { const l = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); return typeof src === 'string' ? l.loadAsync(src) : l.parseAsync(src, ''); };
-export const LIMBS = ['body', 'head', 'eyes', 'armL', 'armR', 'legL', 'legR'];
+export const LIMBS = ['body', 'head', 'eyes', 'armL', 'armR', 'legL', 'legR', 'lids'];   // lids = shut eyes, only shown in a blink (dolls)
 
 // ---- same light, tone mapping and lens as the game (src/client/play/scene/stage.ts)
 export function makeStage(canvas, dpr = Math.min(devicePixelRatio, 2)) {
@@ -110,21 +110,21 @@ export const worn = (p, wear, two = false) => p.cat === 'base' || (p.cat === 'ha
   : p.cat === 'hair' && two ? wear.hair === p.var && !!wear.hat : wear[p.cat] === p.var);
 export class Chef {
   // wear = {hat:'egg', hair:'mushroom', ...}; palOf(cat) returns the palette used for that category
-  constructor(parts, wear, palOf, glossOf = () => ({}), stride = {}) {   // stride = {outfit: how far its legs swing}, from the json
-    this.glossOf = glossOf; this.strides = stride; this.two = parts.some(p => p.cat === 'hairbare');
+  constructor(parts, wear, palOf, glossOf = () => ({}), stride = {}, lift = {}) {   // from the json: {outfit: how far its legs swing}, {face: how far the head tips up to the camera}
+    this.glossOf = glossOf; this.strides = stride; this.lifts = lift; this.two = parts.some(p => p.cat === 'hairbare');
     this.parts = parts; this.root = new THREE.Group(); this.bob = new THREE.Group(); this.root.add(this.bob);
     this.j = {}; this.rest = {}; this.meshes = {};
     for (const l of LIMBS) {
       const p = parts.find(q => q.group === l); this.rest[l] = p ? p.pivot.clone() : new THREE.Vector3();
       this.j[l] = new THREE.Group();
     }
-    this.rest.eyes.sub(this.rest.head);
-    for (const l of LIMBS) { this.j[l].position.copy(this.rest[l]); (l === 'eyes' ? this.j.head : this.bob).add(this.j[l]); }
+    for (const l of LIMBS) { this.j[l].position.copy(this.rest[l]); (l === 'eyes' || l === 'lids' ? this.j.head : this.bob).add(this.j[l]); }
     this.t = 0; this.phase = 0; this.walk = 0; this.yaw = 0; this.blinkIn = 2;
     this.wear(wear, palOf);
   }
   wear(wear, palOf) {
-    this.stride = this.strides[wear.outfit] ?? 1;
+    this.stride = this.strides[wear.outfit] ?? 1; this.lift = this.lifts[wear.eyes] ?? .12;
+    for (const l of ['eyes', 'lids']) { const p = this.parts.find(q => q.group === l && q.var === wear.eyes); if (p) this.j[l].position.copy(p.pivot).sub(this.rest.head); }   // every face has its own eye height
     for (const l of LIMBS) {
       if (this.meshes[l]) { this.meshes[l].geometry.dispose(); this.meshes[l].removeFromParent(); delete this.meshes[l]; }
       const gs = this.parts.filter(p => p.group === l && worn(p, wear, this.two)).map(p => paint(p, palOf(p), this.glossOf(p)));
@@ -132,8 +132,12 @@ export class Chef {
       const m = new THREE.Mesh(mergeGeometries(gs), l === 'eyes' ? eyeMat : toyMat); gs.forEach(g => g.dispose());
       m.castShadow = true; m.receiveShadow = false; /* same as the game: chefs only cast */ this.j[l].add(m); this.meshes[l] = m;
     }
+    this.blink(1);
   }
-  get triangles() { return Object.values(this.meshes).reduce((s, m) => s + m.geometry.index.count / 3, 0); }
+  blink(open) {   // 1 = open, .1 = shut
+    const shut = !!this.meshes.lids && open < .5; this.j.eyes.visible = !shut; this.j.lids.visible = shut; this.j.eyes.scale.y = Math.min(1, open);
+  }
+  get triangles() { return Object.values(this.meshes).filter(m => m.parent.visible).reduce((s, m) => s + m.geometry.index.count / 3, 0); }
   // the same procedural walk as src/client/play/scene/chef.ts
   update(dt, moving, yaw = this.yaw) {
     this.t += dt; const t = this.t, j = this.j, r = this.rest;
@@ -142,7 +146,7 @@ export class Chef {
     this.phase += dt * (6 + 5.5 * this.walk); this.pose(this.walk, this.phase, t);
     this.root.rotation.y = this.yaw;
     this.blinkIn -= dt; let open = 1; if (this.blinkIn < .12) open = Math.abs(this.blinkIn - .06) / .06 * .9 + .1; if (this.blinkIn <= 0) this.blinkIn = 2 + Math.random() * 3.5;
-    j.eyes.scale.y = Math.min(1, open);
+    this.blink(open);
   }
   pose(w, phase, t = 0, tilt = 1) {   // the game always lifts the face towards the camera
     const j = this.j, r = this.rest, step = Math.sin(phase), leg = step * .75 * this.stride, idle = 1 - w;
@@ -152,6 +156,6 @@ export class Chef {
     j.legL.position.y = r.legL.y + w * Math.max(0, -step) * .03; j.legR.position.y = r.legR.y + w * Math.max(0, step) * .03;
     const sw = w * step * .7, sp = .12 + idle * Math.sin(t * 2.2) * .03;
     j.armL.rotation.set(-sw, 0, sp); j.armR.rotation.set(sw, 0, -sp);
-    j.head.rotation.set(-.12 * tilt, 0, -this.bob.rotation.z * .6);
+    j.head.rotation.set(-this.lift * tilt, 0, -this.bob.rotation.z * .6);
   }
 }

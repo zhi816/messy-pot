@@ -39,7 +39,7 @@ function route(a, b) {
 }
 const palOf = w => p => ({ ...look.palettes[w.hair], ...look.palettes[p.cat === 'base' ? w.eyes : p.var] });
 const chefs = SETS.map((k, i) => {
-  const wear = { hat: k, hair: k, eyes: k, mouth: k, outfit: k, acc: k }, ch = new Chef(parts, wear, palOf(wear), p => look.gloss[p.var], look.stride);
+  const wear = { hat: k, hair: k, eyes: k, mouth: k, outfit: k, acc: k }, ch = new Chef(parts, wear, palOf(wear), p => look.gloss[p.var], look.stride, look.lift);
   ch.look = wear; ch.path = []; ch.root.position.copy(at(3 + 2 * i, 4)); st.scene.add(ch.root); return ch;
 });
 let me = 0, near = false, turn = 0, view = 0;

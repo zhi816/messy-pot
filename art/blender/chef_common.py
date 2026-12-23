@@ -160,7 +160,7 @@ def cached(fn, *a):
     import hashlib, inspect, os, pickle
     here = os.path.dirname(os.path.abspath(__file__))
     key = hashlib.sha1(repr((fn.__module__, fn.__name__, a, RES)).encode())
-    for m in ('sdf.py', 'chef_common.py', 'chef_face.py', 'chef_body.py', 'doll.py', 'doll_body.py'):
+    for m in ('sdf.py', 'chef_common.py', 'chef_face.py', 'chef_body.py', 'doll.py', 'doll_body.py', 'doll_head.py'):
         key.update(open(os.path.join(here, m), 'rb').read())
     key.update(inspect.getsource(inspect.getmodule(fn) if getattr(fn, 'whole_module', False) else fn).encode())
     for d in getattr(fn, 'uses', ()):
@@ -377,7 +377,7 @@ def write_glb(path, parts, extra=None):
 
     yup = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1).astype(np.float32)
     for p in parts:
-        piv = np.array(PIVOTS[p.group], float)
+        piv = np.array(getattr(p, 'pivot', PIVOTS[p.group]), float)
         col = np.stack([p.ao, p.mix, p.mix * 0, p.mix * 0 + 1], 1) if getattr(p, 'color', None) is None else np.c_[p.color, np.ones(len(p.v))]
         col = np.round(np.clip(col, 0, 1) * 255).astype(np.uint8)
         at = dict(POSITION=add(yup(p.v - piv), 34962, 5126, 'VEC3', mm=True), NORMAL=add(yup(unit(p.n)), 34962, 5126, 'VEC3'),

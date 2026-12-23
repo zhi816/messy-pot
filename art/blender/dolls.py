@@ -27,6 +27,9 @@ def shade(job):
     bake_ao(worn, [p for p in parts if p.cat != 'hairbare'], 80)
     if bare:                                       # the full hairdo is shaded without anything on top of it
         bake_ao([p for p in worn if p.cat not in ('hat', 'hair')] + bare, bare, 80)
+    for p in worn:                                 # skin glows: shade on it stays light and warm
+        if p.slot == 'skin':
+            p.ao = 1 - (1 - p.ao) * .52
     return k, parts
 
 
@@ -40,7 +43,7 @@ def main():
     parts = sum((res[k] for k in SETS), [])
     write_glb(out, parts)
     dressed = {k: sum(len(p.f) for p in res[k] if p.cat != 'hairbare') for k in SETS}
-    json.dump(dict(palettes={k: mod(k).PALETTE for k in SETS}, gloss={k: mod(k).GLOSS for k in SETS}, tris={p.name: len(p.f) for p in parts}, tris_dressed=dressed, pivots=PIVOTS, stride={k: getattr(mod(k), 'STRIDE', 1.0) for k in SETS},
+    json.dump(dict(palettes={k: mod(k).PALETTE for k in SETS}, gloss={k: mod(k).GLOSS for k in SETS}, tris={p.name: len(p.f) for p in parts}, tris_dressed=dressed, pivots=PIVOTS, lift={k: getattr(mod(k), 'LIFT', .12) for k in SETS}, stride={k: getattr(mod(k), 'STRIDE', 1.0) for k in SETS},
                    sets={k: {c: k for c in sorted({p.cat for p in sets[k]})} for k in SETS}), open(out.replace('.glb', '.json'), 'w'), indent=1)
     print('PARTS', len(parts), 'DRESSED', dressed)
 
