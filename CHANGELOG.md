@@ -3,6 +3,8 @@
 > 摘要：記錄每個版本的重要改動，格式依 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依 [語意化版本](https://semver.org/lang/zh-TW/)。
 
 ## [Unreleased]
+### Added
+- 介面重做的規格、667×375 樣張、模型與縮圖場景清單（`docs/design/UI_V2_SPEC.md`）；還沒改進遊戲
 ### Fixed
 - 底欄做法卡改依內容分配寬度，材料最多的菜也不會把最後的器皿圖裁掉
 - 底欄白色食材加上暖色圓底，櫃檯單改成票券樣子；右上計時膠囊收窄，比較不會蓋住工作站

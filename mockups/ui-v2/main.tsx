@@ -229,9 +229,12 @@ function Rail({ w, level }: { w: World; level: LevelDef }) {
   const pics = groups.flat().flatMap((p) => [w.raw(p.item), ...p.steps.map((s) => w.tool(s as Tool))]);
   const wide = pics.reduce((sum, url) => sum + Math.min(WIDEST, w.ratio(url)), 0);
   const cuts = groups.flat().length - groups.length;
-  const room = (W - safe.left - safe.right) / (10 * u) - 1.6 - groups.length * 6.9 - (groups.length - 1) * 1 - cuts * 0.95 - (pics.length - groups.length) * 0.2;
+  // 四道菜擠在一起時，盤子和間距小一點，省下的寬度給圖示
+  const tight = groups.length > 3;
+  const [frame, apart, cut] = tight ? [5.7, 0.5, 0.65] : [6.9, 1, 0.95];
+  const room = (W - safe.left - safe.right) / (10 * u) - 1.6 - groups.length * frame - (groups.length - 1) * apart - cuts * cut - (pics.length - groups.length) * 0.2;
   return (
-    <nav class="rail" aria-label="食譜" style={{ '--icon': `${Math.min(3, room / wide)}rem`, '--widest': WIDEST }}>
+    <nav class={tight ? 'rail tight' : 'rail'} aria-label="食譜" style={{ '--icon': `${Math.min(3, room / wide)}rem`, '--widest': WIDEST }}>
       {menuOf(level).map((id) => {
         return (
           <button type="button" key={id} class="recipe">

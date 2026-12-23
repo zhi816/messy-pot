@@ -273,13 +273,13 @@ const row = (names: string[], z = 0): Prop[] => names.map((n, k) => [n, (k - (na
 const DIORAMAS: Record<string, Diorama> = {
   '1-1': { venue: A, props: [...row(['wall', 'wall_window', 'wall'], -0.1), ...row(['counter', 'stove_pot', 'counter']), ['d:tomato-soup', -0.3, 0.8, 0, 3.4], ['f:tomato', 0.72, 0.1, 0.52, 1.7], ['f:tomato', 0.82, 0.95, 0, 2.2]] },
   '1-2': { venue: A, props: [...row(['wall', 'wall_shelf', 'wall'], -0.1), ...row(['counter', 'counter', 'stove_pot']), ['awning', -1.13, 0.42, 0.5, 1], ['awning', -0.38, 0.42, 0.5, 1], ['awning', 0.38, 0.42, 0.5, 1], ['awning', 1.13, 0.42, 0.5, 1], ['d:plain-noodles', 0.15, 0.9, 0, 3.2]] },
-  '1-3': { venue: A, props: [...row(['wall_window', 'wall', 'wall_window'], -0.6), ['t', -0.62, 0.1], ['t', 0.66, 0.1], ['g:5', -0.62, -0.34], ['g:9', 0.66, -0.34], ['d:tomato-soup', -0.62, 0.1, 0.4, 1.1], ['d:cucumber-salad', 0.66, 0.1, 0.4, 1.1]] },
+  '1-3': { venue: A, props: [...row(['wall_window', 'wall', 'wall_window'], -0.6), ['t', -0.62, 0.1], ['t', 0.66, 0.1], ['g:5', -0.62, -0.34], ['g:9', 0.66, -0.34], ['d:tomato-soup', -0.62, 0.1, 0.4, 1.1], ['d:braised-pork-rice', 0.66, 0.1, 0.4, 1.1]] },
   '1-4': { venue: A, props: [...row(['wall', 'wall_shelf', 'wall_window'], -0.1), ...row(['stove_pot', 'board', 'counter']), ['f:pork', 0.02, 0.02, 0.56, 1.3], ['d:braised-pork-rice', -0.42, 0.85, 0, 2.9], ['f:greens', 0.66, 0.05, 0.52, 1.8], ['d:stir-fried-greens', 0.62, 0.85, 0, 2.4]] },
-  '1-5': { venue: A, props: [...row(['wall', 'wall_window', 'wall'], -0.1), ...row(['step', 'step', 'step'], 0), ['counter', -0.75, 0, 0.3], ['stove_pot', 0, 0, 0.3], ['counter', 0.75, 0, 0.3], ['d:beef-noodles', -0.3, 0.95, 0, 3.2], ['f:beef', 0.75, 0.95, 0, 2.2]] },
-  '1-6': { venue: A, props: [...row(['wall_window', 'wall', 'wall_window'], -0.75), ['t', -0.78, 0.0], ['t', 0.78, 0.0], ['t', 0, 0.45], ['g:3', -0.78, -0.42], ['g:14', 0.78, -0.42], ['g:20', 0, -0.32], ['d:beef-noodles', 0, 0.45, 0.4, 1.3], ['d:braised-pork-rice', -0.78, 0, 0.4, 1.1], ['d:tomato-soup', 0.78, 0, 0.4, 1.1]] },
-  '2-1': { venue: B, props: [...row(['wall', 'wall_window', 'wall'], -0.1), ...row(['counter', 'counter', 'counter']), ['d:grilled-toast', -0.45, 0.66, 0, 2.1], ['d:milk-tea', 0.6, 0.6, 0, 2]] },
+  '1-5': { venue: A, props: [...row(['wall', 'wall_window', 'wall'], -0.1), ...row(['step', 'step', 'step'], 0), ['counter', -0.75, 0, 0.3], ['stove_pot', 0, 0, 0.3], ['counter', 0.75, 0, 0.3], ['d:plain-noodles', -0.3, 0.95, 0, 3.2], ['f:greens', 0.75, 0.95, 0, 2.2]] },
+  '1-6': { venue: A, props: [...row(['wall_window', 'wall', 'wall_window'], -0.75), ['t', -0.78, 0.0], ['t', 0.78, 0.0], ['t', 0, 0.45], ['g:3', -0.78, -0.42], ['g:14', 0.78, -0.42], ['g:20', 0, -0.32], ['d:beef-noodles', 0, 0.45, 0.4, 1.3], ['d:braised-pork-rice', -0.78, 0, 0.4, 1.1], ['d:stir-fried-greens', 0.78, 0, 0.4, 1.1]] },
+  '2-1': { venue: B, props: [...row(['wall', 'wall_window', 'wall'], -0.1), ...row(['counter', 'counter', 'counter']), ['d:grilled-toast', -0.45, 0.66, 0, 2.1], ['d:radish-cake', 0.6, 0.6, 0, 2]] },
   '2-2': { venue: B, props: [...row(['wall', 'wall_window', 'wall'], -0.1), ...row(['pass_bell', 'pass', 'pass_bell']), ['g:4', -0.6, 0.66], ['g:11', 0.02, 0.74], ['g:17', 0.62, 0.66]] },
-  '2-3': { venue: B, props: [...row(['wall', 'wall_shelf', 'wall'], -0.1), ...row(['counter', 'counter', 'counter']), ['d:pork-burger', -0.45, 0.66, 0, 2.1], ['d:milk-tea', 0.6, 0.6, 0, 2]] },
+  '2-3': { venue: B, props: [...row(['wall', 'wall_shelf', 'wall'], -0.1), ...row(['counter', 'counter', 'counter']), ['d:egg-pancake', -0.45, 0.66, 0, 2.1], ['d:milk-tea', 0.6, 0.6, 0, 2]] },
 };
 
 function diorama(stage: Stage, kit: Kit, id: string, w: number, h: number): string {
