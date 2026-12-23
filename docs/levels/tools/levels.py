@@ -548,21 +548,23 @@ def cell(a):
 
 def quant(a):
     lid, n, s, runs, seed = a; m = Map(load([lid])[0][1]); o = sorted((lambda x: x[0] / x[2])(play(m, n, team(s, n, random.Random(seed + i * 17 + n)), seed + i)) for i in range(runs))
-    return (lid, n, s), {q: o[min(runs - 1, int(runs * q / 100))] for q in (5, 20, 30, 40, 80, 98)}
+    return (lid, n, s), {q: o[min(runs - 1, int(runs * q / 100))] for q in (5, 30, 40, 45, 80, 98)}
 
 def tune(ids, runs):
     """用模擬定星線，寫進關卡檔的 starTune（占 fullScore 的比例）。規則的數字在 scoring.v1.json 的 starRule。"""
     R = CFG['starRule']; gs = ['亂玩', *GROUPS]
     with Pool() as po: Q = dict(po.imap(quant, [(l, n, s, runs, 900000) for l in ids for n in EFF for s in gs]))
     for f, lv in load(ids):
-        lv['starTune'] = {}
+        lv['starTune'] = {}; m = Map(lv)
         for n in EFF:
             c, a, b, d = (Q[lv['id'], n, s] for s in ('亂玩', '新手團', '第一次玩', '練過的團'))
             s1 = min(R['oneMax'], max(R['oneMin'], a[5]))
             s3 = min(max((b[80] + d[30]) / 2, c[98] + .01), d[40])  # 練過的團至少六成拿得到，簡單關不會因為間距被推到沒人到得了
-            s2 = max(min(b[20], s3 - R['minGap']), s1 + R['minGap'])
-            s3 = max(s3, s2 + R['minGap'])
-            lv['starTune'][str(n)] = [round(x, 2) for x in (s1, s2, s3)]
+            s3 = round(max(s3, s1 + R['oneToThree']), 2)
+            pl, k, *_ = plan(m, n); M = target(pl[:k]); three = r5(M * s3)
+            two = 5 * round(max(R['twoMin'] * three, min(R['twoOfThree'] * three, M * a[45])) / 5)  # 剛好一半時取偶數，和 STAR_PROPOSAL 的表一致
+            one = min(r5(M * round(s1, 2)), r5(R['oneOfThree'] * three))
+            lv['starTune'][str(n)] = [round(one / M, 3), round(two / M, 3), s3]
         lv.pop('generated', None); lv['generated'] = generated(Map(lv)); f.write_text(dump(lv), encoding='utf-8')
 
 def main():

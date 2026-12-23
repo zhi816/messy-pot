@@ -19,15 +19,15 @@
   "orderCycle": [["grilled-toast"], ["radish-cake"]],
   "tutorial": true,
   "teaches": "煎台會燒焦：翻面的時機。外帶用紙袋，不必洗",
-  "starTune": {"1": [0.35, 0.93, 1.08], "2": [0.35, 0.87, 1.02], "3": [0.35, 0.85, 1.0], "4": [0.35, 0.92, 1.07]},
+  "starTune": {"1": [0.341, 0.705, 1.08], "2": [0.341, 0.659, 1.02], "3": [0.336, 0.655, 1.0], "4": [0.348, 0.697, 1.07]},
   "generated": {
-    "rulesVersion": 2,
+    "rulesVersion": 3,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 19.2, "orders": 8, "fullScore": 220, "stars": [75, 205, 240]},
-      "2": {"intervalSec": 10.7, "orders": 16, "fullScore": 440, "stars": [155, 385, 450]},
-      "3": {"intervalSec": 8.0, "orders": 20, "fullScore": 550, "stars": [195, 470, 550]},
-      "4": {"intervalSec": 6.9, "orders": 24, "fullScore": 660, "stars": [230, 605, 705]}
+      "1": {"intervalSec": 19.2, "orders": 8, "fullScore": 220, "stars": [75, 155, 240]},
+      "2": {"intervalSec": 10.7, "orders": 16, "fullScore": 440, "stars": [150, 290, 450]},
+      "3": {"intervalSec": 8.0, "orders": 20, "fullScore": 550, "stars": [185, 360, 550]},
+      "4": {"intervalSec": 6.9, "orders": 24, "fullScore": 660, "stars": [230, 460, 705]}
     },
     "workSec": {"grilled-toast": 11.143, "radish-cake": 15.79},
     "patienceSec": [54.0, 54.0]

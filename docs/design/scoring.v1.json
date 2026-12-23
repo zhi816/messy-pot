@@ -1,6 +1,6 @@
 {
   "_說明": "計分、時間、難度的 v1 設定，說明見 BENCHMARK.md §4–§6。全部是我們自訂的起始值，靠試玩調整。改數字就要改 rulesVersion。",
-  "rulesVersion": 2,
+  "rulesVersion": 3,
   "maxPlayers": 4,
   "price": { "perIngredient": 10, "perStep": 5 },
   "tip": [
@@ -18,8 +18,8 @@
     "4": [0.25, 0.65, 1.00]
   },
   "starRule": {
-    "_說明": "關卡檔 starTune 的算法，見 BENCHMARK.md §4.3。1★＝新手團約 95% 拿得到，限制在 M 的 oneMin 到 oneMax；2★＝第一次玩的團約 80%；3★＝第一次玩約 20% 和練過的團約 70% 的中間，而且練過的團至少 60% 拿得到。相鄰兩顆星至少差 M 的 minGap。",
-    "oneMin": 0.10, "oneMax": 0.35, "minGap": 0.15
+    "_說明": "關卡檔 starTune 的算法，見 BENCHMARK.md §4.3。先定 3★＝第一次玩約 20% 和練過的團約 70% 的中間，而且練過的團至少 60% 拿得到。2★＝3★ 的 twoOfThree 和新手團 55% 拿得到的分數，取低的，最低是 3★ 的 twoMin。1★＝新手團約 95% 拿得到的分數（限制在 M 的 oneMin 到 oneMax）和 3★ 的 oneOfThree，取低的。oneToThree 是 3★ 和取低之前的 1★ 至少差 M 的多少。",
+    "oneMin": 0.10, "oneMax": 0.35, "oneToThree": 0.30, "twoOfThree": 0.65, "twoMin": 0.50, "oneOfThree": 0.3333
   },
   "playerEfficiency": { "1": 1.0, "2": 1.8, "3": 2.4, "4": 2.8 },
   "initialOrders": { "1": 1, "2": 2, "3": 2, "4": 3 },

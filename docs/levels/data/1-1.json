@@ -19,15 +19,15 @@
   "orderCycle": [["tomato-soup"]],
   "teaches": "點擊移動、拿、切、煮、裝盤、出餐",
   "tutorial": true,
-  "starTune": {"1": [0.35, 0.96, 1.11], "2": [0.35, 0.86, 1.01], "3": [0.35, 0.77, 0.92], "4": [0.35, 0.81, 0.96]},
+  "starTune": {"1": [0.357, 0.738, 1.11], "2": [0.333, 0.654, 1.01], "3": [0.304, 0.598, 0.92], "4": [0.317, 0.627, 0.96]},
   "generated": {
-    "rulesVersion": 2,
+    "rulesVersion": 3,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 22.6, "orders": 7, "fullScore": 210, "stars": [75, 200, 235]},
-      "2": {"intervalSec": 12.5, "orders": 13, "fullScore": 390, "stars": [135, 335, 395]},
-      "3": {"intervalSec": 9.4, "orders": 17, "fullScore": 510, "stars": [180, 395, 470]},
-      "4": {"intervalSec": 8.1, "orders": 21, "fullScore": 630, "stars": [220, 510, 605]}
+      "1": {"intervalSec": 22.6, "orders": 7, "fullScore": 210, "stars": [75, 155, 235]},
+      "2": {"intervalSec": 12.5, "orders": 13, "fullScore": 390, "stars": [130, 255, 395]},
+      "3": {"intervalSec": 9.4, "orders": 17, "fullScore": 510, "stars": [155, 305, 470]},
+      "4": {"intervalSec": 8.1, "orders": 21, "fullScore": 630, "stars": [200, 395, 605]}
     },
     "workSec": {"tomato-soup": 15.79},
     "patienceSec": [54.0]
