@@ -81,6 +81,26 @@ export function paint(part, pal, gloss = {}) {
   const g = part.geo.clone(), ga = gloss[part.slot] || 0, gb = gloss[part.slot2] ?? ga;
   g.setAttribute('color', new THREE.BufferAttribute(out, 3)); g.setAttribute('gloss', new THREE.BufferAttribute(part.mix.map(m => ga + (gb - ga) * m), 1)); return g;
 }
+// v4 ingredients: COLOR_0 = (occlusion, palette slot / 63, blend towards meta.blend[slot]), meta.gloss = how wet each slot looks
+export async function loadFoods(url, meta) {
+  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), out = {}, C = s => new THREE.Color(meta.palette[s] || '#ff00ff');
+  const A = meta.slots.map(C), B = meta.slots.map(s => C(meta.blend?.[s] || s)), G = meta.slots.map(s => meta.gloss?.[s] || 0), H = meta.slots.map((s, i) => meta.blend?.[s] ? meta.gloss?.[meta.blend[s]] ?? G[i] : G[i]);
+  scene.updateMatrixWorld(true);
+  scene.traverse(m => {
+    if (!m.isMesh) return;
+    const src = m.geometry, n = src.attributes.position.count, g = new THREE.BufferGeometry(), c = src.attributes.color, col = new Float32Array(n * 3), gl = new Float32Array(n);
+    for (const k of ['position', 'normal']) { const r = new Float32Array(n * 3), a = src.attributes[k]; for (let i = 0; i < n; i++) { r[i * 3] = a.getX(i); r[i * 3 + 1] = a.getY(i); r[i * 3 + 2] = a.getZ(i); } g.setAttribute(k, new THREE.BufferAttribute(r, 3)); }
+    g.setIndex(Array.from(src.index.array)); g.applyMatrix4(m.matrixWorld);
+    for (let i = 0; i < n; i++) {
+      const s = Math.round(c.getY(i) * 63), a = A[s], b = B[s], t = c.getZ(i), o = meta.blend ? c.getX(i) : 1;
+      ['r', 'g', 'b'].forEach((k, j) => { col[i * 3 + j] = (a[k] + (b[k] - a[k]) * t) * (DARK[j] + (1 - DARK[j]) * o); }); gl[i] = G[s] + (H[s] - G[s]) * t;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('gloss', new THREE.BufferAttribute(gl, 1));
+    const mesh = new THREE.Mesh(g, meta.blend ? glossMat(.62) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4 })); mesh.material.shadowSide = THREE.DoubleSide; mesh.castShadow = mesh.receiveShadow = true;
+    out[m.userData.item || m.parent.userData.item || m.parent.name || m.name] = mesh;
+  });
+  return out;
+}
 export const CATS = ['hat', 'hair', 'eyes', 'mouth', 'outfit', 'acc'];
 // 'hairtop' = the crown of a hairdo, squeezed flat by any hat, so it shows only on a bare head
 // v4 dolls carry two sculpts of a hairdo instead: 'hair' pressed under headwear, 'hairbare' in full

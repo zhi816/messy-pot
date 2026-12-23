@@ -378,12 +378,12 @@ def write_glb(path, parts, extra=None):
     yup = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1).astype(np.float32)
     for p in parts:
         piv = np.array(PIVOTS[p.group], float)
-        col = np.stack([p.ao, p.mix, p.mix * 0, p.mix * 0 + 1], 1)
+        col = np.stack([p.ao, p.mix, p.mix * 0, p.mix * 0 + 1], 1) if getattr(p, 'color', None) is None else np.c_[p.color, np.ones(len(p.v))]
         col = np.round(np.clip(col, 0, 1) * 255).astype(np.uint8)
         at = dict(POSITION=add(yup(p.v - piv), 34962, 5126, 'VEC3', mm=True), NORMAL=add(yup(unit(p.n)), 34962, 5126, 'VEC3'),
                   COLOR_0=add(col, 34962, 5121, 'VEC4', norm=True))
         meshes.append(dict(name=p.name, primitives=[dict(attributes=at, indices=add(p.f.astype(np.uint32).ravel(), 34963, 5125, 'SCALAR'))]))
-        ex = dict(group=p.group, cat=p.cat, var=p.var, slot=p.slot)
+        ex = getattr(p, 'extras', None) or dict(group=p.group, cat=p.cat, var=p.var, slot=p.slot)
         if p.slot2:
             ex['slot2'] = p.slot2
         nodes.append(dict(name=p.name, mesh=len(meshes) - 1, translation=[piv[0], piv[2], -piv[1]], extras=ex))

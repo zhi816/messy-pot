@@ -3,7 +3,7 @@
 <canvas id="c"></canvas><script type="module">
 // Still-image page for reviews: window.shot({...}) draws one frame. Driven by art/preview/shots.mjs
 import * as THREE from 'three';
-import { makeStage, loadChefs, loadKitchen, Chef } from './chefs.js';
+import { makeStage, loadChefs, loadKitchen, loadFoods, Chef } from './chefs.js';
 import LAYOUT from './layout.js';
 const q = new URLSearchParams(location.search);
 const parts = await loadChefs(q.get('glb') || '../../assets/glb/characters/chefs.glb');
@@ -12,7 +12,7 @@ const st = makeStage(document.getElementById('c'));
 const bc = document.createElement('canvas'); bc.width = bc.height = 256; const bx = bc.getContext('2d'), gr = bx.createRadialGradient(128, 128, 10, 128, 128, 127);
 gr.addColorStop(0, 'rgba(110,64,44,.46)'); gr.addColorStop(.45, 'rgba(110,64,44,.24)'); gr.addColorStop(1, 'rgba(110,64,44,0)'); bx.fillStyle = gr; bx.fillRect(0, 0, 256, 256);
 const blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false }), blobGeo = new THREE.PlaneGeometry(.74, .66).rotateX(-Math.PI / 2);
-let chefs = [], room = null;
+let chefs = [], room = null, table = null; const larder = {};
 window.shot = async o => {
   room?.removeFromParent(); room = null; const sc = st.sun.shadow.camera, half = o.half || (o.kitchen ? 5 : 2.4);
   Object.assign(sc, { left: -half, right: half, top: half, bottom: -half }); sc.updateProjectionMatrix();
@@ -22,6 +22,14 @@ window.shot = async o => {
     room = new THREE.Group(); st.scene.add(room);
     if (o.pieces) for (const p of o.pieces) { const m = lib[p.name].clone(); m.position.set(p.x || 0, p.y || 0, p.z || 0); m.rotation.y = (p.yaw || 0) * Math.PI / 180; room.add(m); }
     else room.add(...Object.values(lib));
+  }
+  table?.removeFromParent(); table = null;
+  if (o.foods) { // foods: [{name, x, y, z, yaw, s, old}] ; old = the second-generation file
+    table = new THREE.Group(); st.scene.add(table);
+    const man = o.foods.some(f => f.old) && (await (await fetch('../../assets/glb/manifest.json')).json()).files['ingredients/items.glb'];
+    const get = async old => larder[old] ??= old ? await loadFoods('../../assets/glb/ingredients/items.glb', { slots: man.slots, palette: man.palette }) : await loadFoods(q.get('foods') || '../../assets/glb/ingredients/foods.glb', await (await fetch((q.get('foods') || '../../assets/glb/ingredients/foods.glb').replace('.glb', '.json'))).json());
+    for (const f of o.foods) { const m = (await get(!!f.old))[f.name].clone(); m.position.set(f.x || 0, f.y || 0, f.z || 0); m.rotation.y = (f.yaw || 0) * Math.PI / 180; m.scale.setScalar(f.s || 1); table.add(m); }
+    st.sun.shadow.normalBias = .003; st.sun.shadow.bias = -.0001; if (!o.kitchen && !o.pieces) { const fl = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: '#6e402c', opacity: .22 })); fl.receiveShadow = true; table.add(fl); }
   }
   const w = o.w || 900, h = o.h || 900;
   st.renderer.setSize(w, h); st.camera.aspect = w / h; st.camera.fov = o.fov || 18; st.camera.updateProjectionMatrix();

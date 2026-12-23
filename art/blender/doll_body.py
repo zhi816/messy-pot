@@ -90,8 +90,12 @@ def shoes(k, slot='shoe', sole='sole', strap='', tris=280, toe=1.0):
     cog = np.where(np.arange(N) % 4 < 2, .0045, .0005)
     G = np.stack([e + o * np.broadcast_to(g, N)[:, None] + V(0, 0, z) for g, z in ((-.013, .0275), (.0010, .0250), (.0048, .0195), (.0048, .0130), (cog, .0110), (cog - .0008, .0))], 1)
     v, f, n = grid(G, True)
-    if (np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * (v[f].mean(1) - c)).sum() < 0:
-        f, n = f[:, ::-1], -n
+    v, n = np.vstack([v, c]), np.vstack([n, (0, 0, -1)])                                   # closed underneath: a lifted foot shows it
+    f = np.vstack([f, [(i * 6 + 5, N * 6, (i + 1) % N * 6 + 5) for i in range(N)]])
+    m = V(0, 0, .013) + c                                                                   # every face looks away from the middle of the sole
+    flip = (np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * (v[f].mean(1) - m)).sum(1) < 0
+    f[flip] = f[flip][:, ::-1]
+    n[(n * (v - m)).sum(1) < 0] *= -1
     s = Part(f'outfit_{k}_sole_legL', 'legL', 'outfit', k, sole, v, f, n)
     out = pair(u, 'legL', 'legR') + pair(s, 'legL', 'legR')
     if strap:                                                       # mary-jane bar over the instep

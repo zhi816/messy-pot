@@ -51,8 +51,10 @@ def dress(parts, wear, pose=(0, 0), only=None):
         R['head'] = Matrix.Rotation(w * st * .11 * .6, 3, 'Y') @ X(-.12)
     out = []
     head = next(p['pivot'] for p in parts if p['group'] == 'head')
+    two = any(p['cat'] == 'hairbare' for p in parts)               # v4: one sculpt under headwear, one bare
     for p in parts:
-        worn = p['cat'] == 'base' or (wear.get('hair') == p['var'] and not wear.get('hat') if p['cat'] == 'hairtop' else wear.get(p['cat']) == p['var'])
+        worn = p['cat'] == 'base' or (wear.get('hair') == p['var'] and not wear.get('hat') if p['cat'] in ('hairtop', 'hairbare')
+                                      else wear.get('hair') == p['var'] and bool(wear.get('hat')) if p['cat'] == 'hair' and two else wear.get(p['cat']) == p['var'])
         if not worn or only and not only(p):
             continue
         g = 'head' if p['group'] == 'eyes' else p['group']
@@ -157,7 +159,7 @@ def hat_vs_hair(parts, hat, hair):
     t = tree(H)[0]
     c = np.array([0, .004, .60])
     n, worst = 0, []
-    for p in dress(parts, dict(hair=hair)):
+    for p in dress(parts, dict(hair=hair, hat=hat)):
         if p['cat'] != 'hair':
             continue
         for v in p['w']:
@@ -223,7 +225,7 @@ def verdict(r):
     if k in ('holes', 'bare', 'blink'):
         return [f'{n} {c} back faces' for n, (c, _) in r[3].items() if c > 12]
     if k == 'walk':
-        return [f'{n} {c} back faces' for _, _, w in r[2] for n, c in w.items() if c > 12]
+        return [x for a, b, w in r[2] for x in ([f'{n} {c} back faces' for n, c in w.items() if c > 12] if isinstance(w, dict) else [f'{a} {b} {w}'])]
     if k == 'touch':
         return [f'{n} floats {d} mm' for n, d in r[2] if d > 4]
     if k == 'layers':
