@@ -58,6 +58,11 @@ const SFX = {
     noise(v, { freq: 1100, len: 0.09, gain: 0.35 });
     tone(v, { freq: 150, to: 80, len: 0.16, gain: 0.5, delay: 0.04 });
   },
+  door: (v: Voice) => {
+    noise(v, { freq: 3600, len: 0.05, gain: 0.08, filter: 'highpass' });
+    mallet(v, 81, 0.22, 0.36);
+    mallet({ ...v, t: v.t + 0.14 }, 76, 0.34, 0.32);
+  },
   order: (v: Voice) => {
     pluck(v, 76, 0.18, 0.5);
     pluck({ ...v, t: v.t + 0.09 }, 81, 0.25, 0.5);
@@ -159,6 +164,8 @@ export const playSfx = (name: SfxName, v: Voice): void => SFX[name](v);
 export function sfxFor(e: GameEvent): SfxName | null {
   const name = e.e as keyof EventMap;
   switch (name) {
+    case 'guest':
+      return 'door';
     case 'plate':
       return (e.x as EventMap['plate'] | undefined)?.dish ? 'dish' : 'plate';
     case 'serve': {

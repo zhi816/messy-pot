@@ -8,6 +8,7 @@ import type { ChefStats } from '../protocol.ts';
  *   c<座位>     ChefWire      角色
  *   s<格子>     StationWire   有動態內容的工作站（沒有內容時不出現）
  *   o<編號>     OrderWire     訂單
+ *   w<編號>     GuestWalkWire 正在走進門的客人
  *   n           CallWire      正在指名結帳的客人（一次最多一位）
  *   g           BoardWire     分數與計時
  *   m           TerrainWire   會動的地形（只有用到的關卡才有）
@@ -120,6 +121,8 @@ export interface OrderWire {
   n: number;
   /** 桌邊模式：客人在哪張桌子 */
   at?: string;
+  /** 櫃檯模式：客人站在第幾個 stand */
+  stand?: number;
   /** 1 = 坐下了但還沒有人去點餐，畫面顯示「!」而不是菜 */
   ask?: 1;
   /** 1 = 趕時間的客人 */
@@ -139,6 +142,19 @@ export interface OrderWire {
     k0?: number;
     k1?: number;
   };
+}
+
+/** 正在從門走進來的客人（保留座位，尚未入座與開始算耐心） */
+export interface GuestWalkWire {
+  id: number;
+  /** 桌邊／自助餐：要坐哪張椅子 */
+  at?: string;
+  /** 櫃檯模式：要站第幾個 stand */
+  stand?: number;
+  /** 開門出發的 tick */
+  k0: number;
+  /** 入座（耐心開始）的 tick */
+  k1: number;
 }
 
 /** 客人指名結帳：只有被叫到的人能收，太慢會少收 */
@@ -192,6 +208,8 @@ export interface EventMap {
   plate: { dish?: string };
   trash: null;
   order: { r: string[] };
+  /** 門打開、新客人開始走進來（ENTRANCE.md §3） */
+  guest: { id: number; at?: string; stand?: number; open: number; seat: number };
   /** 出餐：r 食譜、pay 這樣的菜價、tip 小費、mood 耐心等級、more 這張單還差幾樣 */
   serve: { r: string; pay: number; tip: number; mood: 'green' | 'yellow' | 'red'; more: number };
   /** 自助餐檯補菜／客人自己夾菜 */
