@@ -212,7 +212,8 @@ describe('遊戲中版面', () => {
   it('按鈕與底欄維持至少 44 px 觸控高度，並吃 safe-area', () => {
     expect(css).toMatch(/\.btn\s*\{[^}]*min-height:\s*4\.6rem/s);
     expect(css).toMatch(/\.rail\s*\{[^}]*height:\s*4\.4rem/s);
-    expect(css).toMatch(/\.rail-dish\s*\{[^}]*min-width:\s*4\.4rem/s);
+    expect(css).toMatch(/\.rail-card\s*\{[^}]*min-width:\s*4\.4rem/s);
+    expect(css).toMatch(/\.rail-card\s*\{[^}]*min-height:\s*4\.1rem/s);
     expect(css).toMatch(/env\(safe-area-inset-top\)/);
     expect(css).toMatch(/env\(safe-area-inset-bottom\)/);
     expect(css).toMatch(/\.score-chip/);
@@ -220,7 +221,7 @@ describe('遊戲中版面', () => {
     expect(css).not.toMatch(/\.strip\s*\{/);
   });
 
-  it('做法欄點菜會回報，而且不會把點擊傳出去', async () => {
+  it('做法欄一次排出每道菜的成品和材料，點菜會回報且不會把點擊傳出去', async () => {
     const { BottomSlot, RecipeBar } = await import('../../../src/client/play/ui/recipe-bar.tsx');
     const picked: string[] = [];
     let leaked = 0;
@@ -238,21 +239,28 @@ describe('遊戲中版面', () => {
         h(BottomSlot, {
           children: h(RecipeBar, {
             store,
-            dishes: ['tomato-soup', 'plain-noodles'],
-            current: 'tomato-soup',
+            dishes: ['plain-noodles', 'beef-noodles'],
+            current: 'plain-noodles',
             onPick: (id: string) => picked.push(id),
           }),
         }),
       );
     render(h(Page, {}), root as never);
     await paint();
-    const dish = root.all('button').find((b) => b.text.includes('湯') || b.text.length > 0)!;
+    const buttons = root.all('button');
+    expect(buttons.length).toBe(2);
+    expect(buttons[0]!.text).toContain('陽春麵');
+    expect(buttons[1]!.text).toContain('牛肉麵');
+    expect(root.all('em').some((n) => n.text.includes('煮'))).toBe(true);
+    expect(root.all('em').some((n) => n.text.includes('切'))).toBe(true);
+    expect(root.all('span').length).toBeGreaterThanOrEqual(6);
+    const dish = buttons[1]!;
     dish.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     dish.click();
     await paint();
-    expect(picked.length).toBe(1);
-    expect(root.all('button').length).toBeGreaterThanOrEqual(2);
+    expect(picked).toEqual(['beef-noodles']);
     expect(css).toMatch(/\.ui \.rail/);
+    expect(css).toMatch(/\.rail-cards/);
     expect(leaked).toBe(0);
   });
 });

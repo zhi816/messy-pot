@@ -33,14 +33,14 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
           ? '新的個人最佳！'
           : best?.old
             ? `你的最佳：${best.old.stars} 顆星、${best.old.score} 分`
-            : '';
+            : '還沒有個人最佳';
   return (
     <main class="result">
       <section class="side">
         <div class="result-main">
           <h2>
             {levelById(r.level)?.name}
-            <small>{r.crew} 人</small>
+            <small class="crew">{r.crew} 人</small>
           </h2>
           <div class="medal" role="img" aria-label={`${r.stars} 顆星`}>
             {[0, 1, 2].map((i) => (
@@ -51,15 +51,17 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
             ))}
           </div>
           <p class="total">
-            <b>{r.score}</b> 分<small>{next > 0 ? `再 ${next} 分就多一顆星` : '三顆星全拿！'}</small>
+            <b>{r.score}</b>
+            <span>分</span>
+            <small>{next > 0 ? `再 ${next} 分就多一顆星` : '三顆星全拿！'}</small>
           </p>
         </div>
         <div class="result-detail">
           <ul class="lines">
             {resultLines(r).map((l) => (
-              <li key={l.label} class={l.value < 0 ? 'bad' : ''}>
-                {l.label}
-                <b>{l.value < 0 ? `−${-l.value}` : l.value}</b>
+              <li key={l.label}>
+                <span>{l.label}</span>
+                <b class={l.value < 0 ? 'bad' : ''}>{l.value < 0 ? `−${-l.value}` : l.value}</b>
               </li>
             ))}
           </ul>
@@ -73,8 +75,8 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
                 </li>
               ))}
           </ul>
-          <div class="row">
-            <span class={best?.better ? 'saved new' : 'saved'}>{saved}</span>
+          <p class={best?.better ? 'saved new' : 'saved'}>{saved}</p>
+          <div class="result-actions">
             {host ? (
               <>
                 <Button store={store} onClick={() => session.again()}>

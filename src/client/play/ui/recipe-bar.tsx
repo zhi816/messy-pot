@@ -21,7 +21,7 @@ export function BottomSlot({ children }: { children: ComponentChildren }) {
   );
 }
 
-/** 做法欄：左邊是這一關的成品，右邊是目前選到的那道的步驟 */
+/** 做法欄：這一關每道菜一張小卡，成品和材料一次看完，不必先點 */
 export function RecipeBar({
   store,
   dishes,
@@ -33,42 +33,39 @@ export function RecipeBar({
   current: string | null;
   onPick: (id: string) => void;
 }) {
-  const shown = current && dishes.includes(current) ? current : (dishes[0] ?? null);
-  const ware = shown ? wareName(shown) : null;
   return (
-    <>
-      <div class="rail-dishes">
-        {dishes.map((id) => {
-          const { name } = recipeOf(id);
-          return (
-            <button
-              type="button"
-              key={id}
-              class={id === shown ? 'rail-dish on' : 'rail-dish'}
-              aria-label={`${name}的做法`}
-              aria-pressed={id === shown}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => onPick(id)}
-            >
+    <div class="rail-cards">
+      {dishes.map((id) => {
+        const { name } = recipeOf(id);
+        const ware = wareName(id);
+        const bits = partSteps(id);
+        const how = bits.map((p) => `${p.name}${p.steps.length ? p.steps.join('') : ''}`).join('、');
+        return (
+          <button
+            type="button"
+            key={id}
+            class={id === current ? 'rail-card on' : 'rail-card'}
+            aria-label={`${name}：${how}${ware ? `，裝${ware}` : ''}。點一下看完整做法`}
+            aria-pressed={id === current}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => onPick(id)}
+          >
+            <span class="rail-card-dish">
               <Pic store={store} id={id} />
-              <span>{name}</span>
-            </button>
-          );
-        })}
-      </div>
-      {shown && (
-        <div class="rail-steps">
-          {partSteps(shown).map((p, i) => (
-            <span class="rail-step" key={`${p.item}${i}`}>
-              <Pic store={store} id={p.item} />
-              {p.steps.map((s) => (
-                <em key={s}>{s}</em>
-              ))}
+              <b>{name}</b>
             </span>
-          ))}
-          {ware && <span class="rail-step ware">裝{ware}</span>}
-        </div>
-      )}
-    </>
+            <span class="rail-card-parts">
+              {bits.map((p, i) => (
+                <span class="rail-bit" key={`${p.item}${i}`} title={p.name}>
+                  <Pic store={store} id={p.item} />
+                  {p.steps.length > 0 && <em>{p.steps.join('')}</em>}
+                </span>
+              ))}
+              {ware && <em class="rail-ware">{ware === '紙袋' ? '袋' : '盤'}</em>}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
