@@ -148,8 +148,8 @@
   "outfit_mushroom_cuff_armR": 140,
   "outfit_mushroom_shoe_legL": 340,
   "outfit_mushroom_shoe_legR": 340,
-  "outfit_mushroom_sock_legL": 112,
-  "outfit_mushroom_sock_legR": 112,
+  "outfit_mushroom_sock_legL": 180,
+  "outfit_mushroom_sock_legR": 180,
   "outfit_mushroom_leg_legL": 40,
   "outfit_mushroom_leg_legR": 40,
   "face_egg": 2590,
@@ -220,8 +220,8 @@
   "outfit_icecream_cuff_armR": 140,
   "outfit_icecream_shoe_legL": 340,
   "outfit_icecream_shoe_legR": 340,
-  "outfit_icecream_sock_legL": 112,
-  "outfit_icecream_sock_legR": 112,
+  "outfit_icecream_sock_legL": 180,
+  "outfit_icecream_sock_legR": 180,
   "outfit_icecream_leg_legL": 40,
   "outfit_icecream_leg_legR": 40,
   "face_chili": 2600,
@@ -260,9 +260,9 @@
   "outfit_chili_cuff_armR": 140
  },
  "tris_dressed": {
-  "mushroom": 14742,
+  "mushroom": 14878,
   "egg": 16438,
-  "icecream": 16105,
+  "icecream": 16241,
   "chili": 16533
  },
  "pivots": {

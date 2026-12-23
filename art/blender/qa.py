@@ -119,6 +119,8 @@ def touching(ps, gap=.002):
     for i, p in enumerate(ps):
         rest = [q for j, q in enumerate(ps) if j != i]
         t = tree(rest)[0]
+        if t.overlap(tree([p])[0]):          # surfaces cross: joined, whatever the distance between vertices
+            continue
         d = min((t.find_nearest(Vector(v))[3] for v in p['w'][::max(1, len(p['w']) // 150)]), default=9)
         if d > gap:
             t2, *_ = tree([p])

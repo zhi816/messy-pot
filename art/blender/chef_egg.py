@@ -56,8 +56,8 @@ R = frame_tilt(7, -6)
 
 def lace(a):
     """the white's edge: how far it spreads and how low it hangs at angle a (0 = front)"""
-    r = 0.386 + .026 * math.cos(2 * a + 2.3) + .022 * math.cos(3 * a + .4) + .009 * math.cos(5 * a + 1.1)
-    z = -.018 + .018 * math.cos(3 * a + 2.2) + .010 * math.cos(5 * a + .3) + .003 * math.cos(7 * a)
+    r = 0.386 + .026 * math.cos(2 * a + 2.3) + .022 * math.cos(3 * a + .4) + .004 * math.cos(5 * a + 1.1)
+    z = -.018 + .018 * math.cos(3 * a + 2.2) + .004 * math.cos(5 * a + .3)
     front = math.exp(-(math.atan2(math.sin(a), math.cos(a)) / .75) ** 2)
     return r * (1 - front) + front * min(r, .358), z * (1 - front) + front * max(z, .012)
 

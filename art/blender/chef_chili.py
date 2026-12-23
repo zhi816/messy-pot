@@ -24,7 +24,7 @@ def hair():
     D = dict
     S = lambda p0, p1, z, w, lay, lift, s0=.835, over=0, h=.024: D(path=[(p0, s0), (p0 * .6 + p1 * .4, .745), (p0 * .2 + p1 * .8, z + .075), (p1, z)], w=w, h=h, lay=lay, lift=lift, shape='spike', over=over)
     # back: three close to the neck, four thick ones of different size standing off over them
-    L = [S(180, 174, .466, .096, 0, .034), S(200, 224, .484, .092, 1, .036), S(160, 134, .488, .092, 1, .034),
+    L = [S(180, 174, .470, .100, 0, .012), S(200, 224, .486, .096, 1, .016), S(160, 134, .490, .096, 1, .014),
          S(224, 256, .548, .080, 3, .036), S(136, 104, .552, .078, 3, .038), S(194, 206, .566, .082, 5, .044), S(168, 158, .552, .072, 4, .038)]
     # over the ears, pointing back; sideburns
     L += [D(path=[(58, .83), (70, .765), (81, .70), (97, .604)], w=.072, h=.023, lay=4, lift=.012, shape='spike'), D(path=[(-58, .83), (-70, .765), (-82, .70), (-100, .596)], w=.072, h=.023, lay=4, lift=.012, shape='spike'),

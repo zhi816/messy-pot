@@ -42,6 +42,19 @@ export async function loadChefs(url) {
   });
   return parts;
 }
+// the sample kitchen: one mesh, COLOR_0 = (occlusion, palette slot / 63, 0)
+export async function loadKitchen(url, slots, pal) {
+  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  let m; scene.traverse(o => { if (o.isMesh) m = o; }); m.updateWorldMatrix(true, false);
+  const src = m.geometry, n = src.attributes.position.count, g = new THREE.BufferGeometry(), c = src.attributes.color;
+  for (const k of ['position', 'normal']) { const r = new Float32Array(n * 3), a = src.attributes[k]; for (let i = 0; i < n; i++) { r[i * 3] = a.getX(i); r[i * 3 + 1] = a.getY(i); r[i * 3 + 2] = a.getZ(i); } g.setAttribute(k, new THREE.BufferAttribute(r, 3)); }
+  g.setIndex(Array.from(src.index.array)); g.applyMatrix4(m.matrixWorld);
+  const cols = slots.map(s => new THREE.Color(pal[s] || '#ff00ff')), out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const q = cols[Math.round(c.getY(i) * 63)], k = .42 + .58 * c.getX(i); out[i * 3] = q.r * k; out[i * 3 + 1] = q.g * k; out[i * 3 + 2] = q.b * k; }
+  g.setAttribute('color', new THREE.BufferAttribute(out, 3));
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .68, metalness: 0 }));
+  mesh.castShadow = mesh.receiveShadow = true; return mesh;
+}
 // colour = mix(slot, slot2) x warm occlusion: shadows on skin and cream stay peach, never grey
 const DARK = [0.68, 0.51, 0.46];
 export function paint(part, pal) {

@@ -708,7 +708,15 @@ def feet(k, shoe='shoe', sole='sole', sock='sock', shape=None):
     """shoe, sock roll and leg on both legs"""
     v, f, n, m = shoe_mesh(shape or boot(HIP))
     b = Part(f'outfit_{k}_shoe_legL', 'legL', 'outfit', k, shoe, v, f, n, sole, m)
-    v, f, n = ring((HIP[0], .004, .088), np.eye(3), .036, .0125, 14, 4, span=100)
+    # the sock roll grows out of the shoe's own mouth, so its lower lip is one clean line all the way round
+    rows = len(v) // 18
+    top, A = v[rows - 1::rows], V(HIP[0], -.004, 0)
+    r = np.linalg.norm((top - A)[:, :2], axis=1)
+    u = np.concatenate([(top - A)[:, :2] / r[:, None], np.zeros((18, 1))], 1)
+    v, f, n = grid(np.stack([A + u * (r + dr)[:, None] + V(0, 0, z) for dr, z in ((-.005, .0875), (.0035, .0890), (.0058, .0945), (.0030, .1005), (-.0040, .1025))] + [V(HIP[0], 0, .1000) + u * .0310], 1), True, False)
+    q = v - v.mean(0)
+    if (n * (q * [1, 1, 0])).sum() < 0:
+        f, n = f[:, ::-1], -n
     c = Part(f'outfit_{k}_sock_legL', 'legL', 'outfit', k, sock, v, f, n)
     v, f, n = sweep([(HIP[0], 0, .080), (HIP[0], 0, .145)], [(0, -1, 0)] * 2, .034, .034, 10)
     l = Part(f'outfit_{k}_leg_legL', 'legL', 'outfit', k, sock, v, f, n)
