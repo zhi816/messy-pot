@@ -58,6 +58,7 @@ interface Dish {
 class Turn {
   private readonly here: number;
   private readonly mates: ChefWire[] = [];
+  private readonly seats = new Map<ChefWire, number>();
   private readonly orders: OrderWire[] = [];
   private readonly call: CallWire | undefined;
   /** 別人正要去或正在用的工作站 */
@@ -79,6 +80,7 @@ class Turn {
       if (/^c\d+$/.test(id) && id !== `c${seat}`) {
         const mate = value as unknown as ChefWire;
         this.mates.push(mate);
+        this.seats.set(mate, Number(id.slice(1)));
         if (mate.g) this.busy.add(mate.g);
         if (mate.j) this.busy.add(mate.j);
       }
@@ -87,6 +89,10 @@ class Turn {
     this.orders.sort((a, b) => (a.d ?? a.b + a.n) - (b.d ?? b.b + b.n) || a.b - b.b);
     this.call = view.entities.get('n') as unknown as CallWire | undefined;
     this.dishes = this.allocate();
+  }
+
+  private seatOf(chef: ChefWire): number {
+    return this.seats.get(chef) ?? this.seat;
   }
 
   private get stations(): readonly Station[] {
@@ -133,8 +139,10 @@ class Turn {
       if (i.t === 'food') foods.push({ x: i.p, at });
       else if (!i.d && (i.c.length > 0 || at === null)) plates.push({ x: i.c, at });
     };
-    for (const m of this.mates) {
+    // 自己和隊友照座位順序分，每個機器人才會算出同一種分法；不然兩個人會同時拿盤子又同時放回去
+    for (const m of [...this.mates, this.me].sort((a, b) => this.seatOf(a) - this.seatOf(b))) {
       hold(m.h, null);
+      if (m === this.me) continue;
       const goal = m.h || !m.g ? undefined : this.view.map.byId.get(m.g);
       if (goal?.kind === 'box') foods.push({ x: goal.item!, at: null });
       if (goal?.kind === 'plates') plates.push({ x: [], at: null });
@@ -147,8 +155,6 @@ class Turn {
       if (heatState(process, st.cook, tick) === 'burnt') continue;
       for (let n = 0; n < st.cook.s; n++) cooks.push({ x: cookedPart(process, st.cook.p), at: s });
     }
-    if (this.me.h) hold(this.me.h, null);
-
     const take = <T>(pool: Found<T>[], test: (f: Found<T>) => boolean): Found<T> | null => {
       const k = pool.findIndex(test);
       return k < 0 ? null : pool.splice(k, 1)[0]!;

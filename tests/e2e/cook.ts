@@ -115,7 +115,16 @@ export class Cook {
     if (wire) this.terrain.update(wire, this.tick);
     const level = levelById(this.room.level)!;
     const id = this.bot.think({ level, map: this.terrain.map, tick: this.tick, entities: this.entities });
-    if (id) await this.tap(id);
+    if (id) {
+      if (process.env.E2E_TRACE) {
+        const { x, y, h, g } = this.entities.get(`c${this.me}`) as Record<string, unknown>;
+        console.log(
+          `[${this.me}] ${this.tick} 點 ${id}`,
+          JSON.stringify({ x, y, h, g, at: this.entities.get(id) }),
+        );
+      }
+      await this.tap(id);
+    }
     return id;
   }
 

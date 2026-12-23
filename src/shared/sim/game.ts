@@ -100,12 +100,17 @@ interface CallState {
   g: number;
   /** 叫了沒 */
   on: boolean;
+  /** 最後叫到的座位；開放給任何人之後也記得，下一位才輪得到別人 */
+  asked: number | null;
   pay: number;
   tip: number;
 }
 
+/** 存檔欄位有變就加一；舊格式的局會放棄，不會載入到一半才壞 */
+const SAVE_VERSION = 3;
+
 export interface GameSave {
-  v: 2;
+  v: typeof SAVE_VERSION;
   level: string;
   crew: number;
   tick: number;
@@ -123,8 +128,8 @@ export interface GameSave {
   queue: OrderQueue;
   /** 燒焦已扣的分，等對應的客人離開時抵掉 */
   credits: BurntCredit[];
-  /** 門檻降到原本的幾成（隊友斷線時逐漸下降） */
-  scale: number;
+  /** 隊友斷線、正在補償的時間（tick），依當時的在線人數分開記 */
+  short: Record<string, number>;
   /** 人數不足從哪個 tick 開始 */
   shortSince: number | null;
   /** 用過的容器回到水槽的 tick */
@@ -134,7 +139,7 @@ export interface GameSave {
   /** 半場變化發生了沒 */
   half: boolean;
   call: CallState | null;
-  /** 上一次指名：叫了誰、什麼時候收完 */
+  /** 上一次指名：叫了誰（不是誰收的）、什麼時候收完 */
   lastCall: { seat: number; k: number } | null;
   over: boolean;
 }
@@ -188,7 +193,7 @@ export class Game {
   /** 每次加減後立刻套用「不低於 0」，後面賺的不會被前面的負分吃掉 */
   score = 0;
   private lines: ScoreLines = { dishes: 0, tips: 0, left: 0, burnt: 0, late: 0 };
-  private scale = 1;
+  private short: Record<string, number> = {};
   private shortSince: number | null = null;
   private served = 0;
   private missed = 0;
@@ -198,6 +203,8 @@ export class Game {
   private ground: TerrainWire;
   private call: CallState | null = null;
   private lastCall: GameSave['lastCall'] = null;
+  /** 第 n 格：一開始就是 n 個人的三條星線 */
+  private readonly lineSets: readonly (readonly [number, number, number])[];
   /** 桌邊服務的桌子；送到出餐口的關卡是空的 */
   private readonly tables: readonly Station[];
 
@@ -211,6 +218,9 @@ export class Game {
     this.ground = { ...this.terrain.initial(), door: crew === 1 ? 1 : 0 };
     this.terrain.update(this.ground, 0);
     this.plan = planLevel(level, crew);
+    this.lineSets = Array.from({ length: crew + 1 }, (_, n) =>
+      marksFor(level, Math.max(1, n), n === crew ? this.plan.max : planLevel(level, Math.max(1, n)).max),
+    );
     this.kitchen = new Kitchen(level, this.map.stations, this.plan.plates);
     this.tables = this.map.stations.filter((s) => s.kind === 'table');
     this.length = Math.round((level.seconds * 1000) / TICK_MS);
@@ -467,7 +477,16 @@ export class Game {
         if (order.again) st.again = true;
       }
       if (order.named) {
-        this.call = { at: station.id, seat: null, k: done, g: 0, on: false, pay: order.held, tip };
+        this.call = {
+          at: station.id,
+          seat: null,
+          k: done,
+          g: 0,
+          on: false,
+          asked: null,
+          pay: order.held,
+          tip,
+        };
       } else if (!seated) this.earn(0, tip);
       else if (tip > 0) st.tip = { pay: tip, d: done + RULES.tipStaysTicks };
     }
@@ -506,7 +525,7 @@ export class Game {
     const late = call.pay + call.tip - got;
     this.score -= late;
     this.lines.late += late;
-    this.lastCall = { seat: seat ?? call.seat ?? 0, k: this.tick };
+    this.lastCall = { seat: call.asked ?? this.lastCall?.seat ?? -1, k: this.tick };
     this.call = null;
     this.emit('collect', { pay: got, late }, { seat, id: call.at });
   }
@@ -526,7 +545,7 @@ export class Game {
     // 還沒叫，或被叫到的人斷線了：叫下一位，重新計時
     const who = call.seat === null ? null : this.chefs.get(call.seat);
     const gone = who === undefined || (who !== null && who.off !== null);
-    if (!call.on || gone) this.ring(call, call.seat ?? this.lastCall?.seat ?? -1);
+    if (!call.on || gone) this.ring(call, call.asked ?? this.lastCall?.seat ?? -1);
     else if (call.seat !== null && this.tick - call.k >= RULES.named.anyoneTicks) call.seat = null;
   }
 
@@ -544,6 +563,7 @@ export class Game {
       const plan = planInteract(this.map.grid, chef.m, station.cell, this.tick);
       if (!plan) continue;
       call.seat = chef.seat;
+      call.asked = chef.seat;
       call.g += Math.round((plan.arrive - this.tick) * RULES.named.walkMargin);
       break;
     }
@@ -743,11 +763,14 @@ export class Game {
     return taken;
   }
 
+  /** 這張單還沒送到的菜裡，有沒有用到這份料 */
+  private needs(order: OrderState, part: string): boolean {
+    return order.r.some((r, i) => !(order.got & (1 << i)) && recipeOf(r).parts.includes(part));
+  }
+
   private chargeBurnt(part: string, id: string): void {
     this.lines.burnt += this.deduct(RULES.burntPenalty);
-    const waiting = this.orders
-      .filter((o) => o.r.some((r, i) => !(o.got & (1 << i)) && recipeOf(r).parts.includes(part)))
-      .map((o) => o.id);
+    const waiting = this.orders.filter((o) => this.needs(o, part)).map((o) => o.id);
     if (waiting.length > 0) this.credits.push({ part, orders: waiting });
     this.emit('burnt', { pay: -RULES.burntPenalty }, { id });
   }
@@ -873,20 +896,24 @@ export class Game {
     return this.shorthanded ? Math.max(1, this.online) : this.crew;
   }
 
-  /** 隊友斷線的補償：出單變慢、三條星線按比例下降（docs/design/BENCHMARK.md §5.3） */
+  /** 隊友斷線的補償：出單變慢、星線往「一開始就少人」的那組靠（docs/design/BENCHMARK.md §5.3、ADR-0029） */
   private stepShorthanded(): void {
     if (this.online >= this.crew) this.shortSince = null;
     else this.shortSince ??= this.tick;
     if (!this.shorthanded || this.start === null) return;
     const lost = 1 - RULES.power(this.pace) / RULES.power(this.crew);
     this.queue.shift += lost;
-    this.scale = Math.max(0, this.scale - lost / this.length);
+    this.addShort(1);
     // 超過新上限的訂單，最晚來的先離開，不扣分
     while (this.orders.length > RULES.limit(this.pace)) {
       const last = this.orders.reduce((a, b) => (b.b > a.b || (b.b === a.b && b.id > a.id) ? b : a));
       this.dismiss(last);
       this.emit('leave', { r: last.r }, last.at ? { id: last.at } : {});
     }
+  }
+
+  private addShort(ticks: number): void {
+    this.short[this.pace] = (this.short[this.pace] ?? 0) + ticks;
   }
 
   /** 沒等齊就離開：指名的客人照付已經送到的，桌上的菜變成用過的盤子 */
@@ -903,7 +930,7 @@ export class Game {
       this.dismiss(order);
       this.missed++;
       // 這位客人在等的東西剛才燒焦、已經扣過分：同一個失誤合計不超過上限
-      const paid = this.credits.findIndex((c) => c.orders.includes(order.id));
+      const paid = this.credits.findIndex((c) => c.orders.includes(order.id) && this.needs(order, c.part));
       if (paid >= 0) this.credits.splice(paid, 1);
       const pay =
         paid >= 0
@@ -923,8 +950,7 @@ export class Game {
     else q.lowSince ??= this.tick;
 
     const half = this.kitchen.halved ? 1 : 0;
-    // 來不及做完的單不出
-    if (this.length - now < lastCallTicks(this.level, half)) return;
+    if (this.tooLate(now)) return;
     while (q.next < this.plan.at.length && this.orders.length < RULES.limit(this.pace)) {
       const seat = this.tables.length > 0 ? this.freeTable(q.next) : null;
       if (this.tables.length > 0 && !seat) break; // 客滿：等有人收桌子
@@ -959,6 +985,14 @@ export class Game {
     }
   }
 
+  /** 剩下的時間不夠做下一張單：不收新單了。照這張單算，免得出一張一定做不完的 */
+  private tooLate(now: number): boolean {
+    const half = this.kitchen.halved ? 1 : 0;
+    const cycle = cycleOf(this.level, half);
+    const next = orderWork(this.level, cycle[this.queue.taken[half] % cycle.length]!) * TICK_HZ;
+    return this.length - now < Math.max(lastCallTicks(this.level, half), next);
+  }
+
   private stepClock(): void {
     if (this.start === null) {
       if (this.tick >= RULES.teachStartTicks) this.startClock();
@@ -967,14 +1001,13 @@ export class Game {
     const now = this.tick - this.start;
     if (now === this.length - RULES.rushTicks) this.emit('rush', null, {});
     // 不會再有新單、場上也清空了：不用乾等時間到
-    const nothingLeft =
-      this.orders.length === 0 &&
-      this.call === null &&
-      this.length - now < lastCallTicks(this.level, this.kitchen.halved ? 1 : 0);
+    const nothingLeft = this.orders.length === 0 && this.call === null && this.tooLate(now);
     if (!nothingLeft) this.idleSince = null;
     else this.idleSince ??= this.tick;
     const wrappedUp = this.idleSince !== null && this.tick - this.idleSince >= WRAP_UP_TICKS;
     if (now >= this.length || wrappedUp) {
+      // 提早收工不能比等到時間到吃虧：剩下的時間也算人數不足
+      if (this.shorthanded) this.addShort(Math.max(0, this.length - now));
       // 桌上還沒過期的小費、還沒收的帳自動入帳
       if (this.call) this.settleCall(this.call);
       for (const order of this.orders) if (order.held > 0) this.earn(order.held, 0);
@@ -1030,8 +1063,18 @@ export class Game {
     return out;
   }
 
+  /** 三條星線。隊友斷線的時間佔幾成，就往「一開始只有這些人」的線靠幾成，只降不升 */
   get marks(): [number, number, number] {
-    return marksFor(this.level, this.crew, this.plan.max, this.scale);
+    const full = this.lineSets[this.crew]!;
+    const short = Object.entries(this.short);
+    if (short.length === 0) return [...full];
+    return full.map((line, i) => {
+      let lower = 0;
+      for (const [crew, ticks] of short) {
+        lower += Math.max(0, line - this.lineSets[Number(crew)]![i]!) * Math.min(1, ticks / this.length);
+      }
+      return round5(line - lower);
+    }) as [number, number, number];
   }
 
   entities(): Entities {
@@ -1093,7 +1136,7 @@ export class Game {
 
   save(): GameSave {
     return {
-      v: 2,
+      v: SAVE_VERSION,
       level: this.level.id,
       crew: this.crew,
       tick: this.tick,
@@ -1106,7 +1149,7 @@ export class Game {
       lines: this.lines,
       queue: this.queue,
       credits: this.credits,
-      scale: this.scale,
+      short: this.short,
       shortSince: this.shortSince,
       served: this.served,
       missed: this.missed,
@@ -1121,6 +1164,7 @@ export class Game {
   }
 
   static load(level: LevelDef, data: GameSave): Game {
+    if (data.v !== SAVE_VERSION) throw new Error(`存檔格式 ${data.v}，需要 ${SAVE_VERSION}`);
     // 複製一份，避免和呼叫端共用物件
     const d = structuredClone(data);
     const game = new Game(level, d.crew);
@@ -1133,7 +1177,7 @@ export class Game {
     game.lines = d.lines;
     game.queue = d.queue;
     game.credits = d.credits;
-    game.scale = d.scale;
+    game.short = d.short;
     game.shortSince = d.shortSince;
     game.served = d.served;
     game.missed = d.missed;

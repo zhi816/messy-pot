@@ -60,12 +60,12 @@ export function tipFor(price: number, patienceLeft: number): { tip: number; mood
   return { tip: round5(price * level.rate), mood: level.color };
 }
 
-/** scale：隊友斷線時 M 降到原本的幾成 */
-export function marksFor(level: LevelDef, crew: number, max: number, scale = 1): [number, number, number] {
+/** 一開始就是 crew 個人的三條星線；max = 那個人數的 M */
+export function marksFor(level: LevelDef, crew: number, max: number): [number, number, number] {
   // 人數超過設定表時用最後一格
   const own = level.stars?.[String(Math.min(crew, Object.keys(level.stars).length))];
   const lines = own ?? RULES.starRatio(crew).map((r) => r * max);
-  return lines.map((x) => round5(x * scale)) as [number, number, number];
+  return lines.map((x) => round5(x)) as [number, number, number];
 }
 
 export const starsFor = (score: number, marks: readonly number[]): number =>

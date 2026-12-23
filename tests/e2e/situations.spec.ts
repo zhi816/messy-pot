@@ -60,7 +60,9 @@ test('斷線 15 秒：朋友照玩，回來坐原位；重新整理也回得來�
   await host.button('離開').last().tap();
   await expect(host.button('開房間')).toBeVisible();
   await expect.poll(() => guest.room!.host).toBe(seat);
-  await expect.poll(() => guest.room!.pause).toBeNull();
+  // 暫停的人走了，剩下的人也能按繼續
+  await guest.button('繼續').tap();
+  await expect.poll(() => guest.room!.pause, { timeout: 10_000 }).toBeNull();
   await expect(guest.page).toHaveURL(new RegExp(`/r/${code}`));
 });
 
@@ -113,7 +115,8 @@ test('登入 ID：新的先問、打錯可以取消、換手機輸入同一個 I
   await expect(second.page.getByRole('button', { name: new RegExp(id) })).toBeVisible();
   await second.page.reload();
   await expect(second.page.getByRole('button', { name: new RegExp(id) })).toBeVisible();
-  expect([...first.errors, ...second.errors]).toEqual([]);
+  // 409 是伺服器在問「要建立嗎」「這是你嗎」，不是錯誤
+  expect([...first.errors, ...second.errors].filter((e) => !e.includes('409'))).toEqual([]);
 });
 
 test('打錯房號、房間滿了，都說得清楚', async ({ browser }) => {
@@ -226,3 +229,31 @@ for (const net of ['good', '4g', 'bad', 'awful']) {
     expect(r.stars).toBeGreaterThanOrEqual(1);
   });
 }
+
+test('同一個人開第二個分頁：新的接手，舊的說明原因；重新整理舊的可以拿回來', async ({ browser }) => {
+  const [a, b] = [await browser.newContext(), await browser.newContext()];
+  const host = await Cook.open(a, '小宇', 20);
+  const guest = await Cook.open(b, '阿明', 21);
+  const code = await gather([host, guest], '1-1');
+  await startLevel([host, guest]);
+  const seat = guest.me;
+
+  const second = await Cook.open(b, '阿明', 21);
+  await second.page.goto(`/r/${code}`);
+  await second.phase('playing');
+  expect(second.me).toBe(seat);
+  await expect(guest.page.getByText('你在另一個分頁或裝置進了這個房間')).toBeVisible();
+  await guest.shot('s8-replaced');
+  await second.cookUntil(() => second.taps > 3);
+  expect(host.room!.seats.filter(Boolean)).toHaveLength(2);
+
+  // 兩個分頁不會互搶：放著不動，座位一直在新的那個
+  await second.page.waitForTimeout(5000);
+  expect(host.room!.seats[seat]!.on).toBe(true);
+  await guest.page.goto(`/r/${code}`);
+  await guest.phase('playing');
+  await expect(second.page.getByText('你在另一個分頁或裝置進了這個房間')).toBeVisible();
+  const taps = guest.taps;
+  await guest.cookUntil(() => guest.taps > taps + 3);
+  expect([...host.errors, ...guest.errors, ...second.errors]).toEqual([]);
+});
