@@ -44,9 +44,14 @@ export interface World {
 export type Tool = '切' | '煮' | '炒' | '煎' | '炸' | '裝';
 export type Who = 'mushroom' | 'egg' | 'icecream' | 'tomato' | 'sprout' | 'painter' | 'cook';
 
-/** 牆降到檯面後面，露出來的部分約 0.95 公尺；等矮牆模型好了就不用沉下去 */
-export const WALL_SINK = 0.6;
-export const WALL_SHOWN = 0.95;
+/**
+ * 牆降到檯面後面，露出來的部分約 0.95 公尺；等矮牆模型好了就不用沉下去。
+ * 瀏覽器工具列還在的小手機（高度不到 350）再矮一點，把位置讓給格子。
+ */
+export const WALL_SHOWN = innerHeight < 350 ? 0.62 : 0.95;
+export const WALL_SINK = 1.55 - WALL_SHOWN;
+/** 牆板在第一排格子後緣再往後多少：取景要算到牆的頂邊，不是格子的邊 */
+export const WALL_BACK = 0.29;
 
 export async function makeWorld(canvas: HTMLCanvasElement, look: KitchenLook): Promise<World> {
   const stage = new Stage(canvas);
@@ -324,7 +329,7 @@ export function fitKitchen(width: number, height: number, pad: Insets, w: number
     [x, 0, hz],
     [x, TOP, hz],
     [x, 0, -hz],
-    [x, wall, -hz],
+    [x, wall, -hz - WALL_BACK],
   ]);
   const focal = height / 2 / Math.tan((FOV * Math.PI) / 360);
   const free = { w: width - pad.left - pad.right, h: height - pad.top - pad.bottom };

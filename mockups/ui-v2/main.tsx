@@ -15,7 +15,7 @@ import { cookTicks, heatState } from '../../src/shared/sim/cooking.ts';
 import type { OrderWire, Process, StationWire } from '../../src/shared/sim/types.ts';
 import { type Ask, type Box, placeBubbles } from './bubbles.ts';
 import type { KitchenLook } from './kitchen-colors.ts';
-import { drawKitchen, type KitchenShot, makeWorld, type Seat, type Snapshot, type Tool, type World } from './world.ts';
+import { drawKitchen, type KitchenShot, makeWorld, WALL_BACK, WALL_SHOWN, type Seat, type Snapshot, type Tool, type World } from './world.ts';
 
 const q = new URLSearchParams(location.search);
 const screenName = q.get('screen') ?? 'play';
@@ -67,7 +67,7 @@ function Lobby({ w }: { w: World }) {
   const stars: Record<string, number> = { '1-1': 3, '1-2': 3, '1-3': 2 };
   const open = new Set(['1-1', '1-2', '1-3', '1-4', '2-1', '2-2']);
   const picked = LEVELS.find((l) => l.id === (q.get('level') ?? '1-4'))!;
-  const hats = ['egg', 'mushroom', 'tomato', 'icecream'] as const;
+  const hats = ['egg', 'mushroom', 'tomato'] as const;
   const friends = [
     { ...SEATS[0]!, ready: true, act: 'wave' as const },
     { ...SEATS[2]!, ready: false, act: null },
@@ -97,7 +97,7 @@ function Lobby({ w }: { w: World }) {
                   <Img src={w.scene(l.id, 288, 192)} />
                   <em class="stand-in">暫代</em>
                 </span>
-                <span class="label"><b>{l.name}</b><small class={`hard h${l.index}`}>{ok ? hardness(l) : `先過「${all[l.index - 2]?.name ?? '前一關'}」`}</small></span>
+                <span class="label"><b>{l.name}</b><small class={`hard h${l.index}`}>{ok ? hardness(l) : '先過前一關'}</small></span>
               </button>
             );
           })}
@@ -111,6 +111,7 @@ function Lobby({ w }: { w: World }) {
         <header>
           <button type="button" class="round" aria-label="離開房間"><Icon name="back" /></button>
           <button type="button" class="code"><small>房號</small><b>K7QM</b><span><Icon name="share" />邀請</span></button>
+          <button type="button" class="round" aria-label="聲音"><Icon name="gear" /></button>
         </header>
         <div class="me">
           <div class="mirror">
@@ -242,8 +243,11 @@ function Rail({ w, level }: { w: World; level: LevelDef }) {
     </nav>
   );
 }
-const RAIL = 48;
-export const padOf = () => ({ top: safe.top + 5 * u, right: safe.right + 5 * u, bottom: safe.bottom + RAIL * u + 5 * u, left: safe.left + 5 * u });
+/** 食譜欄高度：介面縮小時也不低於 44 */
+const rail = Math.max(48 * u, 44);
+/** 廚房四邊的留白；很矮的畫面少留一點，格子才有 40 */
+const gap = H < 350 ? 3 : 5 * u;
+export const padOf = () => ({ top: safe.top + gap, right: safe.right + 5 * u, bottom: safe.bottom + rail + gap, left: safe.left + 5 * u });
 
 /** 三顆星平均排開，每一段各自往上爬；照分數比例排的話第二、三顆會疊在一起 */
 const climb = (score: number, marks: readonly number[]): number => {
@@ -302,12 +306,12 @@ function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Sna
     { x: R - 92 * u, y: 6 * u, w: 86 * u, h: 36 * u },
     { x: R - 50 * u, y: 50 * u, w: 44 * u, h: 46 * u },
   ];
-  const area: Box = { x: safe.left + 7, y: 7, w: W - safe.left - safe.right - 14, h: H - safe.bottom - RAIL * u - 18 * u };
+  const area: Box = { x: safe.left + 7, y: 7, w: W - safe.left - safe.right - 14, h: H - safe.bottom - rail - 18 * u };
   const placed = placeBubbles(asks, area, hud, [...faces, ...names]);
   (window as unknown as { report: object }).report = {
     placed, faces, hud, asks: asks.map(({ view: _, ...a }) => a),
     cell: project(view, TILE / 2, TOP, 0).x - project(view, -TILE / 2, TOP, 0).x,
-    wallTop: project(view, 0, 0.95, (-gh / 2) * TILE).y,
+    wallTop: project(view, 0, WALL_SHOWN, (-gh / 2) * TILE - WALL_BACK).y,
   };
 
   const held = (snap.entities[`c${ME}`] as { h?: { t: string; c?: string[]; p?: string } } | undefined)?.h;
@@ -451,7 +455,7 @@ await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
 (window as unknown as { done: boolean }).done = true;
 {
   const all = world.kit.piece('wall', 'alley-diner').p;
-  let hi = -9;
-  for (let k = 1; k < all.length; k += 3) hi = Math.max(hi, all[k]!);
-  console.log('牆露出的高度', hi.toFixed(3), JSON.stringify((window as unknown as { report?: { cell: number; wallTop: number } }).report && { cell: (window as unknown as { report: { cell: number } }).report.cell, wallTop: (window as unknown as { report: { wallTop: number } }).report.wallTop }));
+  let [hi, back] = [-9, 9];
+  for (let k = 0; k < all.length; k += 3) [hi, back] = [Math.max(hi, all[k + 1]!), Math.min(back, all[k + 2]!)];
+  console.log('牆露出的高度', hi.toFixed(3), '背面', back.toFixed(3), JSON.stringify((window as unknown as { report?: { cell: number; wallTop: number } }).report && { cell: (window as unknown as { report: { cell: number } }).report.cell, wallTop: (window as unknown as { report: { wallTop: number } }).report.wallTop }));
 }
