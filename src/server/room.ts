@@ -24,12 +24,14 @@ import { Saver } from './room/saver.ts';
 import { takeSeat } from './room/seats.ts';
 import {
   hostOf,
+  inRun,
   isIdle,
   newRoom,
   type RoomData,
   type RunData,
   roomView,
   type SeatData,
+  starterOf,
   unlockedLevels,
 } from './room/state.ts';
 import { time } from './time.ts';
@@ -77,6 +79,7 @@ export class GameRoom extends DurableObject<Env> {
     }
     this.flow = this.newFlow(this.data);
     this.flow.restore(kv.get<string>('game'), now);
+    this.markLateSeats();
     this.wasIdle = isIdle(this.data);
     for (const conn of this.conns.values()) {
       const seat = this.seatOf(conn);
@@ -254,6 +257,7 @@ export class GameRoom extends DurableObject<Env> {
     conn.seat = seat.i;
     conn.heard(now);
     conn.remember();
+    this.markLate(seat);
     this.roomDirty = true;
     this.refreshPresence(now);
     flow.enter(seat);
@@ -315,11 +319,13 @@ export class GameRoom extends DurableObject<Env> {
     const now = this.now();
     const isHost = hostOf(data) === seat.i;
     const lobby = data.phase === 'lobby';
+    const playing = inRun(data, seat);
     switch (msg.t) {
       case 'mv':
       case 'it':
       case 'ac':
       case 'drop': {
+        if (!playing) break;
         const note = flow.intent(seat, msg, now);
         if (note) conn.note(note);
         break;
@@ -357,10 +363,10 @@ export class GameRoom extends DurableObject<Env> {
         this.roomDirty = true;
         break;
       case 'pause':
-        flow.pause(seat, msg.on);
+        if (playing) flow.pause(seat, msg.on);
         break;
       case 'skip':
-        flow.skipWait();
+        if (playing) flow.skipWait();
         break;
       case 'pick':
         if (!isHost || !lobby || !unlockedLevels(data).includes(msg.level)) break;
@@ -374,7 +380,7 @@ export class GameRoom extends DurableObject<Env> {
         if (isHost && data.phase === 'result') flow.start(now, false);
         break;
       case 'quit':
-        if (isHost && !lobby) flow.toLobby(now);
+        if (isHost && playing && !lobby) flow.toLobby(now);
         break;
       case 'kick':
         if (isHost && msg.seat !== seat.i) this.kick(msg.seat);
@@ -387,6 +393,26 @@ export class GameRoom extends DurableObject<Env> {
         this.roomDirty = true;
         break;
     }
+  }
+
+  /** 舊房間可能還沒有 late；依開局名單補上，重啟後中途加入的人仍在等待 */
+  private markLateSeats(): void {
+    const { data } = this;
+    if (!data?.run || isIdle(data)) return;
+    for (const seat of data.seats) {
+      seat.late ??= !starterOf(data, seat);
+    }
+  }
+
+  /** 開局後才進來的人先等下一關；本局成員（含斷線重連、清掉儲存空間接回）隨時可以回來 */
+  private markLate(seat: SeatData): void {
+    const { data } = this;
+    if (!data) return;
+    if (!data.run || isIdle(data)) {
+      seat.late = false;
+      return;
+    }
+    seat.late = !starterOf(data, seat);
   }
 
   private kick(i: number): void {
