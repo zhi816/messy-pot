@@ -1,26 +1,14 @@
 /*
  * 介面樣式。1rem = 10px × 放大倍率（ui/app.tsx 依畫面大小設定），設計基準是 667×375。
- * 樣子跟著模型走：奶油色塑膠、圓角、底部有厚度，像同一套公仔的零件（docs/art/ART_BIBLE.md §7）。
+ * 樣子像同一間廚房裡的東西：搪瓷白面、暖木厚邊、圓角（docs/design/UI_V2_SPEC.md §3）。
  */
+@import "./theme.css";
+
 :root {
-  --ink: #5a3b2e;
-  --soft-ink: #8a6a58;
-  --cream: #fffaf1;
-  --paper: #fff3e0;
-  --edge: #e5cbaa;
-  --coral: #ef6a52;
-  --coral-dark: #c94c38;
-  --gold: #f6bf3d;
-  --gold-dark: #cf9420;
-  --green: #5bb35f;
-  --yellow: #eda928;
-  --red: #e4503c;
-  --shadow: 0 0.4rem 1.2rem rgb(90 59 46 / 0.18);
   font-size: 10px;
   color: var(--ink);
-  font-family:
-    ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "PingFang TC", "Noto Sans TC",
-    "Microsoft JhengHei", system-ui, sans-serif;
+  font-family: var(--font);
+  font-weight: 700;
   -webkit-text-size-adjust: 100%;
 }
 * {
@@ -33,7 +21,7 @@ body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  background: #fbe9d0;
+  background: var(--cream-2);
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -49,10 +37,10 @@ button {
   touch-action: manipulation;
 }
 input[type="range"] {
-  accent-color: var(--coral);
+  accent-color: var(--main);
 }
 :focus-visible {
-  outline: 0.3rem solid #5fa3c8;
+  outline: 0.3rem solid var(--mist-deep);
   outline-offset: 0.2rem;
 }
 ul {
@@ -125,13 +113,13 @@ ul {
   padding: 0.3rem 0.5rem;
   box-sizing: content-box;
   border-radius: 0.8rem;
-  background: var(--cream);
+  background: var(--enamel);
   pointer-events: none;
 }
 .signal i {
   width: 0.35rem;
   border-radius: 0.2rem;
-  background: #d9cfc2;
+  background: var(--cream-edge);
 }
 .signal i:nth-child(1) {
   height: 40%;
@@ -143,64 +131,72 @@ ul {
   height: 100%;
 }
 .signal.good i {
-  background: #5bb35f;
+  background: var(--good);
 }
 .signal.ok i:not(:nth-child(3)) {
-  background: #eda928;
+  background: var(--soon);
 }
 .signal.bad i:nth-child(1) {
-  background: #e4503c;
+  background: var(--late);
 }
 
-/* ───────── 按鈕 ───────── */
+/* ───────── 按鈕：搪瓷白面、暖色厚邊；主按鈕是青蔥綠 ───────── */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  min-height: 4.6rem;
-  min-width: 4.6rem;
-  padding: 0 1.6rem;
+  min-height: max(4.6rem, 44px);
+  min-width: max(4.6rem, 44px);
+  padding: 0 1.6rem 0.2rem;
   border: 0;
-  border-radius: 2.3rem;
+  border-radius: 1.4rem;
   font-size: 1.6rem;
-  font-weight: 700;
+  font-weight: 900;
   line-height: 1.15;
   white-space: nowrap;
-  background: var(--cream);
+  background: linear-gradient(#fff, var(--enamel) 40%, var(--cream-2));
   box-shadow:
-    inset 0 -0.35rem 0 var(--edge),
-    inset 0 0.15rem 0 #fff,
-    var(--shadow);
+    inset 0 0 0 0.2rem var(--cream-edge),
+    0 0.35rem 0 var(--wood),
+    0 0.6rem 0.8rem rgb(69 49 31 / 0.22);
   transition: transform 0.08s;
 }
+/* 按下去：往下沉，厚邊變薄 */
 .btn:active {
-  transform: translateY(0.2rem) scale(0.98);
+  transform: translateY(0.25rem);
 }
 .btn.round {
   padding: 0;
   flex: none;
+  border-radius: 50%;
 }
 .btn.main {
-  color: #fff;
-  background: var(--coral);
+  color: var(--on-main);
+  background: linear-gradient(var(--main-light), var(--main) 55%);
+  letter-spacing: 0.06em;
   box-shadow:
-    inset 0 -0.4rem 0 var(--coral-dark),
-    inset 0 0.2rem 0 #ff9d86,
-    var(--shadow);
-  text-shadow: 0 0.1rem 0 var(--coral-dark);
+    inset 0 0.25rem 0.3rem rgb(255 255 255 / 0.3),
+    0 0.4rem 0 var(--main-deep),
+    0 0.7rem 0.8rem rgb(69 49 31 / 0.28);
+  text-shadow: 0 0.1rem 0.15rem color-mix(in srgb, var(--main-deep) 45%, transparent);
 }
 .btn.quiet {
   background: transparent;
   box-shadow: none;
 }
+/* 不能按的不要靠變透明：字還是要看得清楚 */
 .btn:disabled {
-  opacity: 0.5;
+  color: var(--ink-2);
+  background: var(--cream-2);
+  box-shadow: inset 0 0 0 0.2rem var(--cream-edge);
+  text-shadow: none;
   cursor: default;
 }
 .btn small {
   font-size: 1.2rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 .icon {
   width: 2.2rem;
@@ -215,13 +211,13 @@ ul {
 .star {
   width: 1.8rem;
   height: 1.8rem;
-  fill: #ead9c1;
-  stroke: #cdb492;
+  fill: var(--cream-2);
+  stroke: var(--cream-edge);
   stroke-width: 1.6;
 }
 .star.on {
-  fill: var(--gold);
-  stroke: var(--gold-dark);
+  fill: var(--yolk);
+  stroke: var(--yolk-deep);
 }
 .stars {
   display: inline-flex;
@@ -251,10 +247,10 @@ ul {
 .line {
   font-size: 1.4rem;
   line-height: 1.45;
-  color: var(--soft-ink);
+  color: var(--ink-2);
 }
 .bad {
-  color: var(--red);
+  color: var(--late);
 }
 
 /* ───────── 首頁 ───────── */
@@ -297,22 +293,22 @@ ul {
 }
 .logo b {
   color: #fff;
-  -webkit-text-stroke: 0.9rem var(--coral);
+  -webkit-text-stroke: 0.9rem var(--main);
   paint-order: stroke fill;
-  filter: drop-shadow(0 0.4rem 0 var(--coral-dark));
+  filter: drop-shadow(0 0.4rem 0 var(--main-deep));
 }
 .logo b:nth-child(1) {
   transform: rotate(-7deg);
 }
 .logo b:nth-child(2) {
   transform: translateY(-0.4rem) rotate(3deg);
-  -webkit-text-stroke-color: #e9a321;
-  filter: drop-shadow(0 0.4rem 0 #b97a10);
+  -webkit-text-stroke-color: var(--wood);
+  filter: drop-shadow(0 0.4rem 0 var(--wood-dark));
 }
 .logo b:nth-child(3) {
   transform: rotate(9deg);
-  -webkit-text-stroke-color: #57a889;
-  filter: drop-shadow(0 0.4rem 0 #3b7f65);
+  -webkit-text-stroke-color: var(--mist-deep);
+  filter: drop-shadow(0 0.4rem 0 var(--ink));
 }
 input:not([type="range"]) {
   width: 100%;
@@ -323,17 +319,17 @@ input:not([type="range"]) {
   border-radius: 2.3rem;
   background: #fff;
   box-shadow:
-    inset 0 0.2rem 0 var(--edge),
-    inset 0 0 0 0.2rem var(--edge);
+    inset 0 0.2rem 0 var(--cream-edge),
+    inset 0 0 0 0.2rem var(--cream-edge);
   /* 小於 16px 時 iPhone 會自動放大整個畫面 */
   font-size: max(16px, 1.6rem);
-  font-weight: 600;
+  font-weight: 700;
   user-select: text;
   -webkit-user-select: text;
 }
 input::placeholder {
-  color: #b79c86;
-  font-weight: 500;
+  color: var(--ink-2);
+  font-weight: 700;
 }
 .field {
   display: flex;
@@ -372,12 +368,12 @@ input::placeholder {
   z-index: 5;
   display: grid;
   place-items: center;
-  background: rgb(90 59 46 / 0.35);
+  background: rgb(69 49 31 / 0.35);
 }
 /* 視窗開在安全區裡，暗幕要一路蓋到螢幕邊緣 */
 .ui main .veil,
 .hud .veil {
-  box-shadow: 0 0 0 10rem rgb(90 59 46 / 0.35);
+  box-shadow: 0 0 0 10rem rgb(69 49 31 / 0.35);
 }
 .hud .veil.thin {
   background: none;
@@ -393,10 +389,10 @@ input::placeholder {
   max-height: calc(100% - 1.2rem);
   padding: 1.6rem 1.8rem;
   border-radius: 2.6rem;
-  background: var(--cream);
+  background: var(--enamel);
   box-shadow:
-    inset 0 -0.5rem 0 var(--edge),
-    0 0.8rem 2.4rem rgb(90 59 46 / 0.3);
+    inset 0 -0.5rem 0 var(--cream-edge),
+    0 0.8rem 2.4rem rgb(69 49 31 / 0.3);
   animation: pop 0.18s ease-out;
 }
 .dialog.wide {
@@ -421,7 +417,7 @@ input::placeholder {
   align-items: center;
   gap: 1.2rem;
   font-size: 2.6rem;
-  font-weight: 800;
+  font-weight: 900;
 }
 .who span {
   display: inline-flex;
@@ -452,7 +448,7 @@ input::placeholder {
   padding: 0.9rem 1.2rem;
   gap: 0.7rem;
   border-radius: 2.4rem;
-  background: rgb(255 250 241 / 0.9);
+  background: rgb(255 253 247 / 0.9);
   box-shadow: var(--shadow);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -461,7 +457,7 @@ input::placeholder {
 .pick h3 {
   font-size: 1.3rem;
   margin-bottom: 0.4rem;
-  color: var(--soft-ink);
+  color: var(--ink-2);
 }
 .choices {
   display: flex;
@@ -476,8 +472,8 @@ input::placeholder {
   border-radius: 2.2rem;
   background: #fff;
   box-shadow:
-    inset 0 -0.3rem 0 rgb(90 59 46 / 0.14),
-    0 0 0 0.1rem var(--edge);
+    inset 0 -0.3rem 0 rgb(69 49 31 / 0.14),
+    0 0 0 0.1rem var(--cream-edge);
   font-size: 1.4rem;
   font-weight: 700;
 }
@@ -486,11 +482,11 @@ input::placeholder {
 }
 .chip.on,
 .swatch.on {
-  border-color: var(--coral);
+  border-color: var(--main);
   box-shadow: inset 0 0 0 0.25rem #fff;
 }
 .chip.on {
-  background: #ffe3d8;
+  background: var(--sage-light);
 }
 
 /* ───────── 大廳 ───────── */
@@ -515,14 +511,14 @@ input::placeholder {
   height: 4.4rem;
   border: 0;
   border-radius: 2.2rem;
-  background: rgb(255 250 241 / 0.7);
+  background: rgb(255 253 247 / 0.7);
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--soft-ink);
+  color: var(--ink-2);
 }
 .tabs button.on {
   background: var(--ink);
-  color: var(--cream);
+  color: var(--enamel);
 }
 .cards {
   flex: 1;
@@ -541,9 +537,9 @@ input::placeholder {
   gap: 0.3rem;
   border: 0.35rem solid transparent;
   border-radius: 2rem;
-  background: var(--cream);
+  background: var(--enamel);
   box-shadow:
-    inset 0 -0.4rem 0 var(--edge),
+    inset 0 -0.4rem 0 var(--cream-edge),
     var(--shadow);
   overflow: hidden;
 }
@@ -554,17 +550,17 @@ input::placeholder {
   min-width: 2.6rem;
   padding: 0.3rem 0.8rem 0.4rem;
   border-bottom-right-radius: 1.2rem;
-  background: var(--tint, #ef9a6b);
+  background: var(--tint, var(--wood-deep));
   color: #fff;
   font-size: 1.3rem;
   font-style: normal;
-  font-weight: 800;
+  font-weight: 900;
 }
 .card.breakfast-shop {
-  --tint: #5fa3c8;
+  --tint: var(--mist-deep);
 }
 .card.granny-buffet {
-  --tint: #7fae5c;
+  --tint: var(--sage-deep);
 }
 .card b {
   max-width: 100%;
@@ -573,11 +569,11 @@ input::placeholder {
   line-height: 1.2;
 }
 .card.on {
-  border-color: var(--coral);
+  border-color: var(--main);
 }
 .card.shut {
-  color: #a68b78;
-  background: #f1e3cf;
+  color: var(--ink-2);
+  background: var(--cream-2);
 }
 .chosen {
   display: flex;
@@ -590,7 +586,7 @@ input::placeholder {
   padding: 0.85rem 1.4rem 0.95rem;
   border: 0;
   border-radius: 2rem;
-  background: rgb(255 250 241 / 0.92);
+  background: rgb(255 253 247 / 0.92);
   box-shadow: var(--shadow);
   text-align: left;
   overflow: hidden;
@@ -610,8 +606,8 @@ input::placeholder {
 .recipe small,
 .result h2 small {
   font-size: 1.2rem;
-  font-weight: 600;
-  color: var(--soft-ink);
+  font-weight: 700;
+  color: var(--ink-2);
 }
 .menu {
   display: flex;
@@ -627,10 +623,10 @@ input::placeholder {
   margin-left: auto;
   padding: 0.25rem 0.8rem;
   border-radius: 1.2rem;
-  background: var(--paper);
+  background: var(--cream);
   box-shadow:
-    inset 0 -0.18rem 0 var(--edge),
-    inset 0 0 0 0.12rem var(--edge);
+    inset 0 -0.18rem 0 var(--cream-edge),
+    inset 0 0 0 0.12rem var(--cream-edge);
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--ink);
@@ -659,7 +655,7 @@ input::placeholder {
   gap: 1rem;
   padding: 0.4rem 1rem;
   border-radius: 1.6rem;
-  background: var(--paper);
+  background: var(--cream);
 }
 .recipe b {
   display: flex;
@@ -682,13 +678,13 @@ input::placeholder {
   padding: 0.1rem 0.6rem;
   border-radius: 1rem;
   background: var(--ink);
-  color: var(--cream);
+  color: var(--enamel);
   font-size: 1.3rem;
   font-style: normal;
   font-weight: 700;
 }
 .part.ware {
-  color: var(--soft-ink);
+  color: var(--ink-2);
 }
 
 /* ───────── 開場 ───────── */
@@ -701,7 +697,7 @@ input::placeholder {
   width: 62rem;
   gap: 0.6rem;
   padding: 1.2rem 1.6rem;
-  background: rgb(255 250 241 / 0.95);
+  background: rgb(255 253 247 / 0.95);
 }
 .intro .line {
   text-align: center;
@@ -709,14 +705,14 @@ input::placeholder {
 .count {
   min-height: 4rem;
   font-size: 3.2rem;
-  font-weight: 800;
+  font-weight: 900;
   text-align: center;
-  color: var(--coral);
+  color: var(--main);
 }
 .count.big {
   font-size: 12rem;
   color: #fff;
-  -webkit-text-stroke: 1.4rem var(--coral);
+  -webkit-text-stroke: 1.4rem var(--main);
   paint-order: stroke fill;
 }
 
@@ -731,9 +727,9 @@ input::placeholder {
   min-height: 4.4rem;
   padding: 0.3rem 0.9rem;
   border-radius: 2.2rem;
-  background: var(--cream);
+  background: var(--enamel);
   box-shadow:
-    inset 0 -0.35rem 0 var(--edge),
+    inset 0 -0.35rem 0 var(--cream-edge),
     inset 0 0.15rem 0 #fff,
     var(--shadow);
   pointer-events: none;
@@ -777,12 +773,12 @@ input::placeholder {
   padding: 0.32rem 0.28rem 0.28rem;
   overflow: hidden;
   border-radius: 0.7rem;
-  background: var(--paper);
+  background: var(--cream);
   box-shadow:
-    inset 0 0.32rem 0 var(--coral),
-    inset 0 0 0 0.14rem var(--edge),
-    inset 0 -0.18rem 0 var(--edge),
-    0 0.15rem 0.4rem rgb(90 59 46 / 0.18);
+    inset 0 0.32rem 0 var(--main),
+    inset 0 0 0 0.14rem var(--cream-edge),
+    inset 0 -0.18rem 0 var(--cream-edge),
+    0 0.15rem 0.4rem rgb(69 49 31 / 0.18);
 }
 .rail .order .bar {
   height: 0.85rem;
@@ -791,7 +787,7 @@ input::placeholder {
 .rail:has(.order) .rail-cards {
   margin-left: 0.2rem;
   padding-left: 0.32rem;
-  border-left: 0.18rem solid var(--edge);
+  border-left: 0.18rem solid var(--cream-edge);
 }
 .rail:has(.order) .rail-dome {
   width: 2.9rem;
@@ -841,7 +837,7 @@ input::placeholder {
   gap: 0.4rem;
 }
 .order {
-  --mood: var(--green);
+  --mood: var(--good);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -851,17 +847,17 @@ input::placeholder {
   padding: 0.2rem 0.4rem 0.6rem;
   border: 0;
   border-radius: 0.8rem 0.8rem 1.4rem 1.4rem;
-  background: var(--cream);
+  background: var(--enamel);
   box-shadow:
-    inset 0 -0.2rem 0 var(--edge),
-    0 0.2rem 0.6rem rgb(90 59 46 / 0.2);
+    inset 0 -0.2rem 0 var(--cream-edge),
+    0 0.2rem 0.6rem rgb(69 49 31 / 0.2);
   animation: drop 0.25s ease-out;
 }
 .order.yellow {
-  --mood: var(--yellow);
+  --mood: var(--soon);
 }
 .order.red {
-  --mood: var(--red);
+  --mood: var(--late);
 }
 .order.late {
   animation: shake 0.5s infinite;
@@ -885,7 +881,7 @@ input::placeholder {
   content: "✓";
   position: absolute;
   inset: 0;
-  color: var(--green);
+  color: var(--good);
   font-size: 2.4rem;
   font-weight: 900;
 }
@@ -893,14 +889,14 @@ input::placeholder {
   display: block;
   height: 0.6rem;
   border-radius: 0.3rem;
-  background: rgb(90 59 46 / 0.16);
+  background: rgb(69 49 31 / 0.16);
   overflow: hidden;
 }
 .bar i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--mood, var(--coral));
+  background: var(--mood, var(--main));
   transform-origin: left;
 }
 .order em {
@@ -909,20 +905,20 @@ input::placeholder {
   right: -0.3rem;
   padding: 0 0.5rem;
   border-radius: 0.9rem;
-  background: var(--red);
+  background: var(--late);
   color: #fff;
   font-size: 1.2rem;
   font-style: normal;
-  font-weight: 800;
+  font-weight: 900;
 }
 .order em.named {
-  background: #8b6fc4;
+  background: var(--mist-deep);
 }
 .time {
   font-size: 2.2rem;
 }
 .time.rush {
-  color: var(--red);
+  color: var(--late);
   animation: beat 1s infinite;
 }
 .track {
@@ -931,13 +927,13 @@ input::placeholder {
   height: 0.8rem;
   margin-right: 0.9rem;
   border-radius: 0.4rem;
-  background: rgb(90 59 46 / 0.16);
+  background: rgb(69 49 31 / 0.16);
 }
 .track > i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--gold);
+  background: var(--yolk);
   transform-origin: left;
   transition: transform 0.3s;
 }
@@ -960,7 +956,7 @@ input::placeholder {
 }
 .left .btn.round {
   border-radius: 50%;
-  background: var(--cream);
+  background: var(--enamel);
 }
 .emotes {
   position: absolute;
@@ -972,7 +968,7 @@ input::placeholder {
   gap: 0.6rem;
   padding: 0.8rem;
   border-radius: 2rem;
-  background: var(--cream);
+  background: var(--enamel);
   box-shadow: var(--shadow);
 }
 .emotes button {
@@ -983,7 +979,7 @@ input::placeholder {
   padding: 0 1.2rem;
   border: 0;
   border-radius: 1.4rem;
-  background: var(--paper);
+  background: var(--cream);
   font-size: 1.5rem;
   font-weight: 700;
 }
@@ -1007,11 +1003,11 @@ input::placeholder {
   gap: 0.45rem;
   height: 4.4rem;
   padding: 0.1rem 0.28rem 0.15rem;
-  background: var(--paper);
+  background: var(--cream);
   box-shadow:
     inset 0 0.18rem 0 var(--ink),
     inset 0 0.34rem 0 #fff,
-    0 -0.2rem 0.7rem rgb(90 59 46 / 0.14);
+    0 -0.2rem 0.7rem rgb(69 49 31 / 0.14);
   overflow: visible;
   touch-action: pan-x;
 }
@@ -1042,9 +1038,9 @@ input::placeholder {
 }
 .rail-card.on .rail-dome {
   box-shadow:
-    0 0 0 0.18rem var(--coral),
+    0 0 0 0.18rem var(--main),
     inset 0 0.15rem 0 #fff,
-    0 0.18rem 0.28rem rgb(90 59 46 / 0.22);
+    0 0.18rem 0.28rem rgb(69 49 31 / 0.22);
 }
 .rail-card-dish {
   display: inline-flex;
@@ -1059,11 +1055,11 @@ input::placeholder {
   margin-top: -0.95rem;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--cream);
+  background: var(--enamel);
   box-shadow:
     0 0 0 0.16rem var(--ink),
     inset 0 0.16rem 0 #fff,
-    0 0.18rem 0.28rem rgb(90 59 46 / 0.22);
+    0 0.18rem 0.28rem rgb(69 49 31 / 0.22);
 }
 .rail-dome .pic {
   display: block;
@@ -1082,7 +1078,7 @@ input::placeholder {
 .rail-bit .pic img {
   filter: drop-shadow(0.07rem 0 0 var(--ink)) drop-shadow(-0.07rem 0 0 var(--ink))
     drop-shadow(0 0.07rem 0 var(--ink)) drop-shadow(0 -0.07rem 0 var(--ink))
-    drop-shadow(0 0.12rem 0.1rem rgb(90 59 46 / 0.35));
+    drop-shadow(0 0.12rem 0.1rem rgb(69 49 31 / 0.35));
 }
 .rail-card-dish b {
   display: none;
@@ -1108,35 +1104,35 @@ input::placeholder {
   width: 2.25rem;
   height: 2.25rem;
   flex: none;
-  fill: var(--paper);
+  fill: var(--cream);
   stroke: var(--ink);
   stroke-width: 2.15;
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: drop-shadow(0.06rem 0 0 var(--ink)) drop-shadow(-0.06rem 0 0 var(--ink))
     drop-shadow(0 0.06rem 0 var(--ink)) drop-shadow(0 -0.06rem 0 var(--ink))
-    drop-shadow(0 0.1rem 0.1rem rgb(90 59 46 / 0.32));
+    drop-shadow(0 0.1rem 0.1rem rgb(69 49 31 / 0.32));
 }
 .news p {
   padding: 0.5rem 1.4rem;
   border-radius: 1.6rem;
-  background: rgb(255 250 241 / 0.94);
+  background: rgb(255 253 247 / 0.94);
   box-shadow: var(--shadow);
   font-size: 1.4rem;
   font-weight: 700;
 }
 .news .coach {
   background: var(--ink);
-  color: var(--cream);
+  color: var(--enamel);
 }
 .news .call {
-  background: #8b6fc4;
+  background: var(--mist-deep);
   color: #fff;
   font-size: 1.6rem;
   animation: beat 0.8s infinite;
 }
 .news .bar {
-  --mood: #ffe08a;
+  --mood: var(--yolk);
   height: 0.5rem;
   margin-top: 0.3rem;
 }
@@ -1152,9 +1148,9 @@ input::placeholder {
   gap: 0.8rem 1.2rem;
   padding: 1.1rem 1.3rem 1.2rem;
   border-radius: 2.4rem;
-  background: var(--cream);
+  background: var(--enamel);
   box-shadow:
-    inset 0 -0.5rem 0 var(--edge),
+    inset 0 -0.5rem 0 var(--cream-edge),
     inset 0 0.18rem 0 #fff,
     var(--shadow);
   max-height: calc(100% - 1.2rem);
@@ -1175,7 +1171,7 @@ input::placeholder {
 .result-main {
   padding: 0.4rem 0.6rem;
   border-radius: 1.8rem;
-  background: var(--paper);
+  background: var(--cream);
   box-shadow: inset 0 0.15rem 0 #fff;
 }
 .result h2 {
@@ -1188,11 +1184,11 @@ input::placeholder {
 .result h2 small.crew {
   padding: 0.15rem 0.65rem;
   border-radius: 1rem;
-  background: var(--cream);
-  box-shadow: inset 0 -0.15rem 0 var(--edge);
+  background: var(--enamel);
+  box-shadow: inset 0 -0.15rem 0 var(--cream-edge);
   font-size: 1.2rem;
   font-weight: 700;
-  color: var(--soft-ink);
+  color: var(--ink-2);
 }
 .medal {
   display: flex;
@@ -1208,11 +1204,11 @@ input::placeholder {
   width: 4.2rem;
   height: 4.2rem;
   stroke-width: 1.2;
-  filter: drop-shadow(0 0.18rem 0 var(--gold-dark));
+  filter: drop-shadow(0 0.18rem 0 var(--yolk-deep));
 }
 .medal small {
   font-size: 1.2rem;
-  color: var(--soft-ink);
+  color: var(--ink-2);
 }
 .total {
   display: flex;
@@ -1231,7 +1227,7 @@ input::placeholder {
   flex-basis: 100%;
   font-size: 1.3rem;
   text-align: center;
-  color: var(--soft-ink);
+  color: var(--ink-2);
 }
 .lines {
   display: grid;
@@ -1245,7 +1241,7 @@ input::placeholder {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.15rem 0;
-  border-bottom: 0.12rem solid var(--edge);
+  border-bottom: 0.12rem solid var(--cream-edge);
 }
 .lines li:last-child {
   border-bottom: 0;
@@ -1261,7 +1257,7 @@ input::placeholder {
   grid-template-columns: 1fr;
   gap: 0.15rem;
   font-size: 1.3rem;
-  color: var(--soft-ink);
+  color: var(--ink-2);
 }
 .praise li {
   display: flex;
@@ -1281,13 +1277,13 @@ input::placeholder {
 .saved {
   margin: 0;
   font-size: 1.3rem;
-  color: var(--soft-ink);
+  color: var(--ink-2);
   white-space: nowrap;
 }
 .saved.new {
-  color: var(--coral);
+  color: var(--main);
   font-size: 1.5rem;
-  font-weight: 800;
+  font-weight: 900;
 }
 .result-actions {
   display: grid;
@@ -1310,7 +1306,7 @@ input::placeholder {
   padding: 0.9rem 2rem;
   border-radius: 2.2rem;
   background: var(--ink);
-  color: var(--cream);
+  color: var(--enamel);
   font-size: 1.5rem;
   font-weight: 700;
   translate: -50% 0;
@@ -1323,8 +1319,8 @@ input::placeholder {
   z-index: 25;
   padding: 0.6rem 1.8rem;
   border-radius: 2rem;
-  background: var(--red);
-  color: var(--cream);
+  background: var(--late);
+  color: var(--enamel);
   font-size: 1.4rem;
   font-weight: 700;
   white-space: nowrap;
@@ -1373,7 +1369,7 @@ main.wait {
   justify-content: center;
   gap: 1.6rem;
   padding: 2rem;
-  background: #fbe9d0;
+  background: var(--cream-2);
   text-align: center;
   font-size: 1.5rem;
 }
@@ -1385,7 +1381,7 @@ main.wait {
   height: 11rem;
   border: 0.6rem solid var(--ink);
   border-radius: 1.4rem;
-  background: linear-gradient(var(--coral) 0 0) center / 60% 60% no-repeat var(--cream);
+  background: linear-gradient(var(--main) 0 0) center / 60% 60% no-repeat var(--enamel);
   animation: tilt 2.4s infinite;
 }
 

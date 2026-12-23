@@ -3,7 +3,7 @@
 > 摘要：做到哪、下一步是什麼。換人接手先看這頁，再看 [規格](../UI_V2_SPEC.md)。
 > 分支 `claude/tender-lamport-1txivh`，從 `grok/a6-mobile-ui-layout` 開出來。
 
-## 現在在哪：第 1 步，等宇看樣張
+## 現在在哪：宇同意版面（2026-12-23），正在一塊一塊改 `src/`
 - [x] 看完資料，寫一頁規格
 - [x] 667×375 樣張四張：[大廳](shots/1-lobby.jpg)、[今日菜單](shots/2-menu.jpg)、[遊戲中](shots/3-play.jpg)、[結算](shots/4-result.jpg)
 - [x] 和現在的介面[對照](shots/compare.jpg)（左邊現在、右邊樣張）
@@ -11,11 +11,11 @@
 - [x] 角色換成重做中的新版四位；圖下方標明模型暫用
 - [x] 指名改成只在結帳時出現（宇更正）：點餐、等菜、結帳三種[泡泡近照](shots/bubbles.jpg)
 - [x] 泡泡改成橫的一條，[尺寸](../UI_V2_SPEC.md)寫進規格，給重排座位的人用
-- [ ] **宇確認版面**（主按鈕和廚房的顏色等新模型到了再選）
+- [x] 宇確認版面，可以開始改遊戲（主按鈕和廚房的顏色等新模型到了再選）
 
-## 確認後照這個順序改 `src/`，一次一塊，每塊附修改前後
-0. 先合併最新的 `mac/browser-test`（已包含 #7 到 #12 和「等下一關」的規則），PR 的目標分支跟著改，重跑樣張檢查
-1. 顏色變數、字型、共用按鈕
+## 照這個順序改 `src/`，一次一塊，每塊附修改前後
+0. ✅ 合併 `mac/browser-test`（`b210cf0`），PR #15 改成對著它
+1. ✅ 顏色變數（`src/client/play/theme.css`，樣張也讀這一份）、字型、共用按鈕：[修改前後](steps/1-colors.jpg)
 2. 遊戲中：分數、時間、暫停、底欄
 3. 客人泡泡。拿掉等菜時的「指名」記號：`src/client/play/ui/kitchen.tsx` 第 115 行（`mac/browser-test`）的 `{order.named && <em class="named">指名</em>}`，其他用到 `order.named` 的畫面一起檢查；規則本來就是吃完才叫人，不用改。PR #13（`grok/a6-order-bubbles`）是半成品，不整包合併：先看 `model/bubbles.ts` 和它的測試、櫃檯客人排隊能不能用；它自己寫明 1-4 最上排和 2-6 防重疊的測試還沒過
 4. 大廳
@@ -25,6 +25,9 @@
 8. 換上正式的模型和縮圖，配色定案
 
 每塊做完跑 `npm run check`，並更新 [UI_LAYOUT](../UI_LAYOUT.md)、CHANGELOG；決定寫成 ADR。
+
+## 怎麼拍修改前後
+`mockups/ui-v2/real.html` 是真的遊戲介面，只是固定在機器人打的那一局的同一刻，不連線。開 `npx vite --port 5199`，網址加 `?screen=home|lobby|loading|count|play|pause|wait|result`，其他參數看 `real.tsx`。修改前的圖：把改動前的提交用 `git worktree` 開到別的資料夾，放進同一份 `real.html`、`real.tsx` 再拍。
 
 ## 樣張裡哪些不是真的
 - 廚房、廚具、食材、菜色是遊戲現有的舊模型，之後會重做。角色是重做中的新版，還沒定稿。

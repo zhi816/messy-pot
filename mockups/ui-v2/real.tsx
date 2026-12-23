@@ -1,0 +1,114 @@
+/** @jsxImportSource preact */
+import { effect, signal } from '@preact/signals';
+import { render } from 'preact';
+import { createAudio } from '../../src/client/audio/index.ts';
+import type { ChefPose, LevelRecord, LinkState, Session } from '../../src/client/contract.ts';
+import { createWebPlatform } from '../../src/client/platform/web.ts';
+import { Director } from '../../src/client/play/scene/director.ts';
+import { screen, watchScreen } from '../../src/client/play/screen.ts';
+import { Store } from '../../src/client/play/store.ts';
+import '../../src/client/play/styles.css';
+import { App } from '../../src/client/play/ui/app.tsx';
+import type { Json } from '../../src/shared/entities.ts';
+import { LEVELS, levelById } from '../../src/shared/levels/index.ts';
+import { type Look, parseLook } from '../../src/shared/look.ts';
+import { type Motion, poseAt } from '../../src/shared/motion.ts';
+import { Terrain } from '../../src/shared/levels/terrain.ts';
+import type { Phase, RoomState } from '../../src/shared/protocol.ts';
+
+/**
+ * 真的遊戲介面，固定在同一個時刻：不連線，房間和廚房的狀態用 state/ 裡機器人打出來的那一局。
+ * 同一份檔案放到修改前後的程式都能跑，所以對照圖比的是同一刻。
+ */
+const q = new URLSearchParams(location.search);
+const show = q.get('screen') ?? 'play';
+const id = q.get('level') ?? '1-4';
+const crew = Number(q.get('crew') ?? 4);
+const me = Number(q.get('me') ?? 1);
+const states = import.meta.glob<{ shots: { tick: number; entities: Record<string, Json> }[] }>('./state/?-?-4.json', { import: 'default' });
+const results = import.meta.glob<Record<string, never>>('./state/result-?-?.json', { import: 'default' });
+const get = <T extends HTMLElement>(name: string) => document.getElementById(name) as T;
+
+// 名字和造型都是測試用的，不寫進這台裝置
+localStorage.clear();
+const NAMES = (q.get('names') ?? '阿明,小宇,小美,阿華').split(',');
+const looks: Look[] = [0, 1, 2, 3].map((k) => parseLook({ skin: k + 1, face: k, hair: k + 1, hairColor: k, hat: [0, 3, 5, 6][k], hatColor: k * 2, apron: k * 2, extra: k }));
+
+const state = await states[`./state/${id}-4.json`]?.();
+const snap = state?.shots[Number(q.get('at') ?? 0)];
+const result = await results['./state/result-1-4.json']?.();
+const phase = ({ lobby: 'lobby', loading: 'loading', count: 'countdown', result: 'result' }[show] ?? 'playing') as Phase;
+const now = 1_000_000;
+const level = levelById(id)!;
+const terrain = new Terrain(level);
+const entities = new Map(Object.entries(snap?.entities ?? {}));
+if (q.has('tense')) {
+  const low = [...entities].filter(([k, v]) => k.startsWith('o') && !(v as { ask?: number }).ask).map(([k]) => k)[0];
+  const o = low && (entities.get(low) as unknown as { d: number; n: number } | undefined);
+  if (o) o.d = Math.round((snap?.tick ?? 0) + o.n * 0.2);
+}
+
+const room = signal<RoomState>({
+  code: 'K7M4',
+  phase,
+  level: id,
+  seats: NAMES.slice(0, crew).map((name, i) => ({
+    i, name, look: looks[i]!, on: !(q.get('off') ?? '').split(',').includes(String(i)),
+    ready: i === 0 || i === 2, loaded: i !== 3, ...(show === 'wait' && i === me ? { wait: true } : {}),
+  })),
+  host: Number(q.get('host') ?? me),
+  pause: show === 'pause' ? { why: 'user', seats: [2] } : null,
+  crew,
+  unlocked: LEVELS.slice(0, Number(q.get('open') ?? 8)).map((l) => l.id),
+  ...(phase === 'countdown' ? { startAt: now + Number(q.get('left') ?? 2400) } : {}),
+  ...(phase === 'result' && result ? { result: { ...(result as object), run: 'x', save: 'saved', best: { [me]: { better: true, old: { stars: 1, score: 520 } } } } as never } : {}),
+});
+const poses: ChefPose[] = [...entities].filter(([k]) => /^c\d$/.test(k)).map(([k, v]) => {
+  const c = v as { x: number; y: number; f: number; w?: Motion['w'] };
+  const at = poseAt({ x: c.x, y: c.y, f: c.f, w: c.w ?? null } as Motion, snap!.tick);
+  return { seat: Number(k[1]), ...at, x: at.x / 256, y: at.y / 256 };
+});
+const nothing = () => {};
+const session: Session = {
+  link: signal<LinkState>((q.get('link') as LinkState) ?? 'online'),
+  quality: signal({ rtt: 40, jitter: 4, level: 'good' as const }),
+  room, me: signal(me), error: signal(null),
+  map: signal(phase === 'lobby' || phase === 'result' ? null : terrain.map), terrain: signal(phase === 'lobby' || phase === 'result' ? null : terrain),
+  serverNow: () => now, tick: () => snap?.tick ?? 0, chefs: () => poses, entities,
+  onEvent: () => nothing, onEmote: () => nothing,
+  moveTo: nothing, interact: nothing, act: nothing, drop: nothing, setLook: nothing, ready: nothing, pick: nothing, start: nothing,
+  loaded: nothing, pause: nothing, skipWait: nothing, quitLevel: nothing, again: nothing, kick: nothing, emote: nothing, leave: nothing,
+};
+
+watchScreen();
+// 瀏海：?sl=59&sr=59&sb=21
+const safe = { top: 0, right: Number(q.get('sr') ?? 0), bottom: Number(q.get('sb') ?? 0), left: Number(q.get('sl') ?? 0) };
+screen.value = { ...screen.value, safe };
+effect(() => {
+  get('app').style.width = `${screen.value.w}px`;
+  get('app').style.height = `${screen.value.h}px`;
+});
+
+const platform = createWebPlatform({ api: () => new Promise(() => {}) });
+platform.identity.update({ name: NAMES[me]!, look: looks[me]! });
+const stars: Record<string, number> = { '1-1': 3, '1-2': 3, '1-3': 2, '1-4': 1, '1-5': 1, '2-1': 2 };
+(platform.saves.records as unknown as { value: ReadonlyMap<string, LevelRecord> }).value = new Map(
+  Object.entries(stars).map(([k, n]) => [k, { level: k, stars: n, score: 180 + n * 140, crew: 4, mates: [] }]),
+);
+const audio = createAudio();
+const store = new Store(platform, audio, new Director(get<HTMLCanvasElement>('stage'), get<HTMLCanvasElement>('paper'), audio), () => session);
+render(<App store={store} />, get('ui'));
+if (show !== 'home') store.join('K7M4', true);
+Object.assign(window, { store });
+
+// 模型載好、小圖都拍完、再多等幾個畫格
+let still = 0;
+let count = -1;
+const look = () => {
+  const n = store.director.icons.value.size;
+  still = store.director.state.value === 'ready' && n === count ? still + 1 : 0;
+  count = n;
+  if (still > 25) document.fonts.ready.then(() => Object.assign(window, { done: true }));
+  else requestAnimationFrame(look);
+};
+look();

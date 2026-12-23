@@ -101,7 +101,7 @@ if (only) pages.splice(0, pages.length, ...pages.filter(([s, q]) => `${s.name} $
   }));
   await b.close();
   // 對比（WCAG：一般字 4.5，大字和圖示 3）
-  const css = require('node:fs').readFileSync(`${__dirname}/tokens.css`, 'utf8');
+  const css = require('node:fs').readFileSync(`${__dirname}/../../src/client/play/theme.css`, 'utf8');
   const v = (n) => { const m = css.match(new RegExp(`--${n}: ([^;]+);`))[1]; return m.startsWith('var') ? v(m.slice(6, -1)) : m; };
   const lum = (hex) => [1, 3, 5].map((k) => Number.parseInt(hex.slice(k, k + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((t, c, k) => t + c * [0.2126, 0.7152, 0.0722][k], 0);
   const ratio = (a, c) => { const [x, y] = [lum(a), lum(c)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };

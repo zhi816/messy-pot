@@ -163,9 +163,9 @@ export class Director {
   // ───────── 一排角色 ─────────
   private lineUp(s: Extract<Scene, { kind: 'chefs' }>): void {
     if (!this.rug) {
-      this.rug = this.stage.mesh(podium('#fbe3c0', '#ef9a6b'));
+      this.rug = this.stage.mesh(podium('#f3e8d1', '#a9bca4'));
       this.stage.scene.add(this.rug);
-      this.stage.mood('#fbe9d0', '#fff0dc');
+      this.stage.mood('#e9ecdf', '#fff0dc');
     }
     const wanted = new Set(s.actors.map((a) => a.seat));
     for (const [seat, chef] of this.line) {

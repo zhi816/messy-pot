@@ -25,8 +25,9 @@
 | [three](https://github.com/mrdoob/three.js) | 0.188.0 | 3D 繪圖 | © 2010-2026 three.js authors | MIT |
 | [preact](https://github.com/preactjs/preact) | 11.3.0 | 介面 | © 2015-present Jason Miller | MIT |
 | [@preact/signals](https://github.com/preactjs/signals)、@preact/signals-core | 2.12.0、1.15.0 | 介面狀態 | © 2022-present Preact Team | MIT |
+| [Chiron GoRound TC 昭源環方](https://github.com/chiron-fonts/chiron-go-round-tc) | npm `@expo-google-fonts/chiron-goround-tc` 0.4.3 | 介面字型，只留用得到的字（`scripts/font-subset.sh`） | © 2025 The Chiron GoRound TC Project Authors | SIL OFL 1.1，全文在 `src/client/play/fonts/OFL.txt` |
 
-模型、圖示、音效、音樂都是本專案自己寫的程式即時產生，沒有第三方素材，見 [ASSET_REGISTER.md](docs/art/ASSET_REGISTER.md)。
+模型、圖示、音效、音樂都是本專案自己寫的程式即時產生，除了字型沒有第三方素材，見 [ASSET_REGISTER.md](docs/art/ASSET_REGISTER.md)。
 
 ## 建置與測試工具（不隨遊戲發佈）
 vite、vitest、typescript、wrangler、@cloudflare/vitest-plugin、@playwright/test、@biomejs/biome、concurrently 及型別套件，只在開發時使用，版本見 `package.json`。

@@ -18,6 +18,9 @@ npx vite --port 5199
 | `kitchen` | `now`：現在的廚房顏色 |
 | `sl`、`sr`、`sb` | 瀏海和 Home 條的寬度 |
 
+## 真的遊戲畫面
+`real.html?screen=play` 是 `src/` 的介面，固定在同一刻，用來拍修改前後，見 [PROGRESS](../../docs/design/ui-v2/PROGRESS.md)。
+
 ## 重拍
 新模型到了：先跑 `mockups/ui-v2/fetch-models.sh`，再跑 `node mockups/ui-v2/shots.cjs`，`docs/design/ui-v2/shots/` 的圖全部重拍。廚房和食材跟著 `src/` 的模型走，不必另外抓。
 

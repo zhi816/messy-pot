@@ -13,12 +13,25 @@ import { badgeHeight, seatOf } from './kitchen.ts';
  * 狀態一律同時用形狀（勾、驚嘆號、火）和顏色表示，不只靠顏色。
  */
 
-const INK = '#5a3b2e';
-const CREAM = '#fffaf1';
-export const MOOD = { green: '#5bb35f', yellow: '#eda928', red: '#e4503c' } as const;
+/** 顏色和字型都讀介面的變數（theme.css），換配色時畫布跟著換 */
+let INK = '';
+let CREAM = '';
+let WATER = '';
+let HEAT = '';
+let FONT = '';
+const MOOD = { green: '', yellow: '', red: '' };
+function readTheme(): void {
+  const css = getComputedStyle(document.documentElement);
+  const pick = (name: string): string => css.getPropertyValue(name).trim();
+  INK = pick('--ink');
+  CREAM = pick('--enamel');
+  WATER = pick('--mist-deep');
+  HEAT = pick('--yolk');
+  FONT = pick('--font');
+  Object.assign(MOOD, { green: pick('--scallion'), yellow: pick('--soon'), red: pick('--tomato') });
+}
 /** 廚房裡名牌最寬多少：約兩格，走近時才不會疊成一團 */
 const KITCHEN_NAME = 88;
-const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
 
 export interface Person {
   seat: number;
@@ -59,7 +72,10 @@ export class Overlay {
   icons: Icons = new Map();
 
   constructor(private readonly canvas: HTMLCanvasElement) {
+    readTheme();
     this.c = canvas.getContext('2d')!;
+    // 字型晚一點才載好：量過的寬度要重算
+    document.fonts?.addEventListener('loadingdone', () => this.shorts.clear());
   }
 
   float(text: string, good: boolean, x: number, y: number, z: number): void {
@@ -117,7 +133,7 @@ export class Overlay {
     const key = `${size}|${Math.round(max)}|${name}`;
     const known = this.shorts.get(key);
     if (known !== undefined) return known;
-    this.c.font = `800 ${size}px ${FONT}`;
+    this.c.font = `900 ${size}px ${FONT}`;
     const chars = [...name];
     let n = chars.length;
     const text = () => (n < chars.length ? `${chars.slice(0, n).join('')}…` : name);
@@ -160,7 +176,7 @@ export class Overlay {
     c.beginPath();
     c.arc(at.x, at.y, r, 0, Math.PI * 2);
     c.lineWidth = 5;
-    c.strokeStyle = 'rgba(255,250,241,.92)';
+    c.strokeStyle = 'rgba(255,253,247,.92)';
     c.stroke();
     if (part <= 0) return;
     c.beginPath();
@@ -197,7 +213,7 @@ export class Overlay {
   }
   private text(s: string, x: number, y: number, size: number, fill: string, edge?: string): void {
     const { c } = this;
-    c.font = `800 ${size}px ${FONT}`;
+    c.font = `900 ${size}px ${FONT}`;
     if (edge) {
       c.lineWidth = Math.max(3, size * 0.24);
       c.strokeStyle = edge;
@@ -223,19 +239,19 @@ export class Overlay {
       const pulse = 1 + Math.sin(this.t * 10) * 0.12;
       this.dot({ x: at.x, y: at.y - 14 }, 12 * pulse, MOOD.red);
       this.text('!', at.x, at.y - 13, 17, CREAM);
-      if (wire.w) this.pie({ x: at.x, y: at.y - 14 }, 17, workDone(wire.w, tick) / wire.w.n, '#4aa3df');
+      if (wire.w) this.pie({ x: at.x, y: at.y - 14 }, 17, workDone(wire.w, tick) / wire.w.n, WATER);
       return;
     }
     if (wire.w) {
       const done = workDone(wire.w, tick) / wire.w.n;
-      if (done > 0) this.pie(at, 13, done, s.kind === 'sink' ? '#4aa3df' : MOOD.green);
+      if (done > 0) this.pie(at, 13, done, s.kind === 'sink' ? WATER : MOOD.green);
       return;
     }
     if (!wire.cook || !s.item) return;
     const process = s.item as Process;
     const state = heatState(process, wire.cook, tick);
     if (state === 'cooking') {
-      this.pie(at, 14, (tick - (wire.cook.k ?? tick)) / cookTicks(process), '#f29a2e');
+      this.pie(at, 14, (tick - (wire.cook.k ?? tick)) / cookTicks(process), MOOD.yellow);
     } else if (state === 'done') {
       this.dot({ x: at.x + 12, y: at.y - 8 }, 9, MOOD.green, CREAM);
       this.tickMark({ x: at.x + 12, y: at.y - 8 }, 4.5);
@@ -249,7 +265,7 @@ export class Overlay {
         c.lineTo(p.x + 14, p.y + 11);
         c.lineTo(p.x - 14, p.y + 11);
         c.closePath();
-        c.fillStyle = '#ffd34d';
+        c.fillStyle = HEAT;
         c.fill();
         c.strokeStyle = INK;
         c.lineWidth = 2.5;
@@ -286,7 +302,7 @@ export class Overlay {
     }
     // 耐心條
     const { c } = this;
-    c.fillStyle = 'rgba(90,59,46,.18)';
+    c.fillStyle = 'rgba(69,49,31,.18)';
     c.beginPath();
     c.roundRect(x - w / 2 + 6, y + 9, w - 12, 5, 2.5);
     c.fill();
@@ -305,7 +321,7 @@ export class Overlay {
     const mine = n.seat === f.me || n.seat === null;
     const name = n.seat === null ? '誰都可以' : (f.people.find((p) => p.seat === n.seat)?.name ?? '');
     const label = `${mine && n.seat !== null ? '你' : name}來結帳 $${n.money}`;
-    this.c.font = `800 13px ${FONT}`;
+    this.c.font = `900 13px ${FONT}`;
     const w = this.c.measureText(label).width + 20;
     const x = Math.min(f.view.width - w / 2 - 6, Math.max(w / 2 + 6, at.x));
     const y = Math.max(40, at.y - 24 + (mine ? Math.sin(this.t * 8) * 3 : 0));
@@ -356,7 +372,7 @@ export class Overlay {
       const size = p.seat === me ? 13 : 12;
       // 斷線是另一行小字，名字才不會更擠
       const label = this.short(p.name, size, max);
-      this.c.font = `800 ${size}px ${FONT}`;
+      this.c.font = `900 ${size}px ${FONT}`;
       const half = this.c.measureText(label).width / 2 + 4;
       const nameX = Math.min(v.width - half, Math.max(half, at.x));
       const tall = p.on ? 14 : 27;
@@ -373,7 +389,7 @@ export class Overlay {
       const e = b && EMOTES[b.id];
       if (!b || !e) continue;
       const label2 = `${e.icon} ${e.text}`;
-      this.c.font = `800 14px ${FONT}`;
+      this.c.font = `900 14px ${FONT}`;
       const w = this.c.measureText(label2).width + 22;
       const x = Math.min(v.width - w / 2 - 6, Math.max(w / 2 + 6, at.x));
       const top = Math.max(40, at.y - 34);
@@ -394,7 +410,7 @@ export class Overlay {
       const at = project(f.view, x.x, x.y + x.age * 0.35, x.z);
       this.c.globalAlpha = Math.min(1, (1.5 - x.age) * 2.5);
       const pop = x.age < 0.15 ? 0.7 + x.age * 3 : 1.15 - Math.min(0.15, x.age - 0.15);
-      this.text(x.text, at.x, at.y, 20 * pop, x.good ? '#f7b52c' : MOOD.red, x.good ? INK : CREAM);
+      this.text(x.text, at.x, at.y, 20 * pop, x.good ? HEAT : MOOD.red, x.good ? INK : CREAM);
       this.c.globalAlpha = 1;
     }
   }

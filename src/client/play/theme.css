@@ -1,0 +1,54 @@
+/*
+ * 介面的顏色、字型、共用尺寸全部在這裡：換配色只改這一份（docs/design/UI_V2_SPEC.md §3）。
+ * 畫布上的泡泡和名牌也讀這裡的變數（scene/overlay.ts），不要在別處寫死顏色。
+ */
+@import "./fonts/fonts.css";
+
+:root {
+  /* 底：奶油紙、搪瓷白 */
+  --cream: #fbf4e4;
+  --cream-2: #f3e8d1;
+  --cream-edge: #dcc9a6;
+  --enamel: #fffdf7;
+  /* 暖木：出餐台、招牌、層板 */
+  --wood-light: #e3b98a;
+  --wood: #c98f5a;
+  --wood-deep: #9a6638;
+  --wood-dark: #6b452a;
+  /* 淺灰綠、霧藍 */
+  --sage-light: #d3dfcd;
+  --sage: #a9bca4;
+  --sage-deep: #557057;
+  --mist-light: #d5e1e6;
+  --mist: #a9c0cc;
+  --mist-deep: #4f7185;
+  /* 字 */
+  --ink: #45311f;
+  --ink-2: #75593f;
+  /* 食物點綴：番茄＝扣分與快沒耐心、蛋黃＝星星與錢、青蔥＝可以按下去的主按鈕 */
+  --tomato: #c8452a;
+  --yolk: #f4b63f;
+  --yolk-deep: #8f5a06;
+  --scallion: #498c44;
+  --scallion-light: #6db25f;
+  --scallion-deep: #33692f;
+
+  --main: var(--scallion);
+  --main-light: var(--scallion-light);
+  --main-deep: var(--scallion-deep);
+  --on-main: #ffffff;
+
+  --shadow: 0 0.2rem 0.6rem rgb(69 49 31 / 0.22);
+  --r: 1.2rem;
+
+  /* 耐心和火候：綠 → 黃 → 紅，一定同時用形狀或長度表示 */
+  --good: var(--scallion);
+  --soon: #dd8f10;
+  --late: var(--tomato);
+
+  /* 觸控目標：介面縮小時也不低於 44 */
+  --hit: max(4.4rem, 44px);
+  /* 常用字和自己取的名字分開下載（scripts/font-subset.sh）；罕用字才輪到系統字型 */
+  --font:
+    "Goround UI", "Goround Name", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+}

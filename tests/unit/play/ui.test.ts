@@ -210,7 +210,7 @@ describe('遊戲中版面', () => {
   });
 
   it('按鈕與底欄維持至少 44 px 觸控高度，並吃 safe-area', () => {
-    expect(css).toMatch(/\.btn\s*\{[^}]*min-height:\s*4\.6rem/s);
+    expect(css).toMatch(/\.btn\s*\{[^}]*min-height:\s*max\(4\.6rem,\s*44px\)/s);
     expect(css).toMatch(/\.rail\s*\{[^}]*height:\s*4\.4rem/s);
     expect(css).toMatch(/\.rail-card\s*\{[^}]*min-width:\s*4\.4rem/s);
     expect(css).toMatch(/\.rail-card\s*\{[^}]*min-height:\s*4\.1rem/s);
