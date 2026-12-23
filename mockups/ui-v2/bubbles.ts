@@ -61,8 +61,15 @@ function options(a: Ask): [Placed, number][] {
   return out;
 }
 
-/** 連左上角凸出去的耐心圓餅一起算 */
-const whole = (b: Box): Box => ({ x: b.x - 7, y: b.y - 6, w: b.w + 9, h: b.h + 8 });
+/** 泡泡的大小（667×375 的 px，外框和陰影另計，見 UI_V2_SPEC「客人泡泡的尺寸」） */
+export const BUBBLE = { h: 32, one: 62, more: 31, ask: 66, edge: 3 };
+/** 結帳泡泡跟著名字變寬，中文字最多留四個的寬度，更長的用「…」 */
+export const payWidth = (name: string): number => {
+  const ems = [...name].reduce((n, c) => n + (/[\u2e80-\uffef]/.test(c) ? 1 : 0.6), 0);
+  return 67 + Math.ceil(Math.min(4, ems) * 13);
+};
+/** 連外框一起算 */
+export const whole = (b: Box, u = 1): Box => ({ x: b.x - BUBBLE.edge * u, y: b.y - BUBBLE.edge * u, w: b.w + BUBBLE.edge * 2 * u, h: b.h + BUBBLE.edge * 2 * u });
 
 /** 尖角到自己客人之間的那一段：有別的客人在裡面，看起來就像是他的泡泡 */
 function gapOf(a: Ask, t: Placed): Box {

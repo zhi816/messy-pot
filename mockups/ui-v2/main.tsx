@@ -13,7 +13,7 @@ import type { ResultInfo } from '../../src/shared/protocol.ts';
 import { recipeOf } from '../../src/shared/recipes.ts';
 import { cookTicks, heatState } from '../../src/shared/sim/cooking.ts';
 import type { OrderWire, Process, StationWire } from '../../src/shared/sim/types.ts';
-import { type Ask, type Box, cover, placeBubbles } from './bubbles.ts';
+import { type Ask, BUBBLE, type Box, cover, payWidth, placeBubbles, whole } from './bubbles.ts';
 import type { KitchenLook } from './kitchen-colors.ts';
 import { drawKitchen, type KitchenShot, makeWorld, WALL_BACK, WALL_SHOWN, type Seat, type Snapshot, type Tool, type World } from './world.ts';
 
@@ -290,7 +290,7 @@ function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Sna
     faces.push(faceOf(head));
     const seat = seatOf(map, s);
     const toward = Math.abs(seat.x) > Math.abs(seat.z) ? (seat.x > 0 ? 'left' : 'right') : seat.z > 0 ? 'above' : 'below';
-    asks.push({ id: o.key, ...head, toward, w: (o.asking ? 48 : 12 + o.dishes.length * 31) * u, h: 37 * u, left: o.left, view: o });
+    asks.push({ id: o.key, ...head, toward, w: (o.asking ? BUBBLE.ask : BUBBLE.one + (o.dishes.length - 1) * BUBBLE.more) * u, h: BUBBLE.h * u, left: o.left, view: o });
   }
   // 吃完叫人收錢的客人：只有這時候才指名（BENCHMARK §4.5）
   const call = callView(entities, tick);
@@ -300,7 +300,7 @@ function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Sna
     faces.push(faceOf(head));
     const seat = seatOf(map, payer);
     const toward = Math.abs(seat.x) > Math.abs(seat.z) ? (seat.x > 0 ? 'left' : 'right') : seat.z > 0 ? 'above' : 'below';
-    asks.push({ id: 'pay', ...head, toward, w: 46 * u, h: 43 * u, left: -1, view: null });
+    asks.push({ id: 'pay', ...head, toward, w: payWidth(call.seat === null ? '誰都可以' : SEATS[call.seat]!.name) * u, h: BUBBLE.h * u, left: -1, view: null });
   }
   // 正在吃的客人沒有泡泡，但臉一樣不能蓋
   const eating: { id: string; x: number; y: number }[] = [];
@@ -343,8 +343,7 @@ function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Sna
     hud.push(strip);
   }
   const placed = placeBubbles(asks, area, hud, [...faces, ...tags.map((t) => t.spots[0]!)]);
-  // 耐心圓餅凸出泡泡左上角，名牌要連它一起避開
-  const solid = placed.map((b) => ({ x: b.x - 9 * u, y: b.y - 9 * u, w: b.w + 9 * u, h: b.h + (b.id === 'pay' ? 19 : 11) * u }));
+  const solid = placed.map((b) => whole(b, u));
   const names: (Box & { seat: number })[] = [];
   for (const t of tags) {
     const cost = (s: Box, k: number) => k * 40 + [...solid, ...names, ...hud].reduce((sum, b) => sum + cover(s, b) * 10, 0) + (k ? faces.reduce((sum, b) => sum + cover(s, b), 0) : 0);
@@ -365,6 +364,7 @@ function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Sna
   }
   (window as unknown as { report: object }).report = {
     placed, faces, hud, names, solid, call, guests: [...asks.map((a) => ({ id: a.id, x: a.x, y: (a.y + a.chin) / 2 })), ...eating], asks: asks.map(({ view: _, ...a }) => a),
+    seats: map.stations.filter((s) => s.kind === 'table' || s.kind === 'serve').map((s) => ({ id: s.id, ...headAt(s) })), u,
     cell: project(view, TILE / 2, TOP, 0).x - project(view, -TILE / 2, TOP, 0).x,
     wallTop: project(view, 0, WALL_SHOWN, (-gh / 2) * TILE - WALL_BACK).y,
   };

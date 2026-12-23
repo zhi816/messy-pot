@@ -57,7 +57,7 @@ const uri = (buf, type) => `data:image/${type};base64,${buf.toString('base64')}`
     await p.waitForFunction('window.done === true', null, { timeout: 40000 });
     await p.waitForTimeout(200);
     const r = await p.locator(find).first().boundingBox();
-    const [w, h] = [150, 110];
+    const [w, h] = [160, 100];
     const clip = { x: Math.min(667 - w, Math.max(0, r.x + r.width / 2 - w / 2)), y: Math.min(375 - h, Math.max(0, r.y + r.height / 2 - h / 2)), width: w, height: h };
     const src = uri(await p.screenshot({ clip }), 'png');
     await p.close();

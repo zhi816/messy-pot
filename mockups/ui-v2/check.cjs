@@ -1,6 +1,6 @@
 /**
  * 樣張的自動檢查（要先開 npx vite --port 5199）：node mockups/ui-v2/check.cjs [只跑含這段字的，例如 667x375 或 screen=play]
- * 觸控 ≥44、字有沒有被切、泡泡有沒有互相蓋住或壓到分數／時間／食譜欄／臉、牆頂有沒有被切、時間和暫停的距離、顏色對比。
+ * 觸控 ≥44、字有沒有被切、泡泡有沒有互相蓋住或壓到分數／時間／食譜欄／臉、牆頂有沒有被切、時間和暫停的距離、顏色對比。另外列出靠太近的位子。
  */
 const { chromium } = require('playwright');
 const SIZES = [
@@ -21,6 +21,7 @@ if (only) pages.splice(0, pages.length, ...pages.filter(([s, q]) => `${s.name} $
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || (require('node:fs').existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   let bad = 0;
   const cells = {};
+  const crowded = {};
   await Promise.all([0, 1, 2].map(async (lane) => {
     for (const [s, q] of pages.filter((_, k) => k % 3 === lane)) {
       const p = await b.newPage({ viewport: { width: s.w, height: s.h } });
@@ -82,9 +83,18 @@ if (only) pages.splice(0, pages.length, ...pages.filter(([s, q]) => `${s.name} $
           if (rep.wallTop < 0) out.push(`牆被切 ${rep.wallTop}`);
           if (rep.cell < 40) out.push(`格子太小 ${rep.cell}`);
         }
-        return { out, cell: rep?.cell, wall: rep?.wallTop };
+        // 泡泡放得開的最小距離（UI_V2_SPEC「客人泡泡的尺寸」）；太近的位子只列出來，不算問題
+        const near = [];
+        rep?.seats.forEach((a, k) => {
+          for (const c of rep.seats.slice(k + 1)) {
+            const [dx, dy] = [Math.abs(a.x - c.x) / rep.u, Math.abs(a.y - c.y) / rep.u];
+            if (dx < 71 && dy < 41) near.push(`${a.id}-${c.id} ${dx.toFixed(0)}×${dy.toFixed(0)}`);
+          }
+        });
+        return { out, near, cell: rep?.cell, wall: rep?.wallTop };
       }, [s.w, s.h]);
       if (found.cell) cells[`${s.name} ${q.match(/level=([\d-]+)/)[1]}`] = `格 ${found.cell.toFixed(1)}、牆頂離畫面上緣 ${found.wall.toFixed(1)}`;
+      if (s.name === '667x375' && found.near?.length) crowded[q.match(/level=([\d-]+)/)[1]] = found.near.join('、');
       for (const line of [...errors, ...found.out]) { bad++; console.log(s.name, q, '→', line); }
       await p.close();
     }
@@ -104,4 +114,5 @@ if (only) pages.splice(0, pages.length, ...pages.filter(([s, q]) => `${s.name} $
     if (r < need) { bad++; console.log(`對比不夠 ${name} ${r.toFixed(2)} < ${need}`); }
   }
   console.log(`${pages.length} 個畫面，問題 ${bad} 個`, cells);
+  if (Object.keys(crowded).length) console.log('靠太近、泡泡放不開的位子', crowded);
 })();
