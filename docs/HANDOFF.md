@@ -6,7 +6,7 @@
 
 **下一步**：正式套件的完整檢查已全部通過，三個場地的第一關在 Cloudflare 的本機執行環境連線玩過，但**畫面還沒在真的瀏覽器開過**（雲端那台擋住瀏覽器下載）。下一步是在 Mac 上用 Chrome 測，照 §5 逐項勾掉。
 
-**自己先看看**：在專案資料夾切到這個分支，執行 `npm ci`、`npm run preview`，用兩個瀏覽器視窗開 `http://localhost:8787`。不用登入 Cloudflare。
+**自己先看看**：另外 clone 一份這個分支（不要在 `Documents/messy-pot` 切分支，那裡有還沒提交的檔案），執行 `npm ci`、`npm run preview`，用兩個瀏覽器視窗開 `http://localhost:8787`。不用登入 Cloudflare。
 
 **要開哪個分支**：`cloud/v1-playable`。它包含 `build/v1`（到 `8ddcb4c`）的全部內容，再加上 `main` 的 18 關和可以玩的畫面，草稿 PR #3 合併回 `build/v1`。`build/v1` 本身沒有 `index.html`，單獨無法建置。
 
