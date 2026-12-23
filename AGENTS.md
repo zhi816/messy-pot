@@ -59,6 +59,7 @@
 | [docs/decisions/](docs/decisions/README.md) | 想知道某件事為什麼這樣定，或要推翻一個決定時 |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | 想知道下一步做什麼、還有哪些待辦時 |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | 要部署，或想知道還有什麼等宇處理時 |
+| [docs/playtest/](docs/playtest/2026-12-23.md) | 想看實際畫面、每一關在瀏覽器玩過的結果時 |
 | [docs/devlog/](docs/devlog/README.md) | 想知道最近做了什麼時 |
 | [CHANGELOG.md](CHANGELOG.md) | 發佈或合併改動時 |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 加入任何第三方程式、字型、素材時 |
