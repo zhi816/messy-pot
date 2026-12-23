@@ -265,6 +265,10 @@ describe('遊戲中版面', () => {
     expect(css).toMatch(/\.result \.side\s*\{[^}]*max-height:\s*calc\(100% - 1\.2rem\)/s);
     expect(css).toMatch(/\.result \.side\s*\{[^}]*overflow-y:\s*auto/s);
     expect(css).toMatch(/\.result \.side\s*\{[^}]*touch-action:\s*pan-y/s);
+    expect(css).toMatch(/\.rail-dome\s*\{[^}]*overflow:\s*hidden/s);
+    expect(css).toMatch(/\.rail-dome\s*\{[^}]*border-radius:\s*50%/s);
+    expect(css).toMatch(/\.rail-bit \.pic img\s*\{[^}]*drop-shadow/s);
+    expect(css).not.toMatch(/\.rail-card-dish \.pic img/);
     expect(leaked).toBe(0);
   });
 });

@@ -218,7 +218,7 @@ export class Store {
     }));
     if (room.phase === 'result') {
       const mood = (room.result?.stars ?? 0) > 0 ? 'cheer' : undefined;
-      return { kind: 'chefs', actors, me, pad: beside(0.52, 60, 24), ...(mood && { mood }) };
+      return { kind: 'chefs', actors, me, pad: beside(0.58, 60, 24), ...(mood && { mood }) };
     }
     const level = levelById(room.level);
     const map = session.map.value;

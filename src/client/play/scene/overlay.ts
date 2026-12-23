@@ -103,7 +103,7 @@ export class Overlay {
   drawLineUp(view: View, people: readonly Person[], me: number, dt: number, apart: number): void {
     this.begin(view, dt);
     const gap = project(view, apart, 1.14, 0).x - project(view, 0, 1.14, 0).x;
-    this.names(view, people, me, people.length > 1 ? gap - 8 : view.width / 2, 0.86);
+    this.names(view, people, me, people.length > 1 ? gap - 8 : view.width / 2, people.length > 1 ? 0.86 : 1.08);
   }
 
   /** 太長的名字後面變成「…」。每個畫格都會問，所以記住算過的 */
