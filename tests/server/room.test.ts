@@ -80,6 +80,37 @@ describe('開房與進房', () => {
     expect(odd.error).toBe('not-found');
   });
 
+  it('未送 join 的 ?open=1 握手不能開房，也不能寫入 DO 儲存或鬧鐘', async () => {
+    const code = 'ZZZX';
+    expect((await api('GET', `/api/rooms/${code}`)).body).toEqual({
+      exists: false,
+      players: 0,
+      phase: null,
+    });
+    const probe = await Client.open(code, newPlayer(), '?open=1');
+    await probe.close();
+    expect((await api('GET', `/api/rooms/${code}`)).body.exists).toBe(false);
+    const left = await inside(code, (_, state) => state.storage.list());
+    expect(left.size).toBe(0);
+    expect(await inside(code, (_, state) => state.storage.getAlarm())).toBeNull();
+    expect(await stubOf(code).claim(code)).toBe(true);
+  });
+
+  it('房間不存在時，?open=1 開房要走一般請求額度', async () => {
+    const headers = { 'cf-connecting-ip': '203.0.113.41' };
+    const me = newPlayer();
+    let tries = 0;
+    while ((await api('GET', '/api/me', { as: me, headers })).status !== 429) {
+      if (++tries > 130) throw new Error('一般請求沒有上限');
+    }
+    const probe = await Client.open('ZZZW', me, '?open=1', headers);
+    await until(() => probe.error, 'err');
+    expect(probe.error).toBe('rate-limit');
+    expect(
+      (await api('GET', '/api/rooms/ZZZW', { headers: { 'cf-connecting-ip': '203.0.113.42' } })).body.exists,
+    ).toBe(false);
+  }, 20_000);
+
   it('滿員時多的人進不來；離線夠久的位子可以讓出來', async () => {
     const code = await newRoom();
     const all = await fillRoom(code);

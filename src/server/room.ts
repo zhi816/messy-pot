@@ -61,6 +61,9 @@ export class GameRoom extends DurableObject<Env> {
   private wasIdle = true;
   private dbTriedAt = Number.NEGATIVE_INFINITY;
   private failures = 0;
+  /** 房間還不存在、帶 ?open=1、尚未 join 的連線。驗證通過前不寫入儲存 */
+  private readonly pendingOpen = new Set<WebSocket>();
+  private pendingCode: string | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -69,7 +72,19 @@ export class GameRoom extends DurableObject<Env> {
     const saved = kv.get<RoomData>('room');
     // 補上預設值：更新程式後，舊房間的存檔可能少了新欄位
     this.data = saved ? { ...newRoom(saved.code, saved.epoch), ...saved } : null;
-    if (!this.data) return;
+    if (!this.data) {
+      // 還沒 join 的 ?open=1 連線可能碰上休眠；附件還在就能接回，仍然不寫入
+      const now = this.now();
+      for (const ws of ctx.getWebSockets()) {
+        const conn = Conn.restore(ws, now);
+        if (!conn) continue;
+        this.conns.set(ws, conn);
+        if (conn.seat < 0) this.pendingOpen.add(ws);
+      }
+      this.pendingCode = ctx.id.name ?? null;
+      this.schedule();
+      return;
+    }
     const now = this.now();
     for (const ws of ctx.getWebSockets()) {
       const conn = Conn.restore(ws, now);
@@ -116,35 +131,58 @@ export class GameRoom extends DurableObject<Env> {
     this.data = newRoom(code, time.now());
     this.flow = this.newFlow(this.data);
     this.roomDirty = true;
+    // 開房前用的是牆上時鐘；房間時間從現在起算，join 期限要重算
+    const now = this.now();
+    for (const conn of this.conns.values()) {
+      conn.joinBy = now + SERVER.joinTimeoutMs;
+      conn.recount(now);
+    }
+    this.pendingOpen.clear();
+    this.pendingCode = null;
     log('info', 'room-opened');
+  }
+
+  /** 這次 join 沒坐上位，剛在記憶體裡開的空房不能留下來 */
+  private abandon(): void {
+    if (!this.data || this.data.seats.length > 0) return;
+    this.data = null;
+    this.flow = null;
+    this.roomDirty = false;
+    clearTimeout(this.timer);
+    this.timer = null;
   }
 
   // ───────── 連線進出 ─────────
 
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    // 邀請連結：房間閒置關掉後，用同一個代碼重新打開，朋友不用再傳一次連結
-    if (!this.data && url.searchParams.get('open') === '1') this.open(url.pathname.split('/').pop()!);
+    // 邀請連結：房間閒置關掉後，用同一個代碼重新打開。先接受連線，等 join 驗證過才寫入
+    const wantsOpen = !this.data && url.searchParams.get('open') === '1';
 
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
     const conn = new Conn(server, this.now());
     const headers: Record<string, string> = {};
-    if (!this.data) {
+    if (!this.data && !wantsOpen) {
       headers[MISSING_HEADER] = '1';
       conn.close('not-found');
     } else if (this.conns.size >= SERVER.maxSockets) conn.close('full');
     else {
       conn.remember();
       this.conns.set(server, conn);
-      this.commit();
+      if (wantsOpen) {
+        this.pendingOpen.add(server);
+        this.pendingCode = url.pathname.split('/').pop() ?? this.ctx.id.name ?? null;
+        this.schedule();
+      } else this.commit();
     }
     return new Response(null, { status: 101, webSocket: client, headers });
   }
 
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     const conn = this.conns.get(ws);
-    if (!conn || !this.data) return;
+    if (!conn) return;
+    if (!this.data && !this.pendingOpen.has(ws)) return;
     const now = this.now();
     conn.heard(now);
     const verdict = conn.spend(now);
@@ -181,6 +219,7 @@ export class GameRoom extends DurableObject<Env> {
   private lost(ws: WebSocket): void {
     const conn = this.conns.get(ws);
     this.conns.delete(ws);
+    this.pendingOpen.delete(ws);
     conn?.hangUp(1000, '');
     this.commit();
   }
@@ -188,12 +227,14 @@ export class GameRoom extends DurableObject<Env> {
   /** 告訴對方原因並結束連線 */
   private drop(conn: Conn, code: Parameters<Conn['close']>[0]): void {
     this.conns.delete(conn.ws);
+    this.pendingOpen.delete(conn.ws);
     conn.forget();
     conn.close(code);
   }
 
   private discard(conn: Conn, code: number, reason: string): void {
     this.conns.delete(conn.ws);
+    this.pendingOpen.delete(conn.ws);
     conn.forget();
     conn.hangUp(code, reason);
   }
@@ -222,12 +263,25 @@ export class GameRoom extends DurableObject<Env> {
     conn.joining = false;
 
     // 等資料庫的期間，對方可能已經斷線，房間也可能關了
-    const { data, flow } = this;
-    if (!data || !flow || !this.conns.has(conn.ws)) return;
-    const now = this.now();
+    if (!this.conns.has(conn.ws)) return;
     if (member.status === 'denied') return this.drop(conn, 'auth');
+    // 身分過了才開房：握手或亂送訊息都不能留下 SQLite 與鬧鐘
+    const creating = !this.data;
+    if (creating) {
+      if (!this.pendingOpen.has(conn.ws)) return this.drop(conn, 'not-found');
+      const code = this.pendingCode ?? this.ctx.id.name;
+      if (!code) return this.drop(conn, 'not-found');
+      this.open(code);
+    }
+    const { data, flow } = this;
+    if (!data || !flow) return;
+    const now = this.now();
     const pid = member.status === 'ok' ? member.id : msg.pid;
-    if (data.kicked.includes(pid) || data.kicked.includes(msg.pid)) return this.drop(conn, 'kicked');
+    if (data.kicked.includes(pid) || data.kicked.includes(msg.pid)) {
+      this.drop(conn, 'kicked');
+      if (creating) this.abandon();
+      return;
+    }
 
     const choice = takeSeat(
       data,
@@ -244,7 +298,11 @@ export class GameRoom extends DurableObject<Env> {
       now,
       (i) => this.connOf(i) !== undefined,
     );
-    if ('error' in choice) return this.drop(conn, choice.error === 'full' ? 'full' : 'auth');
+    if ('error' in choice) {
+      this.drop(conn, choice.error === 'full' ? 'full' : 'auth');
+      if (creating) this.abandon();
+      return;
+    }
 
     const { seat } = choice;
     const old = this.connOf(seat.i);
@@ -472,7 +530,15 @@ export class GameRoom extends DurableObject<Env> {
     clearTimeout(this.timer);
     this.timer = null;
     const { data } = this;
-    if (!data) return;
+    if (!data) {
+      let at = Number.POSITIVE_INFINITY;
+      for (const conn of this.conns.values()) {
+        if (conn.seat < 0) at = Math.min(at, conn.joinBy);
+      }
+      if (at === Number.POSITIVE_INFINITY) return;
+      this.timer = setTimeout(() => this.wake(), Math.max(1, Math.ceil(at - this.now())));
+      return;
+    }
     const idle = isIdle(data);
     let at = this.flow?.deadline() ?? Number.POSITIVE_INFINITY;
     for (const conn of this.conns.values()) {
@@ -489,6 +555,14 @@ export class GameRoom extends DurableObject<Env> {
 
   private wake(): void {
     try {
+      if (!this.data) {
+        const now = this.now();
+        for (const conn of [...this.conns.values()]) {
+          if (conn.seat < 0 && now >= conn.joinBy && !conn.joining) this.drop(conn, 'bad-message');
+        }
+        this.schedule();
+        return;
+      }
       this.commit();
       this.failures = 0;
     } catch (err) {
