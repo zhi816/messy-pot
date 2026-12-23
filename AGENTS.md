@@ -57,6 +57,7 @@
 | [docs/AI_BOARD.md](docs/AI_BOARD.md) | 想知道誰在做什麼、要領工作時 |
 | [docs/design/GDD.md](docs/design/GDD.md) | 要做玩法、操作、房間、存檔、角色相關功能時 |
 | [docs/design/BENCHMARK.md](docs/design/BENCHMARK.md) | 要做操作、工作站、計分、計時、難度、星數、紀錄時（玩法最低標準與 v1 起始數值） |
+| [docs/design/REFERENCE_CHECK.md](docs/design/REFERENCE_CHECK.md) | 想依原作改規格數值時（Grok 資料的核對結果、還沒證實的說法） |
 | [docs/design/COMPARISON.md](docs/design/COMPARISON.md) | 想知道知名同類遊戲怎麼做、我們要採用和避開什麼（評分、難度、關卡變化）時 |
 | [docs/levels/README.md](docs/levels/README.md) | 要設計或實作關卡時（之後的場地在 `extensions.md`） |
 | [docs/art/ART_BIBLE.md](docs/art/ART_BIBLE.md) | 要做任何角色、場景、食材、介面素材時 |

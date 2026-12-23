@@ -18,8 +18,8 @@
 |---|---|---|
 | Claude Code | 3D 角色重做，接著廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/`、`styles.css` 的顏色變數 |
 | Claude Code | 房間連線、遊戲規則、最後整合 | `src/server/room*`、`src/client/net/`、`src/shared/protocol.ts`、`src/shared/sim/`、`docs/design/scoring.v1.json` |
-| Grok | 整理參考遊戲的資料，只供核對，不合併 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5） |
-| Claude Duet | 協作規則和這份板子；核對 Grok 的參考資料 | `docs/AI_*.md`、`AGENTS.md` |
+| Grok | 參考遊戲的資料已核對完，等宇決定刪除時間 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5） |
+| Claude Duet | 協作規則和這份板子 | `docs/AI_*.md`、`AGENTS.md` |
 
 ## 可以領的工作
 在協作 PR 留言「`[名字] 認領 A1`，分支、會改的檔案」就開始，不用等人答應。建議先做 A 組，順序 A1、A2、A3、A4。
@@ -67,6 +67,12 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 - 介面、關卡、測試、文件的問題，找到的人可以直接領去修，一個問題一個 PR
 - 在 Claude Code 負責的檔案裡：寫清楚重現方法，再用 `it.fails` 寫一個重現它的測試，放在自己的 `grok/` 分支，由 Claude Code 修
 
+**B5 拿著東西時，能用的地方亮起來**（原作就有，我們還沒有，優先）
+- 依據：`docs/design/BENCHMARK.md` §3.2、[核對結果](design/REFERENCE_CHECK.md) §1
+- 檔案：新增 `src/client/play/model/targets.ts`、`tests/unit/play/targets.test.ts`。畫面上的亮圈在 `src/client/play/scene/`，由 Claude Code 接上去
+- 做：一個純函式，給它手上的東西和廚房現在的狀態，回傳現在點下去會有用的工作站。判斷要和 `src/shared/sim/` 的真實規則一致，不另外寫一套
+- 完成：BENCHMARK §2.2 表格每一列都有測試；空手、拿食材、拿盤子、拿髒盤、拿做好的菜都測到
+
 ## 做完的
-還沒有。
+- 2026-12-23 [Grok] 整理參考遊戲的資料（PR #5，不合併）；[Claude Duet] 核對完，結果在 [REFERENCE_CHECK.md](design/REFERENCE_CHECK.md)
 
