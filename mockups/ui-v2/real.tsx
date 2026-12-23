@@ -37,6 +37,8 @@ const looks: Look[] = [0, 1, 2, 3].map((k) => parseLook({ skin: k + 1, face: k, 
 const state = await states[`./state/${id}-4.json`]?.();
 const snap = state?.shots[Number(q.get('at') ?? 0)];
 const result = await results['./state/result-1-4.json']?.();
+// ?bad：扣分的項目都有，一顆星都沒拿到
+if (result && q.has('bad')) Object.assign(result, { score: 215, stars: 0, lines: { dishes: 260, tips: 15, left: 35, burnt: 10, late: 15 }, missed: 7, served: 11 });
 const phase = ({ lobby: 'lobby', loading: 'loading', tip: 'loading', count: 'countdown', result: 'result' }[show] ?? 'playing') as Phase;
 const now = 1_000_000;
 const level = levelById(id)!;
@@ -61,7 +63,7 @@ const room = signal<RoomState>({
   crew,
   unlocked: LEVELS.slice(0, Number(q.get('open') ?? 8)).map((l) => l.id),
   ...(phase === 'countdown' ? { startAt: now + Number(q.get('left') ?? 2400) } : {}),
-  ...(phase === 'result' && result ? { result: { ...(result as object), run: 'x', save: 'saved', best: { [me]: { better: true, old: { stars: 1, score: 520 } } } } as never } : {}),
+  ...(phase === 'result' && result ? { result: { ...(result as object), run: 'x', save: 'saved', best: { [me]: { better: !q.has('bad'), old: { stars: 1, score: 520 } } } } as never } : {}),
 });
 const poses: ChefPose[] = [...entities].filter(([k]) => /^c\d$/.test(k)).map(([k, v]) => {
   const c = v as { x: number; y: number; f: number; w?: Motion['w'] };
@@ -73,7 +75,7 @@ const session: Session = {
   link: signal<LinkState>((q.get('link') as LinkState) ?? 'online'),
   quality: signal({ rtt: 40, jitter: 4, level: 'good' as const }),
   room, me: signal(me), error: signal(null),
-  map: signal(phase === 'lobby' || phase === 'result' || show === 'tip' ? null : terrain.map), terrain: signal(phase === 'lobby' || phase === 'result' ? null : terrain),
+  map: signal(phase === 'lobby' || show === 'tip' ? null : terrain.map), terrain: signal(phase === 'lobby' ? null : terrain),
   serverNow: () => now, tick: () => (show === 'go' || show === 'count' ? 5 : (snap?.tick ?? 0)), chefs: () => poses, entities,
   onEvent: () => nothing, onEmote: () => nothing,
   moveTo: nothing, interact: nothing, act: nothing, drop: nothing, setLook: nothing, ready: nothing, pick: nothing, start: nothing,
@@ -100,6 +102,15 @@ const store = new Store(platform, audio, new Director(get<HTMLCanvasElement>('st
 render(<App store={store} />, get('ui'));
 if (show !== 'home') store.join('K7M4', true);
 Object.assign(window, { store });
+// 結算的背景是剛剛那間廚房：先畫一下廚房，再換成結算
+if (show === 'result') {
+  const end = room.peek();
+  room.value = { ...end, phase: 'playing' };
+  setTimeout(function wait() {
+    if (store.director.state.peek() !== 'ready') return void setTimeout(wait, 100);
+    setTimeout(() => { room.value = end; }, 600);
+  }, 100);
+}
 
 // 模型載好、小圖都拍完、再多等幾個畫格
 let still = 0;

@@ -14,6 +14,7 @@ import {
   LINE_UP,
   type Point,
   pick,
+  project,
   type View,
   worldX,
   worldZ,
@@ -36,13 +37,23 @@ export interface Actor {
   name: string;
   look: Look;
   on: boolean;
-  ready?: boolean;
 }
 
 export type Scene =
   | { kind: 'none' }
-  /** 平視站成一排的角色：首頁、換造型、大廳、結算。small：站在小窗口裡，地毯縮到腳邊 */
-  | { kind: 'chefs'; actors: readonly Actor[]; me: number; pad: Insets; mood?: 'cheer'; small?: true }
+  /**
+   * 平視站成一排的角色：首頁、換造型、大廳、結算。small：站在小窗口裡，地毯縮到腳邊。
+   * spots：結算時分站兩邊，每個人在畫面上的 x；背景換成剛剛的廚房和出餐檯
+   */
+  | {
+      kind: 'chefs';
+      actors: readonly Actor[];
+      me: number;
+      pad: Insets;
+      mood?: 'cheer';
+      small?: true;
+      spots?: readonly number[];
+    }
   | { kind: 'kitchen'; session: Session; level: LevelDef; pad: Insets; u: number; safe: Insets };
 
 const ICON_SIZE = 160;
@@ -119,6 +130,10 @@ export class Director {
     if (next.kind !== this.scene.kind) this.overlay.clear();
     this.scene = next;
     if (!this.kit) return;
+    const counter = next.kind === 'chefs' && next.spots !== undefined;
+    // 收掉廚房以前先拍一張，結算時放在後面
+    if (counter && this.play) this.stage.keepView();
+    this.canvas.classList.toggle('counter', counter);
     if (next.kind !== 'kitchen') this.endPlay();
     if (next.kind !== 'chefs') this.clearLine();
     if (next.kind === 'chefs') this.lineUp(next);
@@ -136,8 +151,8 @@ export class Director {
     if (w === 0 || h === 0) return;
     const s = this.scene;
     if (s.kind === 'chefs') {
-      this.view = fitChefs(w, h, s.pad, Math.max(1, s.actors.length));
-      this.stage.look(this.view, 2.4);
+      this.view = fitChefs(w, h, s.pad, s.spots ? 1 : Math.max(1, s.actors.length));
+      this.stage.look(this.view, s.spots ? 4 : 2.4);
     } else if (s.kind === 'kitchen' && this.play) {
       const { grid } = this.play.map;
       this.play.fit(h);
@@ -174,9 +189,10 @@ export class Director {
     if (!this.rug) {
       this.rug = this.stage.mesh(podium('#f3e8d1', '#a9bca4'));
       this.stage.scene.add(this.rug);
-      this.stage.mood('#e9ecdf', '#fff0dc');
     }
-    this.rug.visible = s.actors.length > 0;
+    // 結算的背景是 styles.css 的 #stage.counter，這裡留透明
+    this.stage.mood(s.spots ? null : '#e9ecdf', '#fff0dc');
+    this.rug.visible = s.actors.length > 0 && !s.spots;
     this.rug.scale.setScalar(s.small ? 0.28 : 1);
     const wanted = new Set(s.actors.map((a) => a.seat));
     for (const [seat, chef] of this.line) {
@@ -269,15 +285,19 @@ export class Director {
   private drawLine(s: Extract<Scene, { kind: 'chefs' }>, dt: number): void {
     const n = s.actors.length;
     const people: Person[] = [];
+    const { view } = this;
+    const from = view ? project(view, 0, 0.5, 0).x : 0;
+    const metre = view ? project(view, 1, 0.5, 0).x - from : 1;
     s.actors.forEach((a, i) => {
-      const x = (i - (n - 1) / 2) * LINE_UP;
+      const spot = s.spots?.[i];
+      const x = spot === undefined ? (i - (n - 1) / 2) * LINE_UP : (spot - from) / metre;
       this.line.get(a.seat)?.update(dt, {
         x,
         z: 0,
-        yaw: n === 1 ? this.spin + 0.15 : -x * 0.18,
+        yaw: spot !== undefined ? -Math.sign(x) * 0.3 : n === 1 ? this.spin + 0.15 : -x * 0.18,
         moving: false,
         carrying: false,
-        act: s.mood === 'cheer' ? 'cheer' : a.ready ? 'wave' : null,
+        act: s.mood ?? null,
       });
       if (a.name) people.push({ seat: a.seat, name: a.name, x, z: 0, on: a.on });
     });

@@ -274,8 +274,8 @@ describe('遊戲中版面', () => {
 describe('結算版面', () => {
   const css = readFileSync(new URL('../../../src/client/play/styles.css', import.meta.url), 'utf8');
   it('矮的手機上可以捲，按鈕不會被裁掉', () => {
-    expect(css).toMatch(/\.result \.side\s*\{[^}]*max-height:\s*calc\(100% - 1\.2rem\)/s);
-    expect(css).toMatch(/\.result \.side\s*\{[^}]*overflow-y:\s*auto/s);
-    expect(css).toMatch(/\.result \.side\s*\{[^}]*touch-action:\s*pan-y/s);
+    expect(css).toMatch(/\.bill\s*\{[^}]*height:\s*calc\(100% - 0\.8rem\)/s);
+    expect(css).toMatch(/\.sheet\s*\{[^}]*overflow-y:\s*auto/s);
+    expect(css).toMatch(/\.sheet\s*\{[^}]*touch-action:\s*pan-y/s);
   });
 });

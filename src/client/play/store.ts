@@ -8,7 +8,7 @@ import { createSession } from '../net/session.ts';
 import { createWebPlatform } from '../platform/web.ts';
 import type { Box } from './model/bubbles.ts';
 import { toastOf } from './model/hud.ts';
-import { type Insets, kitchenPad } from './model/view.ts';
+import { billSpots, type Insets, kitchenPad, ledgePad, lineOrder } from './model/view.ts';
 import { type Actor, Director, type Scene } from './scene/director.ts';
 import { keepAwake, screen, tryLandscape } from './screen.ts';
 
@@ -245,16 +245,13 @@ export class Store {
       const actor: Actor = { seat: 0, name: this.sheet.value === 'look' ? name : '', look, on: true };
       return { kind: 'chefs', actors: [actor], me: 0, pad };
     }
-    const actors: Actor[] = room.seats.map((s) => ({
-      seat: s.i,
-      name: s.name,
-      look: s.look,
-      on: s.on,
-      ready: s.ready && s.i !== room.host,
-    }));
-    if (room.phase === 'result') {
-      const mood = (room.result?.stars ?? 0) > 0 ? 'cheer' : undefined;
-      return { kind: 'chefs', actors, me, pad: beside(0.58, 60, 24), ...(mood && { mood }) };
+    if (room.phase === 'result' && room.result) {
+      const { stats, stars } = room.result;
+      const team = lineOrder(room.seats, me).filter((s) => stats[s.i]);
+      const actors: Actor[] = team.map((s) => ({ seat: s.i, name: '', look: s.look, on: s.on }));
+      const { at: spots, wide } = billSpots(w, u, safe, team.length);
+      const mood = stars > 0 ? 'cheer' : undefined;
+      return { kind: 'chefs', actors, me, pad: ledgePad(h, u, wide), spots, ...(mood && { mood }) };
     }
     const level = levelById(room.level);
     const map = session.map.value;

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  billSpots,
   cellPixels,
   fitChefs,
   fitView,
+  ledgePad,
+  lineOrder,
   pick,
   project,
   TOP,
@@ -70,5 +73,36 @@ describe('鏡頭的數學', () => {
       expect(project(view, -edge, 0, 0).x).toBeGreaterThan(10);
       expect(project(view, 0, 1.1, 0).y).toBeGreaterThan(56);
     }
+  });
+});
+
+describe('結算：大家分站結帳單兩邊', () => {
+  const notch = { top: 0, right: 59, bottom: 21, left: 59 };
+  const none = { top: 0, right: 0, bottom: 0, left: 0 };
+  it.each([
+    [667, 375, 1, none],
+    [667, 325, 0.9, none],
+    [852, 393, 1.048, notch],
+  ])('%i×%i：一到六個人都不會站到單子後面或瀏海裡，腳踩在檯面上', (w, h, u, safe) => {
+    const [from, to] = [(w - 304 * u) / 2, (w + 304 * u) / 2];
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      const { at, wide, mirror } = billSpots(w, u, safe, n);
+      expect(at).toHaveLength(n);
+      for (const x of at) {
+        expect(x < from || x > to).toBe(true);
+        expect(x).toBeGreaterThan(safe.left);
+        expect(x).toBeLessThan(w - safe.right);
+      }
+      // 左邊的人數和右邊一樣，單數時多一位
+      expect(at.filter((x) => x < from)).toHaveLength(Math.ceil(n / 2));
+      expect(mirror).toBeGreaterThan(to);
+      const view = fitChefs(w, h, ledgePad(h, u, wide), 1);
+      const feet = project(view, 0, 0, 0).y;
+      expect(feet).toBeGreaterThan(h - 60 * u);
+      expect(feet).toBeLessThan(h - 46 * u);
+    }
+  });
+  it('自己站第一個，其他人照座位', () => {
+    expect(lineOrder([{ i: 0 }, { i: 1 }, { i: 3 }], 1).map((s) => s.i)).toEqual([1, 0, 3]);
   });
 });

@@ -162,9 +162,7 @@ test('四個人、名字都很長：玩完一關，名牌和結算都看得清�
   await cooks[0]!.shot('r7-result');
   const r = cooks[0]!.room!.result!;
   console.log(`四人 1-3 ${r.score}分 ${r.stars}★ 送出${r.served} 走掉${r.missed}`);
-  const over = await cooks[0]!.page
-    .locator('.result .side')
-    .evaluate((el) => el.scrollHeight - el.clientHeight);
+  const over = await cooks[0]!.page.locator('.sheet').evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(over).toBeLessThanOrEqual(1);
   expect(r.stars).toBeGreaterThanOrEqual(1);
   expect(cooks.flatMap((c) => c.errors)).toEqual([]);

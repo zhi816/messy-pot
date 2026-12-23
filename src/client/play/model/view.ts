@@ -144,6 +144,44 @@ export function fitChefs(width: number, height: number, pad: Insets, count: numb
   return frame(width, height, pad, 0.2, corners);
 }
 
+/** 結帳單的寬度、和旁邊的人隔多遠（rem 的十倍，和 styles.css 的 .bill 對齊） */
+const BILL = { width: 304, gap: 6 } as const;
+/** 結算時的出餐檯多高、站在上面的人最高多高（同上） */
+const LEDGE = 54;
+const TALL = 128;
+
+export interface Spots {
+  /** 每個人站的位置：畫面上的 x */
+  at: number[];
+  /** 每個人分到多寬 */
+  wide: number;
+  /** 第一個人對面的位置 */
+  mirror: number;
+}
+/** 結帳單在正中間，大家分站兩邊；單數時左邊多一位 */
+export function billSpots(width: number, u: number, safe: Insets, n: number): Spots {
+  const side = (width - safe.left - safe.right - BILL.width * u) / 2 - BILL.gap * u;
+  const left = Math.ceil(n / 2);
+  const wide = side / Math.max(1, left);
+  const at = Array.from({ length: n }, (_, i) =>
+    i < left
+      ? safe.left + wide * (i + 0.5)
+      : width - safe.right - side + (side / (n - left)) * (i - left + 0.5),
+  );
+  return { at, wide, mirror: width - safe.right - side / 2 };
+}
+/** 結算時一個人站在出餐檯上，鏡頭要留的邊 */
+export function ledgePad(height: number, u: number, wide: number): Insets {
+  const tall = Math.min(TALL * u, wide * 1.5);
+  const bottom = (LEDGE - 5) * u;
+  return { top: height - bottom - tall, bottom, left: 0, right: 0 };
+}
+/** 自己站第一個，其他人照座位 */
+export const lineOrder = <T extends { i: number }>(seats: readonly T[], me: number): T[] => [
+  ...seats.filter((s) => s.i === me),
+  ...seats.filter((s) => s.i !== me),
+];
+
 /** 廚房中央一格在畫面上有多寬 */
 export const cellPixels = (v: View): number =>
   project(v, TILE / 2, TOP, 0).x - project(v, -TILE / 2, TOP, 0).x;

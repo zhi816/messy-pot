@@ -1819,161 +1819,297 @@ main.today {
   color: var(--enamel);
 }
 /* ───────── 結算 ───────── */
-.result .side {
-  top: 50%;
-  bottom: auto;
-  width: min(58%, 42rem);
-  display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  align-items: stretch;
-  gap: 0.8rem 1.2rem;
-  padding: 1.1rem 1.3rem 1.2rem;
-  border-radius: 2.4rem;
-  background: var(--enamel);
-  box-shadow:
-    inset 0 -0.5rem 0 var(--cream-edge),
-    inset 0 0.18rem 0 #fff,
-    var(--shadow);
-  max-height: calc(100% - 1.2rem);
-  overflow-x: hidden;
-  overflow-y: auto;
-  touch-action: pan-y;
-  translate: 0 -50%;
+/* 角色站在出餐檯上，後面是剛剛那間廚房（很小的一張圖放大，自然就是模糊的） */
+#stage.counter {
+  background:
+    linear-gradient(#f0cf9f, #f0cf9f) bottom 5.1rem left / 100% 0.35rem no-repeat,
+    repeating-linear-gradient(
+      91deg,
+      transparent 0 4.3rem,
+      rgb(107 69 42 / 0.13) 4.3rem 4.45rem,
+      transparent 4.45rem 7.1rem,
+      rgb(107 69 42 / 0.09) 7.1rem 7.2rem
+    )
+    bottom left / 100% 5.4rem no-repeat,
+    linear-gradient(var(--wood-light), var(--wood)) bottom left / 100% 5.4rem no-repeat,
+    linear-gradient(transparent 55%, rgb(69 49 31 / 0.28)) bottom 5.4rem left / 100% 100% no-repeat,
+    var(--view, none) center / cover no-repeat,
+    var(--mist-light);
 }
-.result-main,
-.result-detail {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.55rem;
-  min-width: 0;
-  min-height: 0;
-}
-.result-main {
-  padding: 0.4rem 0.6rem;
-  border-radius: 1.8rem;
-  background: var(--cream);
-  box-shadow: inset 0 0.15rem 0 #fff;
-}
-.result h2 {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  font-size: 1.8rem;
-}
-.result h2 small.crew {
-  padding: 0.15rem 0.65rem;
-  border-radius: 1rem;
-  background: var(--enamel);
-  box-shadow: inset 0 -0.15rem 0 var(--cream-edge);
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-.medal {
+main.result {
   display: flex;
   justify-content: center;
-  gap: 0.8rem;
+  padding-top: 0.8rem;
 }
-.medal span {
+.mate {
+  position: absolute;
+  bottom: calc(-1 * var(--low, 0px));
   display: grid;
   justify-items: center;
-  animation: star 0.4s both cubic-bezier(0.3, 1.6, 0.5, 1);
+  align-content: start;
+  height: 5.4rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  translate: -50% 0;
 }
-.medal .star {
-  width: 4.2rem;
-  height: 4.2rem;
-  stroke-width: 1.2;
-  filter: drop-shadow(0 0.18rem 0 var(--yolk-deep));
-}
-.medal small {
-  font-size: 1.2rem;
-  color: var(--ink-2);
-}
-.total {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  gap: 0.35rem 0.55rem;
-  font-size: 1.5rem;
-}
-.total b {
-  font-size: 2.8rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.total small {
-  flex-basis: 100%;
-  font-size: 1.3rem;
-  text-align: center;
-  color: var(--ink-2);
-}
-.lines {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.25rem;
-  font-size: 1.35rem;
-}
-.lines li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.15rem 0;
-  border-bottom: 0.12rem solid var(--cream-edge);
-}
-.lines li:last-child {
-  border-bottom: 0;
-}
-.lines b {
-  flex: none;
-  min-width: 2.4rem;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.praise {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.15rem;
-  font-size: 1.3rem;
-  color: var(--ink-2);
-}
-.praise li {
-  display: flex;
-  gap: 0.6rem;
-  min-width: 0;
-}
-/* 名字太長就縮短，後面那句一定看得到 */
-.praise b {
+.mate b {
+  max-width: 100%;
   overflow: hidden;
-  color: var(--ink);
+  padding: 0 0.9rem;
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--seat) 76%, #1b120a);
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.8rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.praise span {
-  flex: none;
-}
-.saved {
-  margin: 0;
-  font-size: 1.3rem;
-  color: var(--ink-2);
+.mate small {
+  margin-top: 0.2rem;
+  color: #3b2414;
+  font-size: 1.2rem;
+  font-weight: 700;
   white-space: nowrap;
 }
-.saved.new {
-  color: var(--main);
+.prize {
+  position: absolute;
+  bottom: calc(5rem - var(--low, 0px));
+  translate: -50% 0;
+}
+.prize .pic {
+  width: 11rem;
+  height: 8.4rem;
+  filter: drop-shadow(0 0.5rem 0.4rem rgb(69 49 31 / 0.35));
+}
+.bill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 30.4rem;
+  height: calc(100% - 0.8rem);
+  padding: 0.9rem 1.8rem 1.1rem;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: var(--enamel);
+  filter: drop-shadow(0 0.5rem 0.8rem rgb(50 32 16 / 0.35));
+}
+/* 撕下來的鋸齒邊 */
+.bill::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 0.8rem;
+  background: conic-gradient(from 135deg at 50% 0, var(--enamel) 90deg, transparent 0) 0 0 / 1.6rem 0.8rem;
+}
+/* 矮的手機放不下時中間可以捲，按鈕一直在 */
+.sheet {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -1.8rem;
+  padding: 0 1.8rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  touch-action: pan-y;
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+.bill header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 0.5rem;
+  border-bottom: 0.2rem solid var(--ink);
+}
+.bill h1 {
+  font-size: 2.2rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+.bill header p {
   font-size: 1.5rem;
+  font-weight: 700;
+}
+.bill header small {
+  margin-left: 0.6rem;
+  color: var(--ink-2);
+  font-size: 1.2rem;
+}
+.bill ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.8rem 0 0.7rem;
+  list-style: none;
+}
+.bill li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bill li,
+.bill .total {
+  animation: print 0.25s both ease-out;
+}
+@keyframes print {
+  from {
+    opacity: 0;
+    transform: translateY(-0.8rem);
+  }
+}
+.bill li i {
+  flex: 1;
+  border-bottom: 0.15rem dotted var(--cream-edge);
+}
+.bill li b {
+  color: var(--main-deep);
   font-weight: 900;
 }
-.result-actions {
+.bill .loss b {
+  color: var(--tomato);
+}
+.bill .total {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.6rem 0 0.2rem;
+  border-top: 0.15rem solid var(--cream-edge);
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+.total b {
+  font-size: 3.6rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stamp {
+  position: absolute;
+  left: 6.2rem;
+  top: 0.5rem;
+  padding: 0.2rem 0.9rem;
+  border: 0.28rem solid var(--tomato);
+  border-radius: 0.7rem;
+  color: var(--tomato);
+  font-size: 1.7rem;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  rotate: -9deg;
+  animation: stamp 0.25s both cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+.medals {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 0.4rem;
+}
+.medals > span {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.8rem;
+  justify-items: center;
+}
+.medals > span > span {
+  position: relative;
+  display: block;
+}
+.medals .pic {
+  display: block;
+  width: 7rem;
+  height: 7rem;
+}
+.medals > span:nth-child(2) .pic {
+  width: 7.8rem;
+  height: 7.8rem;
+}
+.medals > span:nth-child(2) {
+  margin-top: -0.8rem;
+}
+.lit {
+  position: absolute;
+  inset: 0;
+  animation: star 0.4s both cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.medals small {
+  margin-top: -0.2rem;
+  color: var(--ink-2);
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.medals .on small {
+  color: var(--yolk-deep);
+  font-weight: 900;
+}
+.next {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-align: center;
+}
+.next b {
+  color: var(--ink);
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+.next small {
+  margin-left: 0.8rem;
+  padding-left: 0.8rem;
+  border-left: 0.15rem solid var(--cream-edge);
+  font-size: 1.2rem;
+}
+/* 扣分的項目多的時候擠一點 */
+.long ul {
+  gap: 0.1rem;
+  padding: 0.5rem 0 0.4rem;
+}
+.long li {
+  font-size: 1.45rem;
+}
+.bill.long .total {
+  padding-top: 0.4rem;
+}
+.long .total b {
+  font-size: 3.2rem;
+}
+.long .medals {
+  margin-top: 0.2rem;
+}
+.long .medals .pic,
+.long .medals > span:nth-child(2) .pic {
+  width: 5.8rem;
+  height: 5.8rem;
+}
+.long .medals > span:nth-child(2) {
+  margin-top: 0;
+}
+.bill footer {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  align-items: center;
+  gap: 1rem;
   margin-top: auto;
 }
-.result-actions .btn {
-  width: 100%;
+.bill footer .btn {
+  height: max(4.9rem, 44px);
+  padding: 0;
+  font-size: 1.7rem;
+}
+.bill footer .main {
+  font-size: 1.9rem;
 }
 
 /* ───────── 其他 ───────── */
@@ -2147,6 +2283,7 @@ main.wait {
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
 }

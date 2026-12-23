@@ -29,6 +29,8 @@ import type { Shape } from './shape.ts';
 
 /** 再高看不出差別，只會讓手機發燙 */
 const MAX_DPR = 1.75;
+/** 結算背景那張小圖多寬 */
+const VIEW_WIDTH = 72;
 
 /** 拍好的小圖；ratio 是寬除以高 */
 export interface Picture {
@@ -100,8 +102,9 @@ export class Stage {
     pmrem.dispose();
   }
 
-  mood(bg: string, light: string): void {
-    this.scene.background = new Color(bg);
+  /** bg 是 null 就透明，露出畫布的 CSS 背景 */
+  mood(bg: string | null, light: string): void {
+    this.scene.background = bg === null ? null : new Color(bg);
     this.sun.color.set(light);
   }
 
@@ -155,6 +158,23 @@ export class Stage {
     // 拍過小圖之後要把畫布大小換回來
     if (this.size.w === 0) this.look(this.view, this.radius);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /**
+   * 把現在的畫面縮成很小一張，放進畫布的 CSS 變數 --view；放大後自然是模糊的背景。
+   * 一次縮一半，直接縮到最小會有鋸齒
+   */
+  keepView(): void {
+    this.render();
+    let from: HTMLCanvasElement = this.canvas;
+    while (from.width > VIEW_WIDTH) {
+      const half = document.createElement('canvas');
+      half.width = Math.max(VIEW_WIDTH, Math.round(from.width / 2));
+      half.height = Math.max(1, Math.round((from.height * half.width) / from.width));
+      half.getContext('2d')?.drawImage(from, 0, 0, half.width, half.height);
+      from = half;
+    }
+    this.canvas.style.setProperty('--view', `url(${from.toDataURL('image/png')})`);
   }
 
   /**
