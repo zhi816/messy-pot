@@ -9,10 +9,10 @@
   },
   "scripts": {
     "dev": "npm run db:local && concurrently -k -n api,web \"npm run dev:api\" \"npm run dev:web\"",
-    "dev:api": "wrangler dev --port 8787",
+    "dev:api": "wrangler dev --port ${PORT:-8787}",
     "dev:web": "vite",
     "build": "vite build && node scripts/check-size.mjs",
-    "preview": "npm run build && npm run db:local && wrangler dev --port 8787",
+    "preview": "npm run build && npm run db:local && wrangler dev --port ${PORT:-8787}",
     "db:local": "wrangler d1 migrations apply messy-pot --local",
     "db:remote": "wrangler d1 migrations apply messy-pot --remote",
     "deploy": "npm run build && wrangler deploy",

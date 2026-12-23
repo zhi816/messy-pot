@@ -1,7 +1,7 @@
 import { LEVELS, levelsOf } from '../../../shared/levels/index.ts';
 import type { LevelDef, VenueId } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
-import { ingredientOf, parsePart, recipeOf } from '../../../shared/recipes.ts';
+import { ingredientOf, parsePart, recipeOf, splitMix } from '../../../shared/recipes.ts';
 import { BURNT, type Item } from '../../../shared/sim/types.ts';
 import { menuOf, partSteps } from './hud.ts';
 
@@ -35,7 +35,9 @@ export const signatureOf = (venue: VenueId): string => {
 
 /** 手上的東西用哪張圖。只用開局前拍好的那些，遊戲中才不會為了拍照卡一下 */
 export function heldPic(item: Item, level: LevelDef): string {
-  if (item.t === 'food') return item.p === BURNT ? BURNT_PIC : rawPic(ingredientOf(parsePart(item.p).item));
+  // 先組合再烤的（餅皮＋料）用底料的圖
+  if (item.t === 'food')
+    return item.p === BURNT ? BURNT_PIC : rawPic(ingredientOf(splitMix(parsePart(item.p).item)[0]!));
   const ware = warePic(level.container ?? 'plate');
   if (item.d || item.c.length === 0) return ware;
   const has = (id: string) => item.c.every((p) => recipeOf(id).parts.includes(p));

@@ -1,5 +1,5 @@
 import type { LevelDef, Station } from '../levels/types.ts';
-import { cookedPart } from '../recipes.ts';
+import { cookedPart, recipeById } from '../recipes.ts';
 import { heatState, isReady, Menu } from './cooking.ts';
 import { RULES } from './rules.ts';
 import {
@@ -135,6 +135,12 @@ export class Kitchen {
       case 'box':
         hands.hold = { t: 'food', p: station.item! };
         return { do: 'take', p: station.item! };
+      case 'dispenser': {
+        const p = this.dispense(station, null);
+        if (!p) return nope();
+        hands.hold = { t: 'food', p };
+        return { do: 'take', p };
+      }
       case 'plates':
         return this.takeClean(hands);
       case 'sink':
@@ -168,6 +174,18 @@ export class Kitchen {
     return { do: 'take' };
   }
 
+  /** 即時供應機：依手上東西找出符合條件的飲料（空手＝needs 省略） */
+  private dispense(station: Station, held: Part | null): Part | null {
+    const ids = station.items ?? (station.item ? [station.item] : []);
+    for (const id of ids) {
+      const r = recipeById(id);
+      const d = r?.dispense;
+      if ((d?.needs ?? null) !== held) continue;
+      return d?.item ?? r?.parts[0] ?? id;
+    }
+    return null;
+  }
+
   /** 盛走一份。盛了第一份就關火：剩下的不會再燒焦 */
   private scoop(st: StationState): void {
     const cook = st.cook!;
@@ -190,19 +208,54 @@ export class Kitchen {
           hands.hold = null;
           return { do: 'plate' };
         }
+        if (st.i.t === 'food') {
+          const onCounter = this.menu.canCombine(st.i.p, p);
+          if (onCounter) {
+            st.i = { t: 'food', p: onCounter };
+            delete st.m;
+            hands.hold = null;
+            return { do: 'put', p: onCounter };
+          }
+          const inHand = this.menu.canCombine(p, st.i.p);
+          if (inHand) {
+            hands.hold = { t: 'food', p: inHand };
+            st.i = null;
+            delete st.m;
+            return { do: 'take', p: inHand };
+          }
+        }
         return nope();
-      case 'board':
-        if (st.i || !this.menu.canCut(p)) return nope();
-        put();
-        st.w = { d: 0, n: RULES.cutTicks };
-        return { do: 'work', put: p };
+      case 'board': {
+        if (!st.i) {
+          if (!this.menu.canCut(p)) return nope();
+          put();
+          st.w = { d: 0, n: RULES.cutTicks };
+          return { do: 'work', put: p };
+        }
+        if (!st.w && st.i.t === 'food') {
+          const inHand = this.menu.canCombine(p, st.i.p);
+          if (inHand) {
+            hands.hold = { t: 'food', p: inHand };
+            st.i = null;
+            return { do: 'take', p: inHand };
+          }
+        }
+        return nope();
+      }
       case 'stove': {
-        const s = this.menu.canCook(station.item as Process, p);
-        if (s === 0) return nope();
+        const process = station.item as Process;
+        const s = this.menu.canCook(process, p);
+        if (s === 0) return nope(this.menu.isIncomplete(process, p) ? 'incomplete' : 'wrong');
         if (st.cook) return nope('busy');
         st.cook = { p, s, k: tick };
         hands.hold = null;
         return { do: 'cook', p };
+      }
+      case 'dispenser': {
+        const next = this.dispense(station, p);
+        if (!next) return nope();
+        hands.hold = { t: 'food', p: next };
+        return { do: 'take', p: next };
       }
       case 'plates':
       case 'sink':

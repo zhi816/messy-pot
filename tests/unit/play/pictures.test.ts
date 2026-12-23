@@ -35,6 +35,9 @@ describe('小圖', () => {
     expect(heldPic({ t: 'plate', c: [] }, at)).toBe('ware:plate');
     expect(heldPic({ t: 'plate', c: [], d: 2 }, at)).toBe('ware:plate');
     expect(heldPic({ t: 'plate', c: ['boil(tomato+)'] }, at)).toBe('tomato-soup');
+    // 組到一半的披薩：用餅皮的圖
+    expect(heldPic({ t: 'food', p: 'dough&tomato+' }, at)).toBe('raw:dough');
+    expect(heldPic({ t: 'food', p: 'bake(dough&tomato+)' }, at)).toBe('raw:dough');
   });
   it.each(LEVELS.map((l) => [l.id, l] as const))('%s 手上拿得到的東西都在開局前拍好', (_, l) => {
     const ready = new Set(levelPics(l, [DEFAULT_LOOK]));

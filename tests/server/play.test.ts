@@ -325,6 +325,55 @@ describe('一局的流程', () => {
     await until(() => back.ack === 1, '接回後仍可操作');
   });
 
+  it('開局成員連清兩次儲存空間接回：starterOf 仍認得是原開局成員', async () => {
+    const { code, b } = await duo();
+    await b.close();
+    const back1 = await Client.join(code, await register(), b.seat);
+    expect(back1.me).toBe(b.me);
+    expect(back1.seatInfo(back1.me)?.wait).toBeFalsy();
+    await back1.close();
+    const back2 = await Client.join(code, await register(), back1.seat);
+    expect(back2.me).toBe(b.me);
+    expect(back2.seatInfo(back2.me)?.wait).toBeFalsy();
+    expect(await inside(code, (r) => r.flow!.game!.chefs.get(back2.me)!.off)).toBeNull();
+    const spawn = await inside(code, (r) => r.flow!.game!.map.spawns[2]!);
+    back2.send({ t: 'mv', s: 1, k: back2.k, c: spawn });
+    await until(() => back2.ack === 1, '第二次接回後仍可操作');
+  });
+
+  it('等下一關的人送的表情不會廣播給場上的人；在場的人照常廣播', async () => {
+    const { code, a, b } = await duo();
+    const late = await Client.join(code, newPlayer('晚到'));
+    await late.ping();
+    expect(late.seatInfo(late.me)?.wait).toBe(true);
+    late.send({ t: 'emote', id: 0 });
+    await late.ping();
+    await a.ping();
+    await b.ping();
+    expect(a.log.some((m) => m.t === 'emote' && m.seat === late.me)).toBe(false);
+    expect(b.log.some((m) => m.t === 'emote' && m.seat === late.me)).toBe(false);
+
+    a.send({ t: 'emote', id: 1 });
+    await until(
+      () => b.log.some((m) => m.t === 'emote' && m.seat === a.me && m.id === 1),
+      '場上表情照常廣播',
+    );
+  });
+
+  it('不在等待中的座位省略 wait 欄位（不送 wait: false）', async () => {
+    const code = await newRoom();
+    const a = await Client.join(code, newPlayer('甲'));
+    expect(Object.hasOwn(a.seatInfo(a.me)!, 'wait')).toBe(false);
+    const b = await Client.join(code, newPlayer('乙'));
+    await play(code, [a, b]);
+    expect(Object.hasOwn(a.seatInfo(a.me)!, 'wait')).toBe(false);
+    expect(Object.hasOwn(a.seatInfo(b.me)!, 'wait')).toBe(false);
+    const late = await Client.join(code, newPlayer('丙'));
+    await late.ping();
+    expect(late.seatInfo(late.me)?.wait).toBe(true);
+    expect(Object.hasOwn(late.seatInfo(a.me)!, 'wait')).toBe(false);
+  });
+
   it('開局時大廳裡已離線的人回來：先等待，不算進本局', async () => {
     const code = await newRoom();
     const a = await Client.join(code, newPlayer('甲'));

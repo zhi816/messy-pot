@@ -61,6 +61,9 @@ export class GameRoom extends DurableObject<Env> {
   /** 已設定的鬧鐘；undefined = 剛重啟，還不知道 */
   private alarmAt: number | null | undefined;
   private roomDirty = false;
+  private roomBroadcast = false;
+  private lookDirty = false;
+  private lookFlushAt: number | null = null;
   private clockDirty = false;
   private snapshotDue = false;
   private wasIdle = true;
@@ -151,6 +154,9 @@ export class GameRoom extends DurableObject<Env> {
     this.data = null;
     this.flow = null;
     this.roomDirty = false;
+    this.roomBroadcast = false;
+    this.lookDirty = false;
+    this.lookFlushAt = null;
     clearTimeout(this.timer);
     this.timer = null;
   }
@@ -158,6 +164,9 @@ export class GameRoom extends DurableObject<Env> {
   // ───────── 連線進出 ─────────
 
   override async fetch(request: Request): Promise<Response> {
+    if (!this.data && request.headers.get('x-try-open') === '1') {
+      return new Response(null, { status: 404 });
+    }
     const url = new URL(request.url);
     // 邀請連結：房間閒置關掉後，用同一個代碼重新打開。先在記憶體裡開房，第一個人坐上才寫入
     if (!this.data && url.searchParams.get('open') === '1') {
@@ -444,7 +453,7 @@ export class GameRoom extends DurableObject<Env> {
         conn.resync();
         break;
       case 'emote':
-        if (now - conn.emoteAt < SERVER.emoteMs) break;
+        if (!playing || now - conn.emoteAt < SERVER.emoteMs) break;
         conn.emoteAt = now;
         this.broadcast({ t: 'emote', seat: seat.i, id: msg.id });
         break;
@@ -452,7 +461,13 @@ export class GameRoom extends DurableObject<Env> {
         if (seat.name === msg.name && sameLook(seat.look, msg.look)) break;
         seat.name = msg.name;
         seat.look = msg.look;
-        this.roomDirty = true;
+        this.roomBroadcast = true;
+        if (lobby) {
+          this.lookDirty = true;
+          this.lookFlushAt ??= now + SERVER.lookSaveMs;
+        } else {
+          this.roomDirty = true;
+        }
         break;
       case 'ready':
         if (!lobby || seat.ready === msg.on) break;
@@ -588,11 +603,17 @@ export class GameRoom extends DurableObject<Env> {
     const now = this.now();
     this.refreshPresence(now);
     flow.advance(now);
-    if (this.roomDirty) {
+    if (this.roomDirty || (this.lookDirty && this.lookFlushAt !== null && now >= this.lookFlushAt)) {
       this.fixLevel();
       this.ctx.storage.kv.put('room', data);
-      this.broadcast({ t: 'room', room: roomView(data) });
+      if (this.roomDirty) this.roomBroadcast = true;
       this.roomDirty = false;
+      this.lookDirty = false;
+      this.lookFlushAt = null;
+    }
+    if (this.roomBroadcast) {
+      this.broadcast({ t: 'room', room: roomView(data) });
+      this.roomBroadcast = false;
     }
     if (this.clockDirty) {
       this.broadcast({ t: 'clock', clock: data.clock });
@@ -612,6 +633,7 @@ export class GameRoom extends DurableObject<Env> {
     if (!data) return;
     const idle = isIdle(data);
     let at = this.flow?.deadline() ?? Number.POSITIVE_INFINITY;
+    if (this.lookFlushAt !== null) at = Math.min(at, this.lookFlushAt);
     for (const conn of this.conns.values()) {
       if (conn.seat < 0) at = Math.min(at, conn.joinBy);
       else if (this.seatOf(conn)?.on) {

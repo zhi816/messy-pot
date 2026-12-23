@@ -120,14 +120,14 @@ function above(s: Shape, y: number): Shape {
 /** 一個步驟在哪種設備上做：整台，關卡縮圖用 */
 export const machineShape = (kit: Kit, step: string, venue: VenueId): Shape => {
   if (step === '煮') return kit.piece('stove_pot', venue);
-  const machine = { 炒: wok, 煎: griddle, 炸: fryer, 裝: drinks }[step];
+  const machine = { 炒: wok, 煎: griddle, 炸: fryer, 裝: drinks, 烤: griddle }[step];
   return machine ? fuse(kit.piece('counter', venue), machine()) : kit.piece('board', venue);
 };
 
 /** 食譜欄的廚具小圖：每個步驟用哪一樣，和廚房裡的是同一個模型 */
 export const toolShape = (kit: Kit, step: string): Shape => {
   if (step === '煮') return above(kit.piece('stove_pot', 'alley-diner'), 0.53);
-  const machine = { 炒: wok, 煎: griddle, 炸: fryer, 裝: drinks }[step];
+  const machine = { 炒: wok, 煎: griddle, 炸: fryer, 裝: drinks, 烤: griddle }[step];
   return machine ? above(machine(), 0.5) : boardAndKnife();
 };
 
@@ -232,9 +232,13 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
         return fuse(piece('counter'), crate(kit, s.item!));
       case 'stove': {
         if (s.item === 'boil') return piece('stove_pot');
-        const machine = { stirfry: wok, grill: griddle, fry: fryer, pour: drinks }[s.item as 'fry'];
+        const machine = { stirfry: wok, grill: griddle, fry: fryer, pour: drinks, bake: griddle }[
+          s.item as 'fry'
+        ];
         return fuse(piece('counter'), machine());
       }
+      case 'dispenser':
+        return fuse(piece('counter'), drinks());
       case 'plates':
         // 盤架上的數量會變，由 play-view 疊上去；這裡只放墊子
         return fuse(piece('counter'), put(box(0.46, 0.014, 0.4, 0.006, '#8bc79b'), { y: TOP + 0.004 }));
