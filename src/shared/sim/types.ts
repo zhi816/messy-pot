@@ -8,8 +8,9 @@ import type { ChefStats } from '../protocol.ts';
  *   c<座位>     ChefWire      角色
  *   s<格子>     StationWire   有動態內容的工作站（沒有內容時不出現）
  *   o<編號>     OrderWire     訂單
- *   w<編號>     GuestWalkWire 正在走進門的客人
- *   n           CallWire      正在指名結帳的客人（一次最多一位）
+ *   w<編號>     GuestWalkWire   正在走進門的客人
+ *   p           PendingCallWire 櫃檯客人拿到餐後、還沒開始指名結帳前的 2 秒仍在站位
+ *   n           CallWire        正在指名結帳的客人（一次最多一位）
  *   g           BoardWire     分數與計時
  *   m           TerrainWire   會動的地形（只有用到的關卡才有）
  */
@@ -73,6 +74,8 @@ export interface StationWire {
   eat?: number;
   /** 桌子：客人留下的小費與過期的 tick，走過去就收。還在吃（有 eat）時不要畫出來 */
   tip?: { pay: number; d: number };
+  /** 1 = 客人吃完要續點，第二張單還沒來之前座位仍有人 */
+  again?: 1;
   /** 1 = 半場才開放，現在還不能用 */
   off?: 1;
   /** 著火中（w 是滅火進度） */
@@ -159,8 +162,12 @@ export interface GuestWalkWire {
 
 /** 客人指名結帳：只有被叫到的人能收，太慢會少收 */
 export interface CallWire {
+  /** 對應原本訂單的客人編號，讓客戶端維持同一位客人外觀 */
+  id?: number;
   /** 客人在哪張桌子或哪個出餐口 */
   at: string;
+  /** 櫃檯模式：客人站在第幾個 stand */
+  stand?: number;
   /** 被叫到的座位；null = 等太久了，誰都可以收 */
   seat: number | null;
   /** 開始叫的 tick */
@@ -169,6 +176,12 @@ export interface CallWire {
   g: number;
   pay: number;
   tip: number;
+}
+
+/** 櫃檯客人拿到餐後、還沒開始點名結帳前的 2 秒，讓客戶端知道這位客人還在原站位 */
+export interface PendingCallWire {
+  id: number;
+  stand: number;
 }
 
 export interface BoardWire {

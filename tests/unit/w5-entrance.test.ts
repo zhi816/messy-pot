@@ -14,7 +14,14 @@ import { parseLevel } from '../../src/shared/levels/parse.ts';
 import { recipeOf } from '../../src/shared/recipes.ts';
 import { Game } from '../../src/shared/sim/game.ts';
 import { RULES } from '../../src/shared/sim/rules.ts';
-import type { GuestWalkWire, Item, OrderWire } from '../../src/shared/sim/types.ts';
+import type {
+  CallWire,
+  GuestWalkWire,
+  Item,
+  OrderWire,
+  PendingCallWire,
+  StationWire,
+} from '../../src/shared/sim/types.ts';
 import { Bench } from '../helpers/kitchen.ts';
 
 const dish = (id: string): Item => {
@@ -285,5 +292,163 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
       }
     }
     expect(sawDelayedGuest).toBe(true);
+  });
+
+  it('續點桌子與櫃檯指名結帳：四種狀態欄位完整、p 不提前冒出 n、存檔還原完全一致', () => {
+    // 1. 桌邊續點：o → eat+again → 空檔(無eat仍有again) → 第二張單(again清除)
+    const l16 = { ...levelById('1-6')!, teach: false, secondRoundEvery: 1 };
+    const bt = new Bench(l16, 2);
+    const first = ordersOf(bt.game)[0]![1];
+    const seatId = first.at!;
+    for (const r of first.r) {
+      bt.give(dish(r));
+      bt.use(seatId);
+    }
+    bt.give(null);
+    const eatingWire = bt.game.entities()[seatId] as unknown as StationWire;
+    expect(eatingWire.eat).toBeDefined();
+    expect(eatingWire.again).toBe(1);
+
+    // 推進到吃完那一刻，驗證空檔或直接進下一單的欄位（並測 save/load）
+    bt.run(RULES.eatTicks);
+    let sawGap = false;
+    for (let i = 0; i < 400; i++) {
+      const ent = bt.game.entities();
+      const sw = ent[seatId] as unknown as StationWire | undefined;
+      const hasOrder = ordersOf(bt.game).some(([, o]) => o.at === seatId);
+      if (!hasOrder && sw?.again === 1) {
+        expect(sw.eat).toBeUndefined();
+        const restored = Game.load(l16, JSON.parse(JSON.stringify(bt.game.save())));
+        expect(restored.entities()).toEqual(ent);
+        sawGap = true;
+      }
+      if (hasOrder) {
+        expect(sw?.again).toBeUndefined();
+        break;
+      }
+      bt.run(1);
+    }
+    expect(sawGap).toBe(true);
+
+    // 2. 櫃檯指名結帳（2-4 2P）：w → o(named) → p(無n) → n(無p) → 收錢清空
+    const l24 = { ...levelById('2-4')!, teach: false };
+    const bc = new Bench(l24, 2);
+    bc.run(RULES.named.firstTicks + 5);
+    let namedEntry: [string, OrderWire] | undefined;
+    for (let i = 0; i < 2000 && !namedEntry; i++) {
+      namedEntry = ordersOf(bc.game).find(([, o]) => o.named === 1);
+      if (!namedEntry) {
+        // 先送掉一般單讓指名單進場
+        const any = ordersOf(bc.game)[0];
+        if (any) {
+          for (const r of any[1].r) {
+            bc.give(dish(r));
+            const serve = bc.game.map.stations.find((s) => s.kind === 'serve')!;
+            bc.use(serve.id);
+          }
+          bc.give(null);
+        }
+        bc.run(1);
+      }
+    }
+    expect(namedEntry).toBeDefined();
+    const [ok, namedOrder] = namedEntry!;
+    const guestId = Number(ok.slice(1));
+    const standIdx = namedOrder.stand!;
+    const serve = bc.game.map.stations.find((s) => s.kind === 'serve')!;
+    for (const r of namedOrder.r) {
+      bc.give(dish(r));
+      bc.use(serve.id);
+    }
+    bc.give(null);
+
+    // 2 秒空檔：有 p（id、stand 相符），沒有 n，存檔還原一致
+    const gapEnt = bc.game.entities();
+    expect(gapEnt[ok]).toBeUndefined();
+    expect(gapEnt.n).toBeUndefined();
+    expect(gapEnt.p as unknown as PendingCallWire).toEqual({ id: guestId, stand: standIdx });
+    expect(Game.load(l24, JSON.parse(JSON.stringify(bc.game.save()))).entities()).toEqual(gapEnt);
+
+    // 2 秒後開始叫人：p 消失，n 出現且含 id 與 stand（n.at 仍是出餐口）
+    bc.run(RULES.named.counterDelayTicks);
+    const callEnt = bc.game.entities();
+    expect(callEnt.p).toBeUndefined();
+    const n = callEnt.n as unknown as CallWire;
+    expect(n).toBeDefined();
+    expect(n.id).toBe(guestId);
+    expect(n.stand).toBe(standIdx);
+    expect(bc.game.map.byId.get(n.at)?.kind).toBe('serve');
+    expect(Game.load(l24, JSON.parse(JSON.stringify(bc.game.save()))).entities()).toEqual(callEnt);
+
+    // 被叫到的人去收錢：n 和 p 都清空
+    const waiter = n.seat ?? 0;
+    bc.use(n.at, waiter);
+    expect(bc.game.entities().n).toBeUndefined();
+    expect(bc.game.entities().p).toBeUndefined();
+  });
+
+  it('櫃檯站位：新客人先避開正在等結帳的站位，其餘全滿時才退回照舊不減少客人', () => {
+    const l24 = { ...levelById('2-4')!, teach: false };
+    const bc = new Bench(l24, 4);
+    const save = bc.game.save();
+    const serve = bc.game.map.stations.find((s) => s.kind === 'serve')!;
+    const busyStand = 4;
+    // 模擬目前站位 4 有客人正在等結帳（p）且場上只有 1 位
+    save.orders = [];
+    save.arrivals = [];
+    save.call = {
+      id: 99,
+      at: serve.id,
+      stand: busyStand,
+      seat: null,
+      k: save.tick + 40,
+      g: 0,
+      on: false,
+      asked: null,
+      pay: 50,
+      tip: 10,
+    };
+    save.queue.next = 0;
+    save.queue.shift = -1000;
+    const g1 = Game.load(l24, save);
+    g1.step();
+    const firstAssigned = (Object.values(g1.entities()).find(
+      (v) => typeof v === 'object' && v !== null && 'k0' in v && 'k1' in v,
+    ) ?? null) as GuestWalkWire | null;
+    expect(firstAssigned).not.toBeNull();
+    expect(firstAssigned!.stand).not.toBe(busyStand);
+
+    // 模擬 0,1,2,3 全被佔滿、只有站位 4 在等結帳：仍會退回給站位 4，不能少來客人
+    const saveFull = bc.game.save();
+    saveFull.orders = [0, 1, 2, 3].map((st, idx) => ({
+      id: idx,
+      r: l24.cycle[0] as string[],
+      got: 0,
+      b: saveFull.tick,
+      n: 600,
+      d: saveFull.tick + 600,
+      stand: st,
+      held: 0,
+    }));
+    saveFull.arrivals = [];
+    saveFull.call = {
+      id: 99,
+      at: serve.id,
+      stand: busyStand,
+      seat: null,
+      k: saveFull.tick + 40,
+      g: 0,
+      on: false,
+      asked: null,
+      pay: 50,
+      tip: 10,
+    };
+    saveFull.queue.next = 4;
+    saveFull.queue.shift = -1000;
+    const g2 = Game.load(l24, saveFull);
+    g2.step();
+    const w4 = g2.entities().w4 as unknown as GuestWalkWire | undefined;
+    expect(w4).toBeDefined();
+    expect(w4!.stand).toBe(busyStand);
   });
 });
