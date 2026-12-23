@@ -41,17 +41,28 @@ describe('關卡資料', () => {
     const has = (kind: StationKind, item?: string) =>
       map.stations.filter((s) => s.kind === kind && (!item || s.item === item));
 
-    it('地圖大小和關卡檔一致，時間是 3 或 4 分鐘', () => {
+    it('地圖大小和關卡檔一致，每個畫面不超過 13×8，時間是 3 或 4 分鐘', () => {
       expect([map.grid.w, map.grid.h]).toEqual(raw.size);
-      expect(map.grid.w).toBeLessThanOrEqual(15);
-      expect(map.grid.h).toBeLessThanOrEqual(9);
+      const screens = level.screens ?? [[0, 0, map.grid.w, map.grid.h]];
+      for (const [, , sw, sh] of screens) {
+        expect(sw).toBeLessThanOrEqual(13);
+        expect(sh).toBeLessThanOrEqual(8);
+      }
       expect([180, 240]).toContain(level.seconds);
       expect(map.spawns).toHaveLength(4);
     });
 
     it('每道菜需要的食材、工作站都有', () => {
       for (const kind of ['trash', 'counter', 'plates'] as const) expect(has(kind).length).toBeGreaterThan(0);
-      expect(has(level.service === 'table' ? 'table' : 'serve').length).toBeGreaterThan(0);
+      if (level.service === 'table') {
+        expect(has('table').length).toBeGreaterThan(0);
+        expect(has('chair').length).toBeGreaterThan(0);
+        expect(map.entrance).toBeDefined();
+      } else {
+        expect(has('serve').length).toBeGreaterThan(0);
+        expect(level.lane?.length ?? 0).toBeGreaterThanOrEqual(2);
+        expect(level.stand?.length).toBe(5);
+      }
       // 要洗的關卡要有水槽
       if (level.wash) expect(has('sink').length).toBeGreaterThan(0);
       for (const r of dishesOf(level)) {
@@ -77,7 +88,7 @@ describe('關卡資料', () => {
       const game = new Game(level, crew);
       const spawns = Array.from({ length: crew }, (_v, i) => game.map.spawns[i]!);
       for (const s of game.map.stations) {
-        if (standCells(game.map.grid, s.cell).length === 0) continue;
+        if (s.kind === 'entrance' || standCells(game.map.grid, s.cell).length === 0) continue;
         expect(
           spawns.some((c) => canReach(game.map, c, s)),
           `${s.kind} ${s.x},${s.y}`,

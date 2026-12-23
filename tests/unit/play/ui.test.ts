@@ -204,8 +204,11 @@ describe('遊戲中版面', () => {
     for (const id of MAPS) {
       const level = LEVELS.find((l) => l.id === id)!;
       const map = parseLevel(level);
-      const view = fitView(w, h, pad, map.grid.w, map.grid.h);
-      expect(cellPixels(view)).toBeGreaterThanOrEqual(before - 0.01);
+      const screens = level.screens ?? ([[0, 0, map.grid.w, map.grid.h]] as const);
+      for (const [, , sw, sh] of screens) {
+        const view = fitView(w, h, pad, sw, sh);
+        expect(cellPixels(view)).toBeGreaterThanOrEqual(before - 0.01);
+      }
     }
   });
 

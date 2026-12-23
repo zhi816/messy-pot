@@ -122,6 +122,10 @@ class Turn {
     return this.view.map.stations;
   }
 
+  private isSeat(s: Station): boolean {
+    return this.stations.some((x) => x.kind === 'chair') ? s.kind === 'chair' : s.kind === 'table';
+  }
+
   private at(s: Station): StationWire {
     return (this.view.entities.get(s.id) as unknown as StationWire) ?? {};
   }
@@ -307,7 +311,7 @@ class Turn {
     if (wanted.length === 0) return null;
     return this.nearest((s) => {
       if (this.call?.at === s.id) return false;
-      return s.kind === 'serve' || (s.kind === 'table' && wanted.some((d) => d.order.at === s.id));
+      return s.kind === 'serve' || (this.isSeat(s) && wanted.some((d) => d.order.at === s.id));
     }, true);
   }
 
@@ -404,7 +408,7 @@ class Turn {
     if (burnt) return burnt;
     // 桌邊：去點餐、收小費
     const table = this.nearest((s, st) => {
-      if (s.kind !== 'table') return false;
+      if (!this.isSeat(s)) return false;
       return (
         this.orders.some((o) => o.at === s.id && o.ask) || (st.tip !== undefined && st.eat === undefined)
       );
@@ -495,7 +499,7 @@ class Turn {
     if (dirty) return dirty;
     return this.nearest(
       (s, st) =>
-        (s.kind === 'table' && (st.d ?? 0) > 0) || (s.kind === 'counter' && st.i?.t === 'plate' && !!st.i.d),
+        (this.isSeat(s) && (st.d ?? 0) > 0) || (s.kind === 'counter' && st.i?.t === 'plate' && !!st.i.d),
     );
   }
 }

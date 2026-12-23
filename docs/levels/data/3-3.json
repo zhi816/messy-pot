@@ -20,17 +20,19 @@
   "orderCycle": [["tray-cabbage", "tray-cabbage"], ["tray-egg"], ["tray-cabbage"], ["tray-egg", "tray-egg"]],
   "tutorial": true,
   "teaches": "補滿餐檯：一張單要兩份，剛好一鍋",
-  "starTune": {"1": [0.299, 0.575, 0.89], "2": [0.325, 0.613, 0.98], "3": [0.34, 0.66, 1.02], "4": [0.348, 0.676, 1.04]},
+  "starTune": {"1": [0.23, 0.402, 0.793], "2": [0.319, 0.5, 0.963], "3": [0.344, 0.646, 1.038], "4": [0.385, 0.749, 1.154]},
   "generated": {
-    "rulesVersion": 3,
+    "rulesVersion": 4,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 20.4, "orders": 11, "fullScore": 435, "stars": [130, 250, 385]},
-      "2": {"intervalSec": 11.3, "orders": 20, "fullScore": 800, "stars": [260, 490, 785]},
-      "3": {"intervalSec": 8.5, "orders": 26, "fullScore": 1045, "stars": [355, 690, 1065]},
-      "4": {"intervalSec": 7.3, "orders": 31, "fullScore": 1235, "stars": [430, 835, 1285]}
+      "1": {"intervalSec": 20.4, "orders": 11, "fullScore": 435, "stars": [100, 175, 345]},
+      "2": {"intervalSec": 11.3, "orders": 20, "fullScore": 800, "stars": [255, 400, 770]},
+      "3": {"intervalSec": 8.5, "orders": 26, "fullScore": 1045, "stars": [360, 675, 1085]},
+      "4": {"intervalSec": 7.3, "orders": 31, "fullScore": 1235, "stars": [475, 925, 1425]}
     },
     "workSec": {"tray-cabbage": 12.331, "tray-egg": 11.579},
     "patienceSec": [61.7, 45.0, 45.0, 57.9]
-  }
+  },
+  "lane": [[9, -1], [0, -1]],
+  "stand": [[0, -1], [2, -1], [4, -1], [6, -1], [8, -1]]
 }

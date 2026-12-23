@@ -158,7 +158,22 @@ export function planInteract(
   station: Cell,
   tick: number,
 ): { m: Motion; arrive: number } | null {
-  const stands = standCells(g, station);
+  return planInteractCells(g, m, [station], tick);
+}
+
+/** 點可從多格互動的工作站（如椅子與其相鄰桌面）：走到最近的鄰格並面向它 */
+export function planInteractCells(
+  g: Grid,
+  m: Motion,
+  stations: readonly Cell[],
+  tick: number,
+): { m: Motion; arrive: number } | null {
+  const byCell = new Map<Cell, { cell: Cell; face: 0 | 1 | 2 | 3 }>();
+  for (const station of stations) {
+    for (const s of standCells(g, station)) if (!byCell.has(s.cell)) byCell.set(s.cell, s);
+  }
+  const stands = [...byCell.values()];
+  if (stands.length === 0) return null;
   const r = plan(
     g,
     m,
@@ -167,7 +182,7 @@ export function planInteract(
     false,
   );
   if (!r) return null;
-  const face = stands.find((s) => s.cell === r.end)!.face;
+  const face = byCell.get(r.end)!.face;
   const next: Motion = { ...r.m, f: face };
   return { m: next, arrive: next.w ? arrivalTick(next.w) : tick };
 }

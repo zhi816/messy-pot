@@ -3,34 +3,36 @@
   "venue": "alley-diner",
   "index": 3,
   "name": "坐滿了",
-  "size": [10, 7],
+  "size": [11, 8],
   "grid": [
-    "#12C=C#tt#",
-    "D........t",
-    "D..SS....t",
-    "=..SS.P..t",
-    "W.....P..=",
-    "W........t",
-    "#3=T==#==#"
+    "###E#######",
+    "#,,,,h,,,,#",
+    "#hth,t,hth#",
+    "#,,,,,,,,,#",
+    "W.=SS.===.D",
+    "1.........=",
+    "2.........=",
+    "#3=C=C=SST#"
   ],
   "crates": {"1": "rice", "2": "pork", "3": "tomato"},
-  "spawns": [[2, 1], [5, 1], [2, 5], [5, 5]],
+  "spawns": [[2, 5], [8, 5], [2, 6], [8, 6]],
   "service": "table",
   "features": {"wash": true, "fire": false},
   "orderCycle": [["braised-pork-rice"], ["tomato-soup"]],
   "tutorial": true,
   "teaches": "桌邊服務：先點餐，做好端上桌，再收盤子來洗",
-  "starTune": {"1": [0.352, 0.685, 1.09], "2": [0.354, 0.626, 1.07], "3": [0.35, 0.7, 1.08], "4": [0.353, 0.733, 1.13]},
+  "starTune": {"1": [0.222, 0.467, 1.044], "2": [0.344, 0.578, 1.044], "3": [0.368, 0.728, 1.114], "4": [0.43, 0.837, 1.289]},
   "generated": {
-    "rulesVersion": 3,
+    "rulesVersion": 4,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 33.7, "orders": 7, "fullScore": 270, "stars": [95, 185, 295]},
-      "2": {"intervalSec": 18.7, "orders": 13, "fullScore": 495, "stars": [175, 310, 530]},
-      "3": {"intervalSec": 14.0, "orders": 16, "fullScore": 600, "stars": [210, 420, 650]},
-      "4": {"intervalSec": 12.0, "orders": 20, "fullScore": 750, "stars": [265, 550, 845]}
+      "1": {"intervalSec": 36.8, "orders": 6, "fullScore": 225, "stars": [50, 105, 235]},
+      "2": {"intervalSec": 20.4, "orders": 12, "fullScore": 450, "stars": [155, 260, 470]},
+      "3": {"intervalSec": 15.3, "orders": 15, "fullScore": 570, "stars": [210, 415, 635]},
+      "4": {"intervalSec": 13.1, "orders": 18, "fullScore": 675, "stars": [290, 565, 870]}
     },
-    "workSec": {"braised-pork-rice": 29.2, "tomato-soup": 30.095},
-    "patienceSec": [73.0, 75.2]
-  }
+    "workSec": {"braised-pork-rice": 34.019, "tomato-soup": 30.724},
+    "patienceSec": [85.0, 76.8]
+  },
+  "tables": [{"kind": "round", "at": [2, 2], "size": [1, 1]}, {"kind": "round", "at": [5, 2], "size": [1, 1]}, {"kind": "round", "at": [8, 2], "size": [1, 1]}]
 }
