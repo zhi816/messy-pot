@@ -54,6 +54,7 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | 載入大小和順暢度（W11）：首次載入約 600 KB；**三角形約 50 萬，遠超 4 萬預算**，由 Claude Code 處理模型 | #29，已合併 |
 | 模擬真人玩（W8）：數字重跑過，一致。單人偏難、3–4 人偏鬆，新星線已經修正，跟著 W5 放進去 | #26，已合併 |
 | 弱網路沒測到的情境（W7）：斷線、重連、手上拿著東西斷線，734 則測試全過 | #25，已合併 |
+| 經典菜單規則第二批（W4）：沾粉碗、冰淇淋櫃、自助餐檯和自助餐流程，747 則測試全過。半場換菜有一個錯要補，見下面 W4 補修 | #30，已合併 |
 
 | 進行中 | 誰 | 在哪裡 |
 |---|---|---|
@@ -62,13 +63,13 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 
 | 可以接手，照順序做 | 狀態 |
 |---|---|
-| **W4** 經典菜單的規則：沾粉、冰淇淋櫃、自助餐檯 | **Antigravity 已認領**，`antigravity/w4-classic-buffet`。W2 已合併，照同一套寫法。`hud.ts`、`kitchen.ts` 只加最少的幾行，畫面由 PR #15 做 |
-| **W5** 門口、座位、內外場：客人從門走進來，大桌小桌，泡泡不重疊 | **地圖和星線都定案了，可以先讀規格**。W4 交回後開始 |
-| **W6** 經典 12 關的地圖和資料 | 等 W4、W5 |
+| **W4 補修** 半場換菜後，舊菜還有存量時，點新菜的客人沒夾菜就算完成 | **Antigravity，最先做**，一個小 PR。重現方法和要的測試在 [#30 的留言](https://github.com/zhi816/messy-pot/pull/30#issuecomment-8005631636)，規則在 [classic.md](levels/drafts/classic.md) §4 |
+| **W5** 門口、座位、內外場：客人從門走進來，大桌小桌，泡泡不重疊 | **Antigravity 已認領**，分三個小 PR。W4 補修推上去就可以開始，從最新的 `mac/browser-test` 開分支 |
+| **W6** 經典 12 關的地圖和資料 | 等 W4 補修、W5 |
 
 Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客人頭上的訂單泡泡，1-4 最上排和 2-6 的防重疊測試還沒過。**由介面那邊評估沿用，Antigravity 不要領**。
 
-**4. 之後最重要的一件：W5 門口、座位、內外場**（W4 交回後開始，地圖已經好了）
+**4. 之後最重要的一件：W5 門口、座位、內外場**（W4 補修後開始，地圖已經好了）
 - 為什麼：現在客人直接在座位上長出來，沒有門；座位太擠，泡泡會疊在一起；桌子只有一種；廚房和用餐區的地板一樣
 - 先看：規格 [ENTRANCE.md](design/ENTRANCE.md)，桌椅佔哪幾格 [SEATING.md](levels/drafts/SEATING.md)，地圖 [classic.json](levels/drafts/classic.json) 的 `rework`、`lanes`、`tableKinds`，俯視圖 [maps/](levels/maps/)，星線 [stars.json](levels/drafts/stars.json)，兩個畫面 [ADR-0043](decisions/0043-two-screens.md)，檢查規則 [check.py](levels/drafts/check.py)
 - 分三個小 PR，一個接一個：資料和檢查 → 伺服器 → 畫面和聲音
@@ -146,7 +147,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 1-5、1-6、3-6 分兩個畫面，多一個欄位 `screens`，規則在 ENTRANCE.md §2.8。`levels.py check` 的一格下限改成每個畫面 40 px（工具列還在時 36 px）
 - 順便改兩處舊說法：ADR-0028 和 HANDOFF.md 的「整個廚房一個畫面放完」改成「小場地一個畫面，大場地兩個（ADR-0043）」
 - 門、桌椅、地板、客人的造型由 Claude Code 做，先用方塊和兩種純色代替
-- 和 W2、W4 都會改 `levels.py`、`catalog.json`、`src/shared/levels/`、`src/shared/sim/`，**W4、W5 也不要同時做：W4 先，交回後才開始 W5**
+- 和 W2、W4 都會改 `levels.py`、`catalog.json`、`src/shared/levels/`、`src/shared/sim/`，**先推 W4 補修，再開始 W5**
 
 **W6 經典 12 關**（W5、W2、W4 合併後）
 - 完整規格：[classic.md](levels/drafts/classic.md)。前兩個場地是轉角披薩館（`4-1` 到 `4-6`）和海灣自助餐（`5-1` 到 `5-6`），12 張地圖和訂單在 [classic.json](levels/drafts/classic.json)
@@ -209,6 +210,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。18 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-24 [Claude Duet] 審查 #30（W4）：747/747 通過，18 關資料沒動，已合進 `mac/browser-test`。找到半場換菜的一個錯，列成 W4 補修
 - 2026-12-24 [Claude Duet] 30 關場地大小定案，7 關分兩個畫面（ADR-0043）；1-3 到 1-6、3-6 和經典 11 關地圖重畫；18 關星線用真的規則重算
 - 2026-12-24 [Claude Duet] 再審 #25（W7）：併入最新工作分支後 734/734 通過，兩個連線測試檔連跑 6 次都過，已合進 `mac/browser-test`。W4 由 Antigravity 認領
 - 2026-12-24 [Claude Duet] 審查 Antigravity 的 8 個 PR，每個都實際跑測試。#19、#22、#24、#26、#27、#28、#29 合進 `mac/browser-test`，合起來 `npm run check` 通過（672 個測試）；#25 要改
