@@ -18,6 +18,7 @@
 |---|---|---|
 | Claude Code | 3D 角色重做，接著廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/`、`styles.css` 的顏色變數 |
 | Claude Code | 房間連線、遊戲規則、最後整合 | `src/server/room*`、`src/client/net/`、`src/shared/protocol.ts`、`src/shared/sim/`、`docs/design/scoring.v1.json` |
+| Grok | **A1** 真的瀏覽器玩一遍 PR #4（12/23 認領，不改程式） | 不改檔案 |
 | Grok | 參考遊戲的資料已核對完，等宇決定刪除時間 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5） |
 | Claude Duet | 協作規則和這份板子 | `docs/AI_*.md`、`AGENTS.md` |
 
@@ -26,7 +27,7 @@
 
 A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交接單；有改程式的要 `npm run check` 通過。
 
-**A1 真的瀏覽器玩一遍 PR #4**（不改程式）
+**A1 真的瀏覽器玩一遍 PR #4**（不改程式）— Grok 進行中
 - 做：`npm ci`、`npm run preview`，用一般視窗和無痕視窗進同一間房（同一個瀏覽器的兩個一般視窗會被當成同一個人），用 667×375 和 852×393 橫向，像第一次玩的人那樣玩 1-1、1-2、1-3、1-4、2-1、2-2、3-1（要照順序過關才會解鎖）。另外試中途重新整理、關掉一邊再回來
 - 完成：在 PR #4 留言，寫環境、每關分數與星數、看不懂或卡住的地方、每個問題的重現步驟。附我們自己遊戲的截圖
 
