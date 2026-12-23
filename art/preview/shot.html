@@ -29,7 +29,7 @@ window.shot = async o => {
   st.scene.background = new THREE.Color(o.bg || '#f3e3cf');
   for (const c of o.chefs || []) {
     const wear = typeof c.wear === 'string' ? { hat: c.wear, hair: c.wear, eyes: c.wear, mouth: c.wear, outfit: c.wear, acc: c.wear } : c.wear;
-    const ch = new Chef(parts, wear, p => ({ ...pals.palettes[wear.hair], ...pals.palettes[p.cat === 'base' ? wear.eyes : p.var] }));
+    const ch = new Chef(parts, wear, p => ({ ...pals.palettes[wear.hair], ...pals.palettes[p.cat === 'base' ? wear.eyes : p.var] }), p => pals.gloss?.[p.var]);
     ch.root.position.set(c.x || 0, 0, c.z || 0); ch.root.rotation.y = (c.yaw || 0) * Math.PI / 180;
     if (c.walk !== undefined) ch.pose(1, c.walk); else if (o.game) ch.pose(0, 0);
     if (c.blink) ch.j.eyes.scale.y = c.blink;

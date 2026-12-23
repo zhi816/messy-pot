@@ -22,8 +22,17 @@ export function makeStage(canvas, dpr = Math.min(devicePixelRatio, 2)) {
   sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5; scene.add(sun);
   return { renderer, scene, sun, hemi, camera: new THREE.PerspectiveCamera(30, 1, 0.1, 60) };
 }
-export const toyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 });
-export const eyeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0 });
+// one material for everything; how shiny a place is comes with the vertices (gloss 0 = matte skin and cloth, 1 = wet yolk)
+export function glossMat(roughness, o = {}) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0, ...o });
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float gloss; varying float vGloss;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGloss = gloss;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGloss;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .16, vGloss);');
+  };
+  return m;
+}
+export const toyMat = glossMat(0.66);
+export const eyeMat = glossMat(0.5);
 
 export async function loadChefs(url) {
   const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
@@ -60,7 +69,7 @@ export async function loadKitchen(url, slots, pal) {
 }
 // colour = mix(slot, slot2) x warm occlusion: shadows on skin and cream stay peach, never grey
 const DARK = [0.68, 0.51, 0.46];
-export function paint(part, pal) {
+export function paint(part, pal, gloss = {}) {
   const a = new THREE.Color(pal[part.slot] || '#ff00ff'), b = new THREE.Color(pal[part.slot2] || pal[part.slot] || '#ff00ff');
   const n = part.ao.length, out = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
@@ -69,14 +78,18 @@ export function paint(part, pal) {
     out[i * 3 + 1] = (a.g + (b.g - a.g) * m) * (DARK[1] + (1 - DARK[1]) * s);
     out[i * 3 + 2] = (a.b + (b.b - a.b) * m) * (DARK[2] + (1 - DARK[2]) * s);
   }
-  const g = part.geo.clone(); g.setAttribute('color', new THREE.BufferAttribute(out, 3)); return g;
+  const g = part.geo.clone(), ga = gloss[part.slot] || 0, gb = gloss[part.slot2] ?? ga;
+  g.setAttribute('color', new THREE.BufferAttribute(out, 3)); g.setAttribute('gloss', new THREE.BufferAttribute(part.mix.map(m => ga + (gb - ga) * m), 1)); return g;
 }
 export const CATS = ['hat', 'hair', 'eyes', 'mouth', 'outfit', 'acc'];
 // 'hairtop' = the crown of a hairdo, squeezed flat by any hat, so it shows only on a bare head
-export const worn = (p, wear) => p.cat === 'base' || (p.cat === 'hairtop' ? wear.hair === p.var && !wear.hat : wear[p.cat] === p.var);
+// v4 dolls carry two sculpts of a hairdo instead: 'hair' pressed under headwear, 'hairbare' in full
+export const worn = (p, wear, two = false) => p.cat === 'base' || (p.cat === 'hairtop' || p.cat === 'hairbare' ? wear.hair === p.var && !wear.hat
+  : p.cat === 'hair' && two ? wear.hair === p.var && !!wear.hat : wear[p.cat] === p.var);
 export class Chef {
   // wear = {hat:'egg', hair:'mushroom', ...}; palOf(cat) returns the palette used for that category
-  constructor(parts, wear, palOf) {
+  constructor(parts, wear, palOf, glossOf = () => ({})) {
+    this.glossOf = glossOf; this.two = parts.some(p => p.cat === 'hairbare');
     this.parts = parts; this.root = new THREE.Group(); this.bob = new THREE.Group(); this.root.add(this.bob);
     this.j = {}; this.rest = {}; this.meshes = {};
     for (const l of LIMBS) {
@@ -91,7 +104,7 @@ export class Chef {
   wear(wear, palOf) {
     for (const l of LIMBS) {
       if (this.meshes[l]) { this.meshes[l].geometry.dispose(); this.meshes[l].removeFromParent(); delete this.meshes[l]; }
-      const gs = this.parts.filter(p => p.group === l && worn(p, wear)).map(p => paint(p, palOf(p)));
+      const gs = this.parts.filter(p => p.group === l && worn(p, wear, this.two)).map(p => paint(p, palOf(p), this.glossOf(p)));
       if (!gs.length) continue;
       const m = new THREE.Mesh(mergeGeometries(gs), l === 'eyes' ? eyeMat : toyMat); gs.forEach(g => g.dispose());
       m.castShadow = true; m.receiveShadow = false; /* same as the game: chefs only cast */ this.j[l].add(m); this.meshes[l] = m;
