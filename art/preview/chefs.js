@@ -5,6 +5,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+// a url, or the bytes themselves (single-file build)
+const read = src => { const l = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); return typeof src === 'string' ? l.loadAsync(src) : l.parseAsync(src, ''); };
 export const LIMBS = ['body', 'head', 'eyes', 'armL', 'armR', 'legL', 'legR'];
 
 // ---- same light, tone mapping and lens as the game (src/client/play/scene/stage.ts)
@@ -35,7 +37,7 @@ export const toyMat = glossMat(0.66);
 export const eyeMat = glossMat(0.5);
 
 export async function loadChefs(url) {
-  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  const { scene } = await read(url);
   const parts = [];
   scene.traverse(o => {
     const u = o.userData; if (!u || !u.group) return;
@@ -53,7 +55,7 @@ export async function loadChefs(url) {
 }
 // kitchen files: COLOR_0 = (occlusion, palette slot / 63, 0). Returns {node name: mesh}, coloured with one venue palette
 export async function loadKitchen(url, slots, pal) {
-  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), out = {}, cols = slots.map(s => new THREE.Color(pal[s] || '#ff00ff'));
+  const { scene } = await read(url), out = {}, cols = slots.map(s => new THREE.Color(pal[s] || '#ff00ff'));
   scene.updateMatrixWorld(true);
   scene.traverse(m => {
     if (!m.isMesh) return;
@@ -83,7 +85,7 @@ export function paint(part, pal, gloss = {}) {
 }
 // v4 ingredients: COLOR_0 = (occlusion, palette slot / 63, blend towards meta.blend[slot]), meta.gloss = how wet each slot looks
 export async function loadFoods(url, meta) {
-  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url), out = {}, C = s => new THREE.Color(meta.palette[s] || '#ff00ff');
+  const { scene } = await read(url), out = {}, C = s => new THREE.Color(meta.palette[s] || '#ff00ff');
   const A = meta.slots.map(C), B = meta.slots.map(s => C(meta.blend?.[s] || s)), G = meta.slots.map(s => meta.gloss?.[s] || 0), H = meta.slots.map((s, i) => meta.blend?.[s] ? meta.gloss?.[meta.blend[s]] ?? G[i] : G[i]);
   scene.updateMatrixWorld(true);
   scene.traverse(m => {

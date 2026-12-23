@@ -7,7 +7,7 @@ PALETTE = dict(skin='#f3c7a2', blush='#ef7d68', white='#fffaf3', light='#ffffff'
                hair='#6f4230', hairTip='#a56a40', hat='#fffaf0', hatRim='#c98638', yolk='#ffb42e', yolkDeep='#f1861a', pepper='#4d3a33', chive='#7fa34a',
                outfit='#fbf1df', outfitDark='#e6d3b4', denim='#5f7690', denimDark='#47596f', turn='#a9bccb', button='#ffb42e', scarf='#e8a033', scarfDark='#c47a1c', toast='#f7dfb0', crust='#b8763a',
                sock='#fbf1df', shoe='#e8a033', sole='#fbf1df')
-GLOSS = dict(hair=.42, iris=.9, pupil=.9, white=.55, hat=.45, hatRim=.45, yolk=1.0, yolkDeep=.9, shoe=.62, button=.85)
+GLOSS = dict(hair=.34, iris=.9, pupil=.9, white=.55, hat=.45, hatRim=.45, yolk=1.0, yolkDeep=.9, shoe=.62, button=.85)
 
 EYE = Eye([(.0690, .0085), (.0520, .0265), (.0170, .0355), (-.0220, .0340), (-.0510, .0195), (-.0660, -.0060), (-.0500, -.0310), (-.0130, -.0430), (.0250, -.0405), (.0540, -.0190)], x=.114,
           iris=(.0505, .0470), gaze=(.0130, -.0030), pupil=.50, hl=((-.36, .38, .24), (.32, -.38, .13)), star=True, frame=.0060,

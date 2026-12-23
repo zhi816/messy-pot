@@ -78,7 +78,7 @@ BODY = np.array([(0, .1180), (.010, .1190), (.024, .1275), (.045, .1335), (.068,
 
 
 def tomato_raw():
-    body = solid('tomato', curve(BODY, 13), 32, _lobes, mix=lambda v, r: 1.0 * smoothstep(.050, .008, np.hypot(v[:, 0], v[:, 1])) * (v[:, 2] > .08))
+    body = solid('tomato', curve(BODY, 14), 36, _lobes, mix=lambda v, r: 1.0 * smoothstep(.050, .008, np.hypot(v[:, 0], v[:, 1])) * (v[:, 2] > .08))
     f = lambda P: sdf.poly2d(np.stack([np.hypot(P[:, 0], P[:, 1]), P[:, 2]], 1), np.vstack([curve(BODY, 40), [(0, 0)]]))
     out = [body]
     for i, (a, l) in enumerate(((.25, .056), (1.55, .050), (2.75, .058), (4.05, .051), (5.2, .055))):              # sepals: fat, pointed, curling up at the tips
@@ -106,12 +106,12 @@ def tomato_slice(turn=0.0, r=.057, h=.023):
     out = [face, skin]
     for k in range(4):
         a0 = k * math.pi / 2 + .30 + turn
-        t = np.linspace(-1, 1, 5)
+        t = np.linspace(-1, 1, 4)
         w = .56
-        arc = [np.array([math.sin(a0 + w * u), math.cos(a0 + w * u)]) * r * (.79 - .06 * abs(u) ** 3) for u in t] + [np.array([math.sin(a0 + .52 * w * u), math.cos(a0 + .52 * w * u)]) * r * .36 for u in (.9, 0, -.9)]
+        arc = [np.array([math.sin(a0 + w * u), math.cos(a0 + w * u)]) * r * (.79 - .06 * abs(u) ** 3) for u in t] + [np.array([math.sin(a0 + .52 * w * u), math.cos(a0 + .52 * w * u)]) * r * .36 for u in (.8, -.8)]
         poly = np.array(arc)
         c = np.array([math.sin(a0), math.cos(a0)]) * r * .60
-        out.append(decal('gel', top, (c[0], c[1], h + .05), (0, 0, -1), sdf.bezier(np.vstack([poly - c, poly[:1] - c]), 13)[:-1], .0024, up=(0, 1, 0)))
+        out.append(decal('gel', top, (c[0], c[1], h + .05), (0, 0, -1), rounded(poly - c, .0085, 3), .0024, up=(0, 1, 0)))
         for q, (da, rr) in enumerate(((-.27, .66), (.05, .54), (.30, .68))):
             p = np.array([math.sin(a0 + da), math.cos(a0 + da)]) * r * rr
             v, f, _, _ = revolve(lambda _: [(0, .0030), (.0040, -.0004)], 5, squash=.62)
@@ -152,10 +152,10 @@ def star_poly(L, w, n=6, turn=.2):
 
 
 def mushroom_raw():
-    cap = solid('cap', curve(CAP, 14), 30, _wob, mix=lambda v, r: smoothstep(.088, .064, v[:, 2]) ** 1.1)
+    cap = solid('cap', curve(CAP, 15), 36, _wob, mix=lambda v, r: smoothstep(.088, .064, v[:, 2]) ** 1.1)
     f = lambda P: sdf.poly2d(np.stack([np.hypot(P[:, 0], P[:, 1]), P[:, 2]], 1), np.vstack([curve(CAP, 40), [(0, .066)]]))
     d = unit(V(-.06, -.30, 1))
-    out = [cap, decal('cut', f, V(0, 0, .08) + d * .15, -d, star_poly(.058, .0190), .0034, lambda v, r: .45 * smoothstep(.65, 0, r), (.33, .66), up=(0, 1, 0))]
+    out = [cap, decal('cut', f, V(0, 0, .08) + d * .15, -d, star_poly(.058, .0190), .0046, lambda v, r: .45 * smoothstep(.65, 0, r), (.33, .66), up=(0, 1, 0))]
     for x, y, s, t in ((.95, .20, .0075, .4), (-.98, .05, .0065, 1.2), (.35, 1.00, .0080, 2.0), (-.50, .90, .0055, .2), (.90, -.72, .0060, 2.4), (-.80, -.75, .0050, .8)):
         e = unit(V(x, y, .75))
         q = np.arange(8) / 8 * math.tau
@@ -240,7 +240,7 @@ def egg_raw():
     for i in range(15):                                                       # freckles, thicker towards the round end
         a, z, s = i * 2.4 + rng.uniform(-.4, .4), .85 - 1.45 * ((i + .5) / 15) ** .9, rng.uniform(.0018, .0040)
         e = unit(V(math.sin(a), -math.cos(a), z))
-        q = np.arange(6) / 6 * math.tau
+        q = np.arange(8) / 8 * math.tau
         out.append(decal('freckle', f, e * .15, -e, np.stack([np.cos(q) * s * 1.2, np.sin(q) * s], 1), .0006))
     out = place(out, R)
     lo = min(p.v[:, 2].min() for p in out)
@@ -276,7 +276,7 @@ def egg_cooked():
     e = unit(V(-.45, -.35, 1))
     q = np.arange(12) / 12 * math.tau
     out = [w, y, decal('light', yf, yc + V(0, 0, .02) + e * .1, -e, np.stack([np.cos(q) * .0075, np.sin(q) * .0032], 1), .0008, up=(-.5, 1, 0))]
-    for x, yy, s in ((-.040, -.020, .0030), (-.050, -.004, .0022), (-.032, .040, .0028), (.045, .036, .0026), (.020, -.056, .0030), (.030, .010, .0022), (.062, .004, .0024)):
+    for x, yy, s in ((-.040, -.020, .0030), (-.050, -.004, .0022), (-.032, .040, .0028), (.045, .036, .0026), (.020, -.056, .0030), (.052, -.040, .0022), (.062, .004, .0024)):
         q6 = np.arange(5) / 5 * math.tau
         g = lambda P: np.minimum(white(P), yf(P))
         out.append(decal('pepper', g, (x, yy, .09), (0, 0, -1), np.stack([np.cos(q6) * s, np.sin(q6) * s * .8], 1), .0014, up=(0, 1, 0)))

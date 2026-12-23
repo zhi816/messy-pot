@@ -6797,7 +6797,7 @@
    }
   },
   "ingredients/foods.glb": {
-   "bytes": 52608,
+   "bytes": 56488,
    "note": "Fourth look (samples, not in the game yet): same node names, sizes and slot decoding as items.glb, plus COLOR_0.b = blend and gloss per slot.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -6880,16 +6880,16 @@
    "colour": "COLOR_0 = (occlusion, slot / 63, blend from slot to blend[slot]); slots, palette, blend and gloss are in ingredients/foods.json",
    "items": {
     "item_tomato_raw": {
-     "tris": 1188,
+     "tris": 1348,
      "size": [
-      0.171,
-      0.181,
+      0.17,
+      0.18,
       0.161
      ],
      "floor": 0.0
     },
     "item_tomato_cut": {
-     "tris": 1788,
+     "tris": 2004,
      "size": [
       0.229,
       0.179,
@@ -6898,11 +6898,11 @@
      "floor": 0.0
     },
     "item_mushroom_raw": {
-     "tris": 1530,
+     "tris": 1752,
      "size": [
       0.171,
       0.18,
-      0.139
+      0.141
      ],
      "floor": 0.0
     },
@@ -6916,7 +6916,7 @@
      "floor": 0.0
     },
     "item_egg_raw": {
-     "tris": 830,
+     "tris": 920,
      "size": [
       0.121,
       0.12,
