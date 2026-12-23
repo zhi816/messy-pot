@@ -51,7 +51,8 @@ def dress(parts, wear, pose=(0, 0), only=None):
     out = []
     head = next(p['pivot'] for p in parts if p['group'] == 'head')
     for p in parts:
-        if p['cat'] != 'base' and wear.get(p['cat']) != p['var'] or only and not only(p):
+        worn = p['cat'] == 'base' or (wear.get('hair') == p['var'] and not wear.get('hat') if p['cat'] == 'hairtop' else wear.get(p['cat']) == p['var'])
+        if not worn or only and not only(p):
             continue
         g = 'head' if p['group'] == 'eyes' else p['group']
         M = np.array(R[g])

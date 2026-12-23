@@ -8,7 +8,7 @@ import numpy as np
 import chef_common as C
 from chef_common import cached, bake_ao, write_glb, PIVOTS
 
-SETS = os.environ.get('CHEF_SETS', 'mushroom,egg,icecream').split(',')          # CHEF_SETS=egg builds one set while designing
+SETS = os.environ.get('CHEF_SETS', 'mushroom,egg,icecream,chili').split(',')          # CHEF_SETS=egg builds one set while designing
 
 
 def piece(job):

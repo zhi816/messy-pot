@@ -21,17 +21,18 @@ def face():
 
 # ------------------------------------------------------------------ hair: mint ice cream running down, two soft-serve tails
 def hair():
-    a = [-64, -44, -27, -9, 10, 28, 45, 65]
-    z = [.530, .592, .622, .606, .624, .588, .534]
-    n = [.585, .610, .652, .660, .660, .650, .610, .585]
-    L = [Lobe(a[i], a[i + 1], z[i], n[i], n[i + 1], 2.6, b=.012, drop=.0, seg=7) for i in range(7)]
-    # combed from a centre parting towards the tails
-    a = [65, 89, 113, 145, 180, 215, 247, 271, 296]
-    z = [.466, .478, .458, .440, .440, .458, .478, .466]
-    n = [.585, .492, .486, .474, .464, .474, .486, .492, .585]
-    sw = [0, 8, 22, 16, -16, -22, -8, 0]
-    L += [Lobe(a[i], a[i + 1], z[i], n[i], n[i + 1], 2.4, sweep=sw[i], b=.013, seg=7) for i in range(8)]
-    out = [hair_mantle('hair_' + K, K, L, tint=lambda t, x, tip, v: .8 * smoothstep(.60, 1.0, tip), root=.735)]
+    D = dict
+    L = []
+    for s in (1, -1):
+        P = lambda *q: [(s * p if p < 179 else p, z) for p, z in q]
+        L += [D(path=P((177, .82), (160, .72), (131, .605), (101, .535)), w=.086, h=.021, lay=1, over=s * -.2, cut=(s * .25, .30)),          # back, swept up to the tails
+              D(path=P((178, .70), (166, .595), (138, .500), (104, .492)), w=.074, h=.021, lay=0, over=s * -.2),
+              D(path=P((40, .835), (68, .770), (86, .650), (97, .505)), w=.080, h=.021, lay=2, over=s * .3, cut=(s * -.25, .30)),           # sides
+              D(path=P((44, .80), (57, .74), (65, .63), (61, .492 if s > 0 else .515)), w=.038, h=.019, lay=3, shape='round'),              # a drip in front of the ear
+              D(path=P((3, .83), (20, .768), (38, .705), (55, .592 if s > 0 else .606)), w=.060, h=.022, lay=5 if s > 0 else 4, over=s * -.35)]      # curtains
+    L.append(D(path=[(-3, .825), (8, .770), (9, .712), (-1, .630)], w=.036, h=.021, lay=6, over=.2, lift=.006))                             # one drip has not decided yet
+    coat = [(-66, .56), (-52, .64), (-44, .69), (0, .735), (44, .69), (52, .64), (66, .56), (84, .49), (110, .47), (150, .455), (180, .45), (210, .455), (250, .47), (276, .49)]
+    out = [hair_coat('hair_%s_coat' % K, K, coat), locks('hair_' + K, K, L, tint=(.45, 1, .85))]
     sw, ties = [], []
     for s in (1, -1):
         v, f, n, t = soft_serve((s * .322, .052, .500), (s * .374, .062, .302), .029, .038, 2.3, s, 16, 7)
@@ -141,7 +142,7 @@ def outfit():
         return p, unit(sdf.grad(skirt, p, .003))
     v, f, n, H = waffle(surf, 13, 2, .19, .0042)
     out.append(Part('outfit_%s_skirt' % K, 'body', 'outfit', K, 'apron', v, f, n, 'apronDark', H * .6))
-    out.append(belt('outfit_%s_hem' % K, K, 'apron', skirt, .102, .0085, .0062, 33, True))
+    out.append(belt('outfit_%s_hem' % K, K, 'apron', skirt, .102, .0085, .0062, 30, False))
     out.append(petticoat('outfit_%s_petticoat' % K, K, 'outfit', skirt, .100))
     out.append(belt('outfit_%s_belt' % K, K, 'trim', lambda P: shirt(P) - .001, WAIST, .0125, .0125, 30))
     out.append(bow('outfit_%s_bow' % K, K, 'trim', skirt, WAIST, 1.25, 340))

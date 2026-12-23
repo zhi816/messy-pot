@@ -410,42 +410,52 @@ def hairform(P, hang=.52, tuck=1.7):
     return skull(np.stack([P[:, 0] / k, P[:, 1] / k, np.maximum(P[:, 2], hang)], 1))
 
 
-def clump(path, w, h, o, rows=9, over=0.0, cut=None, tip=1.0, free=0):
-    """one sculpted lock that wraps round the head like a petal: broad in the middle, drawn to a soft point.
-    path = [(phi, s)...] root to tip, w = half widths, h = how far its middle swells, o = how far it lies off the skull,
-    over = side where it is highest (-1..1), cut = (where, how deep) one carved groove along it.
-    Returns verts, faces, normals, t (0 root, 1 tip)"""
+LAYER = .0023          # every lock lies on a numbered layer, so two locks never fight for the same height
+LAYERS = 7
+SHAPES = dict(leaf=[.34, .74, .96, 1.0, .84, .46], round=[.34, .78, 1.0, 1.0, .95, .80], spike=[.50, .88, 1.0, .72, .38, .07])
+
+
+def lock(path, w, h=.020, lay=2, shape='leaf', lift=0.0, over=0.0, cut=None, rows=11, o=.010):
+    """one thick sculpted lock that wraps round the head, broad enough to cover its neighbours and free only near the tip.
+    path = [(phi, s)...] root to tip, w = greatest half width, h = how far it swells, lay = which layer it lies on,
+    lift = how far the tip stands off, over = side where it is highest (-1..1), cut = (where, how deep) a carved groove.
+    Returns verts, faces, normals, t (0 root, 1 tip), layer"""
     a = np.array(path, float)
     q, _ = HAIR_MOLD(a[:, 0], a[:, 1], np.zeros(len(a)))
-    tl = .10 * tip
-    t = np.r_[np.linspace(0, 1 - tl, rows - 2), 1 - tl * .42, 1.0]
-    c = curve(q, t)
-    c = sdf.project(hairform, c, 5, .05)
+    # the free end is a true half circle (spikes: a small blunt point)
+    r = np.clip(w * SHAPES[shape][-1] / np.linalg.norm(np.diff(curve(q, np.linspace(0, 1, 12)), axis=0), axis=1).sum(), .01, .3)
+    turn = np.radians([0, 32, 58, 78]) if shape != 'spike' else np.radians([0, 50])
+    t = np.r_[np.linspace(0, 1 - r, rows - len(turn) + 1)[:-1], 1 - r + r * np.sin(turn)]
+    c = sdf.project(hairform, curve(q, t), 5, .05)
     N = unit(sdf.grad(hairform, c, .006))
     T = unit(np.gradient(c, t, axis=0))
     B = unit(np.cross(T, N))
-    f = lambda k: sdf.sample_smooth(k, 60) if len(k) > 2 else np.linspace(k[0], k[-1], 60)
-    W, H, O_ = (np.interp(t, np.linspace(0, 1, 60), f(k)) for k in (w, h, o))
-    round_ = np.r_[np.ones(rows - 2), .80, .42]                       # soft point
-    W, H = W * round_, H * np.r_[np.ones(rows - 2), .92, .60]
-    x = np.array([-1, -.80, -.42, 0, .42, .80, 1.])
+    kn = np.array([0, .25, .5, .75, .9, 1])
+    g = np.linspace(0, 1, 101)
+    smooth = lambda k: np.interp(t, g, np.convolve(np.pad(np.interp(g, kn, k), 8, mode='edge'), np.hanning(19)[1:-1] / np.hanning(19).sum(), 'valid'))
+    W = w * smooth(SHAPES[shape])
+    H = h * smooth([.45, .85, 1, 1, .86, .60])
+    W[-len(turn):] *= np.cos(turn)
+    if shape == 'spike':
+        H *= np.interp(t, [.6, 1], [1, .5])
+    else:
+        H[-3:] *= [1, .90, .66]
+    O_ = o + lay * LAYER + lift * t ** 2.6
+    x = np.array([-1, -.86, -.45, 0, .45, .86, 1.])
     if cut:
-        x = np.sort(np.r_[-1, -.80, .80, 1, cut[0] - .17, cut[0], cut[0] + .17, -.42 if cut[0] > 0 else .42])
+        x = np.sort(np.r_[-1, -.86, .86, 1, cut[0] - .17, cut[0], cut[0] + .17, -.45 if cut[0] > 0 else .45])
     y = np.where(x > over, (x - over) / (1 - over), (x - over) / (1 + over))
-    prof = np.maximum(1 - np.abs(y) ** 2.3, 0)
+    prof = np.maximum(1 - np.abs(y) ** 2.4, 0)
     if cut:
         prof = prof - cut[1] * np.exp(-((x - cut[0]) / .10) ** 2)
     G = c[:, None] + B[:, None] * (x[None] * W[:, None])[..., None]
     v = sdf.project(hairform, G.reshape(-1, 3), 4, .05)
     n = unit(sdf.grad(hairform, v, .006))
-    off = (O_[:, None] + H[:, None] * prof[None] - .002 * (np.abs(x) == 1)).ravel()
-    top = v + n * off[:, None]
-    m = np.arange(rows) * len(x) + len(x) // 2
-    under = c + N * (O_ * (.10 + .75 * t ** 2.5))[:, None]                # solid down to the head, so a lifted lock is never a thin leaf
-    end = top.reshape(rows, len(x), 3)[-1]
-    capp = end.mean(0) + T[-1] * W[-1] * .8
-    K = len(x)
-    V_ = np.vstack([top, under, capp[None]])
+    top = v + n * (O_[:, None] + H[:, None] * prof[None] - .003 * (np.abs(x) == 1)).ravel()[:, None]
+    under = c + N * (O_ * (.05 + (.90 if shape == 'spike' else .75) * t ** 3))[:, None]             # solid down to the head
+    K, rows = len(x), len(t)
+    tip = top.reshape(rows, K, 3)[-1].mean(0) + T[-1] * W[-1] * .3
+    V_ = np.vstack([top, under, tip[None]])
     fs = []
     for r in range(rows - 1):
         for k in range(K - 1):
@@ -461,29 +471,56 @@ def clump(path, w, h, o, rows=9, over=0.0, cut=None, tip=1.0, free=0):
     fn = np.cross(V_[fs[k][1]] - V_[fs[k][0]], V_[fs[k][2]] - V_[fs[k][0]])
     if fn @ N[0] < 0:
         fs = fs[:, ::-1]
-    return V_, fs, normals(V_, fs), np.r_[np.repeat(t, K), t, 1.0]
+    return V_, fs, normals(V_, fs), np.r_[np.repeat(t, K), t, 1.0], lay
 
 
-def clumps(name, var, items, cat='hair', tint=lambda t: .9 * smoothstep(.50, 1, t), press=True):
-    """items = dicts for clump() -> one part. cat 'hairtop' is worn only without a hat"""
+def press_layer(v, f, lay):
+    """under a hat all locks are pressed flat, but each keeps its own layer"""
+    room = np.maximum(hatline(v) - .012 - v[:, 2], 0) * 1.1
+    over = envelope(v) - room + .0015 + (LAYERS - lay) * LAYER
+    m = over > 0
+    if not m.any():
+        return v, normals(v, f)
+    v = v.copy()
+    v[m] -= unit(sdf.grad(skull, v[m])) * over[m][:, None]
+    return v, normals(v, f)
+
+
+def locks(name, var, items, cat='hair', tint=(.50, 1, .9), press=True):
+    """items = dicts for lock() -> one part. cat 'hairtop' is worn only without a hat"""
     out = []
     for it in items:
-        v, f, n, t = clump(**it)
-        if press and not it.get('free'):
-            v2, _ = press_points(v, n)
-            n = normals(v2, f) if np.abs(v2 - v).max() > 1e-5 else n
-            v = v2
-        out.append(Part(name, 'head', cat, var, 'hair', v, f, n, 'hairTip', np.clip(tint(t), 0, 1)))
+        v, f, n, t, lay = lock(**it)
+        if press:
+            v, n = press_layer(v, f, lay)
+        out.append(Part(name, 'head', cat, var, 'hair', v, f, n, 'hairTip', np.clip(tint[2] * smoothstep(tint[0], tint[1], t), 0, 1)))
     return merge(name, out)
 
 
-def undercoat(name, var, hem, off=.012, b=.007, mix=.0, seg=5):
-    """the layer under the locks: one closed mass with shallow waves. hem = [(from, notch, tip)...] round the head in degrees"""
-    L = []
-    for i, (a, n, z) in enumerate(hem):
-        a1, n1, _ = hem[(i + 1) % len(hem)]
-        L.append(Lobe(a, a1 + 360 * (a1 <= a), z, n, n1, 2.2, b=b, seg=seg))
-    return hair_mantle(name, var, L, base=lambda s: off + .006 * smoothstep(.72, .55, s), tint=lambda t, x, tip, v: t * 0 + mix, rows=4, edge=.010, under=.002)
+def hem_curve(pts):
+    """smooth closed height curve through (degrees, height) points"""
+    a = np.array(sorted((p % 360, z) for p, z in pts), float)
+    x = np.r_[a[-2:, 0] - 360, a[:, 0], a[:2, 0] + 360]
+    y = np.r_[a[-2:, 1], a[:, 1], a[:2, 1]]
+    z = np.interp(np.arange(361), x, y)
+    k = np.hanning(15)
+    z = np.convolve(np.r_[z[-8:-1], z[:-1], z[:7]], k / k.sum(), 'valid')[:360]
+    return lambda phi: np.interp(np.asarray(phi) % 360, np.arange(361), np.r_[z, z[0]])
+
+
+def hair_coat(name, var, hem, off=.012, seg=34, mix=.0, whorl=.848):
+    """the smooth mass under the locks: one closed skin with a soft rolled edge. hem = [(degrees, height)...]"""
+    ph = np.arange(seg) * 360 / seg
+    z = hem_curve(hem)(ph)
+    rows = []
+    for t, o, dz in ((.12, off, 0), (.27, off, 0), (.42, off, 0), (.57, off, 0), (.72, off, 0), (.87, off, 0), (1, off, .012), (1, off * .82, .003), (1, .002, .0)):
+        rows.append(HAIR_MOLD(ph, whorl + (z - whorl) * t + dz, np.full(seg, o))[0])
+    v, f, n = grid(np.stack(rows, 1), True, False)
+    K = len(rows)
+    v = np.vstack([v, HAIR_MOLD(np.zeros(1), np.full(1, whorl), np.full(1, off))[0]])
+    f = orient(v, np.vstack([f, [(len(v) - 1, i * K, ((i + 1) % seg) * K) for i in range(seg)]]))
+    v, n = press_layer(v, f, -1)
+    return Part(name, 'head', 'hair', var, 'hair', v, f, n, 'hairTip', np.full(len(v), mix))
 
 
 def orient(v, f):
@@ -613,7 +650,7 @@ def bow(name, var, slot, f, z, size=1.0, tris=420, slot2='', tails=0.062):
     return sculpt(name, 'body', 'outfit', var, slot, g, bc - .10 * s_, bc + .10 * s_, tris, h=0.003, cut=lambda P: f(P) < -.005, sym=True, slot2=slot2)
 
 
-def tee(k, slot='outfit', cuff='apron', puff=1.0, length=0.104, seg=16):
+def tee(k, slot='outfit', cuff='apron', puff=1.0, length=0.104, seg=18):
     """round puff sleeve + cuff ring on both arms"""
     Rs, S = sleeve_frame(), V(*SHOULDER)
 
@@ -638,7 +675,7 @@ def shoe_mesh(f, axis=(HIP[0], -.004), seg=18, sole=.0155):
         return np.linalg.norm((p - A)[:, :2], axis=1)
     foot = rad(.026)
     rows = [(foot - .010, 0, 1), (foot - .001, .0035, 1), (foot + .0015, .010, 1), (foot + .0005, sole, 1), (foot - .0020, sole + .0006, 1), (foot - .0024, sole + .0008, 0)]
-    rows += [(rad(z), z, 0) for z in (.032, .050, .066, .079, .090)]
+    rows += [(rad(z), z, 0) for z in (.034, .056, .074, .090)]
     G = np.stack([np.concatenate([D * np.asarray(r)[:, None], np.full((seg, 1), z)], 1) + A for r, z, _ in rows], 1)
     v, fa, n = grid(G, True, False)
     q = v - v.mean(0)
@@ -672,6 +709,20 @@ def skirt_mesh(name, var, slot, body, zs, seg=45, slot2='', mix=None, hem=.006):
         return np.vstack([np.stack([r, zs], 1), [(r[-1] - hem * .35, zs[-1] - hem * .8), (r[-1] - hem * 1.3, zs[-1] - hem * .7), (r[-1] - hem * 2, zs[-1] + .022), (0, zs[-1] + .030)]])
     v, f, n, (a, row) = revolve(prof, seg)
     return Part(name, 'body', 'outfit', var, slot, v, f, n, slot2, None if mix is None else mix(v, row))
+
+
+def trousers(k, body, waist, slot='pants', cuff='pantsDark', sock='sock', shoe='shoe', sole='sole', baggy=1.0, end=.050, seg=16):
+    """baggy trousers: a round seat on the body, one barrel per leg that swings with the leg, rolled cuffs, shoes"""
+    out = [skirt_mesh(f'outfit_{k}_seat', k, slot, lambda P: body(P) + .002 + .020 * smoothstep(.160, .104, P[:, 2]) ** 1.5, [waist + .01, .19, .165, .143, .124, .110], 24, hem=.018)]
+    H = V(HIP[0], .002, 0)
+    prof = lambda a: curve([(0, .168), (.030, .162), (.046 * baggy, .144), (.0570 * baggy, .118), (.0620 * baggy, .088), (.0565 * baggy, end + .004)], 7)
+    v, f, n, _ = revolve(prof, seg, H, squash=1.30)
+    b = Part(f'outfit_{k}_trouser_legL', 'legL', 'outfit', k, slot, v, f, n)
+    v, f, n = ring(H + V(0, 0, end + .006), np.eye(3), .0545 * baggy, .0125, seg, 6, flat=1.05, squash=1.24)
+    c = Part(f'outfit_{k}_turnup_legL', 'legL', 'outfit', k, cuff, v, f, n)
+    v, f, n, m = shoe_mesh(boot(HIP))
+    s = Part(f'outfit_{k}_shoe_legL', 'legL', 'outfit', k, shoe, v, f, n, sole, m)
+    return out + sum([both(x, '', 'legL', 'legR') for x in (b, c, s)], [])
 
 
 def belt(name, var, slot, body, z, w=.011, t=.006, seg=30, full=False):

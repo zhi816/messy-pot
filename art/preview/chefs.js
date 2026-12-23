@@ -56,6 +56,8 @@ export function paint(part, pal) {
   const g = part.geo.clone(); g.setAttribute('color', new THREE.BufferAttribute(out, 3)); return g;
 }
 export const CATS = ['hat', 'hair', 'eyes', 'mouth', 'outfit', 'acc'];
+// 'hairtop' = the crown of a hairdo, squeezed flat by any hat, so it shows only on a bare head
+export const worn = (p, wear) => p.cat === 'base' || (p.cat === 'hairtop' ? wear.hair === p.var && !wear.hat : wear[p.cat] === p.var);
 export class Chef {
   // wear = {hat:'egg', hair:'mushroom', ...}; palOf(cat) returns the palette used for that category
   constructor(parts, wear, palOf) {
@@ -73,7 +75,7 @@ export class Chef {
   wear(wear, palOf) {
     for (const l of LIMBS) {
       if (this.meshes[l]) { this.meshes[l].geometry.dispose(); this.meshes[l].removeFromParent(); delete this.meshes[l]; }
-      const gs = this.parts.filter(p => p.group === l && (p.cat === 'base' || wear[p.cat] === p.var)).map(p => paint(p, palOf(p)));
+      const gs = this.parts.filter(p => p.group === l && worn(p, wear)).map(p => paint(p, palOf(p)));
       if (!gs.length) continue;
       const m = new THREE.Mesh(mergeGeometries(gs), l === 'eyes' ? eyeMat : toyMat); gs.forEach(g => g.dispose());
       m.castShadow = true; m.receiveShadow = false; /* same as the game: chefs only cast */ this.j[l].add(m); this.meshes[l] = m;

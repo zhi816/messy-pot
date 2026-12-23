@@ -164,9 +164,6 @@ def head_sdf(e, more=None):
         d = skull(P)
         A = P.copy()
         A[:, 0] = np.abs(A[:, 0])
-        ear = sdf.ellipsoid(A, (0.266, 0.010, 0.547), (0.033, 0.036, 0.046), sdf.rot((0, 0, 1), -0.35))
-        ear = smax(ear, -sdf.ellipsoid(A, (0.291, -0.020, 0.547), (0.019, 0.020, 0.027)), 0.009)
-        d = smin(d, ear, 0.022)
         nose = sdf.ellipsoid(P, (0, -0.2445, 0.512), (0.0185, 0.0135, 0.0135))
         d = smin(d, nose, 0.024)
         d = smin(d, sdf.ellipsoid(A, (0.150, -0.148, 0.488), (0.066, 0.052, 0.054)), 0.085)
@@ -281,7 +278,7 @@ def open_eyes(p, e, f, seg=36):
     return p
 
 
-def head_part(e, var, tris=1800, blush=None, more=None):
+def head_part(e, var, tris=1500, blush=None, more=None):
     f = head_sdf(e, more)
     spots = blush or [(0.172, 0.492, 0.052, 0.036, 0.62), (0.0, 0.5125, 0.027, 0.019, 0.5)]
 
@@ -291,8 +288,7 @@ def head_part(e, var, tris=1800, blush=None, more=None):
         for x, z, rx, rz, a in spots:
             q = np.abs(P[:, 0]) - x if x > 0 else P[:, 0]
             m = np.maximum(m, a * np.exp(-((q / rx) ** 2 + ((P[:, 2] - z) / rz) ** 2) * 1.1) * front)
-        ear = np.exp(-(((np.abs(P[:, 0]) - 0.283) / 0.020) ** 2 + ((P[:, 1] + 0.02) / 0.03) ** 2 + ((P[:, 2] - 0.548) / 0.035) ** 2))
-        return np.maximum(m, 0.5 * ear)
+        return m
 
     def face(P):
         """where the head keeps its triangles: chin and cheeks (silhouette), nose, a ring round each eye; little under the hair"""
@@ -302,14 +298,37 @@ def head_part(e, var, tris=1800, blush=None, more=None):
         w += .36 * np.exp(-((P[:, 0] / .04) ** 2 + ((P[:, 2] - .505) / .035) ** 2)) * front
         w += .20 * smoothstep(0, -.12, P[:, 1]) * smoothstep(.68, .62, P[:, 2]) * smoothstep(.40, .45, P[:, 2])
         w += .36 * np.exp(-((r - 1.35) / .22) ** 2) * front
-        w += .34 * smoothstep(.250, .272, np.abs(P[:, 0])) * smoothstep(.485, .505, P[:, 2]) * smoothstep(.610, .590, P[:, 2]) * (np.abs(P[:, 1]) < .06)     # ears
         return np.where((r < .85) & front, .05, w)
     p = sculpt('face_' + var, 'head', 'eyes', var, 'skin', f, (-0.33, -0.29, 0.35), (0.33, 0.28, 0.87), tris, h=0.003,
                sym=True, weight=face)
     p = open_eyes(p, e, f)
     p.slot2, p.mix = 'blush', np.clip(mix(p.v, p.n), 0, 1)
     p.n = soft_under(p.n)
-    return p, f
+    return merge(p.name, [p] + [ear(var, s) for s in (1, -1)]), f
+
+
+def ear(var, s, c=(.266, .006, .543), size=1.0):
+    """a small round ear: one soft rolled rim round a shallow warm bowl, turned a little to the front"""
+    n = unit(V(.86, -.50, .06))
+    up = unit(V(0, .10, 1) - n * (n @ V(0, .10, 1)))
+    R = np.stack([np.cross(-up, n), -up, n], 1)
+    prof = np.array([(0, .0075), (.012, .0080), (.0205, .0125), (.0265, .0185), (.0325, .0170), (.0345, .0080), (.0310, -.008), (.0240, -.030)]) * size
+    a = np.arange(14) / 14 * math.tau
+    lobe = 1 + .10 * np.cos(a)                                                      # fuller at the top
+    v = np.stack([np.stack([np.sin(a) * r * .86 * lobe, -np.cos(a) * r * 1.10 * lobe, a * 0 + h], 1) for r, h in prof], 1)
+    m = np.tile([.75, .70, .42, .12, .10, .05, 0, 0], 14)
+    K = len(prof)
+    f = [(i * K + k, i * K + k + 1, (i + 1) % 14 * K + k + 1) for i in range(14) for k in range(K - 1)] + [(i * K + k, (i + 1) % 14 * K + k + 1, (i + 1) % 14 * K + k) for i in range(14) for k in range(1, K - 1)]
+    v, f = (v.reshape(-1, 3) @ R.T + V(*c)) * [s, 1, 1], np.array(f)
+    fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    if (fn * (v[f].mean(1) - V(c[0] * s, c[1], c[2]) + n * [s, 1, 1] * .02)).sum() < 0:
+        f, fn = f[:, ::-1], -fn
+    nr = np.zeros_like(v)
+    for k in range(3):
+        np.add.at(nr, f[:, k], fn)
+    for i in range(0, len(v), K):
+        nr[i] = n * [s, 1, 1]
+    return Part('ear', 'head', 'eyes', var, 'skin', v, f, unit(nr), 'blush', m)
 
 
 def on_mesh(p, v, lift):
