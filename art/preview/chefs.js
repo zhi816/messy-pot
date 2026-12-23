@@ -1,0 +1,103 @@
+// Second-generation chefs: viewer, dress-up mixer and tap-to-walk test. Not game code (that lives in src/).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+export const LIMBS = ['body', 'head', 'eyes', 'armL', 'armR', 'legL', 'legR'];
+
+// ---- same light, tone mapping and lens as the game (src/client/play/scene/stage.ts)
+export function makeStage(canvas, dpr = Math.min(devicePixelRatio, 2)) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(dpr);
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.02;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#f3e3cf');
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+  const hemi = new THREE.HemisphereLight('#fff4e6', '#e2c09a', 0.85); scene.add(hemi);
+  const sun = new THREE.DirectionalLight('#fff0dc', 1.75); sun.position.set(-3.2, 7.5, 4.6); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 1, far: 18 });
+  sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5; scene.add(sun);
+  return { renderer, scene, sun, hemi, camera: new THREE.PerspectiveCamera(30, 1, 0.1, 60) };
+}
+export const toyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 });
+export const eyeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0 });
+
+export async function loadChefs(url) {
+  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  const parts = [];
+  scene.traverse(o => {
+    const u = o.userData; if (!u || !u.group) return;
+    const mesh = o.isMesh ? o : o.children.find(c => c.isMesh); if (!mesh) return;
+    const src = mesh.geometry, g = new THREE.BufferGeometry(), n = src.attributes.position.count;
+    const vec = a => { const r = new Float32Array(n * 3); for (let i = 0; i < n; i++) { r[i * 3] = a.getX(i); r[i * 3 + 1] = a.getY(i); r[i * 3 + 2] = a.getZ(i); } return new THREE.BufferAttribute(r, 3); };
+    g.setAttribute('position', vec(src.attributes.position)); g.setAttribute('normal', vec(src.attributes.normal));
+    g.setIndex(Array.from(src.index.array));
+    if (mesh !== o) { mesh.updateMatrix(); g.applyMatrix4(mesh.matrix); }
+    const c = src.attributes.color, ao = new Float32Array(n), mix = new Float32Array(n);
+    for (let i = 0; i < n; i++) { ao[i] = c ? c.getX(i) : 1; mix[i] = c ? c.getY(i) : 0; }
+    parts.push({ name: u.name || o.name, ...u, geo: g, ao, mix, pivot: o.position.clone() });
+  });
+  return parts;
+}
+// colour = mix(slot, slot2) x warm occlusion: shadows on skin and cream stay peach, never grey
+const DARK = [0.66, 0.47, 0.42];
+export function paint(part, pal) {
+  const a = new THREE.Color(pal[part.slot] || '#ff00ff'), b = new THREE.Color(pal[part.slot2] || pal[part.slot] || '#ff00ff');
+  const n = part.ao.length, out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const m = part.mix[i], s = part.ao[i];
+    out[i * 3] = (a.r + (b.r - a.r) * m) * (DARK[0] + (1 - DARK[0]) * s);
+    out[i * 3 + 1] = (a.g + (b.g - a.g) * m) * (DARK[1] + (1 - DARK[1]) * s);
+    out[i * 3 + 2] = (a.b + (b.b - a.b) * m) * (DARK[2] + (1 - DARK[2]) * s);
+  }
+  const g = part.geo.clone(); g.setAttribute('color', new THREE.BufferAttribute(out, 3)); return g;
+}
+export const CATS = ['hat', 'hair', 'eyes', 'mouth', 'outfit', 'acc'];
+export class Chef {
+  // wear = {hat:'egg', hair:'mushroom', ...}; palOf(cat) returns the palette used for that category
+  constructor(parts, wear, palOf) {
+    this.parts = parts; this.root = new THREE.Group(); this.bob = new THREE.Group(); this.root.add(this.bob);
+    this.j = {}; this.rest = {}; this.meshes = {};
+    for (const l of LIMBS) {
+      const p = parts.find(q => q.group === l); this.rest[l] = p ? p.pivot.clone() : new THREE.Vector3();
+      this.j[l] = new THREE.Group();
+    }
+    this.rest.eyes.sub(this.rest.head);
+    for (const l of LIMBS) { this.j[l].position.copy(this.rest[l]); (l === 'eyes' ? this.j.head : this.bob).add(this.j[l]); }
+    this.t = 0; this.phase = 0; this.walk = 0; this.yaw = 0; this.blinkIn = 2;
+    this.wear(wear, palOf);
+  }
+  wear(wear, palOf) {
+    for (const l of LIMBS) {
+      if (this.meshes[l]) { this.meshes[l].geometry.dispose(); this.meshes[l].removeFromParent(); delete this.meshes[l]; }
+      const gs = this.parts.filter(p => p.group === l && (p.cat === 'base' || wear[p.cat] === p.var)).map(p => paint(p, palOf(p)));
+      if (!gs.length) continue;
+      const m = new THREE.Mesh(mergeGeometries(gs), l === 'eyes' ? eyeMat : toyMat); gs.forEach(g => g.dispose());
+      m.castShadow = true; m.receiveShadow = false; /* same as the game: chefs only cast */ this.j[l].add(m); this.meshes[l] = m;
+    }
+  }
+  get triangles() { return Object.values(this.meshes).reduce((s, m) => s + m.geometry.index.count / 3, 0); }
+  // the same procedural walk as src/client/play/scene/chef.ts
+  update(dt, moving, yaw = this.yaw) {
+    this.t += dt; const t = this.t, j = this.j, r = this.rest;
+    this.walk += ((moving ? 1 : 0) - this.walk) * (1 - Math.exp(-10 * dt));
+    const turn = Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)); this.yaw += turn * Math.min(1, dt * 12);
+    this.phase += dt * (6 + 5.5 * this.walk); this.pose(this.walk, this.phase, t);
+    this.root.rotation.y = this.yaw;
+    this.blinkIn -= dt; let open = 1; if (this.blinkIn < .12) open = Math.abs(this.blinkIn - .06) / .06 * .9 + .1; if (this.blinkIn <= 0) this.blinkIn = 2 + Math.random() * 3.5;
+    j.eyes.scale.y = Math.min(1, open);
+  }
+  pose(w, phase, t = 0, tilt = 1) {   // the game always lifts the face towards the camera
+    const j = this.j, r = this.rest, step = Math.sin(phase), idle = 1 - w;
+    this.bob.position.y = w * Math.abs(step) * .045 + idle * Math.sin(t * 2.2) * .006; this.bob.rotation.set(w * .06, 0, w * step * .11);
+    const b = 1 + idle * Math.sin(t * 2.2) * .012; this.bob.scale.set(1 / Math.sqrt(b), b, 1 / Math.sqrt(b));
+    j.legL.rotation.x = w * step * .75; j.legR.rotation.x = -w * step * .75;
+    j.legL.position.y = r.legL.y + w * Math.max(0, -step) * .03; j.legR.position.y = r.legR.y + w * Math.max(0, step) * .03;
+    const sw = w * step * .7, sp = .12 + idle * Math.sin(t * 2.2) * .03;
+    j.armL.rotation.set(-sw, 0, sp); j.armR.rotation.set(sw, 0, -sp);
+    j.head.rotation.set(-.12 * tilt, 0, -this.bob.rotation.z * .6);
+  }
+}

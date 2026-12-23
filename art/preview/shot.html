@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#f3e3cf}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<canvas id="c"></canvas><script type="module">
+// Still-image page for reviews: window.shot({...}) draws one frame. Driven by art/preview/shots.mjs
+import * as THREE from 'three';
+import { makeStage, loadChefs, Chef } from './chefs.js';
+const q = new URLSearchParams(location.search);
+const parts = await loadChefs(q.get('glb') || '../../assets/glb/characters/chefs.glb');
+const pals = await (await fetch(q.get('pal') || '../../assets/glb/characters/chefs.json')).json();
+const st = makeStage(document.getElementById('c'));
+const bc = document.createElement('canvas'); bc.width = bc.height = 256; const bx = bc.getContext('2d'), gr = bx.createRadialGradient(128, 128, 10, 128, 128, 127);
+gr.addColorStop(0, 'rgba(110,64,44,.46)'); gr.addColorStop(.45, 'rgba(110,64,44,.24)'); gr.addColorStop(1, 'rgba(110,64,44,0)'); bx.fillStyle = gr; bx.fillRect(0, 0, 256, 256);
+const blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false }), blobGeo = new THREE.PlaneGeometry(.74, .66).rotateX(-Math.PI / 2);
+let chefs = [];
+window.shot = o => {
+  const w = o.w || 900, h = o.h || 900;
+  st.renderer.setSize(w, h); st.camera.aspect = w / h; st.camera.fov = o.fov || 18; st.camera.updateProjectionMatrix();
+  chefs.forEach(c => c.root.removeFromParent()); chefs = [];
+  st.scene.background = new THREE.Color(o.bg || '#f3e3cf');
+  for (const c of o.chefs) {
+    const wear = typeof c.wear === 'string' ? { hat: c.wear, hair: c.wear, eyes: c.wear, mouth: c.wear, outfit: c.wear, acc: c.wear } : c.wear;
+    const ch = new Chef(parts, wear, p => ({ ...pals.palettes[wear.hair], ...pals.palettes[p.cat === 'base' ? wear.eyes : p.var] }));
+    ch.root.position.x = c.x || 0; ch.root.rotation.y = (c.yaw || 0) * Math.PI / 180;
+    if (c.walk !== undefined) ch.pose(1, c.walk); else if (o.game) ch.pose(0, 0);
+    if (c.blink) ch.j.eyes.scale.y = c.blink;
+    const blob = new THREE.Mesh(blobGeo, blobMat); blob.position.y = .001; ch.root.add(blob); st.scene.add(ch.root); chefs.push(ch);
+  }
+  const t = new THREE.Vector3(...(o.at || [0, .6, 0])), az = (o.az || 0) * Math.PI / 180, el = (o.el || 0) * Math.PI / 180, d = o.d || 5;
+  st.camera.position.set(t.x + d * Math.sin(az) * Math.cos(el), t.y + d * Math.sin(el), t.z + d * Math.cos(az) * Math.cos(el));
+  if (o.follow) { // keep the light fixed to the camera so side and back views are lit like the front
+    st.sun.position.set(-3.2, 7.5, 4.6).applyAxisAngle(new THREE.Vector3(0, 1, 0), az);
+  } else st.sun.position.set(-3.2, 7.5, 4.6);
+  st.camera.lookAt(t); st.renderer.render(st.scene, st.camera);
+  return chefs.map(c => c.triangles);
+};
+window.ready = true;
+</script>
