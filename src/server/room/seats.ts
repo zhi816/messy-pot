@@ -79,6 +79,7 @@ export function takeSeat(
         seq: 0,
         left: false,
         waived: false,
+        late: false,
       };
       data.seats.push(seat);
       return { seat };

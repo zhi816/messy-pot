@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { screen, toGame, turnScreen } from '../screen.ts';
 import type { Store } from '../store.ts';
 import { Home } from './home.tsx';
-import { Hud, Intro } from './kitchen.tsx';
+import { Hud, Intro, Waiting } from './kitchen.tsx';
 import { Lobby } from './lobby.tsx';
 import { Login } from './login.tsx';
 import { LookEditor } from './look.tsx';
@@ -86,6 +86,8 @@ function Page({ store }: { store: Store }) {
   }
   if (room.phase === 'lobby') return <Lobby store={store} session={session} room={room} />;
   if (room.phase === 'result' && room.result) return <Result store={store} session={session} room={room} />;
+  const mine = room.seats.find((s) => s.i === session.me.value);
+  if (mine?.wait) return <Waiting store={store} session={session} room={room} />;
   if (room.phase === 'playing') return <Hud store={store} session={session} room={room} />;
   return <Intro store={store} session={session} room={room} />;
 }
@@ -105,7 +107,7 @@ export function App({ store }: { store: Store }) {
   useEffect(() => {
     const s = store.session.peek();
     if (upright && running) {
-      const alone = (s?.room.peek()?.seats.filter((x) => x.on).length ?? 0) <= 1;
+      const alone = (s?.room.peek()?.seats.filter((x) => x.on && !x.wait).length ?? 0) <= 1;
       if (!alone) return;
       held.current = true;
       s?.pause(true);
