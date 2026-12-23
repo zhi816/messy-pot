@@ -1,5 +1,7 @@
 # AI 協作與交接規則
 
+> **開工前必讀 [REQUIREMENTS.md](REQUIREMENTS.md)**：宇要的是什麼。和其他文件不同時，以它為準。
+>
 > 摘要：Claude Code、Claude Duet、Grok、Gemini、Antigravity 都照這份分工和交接。重點四條：一件事一條分支、同一塊檔案同時只有一個 AI 改、做完開草稿 PR 並寫交接單、合進 `main` 只由宇決定。第一次加入先讀完這頁，約 5 分鐘。
 
 狀態：使用中（2026-12-23）。理由見 [ADR-0010](decisions/0010-multi-ai-collaboration.md)。

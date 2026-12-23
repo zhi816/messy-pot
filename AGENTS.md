@@ -1,5 +1,7 @@
 # AGENTS.md — messy-pot（一鍋亂）
 
+> **開工前必讀 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)**：宇要的是什麼。和其他文件不同時，以它為準。
+>
 > 給 AI 助手與開發者的入口。先讀這頁，需要細節時再依下表打開對應文件，不要一次全讀。
 >
 > **要動手改東西之前，先讀 [docs/AI_COLLAB.md](docs/AI_COLLAB.md)**：分支、認領、交接、哪些事只有宇能決定。
@@ -42,7 +44,7 @@
 | `tests/` | 單元、伺服器、瀏覽器測試；`helpers/bot.ts` 是會做菜的機器人 |
 
 ## 必守規則
-1. **全部原創**：遊戲名稱、角色、關卡、美術、音樂、文字都自己做，不使用任何現有 IP 或其他遊戲的素材。參考別的遊戲只能參考機制，不能參考外觀。見 [ADR-0004](docs/decisions/0004-original-ip-only.md)。
+1. **全部原創**：遊戲名稱、角色、關卡、美術、音樂、文字都自己做，不使用其他遊戲的素材。可以參考現有 IP，但不能明顯照抄或做得一模一樣（[REQUIREMENTS §5](docs/REQUIREMENTS.md)）。見 [ADR-0004](docs/decisions/0004-original-ip-only.md)。
 2. **伺服器權威＋弱網路優先**：客戶端只送意圖，結果一律由房間的 Durable Object 決定；任何連線相關改動都要過 [NETWORK.md](docs/tech/NETWORK.md) 的弱網路測試情境。見 [ADR-0005](docs/decisions/0005-network-robustness.md)。
 3. **文件內容用繁體中文，檔名用英文。** 每份文件開頭先寫 2–3 行摘要。
 4. 做了決定就寫一份 ADR；做了改動就更新 `CHANGELOG.md`；工作紀錄寫進 `docs/devlog/`。
@@ -53,6 +55,7 @@
 ## 文件地圖（需要時才讀）
 | 文件 | 什麼時候讀 |
 |---|---|
+| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | **每次開工前**（宇的要求、已作廢的說法） |
 | [docs/AI_COLLAB.md](docs/AI_COLLAB.md) | 動手改任何東西之前（分工、交接、合併） |
 | [docs/AI_BOARD.md](docs/AI_BOARD.md) | 想知道誰在做什麼、要領工作時（Antigravity 從它的第一節開始） |
 | [docs/design/GDD.md](docs/design/GDD.md) | 要做玩法、操作、房間、存檔、角色相關功能時 |
