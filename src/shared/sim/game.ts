@@ -14,6 +14,7 @@ import {
   poseAt,
   settle,
 } from '../motion.ts';
+import { findPath } from '../path.ts';
 import type { ChefStats, GameEvent, ScoreLines } from '../protocol.ts';
 import { cookedPart, priceOf, REUSABLE, recipeOf } from '../recipes.ts';
 import { cookTicks } from './cooking.ts';
@@ -88,6 +89,16 @@ interface OrderState {
   held: number;
   /** 第一樣送到的 tick */
   since?: number;
+  /** 自助餐模式：客人走到餐檯、排隊等菜、回座位吃的進度 */
+  buffet?: {
+    stage: 'plate' | 'walk' | 'wait' | 'back';
+    plate: boolean;
+    target?: string;
+    from?: string;
+    fromTick?: number;
+    arrive?: number;
+    minLeft: number;
+  };
 }
 
 /** 正在結帳的那位客人 */
@@ -107,7 +118,7 @@ interface CallState {
 }
 
 /** 存檔欄位有變就加一；舊格式的局會放棄，不會載入到一半才壞 */
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 4;
 
 export interface GameSave {
   v: typeof SAVE_VERSION;
@@ -175,6 +186,10 @@ export interface GameSummary {
 const BACKDATE_TICKS = Math.floor(NET.backdateMaxMs / TICK_MS);
 /** 所有單都處理完後，留一點時間看完最後的金幣動畫再結束 */
 const WRAP_UP_TICKS = Math.round(2000 / TICK_MS);
+/** 自助餐：等空盤基準秒數（classic.md §4）；客人走路速度與上限（ENTRANCE.md §3） */
+const BUFFET_PLATE_SEC = 30;
+const GUEST_WALK_SPEED = 4;
+const GUEST_WALK_MAX_TICKS = Math.round(2.5 * TICK_HZ);
 
 export class Game {
   readonly map: LevelMap;
@@ -371,6 +386,7 @@ export class Game {
     this.stepPlates();
     this.stepTables();
     this.stepHalf();
+    this.stepBuffet();
     this.stepShorthanded();
     this.stepCall();
     this.stepOrders();
@@ -396,6 +412,12 @@ export class Game {
       case 'take':
       case 'put':
         this.emit(out.do, out.p ? { p: out.p } : {}, at);
+        break;
+      case 'bread':
+        this.emit('bread', { p: out.p }, at);
+        break;
+      case 'stock':
+        this.emit('stock', { r: out.dish, n: out.n, cap: out.cap }, at);
         break;
       case 'work':
         if (out.put) this.emit('put', { p: out.put }, at);
@@ -582,6 +604,10 @@ export class Game {
 
   /** 走到桌邊能做的事一次做完：收錢、點餐，然後上菜或收盤子 */
   private visitTable(chef: ChefState, table: Station, had: boolean): void {
+    if (this.level.service === 'buffet') {
+      this.visitBuffetTable(chef, table, had);
+      return;
+    }
     const st = this.kitchen.at(table.id);
     const at = { seat: chef.seat, id: table.id };
     const order = this.orders.find((o) => o.at === table.id);
@@ -634,9 +660,271 @@ export class Game {
     }
   }
 
+  // ───────── 自助餐模式（docs/levels/drafts/classic.md §4） ─────────
+
+  private visitBuffetTable(chef: ChefState, table: Station, had: boolean): void {
+    const st = this.kitchen.at(table.id);
+    const at = { seat: chef.seat, id: table.id };
+    const order = this.orders.find((o) => o.at === table.id && o.buffet?.stage === 'plate');
+    let did = this.collectTip(table, chef.seat);
+    if (this.call?.at === table.id && this.call.on) {
+      if (this.call.seat === null || this.call.seat === chef.seat) did = this.collect(chef, table);
+      else if (!order && st.dirty === 0) {
+        this.collect(chef, table);
+        return;
+      }
+    }
+    if (order) {
+      if (chef.hold?.t === 'plate' && chef.hold.c.length === 0 && !chef.hold.d && !order.buffet!.plate) {
+        chef.hold = null;
+        order.buffet!.plate = true;
+        chef.stats.served++;
+        this.emit('put', {}, at);
+        if (this.start === null) this.startClock();
+        this.checkBuffetStep1Done(order);
+        return;
+      }
+      const dish = this.kitchen.dishIn(chef.hold);
+      if (dish && recipeOf(dish).container === null && this.wants(order, dish) >= 0) {
+        order.got |= 1 << this.wants(order, dish);
+        chef.hold = null;
+        chef.stats.served++;
+        st.on = [...(st.on ?? []), dish];
+        const left1 = order.d === null ? 1 : (order.d - this.tick + RULES.tipGraceTicks) / order.n;
+        const more = order.r.filter((_, i) => !(order.got & (1 << i))).length;
+        this.emit(
+          'serve',
+          { r: dish, pay: 0, tip: 0, mood: tipFor(priceOfOrder(order.r), left1).mood, more },
+          at,
+        );
+        if (this.start === null) this.startClock();
+        this.checkBuffetStep1Done(order);
+        return;
+      }
+    }
+    if (!chef.hold && st.dirty > 0) {
+      chef.hold = { t: 'plate', c: [], d: st.dirty };
+      st.dirty = 0;
+      this.emit('take', {}, at);
+      return;
+    }
+    if (!did) {
+      this.emit('nope', { why: order ? 'order' : had && !chef.hold ? 'taken' : 'wrong' }, at);
+    }
+  }
+
+  private checkBuffetStep1Done(order: OrderState): void {
+    const buf = order.buffet!;
+    if (!buf.plate) return;
+    const directPending = order.r.some((r, i) => !(order.got & (1 << i)) && recipeOf(r).container === null);
+    if (directPending) return;
+    const left1 = order.d === null ? 1 : (order.d - this.tick + RULES.tipGraceTicks) / order.n;
+    buf.minLeft = Math.min(buf.minLeft, Math.max(0, left1));
+    const hasMoreBuffet = order.r.some((r, i) => !(order.got & (1 << i)) && recipeOf(r).container !== null);
+    if (!hasMoreBuffet) {
+      this.finishBuffetOrder(order);
+      return;
+    }
+    this.advanceBuffetGuest(order, order.at!);
+  }
+
+  private guestWalkTicks(fromId: string, toId: string): number {
+    const a = this.map.byId.get(fromId);
+    const b = this.map.byId.get(toId);
+    if (!a || !b) return 1;
+    const starts = standCells(this.map.grid, a.cell).map((s) => ({ cell: s.cell, cost: 0 }));
+    const goals = standCells(this.map.grid, b.cell).map((s) => s.cell);
+    const path = starts.length > 0 && goals.length > 0 ? findPath(this.map.grid, starts, goals) : null;
+    const steps = path
+      ? Math.max(1, path.length - 1)
+      : Math.max(1, Math.abs(a.x - b.x) + Math.abs(a.y - b.y));
+    return Math.max(1, Math.min(GUEST_WALK_MAX_TICKS, Math.round((steps / GUEST_WALK_SPEED) * TICK_HZ)));
+  }
+
+  private buffetStationFor(dish: string): Station | undefined {
+    const matching = this.map.stations.filter(
+      (s) => s.kind === 'buffet' && this.kitchen.at(s.id).buf?.dish === dish,
+    );
+    return matching.find((s) => (this.kitchen.at(s.id).buf?.stock ?? 0) > 0) ?? matching[0];
+  }
+
+  private advanceBuffetGuest(order: OrderState, fromId: string): void {
+    const nextIdx = order.r.findIndex((r, i) => !(order.got & (1 << i)) && recipeOf(r).container !== null);
+    if (nextIdx >= 0) {
+      const counter = this.buffetStationFor(order.r[nextIdx]!);
+      if (!counter) {
+        this.finishBuffetOrder(order);
+        return;
+      }
+      const walk = this.guestWalkTicks(fromId, counter.id);
+      order.buffet = {
+        ...order.buffet!,
+        stage: 'walk',
+        from: fromId,
+        target: counter.id,
+        fromTick: this.tick,
+        arrive: this.tick + walk,
+      };
+      order.d = null;
+      return;
+    }
+    const walk = this.guestWalkTicks(fromId, order.at!);
+    order.buffet = {
+      ...order.buffet!,
+      stage: 'back',
+      from: fromId,
+      target: order.at!,
+      fromTick: this.tick,
+      arrive: this.tick + walk,
+    };
+    order.d = null;
+  }
+
+  private pickFromBuffet(order: OrderState, dishIdx: number, counterId: string): void {
+    const st = this.kitchen.at(counterId);
+    const buf = st.buf!;
+    const dish = buf.dish;
+    buf.stock--;
+    order.got |= 1 << dishIdx;
+    this.emit('pick', { r: dish }, { id: counterId });
+    this.flipBuffetIfDrained(counterId);
+    this.advanceBuffetGuest(order, counterId);
+  }
+
+  private finishBuffetOrder(order: OrderState): void {
+    this.orders = this.orders.filter((o) => o !== order);
+    this.served++;
+    const totalPay = priceOfOrder(order.r);
+    const full = tipFor(totalPay, order.buffet!.minLeft);
+    const done = this.tick + RULES.eatTicks;
+    const tableSt = this.kitchen.at(order.at!);
+    tableSt.eat = done;
+    tableSt.on = [...order.r];
+    if (order.again) tableSt.again = true;
+    if (order.named) {
+      this.call = {
+        at: order.at!,
+        seat: null,
+        k: done,
+        g: 0,
+        on: false,
+        asked: null,
+        pay: totalPay,
+        tip: full.tip,
+      };
+    } else {
+      this.earn(totalPay, 0);
+      if (full.tip > 0) tableSt.tip = { pay: full.tip, d: done + RULES.tipStaysTicks };
+    }
+    this.emit(
+      'serve',
+      { r: order.r[0]!, pay: order.named ? 0 : totalPay, tip: 0, mood: full.mood, more: 0 },
+      { id: order.at! },
+    );
+  }
+
+  private stepBuffet(): void {
+    if (this.level.service !== 'buffet') return;
+    // Pass 1：剛走到餐檯的人
+    for (const order of [...this.orders]) {
+      const bf = order.buffet;
+      if (bf?.stage !== 'walk' || this.tick < (bf.arrive ?? 0)) continue;
+      const nextIdx = order.r.findIndex((r, i) => !(order.got & (1 << i)) && recipeOf(r).container !== null);
+      if (nextIdx < 0) {
+        this.advanceBuffetGuest(order, bf.target ?? order.at!);
+        continue;
+      }
+      const targetId = bf.target!;
+      const wanted = order.r[nextIdx]!;
+      const st = this.kitchen.at(targetId);
+      if (st.buf && st.buf.dish === wanted && st.buf.stock > 0) {
+        this.pickFromBuffet(order, nextIdx, targetId);
+      } else {
+        const n = Math.round(
+          patienceSeconds(orderWork(this.level, [wanted]), this.level, Boolean(order.hurry)) * TICK_HZ,
+        );
+        order.n = n;
+        order.b = this.tick;
+        order.d = this.start === null ? null : this.tick + n;
+        bf.stage = 'wait';
+        delete bf.from;
+        delete bf.fromTick;
+        delete bf.arrive;
+      }
+    }
+    // Pass 2：站在餐檯前等菜的人（最急的先夾）
+    const waiting = this.orders
+      .filter((o) => o.buffet?.stage === 'wait')
+      .sort((a, b) => (a.d ?? a.b + a.n) - (b.d ?? b.b + b.n) || a.id - b.id);
+    for (const order of waiting) {
+      const bf = order.buffet!;
+      const nextIdx = order.r.findIndex((r, i) => !(order.got & (1 << i)) && recipeOf(r).container !== null);
+      if (nextIdx < 0) {
+        this.advanceBuffetGuest(order, bf.target ?? order.at!);
+        continue;
+      }
+      const wanted = order.r[nextIdx]!;
+      const targetId = bf.target!;
+      const st = this.kitchen.at(targetId);
+      if (st.buf && st.buf.dish === wanted && st.buf.stock > 0) {
+        const left2 = order.d === null ? 1 : (order.d - this.tick + RULES.tipGraceTicks) / order.n;
+        bf.minLeft = Math.min(bf.minLeft, Math.max(0, left2));
+        this.pickFromBuffet(order, nextIdx, targetId);
+      }
+    }
+    // Pass 3：夾完走回座位的人
+    for (const order of [...this.orders]) {
+      const bf = order.buffet;
+      if (bf?.stage !== 'back' || this.tick < (bf.arrive ?? 0)) continue;
+      this.finishBuffetOrder(order);
+    }
+  }
+
+  private flipBuffetIfDrained(stationId: string): void {
+    const st = this.kitchen.at(stationId);
+    const buf = st.buf;
+    if (!buf?.next || buf.stock > 0) return;
+    const oldDish = buf.dish;
+    const next = buf.next;
+    st.buf = { dish: next.dish, stock: 0, cap: next.cap };
+    this.remapBuffetDish(oldDish, next.dish);
+  }
+
+  private remapBuffetDish(oldDish: string, newDish: string): void {
+    const hasOldStock = this.map.stations.some((s) => {
+      const b = this.kitchen.at(s.id).buf;
+      return b?.dish === oldDish && b.stock > 0;
+    });
+    if (hasOldStock) return;
+    for (const order of this.orders) {
+      if (!order.buffet) continue;
+      let changed = false;
+      for (let i = 0; i < order.r.length; i++) {
+        if (!(order.got & (1 << i)) && order.r[i] === oldDish) {
+          order.r[i] = newDish;
+          changed = true;
+        }
+      }
+      if (changed && (order.buffet.stage === 'walk' || order.buffet.stage === 'wait')) {
+        const nextIdx = order.r.findIndex(
+          (r, i) => !(order.got & (1 << i)) && recipeOf(r).container !== null,
+        );
+        if (nextIdx >= 0) {
+          const counter = this.buffetStationFor(order.r[nextIdx]!);
+          if (counter) order.buffet.target = counter.id;
+        }
+      }
+    }
+  }
+
   /** 客人不吃了：桌上的菜變成用過的容器 */
   private clearTable(st: StationState): void {
-    const plates = (st.on ?? []).filter((r) => recipeOf(r).container !== null).length;
+    const plates =
+      this.level.service === 'buffet'
+        ? (st.on ?? []).some((r) => recipeOf(r).container !== null)
+          ? 1
+          : 0
+        : (st.on ?? []).filter((r) => recipeOf(r).container !== null).length;
     delete st.on;
     if (this.level.wash && REUSABLE[this.level.container]) st.dirty += plates;
     else this.kitchen.clean += plates;
@@ -671,6 +959,22 @@ export class Game {
   private stepHalf(): void {
     if (this.kitchen.halved || this.halfAt === null || this.tick < this.halfAt) return;
     this.kitchen.halved = true;
+    if (this.level.change?.buffet) {
+      for (const [slot, nextDef] of Object.entries(this.level.change.buffet)) {
+        for (const s of this.map.stations) {
+          if (s.kind !== 'buffet' || s.slot !== slot) continue;
+          const st = this.kitchen.at(s.id);
+          if (!st.buf) continue;
+          if (st.buf.stock === 0) {
+            const oldDish = st.buf.dish;
+            st.buf = { dish: nextDef.dish, stock: 0, cap: nextDef.cap };
+            this.remapBuffetDish(oldDish, nextDef.dish);
+          } else {
+            st.buf.next = { dish: nextDef.dish, cap: nextDef.cap };
+          }
+        }
+      }
+    }
     this.emit('half', null, {});
   }
 
@@ -678,7 +982,8 @@ export class Game {
     this.start = this.tick;
     for (const order of this.orders) {
       order.b = this.tick;
-      order.d = this.tick + order.n;
+      const walking = order.buffet && (order.buffet.stage === 'walk' || order.buffet.stage === 'back');
+      if (!walking) order.d = this.tick + order.n;
     }
   }
 
@@ -920,6 +1225,15 @@ export class Game {
   private dismiss(order: OrderState): void {
     this.orders = this.orders.filter((o) => o !== order);
     if (order.held > 0) this.earn(order.held, 0);
+    if (order.buffet && order.at) {
+      const st = this.kitchen.at(order.at);
+      delete st.on;
+      if (order.buffet.plate) {
+        if (this.level.wash && REUSABLE[this.level.container]) st.dirty += 1;
+        else this.kitchen.clean += 1;
+      }
+      return;
+    }
     if (order.at) this.clearTable(this.kitchen.at(order.at));
   }
 
@@ -962,7 +1276,13 @@ export class Game {
       const cycle = cycleOf(this.level, half);
       const r = [...cycle[q.taken[half]++ % cycle.length]!];
       const hurry = isEvery(id, this.level.hurryEvery);
-      const n = Math.round(patienceSeconds(orderWork(this.level, r), this.level, hurry) * TICK_HZ);
+      const isBuffet = this.level.service === 'buffet';
+      const hasBuffet = r.some((d) => recipeOf(d).container !== null);
+      const n = Math.round(
+        (isBuffet && hasBuffet
+          ? BUFFET_PLATE_SEC * RULES.stage(this.level.index).patienceFactor * (hurry ? RULES.hurryFactor : 1)
+          : patienceSeconds(orderWork(this.level, r), this.level, hurry)) * TICK_HZ,
+      );
       const named = this.start !== null && this.callsNext(now);
       // 剛續點過的客人不會再續一次
       const second = seat !== null && this.kitchen.at(seat.id).again === true;
@@ -976,7 +1296,10 @@ export class Game {
         n,
         d: this.start === null ? null : this.tick + n,
         held: 0,
-        ...(seat ? { at: seat.id, ask: true as const } : {}),
+        ...(seat && !isBuffet ? { at: seat.id, ask: true as const } : {}),
+        ...(seat && isBuffet
+          ? { at: seat.id, buffet: { stage: 'plate' as const, plate: !hasBuffet, minLeft: 1 } }
+          : {}),
         ...(hurry ? { hurry: true as const } : {}),
         ...(seat && !second && isEvery(id, this.level.secondRoundEvery) ? { again: true as const } : {}),
         ...(named ? { named: true as const } : {}),
@@ -1100,6 +1423,17 @@ export class Game {
       if (o.again) wire.again = 1;
       if (o.named) wire.named = 1;
       if (this.level.serveTogether && o.since !== undefined) wire.since = o.since;
+      if (o.buffet) {
+        const bf = o.buffet;
+        wire.buf = {
+          s: bf.stage,
+          ...(bf.plate ? { p: 1 as const } : {}),
+          ...(bf.target ? { to: bf.target } : {}),
+          ...(bf.from ? { at0: bf.from } : {}),
+          ...(bf.fromTick !== undefined ? { k0: bf.fromTick } : {}),
+          ...(bf.arrive !== undefined ? { k1: bf.arrive } : {}),
+        };
+      }
       out[`o${o.id}`] = wire;
     }
     if (this.call?.on) {

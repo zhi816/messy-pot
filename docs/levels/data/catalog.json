@@ -12,6 +12,9 @@
     "M": { "kind": "drinks", "name": "飲料機" },
     "O": { "kind": "oven", "name": "烤箱，烤組好的料理" },
     "L": { "kind": "dispenser", "name": "飲料機，點一下就拿到，口味寫在關卡資料" },
+    "I": { "kind": "dispenser", "name": "冰淇淋櫃，點一下就拿到" },
+    "Y": { "kind": "breading", "name": "沾粉碗，點一下就沾好，不用等" },
+    "a-f": { "kind": "buffet", "name": "自助餐檯，菜色與上限寫在關卡檔的 buffet" },
     "W": { "kind": "sink", "name": "水槽，洗好的盤子疊在旁邊，可直接拿" },
     "D": { "kind": "rack", "name": "容器架：盤子、紙袋或鐵盤" },
     "P": { "kind": "hatch", "name": "出餐口；桌邊模式時當檯面用" },
@@ -30,7 +33,8 @@
     "grill": { "name": "煎", "station": "griddle", "sec": 10, "attended": false, "burns": true },
     "fry": { "name": "炸", "station": "fryer", "sec": 10, "attended": false, "burns": true },
     "pour": { "name": "裝飲料", "station": "drinks", "sec": 4, "attended": false, "burns": false },
-    "bake": { "name": "烤", "station": "oven", "sec": 10, "attended": false, "burns": true }
+    "bake": { "name": "烤", "station": "oven", "sec": 10, "attended": false, "burns": true },
+    "bread": { "name": "沾粉", "station": "breading", "sec": 0, "attended": true, "burns": false }
   },
   "containers": {
     "plate": { "name": "盤子", "reusable": true },
@@ -45,7 +49,8 @@
     "toast": "吐司", "radish-cake": "蘿蔔糕", "wrap": "蛋餅皮", "egg": "雞蛋", "cup": "空杯",
     "bun": "漢堡麵包", "lettuce": "生菜",
     "cabbage": "高麗菜", "braised-egg": "滷味用的蛋", "fish": "魚", "chop-pork": "排骨", "tofu": "豆腐",
-    "dough": "麵團", "mozzarella": "莫札瑞拉", "bacon": "培根", "mushroom": "蘑菇", "cola": "可樂"
+    "dough": "麵團", "mozzarella": "莫札瑞拉", "bacon": "培根", "mushroom": "蘑菇", "cola": "可樂",
+    "potato": "馬鈴薯", "drumstick": "雞腿", "shrimp": "蝦子", "meatball": "肉丸", "edamame": "毛豆", "ice-cream": "冰淇淋"
   },
   "recipes": {
     "tomato-soup": { "name": "番茄湯", "container": "plate", "parts": [ { "item": "tomato", "steps": ["chop", "boil"] } ] },
@@ -72,7 +77,15 @@
     "margherita": { "name": "瑪格麗特披薩", "container": "plate", "containers": ["plate", "box"], "base": "dough", "cook": "bake", "parts": [ { "item": "dough", "steps": [] }, { "item": "tomato", "steps": ["chop"] }, { "item": "mozzarella", "steps": ["chop"] } ] },
     "mushroom-pizza": { "name": "蘑菇披薩", "container": "plate", "containers": ["plate", "box"], "base": "dough", "cook": "bake", "parts": [ { "item": "dough", "steps": [] }, { "item": "tomato", "steps": ["chop"] }, { "item": "mozzarella", "steps": ["chop"] }, { "item": "mushroom", "steps": ["chop"] } ] },
     "bacon-pizza": { "name": "培根披薩", "container": "plate", "containers": ["plate", "box"], "base": "dough", "cook": "bake", "parts": [ { "item": "dough", "steps": [] }, { "item": "tomato", "steps": ["chop"] }, { "item": "mozzarella", "steps": ["chop"] }, { "item": "bacon", "steps": ["chop"] } ] },
-    "cola": { "name": "可樂", "container": "none", "dispense": { "tile": "L", "item": "cola" }, "parts": [ { "item": "cola", "steps": [] } ] }
+    "cola": { "name": "可樂", "container": "none", "dispense": { "tile": "L", "item": "cola" }, "parts": [ { "item": "cola", "steps": [] } ] },
+    "ice-cream": { "name": "冰淇淋", "container": "none", "dispense": { "tile": "I", "item": "ice-cream" }, "parts": [ { "item": "ice-cream", "steps": [] } ] },
+    "fries": { "name": "薯條", "container": "plate", "parts": [ { "item": "potato", "steps": ["chop", "fry"] } ] },
+    "fried-drumstick": { "name": "炸雞腿", "container": "plate", "parts": [ { "item": "drumstick", "steps": ["bread", "fry"] } ] },
+    "fried-shrimp": { "name": "炸蝦", "container": "plate", "parts": [ { "item": "shrimp", "steps": ["chop", "bread", "fry"] } ] },
+    "sauteed-greens": { "name": "煎青菜", "container": "plate", "parts": [ { "item": "greens", "steps": ["grill"] } ] },
+    "grilled-tomato": { "name": "煎番茄", "container": "plate", "parts": [ { "item": "tomato", "steps": ["chop", "grill"] } ] },
+    "seared-meatballs": { "name": "煎肉丸", "container": "plate", "parts": [ { "item": "meatball", "steps": ["chop", "grill"] } ] },
+    "seared-edamame": { "name": "煎毛豆", "container": "plate", "parts": [ { "item": "edamame", "steps": ["grill"] } ] }
   },
   "venues": [
     { "id": "alley-diner", "order": 1, "name": "巷口小館", "signature": "桌邊服務：點餐、上桌、收盤子" },
