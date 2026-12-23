@@ -16,6 +16,7 @@
 - `pixijs`、`pixijs-sound` skills（改用 3D Three.js）
 
 ### Added
+- 第四版角色樣品（荷包蛋男孩、香菇女孩）`assets/glb/characters/dolls.glb` 與三樣食材 `assets/glb/ingredients/foods.glb`，還沒放進遊戲；試玩頁 `art/preview/dolls.html`；圖與規則見 `docs/art/redesign-v4/`
 - 廚房物品第二版：4 種盆栽、2 種雜貨擺飾，炒鍋、煎台、炸爐、飲料機、餐桌、輸送帶等 9 種正式模型；接進遊戲的補丁 `art/integration/kitchen-v2.patch`（尚未套用）；說明見 `docs/art/KITCHEN_V2.md`
 - 第二代小廚師樣品四位（蘑菇、荷包蛋、融化冰淇淋、辣椒）`assets/glb/characters/chefs.glb`，等宇看過再做其餘角色
 - 素材自動檢查：`art/blender/qa.py`（角色）、`art/blender/qa_kit.py`（廚房）

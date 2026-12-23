@@ -3736,7 +3736,7 @@
    "preview": "art/preview/chefs.js assembles, dresses and animates them"
   },
   "characters/dolls.glb": {
-   "bytes": 272828,
+   "bytes": 272444,
    "note": "Fourth look (samples, not in the game yet). Same rules as chefs.glb, plus cat hairbare = the full hairdo for a bare head; hair = the one worn under headwear.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -3778,8 +3778,8 @@
      "name": "eyes_mushroom_white",
      "pivot": [
       0,
-      0.522,
-      0.24
+      0.492,
+      0.2
      ],
      "rotation": null,
      "extras": {
@@ -3791,27 +3791,27 @@
      }
     },
     {
-     "name": "eyes_mushroom_pupil",
+     "name": "eyes_mushroom_iris",
      "pivot": [
       0,
-      0.522,
-      0.24
+      0.492,
+      0.2
      ],
      "rotation": null,
      "extras": {
       "group": "eyes",
       "cat": "eyes",
       "var": "mushroom",
-      "slot": "pupil",
-      "slot2": "iris"
+      "slot": "iris",
+      "slot2": "irisDark"
      }
     },
     {
      "name": "eyes_mushroom_light",
      "pivot": [
       0,
-      0.522,
-      0.24
+      0.492,
+      0.2
      ],
      "rotation": null,
      "extras": {
@@ -3825,8 +3825,8 @@
      "name": "eyes_mushroom_lash",
      "pivot": [
       0,
-      0.522,
-      0.24
+      0.492,
+      0.2
      ],
      "rotation": null,
      "extras": {
@@ -3837,19 +3837,18 @@
      }
     },
     {
-     "name": "eyes_mushroom_lid",
+     "name": "eyes_mushroom_shut_lash",
      "pivot": [
       0,
-      0.36,
-      0
+      0.492,
+      0.2
      ],
      "rotation": null,
      "extras": {
-      "group": "head",
+      "group": "lids",
       "cat": "eyes",
       "var": "mushroom",
-      "slot": "skin",
-      "slot2": "blush"
+      "slot": "lash"
      }
     },
     {
@@ -4415,8 +4414,8 @@
      "name": "eyes_egg_white",
      "pivot": [
       0,
-      0.522,
-      0.24
+      0.492,
+      0.2
      ],
      "rotation": null,
      "extras": {
@@ -4428,27 +4427,27 @@
      }
     },
     {
-     "name": "eyes_egg_pupil",
+     "name": "eyes_egg_iris",
      "pivot": [
       0,
-      0.522,
-      0.24
+      0.492,
+      0.2
      ],
      "rotation": null,
      "extras": {
       "group": "eyes",
       "cat": "eyes",
       "var": "egg",
-      "slot": "pupil",
-      "slot2": "iris"
+      "slot": "iris",
+      "slot2": "irisDark"
      }
     },
     {
      "name": "eyes_egg_light",
      "pivot": [
       0,
-      0.522,
-      0.24
+      0.492,
+      0.2
      ],
      "rotation": null,
      "extras": {
@@ -4462,8 +4461,8 @@
      "name": "eyes_egg_lash",
      "pivot": [
       0,
-      0.522,
-      0.24
+      0.492,
+      0.2
      ],
      "rotation": null,
      "extras": {
@@ -4474,19 +4473,18 @@
      }
     },
     {
-     "name": "eyes_egg_lid",
+     "name": "eyes_egg_shut_lash",
      "pivot": [
       0,
-      0.36,
-      0
+      0.492,
+      0.2
      ],
      "rotation": null,
      "extras": {
-      "group": "head",
+      "group": "lids",
       "cat": "eyes",
       "var": "egg",
-      "slot": "skin",
-      "slot2": "blush"
+      "slot": "lash"
      }
     },
     {
@@ -4551,51 +4549,6 @@
       "var": "egg",
       "slot": "yolk",
       "slot2": "yolkDeep"
-     }
-    },
-    {
-     "name": "hat_egg_shine_mark",
-     "pivot": [
-      0,
-      0.36,
-      0
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "head",
-      "cat": "hat",
-      "var": "egg",
-      "slot": "light"
-     }
-    },
-    {
-     "name": "hat_egg_pepper_mark",
-     "pivot": [
-      0,
-      0.36,
-      0
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "head",
-      "cat": "hat",
-      "var": "egg",
-      "slot": "pepper"
-     }
-    },
-    {
-     "name": "hat_egg_chive",
-     "pivot": [
-      0,
-      0.36,
-      0
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "head",
-      "cat": "hat",
-      "var": "egg",
-      "slot": "chive"
      }
     },
     {
@@ -4905,6 +4858,38 @@
       "var": "egg",
       "slot": "turn"
      }
+    },
+    {
+     "name": "hand_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "base",
+      "var": "base",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "hand_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "base",
+      "var": "base",
+      "slot": "skin",
+      "slot2": "blush"
+     }
     }
    ],
    "looks": [
@@ -4912,8 +4897,8 @@
     "egg"
    ],
    "triangles_dressed": {
-    "mushroom": 15359,
-    "egg": 14708
+    "mushroom": 15193,
+    "egg": 14863
    },
    "colour": "COLOR_0 = (occlusion, mix from slot to slot2, 0); palettes and gloss per look are in characters/dolls.json",
    "preview": "art/preview/dolls.html"

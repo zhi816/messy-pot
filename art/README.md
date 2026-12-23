@@ -5,11 +5,11 @@
 ## 重建
 ```sh
 pip install bpy==5.3.1        # Blender 當 Python 模組
-cd art/blender && ./build.sh  # all | char | chefs | kit | items
+cd art/blender && ./build.sh  # all | char | chefs | dolls | kit | items | foods
 ```
 輸出：`assets/glb/{characters/chef.glb, kitchen/kitchen-kit.glb, kitchen/kitchen-sample.glb, ingredients/items.glb}`、`assets/glb/manifest.json`（節點名、樞紐點、格子尺寸、三角面、大小）、`art/preview/layout.js`。
 
-`char` 是第一代角色，`chefs` 是第二代（見 `PROGRESS.md`）。`kit.py` 放基本方塊與場景，`props.py` 放盆栽、設備與擺飾。
+`char` 是第一代角色，`chefs` 是第二代，`dolls` 是第四版樣品，`foods` 是第四版食材（見 `PROGRESS.md`）。`kit.py` 放基本方塊與場景，`props.py` 放盆栽、設備與擺飾。
 只看幾個零件：`python3 kit.py plant_sword bin`（只輸出 `out/kit.glb`）。
 `qa.py`（角色）與 `qa_kit.py`（廚房）在建置時自動檢查破面、懸空、超出格子與明暗。
 

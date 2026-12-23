@@ -2,7 +2,7 @@
 import importlib, json, os, sys, time
 from multiprocessing import Pool
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import doll                                       # noqa: F401  moves the eye pivot before anything is written
+import doll                                       # noqa: F401  sets the pivots before anything is written
 import chef_common
 from chef_common import cached, bake_ao, write_glb, PIVOTS
 

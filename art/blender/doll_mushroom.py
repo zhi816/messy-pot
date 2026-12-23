@@ -2,64 +2,56 @@
 the bob underneath repeats the bell shape, the dress is moss and bark."""
 import functools
 from doll_body import *
+from doll_head import *
 from chef_body import normals
 
 K = 'mushroom'
-PALETTE = dict(skin='#fbdcc8', blush='#f58a80', white='#fffaf3', light='#ffffff', eyeShade='#d8b3a4', pupil='#2f2320', iris='#8fae62', lash='#7c3f2c', lip='#a5503f',
-               hair='#e9cda3', hairTip='#bd8a58', hat='#7f4b36', hatRim='#cfa37a', flesh='#fff0d6', flesh2='#e2b98a', gill='#f6e3c5', gillDark='#d2a77c',
+PALETTE = dict(skin='#fcdecb', blush='#f69084', white='#fffdf8', light='#ffffff', eyeShade='#d9b9a6', pupil='#2f2320', iris='#9dbb6c', irisDark='#7a9b4e', lash='#8a3f2a', lip='#a5503f',
+               hair='#e9cda3', hairTip='#dcb283', hat='#7f4b36', hatRim='#cfa37a', flesh='#fff0d6', flesh2='#e2b98a', gill='#f6e3c5', gillDark='#d2a77c',
                outfit='#7d9163', outfitDark='#627549', trim='#fbf0dc', trim2='#e8d2ae', button='#8a5239', sock='#fbf0dc', shoe='#7b4a35', sole='#ecd6b4')
-GLOSS = dict(hair=.42, iris=.9, pupil=.9, white=.55, hat=.50, hatRim=.30, shoe=.62, button=.6)
+GLOSS = dict(hair=.05, iris=.30, irisDark=.30, white=.35, hat=.22, hatRim=.15, shoe=.62, button=.6)
 STRIDE = .55          # small steps, so the shoes stay under the skirt
 
-EYE = Eye([(.0700, -.0065), (.0555, .0130), (.0230, .0255), (-.0190, .0270), (-.0500, .0185), (-.0655, -.0020), (-.0550, -.0310), (-.0220, -.0525), (.0180, -.0535), (.0520, -.0360)], x=.114,
-          iris=(.0480, .0510), gaze=(.0060, -.0110), pupil=.44, hl=((-.36, .40, .16), (.34, -.34, .08)), lash=((.012, .0040), (.06, .0056), (.20, .0062), (.34, .0052), (.46, .0024)), wing=(.0870, -.0120),
-          lower=((.80, .0008), (.88, .0016), (.96, .0022)))
+LIFT = .30
 
 
 def face():
-    p, f = head_part(EYE, K, shadow=.36, ears=False)
-    m = front_line('mouth_' + K, 'mouth', K, 'lip', f, [(-.0140, .4345), (-.006, .4362), (.006, .4362), (.0140, .4345)], [.0010, .0021, .0021, .0010], n=9)
-    return [p, m] + eye_parts(EYE, K, f)
+    """long sleepy eyes under a flat lid, looking down to one side"""
+    p = face_part(K, [(.156, .4300, .048, .027, .95), (0, .4640, .030, .017, .50), (0, .5600, .100, .030, .24)])
+    m = front_line('mouth_' + K, 'mouth', K, 'lip', face_form, [(-.0110, .4318), (-.004, .4300), (.004, .4300), (.0110, .4318)], [.0010, .0019, .0019, .0010], n=9, lift=.0002)
+    lid = [(-.0560, -.0140), (-.0500, .0060), (-.0330, .0215), (-.0060, .0300), (.0240, .0275), (.0470, .0130), (.0570, -.0080), (.0490, -.0290), (.0260, -.0420), (-.0060, -.0440), (-.0360, -.0330)]
+    return [p, m] + eyes(K, lid, iris=(.0385, .0440), at=(0, -.0060), look=.0100, glint=(-.34, .36, .0060), flick=(.515, .0185, .0045, .0068),
+                         lash=[(0, .0008), (.05, .0030), (.18, .0056), (.36, .0064), (.50, .0066), (.575, .0052), (.63, .0018), (.68, 0), (.96, 0), (1, .0008)])
 
 
-form = lambda P: hairform(P, .51, .16)
+# ------------------------------------------------------------------ hair: a thick bell-shaped bob with a full fringe, ends kicked out beside the jaw
+_h = loop([(0, .400), (50, .402), (75, .410), (104, .436), (140, .446), (180, .452), (220, .446), (256, .436), (285, .410), (310, .402)], 12)
+FRINGE = loop([(0, .574), (25, .570), (45, .562), (60, .550), (300, .550), (315, .562), (335, .570)], 6)
 
 
-HEM = loop([(0, .412), (58, .404), (100, .424), (140, .430), (180, .426), (220, .430), (260, .424), (302, .404)], 12)
+def near(a, c, w, h):
+    d = np.abs((a - c + 180) % 360 - 180)
+    return h * np.exp(-d / w) * (1 - .25 * np.exp(-(d / 3.) ** 2))
 
 
-def hem(P):
-    """the bob is trimmed in one line, longest beside the cheeks, with a small notch where two strands meet"""
-    return HEM(np.degrees(np.arctan2(P[:, 0], -P[:, 1]))) - P[:, 2] - .30 * np.maximum(P[:, 2] - .54, 0) * 10
+hem = lambda a: _h(a) + near(a, 104, 8, .024) + near(a, 256, 8, .024) + near(a, 180, 9, .030)
+fringe = lambda a: FRINGE(a) + near(a, 21, 9, .032) + near(a, -20, 7, .016)
 
 
-def shell(P):
-    d = form(P) - .020 - .012 * smoothstep(.80, .85, P[:, 2])
-    d = smax(d, HEM(np.degrees(np.arctan2(P[:, 0], -P[:, 1]))) + .006 - P[:, 2], .022)
-    return smax(d, -window(P, .212, .668), .014)
+def bell(P, d):
+    a = phi_of(P)
+    d = d - .026 * smoothstep(.560, .430, P[:, 2]) * smoothstep(30, 60, np.abs(a))                    # swells towards the ends
+    w = smax(np.abs(P[:, 0]) - (.200 + .55 * np.maximum(.470 - P[:, 2], 0)), P[:, 2] - fringe(a), .050)
+    return smax(d, -np.maximum(w, P[:, 1] + .02), .026)
 
 
-A, B, H, N = [.012, .024, .028, .030], [.020, .032, .036, .034], [.018, .028, .036, .034], dict(tip=.10)
-LOCKS = [
-    # back and sides: broad falls from the crown that swell out like the bell of a cap
-    Lock([(180, .835), (180, .74), (180, .58), (180, .36)], [.03, .090, .116, .124], H, B, **N),
-    Lock([(212, .835), (221, .74), (223, .58), (223, .36)], [.03, .082, .108, .114], H, A, **N),
-    Lock([(148, .835), (139, .74), (137, .58), (137, .36)], [.03, .082, .108, .114], H, A, **N),
-    Lock([(244, .835), (260, .74), (264, .58), (264, .36)], [.03, .076, .100, .106], H, B, **N),
-    Lock([(116, .835), (100, .74), (96, .58), (96, .36)], [.03, .076, .100, .106], H, B, **N),
-    Lock([(286, .835), (296, .74), (300, .58), (300, .36)], [.03, .058, .070, .070], H, A, **N),
-    Lock([(74, .835), (64, .74), (60, .58), (60, .36)], [.03, .058, .070, .070], H, A, **N),
-    # fringe down to the brows: one full curtain whose five falls touch, combed to one side, each ending in a soft point
-    Lock([(32, .825), (56, .765), (58, .690), (57, .630), (56, .572)], [.03, .052, .058, .048, .010], [.016, .024, .026, .024, .020], [.010, .018, .022, .022, .022], .002, lean=.3, tip=.040),
-    Lock([(-6, .825), (-46, .765), (-48, .690), (-52, .630), (-57, .572)], [.03, .050, .056, .046, .010], [.016, .024, .026, .024, .020], [.010, .018, .022, .022, .022], .002, lean=-.3, tip=.040),
-    Lock([(24, .825), (32, .765), (32, .690), (28, .632), (23, .583)], [.03, .046, .052, .046, .010], [.016, .026, .030, .028, .022], [.012, .022, .027, .027, .026], .002, lean=.2, tip=.042),
-    Lock([(2, .825), (-22, .765), (-25, .690), (-29, .632), (-34, .580)], [.03, .048, .054, .047, .010], [.016, .026, .030, .028, .022], [.012, .022, .027, .027, .026], .002, lean=-.2, tip=.042),
-    Lock([(16, .825), (6, .765), (4, .690), (0, .634), (-6, .588)], [.03, .046, .052, .046, .010], [.018, .028, .034, .031, .023], [.014, .026, .032, .032, .030], .002, tip=.044),
-]
+GROOVES = [Overlap([(21, .590), (25, .65), (17, .73), (-6, .81)], -1, .022, .090, .017), Overlap([(104, .44), (98, .56), (92, .68), (70, .80)], -1, .020, .085), Overlap([(256, .44), (262, .56), (268, .68), (290, .80)], 1, .020, .085),
+           Overlap([(180, .44), (188, .56), (180, .68), (160, .80)], 1, .018, .085)]
+FLIPS = [flip([V(s * .238, -.050, .520), V(s * .268, -.056, .462), V(s * .298, -.056, .424), V(s * (.332 + k), -.050, .418), V(s * (.354 + k), -.042, .444)], [.052, .050, .036, .018, .005], .034) for s, k in ((1, .006), (-1, -.004))]
 
 
 def hair():
-    return hair_parts(K, functools.partial(strands, LOCKS, shell, form, hem=hem), mix=lambda P, n: smoothstep(.53, .39, P[:, 2]) * .8)
+    return hair_parts(K, hair_form(lambda a: hem(a), GROOVES, FLIPS, edge=.050, extra=bell), tris=3600, mix=lambda P, n: .85 * smoothstep(.54, .40, P[:, 2]))
 
 
 # ------------------------------------------------------------------ the cap: a bonnet tipped back to the nape, so its gills make a halo round the fringe
