@@ -43,12 +43,12 @@ def hands():
     return pair(p)
 
 
-def sleeve(k, prof, slot='outfit', slot2='', cuff=None, cuff_slot='trim', seg=16, folds=(6, .0012), mix=None):
+def sleeve(k, prof, slot='outfit', slot2='', cuff=None, cuff_slot='trim', seg=18, folds=(6, .0012), mix=None):
     """prof = (radius, distance down the arm)...; cuff = (distance, radius, half width, half thickness)"""
     Rs, S = arm_frame(), V(*SHOULDER)
 
     def pr(a):
-        c = curve(prof, 7)
+        c = curve(prof, 8)
         c[1:, 0] += folds[1] * np.cos(a * folds[0]) * smoothstep(.02, .08, c[1:, 1])
         return np.vstack([c, [(.012, c[-1, 1] + .002)]])
     v, f, n, (_, row) = revolve(pr, seg, S, Rs @ np.diag([1, -1, 1]))
@@ -61,7 +61,7 @@ def sleeve(k, prof, slot='outfit', slot2='', cuff=None, cuff_slot='trim', seg=16
 
 
 # ------------------------------------------------------------------ feet
-def shoes(k, slot='shoe', sole='sole', strap='', tris=(280, 260), toe=1.0):
+def shoes(k, slot='shoe', sole='sole', strap='', tris=280, toe=1.0):
     """round-toed shoe on a thick sole with real tread notches"""
     hx = HIP[0] + .002
 
@@ -78,15 +78,21 @@ def shoes(k, slot='shoe', sole='sole', strap='', tris=(280, 260), toe=1.0):
         d = smin(d, sdf.capsule(P, (hx, .022, .040), (hx, .012, .086), .0460, .0400), .030)
         return smax(d, .012 - z, .004)
 
-    def bottom(P):
-        z = P[:, 2]
-        a = np.arctan2(P[:, 0] - hx, -(P[:, 1] + .012))
-        notch = .0034 * smoothstep(.2, .75, np.cos(a * 13)) * smoothstep(.0165, .0115, z)
-        d = foot(P, .0030) + notch
-        return sdf.smax(d, np.abs(z - .0125) - .0125, .009)
     lo, hi = (hx - .075, -.125, -.005), (hx + .075, .095, .135)
-    u = sculpt(f'outfit_{k}_shoe_legL', 'legL', 'outfit', k, slot, upper, lo, hi, tris[0], h=.0030, cut=lambda P: P[:, 2] < .013)
-    s = sculpt(f'outfit_{k}_sole_legL', 'legL', 'outfit', k, sole, bottom, lo, hi, tris[1], h=.0026, cut=lambda P: upper(P) < -.004)
+    u = sculpt(f'outfit_{k}_shoe_legL', 'legL', 'outfit', k, slot, upper, lo, hi, tris, h=.0030, cut=lambda P: P[:, 2] < .013)
+    # sole in rows and columns, so the edge stays round and every tread block is clean
+    N = 36
+    a = np.arange(N) / N * math.tau
+    d = np.stack([np.sin(a), -np.cos(a), a * 0], 1)
+    c = V(hx, -.012, 0)
+    e = sdf.march(lambda P: foot(P), c + d * .2, -d, .2)
+    o = unit(sdf.grad(lambda P: foot(P), e, .003) * [1, 1, 0])
+    cog = np.where(np.arange(N) % 4 < 2, .0045, .0005)
+    G = np.stack([e + o * np.broadcast_to(g, N)[:, None] + V(0, 0, z) for g, z in ((-.013, .0275), (.0010, .0250), (.0048, .0195), (.0048, .0130), (cog, .0110), (cog - .0008, .0))], 1)
+    v, f, n = grid(G, True)
+    if (np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * (v[f].mean(1) - c)).sum() < 0:
+        f, n = f[:, ::-1], -n
+    s = Part(f'outfit_{k}_sole_legL', 'legL', 'outfit', k, sole, v, f, n)
     out = pair(u, 'legL', 'legR') + pair(s, 'legL', 'legR')
     if strap:                                                       # mary-jane bar over the instep
         c = np.array([(hx + x, -.030 - .002 * (1 - (x / .05) ** 2), .5) for x in np.linspace(-.050, .050, 9)])
@@ -106,7 +112,7 @@ def leg(k, prof, slot, slot2='', name='leg', seg=18, mix=None, squash=1.0):
     return pair(Part(f'outfit_{k}_{name}_legL', 'legL', 'outfit', k, slot, v, f, n, slot2, None if mix is None else mix(v)), 'legL', 'legR')
 
 
-def bow_back(k, slot, f, z, size=1.0, tris=300):
+def bow_back(k, slot, f, z, size=1.0, tris=230):
     bc, bn = on_surface(f, (0, 1, z), (0, -1, 0))
     B, s = basis(bn), size
     g = lambda P: sdf.union([sdf.ellipsoid(P, bc + bn * .010 * s, (.013 * s, .014 * s, .012 * s), B)]
@@ -115,11 +121,11 @@ def bow_back(k, slot, f, z, size=1.0, tris=300):
     return sculpt(f'outfit_{k}_bow', 'body', 'outfit', k, slot, g, bc - .085 * s, bc + .085 * s, tris, h=.0028, cut=lambda P: f(P) < -.005, sym=True)
 
 
-def band(k, slot, f, z, w=.011, t=.0075, seg=30, name='band'):
+def band(k, slot, f, z, w=.011, t=.0075, seg=26, name='band'):
     """belt lying flat on any body, whatever its folds"""
     a = np.arange(seg) / seg * math.tau
     d = np.stack([np.sin(a), -np.cos(a), a * 0], 1)
     p = sdf.march(f, d * .6 + V(0, 0, z), -d, .6)
     n = unit(sdf.grad(f, p, .004) * [1, 1, .2])
-    v, fa, m = sweep(p, n, w, t, 4, closed=True, span=104)
+    v, fa, m = sweep(p, n, w, t, 3, closed=True, span=104)
     return Part(f'outfit_{k}_{name}', 'body', 'outfit', k, slot, v, fa, m)

@@ -33,13 +33,12 @@ def hatline(P):
 
 
 HAIR_T = .036              # hair is this thick under any headwear
-SWELL = .026               # and may be this much fuller just below the hat line, where soft headwear hangs over it
+SWELL = .036               # and may be this much fuller just below the hat line, where soft headwear hangs over it
 
 
 def room(P):
-    """how far from the head hair may reach when something is worn: flat above the hat line, free again well below it"""
-    low = hatline(P) - P[:, 2]
-    return HAIR_T + SWELL * smoothstep(0, .085, low) + 1.6 * np.maximum(low - .140, 0)
+    """how far from the head hair may reach when something is worn: flat above the hat line, as full as it likes a little below it"""
+    return HAIR_T + SWELL * smoothstep(-.01, .085, hatline(P) - P[:, 2])
 
 
 def under_hat(P):
@@ -48,7 +47,7 @@ def under_hat(P):
 
 def hat_seat(P):
     """the surface soft headwear lies on: the pressed hair, swelling out over full hair where it hangs lower"""
-    return mould(P) - HAIR_T - SWELL * smoothstep(0, .085, hatline(P) - P[:, 2])
+    return mould(P) - room(P)
 
 
 # ------------------------------------------------------------------ eyes
@@ -159,14 +158,14 @@ def eye_parts(e, var, f):
             near = np.linalg.norm(uv[:, None] - ol[None], axis=2)
             up = ol[:, 1] > c0[1]
             return .85 * smoothstep(.017, .002, near[:, up].min(1)) + .28 * smoothstep(.80, 1, r)
-        v, fa, n, m = disc_patch(c0, lambda d: ray_poly(c0, ol, d) + .0012, fr.on_ball, (0, .6, .86, 1), 32, 0, shade)
+        v, fa, n, m = disc_patch(c0, lambda d: ray_poly(c0, ol, d) + .0012, fr.on_ball, (0, .74, 1), 32, 0, shade)
         white.append(Part('w', 'eyes', 'eyes', var, 'white', v, fa, n, 'eyeShade', m))
         # closed lid: skin behind the eyeball, seen while the eye group is squashed for a blink
         deep = 0
         for q in (.1, .25, .4, .55, .7, .85):
             b = v * [1, 1, q] + V(0, 0, EYE_Z * (1 - q))
             deep = max(deep, -((b - fr.on_ball(fr.uv(b)[0])[0]) @ fr.N).min())
-        u, fl, nl, ml = disc_patch(c0, lambda d: ray_poly(c0, ol, d) + .0016, lambda uv, l: fr.on_ball(uv, -.0017), (0, .5, .86, 1), 20, 0, lambda uv, r: r)
+        u, fl, nl, ml = disc_patch(c0, lambda d: ray_poly(c0, ol, d) + .0016, lambda uv, l: fr.on_ball(uv, -.0017), (0, .66, 1), 20, 0, lambda uv, r: r)
         lid.append(Part('d', 'head', 'eyes', var, 'skin', u - fr.N * ((deep + .0008) * smoothstep(1, .80, ml))[:, None], fl, nl, 'blush', .25 + .30 * smoothstep(0, .05, fr.uv(u)[0][:, 1])))
         # iris: dark rim and pupil, colour between them, lighter towards the bottom like glass
         g, (iw, ih) = np.array(e.gaze, float), e.iris
@@ -176,15 +175,21 @@ def eye_parts(e, var, f):
             y = (uv[:, 1] - g[1]) / ih
             ring = smoothstep(e.pupil, e.pupil + .07, q) * (1 - .80 * smoothstep(.86, .97, q))
             return ring * (.38 + .62 * smoothstep(.55, -.75, y))
-        v, fa, n, m = disc_patch(g, lambda d: np.minimum(1.03 / np.hypot(d[:, 0] / iw, d[:, 1] / ih), (ray_poly(g, ol, d) + .0012) * 1.03), fr.on_ball,
-                                 (0, e.pupil, e.pupil + .08, .86, .97), 32, .0006, tone)
+        d = np.stack([np.cos(np.arange(32) * math.tau / 32), np.sin(np.arange(32) * math.tau / 32)], 1)
+        full, lim = 1 / np.hypot(d[:, 0] / iw, d[:, 1] / ih), ray_poly(g, ol, d) + .0012
+        uv = np.vstack([g[None]] + [g + d * np.minimum(full * q, lim)[:, None] for q in (e.pupil, e.pupil + .08, .86, .99)])       # true rings, clipped by the lids
+        v, n = fr.on_ball(uv, .0006)
+        fa = np.array([(0, 1 + i, 1 + (i + 1) % 32) for i in range(32)] + [t for k in range(3) for i in range(32) for j in ((i + 1) % 32,)
+                       for t in ((1 + k * 32 + i, 33 + k * 32 + i, 33 + k * 32 + j), (1 + k * 32 + i, 33 + k * 32 + j, 1 + k * 32 + j))])
+        fa = fa if np.cross(v[2] - v[0], v[10] - v[0]) @ n[0] > 0 else fa[:, ::-1]
+        m = tone(uv, 0)
         iris.append(Part('i', 'eyes', 'eyes', var, 'pupil', v, fa, n, 'iris', m))
         for hx, hy, hr in e.hl:
             c = g + np.array([hx * iw, hy * ih])
 
             def rad(d, hr=hr, c=c):
                 a = np.arctan2(d[:, 1], d[:, 0])
-                r = hr * iw * (np.abs(np.cos(2 * a)) ** 2.2 * .80 + .28 if e.star else 1.0)
+                r = hr * iw * (1.12 * (np.abs(np.cos(a)) ** .72 + np.abs(np.sin(a)) ** .72) ** (-1 / .72) if e.star else 1.0)
                 return np.minimum(r, ray_poly(c, ol, d))
             v, fa, n, _ = disc_patch(c, rad, fr.on_ball, (0, 1), 24 if e.star else 16, .0013)
             hl.append(Part('h', 'eyes', 'eyes', var, 'light', v, fa, n))
@@ -207,9 +212,9 @@ def eye_parts(e, var, f):
             p = p + o * (w * .62)[:, None]
             if wing is not None:
                 tip = np.array([wing[0] * s, wing[1]])
-                q = sdf.bezier(np.vstack([tip, (tip + p[0]) / 2 + o[0] * .0015, p[0], p[1]]), 9)[:-3]
-                ww = np.linspace(.0010, w[0], len(q))
-                p, w = np.vstack([q, p[1:]]), np.r_[ww, w[1:]]
+                q = sdf.bezier(np.vstack([tip, p[0] + unit(p[0] - p[2]) * np.linalg.norm(tip - p[0]) * .45, p[1]]), 7)[:-1]           # leaves along the lid, then flicks out
+                ww = np.linspace(.0010, w[0], len(q)) ** .8 * w[0] ** .2
+                p, w = np.vstack([q, p[2:]]), np.r_[ww, w[2:]]
             return p, w
         if e.frame:
             k = np.arange(34) / 34
@@ -313,17 +318,18 @@ def head_part(e, var, tris=1450, more=None, cheeks=1.0, blush=None, ears=True, s
 
     def face(P):
         front = P[:, 1] < -.1
-        r = np.hypot((np.abs(P[:, 0]) - e.x) / .062, (P[:, 2] - EYE_Z - e.dz) / .050)
+        r = np.hypot((np.abs(P[:, 0]) - e.x) / .067, (P[:, 2] - EYE_Z - e.dz) / .054)
         w = .16 + .24 * smoothstep(.45, .40, P[:, 2]) * smoothstep(.10, -.02, P[:, 1])
         w += .36 * np.exp(-((P[:, 0] / .04) ** 2 + ((P[:, 2] - .475) / .035) ** 2)) * front
         w += .24 * smoothstep(0, -.12, P[:, 1]) * smoothstep(.64, .58, P[:, 2]) * smoothstep(.38, .42, P[:, 2])
         w += .36 * np.exp(-((r - 1.35) / .22) ** 2) * front
         return np.where((r < .85) & front, .05, w)
-    p = sculpt('face_' + var, 'head', 'eyes', var, 'skin', f, (-.34, -.31, .33), (.34, .29, .88), tris, h=.003, sym=True, weight=face)
+    p = sculpt('face_' + var, 'head', 'eyes', var, 'skin', f, (-.34, -.31, .33), (.34, .29, .88), tris, h=.003, sym=True, weight=face,
+               cut=lambda P: P[:, 2] > .715 - .105 * smoothstep(-.10, .06, P[:, 1]))             # skull that all hair covers
     p = open_eyes(p, e, f)
     p.slot2, p.mix = 'blush', np.clip(mix(p.v), 0, 1)
     p.n = chef_common.soft_under(p.n, .25)
-    return (merge(p.name, [p] + [ear(var, s, (.270, .010, .512), .92) for s in (1, -1)]) if ears else p), f
+    return (merge(p.name, [p] + [ear(var, s, (.277, .008, .512), .92) for s in (1, -1)]) if ears else p), f
 
 
 def front_line(name, cat, var, slot, f, pts, w, t=.0014, n=15, lift=.0003, seg=6, span=104):
@@ -378,10 +384,11 @@ class Lock:
     tip: float = .024            # thickness left at the free end; the underside curls up to it
 
 
-def strands(locks, shell, form=hairform, r=.011, pressed=False):
+def strands(locks, shell, form=hairform, r=.011, hem=None, pressed=False):
     """hair as one carved mass: every strand is a pillow measured along the surface of the head (sideways) and above it (height),
     so it follows the skull however wide it is, and grooves are as deep as the strands are fat.
-    pressed = worn under something: strands are squeezed lower in proportion, never cut off, so every lock keeps its shape and tip"""
+    pressed = worn under something: strands are squeezed lower where they are too full, so every lock keeps its shape and tip.
+    hem(P) > 0 trims the ends in one clean, rounded line"""
     L = []
     for l in locks:
         a = np.array(l.path, float)
@@ -425,12 +432,12 @@ def strands(locks, shell, form=hairform, r=.011, pressed=False):
             up = l.lift * np.maximum(bt - .5, 0) ** 2 / .25
             top, high = bo + up + bh * (1 - np.abs(x) ** l.p), bo + up + bh
             if pressed:
-                top, high = lim[k] * np.tanh(top / lim[k]), lim[k] * np.tanh(high / lim[k])
+                top, high = smin(top, lim[k], .016), smin(high, lim[k], .016)
             dl = smax((qk - top) * .9, best * .9, r)
             e_ = smoothstep(.62, 1.0, bt)
             dl = smax(dl, ((high - l.tip) * e_ - .06 * (1 - e_) - qk) * .85, .008)
             dm[k] = smin(dm[k], dl, l.k)
-        d[m] = dm
+        d[m] = dm if hem is None else smax(dm, hem(Q), .034)
         return d
     return f
 
@@ -442,13 +449,14 @@ def window(P, half, top, low=.30, k=2.8, depth=-.03):
     return smax(q * half * .8, P[:, 1] - depth, .02)
 
 
-def hair_parts(var, make, tris=(3500, 3900), lo=(-.44, -.42, .30), hi=(.44, .46, 1.0), h=.0034, mix=None):
+def hair_parts(var, make, tris=(3000, 3600), lo=(-.44, -.42, .30), hi=(.44, .46, 1.0), h=.0034, mix=None):
     """two sculpts of one hairdo: pressed under headwear, and full for a bare head ('hairbare')"""
     inside = lambda P: mould(P) < -.012
     f, g = make(pressed=True), make(pressed=False)
-    worn = sculpt('hair_' + var, 'head', 'hair', var, 'hair', lambda P: smax(f(P), under_hat(P), .010), lo, hi, tris[0], h, cut=inside, slot2='hairTip', mix=mix, soft=.0035,
-                  weight=lambda P: np.where(P[:, 2] > hatline(P) + .03, 0, .45))
-    bare = sculpt('hairbare_' + var, 'head', 'hairbare', var, 'hair', g, lo, hi, tris[1], h, cut=inside, slot2='hairTip', mix=mix, soft=.0035)
+    worn = sculpt('hair_' + var, 'head', 'hair', var, 'hair', lambda P: smax(f(P), under_hat(P), .010), lo, hi, tris[0], h, slot2='hairTip', mix=mix, soft=.005,
+                  cut=lambda P: inside(P) | (polar(P, (0, .008, .60), tilt(6, 10))[1] < math.radians(34)),             # every headwear covers the crown
+                  weight=lambda P: np.where(P[:, 2] > hatline(P) + .05, .06, .45))
+    bare = sculpt('hairbare_' + var, 'head', 'hairbare', var, 'hair', g, lo, hi, tris[1], h, cut=inside, slot2='hairTip', mix=mix, soft=.005)
     return [worn, bare]
 
 
