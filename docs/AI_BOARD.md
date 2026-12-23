@@ -51,14 +51,17 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 - 完成：每一處都附上對應的程式位置或測試
 
 **A5 大廳斷線測試卡住一次的原因**
-- 狀況：PR #4 的大廳斷線測試在 Mac 上卡住過一次，原因不明
-- 做：在 `mac/browser-test` 上重複跑，記下幾次裡卡幾次、卡在哪一步、當時的紀錄。原因在連線核心就只回報，不改
-- 完成：在 PR #4 留言寫原因和重現步驟；重現不了就寫跑了幾次、什麼環境
+- 測試：`tests/e2e/rough.spec.ts` 的「大廳裡斷線看得到；換造型時房主開始，馬上看到廚房」。伺服器由 `tests/e2e/serve.mjs` 開，玩家動作在 `tests/e2e/players.mjs`
+- 狀況：在 Mac 上卡住過一次沒有回應，之後連跑 10 次都過。測試已加 30 秒時限，再發生會指出卡在哪一步（`docs/playtest/2026-12-23.md`）
+- 做：在 `mac/browser-test` 上跑 `npx playwright test rough --grep 大廳裡斷線 --repeat-each=50 --trace=retain-on-failure`，記下卡幾次、卡在哪一步。也試限制 CPU 或同時跑別的測試
+- 不要改：連線核心（`src/client/net/`、`src/server/room*`）。原因在那裡就只回報；原因在測試自己，可以開 PR 修。不要用加長時限或跳過測試來解決
+- 完成：在 PR #4 留言寫原因、證據和重現步驟；重現不了就寫跑了幾次、什麼環境
 
 **A6 手機橫向的介面和選單**
-- 做：照 `docs/design/UI_LAYOUT.md` 看 667×375 到 1024×768，找出切到、太小、擋住、按不到的地方，修版面
-- **不改顏色**，宇還沒選新的配色；不碰 `src/client/play/scene/`
-- 完成：每個問題附修正前後的截圖
+- 檔案：`src/client/play/ui/`、`src/client/play/screen.ts`、`src/client/play/styles.css` 的版面部分。測試在 `tests/unit/play/ui.test.ts`
+- 做：`npm run preview` 打開，照 `docs/design/UI_LAYOUT.md` 看 667×375、852×393、1024×768 的首頁、登入、大廳、造型、廚房、結算、聲音，找出切到、太小、擋住、按不到的地方，修版面
+- 不要改：顏色（`styles.css` 開頭的顏色變數，宇還沒選配色）、`src/client/play/scene/`、點擊操作的方式
+- 完成：每個問題附修正前後的截圖；按鈕大小和安全區符合 UI_LAYOUT；`npm run check` 通過
 
 **B1 個人紀錄頁**
 - 檔案：新增 `src/client/play/ui/records.tsx`、`src/client/play/records.css`、`tests/unit/play/records.test.ts`；`src/client/play/ui/lobby.tsx`、`src/client/play/ui/app.tsx`、`src/client/play/store.ts` 只加入口，按鈕用文字就好
@@ -79,13 +82,17 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 - 完成：六關都符合地圖規則，附檢查結果；每關寫明新在哪裡，1 到 4 人怎麼分工；列出程式要新增哪些規則
 
 **B4 修 A1、A2 找到的問題**
-- 介面、關卡、測試、文件的問題，找到的人可以直接領去修，一個問題一個 PR
-- 在 Claude Code 負責的檔案裡：寫清楚重現方法，再用 `it.fails` 寫一個重現它的測試，放在自己的 `grok/` 分支，由 Claude Code 修
+- 可以直接修：`src/client/play/ui/`、`src/client/play/model/`、`src/client/play/screen.ts`、關卡檔 `docs/levels/data/`、測試、文件。一個問題一條 `grok/` 分支、一個 PR
+- 不要改，只回報：`src/server/room*`、`src/client/net/`、`src/shared/protocol.ts`、`src/shared/sim/`、`src/client/play/scene/`、所有 3D 檔。寫清楚重現方法，再用 `it.fails` 寫一個重現它的測試，放在自己的 `grok/` 分支，由 Claude Code 修
+- 測試：規則和介面在 `tests/unit/`，伺服器在 `tests/server/`，真的瀏覽器在 `tests/e2e/`。跑 `npm run test:unit`、`npm run test:server`、`npm run test:e2e`
+- 完成：有一個修之前會失敗、修之後會過的測試；`npm run check` 通過；看得見的問題附前後截圖
 
 **B5 新手提示：放得下的位置亮圈**（低優先，排在 A 組、B4 和角色之後）
 - 宇的決定（2026-12-23）：一直亮圈不成熟，只當新手提示。**只在第一次玩第 1 關（`1-1`）時出現，過關一次之後不再出現，其他關卡都沒有**
 - 檔案：新增 `src/client/play/model/targets.ts`、`tests/unit/play/targets.test.ts`。畫面上的圈在 `src/client/play/scene/`，由 Claude Code 接上去
 - 做：一個純函式，給它手上的東西和廚房現在的狀態，回傳放得下的位置；不是第一次玩 `1-1` 就回傳空的。判斷要和 `src/shared/sim/` 的真實規則一致，不另外寫一套
+- 判斷過關過沒有：用 `store.platform.saves.records` 有沒有 `1-1` 的過關紀錄
+- 不要改：`src/client/play/scene/`、`src/shared/sim/`（只讀）
 - 完成：空手、拿食材、拿盤子、拿髒盤、拿做好的菜都有測試；過關過的人和其他關卡回傳空的也有測試
 
 ## 做完的
