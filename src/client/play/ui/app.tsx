@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'preact/hooks';
 import { screen, toGame, turnScreen } from '../screen.ts';
 import type { Store } from '../store.ts';
 import { Home } from './home.tsx';
-import { Hud, Intro, Waiting } from './kitchen.tsx';
+import { Count, Menu, Tip } from './intro.tsx';
+import { Hud, Waiting } from './kitchen.tsx';
 import { Lobby } from './lobby.tsx';
 import { Login } from './login.tsx';
 import { LookEditor } from './look.tsx';
@@ -88,8 +89,15 @@ function Page({ store }: { store: Store }) {
   if (room.phase === 'result' && room.result) return <Result store={store} session={session} room={room} />;
   const mine = room.seats.find((s) => s.i === session.me.value);
   if (mine?.wait) return <Waiting store={store} session={session} room={room} />;
-  if (room.phase === 'playing') return <Hud store={store} session={session} room={room} />;
-  return <Intro store={store} session={session} room={room} />;
+  if (!store.kitchen.value) return <Tip store={store} room={room} />;
+  if (room.phase === 'loading') return <Menu store={store} session={session} room={room} />;
+  // 倒數時就把遊戲中的資訊擺好，開工那一刻畫面不會跳
+  return (
+    <>
+      <Hud store={store} session={session} room={room} />
+      <Count store={store} session={session} room={room} />
+    </>
+  );
 }
 
 export function App({ store }: { store: Store }) {
@@ -97,7 +105,11 @@ export function App({ store }: { store: Store }) {
   const model = store.director.state.value;
   const room = store.session.value?.room.value;
   const playing = room?.phase === 'playing';
-  const lost = room && !playing && store.session.value?.link.value === 'reconnecting';
+  // 關卡開始後由提示卡顯示載入進度
+  const inLevel = playing || room?.phase === 'loading' || room?.phase === 'countdown';
+  // 遊戲中的資訊自己會寫「重新連線中」
+  const hud = store.kitchen.value && (playing || room?.phase === 'countdown');
+  const lost = room && !hud && store.session.value?.link.value === 'reconnecting';
 
   // 直著拿時單人就先暫停；多人時角色停在原地，朋友照玩（UI_LAYOUT §6）
   const upright = portrait && !turned;
@@ -139,7 +151,7 @@ export function App({ store }: { store: Store }) {
         {!upright && <Page store={store} />}
         {store.sheet.value === 'login' && <Login store={store} />}
         {store.sheet.value === 'sound' && <Sound store={store} />}
-        {model !== 'ready' && (
+        {model !== 'ready' && !inLevel && (
           <div class="boot">
             {model === 'loading' ? (
               <p>熱鍋中…</p>

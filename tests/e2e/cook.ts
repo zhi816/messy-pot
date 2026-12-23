@@ -1,4 +1,4 @@
-import { type BrowserContext, expect, type Page } from '@playwright/test';
+import { type Browser, type BrowserContext, expect, type Page } from '@playwright/test';
 import { fitView, kitchenPad, project, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
 import { TICK_HZ } from '../../src/shared/config.ts';
 import { applyPatch, type Json } from '../../src/shared/entities.ts';
@@ -146,6 +146,11 @@ export class Cook {
     await this.page.screenshot({ path: `test-results/shots/${name}.png` });
   }
 }
+
+/** 關掉這個測試開過的頁面。留著會在背景繼續畫廚房，拖慢後面的測試 */
+export const closeAll = async ({ browser }: { browser: Browser }): Promise<void> => {
+  for (const context of browser.contexts()) await context.close();
+};
 
 /** 第一位開房、選關，其他人用邀請連結進來 */
 export async function gather(cooks: Cook[], level: string): Promise<string> {

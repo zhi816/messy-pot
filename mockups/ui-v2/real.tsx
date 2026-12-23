@@ -37,7 +37,7 @@ const looks: Look[] = [0, 1, 2, 3].map((k) => parseLook({ skin: k + 1, face: k, 
 const state = await states[`./state/${id}-4.json`]?.();
 const snap = state?.shots[Number(q.get('at') ?? 0)];
 const result = await results['./state/result-1-4.json']?.();
-const phase = ({ lobby: 'lobby', loading: 'loading', count: 'countdown', result: 'result' }[show] ?? 'playing') as Phase;
+const phase = ({ lobby: 'lobby', loading: 'loading', tip: 'loading', count: 'countdown', result: 'result' }[show] ?? 'playing') as Phase;
 const now = 1_000_000;
 const level = levelById(id)!;
 const terrain = new Terrain(level);
@@ -73,8 +73,8 @@ const session: Session = {
   link: signal<LinkState>((q.get('link') as LinkState) ?? 'online'),
   quality: signal({ rtt: 40, jitter: 4, level: 'good' as const }),
   room, me: signal(me), error: signal(null),
-  map: signal(phase === 'lobby' || phase === 'result' ? null : terrain.map), terrain: signal(phase === 'lobby' || phase === 'result' ? null : terrain),
-  serverNow: () => now, tick: () => snap?.tick ?? 0, chefs: () => poses, entities,
+  map: signal(phase === 'lobby' || phase === 'result' || show === 'tip' ? null : terrain.map), terrain: signal(phase === 'lobby' || phase === 'result' ? null : terrain),
+  serverNow: () => now, tick: () => (show === 'go' || show === 'count' ? 5 : (snap?.tick ?? 0)), chefs: () => poses, entities,
   onEvent: () => nothing, onEmote: () => nothing,
   moveTo: nothing, interact: nothing, act: nothing, drop: nothing, setLook: nothing, ready: nothing, pick: nothing, start: nothing,
   loaded: nothing, pause: nothing, skipWait: nothing, quitLevel: nothing, again: nothing, kick: nothing, emote: nothing, leave: nothing,

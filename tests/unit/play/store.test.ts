@@ -25,12 +25,14 @@ interface FakeSession extends Session {
   error: Signal<ErrorCode | 'offline' | null>;
   room: Signal<RoomState | null>;
   me: Signal<number>;
+  map: Signal<never>;
 }
 
 let page: FakePage;
 let made: FakeSession[];
 let urls: (string | null)[];
 let refreshed: number;
+let told: number;
 let awake: string[];
 let store: Store;
 
@@ -48,7 +50,7 @@ const room = (patch: Partial<RoomState> = {}): RoomState =>
 
 beforeEach(async () => {
   page = new FakePage();
-  [made, urls, refreshed, awake] = [[], [], 0, []];
+  [made, urls, refreshed, told, awake] = [[], [], 0, 0, []];
   vi.stubGlobal('document', page);
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal('navigator', {
@@ -74,7 +76,7 @@ beforeEach(async () => {
       terrain: signal(null),
       entities: new Map(),
       onEvent: () => () => {},
-      loaded: () => {},
+      loaded: () => void told++,
       leave: (keep?: boolean) => void s.left.push(keep),
     } as unknown as FakeSession;
     made.push(s);
@@ -86,7 +88,7 @@ beforeEach(async () => {
         profile: signal({ id: 'x', key: 'y', name: '我', look: DEFAULT_LOOK }),
         named: signal(true),
       },
-      saves: { refresh: async () => void refreshed++ },
+      saves: { refresh: async () => void refreshed++, records: signal(new Map([['1-2', {}]])) },
       invite: { setUrl: (code: string | null) => void urls.push(code) },
     } as unknown as Platform,
     { scene: () => {}, ui: () => {} } as unknown as GameAudio,
@@ -237,5 +239,47 @@ describe('在房間裡', () => {
     s.room.value = room({ phase: 'playing', pause: { why: 'user', seats: [0] } });
     await settle();
     expect(awake).toEqual(['on', 'off']);
+  });
+});
+
+describe('今日菜單', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const load = (level: string) => {
+    const s = enter();
+    s.room.value = room({ phase: 'loading', level });
+    return s;
+  };
+
+  it('廚房好了才開始算，看完才說準備好了；朋友好了也不會重算', () => {
+    const s = load('1-1');
+    vi.advanceTimersByTime(10_000);
+    expect([told, store.kitchen.value, store.readLeft(), store.loadLeft()]).toEqual([0, false, null, 10]);
+    s.map.value = {} as never;
+    expect([store.kitchen.value, store.readLeft()]).toEqual([true, 6]);
+    vi.advanceTimersByTime(4000);
+    s.room.value = room({ phase: 'loading', host: 1 });
+    vi.advanceTimersByTime(1900);
+    expect(told).toBe(0);
+    vi.advanceTimersByTime(200);
+    expect(told).toBe(1);
+  });
+
+  it('玩過的關卡看得短一點；倒數開始了就不用再說', () => {
+    load('1-2').map.value = {} as never;
+    expect(store.readLeft()).toBe(3);
+    made.at(-1)!.room.value = room({ phase: 'countdown', level: '1-2' });
+    vi.advanceTimersByTime(5000);
+    expect(told).toBe(0);
+  });
+
+  it('載入到一半才進來的人不知道等了多久，不寫秒數', () => {
+    store.join('AB2C', false);
+    made.at(-1)!.room.value = room({ phase: 'loading' });
+    expect(store.loadLeft()).toBeNull();
   });
 });

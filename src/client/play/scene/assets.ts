@@ -38,8 +38,11 @@ function tags(attribute: Attribute | undefined): Float32Array | undefined {
 }
 
 /** 每個帶資料的節點是一個零件，底下掛一個網格；網格自己的縮放是解壓縮用的 */
-async function readParts(url: string, loader: GLTFLoader): Promise<Part[]> {
-  const { scene } = await loader.loadAsync(url);
+async function readParts(url: string, loader: GLTFLoader, step: (part: number) => void): Promise<Part[]> {
+  const { scene } = await loader.loadAsync(url, (e) => {
+    if (e.lengthComputable) step(e.loaded / e.total);
+  });
+  step(1);
   const parts: Part[] = [];
   scene.traverse((node) => {
     if (node instanceof Mesh || Object.keys(node.userData).length === 0) return;
@@ -63,10 +66,17 @@ async function readParts(url: string, loader: GLTFLoader): Promise<Part[]> {
   return parts;
 }
 
-export async function loadKit(): Promise<Kit> {
+/** progress：載了多少，0–1 */
+export async function loadKit(progress: (part: number) => void = () => {}): Promise<Kit> {
+  const parts = [0, 0, 0];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const [kitchen, items, chef] = await Promise.all(
-    [kitchenUrl, itemsUrl, chefUrl].map((url) => readParts(url, loader)),
+    [kitchenUrl, itemsUrl, chefUrl].map((url, i, all) =>
+      readParts(url, loader, (part) => {
+        parts[i] = part;
+        progress(parts.reduce((sum, n) => sum + n, 0) / all.length);
+      }),
+    ),
   );
   return new Kit(kitchen!, items!, chef!.map(fixFace), manifest as unknown as Manifest);
 }

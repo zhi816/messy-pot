@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
-import { Cook, cut, gather, startLevel } from './cook.ts';
+import { Cook, closeAll, cut, gather, startLevel } from './cook.ts';
+
+test.afterEach(closeAll);
 
 /** 不順利的時候：斷線、轉手機、瀏覽器不支援、名字很長。每一條都是實際重現過的問題 */
 

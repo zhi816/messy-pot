@@ -1072,33 +1072,423 @@ input::placeholder {
   color: var(--ink-2);
 }
 
-/* ───────── 開場 ───────── */
+/* ───────── 開場：提示卡 → 今日菜單 → 3、2、1 ───────── */
 .intro {
   display: grid;
   place-items: center;
 }
-.intro .dialog {
-  /* 四道菜加說明要在最矮的手機上一眼看完 */
-  width: 62rem;
-  gap: 0.6rem;
-  padding: 1.2rem 1.6rem;
-  background: rgb(255 253 247 / 0.95);
+.place {
+  display: grid;
+  line-height: 1.25;
+  white-space: nowrap;
 }
-.intro .line {
-  text-align: center;
+.place small {
+  font-size: 1.2rem;
+  font-weight: 700;
 }
-.count {
-  min-height: 4rem;
-  font-size: 3.2rem;
+.place b {
+  font-size: 1.8rem;
   font-weight: 900;
-  text-align: center;
-  color: var(--main);
 }
-.count.big {
-  font-size: 12rem;
+main.tip {
+  display: grid;
+  place-items: center;
+}
+.tip > .btn {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+}
+.card-tip {
+  display: flex;
+  align-items: center;
+  gap: 1.8rem;
+  width: 52rem;
+  max-width: calc(100% - 3rem);
+  padding: 1.4rem;
+  border-radius: 2rem;
+  background: var(--cream);
+  box-shadow:
+    inset 0 0 0 0.5rem var(--wood),
+    inset 0 0 0 0.65rem var(--wood-deep),
+    0 0.5rem 0 var(--wood-deep),
+    var(--shadow);
+}
+.card-tip .thumb {
+  flex: none;
+  width: 21rem;
+  height: 14rem;
+  border-radius: 1.2rem;
+}
+.card-tip > div {
+  flex: 1;
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+  padding-right: 0.8rem;
+}
+.card-tip p {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.card-tip small {
+  color: var(--ink-2);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.card-tip .row {
+  align-items: center;
+}
+.card-tip .bad {
+  color: var(--tomato);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.card-tip progress {
+  appearance: none;
+  width: 100%;
+  height: 1.1rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: var(--cream-edge);
+  overflow: hidden;
+}
+.card-tip progress::-webkit-progress-bar {
+  background: none;
+}
+.card-tip progress::-webkit-progress-value {
+  border-radius: 0.6rem;
+  background: var(--main);
+}
+.card-tip progress::-moz-progress-bar {
+  border-radius: 0.6rem;
+  background: var(--main);
+}
+
+main.today {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.8rem 1rem 1rem;
+  background: rgb(58 42 28 / 0.4);
+  box-shadow: 0 0 0 10rem rgb(58 42 28 / 0.4);
+}
+.hanger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 60rem;
+  max-width: 100%;
+}
+.hanger > .signboard {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  width: 100%;
+  height: 6.2rem;
+  padding: 0 1rem;
+  border-radius: 1.4rem;
+  box-shadow:
+    inset 0 0 0 0.25rem rgb(107 69 42 / 0.35),
+    0 0.5rem 0 var(--wood-deep),
+    0 0.9rem 1.2rem rgb(40 26 14 / 0.4);
+}
+.hanger .thumb {
+  grid-area: 1 / 1;
+  width: 7.2rem;
+  height: 4.8rem;
+  margin: 0;
+  filter: none;
+  box-shadow: 0 0 0 0.22rem var(--enamel);
+}
+.hanger .place {
+  grid-area: 1 / 1;
+  margin-left: 8.4rem;
+}
+.hanger h1 {
+  grid-column: 2;
+  font-size: 3.4rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  text-shadow: 0 0.12rem 0 rgb(255 255 255 / 0.4);
+  white-space: nowrap;
+}
+.targets {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  gap: 1rem;
+  padding: 0.4rem 1rem 0.3rem;
+  border-radius: 1.1rem;
+  background: var(--enamel);
+  box-shadow: 0 0.2rem 0 var(--wood-deep);
+}
+.targets > span {
+  display: grid;
+  justify-items: center;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.targets > span > span {
+  display: flex;
+}
+.targets .pic {
+  width: 1.9rem;
+  height: 1.9rem;
+  margin: 0 -0.25rem;
+}
+.hanger > ul {
+  display: flex;
+  justify-content: center;
+  gap: 1.4rem;
+  width: 100%;
+  margin: 2.3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hanger li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 18.6rem;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 0 0.6rem 1.1rem;
+  border-radius: 1.4rem;
+  background: var(--cream);
+  box-shadow:
+    inset 0 0 0 0.5rem var(--wood),
+    inset 0 0 0 0.65rem var(--wood-deep),
+    0 0.5rem 0 var(--wood-deep),
+    0 1rem 1.4rem rgb(40 26 14 / 0.4);
+  transform-origin: 50% -2.4rem;
+  animation: hang 0.55s both cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.hanger li:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.hanger li:nth-child(3) {
+  animation-delay: 0.16s;
+}
+.hanger li:nth-child(4) {
+  animation-delay: 0.24s;
+}
+@keyframes hang {
+  from {
+    opacity: 0;
+    transform: translateY(-3rem) rotate(-3deg);
+  }
+}
+/* 掛牌子的兩條繩子 */
+.hanger li::before,
+.hanger li::after {
+  content: "";
+  position: absolute;
+  top: -2.4rem;
+  width: 0.35rem;
+  height: 2.9rem;
+  border-radius: 0.2rem;
+  background: linear-gradient(90deg, #8a6a48, #e6cda4, #8a6a48);
+}
+.hanger li::before {
+  left: 2.6rem;
+}
+.hanger li::after {
+  right: 2.6rem;
+}
+.hanger .dish {
+  width: 11.2rem;
+  height: 8.8rem;
+  margin: 1.2rem 0 0.4rem;
+  filter: drop-shadow(0 0.4rem 0.4rem rgb(69 49 31 / 0.3));
+}
+.hanger li > b {
+  margin-bottom: 0.6rem;
+  font-size: 2.1rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.hanger li small {
+  margin-left: 0.5rem;
+  color: var(--ink-2);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.hanger .steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.hanger .prep {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 1rem;
+  background: var(--mist-light);
+}
+.hanger .prep .pic {
+  width: 3.1rem;
+  height: 2.9rem;
+}
+/* 四道菜：盤子小一點，做法可以排兩行 */
+.n4 > ul {
+  gap: 1rem;
+}
+.n4 .dish {
+  width: 9.6rem;
+  height: 7rem;
+  margin-top: 1.1rem;
+}
+.n4 li > b {
+  margin-bottom: 0.4rem;
+  font-size: 1.8rem;
+}
+.n4 .steps {
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.n4 .prep .pic {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+.today > footer {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 60rem;
+  max-width: 100%;
+  min-height: 5.6rem;
+  margin-top: auto;
+  padding: 0.4rem 0.8rem 0.5rem;
+  border-radius: 1.6rem;
+  background: var(--enamel);
+  box-shadow:
+    0 0.4rem 0 var(--wood-deep),
+    0 0.8rem 1rem rgb(40 26 14 / 0.35);
+}
+.today footer > p:not(.hold) {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  /* 換行只換在標點後面 */
+  word-break: keep-all;
+}
+.today footer > p:not(.hold) b {
+  color: var(--main-deep);
+  font-weight: 900;
+}
+.today .crew {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.today .crew li {
+  position: relative;
+  width: 3.8rem;
+  height: 3.8rem;
+  border-radius: 50%;
+  background: var(--mist-light);
+  box-shadow: inset 0 0 0 0.25rem var(--cream-edge);
+}
+.today .crew .pic {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  opacity: 0.5;
+  overflow: hidden;
+}
+.today .crew .ok {
+  box-shadow: 0 0 0 0.25rem var(--main);
+}
+.today .crew .ok .pic {
+  opacity: 1;
+}
+.today .crew .off .pic {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+.today .crew .icon {
+  position: absolute;
+  right: -0.5rem;
+  bottom: -0.3rem;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0.25rem;
+  border-radius: 50%;
+  background: var(--main);
   color: #fff;
-  -webkit-text-stroke: 1.4rem var(--main);
+  stroke-width: 5;
+}
+.today .hold,
+.today .seen {
+  width: 13.4rem;
+}
+.today .seen {
+  flex-direction: column;
+  gap: 0;
+  height: max(4.7rem, 44px);
+  padding: 0;
+  font-size: 1.9rem;
+}
+.today .seen small {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.hold {
+  display: grid;
+  text-align: center;
+  line-height: 1.35;
+}
+.hold b {
+  overflow: hidden;
+  font-size: 1.6rem;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hold small {
+  color: var(--ink-2);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.shout {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 15rem;
+  line-height: 1;
+}
+.shout.long {
+  font-size: 10rem;
+}
+.shout b {
+  font-weight: 900;
+  -webkit-text-stroke: 1.6rem var(--main);
   paint-order: stroke fill;
+  filter: drop-shadow(0 0.7rem 0 var(--main-deep)) drop-shadow(0 1rem 1rem rgb(40 26 14 / 0.45));
+  animation: shout 0.35s both cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes shout {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
 }
 
 /* ───────── 遊戲中 ───────── */

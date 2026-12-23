@@ -19,7 +19,8 @@ import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import type { PauseInfo } from '../../../src/shared/protocol.ts';
 import { fakeDom, type Node, paint } from '../../helpers/tiny-dom.ts';
 
-vi.mock('../../../src/client/play/ui/kitchen.tsx', () => ({ Hud: () => null, Intro: () => null }));
+vi.mock('../../../src/client/play/ui/kitchen.tsx', () => ({ Hud: () => null }));
+vi.mock('../../../src/client/play/ui/intro.tsx', () => ({ Count: () => null }));
 
 let root: Node;
 beforeEach(() => {
@@ -120,6 +121,7 @@ describe('一個人玩時手機轉成直的', () => {
       sheet: signal(null),
       toast: signal(null),
       code: signal('AB2C'),
+      kitchen: signal(true),
       director: { state: signal('ready'), fit: () => {} },
       audio: { ui: () => {} },
     } as unknown as Store;

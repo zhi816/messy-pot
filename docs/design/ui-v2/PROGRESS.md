@@ -19,15 +19,15 @@
 2. ✅ 遊戲中：分數、時間、暫停、底欄、整面後牆：[修改前後](steps/2-play.jpg)
 3. ✅ 客人泡泡、結帳泡泡、櫃檯客人排隊、名牌：[修改前後](steps/3-bubbles.jpg)，[ADR-0043](../../decisions/0043-guest-bubbles.md)
 4. ✅ 大廳：[修改前後](steps/4-lobby.jpg)。縮圖由 `scene/diorama.ts` 用現有模型照關卡資料擺，正式的縮圖場景到了再換
-5. **下一步**：提示卡 → 今日菜單 → 倒數 → 開工（`ui/kitchen.tsx` 的 `Intro`）
-6. 結算（`ui/result.tsx`）
+5. ✅ 提示卡 → 今日菜單 → 倒數 → 開工（`ui/intro.tsx`）：[修改前後](steps/5-start.jpg)
+6. **下一步**：結算（`ui/result.tsx`）
 7. 首頁、邀請連結、斷線、返回、等下一關
 8. 換上正式的模型和縮圖，配色定案
 
 每塊做完跑 `npm run check`，並更新 [UI_LAYOUT](../UI_LAYOUT.md)、CHANGELOG；決定寫成 ADR。
 
 ## 怎麼拍修改前後
-`mockups/ui-v2/real.html` 是真的遊戲介面，只是固定在機器人打的那一局的同一刻，不連線。開 `npx vite --port 5199`，網址加 `?screen=home|lobby|loading|count|play|pause|wait|result`，其他參數看 `real.tsx`。修改前的圖：把改動前的提交用 `git worktree` 開到別的資料夾，放進同一份 `real.html`、`real.tsx` 再拍。
+`mockups/ui-v2/real.html` 是真的遊戲介面，只是固定在機器人打的那一局的同一刻，不連線。開 `npx vite --port 5199`，網址加 `?screen=home|lobby|tip|loading|count|go|play|pause|wait|result`，其他參數看 `real.tsx`。修改前的圖：把改動前的提交用 `git worktree` 開到別的資料夾，放進同一份 `real.html`、`real.tsx` 再拍。
 
 ## 樣張裡哪些不是真的（只說 shots/ 的樣張）
 - 廚房、廚具、食材、菜色是遊戲現有的舊模型，之後會重做。角色是重做中的新版，還沒定稿。

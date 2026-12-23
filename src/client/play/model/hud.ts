@@ -212,6 +212,23 @@ export function boardView(entities: Entities, tick: number, level?: LevelDef): B
   };
 }
 
+/** 這一局的三條星線；廚房的狀態還沒到就是 null */
+export const marksOf = (entities: Entities): readonly number[] | null =>
+  read<BoardWire>(entities, 'g')?.marks ?? null;
+
+/** 這一關怎麼做生意，一句話。單數位置（第 2、4…段）是要加粗的動作 */
+export const howTo = (level: LevelDef): string[] =>
+  level.service === 'table'
+    ? ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子']
+    : ['看客人', '頭上的單', '，做好', '端到出餐口'];
+
+/** 載入時看的提示，挑一句 */
+export const tipsFor = (level: LevelDef): string[] => [
+  howTo(level).join(''),
+  '泡泡上的圓圈是客人的耐心，變紅的先做',
+  '鍋子裡的東西煮好要趕快拿，放太久會燒焦',
+];
+
 export const clock = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 

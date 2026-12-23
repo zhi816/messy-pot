@@ -7,50 +7,12 @@ import type { Session } from '../../contract.ts';
 import { boardView, callView, clock, coachLine, EMOTES, itemName, menuOf } from '../model/hud.ts';
 import { COIN, facePic, heldPic, starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
+import { Shout } from './intro.tsx';
 import { Button, Dialog, Icon, Pic, Recipe, useBeat } from './parts.tsx';
 import { BottomSlot, RecipeBar } from './recipe-bar.tsx';
 import { SoundRows } from './sound.tsx';
 
 type Props = { store: Store; session: Session; room: RoomState };
-
-/** 開場：載入時看菜單，倒數時看數字 */
-export function Intro({ store, session, room }: Props) {
-  useBeat(100);
-  const level = levelById(room.level);
-  if (!level) return null;
-  const left = room.startAt === undefined ? null : Math.ceil((room.startAt - session.serverNow()) / 1000);
-  const slow = room.seats.filter((s) => s.on && !s.loaded).map((s) => s.name);
-  const table = level.service === 'table';
-  return (
-    <div class="intro">
-      <div class="dialog wide">
-        <h2>
-          {level.id}　{level.name}
-        </h2>
-        <p class="line">{level.blurb}</p>
-        <div class="recipes">
-          {menuOf(level).map((id) => (
-            <Recipe key={id} store={store} id={id} />
-          ))}
-        </div>
-        <p class="line hint">
-          {table
-            ? '走到客人桌邊點餐，煮好端過去，吃完記得收盤子。'
-            : '照客人的單做，步驟看下面的做法欄，做好點出餐口送出去。'}
-        </p>
-        <div class="count" role="status">
-          {left === null
-            ? slow.length > 0
-              ? `等 ${slow.join('、')}`
-              : '準備中…'
-            : left > 0
-              ? left
-              : '開始！'}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /** 開局後才進來：先看朋友玩，等下一關再上場 */
 export function Waiting({ store, room }: Props) {
@@ -229,9 +191,7 @@ function Paused({ store, session, room }: Props) {
     const left = Math.max(1, Math.ceil((pause.resumeAt - session.serverNow()) / 1000));
     return (
       <div class="veil thin">
-        <div class="count big" role="status">
-          {left}
-        </div>
+        <Shout text={String(left)} />
       </div>
     );
   }

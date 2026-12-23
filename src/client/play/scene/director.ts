@@ -46,6 +46,8 @@ export type Scene =
   | { kind: 'kitchen'; session: Session; level: LevelDef; pad: Insets; u: number; safe: Insets };
 
 const ICON_SIZE = 160;
+/** 整道菜在今日菜單上放得很大 */
+const DISH_SIZE = 240;
 /** 關卡縮圖的高 */
 const SCENE_SIZE = 200;
 /** 切回分頁時不要一次跳一大段動畫 */
@@ -56,6 +58,8 @@ const SLOW_LOAD_MS = 30_000;
 export class Director {
   /** 模型載好了沒；failed 可以按重試 */
   readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
+  /** 模型載了多少，0–1 */
+  readonly progress = signal(0);
   /** 小圖：名字見 model/pictures.ts。拍好一張更新一次 */
   readonly icons = signal<ReadonlyMap<string, Picture>>(new Map());
 
@@ -96,7 +100,9 @@ export class Director {
     // 下載卡住時瀏覽器可能一直不報錯：先讓人按重試，原本那次之後載完了也照樣能用
     const slow = setTimeout(() => give('failed'), SLOW_LOAD_MS);
     try {
-      const kit = await loadKit();
+      const kit = await loadKit((part) => {
+        if (part > this.progress.peek()) this.progress.value = part;
+      });
       if (this.kit) return;
       this.kit = kit;
       give('ready');
@@ -170,6 +176,7 @@ export class Director {
       this.stage.scene.add(this.rug);
       this.stage.mood('#e9ecdf', '#fff0dc');
     }
+    this.rug.visible = s.actors.length > 0;
     this.rug.scale.setScalar(s.small ? 0.28 : 1);
     const wanted = new Set(s.actors.map((a) => a.seat));
     for (const [seat, chef] of this.line) {
@@ -326,7 +333,10 @@ export class Director {
     const key = this.queue.shift();
     if (key === undefined || !this.kit) return;
     const shot = shotOf(this.kit, key);
-    const picture = this.stage.photo(shot, shot.scene ? SCENE_SIZE : ICON_SIZE);
+    const picture = this.stage.photo(
+      shot,
+      shot.scene ? SCENE_SIZE : key.includes(':') ? ICON_SIZE : DISH_SIZE,
+    );
     const image = new Image();
     image.src = picture.url;
     this.pictures.set(key, image);

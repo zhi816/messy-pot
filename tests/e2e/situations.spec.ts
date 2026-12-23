@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { LOOK_ROWS } from '../../src/client/play/model/looks.ts';
-import { Cook, cut, gather, startLevel } from './cook.ts';
+import { Cook, closeAll, cut, gather, startLevel } from './cook.ts';
+
+test.afterEach(closeAll);
 
 test('斷線 15 秒：朋友照玩，回來坐原位；重新整理也回得來；房主離開換人當', async ({ browser }) => {
   const [a, b] = [await browser.newContext(), await browser.newContext()];
