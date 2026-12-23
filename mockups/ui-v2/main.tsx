@@ -67,7 +67,7 @@ function Lobby({ w }: { w: World }) {
   const stars: Record<string, number> = { '1-1': 3, '1-2': 3, '1-3': 2 };
   const open = new Set(['1-1', '1-2', '1-3', '1-4', '2-1', '2-2']);
   const picked = LEVELS.find((l) => l.id === (q.get('level') ?? '1-4'))!;
-  const hats = ['tomato', 'egg', 'mushroom', 'icecream', 'painter', 'sprout'] as const;
+  const hats = ['egg', 'mushroom', 'tomato', 'icecream'] as const;
   const friends = [
     { ...SEATS[0]!, ready: true, act: 'wave' as const },
     { ...SEATS[2]!, ready: false, act: null },
@@ -115,15 +115,15 @@ function Lobby({ w }: { w: World }) {
         <div class="me">
           <div class="mirror">
             <Img src={w.face('mushroom', 420, 420, { yaw: 0.22, act: 'wave', at: 0.57, dist: 3.55, pitch: 0.1 })} class="self" />
-            <p class="tag"><b>小宇</b><small>你</small></p>
+            <p class="tag"><b>小宇</b><small>你</small><span>蘑菇學徒</span></p>
             <div class="tools">
-              <button type="button">換造型</button>
+              <button type="button">造型</button>
               <button type="button">隨機</button>
             </div>
           </div>
           <div class="rack" role="group" aria-label="換帽子">
             <button type="button" class="step" aria-label="上一頂"><Icon name="left" /></button>
-            {hats.slice(1, 5).map((h) => (
+            {hats.map((h) => (
               <button type="button" key={h} class={h === 'mushroom' ? 'hat on' : 'hat'}><Img src={w.hat(h)} /></button>
             ))}
             <button type="button" class="step" aria-label="下一頂"><Icon name="right" /></button>
@@ -140,7 +140,7 @@ function Lobby({ w }: { w: World }) {
             ) : (
               <li key="empty">
                 <button type="button" class="empty">
-                  <Img src={w.face('cook', 260, 220, { yaw: 0, at: 0.62, dist: 3.1, pitch: 0.08 })} />
+                  <Img src={w.face('cook', 260, 260, { yaw: 0, at: 0.62, dist: 3.9, pitch: 0.08 })} />
                   <span><Icon name="plus" />邀請</span>
                 </button>
               </li>
@@ -172,7 +172,7 @@ const Steps = ({ w, id }: { w: World; id: string }) => (
   <span class="steps">
     {partSteps(id).map((p) => (
       <span class="chain" key={p.item}>
-        <span class="raw"><Img src={w.food(p.item)} /></span>
+        <span class="raw"><Img src={w.raw(p.item)} /></span>
         {p.steps.map((s) => <span class="tool" key={s}><Img src={w.tool(s as Tool)} /></span>)}
       </span>
     ))}
@@ -220,14 +220,20 @@ function Menu({ w, level, marks }: { w: World; level: LevelDef; marks: number[] 
 }
 
 // ───────── 遊戲中 ─────────
+/** 太寬的圖（刀、肉片）最多佔高度的幾倍寬 */
+const WIDEST = 1.25;
 function Rail({ w, level }: { w: World; level: LevelDef }) {
+  // 圖示盡量大：先扣掉成品盤和間距，剩下的寬度分給全部圖示
+  const groups = menuOf(level).map(partSteps);
+  const pics = groups.flat().flatMap((p) => [w.raw(p.item), ...p.steps.map((s) => w.tool(s as Tool))]);
+  const wide = pics.reduce((sum, url) => sum + Math.min(WIDEST, w.ratio(url)), 0);
+  const cuts = groups.flat().length - groups.length;
+  const room = (W - safe.left - safe.right) / (10 * u) - 1.6 - groups.length * 6.9 - (groups.length - 1) * 1 - cuts * 0.95 - (pics.length - groups.length) * 0.2;
   return (
-    <nav class="rail" aria-label="食譜">
+    <nav class="rail" aria-label="食譜" style={{ '--icon': `${Math.min(3, room / wide)}rem`, '--widest': WIDEST }}>
       {menuOf(level).map((id) => {
-        const parts = partSteps(id);
-        const n = parts.reduce((sum, p) => sum + 1 + p.steps.length, 0);
         return (
-          <button type="button" key={id} class="recipe" style={{ '--n': n }}>
+          <button type="button" key={id} class="recipe">
             <span class="dome"><Img src={w.food(id)} /></span>
             <span class="tray"><b>{recipeOf(id).name}</b><Steps w={w} id={id} /></span>
           </button>
@@ -239,7 +245,17 @@ function Rail({ w, level }: { w: World; level: LevelDef }) {
 const RAIL = 48;
 export const padOf = () => ({ top: safe.top + 5 * u, right: safe.right + 5 * u, bottom: safe.bottom + RAIL * u + 5 * u, left: safe.left + 5 * u });
 
-function Play({ w, shot, snap }: { w: World; shot: KitchenShot; snap: Snapshot }) {
+/** 三顆星平均排開，每一段各自往上爬；照分數比例排的話第二、三顆會疊在一起 */
+const climb = (score: number, marks: readonly number[]): number => {
+  let from = 0;
+  for (let k = 0; k < marks.length; k++) {
+    const to = marks[k]!;
+    if (score < to) return (k + (score - from) / Math.max(1, to - from)) / marks.length;
+    from = to;
+  }
+  return 1;
+};
+function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Snapshot; marks: number[] }) {
   const { level, map, view, poses } = shot;
   const entities = new Map(Object.entries(snap.entities)) as ReadonlyMap<string, Json>;
   const { tick } = snap;
@@ -265,7 +281,9 @@ function Play({ w, shot, snap }: { w: World; shot: KitchenShot; snap: Snapshot }
     if (!s) continue;
     const head = headAt(s);
     faces.push(faceOf(head));
-    asks.push({ id: o.key, ...head, w: (o.asking ? 48 : 12 + o.dishes.length * 31) * u, h: 38 * u, left: o.left, view: o });
+    const seat = seatOf(map, s);
+    const toward = Math.abs(seat.x) > Math.abs(seat.z) ? (seat.x > 0 ? 'left' : 'right') : seat.z > 0 ? 'above' : 'below';
+    asks.push({ id: o.key, ...head, toward, w: (o.asking ? 48 : 12 + o.dishes.length * 31) * u, h: 37 * u, left: o.left, view: o });
   }
   // 正在吃的客人沒有泡泡，但臉一樣不能蓋
   for (const s of map.stations) if ((entities.get(s.id) as StationWire | undefined)?.eat) faces.push(faceOf(headAt(s)));
@@ -324,8 +342,8 @@ function Play({ w, shot, snap }: { w: World; shot: KitchenShot; snap: Snapshot }
         <Img src={w.coin()} />
         <b>{board.score}</b>
         <span class="track" role="img" aria-label={board.next === null ? '三星全拿' : `下一顆星 ${board.next} 分`}>
-          <i style={{ width: `${board.fill * 100}%` }} />
-          {[...board.notches, 1].map((x, k) => <span key={k} style={{ left: `${x * 100}%` }}><Img src={w.star(board.stars > k)} /></span>)}
+          <i style={{ width: `${climb(board.score, marks) * 100}%` }} />
+          {[1 / 3, 2 / 3, 1].map((x, k) => <span key={k} style={{ left: `${x * 100}%` }}><Img src={w.star(board.stars > k)} /></span>)}
         </span>
       </div>
       <div class="time">
@@ -336,7 +354,7 @@ function Play({ w, shot, snap }: { w: World; shot: KitchenShot; snap: Snapshot }
       <div class="hands">
         {held && (
           <button type="button" class="round drop" aria-label="放下手上的東西">
-            <Img src={heldDish ? w.food(heldDish) : w.food('tomato')} />
+            <Img src={heldDish ? w.food(heldDish) : w.raw('tomato')} />
             <small>放下</small>
           </button>
         )}
@@ -414,7 +432,7 @@ if (screenName === 'play' || screenName === 'menu') {
     world.stage.look(shot.view, Math.hypot(shot.map.grid.w, shot.map.grid.h) * 0.42);
     world.stage.render();
   };
-  page = screenName === 'menu' ? <Menu w={world} level={level} marks={state.summary.marks} /> : <Play w={world} shot={shot} snap={snap} />;
+  page = screenName === 'menu' ? <Menu w={world} level={level} marks={state.summary.marks} /> : <Play w={world} shot={shot} snap={snap} marks={state.summary.marks} />;
   if (screenName === 'play') void callView;
 } else {
   // 大廳和結算：同一間真的 3D 廚房當背景，拉近、放糊
@@ -431,3 +449,9 @@ draw();
 await document.fonts.ready;
 await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
 (window as unknown as { done: boolean }).done = true;
+{
+  const all = world.kit.piece('wall', 'alley-diner').p;
+  let hi = -9;
+  for (let k = 1; k < all.length; k += 3) hi = Math.max(hi, all[k]!);
+  console.log('牆露出的高度', hi.toFixed(3), JSON.stringify((window as unknown as { report?: { cell: number; wallTop: number } }).report && { cell: (window as unknown as { report: { cell: number } }).report.cell, wallTop: (window as unknown as { report: { wallTop: number } }).report.wallTop }));
+}

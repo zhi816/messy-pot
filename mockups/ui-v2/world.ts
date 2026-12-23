@@ -26,7 +26,12 @@ import { KITCHENS, type KitchenLook } from './kitchen-colors.ts';
 export interface World {
   stage: Stage;
   kit: Kit;
+  /** 成品 */
   food(id: string, px?: number): string;
+  /** 食材箱裡的樣子。和成品分開拿：「radish-cake」既是料也是菜 */
+  raw(id: string): string;
+  /** 小圖的寬高比，排食譜欄用 */
+  ratio(url: string): number;
   tool(name: Tool, px?: number): string;
   chef(who: Who): Chef;
   face(who: Who, w: number, h: number, o?: Shot): string;
@@ -136,17 +141,38 @@ export async function makeWorld(canvas: HTMLCanvasElement, look: KitchenLook): P
     return url;
   };
 
+  /** stage.photo 拍的圖四周有空白，窄的東西（麵條、蔥）會小到看不清：裁到剛好 */
+  const ratios = new Map<string, number>();
+  const trimmed = (shape: Shape, px: number): string => {
+    stage.photo(shape, px);
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [px, px];
+    const g = c.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(stage.canvas, 0, 0);
+    const { data } = g.getImageData(0, 0, px, px);
+    let [l, t, r, b] = [px, px, 0, 0];
+    for (let y = 0; y < px; y++)
+      for (let x = 0; x < px; x++)
+        if (data[(y * px + x) * 4 + 3]! > 10) [l, t, r, b] = [Math.min(l, x), Math.min(t, y), Math.max(r, x), Math.max(b, y)];
+    const cut = document.createElement('canvas');
+    [cut.width, cut.height] = [r - l + 1, b - t + 1];
+    cut.getContext('2d')!.drawImage(c, -l, -t);
+    const url = cut.toDataURL('image/png');
+    ratios.set(url, cut.width / cut.height);
+    return url;
+  };
+
   const world: World = {
+    ratio: (url) => ratios.get(url) ?? 1,
+    raw: (id) => once(`raw:${id}`, () => trimmed(foodShape(kit, id), 160)),
     stage,
     kit,
     food: (id, px = 200) =>
       once(`food:${id}:${px}`, () => {
-        const isDish = LEVELS.some((l) => [...l.cycle, ...(l.change?.orderCycle ?? [])].flat().includes(id));
-        if (!isDish) return stage.photo(foodShape(kit, id), px);
         const r = recipeOf(id);
-        return stage.photo(dishShape(kit, r.container, r.parts), px);
+        return trimmed(dishShape(kit, r.container, r.parts), px);
       }),
-    tool: (name, px = 120) => once(`tool:${name}`, () => stage.photo(ground(toolShape(name)), px)),
+    tool: (name, px = 120) => once(`tool:${name}`, () => trimmed(ground(toolShape(name)), px)),
     chef: (who) => {
       const c = new Chef(stage, kit, DEFAULT_LOOK);
       dress(c, modelOf(who));
@@ -160,7 +186,7 @@ export async function makeWorld(canvas: HTMLCanvasElement, look: KitchenLook): P
         const m = who in old
           ? v2Chef(only(v2), cast.find((c) => c.name === old[who as keyof typeof old])!)
           : newChef(only(v3), meta.palettes, who);
-        return stage.photo(ground(m.head.shape), px);
+        return trimmed(ground(m.head.shape), px);
       }),
     star: (on, px = 160) => once(`star:${on}:${px}`, () => shotOf(starMesh(on), px)),
     coin: (px = 96) =>

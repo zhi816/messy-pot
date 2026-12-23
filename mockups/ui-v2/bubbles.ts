@@ -1,7 +1,7 @@
 /**
- * 客人頭上泡泡的排法。純計算：先排最急的，每個泡泡從「頭的正上方」開始找空位。
- * 坐在最上排、頭上沒有空間的客人，泡泡改放在他面前的桌上（單還沒上菜時桌子本來就是空的），
- * 所以不會互相蓋住，也不會蓋到臉、分數、時間和食譜欄。點泡泡等於點那張桌子。
+ * 客人頭上泡泡的排法。純計算：先排最急的。泡泡優先放在客人自己的桌上（還沒上菜，桌子本來就是空的），
+ * 所以點泡泡就等於點那張桌子；放不下才換到頭的其他方向。
+ * 不會互相蓋住，也不會蓋到臉、分數、時間和食譜欄。
  */
 export interface Box {
   x: number;
@@ -17,6 +17,8 @@ export interface Ask {
   chin: number;
   w: number;
   h: number;
+  /** 桌子在客人的哪一邊：泡泡優先放在他自己的桌上 */
+  toward: Placed['side'];
   /** 剩餘耐心 0–1，越少越先排 */
   left: number;
 }
@@ -41,16 +43,19 @@ export function placeBubbles(asks: readonly Ask[], area: Box, hard: readonly Box
   for (const a of [...asks].sort((p, q) => p.left - q.left)) {
     const tries: [Placed, number][] = [];
     const base = { id: a.id, w: a.w, h: a.h };
-    for (const slide of [0, -0.15, 0.15, -0.3, 0.3]) {
+    const add = (t: Placed, dear: number) => tries.push([t, dear + (t.side === a.toward ? 0 : 45)]);
+    for (const slide of [0, -0.15, 0.15, -0.3, 0.3, -0.42, 0.42]) {
       const x = a.x - a.w / 2 + slide * a.w;
       const tail = a.w / 2 - slide * a.w;
-      for (const lift of [0, 6, 14, 24]) tries.push([{ ...base, x, y: a.y - TAIL - a.h - lift, tail, side: 'above' }, Math.abs(slide) * 60 + lift * 2]);
-      for (const drop of [0, 6]) tries.push([{ ...base, x, y: a.chin + TAIL + drop, tail, side: 'below' }, 30 + Math.abs(slide) * 60 + drop * 2]);
+      const off = Math.abs(slide) * 60;
+      // 同一個窗口有人排隊時，後面的單疊到上一層
+      for (const lift of [0, 6, 14, 24, a.h + 8, a.h + 16]) add({ ...base, x, y: a.y - TAIL - a.h - lift, tail, side: 'above' }, off + lift * 2);
+      for (const drop of [0, 6]) add({ ...base, x, y: a.chin + TAIL + drop, tail, side: 'below' }, off + drop * 2);
     }
     const mid = (a.y + a.chin) / 2 - a.h / 2;
-    for (const drop of [0, 10, -10]) {
-      tries.push([{ ...base, x: a.x + 20, y: mid + drop, tail: 0, side: 'right' }, 70 + Math.abs(drop)]);
-      tries.push([{ ...base, x: a.x - 20 - a.w, y: mid + drop, tail: a.w, side: 'left' }, 70 + Math.abs(drop)]);
+    for (const drop of [0, 6, -6, 13, -13]) {
+      add({ ...base, x: a.x + 19, y: mid + drop, tail: 0, side: 'right' }, Math.abs(drop) * 2);
+      add({ ...base, x: a.x - 19 - a.w, y: mid + drop, tail: a.w, side: 'left' }, Math.abs(drop) * 2);
     }
     let best = tries[0]![0];
     let least = Number.POSITIVE_INFINITY;
