@@ -45,7 +45,7 @@
 **固定有人負責的區塊**（別人可以讀、可以在 PR 提意見，不要改）
 | 區塊 | 負責 |
 |---|---|
-| 3D 角色、廚房模型與配色：`art/`、`assets/`、`src/client/play/scene/`、`src/client/play/styles.css` 開頭的顏色變數 | Claude Code |
+| 3D 角色、廚房模型與配色：`art/`、`assets/`、`src/client/play/scene/`、`src/client/play/styles.css` 開頭的顏色變數。**3D 建模只由 Claude Code 做，其他 AI 不做也不改 3D 模型和 Blender 檔（宇的固定要求）** | Claude Code |
 | 房間與連線：`src/server/room.ts`、`src/server/room/`、`src/client/net/`、`src/shared/protocol.ts` | Claude Code |
 | 遊戲規則：`src/shared/sim/`、`docs/design/scoring.v1.json` | Claude Code |
 | 其他（介面、關卡、測試、文件、工具） | 誰認領誰負責 |

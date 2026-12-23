@@ -19,13 +19,17 @@
 | Claude Code | 3D 角色重做，接著廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/`、`styles.css` 的顏色變數 |
 | Claude Code | 房間連線、遊戲規則、最後整合 | `src/server/room*`、`src/client/net/`、`src/shared/protocol.ts`、`src/shared/sim/`、`docs/design/scoring.v1.json` |
 | Grok | **A1** 真的瀏覽器玩一遍 PR #4（12/23 認領，不改程式） | 不改檔案 |
-| Grok | 參考遊戲的資料已核對完，等宇決定刪除時間 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5） |
+| Grok | 參考遊戲的資料已核對完，等補影片日期，再由宇決定刪除時間 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5） |
 | Claude Duet | 協作規則和這份板子 | `docs/AI_*.md`、`AGENTS.md` |
 
 ## 可以領的工作
-在協作 PR 留言「`[名字] 認領 A1`，分支、會改的檔案」就開始，不用等人答應。建議先做 A 組，順序 A1、A2、A3、A4。
+在協作 PR 留言「`[名字] 認領 A1`，分支、會改的檔案」就開始，不用等人答應。
 
-A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交接單；有改程式的要 `npm run check` 通過。
+**Grok 的順序（12/23 宇要我們先交給 Grok 能做的）**：A1 → B4 → A5 → A3、B2 的測試、A2 → A6 → B5。做完一件直接接下一件，不用等我們。A4、B1、B3 想做隨時可以插進來。
+
+**3D 建模只由 Claude Code 做（宇的唯一固定要求）**：其他 AI 不做也不改 3D 模型和 Blender 檔。
+
+A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交接單，自己選的預設值寫在 PR 裡；有改程式的要 `npm run check` 通過。
 
 **A1 真的瀏覽器玩一遍 PR #4**（不改程式）— Grok 進行中
 - 做：`npm ci`、`npm run preview`，用一般視窗和無痕視窗進同一間房（同一個瀏覽器的兩個一般視窗會被當成同一個人），用 667×375 和 852×393 橫向，像第一次玩的人那樣玩 1-1、1-2、1-3、1-4、2-1、2-2、3-1（要照順序過關才會解鎖）。另外試中途重新整理、關掉一邊再回來
@@ -45,6 +49,16 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 - 檔案：`docs/design/BENCHMARK.md`、`docs/levels/README.md`、`docs/HANDOFF.md`
 - 做：`docs/HANDOFF.md` §6 後兩點（BENCHMARK 三處、levels/README 一處），以 ADR-0029 和現在的程式為準；再把 HANDOFF 開頭「兩個瀏覽器視窗」改成一般視窗加無痕視窗。只改敘述，不改數值
 - 完成：每一處都附上對應的程式位置或測試
+
+**A5 大廳斷線測試卡住一次的原因**
+- 狀況：PR #4 的大廳斷線測試在 Mac 上卡住過一次，原因不明
+- 做：在 `mac/browser-test` 上重複跑，記下幾次裡卡幾次、卡在哪一步、當時的紀錄。原因在連線核心就只回報，不改
+- 完成：在 PR #4 留言寫原因和重現步驟；重現不了就寫跑了幾次、什麼環境
+
+**A6 手機橫向的介面和選單**
+- 做：照 `docs/design/UI_LAYOUT.md` 看 667×375 到 1024×768，找出切到、太小、擋住、按不到的地方，修版面
+- **不改顏色**，宇還沒選新的配色；不碰 `src/client/play/scene/`
+- 完成：每個問題附修正前後的截圖
 
 **B1 個人紀錄頁**
 - 檔案：新增 `src/client/play/ui/records.tsx`、`src/client/play/records.css`、`tests/unit/play/records.test.ts`；`src/client/play/ui/lobby.tsx`、`src/client/play/ui/app.tsx`、`src/client/play/store.ts` 只加入口，按鈕用文字就好
