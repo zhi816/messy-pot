@@ -51,7 +51,7 @@ export function partName(part: Part): string {
   }
   const name = INGREDIENTS[ingredientOf(item)] ?? item;
   if (process === 'pour') return '奶茶';
-  if (process) return COOKED[process] + pieceName(item);
+  if (process) return COOKED[process] + name;
   return isBreaded(item) || isCut(item) ? pieceName(item) : name;
 }
 
