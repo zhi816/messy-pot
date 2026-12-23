@@ -130,7 +130,24 @@ describe('離開房間的各種原因', () => {
     },
   );
 
-  it.each(['kicked', 'replaced', 'not-found'] as const)('%s：回首頁，網址也清掉', async (why) => {
+  it('打錯代碼：回首頁，不會開出一間新的', async () => {
+    store.join('AB2C', false);
+    made[0]!.error.value = 'not-found';
+    await settle();
+    expect(store.session.value).toBeNull();
+    expect(urls.at(-1)).toBeNull();
+    expect(made).toHaveLength(1);
+  });
+
+  it('進去過的房間找不到了：是太久沒人收掉的，用同一個代碼重新打開', async () => {
+    const s = enter();
+    s.error.value = 'not-found';
+    await settle();
+    expect(made).toHaveLength(2);
+    expect(made[1]).toMatchObject({ code: 'AB2C', open: true });
+  });
+
+  it.each(['kicked', 'replaced'] as const)('%s：回首頁，網址也清掉', async (why) => {
     const s = enter();
     s.error.value = why;
     await settle();
@@ -165,6 +182,27 @@ describe('離開房間的各種原因', () => {
 });
 
 describe('在房間裡', () => {
+  it('斷線時房主開始了：回來已經在玩，換造型的視窗也要收起來', () => {
+    const s = enter();
+    store.sheet.value = 'look';
+    s.room.value = room({ phase: 'playing' });
+    expect(store.sheet.value).toBeNull();
+    // 玩的時候自己打開的，房間有變化也不會被收掉
+    store.sheet.value = 'sound';
+    s.room.value = room({ phase: 'playing', host: 1 });
+    expect(store.sheet.value).toBe('sound');
+  });
+
+  it('連續兩次更新只要一次「不要關螢幕」，暫停時才放得掉', async () => {
+    const s = enter();
+    s.room.value = room({ phase: 'loading' });
+    s.room.value = room({ phase: 'loading', host: 1 });
+    await settle();
+    s.room.value = room({ phase: 'playing', pause: { why: 'user', seats: [0] } });
+    await settle();
+    expect(awake).toEqual(['on', 'off']);
+  });
+
   it('房主開始時，換造型和聲音的視窗會收起來；遊戲中自己打開的不會', async () => {
     const s = enter();
     for (const sheet of ['look', 'sound'] as const) {

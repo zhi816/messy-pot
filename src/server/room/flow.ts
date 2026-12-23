@@ -253,12 +253,12 @@ export class Flow {
     }
     const empty = !data.seats.some((s) => s.on);
     data.emptySince = empty ? (data.emptySince ?? now) : null;
-    if (data.emptySince !== null && now - data.emptySince >= NET.emptyPauseMs) {
+    data.pausedAt = data.pausedBy === null ? null : (data.pausedAt ?? now);
+    // 按了暫停再放下手機，螢幕會自己關掉，所以有人按暫停時照暫停的期限算
+    if (data.pausedAt === null && data.emptySince !== null && now - data.emptySince >= NET.emptyPauseMs) {
       this.toLobby(now); // 等太久沒人回來：這關結束，不寫紀錄
       return;
     }
-
-    data.pausedAt = data.pausedBy === null ? null : (data.pausedAt ?? now);
     if (data.pausedAt !== null && now - data.pausedAt >= NET.userPauseMs) {
       this.toLobby(now); // 按了暫停就去忙別的了
       return;

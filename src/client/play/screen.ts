@@ -103,19 +103,24 @@ export function tryLandscape(): void {
 /** 遊戲中不要讓螢幕自動變暗 */
 let lock: { release(): Promise<void> } | null = null;
 let wanted = false;
+let asking = false;
 export function keepAwake(on: boolean): void {
   wanted = on;
   const wake = (navigator as { wakeLock?: { request(type: 'screen'): Promise<typeof lock> } }).wakeLock;
   if (!on) {
     void lock?.release().catch(() => {});
     lock = null;
-  } else if (wake && !lock && document.visibilityState === 'visible') {
+  } else if (wake && !lock && !asking && document.visibilityState === 'visible') {
+    asking = true;
     wake.request('screen').then(
       (l) => {
+        asking = false;
         if (wanted) lock = l;
-        else void l?.release();
+        else void l?.release().catch(() => {});
       },
-      () => {},
+      () => {
+        asking = false;
+      },
     );
   }
 }

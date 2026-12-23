@@ -38,6 +38,8 @@ export class Store {
   readonly busy = signal(false);
   private toasts = 0;
   private stop: (() => void)[] = [];
+  /** 上一次看到的房間是不是正在玩（含載入、倒數） */
+  private inLevel = false;
 
   constructor(
     readonly platform: Platform,
@@ -55,9 +57,11 @@ export class Store {
       const phase = room?.phase;
       // 暫停著就讓手機照平常自己關螢幕，不要整晚亮著
       const paused = !!room?.pause && room.pause.resumeAt === undefined;
-      keepAwake(phase === 'loading' || phase === 'countdown' || (phase === 'playing' && !paused));
-      // 房主開始了：換造型、聲音的視窗還開著的話會擋住廚房
-      if (phase === 'loading' && this.sheet.peek() !== 'login') this.sheet.value = null;
+      const inLevel = phase === 'loading' || phase === 'countdown' || phase === 'playing';
+      keepAwake(inLevel && !(phase === 'playing' && paused));
+      // 房主開始了：換造型、聲音的視窗還開著的話會擋住廚房。斷線的人回來時可能已經在倒數或開始玩了
+      if (inLevel && !this.inLevel && this.sheet.peek() !== 'login') this.sheet.value = null;
+      this.inLevel = inLevel;
       if (phase !== 'playing' && phase !== 'countdown') this.audio.scene('lobby');
       else this.audio.scene('kitchen');
     });
@@ -102,7 +106,9 @@ export class Store {
         // 還在畫面更新的途中，等一下再拆房間
         queueMicrotask(() => {
           if (this.session.peek() !== session) return;
-          this.ended(code, why);
+          // 進去過的房間找不到了 = 太久沒人收掉了，只是沒收到通知
+          const gone = why === 'not-found' && session.me.peek() >= 0;
+          this.ended(code, gone ? 'closed' : why);
         });
       }),
       effect(() => {

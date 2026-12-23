@@ -156,7 +156,20 @@ describe('座位', () => {
     expect(reborn.seat).not.toBe(b.seat);
   });
 
+  it('Messenger 清掉儲存空間後重開：新訪客已經登記了，還是坐回原位', async () => {
+    const code = await newRoom();
+    const all = [];
+    for (let i = 0; i < 4; i++) all.push(await Client.join(code));
+    await play(code, all);
+    await all[3]!.close();
+    // 網頁一打開就先登記新的訪客，比進房早
+    const back = await Client.join(code, await register(), all[3]!.seat);
+    expect({ me: back.me, error: back.error }).toEqual({ me: 3, error: null });
+  }, 15_000);
+
   it('房主把網址列的連結貼給朋友：朋友坐自己的位子，房主回來還是房主', async () => {
+    const known = await register();
+    skip(2 * 60_000);
     const code = await newRoom();
     const host = await Client.join(code);
     await host.close(); // 切去貼連結，手機把網頁停掉了
@@ -166,10 +179,10 @@ describe('座位', () => {
     expect(back.me).toBe(0);
     await until(() => friend.room?.host === 0, '房主拿回來');
 
-    // 玩到一半也一樣：登記過的玩家是另一個人，不是「同一支手機、資料被清掉」
+    // 玩到一半也一樣：早就有 ID 的玩家是另一個人，不是「同一支手機、資料被清掉」
     await play(code, [back, friend]);
     await back.close();
-    const other = await Client.join(code, await register(), back.seat);
+    const other = await Client.join(code, known, back.seat);
     expect(other.me).toBe(2);
   });
 

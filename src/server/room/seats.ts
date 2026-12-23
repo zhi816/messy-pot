@@ -10,12 +10,17 @@ export interface Joiner {
   keyHash: string;
   /** 資料庫確認過密鑰 */
   proven: boolean;
+  /** 這個 ID 什麼時候建立的（真實時間）；還沒登記是 null */
+  since: number | null;
   name: string;
   look: Look;
   token?: string | undefined;
 }
 
 export type SeatChoice = { seat: SeatData } | { error: 'full' | 'denied' };
+
+/** 斷線後過一下才發現，所以比離線時間早這麼多建立的 ID 也算「剛建立」 */
+const JUST_MADE_MS = 60_000;
 
 /**
  * 決定進來的人坐哪裡，並把座位登記到他名下。
@@ -35,12 +40,15 @@ export function takeSeat(
   }
 
   // 2. 帶著座位憑證、但 ID 不同：同一台裝置的儲存空間被清掉了（Messenger 內建瀏覽器）。
-  //    憑證寫在網址裡，直接複製網址列的連結給朋友就會帶出去，所以只在這些情況認：那個座位沒有連線、
-  //    來的人不是另一個登記過的玩家、而且正在玩。在大廳（通常是傳連結的時候）換個座位沒有損失
+  //    憑證寫在網址裡，直接複製網址列的連結給朋友就會帶出去，所以只在這些情況認：正在玩、那個座位沒有
+  //    連線、而且這個 ID 是離線之後才建立的（儲存空間清掉後，網頁一打開就會登記新的訪客）。
+  //    早就有 ID 的是另一個人。在大廳（通常是傳連結的時候）換個座位沒有損失
   const token = who.token;
-  if (token && !who.proven && !isIdle(data)) {
+  if (token && !isIdle(data)) {
     const lost = data.seats.find((s) => sameSecret(s.token, token));
-    if (lost && !hasSocket(lost.i)) {
+    const leftAt = data.epoch + (lost?.offSince ?? now);
+    const other = who.since !== null && who.since < leftAt - JUST_MADE_MS;
+    if (lost && !other && !hasSocket(lost.i)) {
       lost.token = randomSecret();
       return { seat: settle(lost, who) };
     }

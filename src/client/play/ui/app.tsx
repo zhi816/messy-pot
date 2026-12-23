@@ -105,8 +105,9 @@ export function App({ store }: { store: Store }) {
     const r = s?.room.peek();
     if (upright && playing) {
       const alone = (r?.seats.filter((x) => x.on).length ?? 0) <= 1;
-      // 本來就按了暫停的，轉回來也不要自己繼續
-      held.current = alone && !r?.pause;
+      // 本來就按了暫停的，轉回來也不要自己繼續。正在倒數、或伺服器自己停的，過幾秒就會開始，還是要停住
+      const stopped = r?.pause?.why === 'user' && r.pause.resumeAt === undefined;
+      held.current = alone && !stopped;
       if (held.current) s?.pause(true);
     } else if (held.current) {
       held.current = false;

@@ -217,7 +217,7 @@ export class GameRoom extends DurableObject<Env> {
     // 剛斷線又回來的人已經驗過了，不必再問資料庫，重連才夠快
     const member =
       known && this.data?.progress[known.pid]
-        ? { status: 'ok' as const, id: known.pid }
+        ? { status: 'ok' as const, id: known.pid, since: 0 }
         : await this.identify(msg.pid, keyHash);
     conn.joining = false;
 
@@ -236,6 +236,7 @@ export class GameRoom extends DurableObject<Env> {
         rawPid: msg.pid,
         keyHash,
         proven: member.status === 'ok',
+        since: member.status === 'ok' ? member.since : null,
         name: msg.name,
         look: msg.look,
         token: msg.seat,
@@ -508,7 +509,12 @@ export class GameRoom extends DurableObject<Env> {
   private nextAlarm(data: RoomData): number {
     const at = [time.now() + NET.roomIdleMs];
     if (data.idleSince !== null && !this.expired(data)) at.push(data.epoch + data.idleSince + NET.roomIdleMs);
-    if (data.emptySince !== null) at.push(data.epoch + data.emptySince + NET.emptyPauseMs + 1000);
+    // 沒有人在的房間會休眠，靠這個醒來結束關卡：有人按了暫停就等久一點（flow.updatePause）
+    if (data.emptySince !== null) {
+      const end =
+        data.pausedAt === null ? data.emptySince + NET.emptyPauseMs : data.pausedAt + NET.userPauseMs;
+      at.push(data.epoch + end + 1000);
+    }
     const save = this.saver.nextAt();
     if (save !== null) at.push(save);
     return Math.min(...at);

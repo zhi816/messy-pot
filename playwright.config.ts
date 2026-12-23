@@ -24,6 +24,9 @@ export default defineConfig({
     isMobile: true,
     hasTouch: true,
     locale: 'zh-TW',
+    // 點不到就早點說是哪一個，不要等整個測試逾時
+    actionTimeout: 30_000,
+    navigationTimeout: 30_000,
   },
   webServer: {
     command: `node tests/e2e/serve.mjs ${port}`,

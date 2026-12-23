@@ -279,6 +279,27 @@ describe('斷線（ADR-0008）', () => {
     await a.phase('lobby');
   }, 20_000);
 
+  it('按了暫停、手機自己關螢幕：照暫停的十分鐘算，不是沒人在的 60 秒', async () => {
+    const code = await newRoom();
+    const a = await Client.join(code);
+    await play(code, [a]);
+    a.send({ t: 'pause', on: true });
+    await until(() => a.room?.pause?.why === 'user', '暫停');
+    await a.close();
+    await inside(code, () => {});
+    skip(NET.userPauseMs - 60_000);
+    await runDurableObjectAlarm(stubOf(code));
+    expect(await inside(code, (r) => r.data!.phase)).toBe('playing');
+    // 回來還是停著，自己按繼續才開始
+    const back = await Client.join(code, a.player, a.seat);
+    expect(back.room?.pause).toMatchObject({ why: 'user' });
+    expect(back.room?.pause?.resumeAt).toBeUndefined();
+    await back.close();
+    skip(62_000);
+    await runDurableObjectAlarm(stubOf(code));
+    expect(await inside(code, (r) => r.data!.phase)).toBe('lobby');
+  }, 20_000);
+
   it('遊戲邏輯一直出錯：回到大廳，不會整個房間卡死', async () => {
     const code = await newRoom();
     const a = await Client.join(code);

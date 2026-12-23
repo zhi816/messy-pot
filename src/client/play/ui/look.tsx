@@ -13,26 +13,27 @@ export function LookEditor({ store }: { store: Store }) {
 
   // 在房間裡換的也要讓朋友看到；停手一下才送，不要每點一次就送一次
   const session = store.session.value;
-  const first = useRef(true);
+  const sent = useRef({ name, look });
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    const id = setTimeout(() => session?.setLook(name, look), 250);
-    return () => clearTimeout(id);
-  }, [session, look, name]);
-
-  // 關掉的時候把最後的樣子送出去，也包括房主直接開始、視窗被收掉的情況
-  const latest = useRef({ name, look });
-  latest.current = { name, look };
-  useEffect(() => {
-    const before = latest.current;
-    return () => {
-      const { name, look } = latest.current;
-      if (name !== before.name || look !== before.look) session?.setLook(name, look);
+    const send = () => {
+      // 讀當下的值：iPhone 上打完名字直接按「好了」，這個視窗關掉前不會再畫一次
+      const { name, look } = identity.profile.peek();
+      if (name === sent.current.name && look === sent.current.look) return;
+      sent.current = { name, look };
+      session?.setLook(name, look);
     };
-  }, [session]);
+    let id = 0;
+    const watch = identity.profile.subscribe(() => {
+      clearTimeout(id);
+      id = window.setTimeout(send, 250);
+    });
+    // 關掉的時候把最後的樣子送出去，也包括房主直接開始、視窗被收掉的情況
+    return () => {
+      watch();
+      clearTimeout(id);
+      send();
+    };
+  }, [session, identity]);
 
   const close = () => {
     store.sheet.value = null;
