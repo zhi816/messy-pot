@@ -26,15 +26,16 @@ npx playwright test situations rough  # 弱網路和斷線情境，用電腦上�
 - **連接埠**：開之前先看有沒有人在用，有人用就換一個，例如：
 ```bash
 lsof -nP -iTCP:8787 -sTCP:LISTEN      # 有輸出就是有人在用
-npm run build && npm run db:local && npx wrangler dev --port 8797   # 用 8797 預覽
+PORT=8797 npm run preview                                       # 用 8797 預覽
+PORT=8797 WEB_PORT=5174 npm run dev                             # 開發也能換
 E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器測試預設 8790，用這個變數換
 ```
-- `npm run preview -- --port 8797` 會失敗，不要用。`npm run dev` 的 5173 和 8787 都寫死，8787 有人用時先不要跑：前端會連到別人的伺服器（W12 會修）
+- 在 `mac/browser-test` 最新版才有這兩個變數（#22）。埠被占用時會直接報錯，不會偷偷換
 - **關程式**：只關自己開的，在原來的終端機按 Ctrl+C，或用自己記下的程序編號。不用 `killall`、`pkill`
 - **瀏覽器**：Playwright 會自己開一份乾淨的 Chrome 設定檔，不要改成連到宇平常用的 Chrome，也不要關掉它
 - **吃電腦的測試**（弱網路 E2E、效能）：跑之前先看 `pgrep -fl "playwright|wrangler|workerd"`，有別的測試在跑就等。同時跑的結果不算數，真的撞在一起要在 PR 註明並重跑
 
-**3. 現在的狀況（2026-12-23 晚上）**
+**3. 現在的狀況（2026-12-24 凌晨）**
 
 | 已完成 | 在哪裡 |
 |---|---|
@@ -48,6 +49,10 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | 原作影片研究（W13）：[REFERENCE_VIDEO.md](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/design/REFERENCE_VIDEO.md) | #17，已合併 |
 | 需求總整理 [REQUIREMENTS.md](REQUIREMENTS.md)，**每個 AI 開工前必讀** | #20、#21，已合併，`main` 也有（宇同意，只限這份文件） |
 | 大廳斷線測試卡住：84 次沒重現，不用再查 | #6 的留言 |
+| 經典菜單規則第一批（W2，ADR-0041）：披薩、沙拉、可樂機、外帶披薩盒。烤箱先用 10 秒，價格照我們的公式 | #19，已合併 |
+| 審查修正（W3）、整合 `main`（W9）、文件對齊（W10）、連接埠（W12） | #24、#27、#28、#22，已合併 |
+| 載入大小和順暢度（W11）：首次載入約 600 KB；**三角形約 50 萬，遠超 4 萬預算**，由 Claude Code 處理模型 | #29，已合併 |
+| 模擬真人玩（W8）：數字重跑過，一致。單人偏難、3–4 人偏鬆，地圖定案重新試算時由 Claude 一起調，**現在不要改星線** | #26，已合併 |
 
 | 進行中 | 誰 | 在哪裡 |
 |---|---|---|
@@ -56,19 +61,14 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 
 | 可以接手，照順序做 | 狀態 |
 |---|---|
-| **W5** 門口、座位、內外場：客人從門走進來，大桌小桌，泡泡不重疊 | ⏸ **W5 地圖修正中，1-6 等改版**。改好會在 #6 留言 |
-| **W2** 經典菜單的規則：披薩、沙拉、可樂機、外帶披薩盒 | 做好了，#19 等審查 |
-| **W4** 經典菜單的規則：沾粉、冰淇淋櫃、自助餐檯 | W2 做完 |
-| **W6** 經典 12 關的地圖和資料 | 地圖和規格好了，等 W5、W2、W4 |
-| **W3** 你之前審查留下的小問題 | 可以開始，不擋其他件 |
-| **W7** 弱網路沒測到的情境 | 可以開始 |
-| **W8** 用真的規則模擬真人玩 | 可以開始 |
-| **W9** 整合 `main`、**W10** 文件對齊、**W11** 載入大小和順暢度 | 可以開始 |
-| **W12** 連接埠可以用環境變數換（很小） | 可以開始 |
+| **W7** 弱網路沒測到的情境 | 做好了但**有一則測試必定失敗**，先改 #25。原因和改法在 #25 的留言，順便修 `room.test.ts` 兩則不穩的測試 |
+| **W4** 經典菜單的規則：沾粉、冰淇淋櫃、自助餐檯 | **可以開始**，W7 改完接著做。W2 已合併，照同一套寫法 |
+| **W5** 門口、座位、內外場：客人從門走進來，大桌小桌，泡泡不重疊 | ⏸ 場地大小和地圖還在確認，改好會在 #6 留言。W4 交回後再開始 |
+| **W6** 經典 12 關的地圖和資料 | 等 W4、W5 |
 
 Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客人頭上的訂單泡泡，1-4 最上排和 2-6 的防重疊測試還沒過。**由介面那邊評估沿用，Antigravity 不要領**。
 
-**4. 第一件：W5 門口、座位、內外場**
+**4. 之後最重要的一件：W5 門口、座位、內外場**（等 #6 留言「W5 地圖改好了」再開始）
 - 為什麼：現在客人直接在座位上長出來，沒有門；座位太擠，泡泡會疊在一起；桌子只有一種；廚房和用餐區的地板一樣
 - 先看：規格 [ENTRANCE.md](design/ENTRANCE.md)，桌椅佔哪幾格 [SEATING.md](levels/drafts/SEATING.md)，地圖 [classic.json](levels/drafts/classic.json) 的 `rework`、`lanes`、`tableKinds`，檢查規則 [check.py](levels/drafts/check.py)
 - 分三個小 PR，一個接一個：資料和檢查 → 伺服器 → 畫面和聲音
@@ -143,7 +143,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 地板分內場和外場。桌邊關用 `.` 和 `,` 分，櫃檯關外面那條是外場
 - 重畫的只有 1-3 到 1-6，這四關重算星線。其他 14 關只加走道和地板，分數和星線不變
 - 門、桌椅、地板、客人的造型由 Claude Code 做，先用方塊和兩種純色代替
-- 和 W2 都會改 `levels.py`、`catalog.json`、`src/shared/levels/`、`src/shared/sim/`，**不要兩件同時做，W5 先**
+- 和 W2、W4 都會改 `levels.py`、`catalog.json`、`src/shared/levels/`、`src/shared/sim/`，**W4、W5 也不要同時做：W4 先，交回後才開始 W5**
 
 **W6 經典 12 關**（W5、W2、W4 合併後）
 - 完整規格：[classic.md](levels/drafts/classic.md)。前兩個場地是轉角披薩館（`4-1` 到 `4-6`）和海灣自助餐（`5-1` 到 `5-6`），12 張地圖和訂單在 [classic.json](levels/drafts/classic.json)
@@ -206,6 +206,8 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。18 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-24 [Claude Duet] 審查 Antigravity 的 8 個 PR，每個都實際跑測試。#19、#22、#24、#26、#27、#28、#29 合進 `mac/browser-test`，合起來 `npm run check` 通過（672 個測試）；#25 要改
+- 2026-12-23 [Antigravity] W2、W3、W8、W9、W10、W11、W12 做完
 - 2026-12-23 [Claude Duet] 座位、桌型、內外場的規格和地圖重畫（1-3 到 1-6、經典 12 關）；#14、#16、#17 審查完，合進 `mac/browser-test`
 - 2026-12-23 [Antigravity] W1、W13、W14 做完：弱網路總測試、原作影片研究、星線改後對照
 - 2026-12-23 [Claude Duet] #7、#9、#10、#12、#11、#8 審查完，逐一合進 `mac/browser-test`，`npm run check` 通過（644 個測試）
