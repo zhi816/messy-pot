@@ -84,6 +84,8 @@
 - 開局的餐檯是空的，客人倒數時就進來，先送盤再補菜
 - 客人走到餐檯和走回來都用 ENTRANCE 的走路速度，算在伺服器裡，不是只有畫面
 - 半場換菜：舊菜夾完為止，不再收舊菜；已經點了舊菜但沒有存量的客人改要新菜
+- 半場後點新菜的客人，如果那格還有沒被別人預定的舊菜，改點舊菜，照舊菜的價錢算，入座時就決定。不然沒人點舊菜，那格永遠清不掉
+- 任何情況都不能沒夾到菜就算完成。找不到那道菜的餐檯時，去下一道是它的那一格，有舊菜先夾舊菜，清空了就等新菜
 
 ## 5. 菜和飲料
 步驟看協作板 W2、W4。菜的代號：`margherita`、`mushroom-pizza`、`bacon-pizza`、`tomato-cheese-salad`、`bacon-cheese-salad`、`cola`、`ice-cream`、`fries`、`fried-drumstick`、`fried-shrimp`、`sauteed-greens`、`grilled-tomato`、`seared-meatballs`。
