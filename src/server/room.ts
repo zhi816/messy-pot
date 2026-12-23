@@ -321,16 +321,22 @@ export class GameRoom extends DurableObject<Env> {
       if (other) {
         // 合併後的身分已經在房間裡：這條是同一個人多出來的座位
         const conn = this.connOf(seat.i);
-        if (conn) this.drop(conn, 'replaced');
+        // 另一個座位還連著：這條是重複分頁。那邊已離線：讓網頁自己重連回去
+        if (conn) {
+          if (other.on) this.drop(conn, 'replaced');
+          else this.discard(conn, 4000, 'moved');
+        }
         if (data.phase === 'lobby' || data.phase === 'result') this.removeSeat(seat);
         else seat.left = true;
         this.roomDirty = true;
         continue;
       }
+      const before = seat.pid;
       seat.pid = pid;
       if (data.run) {
         for (const starter of data.run.starters) {
-          if (starter.seat === seat.i) starter.pid = pid;
+          // 座位可能已被別人接手：只改原本就是這個人的開局紀錄
+          if (starter.seat === seat.i && starter.pid === before) starter.pid = pid;
         }
       }
       this.roomDirty = true;

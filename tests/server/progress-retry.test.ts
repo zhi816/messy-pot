@@ -65,19 +65,24 @@ async function waitProgress(code: string, pid: string): Promise<void> {
 }
 
 /** 資料庫掛掉時只能開本來就解鎖的 1-1 */
-async function playOpen(code: string, c: Client): Promise<void> {
-  c.send({ t: 'pick', level: HOME[0]! });
-  c.send({ t: 'start' });
-  await c.phase('loading');
-  c.send({ t: 'loaded' });
-  await c.phase('countdown');
+async function playOpen(code: string, clients: Client | Client[]): Promise<void> {
+  const all = Array.isArray(clients) ? clients : [clients];
+  const host = all.find((c) => c.me === c.room?.host) ?? all[0]!;
+  host.send({ t: 'pick', level: HOME[0]! });
+  host.send({ t: 'start' });
+  await host.phase('loading');
+  for (const c of all) c.send({ t: 'loaded' });
+  await host.phase('countdown');
   await inside(code, (r) => {
     r.data!.startAt = 0;
     r.commit();
   });
-  await c.ping();
-  await c.phase('playing');
+  for (const c of all) await c.ping();
+  await host.phase('playing');
 }
+
+const starterPid = (code: string, seat: number) =>
+  inside(code, (r) => r.data!.run!.starters.find((s) => s.seat === seat)!.pid);
 
 describe('補載入進度', () => {
   it('已合併的舊訪客：D1 恢復後改用合併後的 ID，之後不再重查', async () => {
@@ -241,5 +246,33 @@ describe('補載入進度', () => {
     const back = await Client.join(code, guest);
     expect(back.me).toBe(seat);
     expect((await seatOf(code, guest.id)).pid).toBe(owner.id);
+  });
+
+  it('原本的人離開、座位被接手後才合併：開局名單仍是原本那個人', async () => {
+    const owner = await register();
+    await signIn(owner, 'retrystarter');
+    const guest = await register();
+    expect((await signIn(guest, 'retrystarter', true)).status).toBe(200);
+
+    const code = await newRoom();
+    const starters = await Promise.all([0, 1, 2, 3].map(() => Client.join(code)));
+    await playOpen(code, starters);
+    const left = starters[0]!;
+    const leftPid = left.player.id;
+    const leftSeat = left.me;
+    left.send({ t: 'leave' });
+    await until(() => starters[1]!.seatInfo(leftSeat)?.on === false, '原本的人離開');
+    expect(await starterPid(code, leftSeat)).toBe(leftPid);
+
+    await breakDb(code);
+    const taker = await Client.join(code, guest);
+    expect(taker.me).toBe(leftSeat);
+    expect((await seatOf(code, guest.id)).pid).toBe(guest.id);
+
+    await restoreDb(code);
+    await pass(SERVER.dbRetryMs + 1000, [...starters.slice(1), taker]);
+    await waitPid(code, guest.id, owner.id);
+    expect((await seatOf(code, guest.id)).pid).toBe(owner.id);
+    expect(await starterPid(code, leftSeat)).toBe(leftPid);
   });
 });
