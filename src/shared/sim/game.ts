@@ -41,6 +41,7 @@ import {
   type GuestWalkWire,
   type Item,
   type OrderWire,
+  type PendingCallWire,
   type Process,
   type StationWire,
   type TerrainWire,
@@ -104,7 +105,11 @@ interface OrderState {
 
 /** 正在結帳的那位客人 */
 interface CallState {
+  /** 對應原本訂單的客人編號 */
+  id?: number;
   at: string;
+  /** 櫃檯模式：客人站在第幾個 stand */
+  stand?: number;
   /** 被叫到的座位；null = 誰都可以收 */
   seat: number | null;
   /** 開始叫的 tick；在那之前客人還在吃 */
@@ -130,7 +135,7 @@ interface ArrivalState {
 }
 
 /** 存檔欄位有變就加一；舊格式的局會放棄，不會載入到一半才壞 */
-const SAVE_VERSION = 5;
+const SAVE_VERSION = 6;
 
 export interface GameSave {
   v: typeof SAVE_VERSION;
@@ -530,7 +535,9 @@ export class Game {
       }
       if (order.named) {
         this.call = {
+          id: order.id,
           at: station.id,
+          ...(order.stand !== undefined ? { stand: order.stand } : {}),
           seat: null,
           k: done,
           g: 0,
@@ -910,6 +917,7 @@ export class Game {
     if (order.again) tableSt.again = true;
     if (order.named) {
       this.call = {
+        id: order.id,
         at: order.at!,
         seat: null,
         k: done,
@@ -1353,13 +1361,19 @@ export class Game {
     this.short[this.pace] = (this.short[this.pace] ?? 0) + ticks;
   }
 
-  /** 櫃檯關：離門最遠的空站位索引 */
+  /** 櫃檯關：離門最遠的空站位索引；先避開等結帳的客人，全滿才退回照舊不減少客人 */
   private freeStand(): number | undefined {
     const { lane, stand } = this.level;
     if (!lane || !stand) return undefined;
     const used = new Set<number>();
     for (const o of this.orders) if (o.stand !== undefined) used.add(o.stand);
     for (const a of this.arrivals) if (a.stand !== undefined) used.add(a.stand);
+    if (this.call?.stand !== undefined && !used.has(this.call.stand)) {
+      const withCall = new Set(used);
+      withCall.add(this.call.stand);
+      const preferred = farthestFreeStand(lane, stand, withCall);
+      if (preferred !== undefined) return preferred;
+    }
     return farthestFreeStand(lane, stand, used);
   }
 
@@ -1657,7 +1671,14 @@ export class Game {
   entities(): Entities {
     const out: Record<
       string,
-      ChefWire | StationWire | OrderWire | GuestWalkWire | CallWire | BoardWire | TerrainWire
+      | ChefWire
+      | StationWire
+      | OrderWire
+      | GuestWalkWire
+      | PendingCallWire
+      | CallWire
+      | BoardWire
+      | TerrainWire
     > = {};
     for (const chef of this.chefs.values()) {
       const wire: ChefWire = { x: chef.m.x, y: chef.m.y, f: chef.m.f };
@@ -1704,8 +1725,19 @@ export class Game {
       };
     }
     if (this.call?.on) {
-      const { at, seat, k, g, pay, tip } = this.call;
-      out.n = { at, seat, k, g, pay, tip };
+      const { id, at, stand, seat, k, g, pay, tip } = this.call;
+      out.n = {
+        ...(id !== undefined ? { id } : {}),
+        at,
+        ...(stand !== undefined ? { stand } : {}),
+        seat,
+        k,
+        g,
+        pay,
+        tip,
+      };
+    } else if (this.call && this.call.stand !== undefined) {
+      out.p = { id: this.call.id ?? 0, stand: this.call.stand };
     }
     const board: BoardWire = {
       score: this.score,
