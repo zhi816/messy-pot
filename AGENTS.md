@@ -1,18 +1,45 @@
 # AGENTS.md — messy-pot（一鍋亂）
 
 > 給 AI 助手與開發者的入口。先讀這頁，需要細節時再依下表打開對應文件，不要一次全讀。
+>
+> **要動手改東西之前，先讀 [docs/AI_COLLAB.md](docs/AI_COLLAB.md)**：分支、認領、交接、哪些事只有宇能決定。
 
 ## 專案一句話
-2–4 位好友在手機橫向網頁上合作經營混亂廚房的原創多人遊戲，以商業品質標準開發。
+1–4 位好友在手機橫向網頁上合作經營混亂廚房的原創多人遊戲，以商業品質標準開發。
 
 ## 技術棧（已定案）
-- 前端：Three.js 3D 網頁（素材 Blender → GLB），部署在 Cloudflare Pages，手機橫向為主
-- 連線：Cloudflare Workers + Durable Objects（每個房間一個 DO，WebSocket，伺服器權威）
-- 存檔：Cloudflare D1，匿名 ID，無登入
-- 尚未建立程式碼；建置與測試指令待定（見下方「指令」）
+- 前端：Three.js 3D＋Preact 介面，Vite 建置（素材 Blender → GLB），手機橫向為主
+- 連線：一個 Cloudflare Worker 提供網頁、API 和房間（每個房間一個 Durable Object，WebSocket，伺服器權威）
+- 存檔：Cloudflare D1，訪客匿名 ID，可設登入 ID（沒有密碼，見程式分支的 ADR-0024）
+- 語言：TypeScript（嚴格模式），前後端共用 `src/shared`
+
+## 程式在哪裡
+程式還沒合併進 `main`。`main` 只有文件；最新的程式在 `mac/browser-test`（草稿 PR #4，2026-12-23 確認），下面的指令和程式地圖都要在那條分支上才有。最新分支以 [docs/AI_BOARD.md](docs/AI_BOARD.md) 為準。程式分支裡的 `AGENTS.md` 比較舊，兩份不一樣時以這份為準。
 
 ## 指令
-尚未有程式碼。建立專案骨架後在這裡補上 `install`、`dev`、`test`、`build`、`deploy` 指令。
+需要 Node 22.19 以上。
+
+| 指令 | 用途 |
+|---|---|
+| `npm ci` | 安裝套件 |
+| `npm run dev` | 本機開發：前端 <http://localhost:5173>、伺服器 8787，改檔即時更新 |
+| `npm run preview` | 用正式建置在本機跑完整遊戲（<http://localhost:8787>） |
+| `npm run check` | 格式、型別、單元與伺服器測試、建置、大小檢查；提交前必跑 |
+| `npm run test:e2e` | 兩個瀏覽器實測同一房間（需要電腦上有 Google Chrome） |
+| `npm run deploy` | 部署（要先照程式分支的 `docs/HANDOFF.md` 登入；只有宇能做） |
+
+## 程式地圖
+| 路徑 | 內容 |
+|---|---|
+| `src/shared/` | 前後端共用：格子、尋路、移動、協定、食譜、關卡 |
+| `src/shared/sim/` | 遊戲規則與模擬（`Game`），只依 tick 前進 |
+| `docs/design/scoring.v1.json` | 所有玩法數值，改平衡只改這裡 |
+| `src/server/` | Worker 路由、房間 Durable Object、D1 存檔 |
+| `src/client/net/` | 連線、對時、預測、重連、弱網路模擬器 |
+| `src/client/platform/` | 平台介面層：身分、邀請、存檔 |
+| `src/client/play/` | 遊戲畫面：3D 場景 `scene/`、介面 `ui/`、不碰瀏覽器的計算 `model/` |
+| `src/client/audio/` | 音效與音樂（程式合成） |
+| `tests/` | 單元、伺服器、瀏覽器測試；`helpers/bot.ts` 是會做菜的機器人 |
 
 ## 必守規則
 1. **全部原創**：遊戲名稱、角色、關卡、美術、音樂、文字都自己做，不使用任何現有 IP 或其他遊戲的素材。參考別的遊戲只能參考機制，不能參考外觀。見 [ADR-0004](docs/decisions/0004-original-ip-only.md)。
@@ -20,11 +47,14 @@
 3. **文件內容用繁體中文，檔名用英文。** 每份文件開頭先寫 2–3 行摘要。
 4. 做了決定就寫一份 ADR；做了改動就更新 `CHANGELOG.md`；工作紀錄寫進 `docs/devlog/`。
 5. `.claude/skills/` 裡的腳本執行前要先問過宇。
-6. 分支與發佈流程尚未定；有疑問就先問宇。
+6. **一件事一條分支，同一塊檔案同時只有一個 AI 改**，做完開草稿 PR 並填交接單。合併、登入、部署、付費都只由宇決定。細節見 [docs/AI_COLLAB.md](docs/AI_COLLAB.md)。
+7. **repo 是公開的**：不放密碼、金鑰、個人資料，別的遊戲的截圖或素材不合併進來（唯一的暫時例外見 AI_COLLAB §4）。
 
 ## 文件地圖（需要時才讀）
 | 文件 | 什麼時候讀 |
 |---|---|
+| [docs/AI_COLLAB.md](docs/AI_COLLAB.md) | 動手改任何東西之前（分工、交接、合併） |
+| [docs/AI_BOARD.md](docs/AI_BOARD.md) | 想知道誰在做什麼、要領工作時 |
 | [docs/design/GDD.md](docs/design/GDD.md) | 要做玩法、操作、房間、存檔、角色相關功能時 |
 | [docs/design/BENCHMARK.md](docs/design/BENCHMARK.md) | 要做操作、工作站、計分、計時、難度、星數、紀錄時（玩法最低標準與 v1 起始數值） |
 | [docs/design/COMPARISON.md](docs/design/COMPARISON.md) | 想知道知名同類遊戲怎麼做、我們要採用和避開什麼（評分、難度、關卡變化）時 |
@@ -36,6 +66,8 @@
 | [docs/tech/NETWORK.md](docs/tech/NETWORK.md) | 要寫連線、同步、預測、重連，或測試弱網路時 |
 | [docs/decisions/](docs/decisions/README.md) | 想知道某件事為什麼這樣定，或要推翻一個決定時 |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | 想知道下一步做什麼、還有哪些待辦時 |
+| `docs/HANDOFF.md`（只在程式分支） | 要部署，或想知道還有什麼等宇處理時。這份是給宇的清單，不是 AI 之間的交接單 |
+| `docs/playtest/`（只在程式分支） | 想看實際畫面、每一關在瀏覽器玩過的結果時 |
 | [docs/devlog/](docs/devlog/README.md) | 想知道最近做了什麼時 |
 | [CHANGELOG.md](CHANGELOG.md) | 發佈或合併改動時 |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 加入任何第三方程式、字型、素材時 |

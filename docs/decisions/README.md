@@ -13,5 +13,6 @@
 | [0007](0007-platform-interface.md) | 第一版就為上架預留路，但只做網頁 | 已接受 | 2026-12-22 |
 | [0008](0008-disconnect-keeps-playing.md) | 有人斷線時其他人繼續玩 | 已接受 | 2026-12-23 |
 | [0009](0009-scoring-and-personal-records.md) | 總分有扣分，紀錄每個人各自留最佳 | 已接受 | 2026-12-23 |
+| [0010](0010-multi-ai-collaboration.md) | 多個 AI 用 GitHub 交接，規則只寫一份 | 提議中 | 2026-12-23 |
 
 範本：[template.md](template.md)
