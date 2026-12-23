@@ -383,7 +383,7 @@ export class GameRoom extends DurableObject<Env> {
         if (isHost && playing && !lobby) flow.toLobby(now);
         break;
       case 'kick':
-        if (isHost && msg.seat !== seat.i) this.kick(msg.seat);
+        if (isHost && playing && msg.seat !== seat.i) this.kick(msg.seat);
         break;
       case 'leave':
         this.discard(conn, 1000, 'leave');

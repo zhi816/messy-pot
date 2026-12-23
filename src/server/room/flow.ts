@@ -132,6 +132,8 @@ export class Flow {
 
   /** 連線狀態變了。放下手上的東西、出單變慢等都由 Game 依 tick 處理 */
   presence(seat: SeatData): void {
+    // 等待中的人沒有本局角色；接手已離開的座位時也不能 resume，否則會取消斷線補償
+    if (!inRun(this.data, seat)) return;
     if (seat.on) {
       seat.waived = false;
       this.enter(seat);
@@ -251,8 +253,9 @@ export class Flow {
    */
   private updatePause(now: number): void {
     const { data } = this;
-    if (data.seats.every((s) => s.left)) {
-      this.toLobby(now); // 大家都主動離開了，不用等
+    const active = data.seats.filter((s) => inRun(data, s));
+    if (active.length === 0 || active.every((s) => s.left)) {
+      this.toLobby(now); // 本局成員都走了，不用等還在看的人
       return;
     }
     const empty = !data.seats.some((s) => s.on && inRun(data, s));

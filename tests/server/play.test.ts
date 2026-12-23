@@ -16,6 +16,7 @@ import {
   OPEN,
   pass,
   play,
+  register,
   skip,
   sleep,
   stubOf,
@@ -243,6 +244,135 @@ describe('一局的流程', () => {
     expect(a.room).toMatchObject({ phase: 'playing', crew: 3 });
     expect(c.seatInfo(c.me)?.wait).toBeFalsy();
     await until(() => a.entities.has(`c${c.me}`) && c.entities.has(`c${c.me}`), '下一關上場');
+  });
+
+  it('四人局有人離開後新人補位：不得 resume 舊角色，斷線補償繼續', async () => {
+    const code = await newRoom();
+    const crew = [
+      await Client.join(code),
+      await Client.join(code),
+      await Client.join(code),
+      await Client.join(code),
+    ];
+    await play(code, crew);
+    crew[3]!.send({ t: 'leave' });
+    await until(() => crew[0]!.seatInfo(3)?.on === false, '丁離開');
+    expect(await inside(code, (r) => r.flow!.game!.chefs.get(3)!.off)).not.toBeNull();
+    await pass(11_000, [crew[0]!, crew[1]!, crew[2]!]);
+    await reach(code, (await tickOf(code)) + 1);
+    const before = await inside(code, (r) => ({
+      off: r.flow!.game!.chefs.get(3)!.off,
+      online: [...r.flow!.game!.chefs.values()].filter((c) => c.off === null).length,
+      shortSince: (r.flow!.game as unknown as { shortSince: number | null }).shortSince,
+    }));
+    expect(before.online).toBe(3);
+    expect(before.shortSince).not.toBeNull();
+
+    const late = await Client.join(code, newPlayer('戊'));
+    await late.ping();
+    await crew[0]!.ping();
+    expect(late.me).toBe(3);
+    expect(late.seatInfo(3)?.wait).toBe(true);
+    const after = await inside(code, (r) => ({
+      off: r.flow!.game!.chefs.get(3)!.off,
+      online: [...r.flow!.game!.chefs.values()].filter((c) => c.off === null).length,
+      shortSince: (r.flow!.game as unknown as { shortSince: number | null }).shortSince,
+    }));
+    expect(after.off).not.toBeNull();
+    expect(after.online).toBe(3);
+    expect(after.shortSince).toBe(before.shortSince);
+  });
+
+  it('開局成員都主動離開：等待中的新人立刻回大廳，不用再等 60 秒', async () => {
+    const { code, a, b } = await duo();
+    const c = await Client.join(code, newPlayer('丙'));
+    await c.ping();
+    a.send({ t: 'leave' });
+    b.send({ t: 'leave' });
+    await c.phase('lobby', 2000);
+    expect(c.room?.phase).toBe('lobby');
+    expect(c.seatInfo(c.me)?.wait).toBeFalsy();
+  });
+
+  it('原成員都斷線時等待者不能當房主踢人；原隊友仍可重連', async () => {
+    const { code, a, b } = await duo();
+    const c = await Client.join(code, newPlayer('丙'));
+    await c.ping();
+    await a.close();
+    await b.close();
+    await until(() => c.room?.pause?.why === 'empty', '沒有本局成員');
+    expect(c.room?.host).not.toBe(c.me);
+    c.send({ t: 'kick', seat: 1 });
+    await c.ping();
+    expect(await inside(code, (r) => r.data!.seats.some((s) => s.i === 1 && s.pid === b.player.id))).toBe(
+      true,
+    );
+    const back = await Client.join(code, b.player, b.seat);
+    expect(back.me).toBe(1);
+    expect(back.seatInfo(1)?.wait).toBeFalsy();
+    expect(back.error).toBeNull();
+  });
+
+  it('清掉儲存空間後靠座位憑證接回：仍是本局成員，可以繼續玩', async () => {
+    const { code, b } = await duo();
+    await b.close();
+    const back = await Client.join(code, await register(), b.seat);
+    expect(back.me).toBe(b.me);
+    expect(back.seatInfo(back.me)?.wait).toBeFalsy();
+    expect(await inside(code, (r) => r.flow!.game!.chefs.get(back.me)!.off)).toBeNull();
+    const spawn = await inside(code, (r) => r.flow!.game!.map.spawns[2]!);
+    back.send({ t: 'mv', s: 1, k: back.k, c: spawn });
+    await until(() => back.ack === 1, '接回後仍可操作');
+  });
+
+  it('開局時大廳裡已離線的人回來：先等待，不算進本局', async () => {
+    const code = await newRoom();
+    const a = await Client.join(code, newPlayer('甲'));
+    const b = await Client.join(code, newPlayer('乙'));
+    const c = await Client.join(code, newPlayer('丙'));
+    await c.close();
+    await until(() => a.seatInfo(c.me)?.on === false, '丙離線');
+    await play(code, [a, b]);
+    expect(a.room?.crew).toBe(2);
+    const back = await Client.join(code, c.player, c.seat);
+    await back.ping();
+    await a.ping();
+    expect(back.me).toBe(c.me);
+    expect(back.seatInfo(back.me)?.wait).toBe(true);
+    expect(a.room?.crew).toBe(2);
+    expect(await inside(code, (r) => r.flow!.game!.chefs.has(back.me))).toBe(false);
+  });
+
+  it('loading 與 countdown 中途加入：先等待，不擋載入也不上場', async () => {
+    const code = await newRoom();
+    const a = await Client.join(code);
+    const b = await Client.join(code);
+    await inside(code, (room) => {
+      room.data!.level = LEVEL;
+      const stars = Object.fromEntries(HOME.map((id) => [id, 1]));
+      for (const p of Object.values(room.data!.progress)) Object.assign(p.stars, stars);
+    });
+    a.send({ t: 'start' });
+    await a.phase('loading');
+    const loadingGuest = await Client.join(code, newPlayer('載入中'));
+    await loadingGuest.ping();
+    expect(loadingGuest.seatInfo(loadingGuest.me)?.wait).toBe(true);
+    a.send({ t: 'loaded' });
+    b.send({ t: 'loaded' });
+    await a.phase('countdown');
+    expect(a.room?.crew).toBe(2);
+    expect(await inside(code, (r) => r.flow!.game!.chefs.has(loadingGuest.me))).toBe(false);
+
+    const countdownGuest = await Client.join(code, newPlayer('倒數中'));
+    await countdownGuest.ping();
+    expect(countdownGuest.seatInfo(countdownGuest.me)?.wait).toBe(true);
+    skip(3000);
+    await a.ping();
+    await b.ping();
+    await a.phase('playing');
+    expect(a.room).toMatchObject({ phase: 'playing', crew: 2 });
+    expect(countdownGuest.seatInfo(countdownGuest.me)?.wait).toBe(true);
+    expect(await inside(code, (r) => [...r.flow!.game!.chefs.keys()].sort((x, y) => x - y))).toEqual([0, 1]);
   });
 
   it('沒變化就不送；每 2 秒一份完整快照', async () => {

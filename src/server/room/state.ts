@@ -94,10 +94,14 @@ export function newRoom(code: string, epoch: number): RoomData {
   };
 }
 
-/** 房主 = 連線中最早加入的人。原房主回來就自動拿回權限 */
+/** 房主 = 連線中最早加入的人。原房主回來就自動拿回權限。開局後等待中的人不能當房主 */
 export function hostOf(data: RoomData): number {
   let host: SeatData | null = null;
-  for (const seat of data.seats) if (seat.on && (!host || seat.order < host.order)) host = seat;
+  for (const seat of data.seats) {
+    if (!seat.on) continue;
+    if (data.run && !isIdle(data) && !inRun(data, seat)) continue;
+    if (!host || seat.order < host.order) host = seat;
+  }
   return host?.i ?? -1;
 }
 
@@ -116,7 +120,7 @@ export const isIdle = ({ phase }: Pick<RoomData, 'phase'>): boolean =>
 /** 開局名單上的人：同一個座位與 ID，或清掉儲存空間後靠憑證坐回原位 */
 export function starterOf(data: RoomData, seat: SeatData): boolean {
   return Boolean(
-    data.run?.starters.some((s) => s.seat === seat.i && (s.pid === seat.pid || seat.prev !== null)),
+    data.run?.starters.some((s) => s.seat === seat.i && (s.pid === seat.pid || seat.prev?.pid === s.pid)),
   );
 }
 
