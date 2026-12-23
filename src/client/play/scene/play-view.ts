@@ -18,7 +18,7 @@ import {
 import type { ChefPose } from '../../contract.ts';
 import { stepAside } from '../model/crowd.ts';
 import { seatColor } from '../model/looks.ts';
-import { TILE, worldX, worldZ } from '../model/view.ts';
+import { TILE, wallSink, worldX, worldZ } from '../model/view.ts';
 import { type Act, Chef } from './chef.ts';
 import { guestShape } from './chef-model.ts';
 import { dirtyShape, dishShape, foodShape, itemShape, stackShape, type Ware } from './food.ts';
@@ -174,6 +174,7 @@ export class PlayView {
   >();
   private readonly tapMark: Mesh;
   private readonly aimMark: Mesh;
+  private readonly wall: Mesh;
   private readonly ware: Ware;
   private tapLeft = 0;
   private time = 0;
@@ -186,7 +187,8 @@ export class PlayView {
   ) {
     this.ware = (level.container ?? 'plate') as Ware;
     const model = buildKitchen(kit, level, map);
-    this.root = stage.group(stage.mesh(model.still));
+    this.wall = stage.mesh(model.wall);
+    this.root = stage.group(stage.mesh(model.still), this.wall);
     for (const [name, shape] of model.movers) {
       const g = stage.group(stage.mesh(shape));
       this.movers.set(name, g);
@@ -233,6 +235,11 @@ export class PlayView {
     spot.dirty.mesh.position.set(sink ? -0.1 : 0, sink ? 0.46 : top, sink ? 0.08 : 0);
     spot.extra.mesh.position.y = top;
     return spot;
+  }
+
+  /** 畫面變高變矮時，後牆露出多少跟著變 */
+  fit(height: number): void {
+    this.wall.position.y = -wallSink(height);
   }
 
   /** 點下去的回饋：地板上一圈波紋 */

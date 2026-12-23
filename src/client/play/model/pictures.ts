@@ -1,0 +1,42 @@
+import type { LevelDef } from '../../../shared/levels/types.ts';
+import type { Look } from '../../../shared/look.ts';
+import { ingredientOf, parsePart, recipeOf } from '../../../shared/recipes.ts';
+import { BURNT, type Item } from '../../../shared/sim/types.ts';
+import { menuOf, partSteps } from './hud.ts';
+
+/**
+ * 介面的小圖都是拿遊戲裡的 3D 模型拍的（scene/pictures.ts），這裡決定每張叫什麼、哪些要先拍。
+ * 直接寫餐點 id 就是那道菜；其他東西前面加種類，因為有些料和菜同名（蘿蔔糕）。
+ */
+export const rawPic = (ingredient: string): string => `raw:${ingredient}`;
+export const toolPic = (step: string): string => `tool:${step}`;
+export const warePic = (ware: string): string => `ware:${ware}`;
+export const facePic = (look: Look): string => `face:${JSON.stringify(look)}`;
+export const starPic = (on: boolean): string => (on ? 'star:on' : 'star:off');
+export const COIN = 'coin';
+export const BURNT_PIC = 'burnt';
+
+/** 手上的東西用哪張圖。只用開局前拍好的那些，遊戲中才不會為了拍照卡一下 */
+export function heldPic(item: Item, level: LevelDef): string {
+  if (item.t === 'food') return item.p === BURNT ? BURNT_PIC : rawPic(ingredientOf(parsePart(item.p).item));
+  const ware = warePic(level.container ?? 'plate');
+  if (item.d || item.c.length === 0) return ware;
+  const has = (id: string) => item.c.every((p) => recipeOf(id).parts.includes(p));
+  return menuOf(level).find(has) ?? ware;
+}
+
+/** 這一關在遊戲中會用到的所有小圖，開局前拍完 */
+export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => {
+  const menu = menuOf(level);
+  const parts = menu.flatMap(partSteps);
+  return [
+    ...menu,
+    ...parts.flatMap((p) => [rawPic(p.item), ...p.steps.map(toolPic)]),
+    warePic(level.container ?? 'plate'),
+    BURNT_PIC,
+    COIN,
+    starPic(true),
+    starPic(false),
+    ...looks.map(facePic),
+  ];
+};

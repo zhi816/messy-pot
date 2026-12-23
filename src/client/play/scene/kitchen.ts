@@ -80,6 +80,50 @@ const drinks = (): Shape =>
     put(box(0.34, 0.02, 0.26, 0.008, METAL), { y: 0.53, z: 0.14 }),
   );
 
+/** 砧板和刀。工作站上的刀太小、板子和檯面同色，縮成小圖看不出來，所以另外做一塊 */
+const boardAndKnife = (): Shape =>
+  fuse(
+    put(box(0.62, 0.07, 0.42, 0.035, '#c98a52'), { y: 0.035 }),
+    put(
+      fuse(
+        put(box(0.44, 0.035, 0.17, 0.016, '#e4ebee'), { x: 0.06, y: 0.1 }),
+        put(box(0.26, 0.055, 0.075, 0.025, '#4f7185'), { x: -0.28, y: 0.105, z: -0.045 }),
+      ),
+      { ry: 0.55, x: 0.02, y: 0.01 },
+    ),
+  );
+
+/** 只留 y 以上的面，並移到原點正上方：從整座爐子拿出上面的鍋子 */
+function above(s: Shape, y: number): Shape {
+  const i: number[] = [];
+  const [lo, hi] = [
+    [9, 9, 9],
+    [-9, -9, -9],
+  ];
+  for (let k = 0; k < s.i.length; k += 3) {
+    const tri = [s.i[k]!, s.i[k + 1]!, s.i[k + 2]!];
+    if (tri.some((v) => s.p[v * 3 + 1]! < y)) continue;
+    i.push(...tri);
+    for (const v of tri)
+      for (let a = 0; a < 3; a++) {
+        lo[a] = Math.min(lo[a]!, s.p[v * 3 + a]!);
+        hi[a] = Math.max(hi[a]!, s.p[v * 3 + a]!);
+      }
+  }
+  const to = new Map([...new Set(i)].map((v, k) => [v, k]));
+  const pick = (a: Float32Array) =>
+    Float32Array.from([...to.keys()].flatMap((v) => [a[v * 3]!, a[v * 3 + 1]!, a[v * 3 + 2]!]));
+  const cut = { p: pick(s.p), n: pick(s.n), c: pick(s.c), i: Uint32Array.from(i, (v) => to.get(v)!) };
+  return put(cut, { x: -(lo[0]! + hi[0]!) / 2, y: -lo[1]!, z: -(lo[2]! + hi[2]!) / 2 });
+}
+
+/** 食譜欄的廚具小圖：每個步驟用哪一樣，和廚房裡的是同一個模型 */
+export const toolShape = (kit: Kit, step: string): Shape => {
+  if (step === '煮') return above(kit.piece('stove_pot', 'alley-diner'), 0.53);
+  const machine = { 炒: wok, 煎: griddle, 炸: fryer, 裝: drinks }[step];
+  return machine ? above(machine(), 0.5) : boardAndKnife();
+};
+
 /** 木箱，裡面堆著看得到的食材 */
 function crate(kit: Kit, item: string): Shape {
   const food = foodShape(kit, item);
@@ -164,6 +208,8 @@ function block(hex: string, plant: boolean): Shape {
 export interface KitchenModel {
   /** 不動的部分 */
   still: Shape;
+  /** 後牆：照畫面高度沉到檯面後面（model/view.ts wallSink） */
+  wall: Shape;
   /** 會移動的流理台：群組名稱 → 模型（位置以原位為準） */
   movers: ReadonlyMap<string, Shape>;
 }
@@ -229,11 +275,12 @@ export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenM
     }
   }
   // 後牆在最上排設備的後面，不佔格子
-  for (let x = 0; x < w; x++) still.push(place(walls[(x * 3 + level.index) % 4]!, x, 0));
+  const wall = Array.from({ length: w }, (_, x) => place(walls[(x * 3 + level.index) % 4]!, x, 0));
   // 地基：整間廚房像放在桌上的模型
   still.push(grounded(put(box(w * TILE + 0.16, 0.3, h * TILE + 0.16, 0.06, wood), { y: -0.2 }), 0.01, 0.8));
   return {
     still: fuse(...still),
+    wall: fuse(...wall),
     movers: new Map([...movers].map(([name, list]) => [name, fuse(...list)])),
   };
 }

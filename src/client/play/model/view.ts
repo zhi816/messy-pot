@@ -7,14 +7,16 @@ import type { LevelMap, Station } from '../../../shared/levels/types.ts';
  * 世界座標：1 格 = TILE 公尺，原點在廚房正中央，+x 向右、+z 朝鏡頭、+y 向上。
  */
 export const TILE = 0.75;
-/** 遊戲中上緣空隙（分數、計時、暫停改到角落後只留這一點），乘上介面倍率 */
-export const STRIP = 6;
-/** 遊戲中底欄（做法欄）高度，乘上介面倍率。Home 條另外加在 safe.bottom */
-export const RAIL = 44;
 /** 檯面高度：東西放在這裡 */
 export const TOP = 0.52;
-/** 後牆高度，取景時要留出來 */
-const WALL = 0.62;
+/** 後牆模型多高、裝在第一排格子後緣再往後多少 */
+const WALL_TALL = 1.55;
+const WALL_BACK = 0.29;
+/** 很矮的畫面（瀏覽器工具列還在的小手機）：牆和留白都省一點，把位置讓給格子 */
+const isLow = (height: number): boolean => height < 350;
+/** 後牆露出多高；其餘的沉到檯面後面 */
+export const wallShown = (height: number): number => (isLow(height) ? 0.62 : 0.95);
+export const wallSink = (height: number): number => WALL_TALL - wallShown(height);
 export const FOV = 30;
 /** 俯角 50°：看得到臉，一格的高度仍有寬度的 0.77 倍 */
 export const PITCH = (50 * Math.PI) / 180;
@@ -29,6 +31,19 @@ export interface Insets {
 export interface Point {
   x: number;
   y: number;
+}
+
+/** 遊戲中底欄（食譜）的高度，不含 Home 條。介面縮小時也不低於 44 */
+export const railHeight = (u: number): number => Math.max(48 * u, 44);
+/** 遊戲中廚房四邊的留白。safe：瀏海和 Home 條 */
+export function kitchenPad(height: number, u: number, safe: Insets): Insets {
+  const gap = isLow(height) ? 3 : 5 * u;
+  return {
+    top: safe.top + gap,
+    right: safe.right + 5 * u,
+    bottom: safe.bottom + railHeight(u) + gap,
+    left: safe.left + 5 * u,
+  };
 }
 
 export const worldX = (w: number, col: number): number => (col - (w - 1) / 2) * TILE;
@@ -105,14 +120,14 @@ function frame(width: number, height: number, pad: Insets, pitch: number, corner
   return view;
 }
 
-/** 讓整間 w×h 的廚房（含檯面與後牆）剛好放進扣掉邊距的畫面 */
+/** 讓整間 w×h 的廚房（含檯面與整面後牆）剛好放進扣掉邊距的畫面 */
 export function fitView(width: number, height: number, pad: Insets, w: number, h: number): View {
   const [hx, hz] = [(w * TILE) / 2, (h * TILE) / 2];
   const corners = [-hx, hx].flatMap((x): Spot[] => [
     [x, 0, hz],
     [x, TOP, hz],
     [x, 0, -hz],
-    [x, WALL, -hz],
+    [x, wallShown(height), -hz - WALL_BACK],
   ]);
   return frame(width, height, pad, PITCH, corners);
 }

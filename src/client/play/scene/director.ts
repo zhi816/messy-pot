@@ -2,11 +2,11 @@ import { signal } from '@preact/signals';
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
 import type { GameEvent } from '../../../shared/protocol.ts';
-import { recipeById } from '../../../shared/recipes.ts';
 import type { StationWire } from '../../../shared/sim/types.ts';
 import type { GameAudio } from '../../audio/index.ts';
 import type { Session } from '../../contract.ts';
 import { floatOf } from '../model/hud.ts';
+import { levelPics } from '../model/pictures.ts';
 import {
   fitChefs,
   fitView,
@@ -20,12 +20,12 @@ import {
 } from '../model/view.ts';
 import { loadKit } from './assets.ts';
 import { Chef } from './chef.ts';
-import { dishShape, foodShape } from './food.ts';
 import type { Kit } from './kit.ts';
 import { badgeHeight } from './kitchen.ts';
 import { Overlay, type Person } from './overlay.ts';
+import { shotOf } from './pictures.ts';
 import { PlayView, podium } from './play-view.ts';
-import { Stage } from './stage.ts';
+import { type Picture, Stage } from './stage.ts';
 
 /**
  * 決定 3D 畫面現在演哪一幕，並負責唯一的畫格迴圈。
@@ -45,7 +45,7 @@ export type Scene =
   | { kind: 'chefs'; actors: readonly Actor[]; me: number; pad: Insets; mood?: 'cheer' }
   | { kind: 'kitchen'; session: Session; level: LevelDef; pad: Insets };
 
-const ICON_SIZE = 112;
+const ICON_SIZE = 160;
 /** 切回分頁時不要一次跳一大段動畫 */
 const MAX_DT = 0.05;
 /** 模型載這麼久還沒好就顯示重試 */
@@ -54,8 +54,8 @@ const SLOW_LOAD_MS = 30_000;
 export class Director {
   /** 模型載好了沒；failed 可以按重試 */
   readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
-  /** 小圖示：餐點 id 或料 → 圖片網址。拍好一張更新一次 */
-  readonly icons = signal<ReadonlyMap<string, string>>(new Map());
+  /** 小圖：名字見 model/pictures.ts。拍好一張更新一次 */
+  readonly icons = signal<ReadonlyMap<string, Picture>>(new Map());
 
   private readonly stage: Stage;
   private readonly overlay: Overlay;
@@ -132,6 +132,7 @@ export class Director {
       this.stage.look(this.view, 2.4);
     } else if (s.kind === 'kitchen' && this.play) {
       const { grid } = this.play.map;
+      this.play.fit(h);
       this.view = fitView(w, h, s.pad, grid.w, grid.h);
       this.stage.look(this.view, Math.hypot(grid.w, grid.h) * 0.42);
     }
@@ -209,7 +210,14 @@ export class Director {
         }),
       ];
     }
-    for (const seat of s.session.room.peek()?.seats ?? []) this.play.dress(seat.i, seat.look);
+    const seats = s.session.room.peek()?.seats ?? [];
+    for (const seat of seats) this.play.dress(seat.i, seat.look);
+    this.want(
+      levelPics(
+        s.level,
+        seats.map((seat) => seat.look),
+      ),
+    );
   }
   private endPlay(): void {
     for (const stop of this.unlisten) stop();
@@ -302,13 +310,11 @@ export class Director {
   private photograph(): void {
     const key = this.queue.shift();
     if (key === undefined || !this.kit) return;
-    const dish = recipeById(key);
-    const shape = dish ? dishShape(this.kit, dish.container, dish.parts) : foodShape(this.kit, key);
-    const url = this.stage.photo(shape, ICON_SIZE);
+    const picture = this.stage.photo(shotOf(this.kit, key), ICON_SIZE);
     const image = new Image();
-    image.src = url;
+    image.src = picture.url;
     this.pictures.set(key, image);
-    this.icons.value = new Map(this.icons.peek()).set(key, url);
+    this.icons.value = new Map(this.icons.peek()).set(key, picture);
   }
 
   dispose(): void {

@@ -8,13 +8,13 @@ import { type Motion, poseAt } from '../../src/shared/motion.ts';
 import { recipeOf } from '../../src/shared/recipes.ts';
 import type { ChefWire } from '../../src/shared/sim/types.ts';
 import type { ChefPose } from '../../src/client/contract.ts';
-import { type Insets, PITCH, project, TILE, TOP, type View, FOV } from '../../src/client/play/model/view.ts';
+import { fitView, type Insets, TILE, type View } from '../../src/client/play/model/view.ts';
 import { loadKit } from '../../src/client/play/scene/assets.ts';
 import { Chef } from '../../src/client/play/scene/chef.ts';
 import { guestShape } from '../../src/client/play/scene/chef-model.ts';
 import { dishShape, foodShape } from '../../src/client/play/scene/food.ts';
 import type { Kit, Palette } from '../../src/client/play/scene/kit.ts';
-import { buildKitchen } from '../../src/client/play/scene/kitchen.ts';
+import { toolShape } from '../../src/client/play/scene/kitchen.ts';
 import { PlayView } from '../../src/client/play/scene/play-view.ts';
 import { box, disc, fuse, put, type Shape } from '../../src/client/play/scene/shape.ts';
 import { Stage } from '../../src/client/play/scene/stage.ts';
@@ -44,28 +44,14 @@ export interface World {
 export type Tool = '切' | '煮' | '炒' | '煎' | '炸' | '裝';
 export type Who = 'mushroom' | 'egg' | 'icecream' | 'chili';
 
-/**
- * 牆降到檯面後面，露出來的部分約 0.95 公尺；等矮牆模型好了就不用沉下去。
- * 瀏覽器工具列還在的小手機（高度不到 350）再矮一點，把位置讓給格子。
- */
-export const WALL_SHOWN = innerHeight < 350 ? 0.62 : 0.95;
-export const WALL_SINK = 1.55 - WALL_SHOWN;
-/** 牆板在第一排格子後緣再往後多少：取景要算到牆的頂邊，不是格子的邊 */
-export const WALL_BACK = 0.29;
-
 export async function makeWorld(canvas: HTMLCanvasElement, look: KitchenLook): Promise<World> {
   const stage = new Stage(canvas);
   const kit = await loadKit();
   const paletteOf = kit.palette.bind(kit);
-  const pieceOf = kit.piece.bind(kit);
   const swap = KITCHENS[look];
   kit.palette = (venue: VenueId): Palette => {
     const p = paletteOf(venue);
     return swap ? { ...p, bg: swap.bg ?? p.bg, light: swap.light ?? p.light, pal: { ...p.pal, ...swap.pal } } : p;
-  };
-  kit.piece = (name, venue, flip) => {
-    const s = pieceOf(name, venue, flip);
-    return name.startsWith('wall') ? put(s, { y: -WALL_SINK }) : s;
   };
 
   const [pieces, meta] = await Promise.all([
@@ -81,37 +67,6 @@ export async function makeWorld(canvas: HTMLCanvasElement, look: KitchenLook): P
     const url = make();
     kept.set(key, url);
     return url;
-  };
-
-  /** 工作站的模型扣掉櫃子，只留檯面上的廚具 */
-  const machine = (item: string): Shape => {
-    const station = { id: 's0', kind: 'stove', item, x: 0, y: 0, cell: 0 } as unknown as Station;
-    const map = {
-      grid: { w: 1, h: 1, walk: [0] },
-      stations: [station],
-      byCell: new Map([[0, station]]),
-      byId: new Map([['s0', station]]),
-    } as unknown as LevelMap;
-    const level = { venue: 'alley-diner', index: 1 } as unknown as LevelDef;
-    const all = buildKitchen(kit, level, map).still;
-    const size = (s: Shape) => s.p.length / 3;
-    const skip = size(kit.piece('floor', 'alley-diner')) + size(kit.piece('counter', 'alley-diner'));
-    const wall = kit.piece(['wall', 'wall_window', 'wall', 'wall_shelf'][1]!, 'alley-diner');
-    const tail = size(wall) + size(box(TILE + 0.16, 0.3, TILE + 0.16, 0.06, '#000000'));
-    return slice(all, skip, size(all) - tail);
-  };
-  const toolShape = (t: Tool): Shape => {
-    if (t === '切') {
-      // 現有砧板上的刀太小、板子又和底色接近，縮到 30 像素看不出來：樣張先換木色板、放大刀
-      const board = put(box(0.62, 0.07, 0.42, 0.035, '#c98a52'), { y: 0.035 });
-      const knife = fuse(
-        put(box(0.44, 0.035, 0.17, 0.016, '#e4ebee'), { x: 0.06, y: 0.1, z: 0 }),
-        put(box(0.26, 0.055, 0.075, 0.025, '#4f7185'), { x: -0.28, y: 0.105, z: -0.045 }),
-      );
-      return fuse(board, put(knife, { ry: 0.55, x: 0.02, y: 0.01 }));
-    }
-    if (t === '煮') return above(kit.piece('stove_pot', 'alley-diner'), 0.53);
-    return above(machine({ 炒: 'stirfry', 煎: 'grill', 炸: 'fry', 裝: 'pour' }[t]), 0.45);
   };
 
   const gold = new MeshStandardMaterial({ color: '#f6b93b', roughness: 0.34, metalness: 0.05 });
@@ -139,24 +94,10 @@ export async function makeWorld(canvas: HTMLCanvasElement, look: KitchenLook): P
     return url;
   };
 
-  /** stage.photo 拍的圖四周有空白，窄的東西（麵條、蔥）會小到看不清：裁到剛好 */
   const ratios = new Map<string, number>();
   const trimmed = (shape: Shape, px: number): string => {
-    stage.photo(shape, px);
-    const c = document.createElement('canvas');
-    [c.width, c.height] = [px, px];
-    const g = c.getContext('2d', { willReadFrequently: true })!;
-    g.drawImage(stage.canvas, 0, 0);
-    const { data } = g.getImageData(0, 0, px, px);
-    let [l, t, r, b] = [px, px, 0, 0];
-    for (let y = 0; y < px; y++)
-      for (let x = 0; x < px; x++)
-        if (data[(y * px + x) * 4 + 3]! > 10) [l, t, r, b] = [Math.min(l, x), Math.min(t, y), Math.max(r, x), Math.max(b, y)];
-    const cut = document.createElement('canvas');
-    [cut.width, cut.height] = [r - l + 1, b - t + 1];
-    cut.getContext('2d')!.drawImage(c, -l, -t);
-    const url = cut.toDataURL('image/png');
-    ratios.set(url, cut.width / cut.height);
+    const { url, ratio } = stage.photo({ shape }, px);
+    ratios.set(url, ratio);
     return url;
   };
 
@@ -170,7 +111,7 @@ export async function makeWorld(canvas: HTMLCanvasElement, look: KitchenLook): P
         const r = recipeOf(id);
         return trimmed(dishShape(kit, r.container, r.parts), px);
       }),
-    tool: (name, px = 120) => once(`tool:${name}`, () => trimmed(ground(toolShape(name)), px)),
+    tool: (name, px = 120) => once(`tool:${name}`, () => trimmed(toolShape(kit, name), px)),
     chef: (who) => {
       const c = new Chef(stage, kit, DEFAULT_LOOK);
       dress(c, modelOf(who));
@@ -193,48 +134,6 @@ export async function makeWorld(canvas: HTMLCanvasElement, look: KitchenLook): P
     scene: (id, w, h) => once(`scene:${id}:${w}`, () => diorama(stage, kit, id, w, h)),
   };
   return world;
-}
-
-/** 只留一段頂點 */
-function slice(s: Shape, from: number, to: number): Shape {
-  const i: number[] = [];
-  for (let k = 0; k < s.i.length; k += 3) {
-    const [a, b, c] = [s.i[k]!, s.i[k + 1]!, s.i[k + 2]!];
-    if (Math.min(a, b, c) >= from && Math.max(a, b, c) < to) i.push(a - from, b - from, c - from);
-  }
-  return { p: s.p.slice(from * 3, to * 3), n: s.n.slice(from * 3, to * 3), c: s.c.slice(from * 3, to * 3), i: Uint32Array.from(i) };
-}
-
-/** 以相連的一塊為單位，只留整塊都在 y 以上的；沒用到的頂點一起丟掉，拍照才會對準 */
-function above(s: Shape, y: number): Shape {
-  const count = s.p.length / 3;
-  const parent = Int32Array.from({ length: count }, (_, k) => k);
-  const find = (k: number): number => {
-    let r = k;
-    while (parent[r] !== r) r = parent[r]!;
-    while (parent[k] !== r) [parent[k], k] = [r, parent[k]!];
-    return r;
-  };
-  const at = new Map<string, number>();
-  for (let k = 0; k < count; k++) {
-    const key = [0, 1, 2].map((j) => Math.round(s.p[k * 3 + j]! * 2000)).join();
-    const same = at.get(key);
-    if (same === undefined) at.set(key, k);
-    else parent[find(k)] = find(same);
-  }
-  for (let k = 0; k < s.i.length; k += 3) {
-    parent[find(s.i[k]!)] = find(s.i[k + 1]!);
-    parent[find(s.i[k + 1]!)] = find(s.i[k + 2]!);
-  }
-  const low = new Float32Array(count).fill(99);
-  for (let k = 0; k < count; k++) low[find(k)] = Math.min(low[find(k)]!, s.p[k * 3 + 1]!);
-  const to = new Int32Array(count).fill(-1);
-  const keep: number[] = [];
-  for (let k = 0; k < count; k++) if (low[find(k)]! >= y) to[k] = keep.push(k) - 1;
-  const pick = (a: Float32Array) => Float32Array.from(keep.flatMap((k) => [a[k * 3]!, a[k * 3 + 1]!, a[k * 3 + 2]!]));
-  const i: number[] = [];
-  for (let k = 0; k < s.i.length; k += 3) if (to[s.i[k]!]! >= 0) i.push(to[s.i[k]!]!, to[s.i[k + 1]!]!, to[s.i[k + 2]!]!);
-  return { p: pick(s.p), n: pick(s.n), c: pick(s.c), i: Uint32Array.from(i) };
 }
 
 /** 移到原點正上方，拍照才會置中 */
@@ -290,7 +189,7 @@ function diorama(stage: Stage, kit: Kit, id: string, w: number, h: number): stri
     if (n.startsWith('f:')) return foodShape(kit, n.slice(2));
     if (n.startsWith('g:')) return guestShape(kit, Number(n.slice(2)) * 977 + 13);
     // 縮圖的牆要看得到，補回沉下去的高度再縮矮
-    if (n.startsWith('wall')) return put(kit.piece(n, d.venue), { y: WALL_SINK - 0.34 });
+    if (n.startsWith('wall')) return put(kit.piece(n, d.venue), { y: -0.34 });
     return kit.piece(n, d.venue);
   };
   const shapes: Shape[] = [];
@@ -312,38 +211,6 @@ function diorama(stage: Stage, kit: Kit, id: string, w: number, h: number): stri
 }
 
 // ───────── 廚房背景 ─────────
-/** 和 src 的 fitView 一樣的算法，只多了「牆要露出多高」，整面牆才不會被切掉 */
-export function fitKitchen(width: number, height: number, pad: Insets, w: number, h: number, wall: number): View {
-  const [hx, hz] = [(w * TILE) / 2, (h * TILE) / 2];
-  const corners = [-hx, hx].flatMap((x): [number, number, number][] => [
-    [x, 0, hz],
-    [x, TOP, hz],
-    [x, 0, -hz],
-    [x, wall, -hz - WALL_BACK],
-  ]);
-  const focal = height / 2 / Math.tan((FOV * Math.PI) / 360);
-  const free = { w: width - pad.left - pad.right, h: height - pad.top - pad.bottom };
-  const at = (d: number): View => ({
-    pitch: PITCH, width, height, focal, eye: { x: 0, y: d * Math.sin(PITCH), z: d * Math.cos(PITCH) }, shift: { x: 0, y: 0 },
-  });
-  const extent = (v: View) => {
-    const pts = corners.map((c) => project(v, ...c));
-    const [xs, ys] = [pts.map((p) => p.x), pts.map((p) => p.y)];
-    return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
-  };
-  let [near, far] = [Math.max(...corners.map((c) => Math.hypot(...c))) + 0.5, 200];
-  for (let k = 0; k < 40; k++) {
-    const mid = (near + far) / 2;
-    const b = extent(at(mid));
-    if (b.r - b.l <= free.w && b.b - b.t <= free.h) far = mid;
-    else near = mid;
-  }
-  const view = at(far);
-  const b = extent(view);
-  view.shift = { x: pad.left + free.w / 2 - (b.l + b.r) / 2, y: pad.top + free.h / 2 - (b.t + b.b) / 2 };
-  return view;
-}
-
 export interface Snapshot {
   tick: number;
   entities: Record<string, Json>;
@@ -397,7 +264,8 @@ export function drawKitchen(
   });
   // 往前推幾格，讓客人坐好、動作到位
   for (let k = 0; k < 50; k++) play.update({ dt: 1 / 30, tick, chefs: poses, entities, terrain: null, me: 0 });
-  const view = fitKitchen(size.w, size.h, size.pad, map.grid.w, map.grid.h, WALL_SHOWN);
+  const view = fitView(size.w, size.h, size.pad, map.grid.w, map.grid.h);
+  play.fit(size.h);
   stage.look(view, Math.hypot(map.grid.w, map.grid.h) * 0.42);
   stage.render();
   return { view, map, level, play, poses };

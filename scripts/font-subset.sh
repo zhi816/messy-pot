@@ -19,14 +19,14 @@ cut_font() { # 粗細 用字檔 輸出
 cut_font 700Bold "$OUT/chars.txt" "$OUT/ui-700.woff2"
 cut_font 900Black "$OUT/chars.txt" "$OUT/ui-900.woff2"
 
-# 名字是玩家自己取的：常用字（Big5 第一字面）另外切成小份，畫面上真的出現那個字才下載
-python3 - "$OUT/chars.txt" "$WORK" <<'PY'
+# 名字是玩家自己取的：常用字（Big5 第一字面）另外切成小份，畫面上真的出現那個字才下載。
+# 切法和介面用字無關，介面加字時這幾份不會跟著變
+python3 - "$WORK" <<'PY'
 import sys
-ui = set(open(sys.argv[1], encoding='utf8').read())
 low = list(range(0x40, 0x7F)) + list(range(0xA1, 0xFF))
 common = [bytes([a, b]).decode('big5') for a in range(0xA4, 0xC7) for b in low if a < 0xC6 or b <= 0x7E]
-rest = sorted(c for c in common if c not in ui)
-size = 500
+rest = sorted(set(common))
+size = 541
 face = """@font-face {{
   font-family: "{family}";
   font-weight: {weight};
@@ -40,20 +40,12 @@ for weight, name in (('700', 'ui-700'), ('900', 'ui-900')):
 for k in range(0, len(rest), size):
     part = rest[k:k + size]
     n = k // size
-    open(f'{sys.argv[2]}/name-{n}.txt', 'w', encoding='utf8').write(''.join(part))
-    # 一段一段連著寫比較短，只在介面字的地方斷開，免得為了已經有的字去下載
-    ranges, start = [], None
-    for code in range(ord(part[0]), ord(part[-1]) + 2):
-        skip = chr(code) in ui or code > ord(part[-1])
-        if not skip and start is None:
-            start = code
-        if skip and start is not None:
-            ranges.append(f'U+{start:X}' if start == code - 1 else f'U+{start:X}-{code - 1:X}')
-            start = None
-    extra = f"\n  unicode-range: {', '.join(ranges)};"
+    open(f'{sys.argv[1]}/name-{n}.txt', 'w', encoding='utf8').write(''.join(part))
+    # 整段寫就好：介面有的字先用介面的字型，輪不到這裡，不會多下載
+    extra = f"\n  unicode-range: U+{ord(part[0]):X}-{ord(part[-1]):X};"
     # 名字只切一種粗細，兩種粗細都用它
     out.append(face.format(family='Goround Name', weight='700 900', file=f'name-{n}.woff2', extra=extra))
-open(f'{sys.argv[2]}/fonts.css', 'w', encoding='utf8').write(''.join(out))
+open(f'{sys.argv[1]}/fonts.css', 'w', encoding='utf8').write(''.join(out))
 PY
 for list in "$WORK"/name-*.txt; do cut_font 700Bold "$list" "$OUT/$(basename "$list" .txt).woff2"; done
 mv "$WORK/fonts.css" "$OUT/fonts.css"

@@ -15,8 +15,9 @@ import {
   type OrderView,
   orderViews,
 } from '../model/hud.ts';
+import { COIN, facePic, heldPic, starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
-import { Button, Dialog, Icon, Pic, Recipe, Star, useBeat } from './parts.tsx';
+import { Button, Dialog, Icon, Pic, Recipe, useBeat } from './parts.tsx';
 import { BottomSlot, RecipeBar } from './recipe-bar.tsx';
 import { SoundRows } from './sound.tsx';
 
@@ -92,14 +93,13 @@ function Signal({ session }: { session: Session }) {
   );
 }
 
-function Order({ store, order, onOpen }: { store: Store; order: OrderView; onOpen: () => void }) {
+/** 只給看的，不接點擊：它蓋在上排的工作站上，擋住就點不到砧板了 */
+function Order({ store, order }: { store: Store; order: OrderView }) {
   return (
-    <button
-      type="button"
+    <div
+      role="img"
       class={`order ${order.mood} ${order.left < 0.2 ? 'late' : ''}`}
       aria-label={order.dishes.map((d) => d.name).join('、')}
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={onOpen}
     >
       <span class="dishes">
         {order.dishes.map((d, i) => (
@@ -112,8 +112,7 @@ function Order({ store, order, onOpen }: { store: Store; order: OrderView; onOpe
         <i style={{ transform: `scaleX(${order.left})` }} />
       </span>
       {order.hurry && <em>急</em>}
-      {order.named && <em class="named">指名</em>}
-    </button>
+    </div>
   );
 }
 
@@ -135,42 +134,59 @@ export function Hud({ store, session, room }: Props) {
   const coach = coachLine(entities, level, me);
   const link = session.link.value;
   const menu = menuOf(level);
+  const look = room.seats.find((s) => s.i === me)?.look;
 
   return (
     <div class="hud">
       {board && (
-        <div class="score-chip">
+        <div class="score">
+          <Pic store={store} id={COIN} />
           <b>{board.score}</b>
-          <span class="track">
-            <i style={{ transform: `scaleX(${board.fill})` }} />
-            {[...board.notches, 1].map((at, i) => (
-              <span class="notch" key={i} style={{ left: `${at * 100}%` }}>
-                <Star on={board.stars > i} />
+          <span
+            class="track"
+            role="img"
+            aria-label={board.next === null ? '三顆星都拿到了' : `下一顆星 ${board.next} 分`}
+          >
+            <i style={{ width: `${board.fill * 100}%` }} />
+            {[1, 2, 3].map((n) => (
+              <span key={n} style={{ left: `${(n / 3) * 100}%` }}>
+                <Pic store={store} id={starPic(board.stars >= n)} />
               </span>
             ))}
           </span>
         </div>
       )}
-      <div class="clock-chip">
+      <div class="clock">
+        <Signal session={session} />
         {board && (
           <b class={board.rush ? 'time rush' : 'time'}>
             {board.seconds === null ? '--:--' : clock(board.seconds)}
           </b>
         )}
-        <Button store={store} icon="pause" label="暫停" class="pause" onClick={() => session.pause(true)} />
       </div>
-      <Signal session={session} />
+      <Button store={store} icon="pause" label="暫停" class="pause" onClick={() => session.pause(true)} />
 
-      <div class="left">
+      <div class="hands">
+        {held && (
+          <Button
+            store={store}
+            class="round hand"
+            label={`放下${itemName(held)}`}
+            onClick={() => session.drop()}
+          >
+            <Pic store={store} id={heldPic(held, level)} />
+            <small>放下</small>
+          </Button>
+        )}
         <Button
           store={store}
-          icon="smile"
-          label="表情"
+          class="round hand face"
+          label="喊話"
           onClick={() => setOpen(open === 'emote' ? null : 'emote')}
-        />
-        {held && (
-          <Button store={store} icon="down" label={`放下${itemName(held)}`} onClick={() => session.drop()} />
-        )}
+        >
+          {look && <Pic store={store} id={facePic(look)} />}
+          <small>喊話</small>
+        </Button>
       </div>
       {open === 'emote' && (
         <div class="emotes">
@@ -209,11 +225,14 @@ export function Hud({ store, session, room }: Props) {
         {coach && <p class="coach">{coach}</p>}
       </div>
 
-      <BottomSlot>
-        {level.service === 'counter' &&
-          orders.map((o) => (
-            <Order key={o.key} store={store} order={o} onOpen={() => setDish(o.dishes[0]!.id)} />
+      {level.service === 'counter' && (
+        <div class="tickets">
+          {orders.map((o) => (
+            <Order key={o.key} store={store} order={o} />
           ))}
+        </div>
+      )}
+      <BottomSlot>
         <RecipeBar
           store={store}
           dishes={menu}

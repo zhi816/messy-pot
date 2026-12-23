@@ -22,7 +22,7 @@ for (const s of Object.keys(meta.palettes)) {
   add(portrait(stage, c, 220, 220), s);
 }
 for (const n of ['counter','board','stove_pot','stove_pan','sink','plates','crate_tomato','pass','pass_bell','awning','bin','wall','wall_window','wall_shelf','divider','step','plinth'])
-  add(stage.photo(kit.piece(n, 'alley-diner'), 220), n);
-for (const id of Object.keys(catalog.recipes)) { const r = recipeOf(id); add(stage.photo(dishShape(kit, r.container, r.parts), 220), r.name); }
-for (const id of Object.keys(catalog.items)) add(stage.photo(foodShape(kit, id), 220), id);
+  add(stage.photo({ shape: kit.piece(n, 'alley-diner') }, 220).url, n);
+for (const id of Object.keys(catalog.recipes)) { const r = recipeOf(id); add(stage.photo({ shape: dishShape(kit, r.container, r.parts) }, 220).url, r.name); }
+for (const id of Object.keys(catalog.items)) add(stage.photo({ shape: foodShape(kit, id) }, 220).url, id);
 (window as unknown as { done: boolean }).done = true;

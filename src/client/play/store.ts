@@ -6,7 +6,7 @@ import type { Platform, Session } from '../contract.ts';
 import { createSession } from '../net/session.ts';
 import { createWebPlatform } from '../platform/web.ts';
 import { toastOf } from './model/hud.ts';
-import { type Insets, RAIL, STRIP } from './model/view.ts';
+import { type Insets, kitchenPad } from './model/view.ts';
 import { type Actor, Director, type Scene } from './scene/director.ts';
 import { keepAwake, screen, tryLandscape } from './screen.ts';
 
@@ -185,13 +185,7 @@ export class Store {
 
   // ───────── 現在該演哪一幕 ─────────
   private scene(): Scene {
-    const { w, safe, u } = screen.value;
-    const pad = (p: Insets): Insets => ({
-      top: safe.top + p.top * u,
-      right: safe.right + p.right * u,
-      bottom: safe.bottom + p.bottom * u,
-      left: safe.left + p.left * u,
-    });
+    const { w, h, safe, u } = screen.value;
     /** 左邊站人、右邊放面板：part 是面板佔的寬度 */
     const beside = (part: number, top = 24, bottom = 16): Insets => ({
       top: safe.top + top * u,
@@ -225,7 +219,7 @@ export class Store {
     if (room.phase === 'lobby' || !map || !level) {
       return { kind: 'chefs', actors, me, pad: beside(0.58, 74, 58) };
     }
-    return { kind: 'kitchen', session, level, pad: pad({ top: STRIP, right: 6, bottom: RAIL, left: 6 }) };
+    return { kind: 'kitchen', session, level, pad: kitchenPad(h, u, safe) };
   }
 }
 

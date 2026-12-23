@@ -3,7 +3,7 @@ import { render } from 'preact';
 import type { ComponentChildren } from 'preact';
 import catalog from '../../docs/levels/data/catalog.json';
 import { boardView, callView, clock, menuOf, moodOf, orderViews, partSteps, praise, resultLines } from '../../src/client/play/model/hud.ts';
-import { project, TILE, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
+import { kitchenPad, project, railHeight, TILE, TOP, wallShown, worldX, worldZ } from '../../src/client/play/model/view.ts';
 import { seatColor } from '../../src/client/play/model/looks.ts';
 import { seatOf, topHeight } from '../../src/client/play/scene/kitchen.ts';
 import type { Json } from '../../src/shared/entities.ts';
@@ -15,7 +15,7 @@ import { cookTicks, heatState } from '../../src/shared/sim/cooking.ts';
 import type { OrderWire, Process, StationWire } from '../../src/shared/sim/types.ts';
 import { type Ask, BUBBLE, type Box, cover, payWidth, placeBubbles, whole } from './bubbles.ts';
 import type { KitchenLook } from './kitchen-colors.ts';
-import { drawKitchen, type KitchenShot, makeWorld, WALL_BACK, WALL_SHOWN, type Seat, type Snapshot, type Tool, type World } from './world.ts';
+import { drawKitchen, type KitchenShot, makeWorld, type Seat, type Snapshot, type Tool, type World } from './world.ts';
 
 const q = new URLSearchParams(location.search);
 const screenName = q.get('screen') ?? 'play';
@@ -246,11 +246,7 @@ function Rail({ w, level }: { w: World; level: LevelDef }) {
     </nav>
   );
 }
-/** 食譜欄高度：介面縮小時也不低於 44 */
-const rail = Math.max(48 * u, 44);
-/** 廚房四邊的留白；很矮的畫面少留一點，格子才有 40 */
-const gap = H < 350 ? 3 : 5 * u;
-export const padOf = () => ({ top: safe.top + gap, right: safe.right + 5 * u, bottom: safe.bottom + rail + gap, left: safe.left + 5 * u });
+export const padOf = () => kitchenPad(H, u, safe);
 
 /** 三顆星平均排開，每一段各自往上爬；照分數比例排的話第二、三顆會疊在一起 */
 const climb = (score: number, marks: readonly number[]): number => {
@@ -327,7 +323,7 @@ function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Sna
     { x: R - 92 * u, y: 6 * u, w: 86 * u, h: 36 * u },
     { x: R - 50 * u, y: 50 * u, w: 44 * u, h: 46 * u },
   ];
-  const area: Box = { x: safe.left + 7, y: 7, w: W - safe.left - safe.right - 14, h: H - safe.bottom - rail - 18 * u };
+  const area: Box = { x: safe.left + 7, y: 7, w: W - safe.left - safe.right - 14, h: H - safe.bottom - railHeight(u) - 18 * u };
   // 叫到自己時，上緣多一條提示：左右挪到不蓋住客人和爐火的地方
   const strip: Box = { x: safe.left + 104 * u, y: 5 * u, w: 134 * u, h: 27 * u };
   if (call?.seat === ME) {
@@ -366,7 +362,7 @@ function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Sna
     placed, faces, hud, names, solid, call, guests: [...asks.map((a) => ({ id: a.id, x: a.x, y: (a.y + a.chin) / 2 })), ...eating], asks: asks.map(({ view: _, ...a }) => a),
     seats: map.stations.filter((s) => s.kind === 'table' || s.kind === 'serve').map((s) => ({ id: s.id, ...headAt(s) })), u,
     cell: project(view, TILE / 2, TOP, 0).x - project(view, -TILE / 2, TOP, 0).x,
-    wallTop: project(view, 0, WALL_SHOWN, (-gh / 2) * TILE - WALL_BACK).y,
+    wallTop: project(view, 0, wallShown(H), (-gh / 2) * TILE - 0.29).y,
   };
 
   const held = (snap.entities[`c${ME}`] as { h?: { t: string; c?: string[]; p?: string } } | undefined)?.h;

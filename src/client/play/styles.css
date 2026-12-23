@@ -101,20 +101,12 @@ ul {
   height: 100%;
 }
 
-/* 連線燈號：暫停鈕下面的三格 */
+/* 連線燈號：三格，在時間旁邊 */
 .signal {
-  position: absolute;
-  top: 5.05rem;
-  right: 2.1rem;
   display: flex;
   align-items: flex-end;
-  gap: 0.2rem;
+  gap: 0.16rem;
   height: 1.3rem;
-  padding: 0.3rem 0.5rem;
-  box-sizing: content-box;
-  border-radius: 0.8rem;
-  background: var(--enamel);
-  pointer-events: none;
 }
 .signal i {
   width: 0.35rem;
@@ -167,6 +159,7 @@ ul {
   transform: translateY(0.25rem);
 }
 .btn.round {
+  position: relative;
   padding: 0;
   flex: none;
   border-radius: 50%;
@@ -717,124 +710,165 @@ input::placeholder {
 }
 
 /* ───────── 遊戲中 ───────── */
-.score-chip,
-.clock-chip {
+.score,
+.clock {
   position: absolute;
-  top: 0.3rem;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 4.4rem;
-  padding: 0.3rem 0.9rem;
-  border-radius: 2.2rem;
+  top: 0.6rem;
+  border-radius: 1.8rem;
   background: var(--enamel);
   box-shadow:
-    inset 0 -0.35rem 0 var(--cream-edge),
-    inset 0 0.15rem 0 #fff,
+    inset 0 0 0 0.2rem var(--cream-edge),
+    0 0.25rem 0 var(--wood-deep),
     var(--shadow);
-  pointer-events: none;
-}
-.score-chip {
-  left: 0.5rem;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  min-width: 7.6rem;
-  padding: 0.45rem 0.9rem 0.55rem;
-}
-.score-chip > b {
-  font-size: 1.7rem;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
-  font-variant-numeric: tabular-nums;
 }
-.clock-chip {
-  top: 0.15rem;
-  right: 1.5rem;
-  gap: 0.18rem;
-  min-height: 4rem;
-  padding: 0.08rem 0.18rem 0.08rem 0.45rem;
-  pointer-events: none;
+.score {
+  left: 0.6rem;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.4rem;
+  width: 9.2rem;
+  height: 5.2rem;
+  padding: 0.4rem 0.9rem 0.6rem 0.5rem;
+  border-radius: 1.6rem;
 }
-.clock-chip .btn {
-  pointer-events: auto;
-  min-width: 4.4rem;
-  min-height: 4.4rem;
+.score > .pic {
+  width: 2.8rem;
+  height: 2.6rem;
 }
-.clock-chip .time {
-  font-size: 1.8rem;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
+.score > b {
+  font-size: 2.5rem;
+  font-weight: 900;
 }
-.rail .order {
-  flex: none;
-  height: 4rem;
-  min-width: 3.7rem;
-  max-width: 5.6rem;
-  padding: 0.32rem 0.28rem 0.28rem;
-  overflow: hidden;
-  border-radius: 0.7rem;
-  background: var(--cream);
-  box-shadow:
-    inset 0 0.32rem 0 var(--main),
-    inset 0 0 0 0.14rem var(--cream-edge),
-    inset 0 -0.18rem 0 var(--cream-edge),
-    0 0.15rem 0.4rem rgb(69 49 31 / 0.18);
-}
-.rail .order .bar {
-  height: 0.85rem;
+.track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 0.7rem;
+  margin: 0 0.8rem 0 0.4rem;
   border-radius: 0.4rem;
+  background: var(--cream-2);
+  box-shadow: inset 0 0.1rem 0.2rem rgb(69 49 31 / 0.2);
 }
-.rail:has(.order) .rail-cards {
-  margin-left: 0.2rem;
-  padding-left: 0.32rem;
-  border-left: 0.18rem solid var(--cream-edge);
+.track > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--yolk);
+  transition: width 0.3s;
 }
-.rail:has(.order) .rail-dome {
-  width: 2.9rem;
-  height: 2.9rem;
+.track > span {
+  position: absolute;
+  top: 50%;
 }
-.rail:has(.order) .rail-dome .pic {
-  width: 2.45rem;
-  height: 2.45rem;
+.track .pic {
+  position: absolute;
+  width: 1.8rem;
+  height: 1.8rem;
+  margin: -0.9rem;
+  filter: drop-shadow(0 0.1rem 0.1rem rgb(69 49 31 / 0.5));
+}
+.clock {
+  right: 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 8.6rem;
+  height: 3.6rem;
+  padding: 0 1rem 0 0.9rem;
+}
+.time {
+  font-size: 2.2rem;
+  font-weight: 900;
+}
+.time.rush {
+  color: var(--late);
+  animation: beat 1s infinite;
+}
+/* 和時間隔開 8 px 以上，趕時間時才不會按錯 */
+.hud .pause {
+  position: absolute;
+  top: calc(4.45rem + 8px);
+  right: 0.6rem;
+}
+.hud .btn.round {
+  width: var(--hit);
+  height: var(--hit);
+  min-width: 0;
+  min-height: 0;
+}
+.hands {
+  position: absolute;
+  top: 6.6rem;
+  left: 0.6rem;
+  display: grid;
+  grid-template-rows: repeat(2, var(--hit));
+  gap: 0.9rem;
+}
+/* 固定在第二格：拿起、放下東西時按鈕不會跳來跳去 */
+.hand.face {
+  grid-row: 2;
+}
+.hand .pic {
+  width: 3.2rem;
+  height: 2.8rem;
+  margin-top: -0.9rem;
+}
+.hand.face .pic {
+  width: 4rem;
+  height: 4rem;
+  margin-top: -0.4rem;
   overflow: hidden;
   border-radius: 50%;
 }
-.rail:has(.order) .rail-bit .pic {
-  width: 2.15rem;
-  height: 2.15rem;
+.btn.hand small {
+  position: absolute;
+  bottom: -0.35rem;
+  left: 50%;
+  translate: -50%;
+  padding: 0 0.6rem;
+  border-radius: 0.7rem;
+  background: var(--mist-deep);
+  color: #fff;
+  font-size: 1.15rem;
+  line-height: 1.5rem;
 }
-.rail:has(.order) .rail-mark {
-  width: 2.05rem;
-  height: 2.05rem;
+.emotes {
+  position: absolute;
+  top: 6.6rem;
+  left: 6rem;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  border-radius: 2rem;
+  background: var(--enamel);
+  box-shadow: var(--shadow);
 }
-.rail:has(.order:nth-of-type(3)) {
-  gap: 0.22rem;
-}
-.rail:has(.order:nth-of-type(3)) .order {
-  min-width: 3.4rem;
-  max-width: 5.2rem;
-  padding: 0.28rem 0.18rem 0.22rem;
-}
-.rail .order .dishes {
-  max-width: 100%;
-  overflow: hidden;
-}
-.rail .order .pic {
-  width: 2.1rem;
-  height: 2.1rem;
-  overflow: hidden;
-}
-.rail .order .pic img {
-  object-fit: contain;
-}
-.rail:has(.order:nth-of-type(3)) .order .pic {
-  width: 1.7rem;
-  height: 1.7rem;
-}
-.orders {
+.emotes button {
   display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+  align-items: center;
+  gap: 0.6rem;
+  height: var(--hit);
+  padding: 0 1.2rem;
+  border: 0;
+  border-radius: 1.4rem;
+  background: var(--cream);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+/* 櫃檯單：排在上緣中間，分數和時間的中間 */
+.tickets {
+  position: absolute;
+  top: 0.6rem;
+  left: 10.4rem;
+  right: 9.8rem;
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
 }
 .order {
   --mood: var(--good);
@@ -842,15 +876,15 @@ input::placeholder {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-width: 4.4rem;
-  height: 4.4rem;
-  padding: 0.2rem 0.4rem 0.6rem;
+  min-width: var(--hit);
+  height: var(--hit);
+  padding: 0.3rem 0.5rem 0.6rem;
   border: 0;
-  border-radius: 0.8rem 0.8rem 1.4rem 1.4rem;
+  border-radius: 1rem;
   background: var(--enamel);
   box-shadow:
-    inset 0 -0.2rem 0 var(--cream-edge),
-    0 0.2rem 0.6rem rgb(69 49 31 / 0.2);
+    inset 0 0 0 0.2rem var(--mood),
+    0 0.2rem 0.6rem rgb(69 49 31 / 0.3);
   animation: drop 0.25s ease-out;
 }
 .order.yellow {
@@ -911,207 +945,160 @@ input::placeholder {
   font-style: normal;
   font-weight: 900;
 }
-.order em.named {
-  background: var(--mist-deep);
+
+/* 食譜欄：一整條木檯，鋪滿到螢幕邊緣和 Home 條。高度和 model/view.ts 的 railHeight 一致 */
+.rail {
+  position: absolute;
+  bottom: calc(-1 * var(--low));
+  left: calc(-1 * var(--l));
+  right: calc(-1 * var(--r));
+  height: calc(max(4.8rem, 44px) + var(--low));
+  padding: 0 calc(0.8rem + var(--r)) var(--low) calc(0.8rem + var(--l));
+  background:
+    linear-gradient(rgb(255 255 255 / 0.22), transparent 18%),
+    repeating-linear-gradient(
+      91deg,
+      transparent 0 4.3rem,
+      rgb(107 69 42 / 0.13) 4.3rem 4.45rem,
+      transparent 4.45rem 7.1rem,
+      rgb(107 69 42 / 0.09) 7.1rem 7.2rem
+    ),
+    linear-gradient(var(--wood-light), var(--wood));
+  box-shadow:
+    inset 0 0.35rem 0 rgb(255 240 214 / 0.45),
+    0 -0.3rem 0.8rem rgb(69 49 31 / 0.35);
+  touch-action: none;
 }
-.time {
-  font-size: 2.2rem;
+/* 間距改了，recipe-bar.tsx 的 iconSize 要跟著改 */
+.rail-cards {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 1rem;
 }
-.time.rush {
-  color: var(--late);
-  animation: beat 1s infinite;
-}
-.track {
+.rail-card {
   position: relative;
-  display: block;
-  height: 0.8rem;
-  margin-right: 0.9rem;
-  border-radius: 0.4rem;
-  background: rgb(69 49 31 / 0.16);
-}
-.track > i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--yolk);
-  transform-origin: left;
-  transition: transform 0.3s;
-}
-.notch {
-  position: absolute;
-  top: 50%;
-  translate: -50% -55%;
-  line-height: 0;
-}
-.left {
-  position: absolute;
-  top: 6.4rem;
-  left: 0.4rem;
-  display: grid;
-  gap: 0.5rem;
-  max-height: calc(100% - 11.2rem);
-  overflow: visible;
-  pointer-events: auto;
-  background: transparent;
-}
-.left .btn.round {
-  border-radius: 50%;
-  background: var(--enamel);
-}
-.emotes {
-  position: absolute;
-  top: 6.4rem;
-  left: 5.6rem;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
-  padding: 0.8rem;
-  border-radius: 2rem;
-  background: var(--enamel);
-  box-shadow: var(--shadow);
-}
-.emotes button {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  height: 4.4rem;
-  padding: 0 1.2rem;
+  flex: none;
+  min-width: 44px;
+  height: max(4.8rem, 44px);
+  padding: 0;
   border: 0;
-  border-radius: 1.4rem;
-  background: var(--cream);
-  font-size: 1.5rem;
-  font-weight: 700;
+  background: none;
 }
+.dome {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 5.8rem;
+  height: 5.8rem;
+  margin: -1.3rem -1.4rem 0 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #fff 0, var(--enamel) 42%, var(--cream-2) 100%);
+  box-shadow:
+    inset 0 0 0 0.22rem #fff,
+    0 0 0 0.22rem var(--mist-deep),
+    0 0.45rem 0.6rem rgb(69 49 31 / 0.45);
+}
+.dome .pic {
+  width: 4.7rem;
+  height: 4.3rem;
+}
+.rail-card.on .dome {
+  box-shadow:
+    inset 0 0 0 0.22rem #fff,
+    0 0 0 0.35rem var(--yolk),
+    0 0.45rem 0.6rem rgb(69 49 31 / 0.45);
+}
+.tray {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 3.9rem;
+  margin-top: 0.3rem;
+  padding: 0.2rem 0.6rem 0 1.8rem;
+  border-radius: 0 1.2rem 1.2rem 0;
+  background: rgb(77 48 26 / 0.36);
+  box-shadow:
+    inset 0 0.25rem 0.4rem rgb(60 36 18 / 0.45),
+    0 0.12rem 0 rgb(255 255 255 / 0.4);
+}
+.tray > b {
+  position: absolute;
+  top: -1.25rem;
+  left: 2rem;
+  padding: 0 0.7rem;
+  border-radius: 0.7rem;
+  background: var(--enamel);
+  box-shadow:
+    0 0 0 0.12rem var(--mist-deep),
+    0 0.2rem 0.3rem rgb(69 49 31 / 0.35);
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1.7rem;
+  white-space: nowrap;
+}
+.chain {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.chain + .chain::before {
+  content: "";
+  width: 0.25rem;
+  height: 2.2rem;
+  margin-right: 0.3rem;
+  border-radius: 0.2rem;
+  background: rgb(255 240 214 / 0.55);
+}
+.chain .pic {
+  display: contents;
+}
+.chain img {
+  width: auto;
+  height: auto;
+  max-width: calc(var(--icon) * var(--widest));
+  max-height: var(--icon);
+}
+.rail img {
+  filter: drop-shadow(0 0.12rem 0.1rem rgb(50 30 14 / 0.4));
+}
+/* 四道菜：盤子和間距小一點，省下的寬度給小圖 */
+.rail-cards.tight {
+  gap: 0.5rem;
+}
+.tight .dome {
+  width: 5rem;
+  height: 5rem;
+  margin: -0.7rem -1.3rem 0 0;
+}
+.tight .dome .pic {
+  width: 4.1rem;
+  height: 3.7rem;
+}
+.tight .tray {
+  gap: 0.2rem;
+  padding: 0.2rem 0.4rem 0 1.5rem;
+}
+.tight .tray > b {
+  left: 1.6rem;
+}
+.tight .chain + .chain::before {
+  width: 0.2rem;
+  margin: 0 0.05rem 0 0;
+}
+
 .news {
   position: absolute;
-  top: auto;
-  bottom: 6.2rem;
+  bottom: calc(max(4.8rem, 44px) + 1.8rem);
   left: 6rem;
   right: 6rem;
   display: grid;
   justify-items: center;
   gap: 0.4rem;
-}
-.rail {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: flex-end;
-  gap: 0.45rem;
-  height: 4.4rem;
-  padding: 0.1rem 0.28rem 0.15rem;
-  background: var(--cream);
-  box-shadow:
-    inset 0 0.18rem 0 var(--ink),
-    inset 0 0.34rem 0 #fff,
-    0 -0.2rem 0.7rem rgb(69 49 31 / 0.14);
-  overflow: visible;
-  touch-action: pan-x;
-}
-.rail-cards {
-  display: flex;
-  align-items: stretch;
-  justify-content: space-evenly;
-  gap: 0.16rem;
-  flex: 1;
-  min-width: 0;
-}
-.rail-card {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 0.04rem;
-  flex: 0 1 auto;
-  min-width: 4.4rem;
-  min-height: 4.1rem;
-  height: 4.1rem;
-  padding: 0 0.04rem 0.12rem;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  font-size: 1.15rem;
-  font-weight: 700;
-  overflow: visible;
-}
-.rail-card.on .rail-dome {
-  box-shadow:
-    0 0 0 0.18rem var(--main),
-    inset 0 0.15rem 0 #fff,
-    0 0.18rem 0.28rem rgb(69 49 31 / 0.22);
-}
-.rail-card-dish {
-  display: inline-flex;
-  align-items: flex-end;
-  flex: none;
-}
-.rail-dome {
-  display: grid;
-  place-items: center;
-  width: 3.2rem;
-  height: 3.2rem;
-  margin-top: -0.95rem;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--enamel);
-  box-shadow:
-    0 0 0 0.16rem var(--ink),
-    inset 0 0.16rem 0 #fff,
-    0 0.18rem 0.28rem rgb(69 49 31 / 0.22);
-}
-.rail-dome .pic {
-  display: block;
-  width: 2.7rem;
-  height: 2.7rem;
-  overflow: hidden;
-  border-radius: 50%;
-}
-.rail-dome .pic img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
-  transform: scale(1.12);
-}
-.rail-bit .pic img {
-  filter: drop-shadow(0.07rem 0 0 var(--ink)) drop-shadow(-0.07rem 0 0 var(--ink))
-    drop-shadow(0 0.07rem 0 var(--ink)) drop-shadow(0 -0.07rem 0 var(--ink))
-    drop-shadow(0 0.12rem 0.1rem rgb(69 49 31 / 0.35));
-}
-.rail-card-dish b {
-  display: none;
-}
-.rail-card-parts {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.08rem;
-  flex: none;
-  padding-bottom: 0.15rem;
-}
-.rail-bit {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.02rem;
-  flex: none;
-}
-.rail-bit .pic {
-  width: 2.4rem;
-  height: 2.4rem;
-}
-.rail-mark {
-  width: 2.25rem;
-  height: 2.25rem;
-  flex: none;
-  fill: var(--cream);
-  stroke: var(--ink);
-  stroke-width: 2.15;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0.06rem 0 0 var(--ink)) drop-shadow(-0.06rem 0 0 var(--ink))
-    drop-shadow(0 0.06rem 0 var(--ink)) drop-shadow(0 -0.06rem 0 var(--ink))
-    drop-shadow(0 0.1rem 0.1rem rgb(69 49 31 / 0.32));
 }
 .news p {
   padding: 0.5rem 1.4rem;
@@ -1312,6 +1299,10 @@ input::placeholder {
   translate: -50% 0;
   animation: rise 0.2s ease-out;
 }
+/* 遊戲中：在食譜欄和教學提示的上面，兩個都不蓋到 */
+.hud ~ .toast {
+  bottom: calc(max(4.8rem, 44px) + 5.6rem + var(--low, 0px));
+}
 .lost {
   position: absolute;
   top: 0.8rem;
@@ -1461,9 +1452,6 @@ main.wait {
   }
   .total b {
     font-size: 2.4rem;
-  }
-  .rail-card-dish b {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

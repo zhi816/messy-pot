@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { recipeOf } from '../../../shared/recipes.ts';
 import { partName, partSteps, wareName } from '../model/hud.ts';
+import { rawPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 
 /** 到處都用得到的小零件 */
@@ -72,11 +73,11 @@ export function Button(p: {
   );
 }
 
-/** 餐點或料的小圖：直接用遊戲裡的模型拍的，還沒拍好時留空位 */
+/** 小圖：直接用遊戲裡的模型拍的，還沒拍好時留空位。名字見 model/pictures.ts */
 export function Pic({ store, id, class: name = '' }: { store: Store; id: string; class?: string }) {
   useEffect(() => store.director.want([id]), [store, id]);
-  const url = store.director.icons.value.get(id);
-  return <span class={`pic ${name}`}>{url && <img src={url} alt="" draggable={false} />}</span>;
+  const picture = store.director.icons.value.get(id);
+  return <span class={`pic ${name}`}>{picture && <img src={picture.url} alt="" draggable={false} />}</span>;
 }
 
 /** 一道菜的做法：番茄 切→煮，裝盤子 */
@@ -94,7 +95,7 @@ export function Recipe({ store, id }: { store: Store; id: string }) {
         <div class="how">
           {partSteps(id).map((p, i) => (
             <span class="part" key={`${p.item}${i}`} title={partName(p.item)}>
-              <Pic store={store} id={p.item} />
+              <Pic store={store} id={rawPic(p.item)} />
               {p.name}
               {p.steps.map((s) => (
                 <em key={s}>{s}</em>

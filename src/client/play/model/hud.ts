@@ -73,20 +73,6 @@ export const wareName = (recipe: string): string | null => {
   return container && WARE[container];
 };
 
-/** 湯湯水水和飯麵畫成碗，和其他用盤子的菜分開（和 3D 成品同一條規則） */
-const inBowl = (parts: readonly string[]) =>
-  parts.some((p) => p === 'boil(tomato+)' || p === 'boil(noodle)' || p === 'rice');
-
-/** 底欄用的器皿圖：盤、碗、杯、紙袋、鐵盤。飲料的杯子本身就是容器 */
-export const wareIcon = (recipe: string): '盤' | '碗' | '杯' | '袋' | '鐵盤' | null => {
-  const { container, parts } = recipeOf(recipe);
-  if (container === null) return '杯';
-  if (container === 'bag') return '袋';
-  if (container === 'pan') return '鐵盤';
-  if (container === 'plate') return inBowl(parts) ? '碗' : '盤';
-  return null;
-};
-
 /** 這一關會出現的所有餐點，照第一次出現的順序 */
 export const menuOf = (level: LevelDef): string[] => [
   ...new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat()),
@@ -152,7 +138,6 @@ export interface OrderView {
   /** 還沒有人去點餐：不知道要什麼 */
   asking: boolean;
   hurry: boolean;
-  named: boolean;
   again: boolean;
   /** 在哪張桌子，櫃檯模式是 null */
   table: string | null;
@@ -173,7 +158,6 @@ export function orderViews(entities: Entities, tick: number): OrderView[] {
         mood: moodOf(left),
         asking: o.ask === 1,
         hurry: o.hurry === 1,
-        named: o.named === 1,
         again: o.again === 1,
         table: o.at ?? null,
       },
@@ -191,14 +175,21 @@ export interface BoardView {
   stars: number;
   /** 下一顆星要幾分；已經三星是 null */
   next: number | null;
-  /** 分數條 0–1，滿格 = 三星 */
+  /** 分數條 0–1：三顆星平均排開，每一段各自往上爬，門檻靠得再近也不會疊在一起 */
   fill: number;
-  /** 前兩顆星在分數條的位置 0–1 */
-  notches: [number, number];
   rush: boolean;
   easy: boolean;
   /** 半場變化還有幾秒；不在預告時間內是 null */
   half: number | null;
+}
+
+function climb(score: number, marks: readonly number[]): number {
+  let from = 0;
+  for (const [k, to] of marks.entries()) {
+    if (score < to) return (k + Math.max(0, score - from) / Math.max(1, to - from)) / marks.length;
+    from = to;
+  }
+  return 1;
 }
 
 export function boardView(entities: Entities, tick: number, level?: LevelDef): BoardView | null {
@@ -214,8 +205,7 @@ export function boardView(entities: Entities, tick: number, level?: LevelDef): B
     seconds: left === null ? null : Math.ceil(left / TICK_HZ),
     stars,
     next: (g.marks as readonly number[])[stars] ?? null,
-    fill: Math.min(1, g.score / Math.max(1, three)),
-    notches: [one / Math.max(1, three), two / Math.max(1, three)],
+    fill: climb(g.score, g.marks),
     rush: left !== null && left <= RULES.rushTicks,
     easy: g.easy === 1,
     half: toHalf !== null && toHalf > 0 && toHalf <= warn ? Math.ceil(toHalf) : null,

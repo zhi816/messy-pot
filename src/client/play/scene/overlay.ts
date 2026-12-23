@@ -59,7 +59,7 @@ export interface OverlayFrame {
   me: number;
 }
 
-/** 圖示：餐點 id 或料 → 去背小圖 */
+/** 小圖：名字見 model/pictures.ts */
 export type Icons = ReadonlyMap<string, HTMLImageElement>;
 
 export class Overlay {
@@ -222,6 +222,14 @@ export class Overlay {
     c.fillStyle = fill;
     c.fillText(s, x, y);
   }
+  /** 小圖放進 w×h 的框裡，中心在 (x, y)，不變形 */
+  private picture(key: string, x: number, y: number, w: number, h: number): void {
+    const icon = this.icons.get(key);
+    if (!icon?.complete || icon.naturalWidth === 0) return;
+    const s = Math.min(w / icon.naturalWidth, h / icon.naturalHeight);
+    const [iw, ih] = [icon.naturalWidth * s, icon.naturalHeight * s];
+    this.c.drawImage(icon, x - iw / 2, y - ih / 2, iw, ih);
+  }
   private tickMark(at: Point, size: number): void {
     const { c } = this;
     c.beginPath();
@@ -290,9 +298,8 @@ export class Overlay {
     } else {
       o.dishes.forEach((d, i) => {
         const cx = x - w / 2 + 6 + size * (i + 0.5);
-        const icon = this.icons.get(d.id);
         this.c.globalAlpha = d.done ? 0.35 : 1;
-        if (icon?.complete && icon.naturalWidth > 0) this.c.drawImage(icon, cx - 13, y - 17, 26, 26);
+        this.picture(d.id, cx, y - 4, 26, 24);
         this.c.globalAlpha = 1;
         if (d.done) {
           this.dot({ x: cx, y: y - 4 }, 7, MOOD.green, CREAM);
