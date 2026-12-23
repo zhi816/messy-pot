@@ -36,7 +36,7 @@
 ### 要重畫的現有地圖
 `1-3`、`1-4`、`1-5`、`1-6` 的桌子都在最外圈，草稿在 `classic.json` 的 `rework`，菜單和其他欄位照舊。
 - 1-6 半場從「多開三桌」改成「多開兩桌」，因為要留出走道
-- 重畫後用 `levels.py tune 400 1-3 1-4 1-5 1-6` 重算星線，結果附在 PR。**等星線新規則定案後再算**（[STAR_PROPOSAL.md](STAR_PROPOSAL.md)）；沒定案就先交地圖，寫明「星線待重算」
+- 重畫後用 `levels.py tune 400 1-3 1-4 1-5 1-6` 重算星線，結果附在 PR。用新規則算（[PR #14](https://github.com/zhi816/messy-pot/pull/14)，[STAR_PROPOSAL.md](STAR_PROPOSAL.md)）；它還沒合併就先交地圖，寫明「星線待重算」
 
 ## 3. 時間
 | 項目 | 值 |

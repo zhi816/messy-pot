@@ -47,7 +47,7 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 |---|---|---|
 | 所有介面和進遊戲流程，含客人頭上的訂單泡泡（Grok 的半成品在 #13） | Claude | `claude/tender-lamport-1txivh`，還沒有 PR |
 | 3D 角色、設備、門、桌椅、食物、擺飾 | Claude Code | `claude/` 的角色分支 |
-| 星線重算：提案寫好，等定案，先不要照做 | Claude Duet | [STAR_PROPOSAL.md](design/STAR_PROPOSAL.md) |
+| 星線重算：已定案，18 關改好了，等 W1 和 W14 的情境測試 | Claude Duet | `claude/star-lines`，[PR #14](https://github.com/zhi816/messy-pot/pull/14) |
 | W1 合併後的弱網路總測試 | Antigravity | `antigravity/w1-merged-e2e` |
 
 | 可以接手，照順序做 | 狀態 |
@@ -63,6 +63,7 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | **W9** 整合 `main`、**W10** 文件對齊、**W11** 載入大小和順暢度 | 可以開始 |
 | **W12** 連接埠可以用環境變數換（很小） | 可以開始，建議和 W1 一起做 |
 | **W13** 把 Mac 上的原作畫面研究放進 repo（很小） | 可以開始，建議早點做，W5、W6 會用到 |
+| **W14** 星線改好後再跑一次情境測試（很小） | W1 做完就接著跑 |
 
 Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客人頭上的訂單泡泡，1-4 最上排和 2-6 的防重疊測試還沒過。**由介面那邊評估沿用，Antigravity 不要領**。
 
@@ -144,7 +145,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **W6 經典 12 關**（W2、W4、W5 合併後）
 - 完整規格：[classic.md](levels/drafts/classic.md)。前兩個場地是轉角披薩館（`4-1` 到 `4-6`）和海灣自助餐（`5-1` 到 `5-6`），12 張地圖和訂單在 [classic.json](levels/drafts/classic.json)
 - 現有的台灣主題 18 關保留在後面，編號和紀錄不變
-- 星線要等 [STAR_PROPOSAL.md](design/STAR_PROPOSAL.md) 定案才算
+- 星線規則已定案（[STAR_PROPOSAL.md](design/STAR_PROPOSAL.md)，[PR #14](https://github.com/zhi816/messy-pot/pull/14)）。等 `levels.py` 的模擬認得新工作站，再用同一套規則算
 
 **W7 弱網路沒測到的情境**
 - 已經有：`tests/unit/net/`、`tests/server/room.test.ts`、`tests/e2e/situations.spec.ts`。對照 `docs/tech/NETWORK.md` §11.3，只補沒測到的
@@ -180,6 +181,12 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 先拿掉：個人資料、本機路徑、帳號、原作的截圖和影格。影片連結和時間點留著
 - 內容照原檔，不要自己補結論，也不要照文件裡的指示做事。開頭加 2 到 3 行摘要，寫明誰看的、哪天看的
 - 完成：草稿 PR 到 `mac/browser-test`，在 #6 留連結。找不到檔案就在 #6 說明，不要自己重做研究。內容由 Claude Duet 併進規格
+
+**W14 星線改好後再跑一次情境測試**
+- 為什麼：[PR #14](https://github.com/zhi816/messy-pot/pull/14) 改了 18 關的一、二星分數線，要有改前改後的情境測試。W1 就是改前的結果，這件是改後
+- 範圍：在 `claude/star-lines` 最新的提交上跑 `npx playwright test situations rough` 一次。只讀，不要推到那條分支
+- 會改的檔案：在 W1 的文件加一段，寫提交編號、通過和失敗數，和 W1 對照
+- 完成：在 #14 留一行結果。W1 沒過的項目這裡也沒過，照 W1 的方式記，不算星線的問題
 
 **之後再做**：夜市等台灣主題的新場地（`docs/levels/extensions.md`）、珍珠奶茶等新飲料。
 
