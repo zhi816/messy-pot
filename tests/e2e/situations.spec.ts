@@ -244,3 +244,89 @@ test('同一個人開第二個分頁：新的接手，舊的說明原因；重�
   await guest.cookUntil(() => guest.taps > taps + 3);
   expect([...host.errors, ...guest.errors, ...second.errors]).toEqual([]);
 });
+
+test('三人局兩人同時斷線且手上拿著東西：剩一人照玩、10 秒後物品放回檯面、兩人重連回原位', async ({
+  browser,
+}) => {
+  const [ca, cb, cc] = [await browser.newContext(), await browser.newContext(), await browser.newContext()];
+  const host = await Cook.open(ca, '小宇', 24);
+  const g1 = await Cook.open(cb, '阿明', 25);
+  const g2 = await Cook.open(cc, '小華', 26);
+  await gather([host, g1, g2], '1-2');
+  await startLevel([host, g1, g2]);
+  const s1 = g1.me;
+  const s2 = g2.me;
+
+  const box1 = g1.stationOf('box')!;
+  const box2 = g2.stationOf('box')!;
+  const holding = (seat: number) =>
+    Boolean((host.entity(`c${seat}`) as Record<string, unknown> | undefined)?.h);
+
+  // 讓兩位客人都先走到箱子拿一份食材
+  for (let i = 0; i < 12 && (!holding(s1) || !holding(s2)); i++) {
+    if (!holding(s1)) await g1.tap(box1);
+    if (!holding(s2)) await g2.tap(box2);
+    await host.page.waitForTimeout(800);
+  }
+  expect(holding(s1)).toBe(true);
+  expect(holding(s2)).toBe(true);
+
+  const [restore1, restore2] = await Promise.all([cut(cb, g1.page), cut(cc, g2.page)]);
+  // CDP 離線不會送出關閉訊框，伺服器要等 SERVER.silence.busy.off（10 秒）才判定離線，再過 10 秒才放下東西
+  const waitOff = Date.now();
+  await host.cookUntil(
+    () =>
+      (host.room!.seats[s1]!.on === false && host.room!.seats[s2]!.on === false) ||
+      Date.now() - waitOff > 20_000,
+  );
+  expect(host.room!.seats[s1]!.on).toBe(false);
+  expect(host.room!.seats[s2]!.on).toBe(false);
+  const waitDrop = Date.now();
+  await host.cookUntil(() => (!holding(s1) && !holding(s2)) || Date.now() - waitDrop > 15_000);
+  expect(host.room!.phase).toBe('playing');
+  expect(host.room!.pause).toBeNull();
+  expect(holding(s1)).toBe(false);
+  expect(holding(s2)).toBe(false);
+
+  await Promise.all([restore1(), restore2()]);
+  await expect
+    .poll(() => host.room!.seats[s1]!.on && host.room!.seats[s2]!.on, { timeout: 15_000 })
+    .toBe(true);
+  expect(g1.me).toBe(s1);
+  expect(g2.me).toBe(s2);
+  const t1 = g1.taps;
+  const t2 = g2.taps;
+  await Promise.all([g1.cookUntil(() => g1.taps > t1 + 3), g2.cookUntil(() => g2.taps > t2 + 3)]);
+  expect(host.errors).toEqual([]);
+  // CDP 模擬離線期間 Chrome 會印出預期的 ERR_INTERNET_DISCONNECTED
+  expect([...g1.errors, ...g2.errors].filter((e) => !e.includes('ERR_INTERNET_DISCONNECTED'))).toEqual([]);
+});
+
+test('混合房間：三人良好加一人很差，四人玩完一關', async ({ browser }) => {
+  const nets = ['good', 'good', 'good', 'awful'] as const;
+  const cooks: Cook[] = [];
+  for (let i = 0; i < 4; i++) {
+    cooks.push(await Cook.open(await browser.newContext(), `玩家${i + 1}`, 27 + i));
+  }
+  const code = await gather(cooks, '1-1');
+  for (const [i, c] of cooks.entries()) {
+    c.room = null;
+    await c.page.goto(`/r/${code}?net=${nets[i]}&debug=1`);
+    await c.phase('lobby');
+  }
+  await expect.poll(() => cooks[0]!.room!.seats.every((s) => s.on)).toBe(true);
+  await startLevel(cooks);
+  expect(cooks[0]!.room!.crew).toBe(4);
+  await Promise.all(cooks.map((c) => c.cookUntil()));
+  const r = cooks[0]!.room!.result!;
+  console.log(
+    `混合房間(3 good + 1 awful) ${r.score}分 ${r.stars}★ 送出${r.served} 點擊${cooks.map((c) => c.taps).join('、')}`,
+  );
+  expect(r.stars).toBeGreaterThanOrEqual(1);
+  expect(r.served).toBeGreaterThan(0);
+  for (const c of cooks) {
+    expect(c.room!.result!.score).toBe(r.score);
+    expect(c.room!.result!.stars).toBe(r.stars);
+  }
+  expect(cooks.flatMap((c) => c.errors)).toEqual([]);
+});
