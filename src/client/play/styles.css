@@ -773,8 +773,9 @@ input::placeholder {
   flex: none;
   height: 4rem;
   min-width: 3.7rem;
-  max-width: 4.4rem;
+  max-width: 5.6rem;
   padding: 0.32rem 0.28rem 0.28rem;
+  overflow: hidden;
   border-radius: 0.7rem;
   background: var(--paper);
   box-shadow:
@@ -814,9 +815,25 @@ input::placeholder {
   gap: 0.22rem;
 }
 .rail:has(.order:nth-of-type(3)) .order {
-  min-width: 3.15rem;
-  max-width: 3.45rem;
+  min-width: 3.4rem;
+  max-width: 5.2rem;
   padding: 0.28rem 0.18rem 0.22rem;
+}
+.rail .order .dishes {
+  max-width: 100%;
+  overflow: hidden;
+}
+.rail .order .pic {
+  width: 2.1rem;
+  height: 2.1rem;
+  overflow: hidden;
+}
+.rail .order .pic img {
+  object-fit: contain;
+}
+.rail:has(.order:nth-of-type(3)) .order .pic {
+  width: 1.7rem;
+  height: 1.7rem;
 }
 .orders {
   display: flex;
@@ -937,9 +954,13 @@ input::placeholder {
   display: grid;
   gap: 0.5rem;
   max-height: calc(100% - 11.2rem);
-  overflow-y: auto;
+  overflow: visible;
   pointer-events: auto;
-  touch-action: pan-y;
+  background: transparent;
+}
+.left .btn.round {
+  border-radius: 50%;
+  background: var(--cream);
 }
 .emotes {
   position: absolute;
