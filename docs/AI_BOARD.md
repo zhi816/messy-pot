@@ -52,7 +52,7 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | 經典菜單規則第一批（W2，ADR-0041）：披薩、沙拉、可樂機、外帶披薩盒。烤箱先用 10 秒，價格照我們的公式 | #19，已合併 |
 | 審查修正（W3）、整合 `main`（W9）、文件對齊（W10）、連接埠（W12） | #24、#27、#28、#22，已合併 |
 | 載入大小和順暢度（W11）：首次載入約 600 KB；**三角形約 50 萬，遠超 4 萬預算**，由 Claude Code 處理模型 | #29，已合併 |
-| 模擬真人玩（W8）：數字重跑過，一致。單人偏難、3–4 人偏鬆，地圖定案重新試算時由 Claude 一起調，**現在不要改星線** | #26，已合併 |
+| 模擬真人玩（W8）：數字重跑過，一致。單人偏難、3–4 人偏鬆，新星線已經修正，跟著 W5 放進去 | #26，已合併 |
 
 | 進行中 | 誰 | 在哪裡 |
 |---|---|---|
@@ -63,14 +63,14 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 |---|---|
 | **W7** 弱網路沒測到的情境 | 做好了但**有一則測試必定失敗**，先改 #25。原因和改法在 #25 的留言，順便修 `room.test.ts` 兩則不穩的測試 |
 | **W4** 經典菜單的規則：沾粉、冰淇淋櫃、自助餐檯 | **可以開始**，W7 改完接著做。W2 已合併，照同一套寫法 |
-| **W5** 門口、座位、內外場：客人從門走進來，大桌小桌，泡泡不重疊 | ⏸ 場地大小和地圖還在確認，改好會在 #6 留言。W4 交回後再開始 |
+| **W5** 門口、座位、內外場：客人從門走進來，大桌小桌，泡泡不重疊 | **地圖和星線都定案了，可以先讀規格**。W4 交回後開始 |
 | **W6** 經典 12 關的地圖和資料 | 等 W4、W5 |
 
 Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客人頭上的訂單泡泡，1-4 最上排和 2-6 的防重疊測試還沒過。**由介面那邊評估沿用，Antigravity 不要領**。
 
-**4. 之後最重要的一件：W5 門口、座位、內外場**（等 #6 留言「W5 地圖改好了」再開始）
+**4. 之後最重要的一件：W5 門口、座位、內外場**（W4 交回後開始，地圖已經好了）
 - 為什麼：現在客人直接在座位上長出來，沒有門；座位太擠，泡泡會疊在一起；桌子只有一種；廚房和用餐區的地板一樣
-- 先看：規格 [ENTRANCE.md](design/ENTRANCE.md)，桌椅佔哪幾格 [SEATING.md](levels/drafts/SEATING.md)，地圖 [classic.json](levels/drafts/classic.json) 的 `rework`、`lanes`、`tableKinds`，檢查規則 [check.py](levels/drafts/check.py)
+- 先看：規格 [ENTRANCE.md](design/ENTRANCE.md)，桌椅佔哪幾格 [SEATING.md](levels/drafts/SEATING.md)，地圖 [classic.json](levels/drafts/classic.json) 的 `rework`、`lanes`、`tableKinds`，俯視圖 [maps/](levels/maps/)，星線 [stars.json](levels/drafts/stars.json)，兩個畫面 [ADR-0043](decisions/0043-two-screens.md)，檢查規則 [check.py](levels/drafts/check.py)
 - 分三個小 PR，一個接一個：資料和檢查 → 伺服器 → 畫面和聲音
 - 完成條件在 ENTRANCE.md §6
 
@@ -141,14 +141,17 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 桌型七種，大桌小桌都有，一張桌子可以坐好幾位；每位客人還是自己的訂單和泡泡。每組桌椅佔哪幾格在 [SEATING.md](levels/drafts/SEATING.md)
 - 全部座位同時有泡泡也不能重疊，在 667×375 檢查；每張椅子的泡泡位置開關卡時算一次就固定
 - 地板分內場和外場。桌邊關用 `.` 和 `,` 分，櫃檯關外面那條是外場
-- 重畫的只有 1-3 到 1-6，這四關重算星線。其他 14 關只加走道和地板，分數和星線不變
+- 重畫的是 1-3 到 1-6 和 3-6。其他 13 關只加走道和地板
+- **18 關的星線全部換成 [stars.json](levels/drafts/stars.json)**，已經算好，放進 `starTune` 再跑 `levels.py write`。不要跑 `levels.py tune`，會蓋掉
+- 1-5、1-6、3-6 分兩個畫面，多一個欄位 `screens`，規則在 ENTRANCE.md §2.8。`levels.py check` 的一格下限改成每個畫面 40 px（工具列還在時 36 px）
+- 順便改兩處舊說法：ADR-0028 和 HANDOFF.md 的「整個廚房一個畫面放完」改成「小場地一個畫面，大場地兩個（ADR-0043）」
 - 門、桌椅、地板、客人的造型由 Claude Code 做，先用方塊和兩種純色代替
 - 和 W2、W4 都會改 `levels.py`、`catalog.json`、`src/shared/levels/`、`src/shared/sim/`，**W4、W5 也不要同時做：W4 先，交回後才開始 W5**
 
 **W6 經典 12 關**（W5、W2、W4 合併後）
 - 完整規格：[classic.md](levels/drafts/classic.md)。前兩個場地是轉角披薩館（`4-1` 到 `4-6`）和海灣自助餐（`5-1` 到 `5-6`），12 張地圖和訂單在 [classic.json](levels/drafts/classic.json)
 - 現有的台灣主題 18 關保留在後面，編號和紀錄不變
-- 星線規則已定案（[STAR_PROPOSAL.md](design/STAR_PROPOSAL.md)，[PR #14](https://github.com/zhi816/messy-pot/pull/14)）。等 `levels.py` 的模擬認得新工作站，再用同一套規則算
+- 星線：讓 `tests/helpers/human.ts` 認得新工作站，再用 [STARS.md](levels/drafts/STARS.md) 同一套做法算（`star-sim.ts`、`stars.py`）。4-4、4-6、5-5、5-6 分兩個畫面
 
 **W7 弱網路沒測到的情境**
 - 已經有：`tests/unit/net/`、`tests/server/room.test.ts`、`tests/e2e/situations.spec.ts`。對照 `docs/tech/NETWORK.md` §11.3，只補沒測到的
@@ -206,6 +209,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。18 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-24 [Claude Duet] 30 關場地大小定案，7 關分兩個畫面（ADR-0043）；1-3 到 1-6、3-6 和經典 11 關地圖重畫；18 關星線用真的規則重算
 - 2026-12-24 [Claude Duet] 審查 Antigravity 的 8 個 PR，每個都實際跑測試。#19、#22、#24、#26、#27、#28、#29 合進 `mac/browser-test`，合起來 `npm run check` 通過（672 個測試）；#25 要改
 - 2026-12-23 [Antigravity] W2、W3、W8、W9、W10、W11、W12 做完
 - 2026-12-23 [Claude Duet] 座位、桌型、內外場的規格和地圖重畫（1-3 到 1-6、經典 12 關）；#14、#16、#17 審查完，合進 `mac/browser-test`
