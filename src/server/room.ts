@@ -66,6 +66,8 @@ export class GameRoom extends DurableObject<Env> {
   private wasIdle = true;
   private dbTriedAt = Number.NEGATIVE_INFINITY;
   private failures = 0;
+  /** 已寫入儲存。?open=1 可先在記憶體裡開房，第一個人坐上才算存在 */
+  private persisted = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -74,7 +76,24 @@ export class GameRoom extends DurableObject<Env> {
     const saved = kv.get<RoomData>('room');
     // 補上預設值：更新程式後，舊房間的存檔可能少了新欄位
     this.data = saved ? { ...newRoom(saved.code, saved.epoch), ...saved } : null;
-    if (!this.data) return;
+    this.persisted = this.data !== null;
+    if (!this.data) {
+      // 還沒寫入的 ?open=1 草稿碰上重啟：接回連線，仍用同一套房間時鐘
+      const code = ctx.id.name;
+      const sockets = [...ctx.getWebSockets()];
+      if (!code || sockets.length === 0) return;
+      this.open(code);
+      const now = this.now();
+      for (const ws of sockets) {
+        const conn = Conn.restore(ws, now);
+        if (!conn) continue;
+        conn.joinBy = now + SERVER.joinTimeoutMs;
+        conn.recount(now);
+        this.conns.set(ws, conn);
+      }
+      this.schedule();
+      return;
+    }
     const now = this.now();
     for (const ws of ctx.getWebSockets()) {
       const conn = Conn.restore(ws, now);
@@ -108,13 +127,14 @@ export class GameRoom extends DurableObject<Env> {
   claim(code: string): boolean {
     if (this.data) return false;
     this.open(code);
+    this.persisted = true;
     this.commit();
     return true;
   }
 
   status(): RoomStatus {
     const { data } = this;
-    if (!data) return { exists: false, players: 0, phase: null };
+    if (!data || !this.persisted) return { exists: false, players: 0, phase: null };
     return { exists: true, players: data.seats.filter((s) => s.on).length, phase: data.phase };
   }
 
@@ -125,12 +145,24 @@ export class GameRoom extends DurableObject<Env> {
     log('info', 'room-opened');
   }
 
+  /** 草稿還沒人坐上：丟掉記憶體狀態，不留儲存與鬧鐘 */
+  private discardDraft(): void {
+    if (this.persisted) return;
+    this.data = null;
+    this.flow = null;
+    this.roomDirty = false;
+    clearTimeout(this.timer);
+    this.timer = null;
+  }
+
   // ───────── 連線進出 ─────────
 
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    // 邀請連結：房間閒置關掉後，用同一個代碼重新打開，朋友不用再傳一次連結
-    if (!this.data && url.searchParams.get('open') === '1') this.open(url.pathname.split('/').pop()!);
+    // 邀請連結：房間閒置關掉後，用同一個代碼重新打開。先在記憶體裡開房，第一個人坐上才寫入
+    if (!this.data && url.searchParams.get('open') === '1') {
+      this.open(url.pathname.split('/').pop() ?? this.ctx.id.name ?? '');
+    }
 
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
@@ -143,7 +175,8 @@ export class GameRoom extends DurableObject<Env> {
     else {
       conn.remember();
       this.conns.set(server, conn);
-      this.commit();
+      if (this.persisted) this.commit();
+      else this.schedule();
     }
     return new Response(null, { status: 101, webSocket: client, headers });
   }
@@ -196,12 +229,14 @@ export class GameRoom extends DurableObject<Env> {
     this.conns.delete(conn.ws);
     conn.forget();
     conn.close(code);
+    if (!this.persisted) this.commit();
   }
 
   private discard(conn: Conn, code: number, reason: string): void {
     this.conns.delete(conn.ws);
     conn.forget();
     conn.hangUp(code, reason);
+    if (!this.persisted) this.commit();
   }
 
   private connOf(seat: number): Conn | undefined {
@@ -228,10 +263,11 @@ export class GameRoom extends DurableObject<Env> {
     conn.joining = false;
 
     // 等資料庫的期間，對方可能已經斷線，房間也可能關了
-    const { data, flow } = this;
-    if (!data || !flow || !this.conns.has(conn.ws)) return;
-    const now = this.now();
+    if (!this.conns.has(conn.ws)) return;
     if (member.status === 'denied') return this.drop(conn, 'auth');
+    const { data, flow } = this;
+    if (!data || !flow) return;
+    const now = this.now();
     const pid = member.status === 'ok' ? member.id : msg.pid;
     if (data.kicked.includes(pid) || data.kicked.includes(msg.pid)) return this.drop(conn, 'kicked');
 
@@ -540,6 +576,15 @@ export class GameRoom extends DurableObject<Env> {
   private commit(): void {
     const { data, flow } = this;
     if (!data || !flow) return;
+    // 草稿還沒人坐上：先踢掉逾時連線，再決定丟掉或繼續等，不寫入、不設鬧鐘
+    if (!this.persisted && data.seats.length === 0) {
+      this.refreshPresence(this.now());
+      if (!this.data) return;
+      if (this.conns.size === 0) this.discardDraft();
+      else this.schedule();
+      return;
+    }
+    this.persisted = true;
     const now = this.now();
     this.refreshPresence(now);
     flow.advance(now);
@@ -616,7 +661,7 @@ export class GameRoom extends DurableObject<Env> {
 
   private setAlarm(): void {
     const { data } = this;
-    if (!data) return;
+    if (!data || !this.persisted) return;
     const want = this.nextAlarm(data);
     // 已經有更早的就不動：它響的時候會重新計算，不必每次都寫入
     if (this.alarmAt !== undefined && this.alarmAt !== null && this.alarmAt <= want) return;
@@ -649,6 +694,7 @@ export class GameRoom extends DurableObject<Env> {
     clearTimeout(this.timer);
     this.data = null;
     this.flow = null;
+    this.persisted = false;
     await this.ctx.storage.deleteAll();
     log('info', 'room-closed');
   }

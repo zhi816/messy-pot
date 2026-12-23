@@ -1,5 +1,7 @@
 import { evictDurableObject, runDurableObjectAlarm } from 'cloudflare:test';
+import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { SERVER } from '../../src/server/config.ts';
 import { NET, ROOM } from '../../src/shared/config.ts';
 import {
   api,
@@ -79,6 +81,114 @@ describe('開房與進房', () => {
     await until(() => odd.error, 'err');
     expect(odd.error).toBe('not-found');
   });
+
+  it('未送 join 的 ?open=1 握手不能開房，也不能寫入 DO 儲存或鬧鐘', async () => {
+    const code = 'ZZZX';
+    expect((await api('GET', `/api/rooms/${code}`)).body).toEqual({
+      exists: false,
+      players: 0,
+      phase: null,
+    });
+    const probe = await Client.open(code, newPlayer(), '?open=1');
+    await probe.close();
+    expect((await api('GET', `/api/rooms/${code}`)).body.exists).toBe(false);
+    const left = await inside(code, (_, state) => state.storage.list());
+    expect(left.size).toBe(0);
+    expect(await inside(code, (_, state) => state.storage.getAlarm())).toBeNull();
+    expect(await inside(code, (room) => (room as unknown as { timer: unknown }).timer)).toBeNull();
+    expect(await stubOf(code).claim(code)).toBe(true);
+  });
+
+  it('?open=1 連上卻不 join，逾時會斷線且不留下計時器', async () => {
+    const code = 'ZZJT';
+    const silent = await Client.open(code, newPlayer(), '?open=1');
+    skip(SERVER.joinTimeoutMs + 1000);
+    await inside(code, (room) => room.commit());
+    await until(() => silent.closed, 'closed');
+    expect(silent.closed).not.toBeNull();
+    expect((await api('GET', `/api/rooms/${code}`)).body.exists).toBe(false);
+    expect((await inside(code, (_, state) => state.storage.list())).size).toBe(0);
+    expect(await inside(code, (_, state) => state.storage.getAlarm())).toBeNull();
+    expect(await inside(code, (room) => (room as unknown as { timer: unknown }).timer)).toBeNull();
+  });
+
+  it('缺房 ?open=1 送垃圾訊息或 join 被拒，仍不寫入儲存', async () => {
+    const junkCode = 'ZZJV';
+    const junk = await Client.open(junkCode, newPlayer(), '?open=1');
+    junk.ws.send('hello');
+    await junk.close();
+    expect((await api('GET', `/api/rooms/${junkCode}`)).body.exists).toBe(false);
+    expect((await inside(junkCode, (_, state) => state.storage.list())).size).toBe(0);
+    expect(await inside(junkCode, (_, state) => state.storage.getAlarm())).toBeNull();
+
+    const deniedCode = 'ZZJD';
+    const owner = await register();
+    const fake = await Client.open(deniedCode, { ...newPlayer(), id: owner.id }, '?open=1');
+    fake.hello();
+    await until(() => fake.error, 'err');
+    expect(fake.error).toBe('auth');
+    expect((await api('GET', `/api/rooms/${deniedCode}`)).body.exists).toBe(false);
+    expect((await inside(deniedCode, (_, state) => state.storage.list())).size).toBe(0);
+    expect(await inside(deniedCode, (_, state) => state.storage.getAlarm())).toBeNull();
+  });
+
+  it('用 ?open=1 重開房間後，開房的人 ping 有回應', async () => {
+    const host = await Client.join('ZZPK', newPlayer(), undefined, '?open=1');
+    expect(host.room?.code).toBe('ZZPK');
+    await host.ping();
+    expect(host.closed).toBeNull();
+  });
+
+  it('過了 1-1 的人用 ?open=1 重開房間，welcome 看得到下一關', async () => {
+    const p = await register();
+    await env.DB.prepare(
+      `INSERT INTO level_records VALUES (?1, ?2, ?3, ?4, 2, '[{"id":"secret-id","name":"小華"}]', ?5, 1, 1, ?6)`,
+    )
+      .bind(p.id, HOME[0]!, 1, 100, crypto.randomUUID(), 0)
+      .run();
+    const host = await Client.join('ZZPU', p, undefined, '?open=1');
+    expect(host.room?.unlocked).toEqual([HOME[0], HOME[1]]);
+  });
+
+  it('重開時資料庫連不上，恢復後會補上進度', async () => {
+    const p = await register();
+    await env.DB.prepare(
+      `INSERT INTO level_records VALUES (?1, ?2, ?3, ?4, 2, '[{"id":"secret-id","name":"小華"}]', ?5, 1, 1, ?6)`,
+    )
+      .bind(p.id, HOME[0]!, 1, 100, crypto.randomUUID(), 0)
+      .run();
+    const broken = {
+      prepare: () => ({ bind: () => ({}) }),
+      batch: () => Promise.reject(new Error('D1 down')),
+    } as unknown as D1Database;
+    const pending = await Client.open('ZZPD', p, '?open=1');
+    await inside('ZZPD', (r) => Object.assign(r, { env: { ...env, DB: broken } }));
+    pending.hello();
+    await until(() => pending.me >= 0 || pending.error, 'welcome');
+    expect(pending.error).toBeNull();
+    const before = pending.room!.unlocked.length;
+    await inside('ZZPD', (r) => Object.assign(r, { env }));
+    await pending.ping();
+    expect(pending.room!.unlocked).toHaveLength(before);
+    await pass(20_000, [pending]);
+    await until(() => pending.room!.unlocked.length > before, '補上進度');
+    expect(pending.room?.unlocked).toEqual([HOME[0], HOME[1]]);
+  });
+
+  it('房間不存在時，?open=1 開房要走一般請求額度', async () => {
+    const headers = { 'cf-connecting-ip': '203.0.113.41' };
+    const me = newPlayer();
+    let tries = 0;
+    while ((await api('GET', '/api/me', { as: me, headers })).status !== 429) {
+      if (++tries > 130) throw new Error('一般請求沒有上限');
+    }
+    const probe = await Client.open('ZZZW', me, '?open=1', headers);
+    await until(() => probe.error, 'err');
+    expect(probe.error).toBe('rate-limit');
+    expect(
+      (await api('GET', '/api/rooms/ZZZW', { headers: { 'cf-connecting-ip': '203.0.113.42' } })).body.exists,
+    ).toBe(false);
+  }, 20_000);
 
   it('滿員時多的人進不來；離線夠久的位子可以讓出來', async () => {
     const code = await newRoom();
