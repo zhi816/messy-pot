@@ -25,7 +25,7 @@
 ## 可以領的工作
 在協作 PR 留言「`[名字] 認領 A1`，分支、會改的檔案」就開始，不用等人答應。
 
-**Grok 的順序（12/23 宇要我們把能做的都先交給 Grok）**：A1 → B4 → A5 → A3 → B2 → A2 → A6 → B5 → C2 → C3 → C4 → C5 → B1 → B3 → A4。C1 等交接文件出現後才開始，排在 B4 後面。做完一件直接接下一件；卡住就先做後面的，不用等我們。
+**Grok 的順序（12/23 宇要我們把能做的都先交給 Grok）**：A1 → B4（先修嚴重的）→ **A6** → A5 → A3 → B2 → A2 → B5 → C2 → C3 → C4 → C5 → B1 → B3 → A4。C1 等交接文件出現後才開始，排在 B4 後面。做完一件直接接下一件；卡住就先做後面的，不用等我們。
 
 **每一件都一樣**：一件工作一條 `grok/` 分支、一個草稿 PR；預設值自己選，寫在 PR 裡；做完留一段短交接，寫做了什麼、還剩什麼、怎麼測。不合併、不登入、不付費、不部署，不決定配色。
 
@@ -59,11 +59,17 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 - 不要改：連線核心（`src/client/net/`、`src/server/room*`）。原因在那裡就只回報；原因在測試自己，可以開 PR 修。不要用加長時限或跳過測試來解決
 - 完成：在 PR #4 留言寫原因、證據和重現步驟；重現不了就寫跑了幾次、什麼環境
 
-**A6 手機橫向的介面和選單**
-- 檔案：`src/client/play/ui/`、`src/client/play/screen.ts`、`src/client/play/styles.css` 的版面部分。測試在 `tests/unit/play/ui.test.ts`
-- 做：`npm run preview` 打開，照 `docs/design/UI_LAYOUT.md` 看 667×375、852×393、1024×768 的首頁、登入、大廳、造型、廚房、結算、聲音，找出切到、太小、擋住、按不到的地方，修版面
-- 不要改：顏色（`styles.css` 開頭的顏色變數，宇還沒選配色）、`src/client/play/scene/`、點擊操作的方式
-- 完成：每個問題附修正前後的截圖；按鈕大小和安全區符合 UI_LAYOUT；`npm run check` 通過
+**A6 手機橫向的介面排版：以原作為準，再優化**（12/23 宇提前到試玩和嚴重問題之後）
+- 宇的決定：我們和朋友都習慣《Ready, Set, Cook!》的介面排版，以它為準，再做我們自己的優化。**訂單（現在要做什麼）放在畫面最下面一欄**
+- 檔案：`src/client/play/ui/`、`src/client/play/screen.ts`、`src/client/play/styles.css` 的版面部分；`src/client/play/model/view.ts` 可以改，只限上下留白（`STRIP`、`Insets`）；`docs/design/UI_LAYOUT.md` §3 改成新版面。測試在 `tests/unit/play/ui.test.ts`
+- 先列表：訂單、分數、計時、星星、暫停、玩家資訊、手上的東西，在原作各放哪裡，寫出根據哪張截圖的檔名。`hkppl_*` 四張是另一個版本，不用。沒看到的寫「沒看到」，不要猜
+- 再改：先關卡中，再選關、結算、大廳（有資料才照著改）。原作是直向的畫面，保留相對位置，改成適合橫向的比例，寫在 PR
+- 底欄：不能蓋住會點到的工作站和客人；避開 Home 條和瀏海；訂單最多時還看得清楚；點訂單看做法要保留，而且不能誤點成走路
+- 注意高度：現在上緣已經用掉 44 px，667×375 最大的地圖一格約 43 px。訂單移到下面時，上緣要跟著收掉或變小，格子不能比現在小
+- 看：1 到 4 人；667×325、667×375、852×393、932×430；最大的地圖 1-6、2-6、3-6
+- 比原作多做的優化另外列一張清單，讓宇分得出來
+- 不要改：顏色（`styles.css` 開頭的顏色變數）、`src/client/play/scene/`、3D、連線、點擊操作的方式。圖示和圖都用我們自己的；原作截圖只留在原來的 `grok/benchmark-ready-set-cook`
+- 完成：對照表、我們遊戲修改前後的截圖、優化清單；`npm run check` 通過
 
 **B1 個人紀錄頁**
 - 檔案：新增 `src/client/play/ui/records.tsx`、`src/client/play/records.css`、`tests/unit/play/records.test.ts`；`src/client/play/ui/lobby.tsx`、`src/client/play/ui/app.tsx`、`src/client/play/store.ts` 只加入口，按鈕用文字就好
