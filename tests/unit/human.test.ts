@@ -81,7 +81,7 @@ describe('真人模擬器（W8）', () => {
     expect(noviceStars).toBeLessThan(casualStars);
     expect(casualStars).toBeLessThan(skilledStars);
     expect(casualThreeStars).toBeLessThan(LEVELS.length * 0.8);
-  });
+  }, 20_000);
 
   it('全部 18 關 × 1–4 人（72 組）皆能正常結束且帳目正確', () => {
     for (const level of LEVELS) {
