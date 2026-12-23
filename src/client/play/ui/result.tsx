@@ -61,7 +61,7 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
             {resultLines(r).map((l) => (
               <li key={l.label}>
                 <span>{l.label}</span>
-                <b class={l.value < 0 ? 'bad' : ''}>{l.value < 0 ? `−${-l.value}` : l.value}</b>
+                <b class={l.value < 0 ? 'bad' : ''}>{l.value < 0 ? `−${-l.value}` : l.value} 分</b>
               </li>
             ))}
           </ul>

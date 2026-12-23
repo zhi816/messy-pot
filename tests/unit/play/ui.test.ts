@@ -214,6 +214,8 @@ describe('遊戲中版面', () => {
     expect(css).toMatch(/\.rail\s*\{[^}]*height:\s*4\.4rem/s);
     expect(css).toMatch(/\.rail-card\s*\{[^}]*min-width:\s*4\.4rem/s);
     expect(css).toMatch(/\.rail-card\s*\{[^}]*min-height:\s*4\.1rem/s);
+    expect(css).toMatch(/\.rail-card\s*\{[^}]*flex:\s*0 1 auto/s);
+    expect(css).toMatch(/\.rail-cards\s*\{[^}]*justify-content:\s*space-evenly/s);
     expect(css).toMatch(/env\(safe-area-inset-top\)/);
     expect(css).toMatch(/env\(safe-area-inset-bottom\)/);
     expect(css).toMatch(/\.score-chip/);
@@ -239,7 +241,7 @@ describe('遊戲中版面', () => {
         h(BottomSlot, {
           children: h(RecipeBar, {
             store,
-            dishes: ['plain-noodles', 'beef-noodles'],
+            dishes: ['plain-noodles', 'beef-noodles', 'cucumber-salad', 'milk-tea', 'grilled-toast'],
             current: 'plain-noodles',
             onPick: (id: string) => picked.push(id),
           }),
@@ -248,11 +250,10 @@ describe('遊戲中版面', () => {
     render(h(Page, {}), root as never);
     await paint();
     const buttons = root.all('button');
-    expect(buttons.length).toBe(2);
+    expect(buttons.length).toBe(5);
     expect(buttons[0]!.text).toContain('陽春麵');
     expect(buttons[1]!.text).toContain('牛肉麵');
-    expect(root.all('em').some((n) => n.text.includes('煮'))).toBe(true);
-    expect(root.all('em').some((n) => n.text.includes('切'))).toBe(true);
+    expect(root.all('svg').length).toBeGreaterThanOrEqual(8);
     expect(root.all('span').length).toBeGreaterThanOrEqual(6);
     const dish = buttons[1]!;
     dish.dispatchEvent(new Event('pointerdown', { bubbles: true }));
@@ -261,6 +262,9 @@ describe('遊戲中版面', () => {
     expect(picked).toEqual(['beef-noodles']);
     expect(css).toMatch(/\.ui \.rail/);
     expect(css).toMatch(/\.rail-cards/);
+    expect(css).toMatch(/\.result \.side\s*\{[^}]*max-height:\s*calc\(100% - 1\.2rem\)/s);
+    expect(css).toMatch(/\.result \.side\s*\{[^}]*overflow-y:\s*auto/s);
+    expect(css).toMatch(/\.result \.side\s*\{[^}]*touch-action:\s*pan-y/s);
     expect(leaked).toBe(0);
   });
 });

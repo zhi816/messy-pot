@@ -13,6 +13,7 @@ import {
   praise,
   resultLines,
   toastOf,
+  wareIcon,
   wareName,
 } from '../../../src/client/play/model/hud.ts';
 import { LOOK_ROWS, missingLooks } from '../../../src/client/play/model/looks.ts';
@@ -79,6 +80,12 @@ describe('做法與菜單', () => {
     }
     expect(partSteps('tomato-soup')[0]!.steps).toEqual(['切', '煮']);
     expect(wareName('tomato-soup')).toBe('盤子');
+    expect(wareIcon('tomato-soup')).toBe('碗');
+    expect(wareIcon('beef-noodles')).toBe('碗');
+    expect(wareIcon('cucumber-salad')).toBe('盤');
+    expect(wareIcon('milk-tea')).toBe('杯');
+    expect(wareIcon('grilled-toast')).toBe('袋');
+    expect(wareIcon('tray-egg')).toBe('鐵盤');
   });
   it('手上東西的名字', () => {
     expect(itemName({ t: 'food', p: 'tomato+' })).toMatch(/^切好的/);
@@ -150,6 +157,7 @@ describe('選關與結算', () => {
   });
   it('分數明細加起來等於總分，沒發生的扣分不列', () => {
     const r = {
+      crew: 2,
       served: 4,
       missed: 1,
       lines: { dishes: 160, tips: 20, late: 0, left: 5, burnt: 0 },
@@ -160,6 +168,7 @@ describe('選關與結算', () => {
     expect(lines.map((l) => l.label).join()).not.toMatch(/燒焦|來晚/);
     expect(praise(r, 0)).toBe('切了 9 次');
     expect(praise(r, 3)).toBe('一起撐完全場');
+    expect(praise({ ...r, crew: 1 }, 3)).toBe('獨自撐完全場');
   });
 });
 
