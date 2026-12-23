@@ -213,7 +213,7 @@ describe('經典菜單第二批（W4）：價錢與資料定義', () => {
   it('HUD 文字與步驟正確，包含沾粉與餐檯滿提示', () => {
     expect(partName('drumstick^')).toBe('裹粉的雞腿');
     expect(partName('shrimp+^')).toBe('裹粉的切好的蝦子');
-    expect(partName('fry(shrimp+^)')).toBe('炸好的裹粉的切好的蝦子');
+    expect(partName('fry(shrimp+^)')).toBe('炸好的蝦子');
     expect(partSteps('fries')[0]?.steps).toEqual(['切', '炸']);
     expect(partSteps('fried-drumstick')[0]?.steps).toEqual(['沾粉', '炸']);
     expect(partSteps('fried-shrimp')[0]?.steps).toEqual(['切', '沾粉', '炸']);
@@ -592,23 +592,214 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
     expect(pickEv.some((e) => e.e === 'pick' && (e.x as { r: string }).r === 'fried-shrimp')).toBe(true);
   });
 
+  it('單格半場換菜剩 2 份舊菜：後 3 位依序改點舊菜、舊菜、新菜，絕不能沒夾菜就拿分', () => {
+    const singleLevel: LevelDef = {
+      id: 't-bf-single-swap',
+      venue: 'granny-buffet',
+      index: 1,
+      name: '單格換菜',
+      blurb: '單格餐檯剩 2 份薯條後換炸蝦',
+      seconds: 240,
+      map: ['#1=3===L=I#', '=.........=', '=..t.t.t..=', '=.........=', 'C....a....D', '#=Y=F=W=T=#'],
+      crates: { '1': 'potato', '3': 'shrimp' },
+      buffet: { a: { dish: 'fries', cap: 2 } },
+      spawns: [
+        [1, 3],
+        [2, 3],
+        [4, 3],
+        [5, 3],
+      ],
+      service: 'buffet',
+      container: 'plate',
+      wash: true,
+      fire: true,
+      cycle: [['ice-cream']],
+      work: { fries: 22, 'fried-shrimp': 28, 'ice-cream': 6 },
+      change: {
+        atSec: 40,
+        warnSec: 10,
+        buffet: { a: { dish: 'fried-shrimp', cap: 3 } },
+        orderCycle: [['fried-shrimp']],
+        opens: [],
+        text: '薯條換炸蝦',
+      },
+    };
+    const b = makeBench(singleLevel, 3);
+    const slotA = stationOf(b, 'a').id;
+
+    // 半場前餐檯 a 留 2 份薯條存量（直接設定存量以精準測試半場單格清空規則）
+    b.game.kitchen.at(slotA).buf!.stock = 2;
+    expect(bufWire(b, slotA)).toEqual({ dish: 'fries', stock: 2, cap: 2 });
+
+    // 先清掉開場客人，等推進到半場（第 40 秒）
+    const left = Math.max(0, 40 * TICK_HZ - b.game.tick);
+    b.run(left);
+    expect(b.game.kitchen.halved).toBe(true);
+    expect(bufWire(b, slotA)).toEqual({ dish: 'fries', stock: 2, cap: 2, next: 'fried-shrimp' });
+
+    // 把半場前的舊單送完並清桌，再等 3 位新客人入座
+    for (const [, o] of ordersOf(b)) {
+      if (o.r[0] === 'ice-cream') {
+        b.use(b.id('dispenser', 'ice-cream'), 0);
+        b.use(o.at!, 0);
+      }
+    }
+    b.run(RULES.eatTicks + 5);
+    for (const s of b.game.map.stations) {
+      if (s.kind === 'table') {
+        const st = b.game.kitchen.at(s.id);
+        st.dirty = 0;
+        delete st.tip;
+      }
+    }
+    b.run(Math.round(40 * TICK_HZ));
+    const postHalf = ordersOf(b)
+      .map(([, o]) => o)
+      .filter((o) => o.r[0] !== 'ice-cream')
+      .sort((a, b2) => a.b - b2.b);
+    expect(postHalf.length).toBe(3);
+    expect(postHalf.map((o) => o.r[0])).toEqual(['fries', 'fries', 'fried-shrimp']);
+
+    // 依序給前兩位送盤：各夾 1 份薯條（存量 2 → 1 → 0，歸 0 後切炸蝦）
+    const beforeScore = b.game.score;
+    b.use(b.id('plates'), 0);
+    b.use(postHalf[0]!.at!, 0);
+    b.run(Math.round(5 * TICK_HZ));
+    expect(bufWire(b, slotA)).toEqual({ dish: 'fries', stock: 1, cap: 2, next: 'fried-shrimp' });
+    const after1 = b.game.score;
+    expect(after1 - beforeScore).toBe(20);
+
+    b.use(b.id('plates'), 0);
+    b.use(postHalf[1]!.at!, 0);
+    b.run(Math.round(5 * TICK_HZ));
+    expect(bufWire(b, slotA)).toEqual({ dish: 'fried-shrimp', stock: 0, cap: 3 });
+    const after2 = b.game.score;
+    expect(after2 - after1).toBe(20);
+
+    // 第三位送空盤：餐檯沒炸蝦前必須站著等（絕不能白拿 25 分）
+    b.use(b.id('plates'), 0);
+    b.use(postHalf[2]!.at!, 0);
+    b.run(Math.round(5 * TICK_HZ));
+    expect(b.game.score).toBe(after2);
+    const waiting3 = ordersOf(b).find(([, o]) => o.at === postHalf[2]!.at!);
+    expect(waiting3?.[1].buf?.s).toBe('wait');
+
+    // 補 1 份炸蝦 → 第三位夾走，存量歸 0，走回座位拿到炸蝦 25 分
+    cookDish(b, 'fried-shrimp');
+    b.use(slotA, 0);
+    b.run(Math.round(5 * TICK_HZ));
+    expect(bufWire(b, slotA)).toEqual({ dish: 'fried-shrimp', stock: 0, cap: 3 });
+    expect(b.game.score - after2).toBe(25);
+  });
+
+  it('單格半場換菜：點新菜的客人若先走到仍有舊菜的餐檯，改夾舊菜並照舊菜計價', () => {
+    const singleLevel: LevelDef = {
+      id: 't-bf-single-early',
+      venue: 'granny-buffet',
+      index: 1,
+      name: '先走搶舊菜',
+      blurb: '點炸蝦的客人搶先走到還有薯條的餐檯',
+      seconds: 240,
+      map: ['#1=3===L=I#', '=.........=', '=..t.t.t..=', '=.........=', 'C....a....D', '#=Y=F=W=T=#'],
+      crates: { '1': 'potato', '3': 'shrimp' },
+      buffet: { a: { dish: 'fries', cap: 2 } },
+      spawns: [
+        [1, 3],
+        [2, 3],
+        [4, 3],
+        [5, 3],
+      ],
+      service: 'buffet',
+      container: 'plate',
+      wash: true,
+      fire: true,
+      cycle: [['ice-cream']],
+      work: { fries: 22, 'fried-shrimp': 28, 'ice-cream': 6 },
+      change: {
+        atSec: 40,
+        warnSec: 10,
+        buffet: { a: { dish: 'fried-shrimp', cap: 3 } },
+        orderCycle: [['fried-shrimp']],
+        opens: [],
+        text: '薯條換炸蝦',
+      },
+    };
+    const b = makeBench(singleLevel, 3);
+    const slotA = stationOf(b, 'a').id;
+    b.game.kitchen.at(slotA).buf!.stock = 1;
+    b.run(Math.max(0, 40 * TICK_HZ - b.game.tick));
+    for (const [, o] of ordersOf(b)) {
+      if (o.r[0] === 'ice-cream') {
+        b.use(b.id('dispenser', 'ice-cream'), 0);
+        b.use(o.at!, 0);
+      }
+    }
+    b.run(RULES.eatTicks + 5);
+    for (const s of b.game.map.stations) {
+      if (s.kind === 'table') {
+        const st = b.game.kitchen.at(s.id);
+        st.dirty = 0;
+        delete st.tip;
+      }
+    }
+    b.run(Math.round(30 * TICK_HZ));
+    const postHalf = ordersOf(b)
+      .map(([, o]) => o)
+      .filter((o) => o.r[0] !== 'ice-cream')
+      .sort((a, b2) => a.b - b2.b);
+    expect(postHalf.length).toBeGreaterThanOrEqual(2);
+    expect(postHalf[0]!.r[0]).toBe('fries');
+    const shrimpGuest = postHalf.find((o) => o.r[0] === 'fried-shrimp')!;
+    expect(shrimpGuest).toBeDefined();
+
+    // 讓點炸蝦的客人先拿盤子走到還有 1 份薯條的餐檯 a
+    const beforeDishes = b.game.save().lines.dishes;
+    b.use(b.id('plates'), 0);
+    b.use(shrimpGuest.at!, 0);
+    b.run(Math.round(5 * TICK_HZ));
+    expect(bufWire(b, slotA)).toEqual({ dish: 'fried-shrimp', stock: 0, cap: 3 });
+    expect(b.game.save().lines.dishes - beforeDishes).toBe(20);
+  });
+
   it('自助餐第 4 關起 2 人連線支援指名結帳，存檔還原後狀態一致', () => {
-    const level: LevelDef = { ...BUFFET_SWAP, id: 't-bf-named', cycle: [['fries']] };
+    const level: LevelDef = { ...BUFFET_LEVEL, index: 4, id: 't-bf-named', cycle: [['fries']] };
     const b = makeBench(level, 2);
     const slotA = stationOf(b, 'a').id;
-    // 推進過 firstSec 讓下一張單產生指名結帳
+    // 推進過 firstTicks 並服務完舊單，直到確定產生指名結帳訂單
     b.run(RULES.named.firstTicks + 5);
     cookDish(b, 'fries');
     b.use(slotA);
-    const namedOrder = ordersOf(b).find(([, o]) => o.named)?.[1];
-    if (namedOrder) {
-      b.use(b.id('plates'), 0);
-      b.use(namedOrder.at!, 0);
-      const saved = b.game.save();
-      const restored = Game.load(level, saved);
-      expect(restored.entities()).toEqual(b.game.entities());
+    let namedOrder: OrderWire | undefined;
+    for (let i = 0; i < 6 && !namedOrder; i++) {
+      namedOrder = ordersOf(b).find(([, o]) => o.named)?.[1];
+      if (namedOrder) break;
+      const normal = ordersOf(b).find(([, o]) => o.r[0] === 'fries' && o.buf?.s === 'plate')?.[1];
+      if (normal) {
+        b.use(b.id('plates'), 0);
+        b.use(normal.at!, 0);
+        cookDish(b, 'fries');
+        b.use(slotA);
+      }
+      b.run(Math.round(25 * TICK_HZ));
     }
-    // 也驗證餐檯有存量與半場狀態時的 save/load
+    expect(namedOrder).toBeDefined();
+    if ((b.game.kitchen.at(slotA).buf?.stock ?? 0) === 0) {
+      cookDish(b, 'fries');
+      b.use(slotA);
+    }
+    b.use(b.id('plates'), 0);
+    b.use(namedOrder!.at!, 0);
+    const saved = b.game.save();
+    const restored = Game.load(level, saved);
+    expect(restored.entities()).toEqual(b.game.entities());
+    // 等客人走去夾菜吃完觸發指名結帳（必要時再補一次薯條以免被前一單夾空）
+    b.run(Math.round(5 * TICK_HZ));
+    if (ordersOf(b).some(([, o]) => o.at === namedOrder!.at)) {
+      cookDish(b, 'fries');
+      b.use(slotA);
+    }
+    b.run(RULES.eatTicks + Math.round(10 * TICK_HZ));
+    expect(b.call?.at).toBe(namedOrder!.at);
     const saved2 = b.game.save();
     const restored2 = Game.load(level, saved2);
     expect(restored2.entities()).toEqual(b.game.entities());
