@@ -29,7 +29,7 @@
       "3": {"intervalSec": 8.0, "orders": 20, "fullScore": 550, "stars": [195, 470, 550]},
       "4": {"intervalSec": 6.9, "orders": 24, "fullScore": 660, "stars": [230, 605, 705]}
     },
-    "workSec": {"grilled-toast": 11.1, "radish-cake": 15.8},
+    "workSec": {"grilled-toast": 11.143, "radish-cake": 15.79},
     "patienceSec": [54.0, 54.0]
   }
 }

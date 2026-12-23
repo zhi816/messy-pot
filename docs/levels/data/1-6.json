@@ -36,7 +36,7 @@
       "3": {"intervalSec": 12.7, "orders": 17, "fullScore": 825, "stars": [200, 460, 645]},
       "4": {"intervalSec": 10.9, "orders": 20, "fullScore": 945, "stars": [310, 625, 820]}
     },
-    "workSec": {"plain-noodles": 34.6, "stir-fried-greens": 29.2, "braised-pork-rice": 34.6, "beef-noodles": 47.6},
+    "workSec": {"plain-noodles": 34.613, "stir-fried-greens": 29.222, "braised-pork-rice": 34.613, "beef-noodles": 47.632},
     "patienceSec": [69.2, 58.4, 69.2]
   }
 }

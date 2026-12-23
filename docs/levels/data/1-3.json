@@ -30,7 +30,7 @@
       "3": {"intervalSec": 14.0, "orders": 16, "fullScore": 600, "stars": [210, 560, 650]},
       "4": {"intervalSec": 12.0, "orders": 20, "fullScore": 750, "stars": [265, 720, 845]}
     },
-    "workSec": {"braised-pork-rice": 29.2, "tomato-soup": 30.1},
+    "workSec": {"braised-pork-rice": 29.2, "tomato-soup": 30.095},
     "patienceSec": [73.0, 75.2]
   }
 }

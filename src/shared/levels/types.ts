@@ -1,0 +1,133 @@
+import type { Cell, Grid } from '../grid.ts';
+import type { Container } from '../recipes.ts';
+
+/**
+ * 關卡＝純資料，來源是 docs/levels/data/*.json（由 levels.py 檢查並算出 generated）。
+ * 地圖字元見 catalog.json 的 tiles；測試用的地圖可以用 legend 補自己的字元。
+ */
+export type StationKind =
+  | 'counter' // 檯面，可放一樣東西
+  | 'box' // 食材箱（item = 食材 id）
+  | 'board' // 砧板
+  | 'stove' // 會自己煮的設備（item = 加工方式：boil、stirfry、grill、fry、pour）
+  | 'plates' // 容器架：盤子、紙袋或鐵盤
+  | 'sink' // 水槽，洗好的疊在旁邊可以直接拿
+  | 'serve' // 出餐口
+  | 'table' // 客人的桌子：點餐、上菜、收盤子、收錢都在這裡
+  | 'trash' // 垃圾桶
+  | 'belt' // 輸送帶（dir = 前進方向）
+  | 'door'; // 小門：分隔廚房，單人或有一側沒人時會打開
+
+export interface StationDef {
+  kind: StationKind;
+  item?: string;
+  /** 輸送帶方向：0 上、1 右、2 下、3 左 */
+  dir?: 0 | 1 | 2 | 3;
+  /** 屬於哪一組移動流理台，對應 LevelDef.movers */
+  mover?: string;
+  /** 半場才開放（LevelDef.change.opens） */
+  late?: boolean;
+}
+
+/** 一組會來回移動的流理台：停 rest 秒 → 花 travel 秒滑到另一邊 → 再停 */
+export interface MoverDef {
+  dx: number;
+  dy: number;
+  rest: number;
+  travel: number;
+}
+
+export type VenueId = 'alley-diner' | 'breakfast-shop' | 'granny-buffet';
+
+/** 場地：一組共用主題和上菜方式的關卡 */
+export interface VenueDef {
+  id: VenueId;
+  name: string;
+  blurb: string;
+}
+
+export interface RushDef {
+  fromSec: number;
+  toSec: number;
+  /** 出單間隔乘上這個數字 */
+  gapFactor: number;
+}
+
+export interface ChangeDef {
+  atSec: number;
+  /** 提前多久預告 */
+  warnSec: number;
+  /** 之後的客人改點這些 */
+  orderCycle: string[][];
+  /** 這時才開放的桌子或出餐口 [x, y] */
+  opens: [number, number][];
+  /** 給玩家看的一句話 */
+  text: string;
+}
+
+export interface LevelDef {
+  /** 例如 '1-4' */
+  id: string;
+  venue: VenueId;
+  /** 場地裡第幾關（1–6）；決定忙碌程度、耐心與長度 */
+  index: number;
+  name: string;
+  /** 選關畫面的一句話 */
+  blurb: string;
+  seconds: number;
+  map: readonly string[];
+  /** 數字格子 → 食材 id */
+  crates: Readonly<Record<string, string>>;
+  spawns: readonly (readonly [number, number])[];
+  /** counter：送到出餐口；table：要到桌邊點餐、上菜、收盤子 */
+  service: 'counter' | 'table';
+  container: Container;
+  /** 客人點的東西，依序循環。每張單 1–3 樣 */
+  cycle: readonly (readonly string[])[];
+  /** W：每道菜一個人從頭做到出餐的估計秒數 */
+  work: Readonly<Record<string, number>>;
+  /** 人數 → 三顆星的分數；沒有就用 scoring.v1.json 的比例 */
+  stars?: Readonly<Record<string, readonly number[]>>;
+  /** 教學關：送出第一道菜才開始計時與倒數耐心 */
+  teach?: boolean;
+  /** 用過的容器要洗 */
+  wash?: boolean;
+  /** 燒焦後會著火 */
+  fire?: boolean;
+  rush?: readonly RushDef[];
+  /** 半場變化，一局最多一次 */
+  change?: ChangeDef;
+  /** 每幾位客人有一位趕時間 */
+  hurryEvery?: number;
+  /** 每幾位客人有一位會續點 */
+  secondRoundEvery?: number;
+  /** 同一張單要一起上，不然沒有小費 */
+  serveTogether?: boolean;
+  /** 人數 → 負載微調 */
+  loadAdjust?: Readonly<Record<string, number>>;
+  /** 分區名稱，畫面標示用 */
+  zones?: readonly { name: string; cell: readonly [number, number] }[];
+  /** 額外或覆蓋的地圖字元 */
+  legend?: Readonly<Record<string, StationDef>>;
+  movers?: Readonly<Record<string, MoverDef>>;
+}
+
+export interface Station extends StationDef {
+  /** 's' + 格子編號 */
+  id: string;
+  cell: Cell;
+  x: number;
+  y: number;
+}
+
+/**
+ * 解析後的地圖：尋路用的格子、工作站清單、出生點。
+ * 有會動的地形時，Terrain 會就地更新 grid.walk 與 stations 的位置；station.id 永遠不變。
+ */
+export interface LevelMap {
+  grid: Grid;
+  stations: Station[];
+  byId: ReadonlyMap<string, Station>;
+  byCell: ReadonlyMap<Cell, Station>;
+  spawns: Cell[];
+}

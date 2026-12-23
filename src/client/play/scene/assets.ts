@@ -1,0 +1,72 @@
+import {
+  type BufferAttribute,
+  type InterleavedBufferAttribute,
+  Matrix3,
+  type Matrix4,
+  Mesh,
+  Vector3,
+} from 'three';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import chefUrl from '../../../../assets/glb/characters/chef.glb?url';
+import itemsUrl from '../../../../assets/glb/ingredients/items.glb?url';
+import kitchenUrl from '../../../../assets/glb/kitchen/kitchen-kit.glb?url';
+import manifest from '../../../../assets/glb/manifest.json' with { type: 'json' };
+import { fixFace } from './face-lines.ts';
+import { Kit, type Manifest, type Part } from './kit.ts';
+
+type Attribute = BufferAttribute | InterleavedBufferAttribute;
+
+/** 檔案裡的數字是壓縮過的整數；換回公尺，之後才能合併成一塊 */
+function vectors(attribute: Attribute, change: (v: Vector3) => Vector3): Float32Array {
+  const out = new Float32Array(attribute.count * 3);
+  const v = new Vector3();
+  for (let i = 0; i < attribute.count; i++) {
+    change(v.fromBufferAttribute(attribute, i)).toArray(out, i * 3);
+  }
+  return out;
+}
+
+function tags(attribute: Attribute | undefined): Float32Array | undefined {
+  if (!attribute) return undefined;
+  const out = new Float32Array(attribute.count * 4);
+  for (let i = 0; i < attribute.count; i++) {
+    out[i * 4] = attribute.getX(i);
+    out[i * 4 + 1] = attribute.getY(i);
+  }
+  return out;
+}
+
+/** 每個帶資料的節點是一個零件，底下掛一個網格；網格自己的縮放是解壓縮用的 */
+async function readParts(url: string, loader: GLTFLoader): Promise<Part[]> {
+  const { scene } = await loader.loadAsync(url);
+  const parts: Part[] = [];
+  scene.traverse((node) => {
+    if (node instanceof Mesh || Object.keys(node.userData).length === 0) return;
+    const mesh = node.children.find((c) => c instanceof Mesh);
+    if (!(mesh instanceof Mesh)) return;
+    mesh.updateMatrix();
+    const move: Matrix4 = mesh.matrix;
+    const turn = new Matrix3().getNormalMatrix(move);
+    const { attributes, index } = mesh.geometry;
+    parts.push({
+      name: String(node.userData.name ?? node.name),
+      p: vectors(attributes.position, (v) => v.applyMatrix4(move)),
+      n: vectors(attributes.normal, (v) => v.applyMatrix3(turn).normalize()),
+      i: Uint32Array.from(index?.array ?? []),
+      tag: tags(attributes.color),
+      extras: node.userData as Record<string, string>,
+      pivot: [node.position.x, node.position.y, node.position.z],
+    });
+    mesh.geometry.dispose();
+  });
+  return parts;
+}
+
+export async function loadKit(): Promise<Kit> {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const [kitchen, items, chef] = await Promise.all(
+    [kitchenUrl, itemsUrl, chefUrl].map((url) => readParts(url, loader)),
+  );
+  return new Kit(kitchen!, items!, chef!.map(fixFace), manifest as unknown as Manifest);
+}

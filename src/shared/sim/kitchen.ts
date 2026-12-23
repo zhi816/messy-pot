@@ -1,0 +1,333 @@
+import type { LevelDef, Station } from '../levels/types.ts';
+import { cookedPart } from '../recipes.ts';
+import { heatState, isReady, Menu } from './cooking.ts';
+import { RULES } from './rules.ts';
+import {
+  BURNT,
+  type Cooking,
+  type EventMap,
+  type Item,
+  type Part,
+  type Process,
+  type StationWire,
+  type Work,
+} from './types.ts';
+
+/** 一個工作站目前的內容 */
+export interface StationState {
+  i: Item | null;
+  w: Work | null;
+  cook: Cooking | null;
+  fire: boolean;
+  /** 水槽裡等著洗的、桌上等著收的 */
+  dirty: number;
+  /** 輸送帶：東西移進這格的 tick */
+  m?: number;
+  /** 桌子：上桌的菜、吃到哪個 tick、留下的小費 */
+  on?: string[];
+  eat?: number;
+  tip?: { pay: number; d: number };
+  /** 桌子：這位客人吃完還要再點一輪 */
+  again?: true;
+}
+
+type Why = EventMap['nope']['why'];
+
+/** 走到工作站後發生的事，由 Game 轉成事件、計分與統計 */
+export type Outcome =
+  | { do: 'nope'; why: Why }
+  | { do: 'take' | 'put'; p?: Part }
+  /** 開始（或接著）做需要站著的工作 */
+  | { do: 'work'; put?: Part }
+  | { do: 'plate' }
+  /** 開始煮 */
+  | { do: 'cook'; p: Part }
+  | { do: 'trash' }
+  /** 端著一道菜到出餐口，由 Game 配對訂單，再收走手上的 */
+  | { do: 'serve'; dish: string };
+
+export interface Hands {
+  hold: Item | null;
+}
+
+type Plate = Extract<Item, { t: 'plate' }>;
+
+const nope = (why: Why = 'wrong'): Outcome => ({ do: 'nope', why });
+const plate = (c: Part[] = []): Plate => ({ t: 'plate', c: [...c].sort() });
+const dirtyStack = (d: number): Plate => ({ t: 'plate', c: [], d });
+
+export class Kitchen {
+  readonly state = new Map<string, StationState>();
+  readonly menu: Menu;
+  /** 乾淨的容器：全廚房共用一疊，每個容器架（和水槽旁）都拿得到 */
+  clean: number;
+  /** 半場變化發生了沒 */
+  halved = false;
+
+  constructor(
+    level: LevelDef,
+    readonly stations: readonly Station[],
+    plates: number,
+  ) {
+    this.menu = new Menu(level);
+    this.clean = plates;
+    for (const s of stations) {
+      this.state.set(s.id, { i: null, w: null, cook: null, fire: false, dirty: 0 });
+    }
+  }
+
+  /** 半場才開放的工作站，現在還不能用 */
+  closed(station: Station): boolean {
+    return station.late === true && !this.halved;
+  }
+
+  at(id: string): StationState {
+    return this.state.get(id)!;
+  }
+
+  /** 用過的容器送去洗：回到第一個水槽；沒有水槽就直接當乾淨的 */
+  toSink(n: number): void {
+    const sink = this.stations.find((s) => s.kind === 'sink');
+    if (!sink) {
+      this.clean += n;
+      return;
+    }
+    const st = this.at(sink.id);
+    st.dirty += n;
+    st.w ??= { d: 0, n: RULES.washTicks };
+  }
+
+  /** 點這個工作站「看起來」拿得到東西嗎：用來分辨「被別人拿走了」和「本來就不合理」 */
+  offers(station: Station): boolean {
+    const st = this.at(station.id);
+    if (station.kind === 'plates') return this.clean > 0;
+    return st.i !== null || st.cook !== null || st.dirty > 0;
+  }
+
+  /** 手上的東西 × 工作站 → 當下唯一合理的動作（docs/design/BENCHMARK.md §2.2） */
+  use(hands: Hands, station: Station, tick: number, expected: boolean): Outcome {
+    if (this.closed(station)) return nope('closed');
+    const st = this.at(station.id);
+    if (st.fire) return { do: 'work' };
+    const { hold } = hands;
+    if (!hold) return this.withEmptyHands(hands, station, st, tick, expected);
+    if (hold.t === 'food') return this.withFood(hands, hold.p, station, st, tick);
+    return hold.d
+      ? this.withDirty(hands, hold.d, station, st)
+      : this.withPlate(hands, hold, station, st, tick);
+  }
+
+  private withEmptyHands(
+    hands: Hands,
+    station: Station,
+    st: StationState,
+    tick: number,
+    expected: boolean,
+  ): Outcome {
+    const gone = nope(expected ? 'taken' : 'wrong');
+    const pickUp = (): Outcome => {
+      if (!st.i) return gone;
+      hands.hold = st.i;
+      st.i = null;
+      return hands.hold.t === 'food' ? { do: 'take', p: hands.hold.p } : { do: 'take' };
+    };
+    switch (station.kind) {
+      case 'box':
+        hands.hold = { t: 'food', p: station.item! };
+        return { do: 'take', p: station.item! };
+      case 'plates':
+        return this.takeClean(hands);
+      case 'sink':
+        // 還有要洗的先洗；洗完了才是拿乾淨的
+        return st.dirty > 0 ? { do: 'work' } : this.takeClean(hands);
+      case 'counter':
+      case 'belt':
+        return pickUp();
+      case 'board':
+        return st.w ? { do: 'work' } : pickUp();
+      case 'stove': {
+        if (!st.cook) return gone;
+        const process = station.item as Process;
+        const heat = heatState(process, st.cook, tick);
+        if (heat === 'cooking') return nope('busy');
+        const p = heat === 'burnt' ? BURNT : cookedPart(process, st.cook.p);
+        if (heat === 'burnt') st.cook = null;
+        else this.scoop(st);
+        hands.hold = { t: 'food', p };
+        return { do: 'take', p };
+      }
+      default:
+        return nope();
+    }
+  }
+
+  private takeClean(hands: Hands): Outcome {
+    if (this.clean === 0) return nope('none');
+    this.clean--;
+    hands.hold = plate();
+    return { do: 'take' };
+  }
+
+  /** 盛走一份。盛了第一份就關火：剩下的不會再燒焦 */
+  private scoop(st: StationState): void {
+    const cook = st.cook!;
+    st.cook = cook.s > 1 ? { p: cook.p, s: cook.s - 1 } : null;
+  }
+
+  private withFood(hands: Hands, p: Part, station: Station, st: StationState, tick: number): Outcome {
+    const put = (): Outcome => {
+      st.i = hands.hold;
+      delete st.m;
+      hands.hold = null;
+      return { do: 'put', p };
+    };
+    switch (station.kind) {
+      case 'counter':
+      case 'belt':
+        if (!st.i) return put();
+        if (st.i.t === 'plate' && !st.i.d && this.menu.canPlate(st.i.c, [p])) {
+          st.i = plate([...st.i.c, p]);
+          hands.hold = null;
+          return { do: 'plate' };
+        }
+        return nope();
+      case 'board':
+        if (st.i || !this.menu.canCut(p)) return nope();
+        put();
+        st.w = { d: 0, n: RULES.cutTicks };
+        return { do: 'work', put: p };
+      case 'stove': {
+        const s = this.menu.canCook(station.item as Process, p);
+        if (s === 0) return nope();
+        if (st.cook) return nope('busy');
+        st.cook = { p, s, k: tick };
+        hands.hold = null;
+        return { do: 'cook', p };
+      }
+      case 'plates':
+      case 'sink':
+        if (!this.menu.canPlate([], [p])) return nope();
+        if (this.clean === 0) return nope('none');
+        this.clean--;
+        hands.hold = plate([p]);
+        return { do: 'plate' };
+      case 'box':
+        if (station.item !== p) return nope();
+        hands.hold = null;
+        return { do: 'put', p };
+      case 'trash':
+        hands.hold = null;
+        return { do: 'trash' };
+      case 'serve': {
+        const dish = this.menu.directDish(p);
+        return dish ? { do: 'serve', dish } : nope('order');
+      }
+      default:
+        return nope();
+    }
+  }
+
+  private withDirty(hands: Hands, d: number, station: Station, st: StationState): Outcome {
+    switch (station.kind) {
+      case 'sink':
+        st.dirty += d;
+        st.w ??= { d: 0, n: RULES.washTicks };
+        hands.hold = null;
+        return { do: 'work' };
+      case 'counter':
+      case 'belt': {
+        const under = st.i?.t === 'plate' ? (st.i.d ?? 0) : 0;
+        if (st.i && under === 0) return nope();
+        st.i = dirtyStack(under + d);
+        delete st.m;
+        hands.hold = null;
+        return { do: 'put' };
+      }
+      default:
+        return nope();
+    }
+  }
+
+  private withPlate(hands: Hands, held: Plate, station: Station, st: StationState, tick: number): Outcome {
+    const add = (parts: Part[]): boolean => {
+      if (parts.length === 0 || !this.menu.canPlate(held.c, parts)) return false;
+      hands.hold = plate([...held.c, ...parts]);
+      return true;
+    };
+    switch (station.kind) {
+      case 'counter':
+      case 'belt':
+      case 'board': {
+        const item = st.i;
+        if (!item) {
+          if (station.kind === 'board') return nope();
+          st.i = held;
+          delete st.m;
+          hands.hold = null;
+          return { do: 'put' };
+        }
+        if (item.t === 'food') {
+          if (st.w || !add([item.p])) return nope();
+          st.i = null;
+          return { do: 'plate' };
+        }
+        // 兩個容器各裝一半：併到手上這個
+        if (item.d || !add(item.c)) return nope();
+        st.i = plate();
+        return { do: 'plate' };
+      }
+      case 'stove': {
+        const process = station.item as Process;
+        if (!st.cook) return nope();
+        if (!isReady(process, st.cook, tick)) {
+          return nope(heatState(process, st.cook, tick) === 'cooking' ? 'busy' : 'wrong');
+        }
+        if (!add([cookedPart(process, st.cook.p)])) return nope();
+        this.scoop(st);
+        return { do: 'plate' };
+      }
+      case 'box':
+        return add([station.item!]) ? { do: 'plate' } : nope();
+      case 'plates':
+      case 'sink':
+        if (held.c.length > 0) return nope();
+        this.clean++;
+        hands.hold = null;
+        return { do: 'put' };
+      case 'serve': {
+        const dish = this.menu.dishOf(held.c);
+        return dish ? { do: 'serve', dish } : nope('order');
+      }
+      case 'trash':
+        if (held.c.length === 0) return nope();
+        hands.hold = plate();
+        return { do: 'trash' };
+      default:
+        return nope();
+    }
+  }
+
+  /** 手上這樣東西是哪一道菜 */
+  dishIn(item: Item | null): string | null {
+    if (!item) return null;
+    if (item.t === 'food') return this.menu.directDish(item.p);
+    return item.d ? null : this.menu.dishOf(item.c);
+  }
+
+  wire(station: Station): StationWire | null {
+    const st = this.at(station.id);
+    const out: StationWire = {};
+    if (this.closed(station)) out.off = 1;
+    if (st.i) out.i = st.i;
+    if (st.w) out.w = st.w;
+    if (st.cook) out.cook = st.cook;
+    if (st.dirty > 0) out.d = st.dirty;
+    if ((station.kind === 'plates' || station.kind === 'sink') && this.clean > 0) out.n = this.clean;
+    if (st.fire) out.fire = 1;
+    if (st.i && st.m !== undefined) out.m = st.m;
+    if (st.on && st.on.length > 0) out.on = st.on;
+    if (st.eat !== undefined) out.eat = st.eat;
+    if (st.tip) out.tip = st.tip;
+    return Object.keys(out).length > 0 ? out : null;
+  }
+}

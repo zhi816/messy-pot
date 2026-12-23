@@ -1,0 +1,194 @@
+import { type BrowserContext, expect, type Page } from '@playwright/test';
+import { fitView, project, RAIL, STRIP, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
+import { TICK_HZ } from '../../src/shared/config.ts';
+import { applyPatch, type Json } from '../../src/shared/entities.ts';
+import { levelById } from '../../src/shared/levels/index.ts';
+import { Terrain } from '../../src/shared/levels/terrain.ts';
+import { DEFAULT_LOOK } from '../../src/shared/look.ts';
+import type { ClockInfo, GameEvent, RoomState, ServerMsg } from '../../src/shared/protocol.ts';
+import type { TerrainWire } from '../../src/shared/sim/types.ts';
+import { Bot } from '../helpers/bot.ts';
+import { PLAYERS } from './players.mjs';
+
+/**
+ * 一位坐在瀏覽器前的玩家。狀態從瀏覽器收到的 WebSocket 訊息還原（和畫面看到的一樣），
+ * 動作一律是手指點在螢幕座標上，所以鏡頭、點擊換算、介面有沒有擋住都會測到。
+ */
+export class Cook {
+  room: RoomState | null = null;
+  me = -1;
+  readonly events: GameEvent[] = [];
+  /** 頁面丟出的錯誤與 console.error */
+  readonly errors: string[] = [];
+  taps = 0;
+  /** 手機直著拿、按了「直接橫著玩」：畫面順時針轉了 90° */
+  turned = false;
+  private readonly entities = new Map<string, Json>();
+  private clock: ClockInfo = { k: 0, at: 0, run: false };
+  private last = { k: 0, at: 0 };
+  private terrain: Terrain | null = null;
+  private bot: Bot | null = null;
+
+  private constructor(readonly page: Page) {
+    page.on('pageerror', (e) => this.errors.push(String(e)));
+    page.on('console', (m) => {
+      if (m.type() === 'error') this.errors.push(m.text());
+    });
+    page.on('websocket', (ws) => ws.on('framereceived', (f) => this.receive(JSON.parse(String(f.payload)))));
+  }
+
+  /** n：用第幾位測試玩家（全部關卡已解鎖）；不給就是第一次來的新玩家 */
+  static async open(context: BrowserContext, name: string, n?: number): Promise<Cook> {
+    const page = await context.newPage();
+    const cook = new Cook(page);
+    if (n !== undefined) {
+      const saved = {
+        profile: { ...PLAYERS[n]!, name, look: { ...DEFAULT_LOOK, hat: n % 4, hair: n % 3, apron: n % 5 } },
+        named: true,
+        dirty: true,
+      };
+      await page.addInitScript((text) => {
+        if (!localStorage.getItem('messy-pot.profile')) localStorage.setItem('messy-pot.profile', text);
+      }, JSON.stringify(saved));
+    }
+    return cook;
+  }
+
+  private receive(m: ServerMsg): void {
+    if (m.t === 'welcome') {
+      this.me = m.me;
+      this.clock = m.clock;
+    }
+    if (m.t === 'welcome' || m.t === 'room') this.enter(m.room);
+    if (m.t === 'clock') this.clock = m.clock;
+    if (m.t === 'snap') {
+      this.last = { k: m.k, at: Date.now() };
+      applyPatch(this.entities, m.d ?? {}, m.f === 1);
+      this.events.push(...(m.e ?? []));
+    }
+  }
+
+  private enter(room: RoomState): void {
+    const before = this.room;
+    this.room = room;
+    if (process.env.E2E_TRACE) {
+      const seats = room.seats.map((s) => `${s.i}${s.on ? '在' : '離'}`).join(' ');
+      console.log(`[${this.me}] ${this.tick} 房間 ${room.phase} ${seats} ${JSON.stringify(room.pause)}`);
+    }
+    if (before && before.phase === room.phase && before.level === room.level) return;
+    if (room.phase === 'loading' || !this.terrain) {
+      const level = levelById(room.level)!;
+      this.terrain = new Terrain(level);
+      this.bot = new Bot(this.me, level);
+      if (room.phase === 'loading') this.entities.clear();
+    }
+  }
+
+  get tick(): number {
+    const since = this.clock.run ? ((Date.now() - this.last.at) / 1000) * TICK_HZ : 0;
+    return Math.floor(this.last.k + since);
+  }
+
+  async phase(want: RoomState['phase'], timeout = 20_000): Promise<void> {
+    await expect.poll(() => this.room?.phase, { timeout }).toBe(want);
+  }
+
+  /** 工作站在螢幕上的位置，和遊戲用同一套鏡頭公式 */
+  async spot(id: string): Promise<{ x: number; y: number }> {
+    const v = this.page.viewportSize()!;
+    const size = this.turned ? { width: v.height, height: v.width } : v;
+    const { grid, byId } = this.terrain!.map;
+    const u = Math.min(1.8, Math.max(0.9, Math.min(size.width / 667, size.height / 375)));
+    const pad = { top: STRIP * u, right: 6 * u, bottom: RAIL * u, left: 6 * u };
+    const view = fitView(size.width, size.height, pad, grid.w, grid.h);
+    const s = byId.get(id)!;
+    return project(view, worldX(grid.w, s.x), TOP, worldZ(grid.h, s.y));
+  }
+
+  async tap(id: string): Promise<void> {
+    const { x, y } = await this.spot(id);
+    this.taps++;
+    if (this.turned) await this.page.touchscreen.tap(this.page.viewportSize()!.width - y, x);
+    else await this.page.touchscreen.tap(x, y);
+  }
+
+  /** 想一步、點一下。回傳點了哪個工作站 */
+  async cook(): Promise<string | null> {
+    if (this.room?.phase !== 'playing' || !this.clock.run || !this.terrain || !this.bot) return null;
+    const wire = this.entities.get('m') as unknown as TerrainWire | undefined;
+    if (wire) this.terrain.update(wire, this.tick);
+    const level = levelById(this.room.level)!;
+    const id = this.bot.think({ level, map: this.terrain.map, tick: this.tick, entities: this.entities });
+    if (id) {
+      if (process.env.E2E_TRACE) {
+        const { x, y, h, g } = this.entities.get(`c${this.me}`) as Record<string, unknown>;
+        console.log(
+          `[${this.me}] ${this.tick} 點 ${id}`,
+          JSON.stringify({ x, y, h, g, at: this.entities.get(id) }),
+        );
+      }
+      await this.tap(id);
+    }
+    return id;
+  }
+
+  /** 一直做菜，直到這一局結束或 until 成立 */
+  async cookUntil(until: () => boolean = () => false, pause = 450): Promise<void> {
+    while (this.room && this.room.phase !== 'result' && !until()) {
+      await this.cook();
+      await this.page.waitForTimeout(pause);
+    }
+  }
+
+  button = (name: string | RegExp) => this.page.getByRole('button', { name });
+
+  async shot(name: string): Promise<void> {
+    await this.page.screenshot({ path: `test-results/shots/${name}.png` });
+  }
+}
+
+/** 第一位開房、選關，其他人用邀請連結進來 */
+export async function gather(cooks: Cook[], level: string): Promise<string> {
+  const [host, ...guests] = cooks as [Cook, ...Cook[]];
+  await host.page.goto('/');
+  await host.button('開房間').tap();
+  await host.phase('lobby');
+  const { code } = host.room!;
+  for (const g of guests) await g.page.goto(`/r/${code}`);
+  for (const g of guests) await g.phase('lobby');
+  await expect.poll(() => host.room!.seats.length).toBe(cooks.length);
+  const def = levelById(level)!;
+  await host.page
+    .getByRole('navigation', { name: '場地' })
+    .getByRole('button')
+    .nth(Number(level[0]) - 1)
+    .tap();
+  await host.button(new RegExp(`^${def.name}，`)).tap();
+  await expect.poll(() => host.room!.level).toBe(level);
+  for (const g of guests) await g.button('準備').tap();
+  return code;
+}
+
+export async function startLevel(cooks: Cook[]): Promise<void> {
+  await cooks[0]!.button(/^開始/).tap();
+  for (const c of cooks) await c.phase('playing', 40_000);
+}
+
+/** 切斷網路：連線中的 WebSocket 也一起斷。回傳「接回來」 */
+export async function cut(context: BrowserContext, page: Page): Promise<() => Promise<void>> {
+  // 設定跟著這條除錯連線走，接回來要用同一條
+  const cdp = await context.newCDPSession(page);
+  const set = (offline: boolean) =>
+    cdp.send('Network.emulateNetworkConditions', {
+      offline,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
+  await cdp.send('Network.enable');
+  await set(true);
+  return async () => {
+    await set(false);
+    await cdp.detach();
+  };
+}

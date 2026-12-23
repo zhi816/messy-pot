@@ -29,7 +29,7 @@
       "3": {"intervalSec": 9.4, "orders": 17, "fullScore": 510, "stars": [180, 395, 470]},
       "4": {"intervalSec": 8.1, "orders": 21, "fullScore": 630, "stars": [220, 510, 605]}
     },
-    "workSec": {"tomato-soup": 15.8},
+    "workSec": {"tomato-soup": 15.79},
     "patienceSec": [54.0]
   }
 }

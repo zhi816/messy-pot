@@ -1,0 +1,37 @@
+import { RULES } from '../sim/rules.ts';
+import { RAW_LEVELS, toLevel, VENUES } from './data.ts';
+import { SANDBOX } from './sandbox.ts';
+import type { LevelDef, VenueId } from './types.ts';
+
+export { VENUES };
+
+/** 所有關卡，依場地與關卡順序排列。加關卡：新增 docs/levels/data/ 的檔案，再到 data.ts 引入 */
+export const LEVELS: readonly LevelDef[] = RAW_LEVELS.map(toLevel);
+
+export const levelById = (id: string): LevelDef | undefined =>
+  LEVELS.find((l) => l.id === id) ?? (id === SANDBOX.id ? SANDBOX : undefined);
+
+export const levelsOf = (venue: VenueId): readonly LevelDef[] => LEVELS.filter((l) => l.venue === venue);
+
+/** 同場地的下一關；最後一關回傳 null */
+export function nextLevel(id: string): string | null {
+  const level = LEVELS.find((l) => l.id === id);
+  return level ? (levelsOf(level.venue)[level.index]?.id ?? null) : null;
+}
+
+/** 要先過哪一關：同場地的前一關；下一個場地的第 1 關要先過前一個場地的第 2 關（BENCHMARK §7.2） */
+export function gateOf(level: LevelDef): LevelDef | undefined {
+  if (level.index > 1) return levelsOf(level.venue)[level.index - 2];
+  const venue = VENUES[VENUES.findIndex((v) => v.id === level.venue) - 1];
+  return venue && levelsOf(venue.id)[1];
+}
+
+/** 一位玩家解鎖了沒：前面那關拿到 1★，或失敗滿次數 */
+export function isUnlocked(
+  level: LevelDef,
+  stars: Readonly<Record<string, number>>,
+  fails: Readonly<Record<string, number>>,
+): boolean {
+  const before = gateOf(level);
+  return !before || (stars[before.id] ?? 0) >= 1 || (fails[before.id] ?? 0) >= RULES.failsToUnlock;
+}

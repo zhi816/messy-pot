@@ -23,7 +23,7 @@
   "zones": [{"name": "備料和洗滌", "cell": [2, 3]}, {"name": "熱炒和餐檯", "cell": [10, 3]}],
   "rush": [{"fromSec": 60, "toSec": 100, "gapFactor": 0.75}, {"fromSec": 150, "toSec": 195, "gapFactor": 0.7}],
   "change": {"atSec": 120, "warnSec": 10, "orderCycle": [["tray-cabbage", "tray-cabbage"], ["tray-fish"], ["tray-fish", "tray-egg"]], "opens": [], "text": "換菜：炸排骨收掉，換成煎魚"},
-  "teaches": "總驗收：生的走上面的輸送帶過去，用過的鐵盤走下面的輸送帶回來。半場換一道菜",
+  "teaches": "總驗收：兩條輸送帶一去一回，備料和熱炒兩邊隔著它傳東西。半場換一道菜",
   "starTune": {"1": [0.27, 0.58, 0.73], "2": [0.28, 0.6, 0.84], "3": [0.35, 0.75, 0.9], "4": [0.35, 0.75, 0.9]},
   "generated": {
     "rulesVersion": 2,
@@ -34,7 +34,7 @@
       "3": {"intervalSec": 14.5, "orders": 16, "fullScore": 710, "stars": [250, 535, 640]},
       "4": {"intervalSec": 12.4, "orders": 20, "fullScore": 930, "stars": [325, 700, 835]}
     },
-    "workSec": {"tray-cabbage": 23.3, "tray-porkchop": 28.4, "tray-egg": 18.7, "tray-fish": 32.0},
+    "workSec": {"tray-cabbage": 23.34, "tray-porkchop": 28.438, "tray-egg": 18.66, "tray-fish": 32.038},
     "patienceSec": [88.0, 56.9, 74.6]
   }
 }

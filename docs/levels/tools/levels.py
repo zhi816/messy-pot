@@ -128,7 +128,7 @@ def generated(m):
     for n in range(1, CFG['maxPlayers'] + 1):
         pl, k, W, gap, wr = plan(m, n); M = target(pl[:k])
         out['players'][str(n)] = {'intervalSec': round(gap, 1), 'orders': k, 'fullScore': M, 'stars': stars(M, n, m.lv)}
-    out['workSec'] = {r: round(w, 1) for r, w in wr.items()}
+    out['workSec'] = {r: round(w, 3) for r, w in wr.items()}
     out['patienceSec'] = [round(p, 1) for _, _, p in pl[:len(m.lv['orderCycle'])]]
     return out
 

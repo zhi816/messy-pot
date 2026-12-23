@@ -1,0 +1,107 @@
+import { TICK_HZ } from '../config.ts';
+import type { LevelDef } from '../levels/types.ts';
+import { priceOf, recipeOf } from '../recipes.ts';
+import { type Mood, RULES } from './rules.ts';
+
+/** 出單排程、耐心、菜價、星數門檻。公式見 docs/design/BENCHMARK.md §4–§6，和 levels.py 的 plan() 一致。 */
+
+export interface LevelPlan {
+  /** 每張單從開始計時起算的 tick。前 planned 張是預定名單，後面是做得比預定快時才用到的 */
+  at: number[];
+  planned: number;
+  /** M：預定名單全部以綠色送達的總分 */
+  max: number;
+  /** 容器總數 */
+  plates: number;
+}
+
+/** 四捨五入到最接近的 5 */
+export const round5 = (x: number): number => Math.floor(x / RULES.roundTo + 0.5 + 1e-9) * RULES.roundTo;
+
+/** 半場前（0）或後（1）客人點的東西 */
+export const cycleOf = (level: LevelDef, half: 0 | 1): readonly (readonly string[])[] =>
+  (half === 1 && level.change?.orderCycle) || level.cycle;
+
+/** 一張單的 W：每一樣加起來（秒） */
+export function orderWork(level: LevelDef, dishes: readonly string[]): number {
+  return dishes.reduce((sum, r) => {
+    const w = level.work[r];
+    if (w === undefined) throw new Error(`關卡 ${level.id} 沒有 ${r} 的估計時間`);
+    return sum + w;
+  }, 0);
+}
+
+export function averageWork(level: LevelDef, half: 0 | 1): number {
+  const cycle = cycleOf(level, half);
+  return cycle.reduce((sum, o) => sum + orderWork(level, o), 0) / cycle.length;
+}
+
+/** 出單間隔秒數 = W平均 ÷ (人數效率 × 負載) */
+export const orderInterval = (level: LevelDef, crew: number, half: 0 | 1 = 0): number =>
+  averageWork(level, half) /
+  (RULES.power(crew) * RULES.stage(level.index).load * (level.loadAdjust?.[String(crew)] ?? 1));
+
+/** 耐心秒數 = clamp(2.5 × W, 45, 110) × 這一關的耐心係數（趕時間的客人再乘一次） */
+export function patienceSeconds(work: number, level: LevelDef, hurry = false): number {
+  const { timesWork, minSec, maxSec } = RULES.patience;
+  const base = Math.min(Math.max(timesWork * work, minSec), maxSec);
+  return base * RULES.stage(level.index).patienceFactor * (hurry ? RULES.hurryFactor : 1);
+}
+
+/** 每隔幾位輪到一次特別的客人：第 every、2×every… 位 */
+export const isEvery = (order: number, every: number | undefined): boolean =>
+  every !== undefined && order % every === every - 1;
+
+export const priceOfOrder = (dishes: readonly string[]): number =>
+  dishes.reduce((sum, r) => sum + priceOf(recipeOf(r)), 0);
+
+export function tipFor(price: number, patienceLeft: number): { tip: number; mood: Mood } {
+  const level = RULES.tips.find((t) => patienceLeft > t.patienceAbove) ?? RULES.tips[RULES.tips.length - 1]!;
+  return { tip: round5(price * level.rate), mood: level.color };
+}
+
+/** 一開始就是 crew 個人的三條星線；max = 那個人數的 M */
+export function marksFor(level: LevelDef, crew: number, max: number): [number, number, number] {
+  // 人數超過設定表時用最後一格
+  const own = level.stars?.[String(Math.min(crew, Object.keys(level.stars).length))];
+  const lines = own ?? RULES.starRatio(crew).map((r) => r * max);
+  return lines.map((x) => round5(x)) as [number, number, number];
+}
+
+export const starsFor = (score: number, marks: readonly number[]): number =>
+  marks.filter((m) => score >= m).length;
+
+/** 剩下不到這麼久（tick）就不收新單 */
+export const lastCallTicks = (level: LevelDef, half: 0 | 1): number =>
+  Math.round(Math.max(RULES.lastOrderSec, averageWork(level, half)) * TICK_HZ);
+
+/** 名單用完後再準備這麼多張；做得再快也用不完 */
+const SPARE_ORDERS = 120;
+
+export function planLevel(level: LevelDef, crew: number): LevelPlan {
+  const changeAt = level.change?.atSec ?? Number.POSITIVE_INFINITY;
+  const halfAt = (t: number): 0 | 1 => (t >= changeAt ? 1 : 0);
+  const gap = [orderInterval(level, crew, 0), orderInterval(level, crew, 1)] as const;
+  const at: number[] = [];
+  const taken: [number, number] = [0, 0];
+  let max = 0;
+  const put = (t: number) => {
+    const half = halfAt(t);
+    const cycle = cycleOf(level, half);
+    const price = priceOfOrder(cycle[taken[half]++ % cycle.length]!);
+    max += price + tipFor(price, 1).tip;
+    at.push(t);
+  };
+  for (let i = 0; i < RULES.opening(crew); i++) put(0);
+  let last = 0;
+  for (let t = 0; ; ) {
+    const rush = level.rush?.find((r) => t >= r.fromSec && t < r.toSec)?.gapFactor ?? 1;
+    t += gap[halfAt(t)] * rush;
+    if (t > level.seconds - Math.max(RULES.lastOrderSec, averageWork(level, halfAt(t)))) break;
+    put(t);
+    last = t;
+  }
+  const planned = at.length;
+  for (let i = 1; i <= SPARE_ORDERS; i++) at.push(last + gap[halfAt(last)] * i);
+  return { at: at.map((t) => Math.round(t * TICK_HZ)), planned, max, plates: RULES.limit(crew) + 1 };
+}

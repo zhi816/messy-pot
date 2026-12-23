@@ -1,0 +1,457 @@
+import { parsePart } from '../../../shared/recipes.ts';
+import { BURNT, type Item, type Part } from '../../../shared/sim/types.ts';
+import type { Kit } from './kit.ts';
+import { ball, box, dice, disc, EMPTY, fuse, pill, put, ring, type Shape } from './shape.ts';
+
+/**
+ * 每一種食材、料理和容器的樣子。底部在 y=0、放在半徑約 0.12 公尺的圈裡。
+ * 俯看也要分得出來：生的保留整顆的外形，切好的散成小塊，煮好的顏色變深。
+ */
+type Build = (kit: Kit) => Shape;
+
+/** 在圓圈裡撒 n 個小東西 */
+function scatter(n: number, seed: number, radius: number, one: (k: number, r: () => number) => Shape): Shape {
+  const r = dice(seed);
+  return fuse(
+    ...Array.from({ length: n }, (_, k) => {
+      const far = radius * Math.sqrt((k + 0.4) / n);
+      const t = k * 2.4 + r() * 0.5;
+      return put(one(k, r), { x: Math.cos(t) * far, z: Math.sin(t) * far, ry: r() * 6 });
+    }),
+  );
+}
+const cubes = (n: number, size: number, colors: readonly string[], seed: number, radius = 0.075): Shape =>
+  scatter(n, seed, radius, (k, r) =>
+    put(box(size, size * 0.8, size, size * 0.22, colors[k % colors.length]!, false), {
+      y: size * 0.4 + r() * size * 0.5,
+      rz: (r() - 0.5) * 0.4,
+    }),
+  );
+const mound = (colors: readonly string[], seed: number, n = 13): Shape =>
+  fuse(
+    put(ball(0.075, colors[0]!, 12), { y: 0.012, s: [1.15, 0.45, 1.15] }),
+    scatter(n, seed, 0.078, (k, r) =>
+      put(pill(0.013, 0.05 + r() * 0.02, colors[k % colors.length]!, 6), {
+        y: 0.045 - k * 0.0012,
+        rz: Math.PI / 2,
+        rx: (r() - 0.5) * 0.7,
+      }),
+    ),
+  );
+
+const slab = (w: number, h: number, d: number, hex: string, r = 0.02) =>
+  put(box(w, h, d, r, hex), { y: h / 2 });
+
+const EGG = '#fff3df';
+const TOFU = '#fff6e2';
+
+function eggHalf(white: string, yolk: string): Shape {
+  return fuse(
+    put(ball(0.04, white, 12), { y: 0.02, s: [1, 0.6, 1.25] }),
+    put(ball(0.021, yolk, 10), { y: 0.036, s: [1, 0.55, 1] }),
+  );
+}
+
+function teaCup(tea: string | null): Shape {
+  const wall = fuse(
+    disc(0.05, 0.15, tea ? '#d9a877' : '#e9f3f2', 0.012, 0.064, 18),
+    put(ring(0.063, 0.007, '#ffffff', 18), { y: 0.15 }),
+  );
+  if (!tea) return fuse(wall, put(disc(0.052, 0.004, '#c4d6d4', 0.002), { y: 0.148 }));
+  return fuse(
+    wall,
+    put(disc(0.062, 0.022, '#fff7ea', 0.01, 0.055), { y: 0.15 }),
+    put(disc(0.066, 0.05, '#f2705a', 0.01, 0.068, 18), { y: 0.05, s: [1, 1, 1] }),
+    put(pill(0.009, 0.12, '#ef5a45', 8), { x: 0.012, y: 0.21, rz: -0.18 }),
+    scatter(6, 8, 0.03, () => put(ball(0.011, '#5b3527', 6), { y: 0.016 })),
+  );
+}
+
+const FOOD: Readonly<Record<string, Build>> = {
+  // ── 番茄、麵、蔥、小黃瓜 ──
+  tomato: (k) => k.item('item_tomato_raw'),
+  'tomato+': (k) => k.item('item_tomato_cut'),
+  'boil(tomato+)': () =>
+    fuse(
+      disc(0.082, 0.016, '#e5533d', 0.006),
+      scatter(5, 3, 0.055, (i) =>
+        put(ball(0.018, i % 2 ? '#f7a58c' : '#7dbb6f', 8), { y: 0.015, s: [1, 0.4, 0.7] }),
+      ),
+    ),
+  noodle: (k) => put(k.item('item_noodle_raw'), { s: 1.6 }),
+  'boil(noodle)': (k) => put(k.item('item_noodle_cooked'), { s: 1.1 }),
+  scallion: () =>
+    fuse(
+      ...[-1, 0, 1].map((i) =>
+        fuse(
+          put(pill(0.013, 0.1, '#fdf6e4', 8), {
+            x: i * 0.024,
+            y: 0.018,
+            z: 0.07,
+            rx: Math.PI / 2,
+            rz: i * 0.05,
+          }),
+          put(pill(0.016, 0.17, '#58a955', 8), {
+            x: i * 0.03,
+            y: 0.02,
+            z: -0.05,
+            rx: Math.PI / 2,
+            ry: i * 0.14,
+          }),
+        ),
+      ),
+      put(box(0.1, 0.03, 0.026, 0.012, '#ef6a52'), { y: 0.03, z: 0.03 }),
+    ),
+  'scallion+': () =>
+    scatter(11, 5, 0.075, (i, r) =>
+      put(ring(0.017, 0.0075, i % 3 ? '#63b45c' : '#b9de9a', 9), {
+        y: 0.012 + r() * 0.012,
+        rx: (r() - 0.5) * 0.9,
+      }),
+    ),
+  cucumber: () =>
+    fuse(
+      put(pill(0.036, 0.17, '#4f9c4c', 12), { y: 0.036, rz: Math.PI / 2, ry: 0.5 }),
+      ...[-0.06, 0, 0.06].map((x) =>
+        put(pill(0.006, 0.05, '#8ccb74', 6), { x, y: 0.07, z: -x * 0.55, rz: Math.PI / 2, ry: 0.5 }),
+      ),
+    ),
+  'cucumber+': () =>
+    scatter(7, 2, 0.075, (_, r) =>
+      put(
+        fuse(
+          disc(0.036, 0.014, '#4f9c4c', 0.005, 0.036, 14),
+          put(disc(0.029, 0.004, '#dcf0b8', 0.002, 0.029, 14), { y: 0.0125 }),
+        ),
+        {
+          y: r() * 0.02,
+          rx: (r() - 0.5) * 0.6,
+        },
+      ),
+    ),
+
+  // ── 肉 ──
+  rice: (k) => put(k.item('item_rice_cooked'), { y: 0.05, s: 1.15 }),
+  pork: () =>
+    fuse(
+      slab(0.2, 0.05, 0.14, '#f08f8a', 0.024),
+      put(box(0.2, 0.026, 0.03, 0.012, '#ffe9e0'), { y: 0.045, z: -0.055 }),
+      put(box(0.17, 0.012, 0.018, 0.006, '#ffd2c8'), { y: 0.05, z: 0.015 }),
+    ),
+  'pork+': () => cubes(8, 0.042, ['#f08f8a', '#ffd9cf', '#ea7d79'], 4),
+  'boil(pork+)': () =>
+    fuse(disc(0.075, 0.012, '#6b3a22', 0.005), cubes(9, 0.036, ['#8a4a2a', '#a9623a', '#c98a5c'], 6, 0.06)),
+  'grill(pork)': () =>
+    fuse(
+      disc(0.088, 0.03, '#a4623a', 0.013),
+      ...[-0.035, 0, 0.035].map((x) =>
+        put(box(0.012, 0.006, 0.12, 0.003, '#6e3c22', false), { x, y: 0.03, ry: 0.35 }),
+      ),
+    ),
+  beef: () =>
+    fuse(
+      slab(0.19, 0.06, 0.14, '#c84a48', 0.026),
+      ...[-0.05, 0.005, 0.055].map((x, i) =>
+        put(box(0.014, 0.01, 0.1 - i * 0.02, 0.005, '#ffd9cf', false), { x, y: 0.06, ry: 0.5 }),
+      ),
+    ),
+  'beef+': () => cubes(8, 0.044, ['#c84a48', '#d9645c', '#b63f40'], 7),
+  'boil(beef+)': () => cubes(7, 0.046, ['#7a4128', '#935436', '#683522'], 9, 0.06),
+  'chop-pork': () =>
+    fuse(
+      put(ball(0.075, '#f3a097', 14), { x: 0.02, y: 0.026, s: [1.05, 0.36, 0.85] }),
+      put(pill(0.014, 0.08, '#fff6ea', 8), { x: -0.08, y: 0.026, rz: Math.PI / 2 }),
+      put(ball(0.034, '#ffd2c8', 10), { x: 0.045, y: 0.045, s: [1, 0.3, 1] }),
+    ),
+  'fry(chop-pork)': () =>
+    fuse(
+      put(ball(0.09, '#e2a143', 14), { y: 0.026, s: [1.1, 0.36, 0.85] }),
+      scatter(12, 12, 0.085, (i) =>
+        put(ball(0.016, i % 2 ? '#f0ba62' : '#c98531', 6), { y: 0.045, s: [1, 0.6, 1] }),
+      ),
+    ),
+  fish: (k) => k.item('item_fish_raw'),
+  'fish+': (k) =>
+    fuse(k.item('item_fish_cut'), put(k.item('item_fish_cut'), { x: 0.01, y: 0.012, z: 0.07, ry: 0.4 })),
+  'grill(fish+)': (k) => put(k.item('item_fish_cooked'), { s: 1.25 }),
+
+  // ── 青菜 ──
+  greens: () =>
+    fuse(
+      ...[-1.5, -0.5, 0.5, 1.5].map((i) =>
+        fuse(
+          put(pill(0.015, 0.1, '#e4f2c4', 8), {
+            x: i * 0.022,
+            y: 0.022,
+            z: 0.06,
+            rx: Math.PI / 2,
+            ry: i * 0.12,
+          }),
+          put(ball(0.05, i % 1 > 0 ? '#58a14f' : '#6cb65c', 10), {
+            x: i * 0.042,
+            y: 0.034,
+            z: -0.045,
+            s: [0.75, 0.38, 1.35],
+            ry: -i * 0.18,
+          }),
+        ),
+      ),
+    ),
+  'greens+': () => mound(['#6cb65c', '#8fce78', '#e4f2c4'], 21, 12),
+  'stirfry(greens+)': () => mound(['#3f8a45', '#57a653', '#b9d98a'], 22, 16),
+  cabbage: () =>
+    fuse(
+      put(ball(0.088, '#b7dc8c', 16), { y: 0.08, s: [1.05, 0.9, 1.05] }),
+      ...[0, 1, 2, 3, 4].map((i) =>
+        put(ball(0.055, i % 2 ? '#cdeaa6' : '#a4cf78', 10), {
+          x: Math.sin(i * 1.26) * 0.06,
+          y: 0.065,
+          z: Math.cos(i * 1.26) * 0.06,
+          ry: i * 1.26,
+          s: [1.15, 1.1, 0.55],
+        }),
+      ),
+      put(ball(0.03, '#e9f7cf', 8), { y: 0.15, s: [1, 0.5, 1] }),
+    ),
+  'cabbage+': () => mound(['#cdeaa6', '#e9f7cf', '#a4cf78'], 23, 14),
+  'stirfry(cabbage+)': () =>
+    fuse(
+      mound(['#d3dc82', '#ebe9a8', '#b2c665'], 24, 15),
+      scatter(4, 25, 0.06, () => put(box(0.03, 0.008, 0.01, 0.004, '#ef6a52', false), { y: 0.055 })),
+    ),
+  lettuce: (k) => k.item('item_lettuce_raw'),
+  'lettuce+': (k) => k.item('item_lettuce_cut'),
+
+  // ── 早餐 ──
+  toast: () =>
+    fuse(
+      slab(0.15, 0.034, 0.15, '#d9a062', 0.016),
+      put(box(0.13, 0.012, 0.13, 0.006, '#fff2d6'), { y: 0.031 }),
+    ),
+  'grill(toast)': () =>
+    fuse(
+      slab(0.15, 0.036, 0.15, '#a8652c', 0.016),
+      put(box(0.13, 0.012, 0.13, 0.006, '#e9ad57'), { y: 0.033 }),
+      put(box(0.045, 0.02, 0.045, 0.008, '#ffe38a'), { x: 0.01, y: 0.046, ry: 0.5 }),
+    ),
+  'radish-cake': () => slab(0.17, 0.085, 0.12, '#fdf5e6', 0.016),
+  'radish-cake+': () =>
+    fuse(
+      ...[-1, 0, 1].map((i) =>
+        put(box(0.05, 0.028, 0.12, 0.01, '#fdf5e6'), { x: i * 0.058, y: 0.016, rz: i * 0.12 }),
+      ),
+    ),
+  'grill(radish-cake+)': () =>
+    fuse(
+      ...[-1, 0, 1].map((i) =>
+        fuse(
+          put(box(0.05, 0.03, 0.12, 0.01, '#f0dcae'), { x: i * 0.058, y: 0.016 }),
+          put(box(0.036, 0.008, 0.1, 0.004, '#cd8a3c', false), { x: i * 0.058, y: 0.031 }),
+        ),
+      ),
+    ),
+  wrap: () =>
+    fuse(
+      disc(0.115, 0.012, '#fff1cf', 0.005, 0.115, 24),
+      scatter(7, 31, 0.09, () => put(disc(0.012, 0.003, '#f1d9a4', 0.001, 0.012, 8), { y: 0.0115 })),
+    ),
+  'grill(wrap)': () =>
+    fuse(
+      disc(0.112, 0.014, '#f0c274', 0.006, 0.112, 24),
+      scatter(10, 32, 0.09, () => put(disc(0.014, 0.003, '#c98433', 0.001, 0.014, 8), { y: 0.0135 })),
+    ),
+  egg: (k) => k.item('item_egg_raw'),
+  'grill(egg)': (k) => put(k.item('item_egg_cooked'), { s: 1.1 }),
+  cup: () => teaCup(null),
+  'pour(cup)': () => teaCup('#c98f5f'),
+  bun: () =>
+    fuse(
+      put(disc(0.085, 0.035, '#e9ad57', 0.014), { x: -0.03, z: 0.03 }),
+      put(ball(0.086, '#dd9540', 16), { x: 0.035, y: 0.026, z: -0.035, s: [1, 0.72, 1] }),
+      scatter(7, 41, 0.05, () =>
+        put(ball(0.007, '#fff2d6', 5), { x: 0.035, y: 0.082, z: -0.035, s: [1, 0.6, 1.5] }),
+      ),
+    ),
+
+  // ── 自助餐 ──
+  'braised-egg': () =>
+    fuse(
+      ...[-0.045, 0.045].map((x) =>
+        put(ball(0.045, EGG, 12), { x, y: 0.045, z: x * 0.5, s: [0.95, 1.05, 0.95] }),
+      ),
+    ),
+  'boil(braised-egg)': () =>
+    fuse(
+      put(eggHalf('#b5713f', '#f7b843'), { x: -0.045, z: 0.02, ry: 0.4 }),
+      put(eggHalf('#b5713f', '#f7b843'), { x: 0.045, z: -0.02, ry: -0.3 }),
+      put(ball(0.038, '#9c5c31', 12), { x: 0.02, y: 0.034, z: 0.065, s: [1, 0.95, 1.1] }),
+    ),
+  tofu: () => slab(0.14, 0.08, 0.12, TOFU, 0.012),
+  'tofu+': () => cubes(6, 0.052, [TOFU, '#fbecc9'], 13),
+  'stirfry(tofu+)': () =>
+    fuse(disc(0.082, 0.01, '#8a4526', 0.004), cubes(6, 0.05, ['#d78a49', '#c4733a'], 14, 0.062)),
+};
+
+const cache = new WeakMap<Kit, Map<string, Shape>>();
+function memo(kit: Kit, key: string, make: () => Shape): Shape {
+  let all = cache.get(kit);
+  if (!all) {
+    all = new Map();
+    cache.set(kit, all);
+  }
+  let shape = all.get(key);
+  if (!shape) {
+    shape = make();
+    all.set(key, shape);
+  }
+  return shape;
+}
+
+/** 有沒有替這份料做過模型；測試用它確認沒有漏掉的 */
+export const hasFood = (part: Part): boolean => part === BURNT || part in FOOD;
+
+export function foodShape(kit: Kit, part: Part): Shape {
+  return memo(kit, part, () => {
+    if (part === BURNT) return put(kit.item('item_burnt'), { s: 1.15 });
+    const build = FOOD[part];
+    if (build) return build(kit);
+    // 新食材還沒有模型：先用同一種食材的生料或一顆球頂著，不讓畫面壞掉
+    const { item } = parsePart(part);
+    return FOOD[item]?.(kit) ?? put(ball(0.07, '#d9c3a5'), { y: 0.07 });
+  });
+}
+
+// ───────── 容器 ─────────
+export type Ware = 'plate' | 'bag' | 'pan';
+
+/** 湯湯水水和飯麵用碗，其他用盤子 */
+const inBowl = (parts: readonly Part[]) =>
+  parts.some((p) => p === 'boil(tomato+)' || p === 'boil(noodle)' || p === 'rice');
+/** 鋪在最底下的料 */
+const BASE = ['boil(tomato+)', 'boil(noodle)', 'rice', 'grill(wrap)'];
+
+function bowl(kit: Kit, parts: readonly Part[]): Shape {
+  const base = parts.filter((p) => BASE.includes(p));
+  const top = parts.filter((p) => !BASE.includes(p));
+  const cup = put(kit.item('ware_bowl'), { s: 1.5 });
+  const beef = parts.includes('boil(beef+)');
+  const lift = parts.includes('rice') ? 0.165 : 0.14;
+  const soup = parts.includes('boil(noodle)')
+    ? put(disc(0.118, 0.01, beef ? '#a8552f' : '#f3d08f', 0.004), { y: 0.11 })
+    : EMPTY;
+  return fuse(
+    cup,
+    soup,
+    ...base.map((p) => put(foodShape(kit, p), p === 'rice' ? { y: 0.05, s: 1.25 } : { y: 0.118, s: 1.35 })),
+    ...top.map((p, k) => {
+      const t = (k / Math.max(1, top.length)) * Math.PI * 2 + 0.6;
+      const far = top.length === 1 && !beef ? 0.02 : 0.05;
+      return put(foodShape(kit, p), { x: Math.cos(t) * far, y: lift, z: Math.sin(t) * far, s: 0.72 });
+    }),
+  );
+}
+
+function burger(kit: Kit, parts: readonly Part[]): Shape {
+  const layers: Shape[] = [disc(0.092, 0.035, '#e9ad57', 0.014)];
+  let y = 0.035;
+  for (const p of ['grill(pork)', 'lettuce+']) {
+    if (!parts.includes(p)) continue;
+    const s = p === 'lettuce+' ? 1.05 : 1;
+    layers.push(put(foodShape(kit, p), { y, s }));
+    y += p === 'lettuce+' ? 0.022 : 0.032;
+  }
+  layers.push(
+    put(ball(0.094, '#dd9540', 16), { y: y + 0.005, s: [1, 0.68, 1] }),
+    scatter(8, 41, 0.055, () => put(ball(0.008, '#fff2d6', 5), { y: y + 0.062, s: [1, 0.6, 1.5] })),
+  );
+  return fuse(...layers);
+}
+
+/** 把料排在底座上：一份放中間，多份分開放 */
+function spread(kit: Kit, parts: readonly Part[], y: number, far: number, size: number): Shape {
+  const base = parts.filter((p) => BASE.includes(p));
+  const rest = parts.filter((p) => !BASE.includes(p));
+  const low = base.map((p) => put(foodShape(kit, p), { y, s: 1.05 }));
+  const lift = y + (base.length > 0 ? 0.014 : 0);
+  return fuse(
+    ...low,
+    ...rest.map((p, k) => {
+      if (rest.length === 1) return put(foodShape(kit, p), { y: lift });
+      const t = (k / rest.length) * Math.PI * 2 - Math.PI / 2;
+      return put(foodShape(kit, p), { x: Math.cos(t) * far, y: lift, z: Math.sin(t) * far, s: size });
+    }),
+  );
+}
+
+export function wareShape(kit: Kit, ware: Ware, parts: readonly Part[]): Shape {
+  return memo(kit, `${ware}[${parts.join()}]`, () => {
+    if (ware === 'plate') {
+      if (inBowl(parts)) return bowl(kit, parts);
+      return fuse(put(kit.item('ware_plate'), { s: 1.35 }), spread(kit, parts, 0.034, 0.062, 0.75));
+    }
+    if (ware === 'bag') {
+      // 攤開的防油紙，俯看才看得到裡面包了什麼
+      const paper = fuse(
+        put(box(0.29, 0.014, 0.25, 0.006, '#e6c793'), { y: 0.008 }),
+        put(box(0.25, 0.008, 0.21, 0.004, '#fff4dc'), { y: 0.016 }),
+        ...[-1, 1].map((side) =>
+          put(box(0.022, 0.05, 0.25, 0.009, '#d8b278'), { x: side * 0.143, y: 0.028, rz: side * -0.35 }),
+        ),
+      );
+      return fuse(
+        paper,
+        parts.includes('bun') ? put(burger(kit, parts), { y: 0.02 }) : spread(kit, parts, 0.021, 0.062, 0.8),
+      );
+    }
+    const steel = '#c9d3d6';
+    const tray = fuse(
+      put(box(0.36, 0.016, 0.26, 0.007, '#aebbc0'), { y: 0.01 }),
+      ...[-1, 1].map((s) => put(box(0.36, 0.05, 0.02, 0.009, steel), { y: 0.03, z: s * 0.125 })),
+      ...[-1, 1].map((s) => put(box(0.02, 0.05, 0.26, 0.009, steel), { x: s * 0.175, y: 0.03 })),
+    );
+    if (parts.length === 0) return tray;
+    // 自助餐是一整盤同一道菜，左右各鋪一堆才有份量
+    return fuse(
+      tray,
+      ...[-0.08, 0.08].map((x, k) =>
+        put(spread(kit, parts, 0, 0.05, 0.8), { x, y: 0.018, ry: k * 2.4, s: 0.98 }),
+      ),
+    );
+  });
+}
+
+/** 用過的容器，疊 n 個 */
+export function dirtyShape(kit: Kit, ware: Ware, n: number): Shape {
+  const count = Math.min(6, Math.max(1, n));
+  return memo(kit, `${ware}:dirty${count}`, () => {
+    const one = fuse(
+      wareShape(kit, ware, []),
+      put(ball(0.05, '#9c6238', 10), { x: 0.02, y: 0.034, z: 0.01, s: [1.1, 0.12, 0.8] }),
+      put(ball(0.022, '#7dbb6f', 8), { x: -0.05, y: 0.036, z: -0.03, s: [1, 0.25, 1] }),
+    );
+    return fuse(
+      ...Array.from({ length: count }, (_, k) => put(one, { x: (k % 2) * 0.012, y: k * 0.03, ry: k * 0.7 })),
+    );
+  });
+}
+
+/** 疊好的乾淨容器 */
+export function stackShape(kit: Kit, ware: Ware, n: number): Shape {
+  const count = Math.min(8, n);
+  if (count <= 0) return EMPTY;
+  const step = ware === 'pan' ? 0.03 : 0.026;
+  return memo(kit, `${ware}:stack${count}`, () =>
+    fuse(...Array.from({ length: count }, (_, k) => put(wareShape(kit, ware, []), { y: k * step }))),
+  );
+}
+
+export function itemShape(kit: Kit, ware: Ware, item: Item): Shape {
+  if (item.t === 'food') return foodShape(kit, item.p);
+  return item.d ? dirtyShape(kit, ware, item.d) : wareShape(kit, ware, item.c);
+}
+
+/** 完成的一道菜，給訂單圖示用 */
+export function dishShape(kit: Kit, ware: Ware | null, parts: readonly Part[]): Shape {
+  if (ware) return wareShape(kit, ware, parts);
+  return parts[0] ? foodShape(kit, parts[0]) : EMPTY;
+}

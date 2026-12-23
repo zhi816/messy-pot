@@ -30,7 +30,7 @@
       "3": {"intervalSec": 10.8, "orders": 21, "fullScore": 1085, "stars": [380, 900, 1065]},
       "4": {"intervalSec": 9.2, "orders": 25, "fullScore": 1310, "stars": [460, 1165, 1390]}
     },
-    "workSec": {"egg-pancake": 19.5, "milk-tea": 6.5, "radish-cake": 17.9},
+    "workSec": {"egg-pancake": 19.514, "milk-tea": 6.495, "radish-cake": 17.886},
     "patienceSec": [65.0, 45.0, 61.0]
   }
 }

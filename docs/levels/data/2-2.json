@@ -28,7 +28,7 @@
       "3": {"intervalSec": 7.6, "orders": 21, "fullScore": 805, "stars": [280, 645, 765]},
       "4": {"intervalSec": 6.5, "orders": 25, "fullScore": 965, "stars": [340, 850, 995]}
     },
-    "workSec": {"egg-pancake": 18.5, "milk-tea": 7.0},
+    "workSec": {"egg-pancake": 18.467, "milk-tea": 7.019},
     "patienceSec": [50.8, 49.5, 50.8]
   }
 }

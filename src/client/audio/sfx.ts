@@ -1,0 +1,190 @@
+import type { GameEvent } from '../../shared/protocol.ts';
+import type { EventMap } from '../../shared/sim/types.ts';
+import { mallet, noise, pluck, tone, type Voice } from './voices.ts';
+
+/** 每個音效都短而且頻率錯開人聲（約 300–3000 Hz 的能量放輕），通話時才聽得清楚朋友說話。 */
+const SFX = {
+  take: (v: Voice) => {
+    tone(v, { freq: 420, to: 760, len: 0.08, gain: 0.35 });
+    noise(v, { freq: 5200, len: 0.03, gain: 0.12 });
+  },
+  put: (v: Voice) => {
+    tone(v, { freq: 190, to: 95, len: 0.11, gain: 0.6 });
+    noise(v, { freq: 900, len: 0.03, gain: 0.2 });
+  },
+  chop: (v: Voice) => {
+    tone(v, { freq: 260, to: 120, len: 0.05, gain: 0.4 });
+    noise(v, { freq: 3800, len: 0.035, gain: 0.3, filter: 'highpass' });
+  },
+  cut: (v: Voice) => {
+    mallet(v, 84, 0.2, 0.45);
+    mallet({ ...v, t: v.t + 0.06 }, 88, 0.25, 0.45);
+  },
+  washed: (v: Voice) => {
+    noise(v, { freq: 1800, to: 5200, len: 0.18, gain: 0.25 });
+    mallet({ ...v, t: v.t + 0.1 }, 91, 0.3, 0.4);
+  },
+  plate: (v: Voice) => {
+    tone(v, { freq: 2350, len: 0.16, gain: 0.16 });
+    tone(v, { freq: 3170, len: 0.1, gain: 0.1 });
+    tone(v, { freq: 210, to: 130, len: 0.07, gain: 0.35 });
+  },
+  dish: (v: Voice) => {
+    for (const [i, n] of [79, 83, 86].entries()) mallet({ ...v, t: v.t + i * 0.06 }, n, 0.35, 0.5);
+  },
+  cooked: (v: Voice) => {
+    for (const [i, n] of [88, 88].entries()) {
+      tone(v, { freq: 440 * 2 ** ((n - 69) / 12), len: 0.45, gain: 0.32, delay: i * 0.14 });
+      tone(v, { freq: 880 * 2 ** ((n - 69) / 12), len: 0.2, gain: 0.1, delay: i * 0.14 });
+    }
+  },
+  warn: (v: Voice) => {
+    for (let i = 0; i < 3; i++) {
+      tone(v, { freq: 990, type: 'triangle', len: 0.09, gain: 0.4, delay: i * 0.13 });
+    }
+  },
+  burnt: (v: Voice) => {
+    noise(v, { freq: 700, to: 180, len: 0.5, gain: 0.5, q: 0.7 });
+    tone(v, { freq: 220, to: 110, type: 'triangle', len: 0.45, gain: 0.4 });
+  },
+  fire: (v: Voice) => {
+    noise(v, { freq: 300, to: 1400, len: 0.6, gain: 0.6, q: 0.6, attack: 0.08 });
+    tone(v, { freq: 140, to: 320, type: 'triangle', len: 0.35, gain: 0.4 });
+  },
+  out: (v: Voice) => {
+    noise(v, { freq: 4200, to: 900, len: 0.55, gain: 0.4, filter: 'highpass' });
+  },
+  trash: (v: Voice) => {
+    noise(v, { freq: 1100, len: 0.09, gain: 0.35 });
+    tone(v, { freq: 150, to: 80, len: 0.16, gain: 0.5, delay: 0.04 });
+  },
+  order: (v: Voice) => {
+    pluck(v, 76, 0.18, 0.5);
+    pluck({ ...v, t: v.t + 0.09 }, 81, 0.25, 0.5);
+  },
+  serveGreen: (v: Voice) => {
+    for (const [i, n] of [76, 79, 84, 88].entries()) mallet({ ...v, t: v.t + i * 0.055 }, n, 0.45, 0.55);
+    coins(v, 4);
+  },
+  serveYellow: (v: Voice) => {
+    for (const [i, n] of [76, 79, 84].entries()) mallet({ ...v, t: v.t + i * 0.06 }, n, 0.4, 0.5);
+    coins(v, 2);
+  },
+  serveRed: (v: Voice) => {
+    for (const [i, n] of [74, 79].entries()) mallet({ ...v, t: v.t + i * 0.08 }, n, 0.35, 0.5);
+  },
+  ask: (v: Voice) => {
+    pluck(v, 74, 0.14, 0.45);
+    pluck({ ...v, t: v.t + 0.08 }, 79, 0.2, 0.45);
+  },
+  cook: (v: Voice) => noise(v, { freq: 2400, to: 1500, len: 0.28, gain: 0.22, q: 0.8, attack: 0.03 }),
+  // 指名結帳：像店裡的服務鈴，連按兩下，和訂單聲明顯不同
+  call: (v: Voice) => {
+    for (let i = 0; i < 2; i++) {
+      mallet({ ...v, t: v.t + i * 0.2 }, 93, 0.5, 0.6);
+      tone(v, { freq: 3520, len: 0.25, gain: 0.08, delay: i * 0.2 });
+    }
+  },
+  collect: (v: Voice) => {
+    mallet(v, 84, 0.3, 0.5);
+    mallet({ ...v, t: v.t + 0.07 }, 91, 0.45, 0.55);
+    coins(v, 5);
+  },
+  tip: (v: Voice) => coins({ ...v, t: Math.max(0, v.t - 0.2) }, 3),
+  half: (v: Voice) => {
+    for (const [i, n] of [72, 76, 79, 76, 84].entries()) mallet({ ...v, t: v.t + i * 0.11 }, n, 0.5, 0.5);
+  },
+  miss: (v: Voice) => {
+    tone(v, { freq: 330, to: 294, type: 'triangle', len: 0.22, gain: 0.45 });
+    tone(v, { freq: 262, to: 208, type: 'triangle', len: 0.38, gain: 0.45, delay: 0.18 });
+  },
+  leave: (v: Voice) => pluck(v, 69, 0.25, 0.35),
+  nope: (v: Voice) => {
+    tone(v, { freq: 170, type: 'triangle', len: 0.07, gain: 0.45 });
+    tone(v, { freq: 150, type: 'triangle', len: 0.09, gain: 0.45, delay: 0.09 });
+  },
+  rush: (v: Voice) => {
+    for (let i = 0; i < 2; i++) {
+      tone(v, { freq: 784, type: 'triangle', len: 0.12, gain: 0.45, delay: i * 0.22 });
+      tone(v, { freq: 1047, type: 'triangle', len: 0.12, gain: 0.45, delay: i * 0.22 + 0.11 });
+    }
+  },
+  end: (v: Voice) => {
+    for (const n of [67, 72, 76])
+      tone(v, { freq: 440 * 2 ** ((n - 69) / 12), type: 'triangle', len: 0.9, gain: 0.3 });
+    noise(v, { freq: 6000, len: 0.6, gain: 0.12, filter: 'highpass' });
+  },
+  // 介面
+  tap: (v: Voice) => tone(v, { freq: 620, to: 520, len: 0.045, gain: 0.3 }),
+  back: (v: Voice) => tone(v, { freq: 480, to: 340, len: 0.07, gain: 0.3 }),
+  ready: (v: Voice) => {
+    pluck(v, 79, 0.2, 0.5);
+    pluck({ ...v, t: v.t + 0.07 }, 84, 0.25, 0.5);
+  },
+  join: (v: Voice) => {
+    pluck(v, 72, 0.2, 0.45);
+    pluck({ ...v, t: v.t + 0.08 }, 76, 0.2, 0.45);
+    pluck({ ...v, t: v.t + 0.16 }, 79, 0.3, 0.45);
+  },
+  gone: (v: Voice) => {
+    pluck(v, 76, 0.2, 0.4);
+    pluck({ ...v, t: v.t + 0.1 }, 69, 0.3, 0.4);
+  },
+  count: (v: Voice) => mallet(v, 72, 0.25, 0.7),
+  go: (v: Voice) => {
+    for (const n of [72, 79, 84]) mallet(v, n, 0.6, 0.5);
+  },
+  star: (v: Voice) => {
+    for (const [i, n] of [84, 88, 91].entries()) mallet({ ...v, t: v.t + i * 0.05 }, n, 0.5, 0.55);
+    noise(v, { freq: 7000, len: 0.35, gain: 0.08, filter: 'highpass' });
+  },
+  record: (v: Voice) => {
+    for (const [i, n] of [72, 76, 79, 84, 88, 91].entries()) mallet({ ...v, t: v.t + i * 0.07 }, n, 0.6, 0.5);
+  },
+  emote: (v: Voice) => tone(v, { freq: 520, to: 940, len: 0.1, gain: 0.3 }),
+} as const;
+
+function coins(v: Voice, count: number): void {
+  for (let i = 0; i < count; i++) {
+    tone(v, { freq: 1980 + i * 140, len: 0.12, gain: 0.12, delay: 0.24 + i * 0.07 });
+  }
+}
+
+export type SfxName = keyof typeof SFX;
+export const SFX_NAMES = Object.keys(SFX) as SfxName[];
+
+export const playSfx = (name: SfxName, v: Voice): void => SFX[name](v);
+
+/** 遊戲事件 → 音效；null 表示這個事件不出聲 */
+export function sfxFor(e: GameEvent): SfxName | null {
+  const name = e.e as keyof EventMap;
+  switch (name) {
+    case 'plate':
+      return (e.x as EventMap['plate'] | undefined)?.dish ? 'dish' : 'plate';
+    case 'serve': {
+      const { mood, more } = e.x as unknown as EventMap['serve'];
+      if (more) return 'tip'; // 這位客人還有別的菜沒到：先給輕輕的金幣聲
+      return mood === 'green' ? 'serveGreen' : mood === 'yellow' ? 'serveYellow' : 'serveRed';
+    }
+    default:
+      return Object.hasOwn(SFX, name) ? (name as SfxName) : null;
+  }
+}
+
+/** 只有動手的人自己需要聽到的聲音；隊友的動作放小聲，免得四個人時太吵 */
+const PERSONAL: ReadonlySet<SfxName> = new Set([
+  'take',
+  'put',
+  'plate',
+  'cut',
+  'washed',
+  'trash',
+  'nope',
+  'ask',
+  'cook',
+]);
+
+export function loudness(name: SfxName, mine: boolean): number {
+  if (mine || !PERSONAL.has(name)) return 1;
+  return name === 'nope' ? 0 : 0.3;
+}

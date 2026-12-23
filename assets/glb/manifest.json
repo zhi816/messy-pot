@@ -1,0 +1,2986 @@
+{
+ "version": 1,
+ "units": "metres; glTF +Y up; front of every piece faces +Z (towards the camera)",
+ "tile": 0.75,
+ "counterHeight": 0.46,
+ "counterTop": 0.52,
+ "compression": "EXT_meshopt_compression + KHR_mesh_quantization (gltfpack 1.3.0: -cc -kn -ke). three.js: GLTFLoader.setMeshoptDecoder(MeshoptDecoder). Quantized positions are Uint16 with the dequantize transform on the mesh node: convert to Float32 before merging or applyMatrix4.",
+ "materials": "none in the files. Use one MeshStandardMaterial({vertexColors:true}) per family; roughness 0.4 chefs/items, 0.68 kitchen.",
+ "animations": "none baked: idle, walk, carry, chop, wash, wave are procedural on the part groups (see art/preview/app.js class Chef).",
+ "files": {
+  "characters/chef.glb": {
+   "bytes": 323204,
+   "note": "Every chef part (all variants). Assemble by userData group/cat/var; colour by userData.slot.",
+   "extensions": [
+    "KHR_mesh_quantization",
+    "EXT_meshopt_compression"
+   ],
+   "nodes": [
+    {
+     "name": "acc_bow",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "acc",
+      "var": "bow",
+      "slot": "accent"
+     }
+    },
+    {
+     "name": "acc_flower",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "acc",
+      "var": "flower",
+      "slot": "accent"
+     }
+    },
+    {
+     "name": "acc_flower_c",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "acc",
+      "var": "flower",
+      "slot": "button"
+     }
+    },
+    {
+     "name": "acc_glasses",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "acc",
+      "var": "glasses",
+      "slot": "accent"
+     }
+    },
+    {
+     "name": "acc_scarf",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "acc",
+      "var": "scarf",
+      "slot": "accent"
+     }
+    },
+    {
+     "name": "blush",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "blush",
+      "var": "on",
+      "slot": "blush"
+     }
+    },
+    {
+     "name": "bowl",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "soup",
+      "slot": "bowl"
+     }
+    },
+    {
+     "name": "brows",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "brows",
+      "var": "on",
+      "slot": "hairdark"
+     }
+    },
+    {
+     "name": "eyes_happy",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "happy",
+      "slot": "ink"
+     }
+    },
+    {
+     "name": "eyes_round",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "round",
+      "slot": "ink"
+     }
+    },
+    {
+     "name": "eyes_sleepy",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "sleepy",
+      "slot": "ink"
+     }
+    },
+    {
+     "name": "eyes_sparkle",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "sparkle",
+      "slot": "ink"
+     }
+    },
+    {
+     "name": "eyeshl_round",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "round",
+      "slot": "white"
+     }
+    },
+    {
+     "name": "eyeshl_sparkle",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "sparkle",
+      "slot": "white"
+     }
+    },
+    {
+     "name": "garn",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "soup",
+      "slot": "leaf"
+     }
+    },
+    {
+     "name": "hair_bob",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "bob",
+      "slot": "hair"
+     }
+    },
+    {
+     "name": "hair_buns",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "buns",
+      "slot": "hair"
+     }
+    },
+    {
+     "name": "hair_buns_tie",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "buns",
+      "slot": "accent"
+     }
+    },
+    {
+     "name": "hair_pony",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "pony",
+      "slot": "hair"
+     }
+    },
+    {
+     "name": "hair_pony_tie",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "pony",
+      "slot": "accent"
+     }
+    },
+    {
+     "name": "hair_tuft",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "tuft",
+      "slot": "hair"
+     }
+    },
+    {
+     "name": "hand_armL",
+     "pivot": [
+      0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "base",
+      "var": "base",
+      "slot": "skin"
+     }
+    },
+    {
+     "name": "hand_armR",
+     "pivot": [
+      -0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "base",
+      "var": "base",
+      "slot": "skin"
+     }
+    },
+    {
+     "name": "hat_bandana",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "bandana",
+      "slot": "hat"
+     }
+    },
+    {
+     "name": "hat_bandana_dots",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "bandana",
+      "slot": "white"
+     }
+    },
+    {
+     "name": "hat_mushroom",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "mushroom",
+      "slot": "hat"
+     }
+    },
+    {
+     "name": "hat_mushroom_spots",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "mushroom",
+      "slot": "white"
+     }
+    },
+    {
+     "name": "hat_tall",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "tall",
+      "slot": "hat"
+     }
+    },
+    {
+     "name": "hat_tomato",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "tomato",
+      "slot": "hat"
+     }
+    },
+    {
+     "name": "hat_tomato_leaf",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "tomato",
+      "slot": "leaf"
+     }
+    },
+    {
+     "name": "hat_toque",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "toque",
+      "slot": "hat"
+     }
+    },
+    {
+     "name": "head_base",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "base",
+      "var": "base",
+      "slot": "skin"
+     }
+    },
+    {
+     "name": "leg_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "base",
+      "var": "base",
+      "slot": "pants"
+     }
+    },
+    {
+     "name": "leg_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "base",
+      "var": "base",
+      "slot": "pants"
+     }
+    },
+    {
+     "name": "mc",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "mush",
+      "slot": "mushroom"
+     }
+    },
+    {
+     "name": "mdots",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "mush",
+      "slot": "stem"
+     }
+    },
+    {
+     "name": "mouth_cat",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "cat",
+      "slot": "ink"
+     }
+    },
+    {
+     "name": "mouth_o",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "pout",
+      "slot": "mouth"
+     }
+    },
+    {
+     "name": "mouth_open",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "open",
+      "slot": "mouth"
+     }
+    },
+    {
+     "name": "mouth_smile",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "smile",
+      "slot": "ink"
+     }
+    },
+    {
+     "name": "ms",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "mush",
+      "slot": "stem"
+     }
+    },
+    {
+     "name": "msl",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "mushCut",
+      "slot": "stem"
+     }
+    },
+    {
+     "name": "msl.001",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "mushCut",
+      "slot": "stem"
+     }
+    },
+    {
+     "name": "msl.002",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "mushCut",
+      "slot": "stem"
+     }
+    },
+    {
+     "name": "msr",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "mushCut",
+      "slot": "mushroom"
+     }
+    },
+    {
+     "name": "msr.001",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "mushCut",
+      "slot": "mushroom"
+     }
+    },
+    {
+     "name": "msr.002",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "mushCut",
+      "slot": "mushroom"
+     }
+    },
+    {
+     "name": "on",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "onion",
+      "slot": "onion"
+     }
+    },
+    {
+     "name": "or",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "onionCut",
+      "slot": "onionIn"
+     }
+    },
+    {
+     "name": "or2",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "onionCut",
+      "slot": "onionIn"
+     }
+    },
+    {
+     "name": "or2.001",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "onionCut",
+      "slot": "onionIn"
+     }
+    },
+    {
+     "name": "or2.002",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "onionCut",
+      "slot": "onionIn"
+     }
+    },
+    {
+     "name": "or.001",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "onionCut",
+      "slot": "onionIn"
+     }
+    },
+    {
+     "name": "or.002",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "onionCut",
+      "slot": "onionIn"
+     }
+    },
+    {
+     "name": "ot",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "onion",
+      "slot": "onionTip"
+     }
+    },
+    {
+     "name": "outfit_bib_ap",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "bib",
+      "slot": "apron"
+     }
+    },
+    {
+     "name": "outfit_bib_pocket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "bib",
+      "slot": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_bib_torso",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "bib",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_coat",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "coat",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_coat_btn",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "coat",
+      "slot": "button"
+     }
+    },
+    {
+     "name": "outfit_coatapron",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "coatapron",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_coatapron_ap",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "coatapron",
+      "slot": "apron"
+     }
+    },
+    {
+     "name": "outfit_coatapron_btn",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "coatapron",
+      "slot": "button"
+     }
+    },
+    {
+     "name": "outfit_coatapron_pocket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "coatapron",
+      "slot": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_over_ap",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "over",
+      "slot": "apron"
+     }
+    },
+    {
+     "name": "outfit_over_btn",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "over",
+      "slot": "button"
+     }
+    },
+    {
+     "name": "outfit_over_torso",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "over",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "plate",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "plate",
+      "slot": "plate"
+     }
+    },
+    {
+     "name": "plate.001",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "soup",
+      "slot": "plate"
+     }
+    },
+    {
+     "name": "prim",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "plate",
+      "slot": "plateRim"
+     }
+    },
+    {
+     "name": "prim.001",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "soup",
+      "slot": "plateRim"
+     }
+    },
+    {
+     "name": "pt",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "tomato",
+      "slot": "tomato"
+     }
+    },
+    {
+     "name": "ptl",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "tomato",
+      "slot": "leaf"
+     }
+    },
+    {
+     "name": "sd",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "tomatoCut",
+      "slot": "tomato"
+     }
+    },
+    {
+     "name": "sd.001",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "tomatoCut",
+      "slot": "tomato"
+     }
+    },
+    {
+     "name": "sd.002",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "tomatoCut",
+      "slot": "tomato"
+     }
+    },
+    {
+     "name": "sd.003",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "tomatoCut",
+      "slot": "tomato"
+     }
+    },
+    {
+     "name": "sd.004",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "tomatoCut",
+      "slot": "tomato"
+     }
+    },
+    {
+     "name": "sd.005",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "tomatoCut",
+      "slot": "tomato"
+     }
+    },
+    {
+     "name": "shoe_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "base",
+      "var": "base",
+      "slot": "shoe"
+     }
+    },
+    {
+     "name": "shoe_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "base",
+      "var": "base",
+      "slot": "shoe"
+     }
+    },
+    {
+     "name": "sleeve_armL",
+     "pivot": [
+      0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "base",
+      "var": "base",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "sleeve_armR",
+     "pivot": [
+      -0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "base",
+      "var": "base",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "sp",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "soup",
+      "slot": "soup"
+     }
+    },
+    {
+     "name": "tf",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "tomatoCut",
+      "slot": "flesh"
+     }
+    },
+    {
+     "name": "tf.001",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "tomatoCut",
+      "slot": "flesh"
+     }
+    },
+    {
+     "name": "th",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "tomatoCut",
+      "slot": "tomato"
+     }
+    },
+    {
+     "name": "th.001",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "prop",
+      "cat": "prop",
+      "var": "tomatoCut",
+      "slot": "tomato"
+     }
+    },
+    {
+     "name": "tongue",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "open",
+      "slot": "tongue"
+     }
+    }
+   ],
+   "triangles_all_variants": 60388,
+   "triangles_per_part": {
+    "head_base": 1900,
+    "eyes_round": 416,
+    "eyeshl_round": 418,
+    "eyes_sparkle": 416,
+    "eyeshl_sparkle": 418,
+    "eyes_sleepy": 420,
+    "eyes_happy": 420,
+    "mouth_smile": 272,
+    "mouth_open": 324,
+    "tongue": 324,
+    "mouth_o": 324,
+    "mouth_cat": 544,
+    "blush": 320,
+    "brows": 544,
+    "hair_bob": 2600,
+    "hair_buns": 2600,
+    "hair_tuft": 2600,
+    "hair_pony": 2600,
+    "hair_buns_tie": 1536,
+    "hair_pony_tie": 768,
+    "hat_toque": 1700,
+    "hat_tall": 1700,
+    "hat_bandana": 1700,
+    "hat_bandana_dots": 1680,
+    "hat_mushroom": 1700,
+    "hat_mushroom_spots": 1700,
+    "hat_tomato": 1700,
+    "hat_tomato_leaf": 1288,
+    "outfit_coat": 1298,
+    "outfit_coat_btn": 1344,
+    "outfit_coatapron": 1298,
+    "outfit_coatapron_btn": 896,
+    "outfit_coatapron_ap": 1300,
+    "outfit_coatapron_pocket": 224,
+    "outfit_bib_torso": 1300,
+    "outfit_bib_ap": 1296,
+    "outfit_bib_pocket": 224,
+    "outfit_over_torso": 1300,
+    "outfit_over_ap": 1300,
+    "outfit_over_btn": 448,
+    "sleeve_armL": 320,
+    "hand_armL": 320,
+    "sleeve_armR": 320,
+    "hand_armR": 320,
+    "leg_legL": 288,
+    "shoe_legL": 320,
+    "leg_legR": 288,
+    "shoe_legR": 320,
+    "acc_scarf": 700,
+    "acc_bow": 616,
+    "acc_glasses": 700,
+    "acc_flower": 700,
+    "acc_flower_c": 168,
+    "pt": 520,
+    "ptl": 548,
+    "th": 484,
+    "tf": 84,
+    "sd": 48,
+    "sd.001": 48,
+    "sd.002": 48,
+    "th.001": 484,
+    "tf.001": 84,
+    "sd.003": 48,
+    "sd.004": 48,
+    "sd.005": 48,
+    "ms": 188,
+    "mc": 484,
+    "mdots": 400,
+    "msl": 212,
+    "msr": 228,
+    "msl.001": 212,
+    "msr.001": 228,
+    "msl.002": 212,
+    "msr.002": 228,
+    "on": 440,
+    "ot": 48,
+    "or": 352,
+    "or2": 216,
+    "or.001": 352,
+    "or2.001": 216,
+    "or.002": 352,
+    "or2.002": 216,
+    "plate": 520,
+    "prim": 480,
+    "plate.001": 520,
+    "prim.001": 480,
+    "bowl": 520,
+    "sp": 108,
+    "garn": 144
+   },
+   "groups": "body (origin, root), head, eyes, armL, armR, legL, legR, prop (held items). Parent head/eyes/arms/legs to body at their pivot.",
+   "pivots_glTF": {
+    "head": [
+     0,
+     0.36,
+     0
+    ],
+    "eyes": [
+     0,
+     0.545,
+     0.24
+    ],
+    "armL": [
+     0.135,
+     0.335,
+     0
+    ],
+    "armR": [
+     -0.135,
+     0.335,
+     0
+    ],
+    "legL": [
+     0.068,
+     0.125,
+     0
+    ],
+    "legR": [
+     -0.068,
+     0.125,
+     0
+    ],
+    "body": [
+     0,
+     0,
+     0
+    ]
+   },
+   "palette_slots": "skin, hair, hairdark, hat, outfit, apron, apronDark, accent, leaf, white, ink, ... (see art/preview/app.js SKIN/HAIR/HAT/OUTFIT/APRON/ACCENT/FIXED)",
+   "hand_anchor": "held item origin at body-local (0, 0.24, 0.27) in glTF axes (arms swing forward to meet it)"
+  },
+  "kitchen/kitchen-kit.glb": {
+   "bytes": 223396,
+   "note": "Modular kitchen pieces, one node each, 1 tile = 0.75 m. Colour by palette slot per venue.",
+   "extensions": [
+    "KHR_mesh_quantization",
+    "EXT_meshopt_compression"
+   ],
+   "nodes": [
+    {
+     "name": "awning",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "awning",
+      "kind": "decor"
+     }
+    },
+    {
+     "name": "bin",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "bin",
+      "kind": "bin"
+     }
+    },
+    {
+     "name": "board",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "board",
+      "kind": "board"
+     }
+    },
+    {
+     "name": "counter",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "counter",
+      "kind": "counter"
+     }
+    },
+    {
+     "name": "crate_mush",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "crate_mush",
+      "kind": "crate"
+     }
+    },
+    {
+     "name": "crate_onion",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "crate_onion",
+      "kind": "crate"
+     }
+    },
+    {
+     "name": "crate_tomato",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "crate_tomato",
+      "kind": "crate"
+     }
+    },
+    {
+     "name": "divider",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "divider",
+      "kind": "wall"
+     }
+    },
+    {
+     "name": "floor",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "floor",
+      "kind": "floor"
+     }
+    },
+    {
+     "name": "pass",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "pass",
+      "kind": "pass"
+     }
+    },
+    {
+     "name": "pass_bell",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "pass_bell",
+      "kind": "pass"
+     }
+    },
+    {
+     "name": "plates",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "plates",
+      "kind": "plates"
+     }
+    },
+    {
+     "name": "plinth",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "plinth",
+      "kind": "base"
+     }
+    },
+    {
+     "name": "sink",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "sink",
+      "kind": "sink"
+     }
+    },
+    {
+     "name": "step",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "step",
+      "kind": "step"
+     }
+    },
+    {
+     "name": "stove_pan",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "stove_pan",
+      "kind": "pan"
+     }
+    },
+    {
+     "name": "stove_pot",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "stove_pot",
+      "kind": "pot"
+     }
+    },
+    {
+     "name": "wall",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "wall",
+      "kind": "wall"
+     }
+    },
+    {
+     "name": "wall_shelf",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "wall_shelf",
+      "kind": "wall"
+     }
+    },
+    {
+     "name": "wall_window",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "wall_window",
+      "kind": "wall"
+     }
+    }
+   ],
+   "colour": "COLOR_0.r = baked AO, COLOR_0.g = palette slot / 63; colour = venue.pal[SLOTS[round(g*63)]] * mix(0.42, 1, r)",
+   "slots": [
+    "floorA",
+    "floorB",
+    "base",
+    "baseDark",
+    "wall",
+    "wainscot",
+    "wainTop",
+    "trim",
+    "cab",
+    "cabDoor",
+    "top",
+    "knob",
+    "stove",
+    "stoveTop",
+    "burner",
+    "pot",
+    "potDark",
+    "metal",
+    "metalDark",
+    "water",
+    "wood",
+    "woodDark",
+    "board",
+    "tomato",
+    "leaf",
+    "mush",
+    "mushStem",
+    "onion",
+    "onionTip",
+    "plate",
+    "plateRim",
+    "window",
+    "windowFrame",
+    "plant",
+    "potTerra",
+    "bin",
+    "binLid",
+    "bell",
+    "mat",
+    "rail",
+    "jar1",
+    "jar2",
+    "jar3",
+    "ink",
+    "knife",
+    "awning",
+    "awning2",
+    "step"
+   ],
+   "venues": {
+    "cosy": {
+     "name": "溫馨小廚房",
+     "bg": "#f3e3cf",
+     "light": "#fff0dc",
+     "pal": {
+      "floorA": "#f6e9d6",
+      "floorB": "#eccfbf",
+      "base": "#d7a982",
+      "baseDark": "#b98a66",
+      "wall": "#f8e2d2",
+      "wainscot": "#cfe3cc",
+      "wainTop": "#bdd6b8",
+      "trim": "#fff6ea",
+      "cab": "#bfe0cf",
+      "cabDoor": "#d6ece0",
+      "top": "#eab47e",
+      "knob": "#9b6a4a",
+      "stove": "#ee7b62",
+      "stoveTop": "#5d4a4a",
+      "burner": "#3a2e2e",
+      "pot": "#7fc3b8",
+      "potDark": "#5aa79c",
+      "metal": "#dde6ec",
+      "metalDark": "#aebcc6",
+      "water": "#a9d8e8",
+      "wood": "#d9a066",
+      "woodDark": "#b97f4b",
+      "board": "#fff3df",
+      "tomato": "#ef5a45",
+      "leaf": "#6dbb5a",
+      "mush": "#c78456",
+      "mushStem": "#fbeedd",
+      "onion": "#f2c6a0",
+      "onionTip": "#c98a5e",
+      "plate": "#fffaf2",
+      "plateRim": "#bfe0e8",
+      "window": "#bfe3f0",
+      "windowFrame": "#fff6ea",
+      "plant": "#7cc06a",
+      "potTerra": "#e09a6e",
+      "bin": "#f4b8a8",
+      "binLid": "#e9988a",
+      "bell": "#f4c34d",
+      "mat": "#9fcfae",
+      "rail": "#c3cdd3",
+      "jar1": "#f6b0a0",
+      "jar2": "#b8dcc8",
+      "jar3": "#f8dc8c",
+      "ink": "#5a3b2e",
+      "knife": "#e7edf1",
+      "awning": "#f07a62",
+      "awning2": "#fff6ea",
+      "step": "#e8c7a4"
+     }
+    },
+    "seaside": {
+     "name": "海邊小屋",
+     "bg": "#dcefee",
+     "light": "#f4fbff",
+     "pal": {
+      "floorA": "#f7f4ec",
+      "floorB": "#cfe6ee",
+      "base": "#e9d3b0",
+      "baseDark": "#cdb38d",
+      "wall": "#e7f4f4",
+      "wainscot": "#9fd0dc",
+      "wainTop": "#86bfcf",
+      "trim": "#ffffff",
+      "cab": "#8ec5dc",
+      "cabDoor": "#b4dbea",
+      "top": "#f4ead8",
+      "knob": "#4d7f96",
+      "stove": "#f3b05a",
+      "stoveTop": "#4e5e6a",
+      "burner": "#3a2e2e",
+      "pot": "#f28a73",
+      "potDark": "#d86c56",
+      "metal": "#dde6ec",
+      "metalDark": "#aebcc6",
+      "water": "#a9d8e8",
+      "wood": "#d9a066",
+      "woodDark": "#b97f4b",
+      "board": "#fff3df",
+      "tomato": "#ef5a45",
+      "leaf": "#6dbb5a",
+      "mush": "#c78456",
+      "mushStem": "#fbeedd",
+      "onion": "#f2c6a0",
+      "onionTip": "#c98a5e",
+      "plate": "#fffaf2",
+      "plateRim": "#bfe0e8",
+      "window": "#a6ddef",
+      "windowFrame": "#fff6ea",
+      "plant": "#7cc06a",
+      "potTerra": "#e09a6e",
+      "bin": "#f7d27a",
+      "binLid": "#e2b552",
+      "bell": "#f4c34d",
+      "mat": "#f4c7b8",
+      "rail": "#c3cdd3",
+      "jar1": "#f6b0a0",
+      "jar2": "#b8dcc8",
+      "jar3": "#f8dc8c",
+      "ink": "#5a3b2e",
+      "knife": "#e7edf1",
+      "awning": "#5fa3c8",
+      "awning2": "#ffffff",
+      "step": "#d9e9ec"
+     }
+    },
+    "night": {
+     "name": "夜市小攤",
+     "bg": "#2f3550",
+     "light": "#ffe2b8",
+     "pal": {
+      "floorA": "#5b5f7e",
+      "floorB": "#4c5070",
+      "base": "#3b3f5c",
+      "baseDark": "#2c3048",
+      "wall": "#46507a",
+      "wainscot": "#d97a6c",
+      "wainTop": "#c56658",
+      "trim": "#f7d58a",
+      "cab": "#e78b6f",
+      "cabDoor": "#f2a789",
+      "top": "#c98a56",
+      "knob": "#fff0d0",
+      "stove": "#f2c35a",
+      "stoveTop": "#3a3446",
+      "burner": "#3a2e2e",
+      "pot": "#7fc3b8",
+      "potDark": "#5aa79c",
+      "metal": "#dde6ec",
+      "metalDark": "#aebcc6",
+      "water": "#a9d8e8",
+      "wood": "#d9a066",
+      "woodDark": "#b97f4b",
+      "board": "#fff3df",
+      "tomato": "#ef5a45",
+      "leaf": "#6dbb5a",
+      "mush": "#c78456",
+      "mushStem": "#fbeedd",
+      "onion": "#f2c6a0",
+      "onionTip": "#c98a5e",
+      "plate": "#fffaf2",
+      "plateRim": "#bfe0e8",
+      "window": "#ffd98c",
+      "windowFrame": "#f7d58a",
+      "plant": "#5fae6a",
+      "potTerra": "#e09a6e",
+      "bin": "#8cc49a",
+      "binLid": "#6fae80",
+      "bell": "#f4c34d",
+      "mat": "#f7d58a",
+      "rail": "#c3cdd3",
+      "jar1": "#f6b0a0",
+      "jar2": "#b8dcc8",
+      "jar3": "#f8dc8c",
+      "ink": "#5a3b2e",
+      "knife": "#e7edf1",
+      "awning": "#e85d5d",
+      "awning2": "#fff2d8",
+      "step": "#6a6e90"
+     }
+    }
+   },
+   "pieces": {
+    "floor": {
+     "kind": "floor",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "floor tile; set slot floorA or floorB per tile for the checker (runtime swaps slot 0/1)",
+     "tris": 108
+    },
+    "counter": {
+     "kind": "counter",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.52,
+     "note": "plain counter: put down / pick up",
+     "tris": 652
+    },
+    "board": {
+     "kind": "board",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.56,
+     "note": "chopping board on a counter",
+     "tris": 1056
+    },
+    "stove_pot": {
+     "kind": "pot",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.78,
+     "note": "stove with soup pot; the soup surface is drawn by code inside the rim (r 0.15)",
+     "tris": 2720
+    },
+    "stove_pan": {
+     "kind": "pan",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.6,
+     "note": "stove with frying pan",
+     "tris": 2044
+    },
+    "sink": {
+     "kind": "sink",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.52,
+     "note": "sink (wash plates)",
+     "tris": 1392
+    },
+    "plates": {
+     "kind": "plates",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.65,
+     "note": "plate stack (endless plates)",
+     "tris": 1408
+    },
+    "crate_tomato": {
+     "kind": "crate",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.8200000000000001,
+     "note": "endless tomatoes",
+     "tris": 3388
+    },
+    "crate_mush": {
+     "kind": "crate",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.8200000000000001,
+     "note": "endless mushrooms",
+     "tris": 3544
+    },
+    "crate_onion": {
+     "kind": "crate",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.8200000000000001,
+     "note": "endless onions",
+     "tris": 2224
+    },
+    "pass": {
+     "kind": "pass",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.52,
+     "note": "serving counter (hand in finished dishes)",
+     "tris": 760
+    },
+    "pass_bell": {
+     "kind": "pass",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.52,
+     "note": "serving counter with bell and order spike",
+     "tris": 1436
+    },
+    "awning": {
+     "kind": "decor",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "striped awning above a pass column; sits on top of a back/side wall at 1.35 m",
+     "tris": 1328
+    },
+    "bin": {
+     "kind": "bin",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.53,
+     "note": "rubbish bin (throw away held item)",
+     "tris": 1116
+    },
+    "wall": {
+     "kind": "wall",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "back wall segment for one tile column (place on the tile in front of it); repeat side by side",
+     "tris": 360
+    },
+    "wall_window": {
+     "kind": "wall",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "wall segment with a small window and a plant",
+     "tris": 1892
+    },
+    "wall_shelf": {
+     "kind": "wall",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "wall segment with a shelf of jars and hanging spoons",
+     "tris": 2836
+    },
+    "divider": {
+     "kind": "wall",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "low divider wall through the middle of a tile (blocks walking, can be seen over)",
+     "tris": 376
+    },
+    "step": {
+     "kind": "step",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.0,
+     "note": "level edge: half step down (0.3 m) for split-level maps; walkable",
+     "tris": 300
+    },
+    "plinth": {
+     "kind": "base",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "diorama base block under one tile; repeat for any map shape",
+     "tris": 12
+    }
+   },
+   "rotations": "rotate around +Y so the door faces into the room: south 0, east +90, west -90, north 180 (degrees)",
+   "anchors": "anchorTop = height (m) where a held item is placed on that piece; null = not a station"
+  },
+  "kitchen/kitchen-sample.glb": {
+   "bytes": 273744,
+   "note": "The sample 9x6 kitchen assembled from the kit, merged into one mesh (preview / benchmark only).",
+   "extensions": [
+    "KHR_mesh_quantization",
+    "EXT_meshopt_compression"
+   ],
+   "nodes": [
+    {
+     "name": "kitchen",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "kitchen"
+     }
+    }
+   ],
+   "layout": [
+    "TCSPKCLCO",
+    "M.......W",
+    "C..BIB..V",
+    "C.......C",
+    "X.......C",
+    "........."
+   ],
+   "legend": {
+    "T": "T",
+    "M": "M",
+    "O": "O",
+    "C": "C",
+    "I": "C",
+    "B": "B",
+    "S": "S",
+    "P": "S",
+    "K": "K",
+    "L": "P",
+    "W": "W",
+    "V": "W",
+    "X": "X"
+   }
+  },
+  "ingredients/items.glb": {
+   "bytes": 82028,
+   "note": "Ingredients raw/cut/cooked/burnt, plate, bowl, soup fill, smoke and steam.",
+   "extensions": [
+    "KHR_mesh_quantization",
+    "EXT_meshopt_compression"
+   ],
+   "nodes": [
+    {
+     "name": "fx_smoke",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "fx_smoke",
+      "note": "puff, animate scale/opacity in code"
+     }
+    },
+    {
+     "name": "fx_steam",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "fx_steam",
+      "note": "done/ready puff"
+     }
+    },
+    {
+     "name": "item_burnt",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_burnt",
+      "ingredient": "any",
+      "state": "burnt",
+      "note": "replaces any cooked food left too long"
+     }
+    },
+    {
+     "name": "item_corn_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_corn_cut",
+      "ingredient": "corn",
+      "state": "cut"
+     }
+    },
+    {
+     "name": "item_corn_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_corn_raw",
+      "ingredient": "corn",
+      "state": "raw"
+     }
+    },
+    {
+     "name": "item_egg_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_egg_cooked",
+      "ingredient": "egg",
+      "state": "cooked"
+     }
+    },
+    {
+     "name": "item_egg_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_egg_raw",
+      "ingredient": "egg",
+      "state": "raw"
+     }
+    },
+    {
+     "name": "item_fish_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_fish_cooked",
+      "ingredient": "fish",
+      "state": "cooked"
+     }
+    },
+    {
+     "name": "item_fish_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_fish_cut",
+      "ingredient": "fish",
+      "state": "cut"
+     }
+    },
+    {
+     "name": "item_fish_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_fish_raw",
+      "ingredient": "fish",
+      "state": "raw"
+     }
+    },
+    {
+     "name": "item_lettuce_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_lettuce_cut",
+      "ingredient": "lettuce",
+      "state": "cut"
+     }
+    },
+    {
+     "name": "item_lettuce_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_lettuce_raw",
+      "ingredient": "lettuce",
+      "state": "raw"
+     }
+    },
+    {
+     "name": "item_mushroom_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_mushroom_cut",
+      "ingredient": "mushroom",
+      "state": "cut"
+     }
+    },
+    {
+     "name": "item_mushroom_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_mushroom_raw",
+      "ingredient": "mushroom",
+      "state": "raw"
+     }
+    },
+    {
+     "name": "item_noodle_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_noodle_cooked",
+      "ingredient": "noodle",
+      "state": "cooked",
+      "note": "sits inside ware_bowl at z = 0.07"
+     }
+    },
+    {
+     "name": "item_noodle_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_noodle_raw",
+      "ingredient": "noodle",
+      "state": "raw"
+     }
+    },
+    {
+     "name": "item_onion_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_onion_cut",
+      "ingredient": "onion",
+      "state": "cut"
+     }
+    },
+    {
+     "name": "item_onion_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_onion_raw",
+      "ingredient": "onion",
+      "state": "raw"
+     }
+    },
+    {
+     "name": "item_rice_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_rice_cooked",
+      "ingredient": "rice",
+      "state": "cooked",
+      "note": "sits inside ware_bowl at z = 0.07"
+     }
+    },
+    {
+     "name": "item_rice_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_rice_raw",
+      "ingredient": "rice",
+      "state": "raw"
+     }
+    },
+    {
+     "name": "item_shrimp_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_shrimp_cooked",
+      "ingredient": "shrimp",
+      "state": "cooked"
+     }
+    },
+    {
+     "name": "item_shrimp_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_shrimp_cut",
+      "ingredient": "shrimp",
+      "state": "cut"
+     }
+    },
+    {
+     "name": "item_shrimp_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_shrimp_raw",
+      "ingredient": "shrimp",
+      "state": "raw"
+     }
+    },
+    {
+     "name": "item_tomato_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_tomato_cut",
+      "ingredient": "tomato",
+      "state": "cut"
+     }
+    },
+    {
+     "name": "item_tomato_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_tomato_raw",
+      "ingredient": "tomato",
+      "state": "raw"
+     }
+    },
+    {
+     "name": "ware_bowl",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "ware_bowl",
+      "note": "rice / noodle / soup bowl; contents at z = 0.07..0.09"
+     }
+    },
+    {
+     "name": "ware_plate",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "ware_plate",
+      "note": "dish base; food sits at z = 0.025"
+     }
+    },
+    {
+     "name": "ware_soupfill",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "ware_soupfill",
+      "note": "soup surface inside ware_bowl at z = 0.088, or scaled ×1.85 inside the stove pot; colour by recipe"
+     }
+    }
+   ],
+   "colour": "COLOR_0.g = slot / 63 into the slots list below; COLOR_0.r = 1",
+   "slots": [
+    "tomato",
+    "tomatoIn",
+    "leaf",
+    "leafLight",
+    "mush",
+    "mushStem",
+    "onion",
+    "onionTip",
+    "onionIn",
+    "corn",
+    "cornHusk",
+    "fish",
+    "fishBelly",
+    "fishFin",
+    "fried",
+    "grill",
+    "shrimp",
+    "shrimpRaw",
+    "eggShell",
+    "eggWhite",
+    "yolk",
+    "rice",
+    "sack",
+    "sackTie",
+    "noodle",
+    "noodleDry",
+    "burnt",
+    "smoke",
+    "ink",
+    "plate",
+    "plateRim",
+    "bowl",
+    "bowlRim",
+    "soup",
+    "steam"
+   ],
+   "palette": {
+    "tomato": "#ef5a45",
+    "tomatoIn": "#ff9f86",
+    "leaf": "#6dbb5a",
+    "leafLight": "#a8dc8a",
+    "mush": "#c78456",
+    "mushStem": "#fbeedd",
+    "onion": "#f2c6a0",
+    "onionTip": "#c98a5e",
+    "onionIn": "#f8ead8",
+    "corn": "#f7cd48",
+    "cornHusk": "#a9d37a",
+    "fish": "#8fb8d8",
+    "fishBelly": "#eaf2f6",
+    "fishFin": "#6f9cc4",
+    "fried": "#e8a85c",
+    "grill": "#9a5a34",
+    "shrimp": "#ff8f5e",
+    "shrimpRaw": "#c9b8c0",
+    "eggShell": "#fbefe0",
+    "eggWhite": "#ffffff",
+    "yolk": "#ffc23d",
+    "rice": "#fffaf0",
+    "sack": "#e8d2ae",
+    "sackTie": "#b97f4b",
+    "noodle": "#f6dc95",
+    "noodleDry": "#efd08a",
+    "burnt": "#3b2a25",
+    "smoke": "#8f8a8c",
+    "ink": "#3d2a24",
+    "plate": "#fffaf2",
+    "plateRim": "#bfe0e8",
+    "bowl": "#fff3e3",
+    "bowlRim": "#7fc3b8",
+    "soup": "#ef7a52",
+    "steam": "#ffffff"
+   },
+   "soupColours": {
+    "tomato-soup": "#ef6a4c",
+    "mushroom-soup": "#c9925f",
+    "corn-soup": "#f6cf5a"
+   },
+   "items": {
+    "item_tomato_raw": {
+     "tris": 448,
+     "size": [
+      0.168,
+      0.167,
+      0.168
+     ],
+     "ingredient": "tomato",
+     "state": "raw"
+    },
+    "item_tomato_cut": {
+     "tris": 660,
+     "size": [
+      0.225,
+      0.176,
+      0.03
+     ],
+     "ingredient": "tomato",
+     "state": "cut"
+    },
+    "item_lettuce_raw": {
+     "tris": 1008,
+     "size": [
+      0.217,
+      0.204,
+      0.143
+     ],
+     "ingredient": "lettuce",
+     "state": "raw"
+    },
+    "item_lettuce_cut": {
+     "tris": 396,
+     "size": [
+      0.176,
+      0.122,
+      0.02
+     ],
+     "ingredient": "lettuce",
+     "state": "cut"
+    },
+    "item_mushroom_raw": {
+     "tris": 428,
+     "size": [
+      0.162,
+      0.166,
+      0.138
+     ],
+     "ingredient": "mushroom",
+     "state": "raw"
+    },
+    "item_mushroom_cut": {
+     "tris": 684,
+     "size": [
+      0.234,
+      0.157,
+      0.028
+     ],
+     "ingredient": "mushroom",
+     "state": "cut"
+    },
+    "item_onion_raw": {
+     "tris": 208,
+     "size": [
+      0.146,
+      0.15,
+      0.191
+     ],
+     "ingredient": "onion",
+     "state": "raw"
+    },
+    "item_onion_cut": {
+     "tris": 864,
+     "size": [
+      0.204,
+      0.174,
+      0.021
+     ],
+     "ingredient": "onion",
+     "state": "cut"
+    },
+    "item_corn_raw": {
+     "tris": 320,
+     "size": [
+      0.138,
+      0.273,
+      0.09
+     ],
+     "ingredient": "corn",
+     "state": "raw"
+    },
+    "item_corn_cut": {
+     "tris": 896,
+     "size": [
+      0.127,
+      0.115,
+      0.04
+     ],
+     "ingredient": "corn",
+     "state": "cut"
+    },
+    "item_fish_raw": {
+     "tris": 620,
+     "size": [
+      0.306,
+      0.108,
+      0.12
+     ],
+     "ingredient": "fish",
+     "state": "raw"
+    },
+    "item_fish_cut": {
+     "tris": 108,
+     "size": [
+      0.17,
+      0.09,
+      0.036
+     ],
+     "ingredient": "fish",
+     "state": "cut"
+    },
+    "item_fish_cooked": {
+     "tris": 240,
+     "size": [
+      0.17,
+      0.09,
+      0.043
+     ],
+     "ingredient": "fish",
+     "state": "cooked"
+    },
+    "item_shrimp_raw": {
+     "tris": 384,
+     "size": [
+      0.135,
+      0.131,
+      0.051
+     ],
+     "ingredient": "shrimp",
+     "state": "raw"
+    },
+    "item_shrimp_cut": {
+     "tris": 696,
+     "size": [
+      0.172,
+      0.103,
+      0.038
+     ],
+     "ingredient": "shrimp",
+     "state": "cut"
+    },
+    "item_shrimp_cooked": {
+     "tris": 696,
+     "size": [
+      0.172,
+      0.103,
+      0.038
+     ],
+     "ingredient": "shrimp",
+     "state": "cooked"
+    },
+    "item_egg_raw": {
+     "tris": 196,
+     "size": [
+      0.121,
+      0.124,
+      0.15
+     ],
+     "ingredient": "egg",
+     "state": "raw"
+    },
+    "item_egg_cooked": {
+     "tris": 380,
+     "size": [
+      0.179,
+      0.17,
+      0.044
+     ],
+     "ingredient": "egg",
+     "state": "cooked"
+    },
+    "item_rice_raw": {
+     "tris": 372,
+     "size": [
+      0.146,
+      0.12,
+      0.168
+     ],
+     "ingredient": "rice",
+     "state": "raw"
+    },
+    "item_rice_cooked": {
+     "tris": 196,
+     "size": [
+      0.136,
+      0.14,
+      0.11
+     ],
+     "ingredient": "rice",
+     "state": "cooked",
+     "note": "sits inside ware_bowl at z = 0.07"
+    },
+    "item_noodle_raw": {
+     "tris": 352,
+     "size": [
+      0.085,
+      0.15,
+      0.016
+     ],
+     "ingredient": "noodle",
+     "state": "raw"
+    },
+    "item_noodle_cooked": {
+     "tris": 720,
+     "size": [
+      0.142,
+      0.142,
+      0.04
+     ],
+     "ingredient": "noodle",
+     "state": "cooked",
+     "note": "sits inside ware_bowl at z = 0.07"
+    },
+    "item_burnt": {
+     "tris": 400,
+     "size": [
+      0.149,
+      0.144,
+      0.09
+     ],
+     "ingredient": "any",
+     "state": "burnt",
+     "note": "replaces any cooked food left too long"
+    },
+    "fx_smoke": {
+     "tris": 576,
+     "size": [
+      0.192,
+      0.123,
+      0.199
+     ],
+     "note": "puff, animate scale/opacity in code"
+    },
+    "fx_steam": {
+     "tris": 300,
+     "size": [
+      0.1,
+      0.072,
+      0.125
+     ],
+     "note": "done/ready puff"
+    },
+    "ware_plate": {
+     "tris": 556,
+     "size": [
+      0.25,
+      0.25,
+      0.028
+     ],
+     "note": "dish base; food sits at z = 0.025"
+    },
+    "ware_bowl": {
+     "tris": 520,
+     "size": [
+      0.182,
+      0.182,
+      0.093
+     ],
+     "note": "rice / noodle / soup bowl; contents at z = 0.07..0.09"
+    },
+    "ware_soupfill": {
+     "tris": 148,
+     "size": [
+      0.16,
+      0.16,
+      0.012
+     ],
+     "note": "soup surface inside ware_bowl at z = 0.088, or scaled ×1.85 inside the stove pot; colour by recipe"
+    }
+   }
+  }
+ }
+}
