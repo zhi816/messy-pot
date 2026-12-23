@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 /** 測試用的假玩家：每一關都已解鎖。只寫進 test:e2e 自己的本機資料庫，沒有任何真的帳號 */
-export const PLAYERS = Array.from({ length: 24 }, (_, i) => ({
+export const PLAYERS = Array.from({ length: 32 }, (_, i) => ({
   id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
   key: `e2e-player-${i + 1}-`.padEnd(43, 'x'),
 }));
