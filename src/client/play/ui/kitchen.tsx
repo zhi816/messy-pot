@@ -61,6 +61,23 @@ export function Intro({ store, session, room }: Props) {
   );
 }
 
+/** 開局後才進來：先看朋友玩，等下一關再上場 */
+export function Waiting({ store, room }: Props) {
+  return (
+    <div class="intro">
+      <Dialog title="這一關已經開始了">
+        <p class="line">你來得晚了一點，先等這關結束。下一關或回到大廳就可以一起玩。</p>
+        <p class="line hint">{room.crew} 人局進行中，人數和星星門檻不會因為你加入而改變。</p>
+        <div class="row">
+          <Button store={store} kind="main" onClick={() => store.leave()}>
+            離開房間
+          </Button>
+        </div>
+      </Dialog>
+    </div>
+  );
+}
+
 const SIGNAL = { good: '網路順暢', ok: '網路有點慢', bad: '網路不穩' } as const;
 
 /** 連線燈號：格數和顏色一起變。自己覺得卡的時候，看得出是不是網路 */

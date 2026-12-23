@@ -29,6 +29,8 @@ export interface SeatData {
   left: boolean;
   /** onDisconnect = 'wait' 時，大家決定不等這個人了 */
   waived: boolean;
+  /** 這一局開始後才進來：先等下一關，不上場、不算開局人數 */
+  late: boolean;
 }
 
 /** 正在進行的這一局：誰從一開始就在、各自連著多久，用來判斷紀錄算不算 */
@@ -92,10 +94,14 @@ export function newRoom(code: string, epoch: number): RoomData {
   };
 }
 
-/** 房主 = 連線中最早加入的人。原房主回來就自動拿回權限 */
+/** 房主 = 連線中最早加入的人。原房主回來就自動拿回權限。開局後等待中的人不能當房主 */
 export function hostOf(data: RoomData): number {
   let host: SeatData | null = null;
-  for (const seat of data.seats) if (seat.on && (!host || seat.order < host.order)) host = seat;
+  for (const seat of data.seats) {
+    if (!seat.on) continue;
+    if (data.run && !isIdle(data) && !inRun(data, seat)) continue;
+    if (!host || seat.order < host.order) host = seat;
+  }
   return host?.i ?? -1;
 }
 
@@ -111,6 +117,19 @@ export function unlockedLevels(data: RoomData): string[] {
 export const isIdle = ({ phase }: Pick<RoomData, 'phase'>): boolean =>
   phase === 'lobby' || phase === 'result';
 
+/** 開局名單上的人：同一個座位與 ID，或清掉儲存空間後靠憑證坐回原位 */
+export function starterOf(data: RoomData, seat: SeatData): boolean {
+  return Boolean(
+    data.run?.starters.some((s) => s.seat === seat.i && (s.pid === seat.pid || seat.prev?.pid === s.pid)),
+  );
+}
+
+/** 這一局可以上場。大廳與結算時大家都算在場 */
+export function inRun(data: RoomData, seat: SeatData): boolean {
+  if (!data.run || isIdle(data)) return true;
+  return !seat.late && starterOf(data, seat);
+}
+
 /** 廣播給所有人的樣子：不含 ID、密鑰、憑證 */
 export function roomView(data: RoomData): RoomState {
   const view: RoomState = {
@@ -119,7 +138,15 @@ export function roomView(data: RoomData): RoomState {
     level: data.level,
     seats: [...data.seats]
       .sort((a, b) => a.i - b.i)
-      .map(({ i, name, look, on, ready, loaded }) => ({ i, name, look, on, ready, loaded })),
+      .map((seat) => ({
+        i: seat.i,
+        name: seat.name,
+        look: seat.look,
+        on: seat.on,
+        ready: seat.ready,
+        loaded: seat.loaded,
+        wait: Boolean(data.run) && !isIdle(data) && !inRun(data, seat),
+      })),
     host: hostOf(data),
     pause: data.pause,
     crew: data.run?.crew ?? data.seats.filter((s) => s.on).length,

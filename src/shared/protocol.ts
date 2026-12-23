@@ -59,6 +59,8 @@ export interface SeatInfo {
   on: boolean;
   ready: boolean;
   loaded: boolean;
+  /** 這一局還沒上場：開局後才進來，等下一關或回大廳 */
+  wait?: boolean;
 }
 
 export type Phase = 'lobby' | 'loading' | 'countdown' | 'playing' | 'result';
