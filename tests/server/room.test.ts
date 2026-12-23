@@ -282,7 +282,7 @@ describe('座位', () => {
     await b.ping();
     skip(NET.awayGraceMs);
     await a.ping();
-    expect(a.seatInfo(1)?.on).toBe(false);
+    await until(() => a.seatInfo(1)?.on === false, '乙離線');
     expect((await Client.join(code, newPlayer(), b.seat)).me).toBe(3);
 
     await b.close();
@@ -366,7 +366,7 @@ describe('座位', () => {
     expect(c.room?.host).toBe(1); // 短暫切出去不算離開
     skip(NET.awayGraceMs);
     await c.ping();
-    expect(c.room?.host).toBe(2);
+    await until(() => c.room?.host === 2, '丙是房主');
     b.send({ t: 'away', on: false });
     await until(() => c.room?.host === 1, '乙回來');
     await Client.join(code, a.player, a.seat);
@@ -494,7 +494,7 @@ describe('大廳裡很安靜', () => {
     expect(a.seatInfo(1)?.on).toBe(true);
     skip(1000);
     await a.ping();
-    expect(a.seatInfo(1)?.on).toBe(false);
+    await until(() => a.seatInfo(1)?.on === false, '乙離線');
     b.send({ t: 'loaded' });
     await until(() => a.seatInfo(1)?.on, '有聲音就回來');
   });
@@ -512,7 +512,7 @@ describe('大廳裡很安靜', () => {
     expect(b.closed).toBeNull();
     skip(1000);
     await a.ping();
-    expect(a.seatInfo(1)?.on).toBe(false);
+    await until(() => a.seatInfo(1)?.on === false, '乙離線');
     await until(() => b.closed, 'closed');
   });
 
@@ -614,7 +614,7 @@ describe('休眠與關閉', () => {
     await evictDurableObject(stubOf(code));
     skip(NET.awayGraceMs);
     await b.ping();
-    expect(b.seatInfo(0)?.on).toBe(false);
+    await until(() => b.seatInfo(0)?.on === false, '甲離線');
     expect(a.closed).toBeNull(); // 背景的連線留著，回來就能接著用
   });
 

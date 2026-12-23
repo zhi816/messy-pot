@@ -35,6 +35,16 @@ async function advanceTicks(code: string, ticks: number, online: Client[]): Prom
   }
 }
 
+/** 重連後推進至少一個快照週期讓差異（如解除缺人補償 g.easy）廣播出去，再暫停鎖定 tick 比對全體狀態 */
+async function expectSynced(code: string, clients: Client[]): Promise<void> {
+  await advanceTicks(code, NET.snapshotEveryTicks, clients);
+  clients[0]!.send({ t: 'pause', on: true });
+  await until(() => clients.every((c) => c.room?.pause), '暫停對齊狀態');
+  for (const c of clients) await c.ping();
+  const truth = await gameOf(code);
+  for (const c of clients) expect(Object.fromEntries(c.entities)).toEqual(truth);
+}
+
 /** 讓指定座位走到最近的食材箱拿到一份食材 */
 async function grabIngredient(code: string, client: Client, others: Client[]): Promise<void> {
   const boxId = await inside(code, (r) => {
@@ -358,9 +368,7 @@ describe('W7 伺服器端：3–4 人局一人斷線與兩人同時斷線', () =
       b1.send({ t: 'mv', s: 1, k: b1.k, c: spawn });
       b2.send({ t: 'mv', s: 1, k: b2.k, c: spawn });
       await until(() => b1.ack === 1 && b2.ack === 1, '兩人重連後操作確認');
-      for (const c of [...stay, b1, b2]) await c.ping();
-      const truth = await gameOf(code);
-      for (const c of [...stay, b1, b2]) expect(Object.fromEntries(c.entities)).toEqual(truth);
+      await expectSynced(code, [...stay, b1, b2]);
     }, 20_000);
   }
 });
@@ -387,9 +395,7 @@ describe('W7 伺服器端：手上拿著東西時斷線', () => {
       (r) => [...r.flow!.game!.kitchen.state.values()].filter((s) => s.i?.t === 'food').length,
     );
     expect(countersWithFood).toBe(0);
-    const truth = await gameOf(code);
-    expect(Object.fromEntries(a.entities)).toEqual(truth);
-    expect(Object.fromEntries(back.entities)).toEqual(truth);
+    await expectSynced(code, [a, back]);
   }, 15_000);
 
   it('拿食材斷線 11 秒（≥10 秒）：自動放檯面，隊友拿走後重連，無重複無遺失', async () => {
@@ -426,9 +432,7 @@ describe('W7 伺服器端：手上拿著東西時斷線', () => {
     await back.ping();
     await a.ping();
     expect(await inside(code, (r) => r.flow!.game!.chefs.get(1)!.hold)).toBeNull();
-    const truth = await gameOf(code);
-    expect(Object.fromEntries(a.entities)).toEqual(truth);
-    expect(Object.fromEntries(back.entities)).toEqual(truth);
+    await expectSynced(code, [a, back]);
   }, 20_000);
 
   it('三人局兩人同時拿食材斷線 11 秒：兩份落於不同空檯面，無覆蓋無遺失', async () => {
@@ -456,10 +460,6 @@ describe('W7 伺服器端：手上拿著東西時斷線', () => {
       Client.join(code, b.player, b.seat),
       Client.join(code, c.player, c.seat),
     ]);
-    await Promise.all([a.ping(), backB.ping(), backC.ping()]);
-    const truth = await gameOf(code);
-    for (const client of [a, backB, backC]) {
-      expect(Object.fromEntries(client.entities)).toEqual(truth);
-    }
+    await expectSynced(code, [a, backB, backC]);
   }, 20_000);
 });

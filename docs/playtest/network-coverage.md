@@ -43,13 +43,14 @@
 | 畫面沒有長時間瞬移 | `weak-gaps.test.ts` 與 `weak.test.ts` 檢查未宣告 `snap` 時單畫格位移 `< NET.snapCells`、`good`/`4g` 零 `snaps`、靜止後位置誤差 `< 0.01` 格 |
 | 下行頻寬平均 `< 5 KB/s`（§1） | `weak-gaps.test.ts` 對 1、3、4 人 × 四種網路驗證每玩家平均下行 `< 5120 B/s` |
 
-## 4. 本次實測結果（2026-12-23）
+## 4. 本次實測結果（2026-12-24 修正後）
 
-- **`npm run check`**：通過（Biome 格式、TypeScript 型別、38 個測試檔共 **707／707** 通過、建置大小 **596.7 KB / 5120.0 KB**）。
-  - 既有測試：645 項（與 `mac/browser-test` @ `1c7936c` 相同）。
+- **合併基準**：`mac/browser-test` @ `4acac23`。
+- **`weak-network.test.ts` + `room.test.ts` 連續執行 10 次**：**10／10 全數通過**（每次 2 檔共 **56／56**：`room.test.ts` 38、`weak-network.test.ts` 18；總耗時 1m12s）。
+- **`npm run check`**：通過（Biome 格式、TypeScript 型別、40 個測試檔共 **734／734** 通過、建置大小 **597.6 KB / 5120.0 KB**）。
   - 新增 `tests/unit/net/weak-gaps.test.ts`：**44／44** 通過。
   - 新增 `tests/server/weak-network.test.ts`：**18／18** 通過。
-- **`npx playwright test situations rough`（真實 Chrome）**：**21／21 全數通過**（13.5m）。
+- **`npx playwright test situations rough`（真實 Chrome，2026-12-23 原 PR 實測，本次僅修正測試同步、未改動正式碼與 E2E）**：**21／21 全數通過**（13.5m）。
   - 弱網路 `good`：510 分 3★（門檻 `130,255,395`），送出 17，fires 0。
   - 弱網路 `4g`：495 分 3★，送出 17，fires 0。
   - 弱網路 `bad`：445 分 3★，送出 16，fires 0。
