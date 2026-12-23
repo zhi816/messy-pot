@@ -112,6 +112,18 @@
     "h": {
       "kind": "chair",
       "name": "椅子，一格坐一位客人"
+    },
+    "I": {
+      "kind": "dispenser",
+      "name": "冰淇淋櫃，點一下就拿到"
+    },
+    "Y": {
+      "kind": "breading",
+      "name": "沾粉碗，點一下就沾好，不用等"
+    },
+    "a-f": {
+      "kind": "buffet",
+      "name": "自助餐檯，菜色與上限寫在關卡檔的 buffet"
     }
   },
   "process": {
@@ -163,6 +175,13 @@
       "sec": 10,
       "attended": false,
       "burns": true
+    },
+    "bread": {
+      "name": "沾粉",
+      "station": "breading",
+      "sec": 0,
+      "attended": true,
+      "burns": false
     }
   },
   "containers": {
@@ -212,7 +231,13 @@
     "mozzarella": "莫札瑞拉",
     "bacon": "培根",
     "mushroom": "蘑菇",
-    "cola": "可樂"
+    "cola": "可樂",
+    "potato": "馬鈴薯",
+    "drumstick": "雞腿",
+    "shrimp": "蝦子",
+    "meatball": "肉丸",
+    "edamame": "毛豆",
+    "ice-cream": "冰淇淋"
   },
   "recipes": {
     "tomato-soup": {
@@ -607,6 +632,110 @@
         {
           "item": "cola",
           "steps": []
+        }
+      ]
+    },
+    "ice-cream": {
+      "name": "冰淇淋",
+      "container": "none",
+      "dispense": {
+        "tile": "I",
+        "item": "ice-cream"
+      },
+      "parts": [
+        {
+          "item": "ice-cream",
+          "steps": []
+        }
+      ]
+    },
+    "fries": {
+      "name": "薯條",
+      "container": "plate",
+      "parts": [
+        {
+          "item": "potato",
+          "steps": [
+            "chop",
+            "fry"
+          ]
+        }
+      ]
+    },
+    "fried-drumstick": {
+      "name": "炸雞腿",
+      "container": "plate",
+      "parts": [
+        {
+          "item": "drumstick",
+          "steps": [
+            "bread",
+            "fry"
+          ]
+        }
+      ]
+    },
+    "fried-shrimp": {
+      "name": "炸蝦",
+      "container": "plate",
+      "parts": [
+        {
+          "item": "shrimp",
+          "steps": [
+            "chop",
+            "bread",
+            "fry"
+          ]
+        }
+      ]
+    },
+    "sauteed-greens": {
+      "name": "煎青菜",
+      "container": "plate",
+      "parts": [
+        {
+          "item": "greens",
+          "steps": [
+            "grill"
+          ]
+        }
+      ]
+    },
+    "grilled-tomato": {
+      "name": "煎番茄",
+      "container": "plate",
+      "parts": [
+        {
+          "item": "tomato",
+          "steps": [
+            "chop",
+            "grill"
+          ]
+        }
+      ]
+    },
+    "seared-meatballs": {
+      "name": "煎肉丸",
+      "container": "plate",
+      "parts": [
+        {
+          "item": "meatball",
+          "steps": [
+            "chop",
+            "grill"
+          ]
+        }
+      ]
+    },
+    "seared-edamame": {
+      "name": "煎毛豆",
+      "container": "plate",
+      "parts": [
+        {
+          "item": "edamame",
+          "steps": [
+            "grill"
+          ]
         }
       ]
     }

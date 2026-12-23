@@ -1,5 +1,5 @@
 import type { LevelDef, Station } from '../levels/types.ts';
-import { cookedPart, recipeById } from '../recipes.ts';
+import { cookedPart, recipeById, recipeOf } from '../recipes.ts';
 import { heatState, isReady, Menu } from './cooking.ts';
 import { RULES } from './rules.ts';
 import {
@@ -29,6 +29,8 @@ export interface StationState {
   tip?: { pay: number; d: number };
   /** 桌子：這位客人吃完還要再點一輪 */
   again?: true;
+  /** 自助餐檯：目前菜色、存量、上限、半場換菜排隊中的下一道菜 */
+  buf?: { dish: string; stock: number; cap: number; next?: { dish: string; cap: number } };
 }
 
 type Why = EventMap['nope']['why'];
@@ -37,6 +39,10 @@ type Why = EventMap['nope']['why'];
 export type Outcome =
   | { do: 'nope'; why: Why }
   | { do: 'take' | 'put'; p?: Part }
+  /** 沾粉碗：點一下就沾好 */
+  | { do: 'bread'; p: Part }
+  /** 自助餐檯補進一份菜 */
+  | { do: 'stock'; dish: string; n: number; cap: number }
   /** 開始（或接著）做需要站著的工作 */
   | { do: 'work'; put?: Part }
   | { do: 'plate' }
@@ -72,7 +78,8 @@ export class Kitchen {
     this.menu = new Menu(level);
     this.clean = plates;
     for (const s of stations) {
-      this.state.set(s.id, { i: null, w: null, cook: null, fire: false, dirty: 0 });
+      const buf = s.kind === 'buffet' ? { dish: s.item!, stock: 0, cap: s.cap ?? 5 } : undefined;
+      this.state.set(s.id, { i: null, w: null, cook: null, fire: false, dirty: 0, ...(buf ? { buf } : {}) });
     }
   }
 
@@ -101,6 +108,7 @@ export class Kitchen {
   offers(station: Station): boolean {
     const st = this.at(station.id);
     if (station.kind === 'plates') return this.clean > 0;
+    if (station.kind === 'buffet') return (st.buf?.stock ?? 0) > 0;
     return st.i !== null || st.cook !== null || st.dirty > 0;
   }
 
@@ -257,6 +265,14 @@ export class Kitchen {
         hands.hold = { t: 'food', p: next };
         return { do: 'take', p: next };
       }
+      case 'breading': {
+        if (!this.menu.canBread(p)) return nope();
+        const next = `${p}^`;
+        hands.hold = { t: 'food', p: next };
+        return { do: 'bread', p: next };
+      }
+      case 'buffet':
+        return this.restockBuffet(hands, st, p, false);
       case 'plates':
       case 'sink':
         if (!this.menu.canPlate([], [p])) return nope();
@@ -341,6 +357,11 @@ export class Kitchen {
       }
       case 'box':
         return add([station.item!]) ? { do: 'plate' } : nope();
+      case 'buffet': {
+        const buf = st.buf;
+        if (!buf || held.c.length !== 1 || this.menu.dishOf(held.c) !== buf.dish) return nope();
+        return this.restockBuffet(hands, st, held.c[0]!, true);
+      }
       case 'plates':
       case 'sink':
         if (held.c.length > 0) return nope();
@@ -358,6 +379,20 @@ export class Kitchen {
       default:
         return nope();
     }
+  }
+
+  /** 自助餐檯補菜：半場換菜等待舊菜清空期間不再收舊菜，滿了就不收 */
+  private restockBuffet(hands: Hands, st: StationState, part: Part, fromPlate: boolean): Outcome {
+    const buf = st.buf;
+    if (!buf) return nope();
+    const rec = recipeOf(buf.dish);
+    const matches = rec.parts.length === 1 && rec.parts[0] === part;
+    if (buf.next) return nope(matches ? 'wrong' : 'busy');
+    if (!matches) return nope();
+    if (buf.stock >= buf.cap) return nope('full');
+    buf.stock++;
+    hands.hold = fromPlate ? plate() : null;
+    return { do: 'stock', dish: buf.dish, n: buf.stock, cap: buf.cap };
   }
 
   /** 手上這樣東西是哪一道菜 */
@@ -381,6 +416,14 @@ export class Kitchen {
     if (st.on && st.on.length > 0) out.on = st.on;
     if (st.eat !== undefined) out.eat = st.eat;
     if (st.tip) out.tip = st.tip;
+    if (st.buf) {
+      out.buf = {
+        dish: st.buf.dish,
+        stock: st.buf.stock,
+        cap: st.buf.cap,
+        ...(st.buf.next ? { next: st.buf.next.dish } : {}),
+      };
+    }
     return Object.keys(out).length > 0 ? out : null;
   }
 }

@@ -11,6 +11,8 @@ export type StationKind =
   | 'board' // 砧板
   | 'stove' // 會自己煮的設備（item = 加工方式：boil、stirfry、grill、fry、pour、bake）
   | 'dispenser' // 即時供應機：點一下就拿到，口味寫在關卡資料
+  | 'breading' // 沾粉碗：點一下就沾好，不用等
+  | 'buffet' // 自助餐檯：存量／上限，廚師補菜、客人自己夾
   | 'plates' // 容器架：盤子、紙袋或鐵盤
   | 'sink' // 水槽，洗好的疊在旁邊可以直接拿
   | 'serve' // 出餐口
@@ -26,6 +28,9 @@ export interface StationDef {
   item?: string;
   /** 即時供應機提供的食譜清單（對應 LevelDef.dispensers） */
   items?: readonly string[];
+  /** 自助餐檯的地圖符號（'a'–'f'）與存量上限 */
+  slot?: string;
+  cap?: number;
   /** 輸送帶方向：0 上、1 右、2 下、3 左 */
   dir?: 0 | 1 | 2 | 3;
   /** 屬於哪一組移動流理台，對應 LevelDef.movers */
@@ -73,16 +78,23 @@ export interface RushDef {
   gapFactor: number;
 }
 
+export interface BuffetSlotDef {
+  dish: string;
+  cap: number;
+}
+
 export interface ChangeDef {
   atSec: number;
   /** 提前多久預告 */
-  warnSec: number;
+  warnSec?: number;
   /** 之後的客人改點這些 */
   orderCycle: string[][];
+  /** 半場換菜的自助餐檯設定 */
+  buffet?: Readonly<Record<string, BuffetSlotDef>>;
   /** 這時才開放的桌子或出餐口 [x, y] */
-  opens: [number, number][];
+  opens?: [number, number][];
   /** 給玩家看的一句話 */
-  text: string;
+  text?: string;
 }
 
 export interface LevelDef {
@@ -100,9 +112,11 @@ export interface LevelDef {
   crates: Readonly<Record<string, string>>;
   /** 供應機字元 → 食譜 id 清單，例如 { L: ['cola'] } */
   dispensers?: Readonly<Record<string, readonly string[]>>;
+  /** 自助餐檯字元 → 菜色與存量上限，例如 { a: { dish: 'fries', cap: 5 } } */
+  buffet?: Readonly<Record<string, BuffetSlotDef>>;
   spawns: readonly (readonly [number, number])[];
-  /** counter：送到出餐口；table：要到桌邊點餐、上菜、收盤子 */
-  service: 'counter' | 'table';
+  /** counter：送到出餐口；table：要到桌邊點餐、上菜、收盤子；buffet：送空盤、補餐檯、客人自取 */
+  service: 'counter' | 'table' | 'buffet';
   container: Container;
   /** 客人點的東西，依序循環。每張單 1–3 樣 */
   cycle: readonly (readonly string[])[];

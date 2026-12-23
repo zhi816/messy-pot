@@ -23,7 +23,7 @@ LOST, BURN = CFG['penalty']['customerLeft'], CFG['penalty']['burnt']
 NC = CFG['namedCheckout']; CT = CFG['customerTypes']; SPEED = WK['walkCellsPerSec']; PROC = CAT['process']; REC = CAT['recipes']; TILE = CAT['tiles']
 r5 = lambda x: int(5 * math.floor(x / 5 + .5))
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
-INTERACT = {'counter', 'board', 'pot', 'wok', 'griddle', 'fryer', 'drinks', 'oven', 'dispenser', 'sink', 'rack', 'hatch', 'trash', 'table', 'chair', 'entrance', 'belt', 'crate'}
+INTERACT = {'counter', 'board', 'pot', 'wok', 'griddle', 'fryer', 'drinks', 'oven', 'dispenser', 'breading', 'buffet', 'sink', 'rack', 'hatch', 'trash', 'table', 'chair', 'entrance', 'belt', 'crate'}
 KINDS = CAT['tableKinds']; NARROW = set(CAT.get('narrow', {}))
 BELT_CELLS_PER_SEC = 1.0
 # 畫面與泡泡幾何（對齊 src/client/play/model/view.ts 與 drafts/check.py）
@@ -47,20 +47,21 @@ class Map:
         s.lv = lv; s.g = lv['grid']; s.H = len(s.g); s.W = len(s.g[0]); s.floor = set(); s.st = {}
         for y, row in enumerate(s.g):
             for x, c in enumerate(row):
-                k = 'crate' if c.isdigit() else TILE[c]['kind'] if c in TILE else None
+                k = 'crate' if c.isdigit() else 'buffet' if c in lv.get('buffet', {}) else TILE[c]['kind'] if c in TILE else None
                 if k in ('floor', 'dining'): s.floor.add((x, y))
-                elif k != 'wall': s.st[(x, y)] = (k, lv['crates'].get(c) if c.isdigit() else None)
+                elif k != 'wall': s.st[(x, y)] = (k, lv['crates'].get(c) if c.isdigit() else lv['buffet'][c]['dish'] if k == 'buffet' else None)
         s.acc = {p: [(p[0] + dx, p[1] + dy) for dx, dy in N4 if (p[0] + dx, p[1] + dy) in s.floor] for p in s.st}
         s.dist = {c: s.bfs(c) for c in s.floor}
         s.by = {}
         for p, (k, it) in s.st.items():
             if s.acc[p]:
                 s.by.setdefault(k if k != 'crate' else 'crate:' + str(it), []).append(p)
+                if k == 'buffet': s.by.setdefault('buffet:' + str(it), []).append(p)
                 if k == 'dispenser':
                     ch = s.g[p[1]][p[0]]
                     offered = lv.get('dispensers', {}).get(ch) or [rid for rid, rc in REC.items() if rc.get('dispense', {}).get('tile') == ch]
                     for rid in offered: s.by.setdefault('dispenser:' + rid, []).append(p)
-        s.puts = s.by.get('counter', []) + (s.by.get('hatch', []) if lv['service'] == 'table' else [])
+        s.puts = s.by.get('counter', []) + (s.by.get('hatch', []) if lv['service'] in ('table', 'buffet') else [])
         s.belts = s.belt_links()
     def bfs(s, a, blocked=()):
         d = {a: 0}; q = deque([a])
@@ -96,10 +97,24 @@ def eff_container(lv, rc):
 def work_recipe(m, r):
     """回傳秒數。大鍋菜的烹煮工作平均分給每一份。"""
     lv = m.lv; rc = REC[r]; walk = lambda n: n * WK['walkFactor'] / SPEED; A = WK['actionSec']
-    serve = (m.by.get('chair') or m.by['table']) if lv['service'] == 'table' else m.by['hatch']
+    serve = (m.by.get('chair') or m.by['table']) if lv['service'] in ('table', 'buffet') else m.by['hatch']
     best = 1e9
     for sv in serve if lv['service'] == 'counter' else serve[:1]:
         c0 = m.acc[sv][0]; t = 0; c = c0; ends = []
+        if lv['service'] == 'buffet' and rc['container'] != 'none':
+            bf = m.by.get('buffet:' + r) or m.by.get('buffet', [])
+            slot = m.near(c, bf)
+            for part in rc['parts']:
+                s = m.near(c, m.by['crate:' + part['item']]); n, c = m.to(c, s); t += walk(n) + A
+                for st in part['steps']:
+                    p = PROC[st]; s = m.near(c, m.by[p['station']]); n, c = m.to(c, s)
+                    t += walk(n) + A + p['sec'] * (1 if p['attended'] else WK['unattendedRatio'])
+                n, c = m.to(c, slot); t += walk(n) + A
+            k = sum(m.to(c0, x)[0] for x in serve) / len(serve)
+            ra = m.near(c0, m.by['rack']); t += 2 * walk(max(k, m.to(c0, ra)[0])) + 2 * A
+            if lv['features']['wash']:
+                w = m.near(c0, m.by['sink']); t += 2 * walk(m.to(c0, w)[0]) + 2 * A + ST['wash']
+            best = min(best, t); continue
         if rc.get('dispense'):
             ds = m.by.get('dispenser:' + r) or m.by.get('dispenser', [])
             s = m.near(c, ds); n, c = m.to(c, s); t += walk(n) + A
@@ -308,6 +323,8 @@ def check(lv):
     for (x, y), c in at.items():
         if c.isdigit():
             if c not in lv['crates']: e.append(f'食材箱 {c} 沒有定義')
+        elif c in lv.get('buffet', {}):
+            if lv['buffet'][c].get('cap', 0) < 1: e.append(f'餐檯 {c} 上限至少要 1')
         elif c not in TILE: e.append(f'不認識的符號 {c}')
         if (x, y) in edge and c in '.,ht': e.append(f'邊緣不能是 {c} {(x, y)}')
     for p in ((0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1)):
@@ -415,6 +432,15 @@ def check(lv):
         if not any(c in r for r in g): e.append(f'地圖上沒有食材箱 {c}')
     for k in ('trash', 'counter') + (('hatch',) if lv['service'] == 'counter' else ('table',)) + (('sink',) if lv['features']['wash'] else ()):
         if not m.by.get(k) and k != 'table': e.append(f'缺 {k}')
+    if lv['service'] == 'buffet':
+        slots = {c: v for c, v in lv.get('buffet', {}).items()}
+        for c, v in slots.items():
+            if not any(c in row for row in g): e.append(f'地圖上沒有餐檯 {c}')
+            if v.get('dish') not in REC: e.append(f'餐檯 {c} 沒有食譜 {v.get("dish")}')
+        for r in used:
+            if r in REC and REC[r]['container'] != 'none' and not any(v.get('dish') == r for v in slots.values()) and not any(v.get('dish') == r for v in ch.get('buffet', {}).values()):
+                e.append(f'自助餐 {r} 缺餐檯')
+        if len(m.by.get('table', [])) - len(ch.get('opens', [])) < max(CAP.values()): e.append('桌子少於同時訂單上限')
     if len(m.by.get('counter', [])) < 4: e.append('檯面太少（至少 4）')
     if lv['service'] == 'counter' and lv['index'] >= NC['fromLevelIndex'] and len(m.by.get('hatch', [])) - len(ch.get('opens', [])) < 2: e.append('有指名結帳的櫃檯關卡至少要兩個出餐口（結帳時會擋住一個）')
     sp = [tuple(p) for p in lv['spawns']]
@@ -444,7 +470,7 @@ def check(lv):
         if lv['_handoff'] < 3: e.append('分區關卡能傳東西的地方少於 3 個')
         for i, z in enumerate(zones):
             ks = {m.st[p][0] for p in m.st if i in zi(p)} - {'counter', 'trash', 'belt'}
-            if not ks & {'board', 'pot', 'wok', 'griddle', 'fryer', 'drinks', 'oven', 'dispenser', 'sink'}: e.append(f'第 {i + 1} 區沒有加工站')
+            if not ks & {'board', 'pot', 'wok', 'griddle', 'fryer', 'drinks', 'oven', 'dispenser', 'breading', 'buffet', 'sink'}: e.append(f'第 {i + 1} 區沒有加工站')
             if len(ks) < 2: e.append(f'第 {i + 1} 區只有 {ks}')
     # 每個畫面的格子下限、門與泡泡檢查（對齊 drafts/check.py）
     if 'lane' in lv or door is not None:
