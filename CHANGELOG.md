@@ -15,6 +15,7 @@
 
 ### Added
 - 多個 AI 的分工與交接規則 `docs/AI_COLLAB.md`（ADR-0010）、`GEMINI.md`、PR 範本的交接單；`AGENTS.md` 更新成目前的技術棧、指令和程式位置
+- 規格：座位、七種桌型、內外場地板，1-3 到 1-6 和經典 12 關重畫成泡泡不重疊的地圖；佔格表 `docs/levels/drafts/SEATING.md`
 - 規格：客人進門 `docs/design/ENTRANCE.md`、經典 12 關的地圖草稿 `docs/levels/drafts/`、選關和流程缺口 `docs/design/MENU_FLOW.md`、星線重算提案 `docs/design/STAR_PROPOSAL.md`（已採用，見 PR #14）
 - 之後場地的設計筆記 `docs/levels/extensions.md`：夜市、飲料店、迴轉壽司、韓式炸雞，另有三個亞洲構想
 - 18 關資料 `docs/levels/data/`（3 個場地各 6 關）與檢查、模擬工具 `docs/levels/tools/levels.py`
