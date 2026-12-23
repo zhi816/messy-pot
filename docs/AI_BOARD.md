@@ -45,7 +45,8 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | 手機橫向排版第一版：底欄是食譜欄 | #8，已合併 |
 | 弱網路總測試 58／58、星線改後 19／19（W1、W14） | #16，已合併 |
 | 2 星和 3 星分開，18 關星線重算（ADR-0042） | #14，已合併 |
-| 原作影片研究（W13）：[REFERENCE_VIDEO.md](design/REFERENCE_VIDEO.md) | #17，已合併 |
+| 原作影片研究（W13）：[REFERENCE_VIDEO.md](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/design/REFERENCE_VIDEO.md) | #17，已合併 |
+| 需求總整理 [REQUIREMENTS.md](REQUIREMENTS.md)，**每個 AI 開工前必讀** | #20，已合併；進 `main` 的草稿是 #21，由宇決定 |
 | 大廳斷線測試卡住：84 次沒重現，不用再查 | #6 的留言 |
 
 | 進行中 | 誰 | 在哪裡 |
@@ -56,7 +57,7 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | 可以接手，照順序做 | 狀態 |
 |---|---|
 | **W5** 門口、座位、內外場：客人從門走進來，大桌小桌，泡泡不重疊 | ⏸ **W5 地圖修正中，1-6 等改版**。改好會在 #6 留言 |
-| **W2** 經典菜單的規則：披薩、沙拉、可樂機、外帶披薩盒 | W5 做完 |
+| **W2** 經典菜單的規則：披薩、沙拉、可樂機、外帶披薩盒 | 做好了，#19 等審查 |
 | **W4** 經典菜單的規則：沾粉、冰淇淋櫃、自助餐檯 | W2 做完 |
 | **W6** 經典 12 關的地圖和資料 | 地圖和規格好了，等 W5、W2、W4 |
 | **W3** 你之前審查留下的小問題 | 可以開始，不擋其他件 |
