@@ -284,7 +284,11 @@ export class GameRoom extends DurableObject<Env> {
         loadMember(this.env.DB, { id, keyHash }),
         SERVER.dbTimeoutMs,
       );
-      if (check.status !== 'denied') this.learn(check.status === 'ok' ? check.id : id, progress);
+      if (check.status === 'denied') return check;
+      const pid = check.status === 'ok' ? check.id : id;
+      this.learn(pid, progress);
+      // 進房時 D1 逾時會先用客戶端自稱的 ID 入座；恢復後若已合併，要改成合併後的 ID
+      if (check.status === 'ok') this.adopt(id, pid);
       return check;
     } catch (err) {
       this.dbTriedAt = this.now();
@@ -306,12 +310,70 @@ export class GameRoom extends DurableObject<Env> {
     this.roomDirty = true;
   }
 
+  /**
+   * 把還停在舊訪客 ID 的座位改成合併後的 ID。
+   * 不改的話 progress 寫在新 ID 底下，retryProgress 會以為還沒載入而一直重查。
+   */
+  private adopt(rawPid: string, pid: string): void {
+    const { data } = this;
+    if (!data || rawPid === pid) return;
+    const stale = data.progress[rawPid];
+    if (stale) {
+      this.learn(pid, stale);
+      delete data.progress[rawPid];
+    }
+    for (const seat of data.seats) {
+      if (seat.pid !== rawPid && seat.rawPid !== rawPid) continue;
+      const other = data.seats.find((s) => s !== seat && s.pid === pid);
+      if (other) {
+        // 合併後的身分已經在房間裡：這條是同一個人多出來的座位
+        const conn = this.connOf(seat.i);
+        // 另一個座位還連著：這條是重複分頁。那邊已離線：讓網頁自己重連回去
+        if (conn) {
+          if (other.on) this.drop(conn, 'replaced');
+          else this.discard(conn, 4000, 'moved');
+        }
+        if (data.phase === 'lobby' || data.phase === 'result') this.removeSeat(seat);
+        else seat.left = true;
+        this.roomDirty = true;
+        continue;
+      }
+      const before = seat.pid;
+      seat.pid = pid;
+      if (data.run) {
+        for (const starter of data.run.starters) {
+          // 座位可能已被別人接手：只改原本就是這個人的開局紀錄
+          if (starter.seat === seat.i && starter.pid === before) starter.pid = pid;
+        }
+      }
+      this.roomDirty = true;
+    }
+  }
+
   /** 進房時資料庫連不上的人，過一陣子再補載入進度 */
   private retryProgress(now: number): void {
     const missing = this.data?.seats.find((s) => s.on && !this.data?.progress[s.pid]);
     if (!missing || now - this.dbTriedAt < SERVER.dbRetryMs) return;
     this.dbTriedAt = now;
-    this.background(this.identify(missing.rawPid, missing.keyHash).then(() => this.commit()));
+    const { rawPid, keyHash } = missing;
+    this.background(
+      this.identify(rawPid, keyHash).then((check) => {
+        const data = this.data;
+        const seat = data?.seats.find((s) => s.rawPid === rawPid && s.keyHash === keyHash);
+        const conn = seat ? this.connOf(seat.i) : undefined;
+        // 逾時先進來的人，恢復後若密鑰不對或已被踢，要停下來，不能一直重查
+        if (conn && check.status === 'denied') this.drop(conn, 'auth');
+        else if (
+          conn &&
+          check.status === 'ok' &&
+          data &&
+          (data.kicked.includes(check.id) || data.kicked.includes(rawPid))
+        ) {
+          this.drop(conn, 'kicked');
+        }
+        this.commit();
+      }),
+    );
   }
 
   // ───────── 訊息 ─────────
