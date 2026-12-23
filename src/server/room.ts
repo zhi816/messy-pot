@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { NET } from '../shared/config.ts';
 import { levelById } from '../shared/levels/index.ts';
+import { LOOK_KEYS, type Look } from '../shared/look.ts';
 import {
   type ClientMsg,
   type JoinMsg,
@@ -33,6 +34,8 @@ import {
   unlockedLevels,
 } from './room/state.ts';
 import { time } from './time.ts';
+
+const sameLook = (a: Look, b: Look): boolean => LOOK_KEYS.every((key) => a[key] === b[key]);
 
 export interface RoomStatus {
   exists: boolean;
@@ -342,6 +345,7 @@ export class GameRoom extends DurableObject<Env> {
         this.broadcast({ t: 'emote', seat: seat.i, id: msg.id });
         break;
       case 'look':
+        if (seat.name === msg.name && sameLook(seat.look, msg.look)) break;
         seat.name = msg.name;
         seat.look = msg.look;
         this.roomDirty = true;
@@ -363,7 +367,7 @@ export class GameRoom extends DurableObject<Env> {
         flow.skipWait();
         break;
       case 'pick':
-        if (!isHost || !lobby || !unlockedLevels(data).includes(msg.level)) break;
+        if (!isHost || !lobby || data.level === msg.level || !unlockedLevels(data).includes(msg.level)) break;
         data.level = msg.level;
         this.roomDirty = true;
         break;
