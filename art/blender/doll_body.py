@@ -147,7 +147,7 @@ class dungarees:
             row(a + up[:, 1] * w, z + up[:, 2] * w, h, self.cloth, m)
         a1, z1 = a + up[:, 1] * .0085, z + up[:, 2] * .0085
         for s in (.22, .45, .66, .84, 1):
-            row(a1 + (low - a1) * s, z1 + (foot - z1) * s, 0, self.cloth, 0)
+            row(a1 + (low - a1) * s, z1 + (foot - z1) * s, .0018 if s == 1 else 0, self.cloth, 0)                    # the edge stands a hair proud of the legs, so they slide under it cleanly
         row(low, foot - .006, -.004, self.cloth, 0)
         v, f, m = grid(np.stack(G, 1), True)
         R = len(G)
@@ -176,10 +176,10 @@ class dungarees:
             g = unit(sdf.grad(f, v, .003))
             return v + g * lift, g
 
-        def drum(P):
-            return smax(self.trouser(P), np.hypot(P[:, 1] - HIP[1], P[:, 2] - hz) - ry, .002) if (P[:, 2] > hz + .001).any() else self.trouser(P)
-        rows = [ringrow(self.trouser, hem + .006, -.050), ringrow(self.trouser, hem, -.004), ringrow(self.trouser, hem + .003, 0), ringrow(self.trouser, hem + .030, 0), ringrow(self.trouser, hz, 0)]
-        rows += [ringrow(drum, hz + h, -i) for h, i in ((.007, .0035), (.030, .0070), (.052, .0120), (.068, .0200))]
+        def drum(P):                                                                            # front and back are part of a circle about the hip: turning the leg changes nothing at the seam
+            return smax(self.trouser(P), np.hypot(P[:, 1] - HIP[1], P[:, 2] - hz) - ry, .002)
+        rows = [ringrow(self.trouser, hem + .006, -.050), ringrow(self.trouser, hem, -.004), ringrow(self.trouser, hem + .003, 0), ringrow(drum, hem + .026, -.0016), ringrow(drum, hz, -.0016)]
+        rows += [ringrow(drum, hz + h, -i) for h, i in ((.012, .0030), (.030, .0070), (.052, .0120), (.068, .0200))]
         G, N = np.stack([r[0] for r in rows], 1), np.stack([r[1] for r in rows], 1)
         v, f, _ = grid(G, True)
         R = len(rows)
@@ -215,7 +215,7 @@ class dungarees:
 
     def _column(self, P):
         """his left leg: a short round column, a little wider at the hem, ending under the seat"""
-        g = self.flare * smoothstep(HIP[2] + .02, self.hem, P[:, 2])
+        g = self.flare * smoothstep(HIP[2] - .006, self.hem, P[:, 2])
         x, y = (P[:, 0] - HIP[0] - .003) / (self.legr[0] + g), (P[:, 1] - HIP[1]) / (self.legr[1] + g)
         return smax((np.sqrt(x * x + y * y + 1e-9) - 1) * self.legr[0], P[:, 2] - .190, .060)
 

@@ -250,7 +250,7 @@ def hair_parts(var, f, tris=3300, mix=None):
     return [hair_part(var, f, tris, mix, hidden=crown), hair_part(var, f, tris + 700, mix, name='hairbare')]
 
 
-def hair_part(var, f, tris, mix=None, h=.0036, hidden=None, soft=.011, name='hair'):
+def hair_part(var, f, tris, mix=None, h=.0036, hidden=None, soft=.006, name='hair'):
     return sculpt(name + '_' + var, 'head', name, var, 'hair', f, (-.46, -.40, .30), (.46, .46, .92), tris, h, slot2='hairTip', mix=mix, soft=soft,
                   cut=lambda P: (bun(P) < -.010) | (hidden(P) if hidden else False),
                   weight=lambda P: .12 + .16 * smoothstep(.82, .76, P[:, 2]) + (.26 + .22 * smoothstep(-.10, -.18, P[:, 1])) * smoothstep(.68, .60, P[:, 2]))

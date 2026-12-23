@@ -136,8 +136,8 @@
   "eyes_egg_light": 28,
   "eyes_egg_lash": 134,
   "eyes_egg_shut_lash": 50,
-  "hair_egg": 3400,
-  "hairbare_egg": 4100,
+  "hair_egg": 3299,
+  "hairbare_egg": 3999,
   "hat_egg": 1800,
   "hat_egg_yolk": 612,
   "outfit_egg_tee": 300,
@@ -161,7 +161,7 @@
  },
  "tris_dressed": {
   "mushroom": 15096,
-  "egg": 14747
+  "egg": 14646
  },
  "pivots": {
   "body": [
