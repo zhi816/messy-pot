@@ -16,7 +16,9 @@ import {
   type TerrainWire,
 } from '../../../shared/sim/types.ts';
 import type { ChefPose } from '../../contract.ts';
+import { assignCounterOrders, openServes, queueShift } from '../model/bubbles.ts';
 import { stepAside } from '../model/crowd.ts';
+import { orderViews } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
 import { TILE, worldX, worldZ } from '../model/view.ts';
 import { type Act, Chef } from './chef.ts';
@@ -147,6 +149,8 @@ interface Spot {
   extra: Slot;
   dishes: Slot[];
   guest: Slot;
+  /** 櫃檯同一窗口後面排隊的客人 */
+  queue: Slot[];
   /** 客人出現的程度 0–1，坐下和離開時滑進滑出 */
   here: number;
   seat: ReturnType<typeof seatOf>;
@@ -218,6 +222,7 @@ export class PlayView {
       extra: slot(),
       dishes: [slot(), slot(), slot()],
       guest: slot(),
+      queue: [slot(), slot(), slot()],
       here: 0,
       seat: seatOf(this.map, station),
     };
@@ -291,9 +296,17 @@ export class PlayView {
       const o = value as unknown as OrderWire;
       if (o.at) guests.set(o.at, hash(o.at + key));
     }
+    const queued = new Map<string, { depth: number; seed: number }[]>();
+    const serves = openServes(this.map, f.entities);
+    for (const seat of assignCounterOrders(orderViews(f.entities, f.tick), serves)) {
+      const list = queued.get(seat.station.id) ?? [];
+      list.push({ depth: seat.depth, seed: hash(seat.station.id + seat.order.key) });
+      queued.set(seat.station.id, list);
+      if (seat.depth === 0) guests.set(seat.station.id, hash(seat.station.id + seat.order.key));
+    }
     const call = f.entities.get('n') as CallWire | undefined;
     if (call && !guests.has(call.at)) guests.set(call.at, hash(call.at));
-    for (const spot of this.spots) this.place(spot, f, guests.get(spot.station.id));
+    for (const spot of this.spots) this.place(spot, f, guests.get(spot.station.id), queued.get(spot.station.id));
 
     const seen = new Set<number>();
     const aside = stepAside(f.chefs, f.me, this.map.grid);
@@ -348,7 +361,12 @@ export class PlayView {
     return item.t === 'food' ? item.p : `${this.ware}${item.d ?? ''}:${item.c.join('/')}`;
   }
 
-  private place(spot: Spot, f: Frame, guest: number | undefined): void {
+  private place(
+    spot: Spot,
+    f: Frame,
+    guest: number | undefined,
+    queued: readonly { depth: number; seed: number }[] | undefined,
+  ): void {
     const { station: s } = spot;
     const wire = (f.entities.get(s.id) ?? {}) as StationWire;
 
@@ -432,6 +450,7 @@ export class PlayView {
       m.rotation.set(0, seat.ry + Math.sin(this.time * 1.4 + s.cell) * 0.08, 0);
       spot.guest.size = Math.max(0.001, spot.here);
     }
+    this.lineUp(spot, queued);
     for (const slot of [
       spot.item,
       spot.cook,
@@ -439,10 +458,29 @@ export class PlayView {
       spot.dirty,
       spot.extra,
       spot.guest,
+      ...spot.queue,
       ...spot.dishes,
     ]) {
       if (slot.shown) slot.tick(f.dt);
     }
+  }
+
+  /** 櫃檯窗口站不下的客人排在旁邊，泡泡才對得準每個人 */
+  private lineUp(spot: Spot, queued: readonly { depth: number; seed: number }[] | undefined): void {
+    const extras = (queued ?? []).filter((q) => q.depth > 0);
+    spot.queue.forEach((slot, i) => {
+      const one = extras[i];
+      if (!one) {
+        slot.hide();
+        return;
+      }
+      const seed = one.seed % 24;
+      slot.show(`guest${seed}`, () => guestShape(this.kit, seed * 977 + 13));
+      const { seat } = spot;
+      slot.mesh.position.set(seat.x + queueShift(one.depth), seat.y + 0.2, seat.z);
+      slot.mesh.rotation.set(0, seat.ry, 0);
+      slot.size = 1;
+    });
   }
 
   dispose(): void {
