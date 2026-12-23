@@ -18,6 +18,7 @@
 - 18 關資料 `docs/levels/data/`（3 個場地各 6 關）與檢查、模擬工具 `docs/levels/tools/levels.py`
 - 客人指名結帳與客人種類的規則和數字（BENCHMARK §2.4、§4.5）
 - 手機橫向的地圖大小規則（UI_LAYOUT §3.1）、關卡結束後的流程（GDD §5）
+- 3D skills：EL4CTEO/blender-skills 11 個、majidmanzarpour/threejs-game-skills 6 個（MIT，附授權檔）；略過需要付費 API 金鑰的生成 skill，見 `.claude/skills/README.md`
 - 同類遊戲比較 `docs/design/COMPARISON.md`：評分難度、關卡變化的採用與避開清單（對應每場地 6 關）、各遊戲優缺點、之後場地評估；附 `docs/design/sim/star_fit.py`（程度不齊的隊伍模擬），建議三星門檻改成依難度階段分開
 - `docs/design/scoring.v1.json` 計分設定與 `docs/design/sim/score_sim.py` 過關率模擬
 - 玩法基準 BENCHMARK.md：對照 Ready, Set, Cook! 的查證結果、及格線，以及計分、時間、難度、紀錄的 v1 起始規則

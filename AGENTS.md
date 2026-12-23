@@ -46,7 +46,8 @@
 完整索引（用途、來源、授權）見 [.claude/skills/README.md](.claude/skills/README.md)。快速對照：
 - 美術：`canvas-design`、`algorithmic-art`
 - UI：`frontend-design`、`ui-ux-pro-max`
-- 3D 與 Blender：審查中，尚未安裝
+- 3D 建模與匯出：`blender-core`（入口）、`blender-hardsurface-modeling`、`blender-pbr-materials`、`blender-character-rigging`、`blender-animation`、`blender-export-pipelines`、`blender-game-optimization`、`blender-asset-qa` 等
+- Three.js 遊戲：`threejs-game-director`（入口）、`threejs-gameplay-systems`、`threejs-aaa-graphics-builder`、`threejs-game-ui-designer`、`threejs-debug-profiler`、`threejs-qa-release`
 - 音效：`game-audio`（Web Audio 程式合成）
 - 伺服器與部署：`durable-objects`、`cloudflare`、`workers-best-practices`、`workers-development`、`cf-cli`、`wrangler`
 - 測試：`playwright-cli`、`webapp-testing`
