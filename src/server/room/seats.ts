@@ -17,7 +17,8 @@ export interface Joiner {
   token?: string | undefined;
 }
 
-export type SeatChoice = { seat: SeatData } | { error: 'full' | 'denied' };
+/** moved：這個座位還給原本的人，現在坐著的要換位子 */
+export type SeatChoice = { seat: SeatData; moved?: boolean } | { error: 'full' | 'denied' };
 
 /** 斷線後過一下才發現，所以比離線時間早這麼多建立的 ID 也算「剛建立」 */
 const JUST_MADE_MS = 60_000;
@@ -38,6 +39,14 @@ export function takeSeat(
     if (!who.proven && !sameSecret(mine.keyHash, who.keyHash)) return { error: 'denied' };
     return { seat: settle(mine, who) };
   }
+  // 座位被拿著憑證的人接走了，而原本的 ID 又回來：代表那不是同一支手機被清掉資料，是朋友點了網址列的連結
+  const lent = data.seats.find(
+    ({ prev }) => prev?.pid === who.pid && (who.proven || sameSecret(prev.keyHash, who.keyHash)),
+  );
+  if (lent) {
+    Object.assign(lent, { token: randomSecret(), prev: null });
+    return { seat: settle(lent, who), moved: true };
+  }
 
   // 2. 帶著座位憑證、但 ID 不同：同一台裝置的儲存空間被清掉了（Messenger 內建瀏覽器）。
   //    憑證寫在網址裡，直接複製網址列的連結給朋友就會帶出去，所以只在這些情況認：正在玩、那個座位沒有
@@ -49,7 +58,7 @@ export function takeSeat(
     const leftAt = data.epoch + (lost?.offSince ?? now);
     const other = who.since !== null && who.since < leftAt - JUST_MADE_MS;
     if (lost && !other && !hasSocket(lost.i)) {
-      lost.token = randomSecret();
+      Object.assign(lost, { token: randomSecret(), prev: { pid: lost.pid, keyHash: lost.keyHash } });
       return { seat: settle(lost, who) };
     }
   }
@@ -61,6 +70,7 @@ export function takeSeat(
         i,
         ...identity(who),
         token: randomSecret(),
+        prev: null,
         order: data.nextOrder++,
         on: false,
         offSince: now,
@@ -82,7 +92,7 @@ export function takeSeat(
     .filter((s) => s.left || (idle && s.offSince !== null && now - s.offSince >= NET.seatStealMs))
     .sort((a, b) => Number(b.left) - Number(a.left) || (a.offSince ?? 0) - (b.offSince ?? 0))[0];
   if (!spare) return { error: 'full' };
-  spare.token = randomSecret();
+  Object.assign(spare, { token: randomSecret(), prev: null });
   spare.order = data.nextOrder++;
   spare.ready = false;
   return { seat: settle(spare, who) };

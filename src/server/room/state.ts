@@ -14,6 +14,8 @@ export interface SeatData {
   look: Look;
   /** 座位憑證 */
   token: string;
+  /** 靠憑證換人坐之前是誰。原本的人回來就還給他（seats.takeSeat） */
+  prev: { pid: string; keyHash: string } | null;
   /** 加入順序，決定誰是房主 */
   order: number;
   on: boolean;

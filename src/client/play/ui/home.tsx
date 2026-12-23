@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { normalizeRoomCode } from '../../../shared/codes.ts';
 import { ROOM } from '../../../shared/config.ts';
 import { parseName } from '../../../shared/name.ts';
@@ -14,6 +14,10 @@ export function NameField({ store }: { store: Store }) {
     const name = parseName(text);
     if (name && name !== identity.profile.peek().name) identity.update({ name });
   };
+  // 打到一半視窗被收掉（房主開始了）：輸入框來不及觸發 blur，自己存。要比外層的收尾早，所以用 layout
+  const last = useRef(save);
+  last.current = save;
+  useLayoutEffect(() => () => last.current(), []);
   return (
     <label class="field">
       <span>暱稱</span>

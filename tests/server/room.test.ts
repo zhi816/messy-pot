@@ -186,6 +186,25 @@ describe('座位', () => {
     expect(other.me).toBe(2);
   });
 
+  it('玩到一半把網址列的連結貼給第一次玩的朋友：房主回來拿回座位，朋友自動換位子', async () => {
+    const code = await newRoom();
+    const host = await Client.join(code, await register());
+    await play(code, [host]);
+    await host.close();
+    // 剛登記的新朋友和「同一支手機被清掉資料」分不出來，先讓他坐
+    const friend = await Client.join(code, await register(), host.seat);
+    expect(friend.me).toBe(0);
+    const back = await Client.join(code, host.player, host.seat);
+    expect(back.me).toBe(0);
+    await until(() => friend.closed, '換位子');
+    expect(friend.error).toBeNull(); // 沒有錯誤訊息，網頁會自己重連
+    const again = await Client.join(code, friend.player, friend.seat);
+    expect(again.me).toBe(1);
+    await until(() => again.room?.host === 0, '房主還是房主');
+    // 朋友的 ID 不能再用來要房主的座位
+    expect(back.closed).toBeNull();
+  }, 15_000);
+
   it('別人拿已註冊的 ID 但密鑰不對，進不來', async () => {
     const code = await newRoom();
     const p = await register();

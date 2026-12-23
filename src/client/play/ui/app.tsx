@@ -99,21 +99,21 @@ export function App({ store }: { store: Store }) {
 
   // 直著拿時單人就先暫停；多人時角色停在原地，朋友照玩（UI_LAYOUT §6）
   const upright = portrait && !turned;
+  // 只在時間會走的時候停：已經停著的（自己按的、大家都不在），轉回來也不會被我們取消
+  const running = playing && (!room.pause || room.pause.resumeAt !== undefined);
   const held = useRef(false);
   useEffect(() => {
     const s = store.session.peek();
-    const r = s?.room.peek();
-    if (upright && playing) {
-      const alone = (r?.seats.filter((x) => x.on).length ?? 0) <= 1;
-      // 本來就按了暫停的，轉回來也不要自己繼續。正在倒數、或伺服器自己停的，過幾秒就會開始，還是要停住
-      const stopped = r?.pause?.why === 'user' && r.pause.resumeAt === undefined;
-      held.current = alone && !stopped;
-      if (held.current) s?.pause(true);
-    } else if (held.current) {
+    if (upright && running) {
+      const alone = (s?.room.peek()?.seats.filter((x) => x.on).length ?? 0) <= 1;
+      if (!alone) return;
+      held.current = true;
+      s?.pause(true);
+    } else if (!upright || !playing) {
+      if (held.current && playing) s?.pause(false);
       held.current = false;
-      if (playing) s?.pause(false);
     }
-  }, [store, upright, playing]);
+  }, [store, upright, playing, running]);
 
   useEffect(() => {
     // 1rem = 10px × 放大倍率，所有尺寸都跟著走

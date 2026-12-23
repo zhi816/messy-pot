@@ -71,6 +71,15 @@ describe('換造型的視窗', () => {
     expect(ui.sent).toEqual(['阿明', '小宇']);
   });
 
+  it('名字打到一半房主就開始了：打好的字還是存下來、送出去', async () => {
+    const ui = await open();
+    ui.name.type('阿明');
+    await paint();
+    ui.sheet.value = null;
+    await paint();
+    expect(ui.sent).toEqual(['阿明']);
+  });
+
   it('什麼都沒改就關掉：不用送', async () => {
     const ui = await open();
     await paint(300);
@@ -131,6 +140,15 @@ describe('一個人玩時手機轉成直的', () => {
   it('直著拿的時候重新整理：伺服器正要自己繼續，也要停住', async () => {
     const me = await play(true, { why: 'empty', seats: [], resumeAt: 3000 });
     expect(me.calls).toEqual([true]);
+  });
+
+  it('自己按了暫停再鎖螢幕，直著拿回來再轉橫：還是停著', async () => {
+    const me = await play(false, standing);
+    await me.server({ why: 'empty', seats: [] });
+    await me.turn(true);
+    await me.server(standing);
+    await me.turn(false);
+    expect(me.calls).toEqual([]);
   });
 
   it('自己按的暫停：轉來轉去都不會被取消', async () => {

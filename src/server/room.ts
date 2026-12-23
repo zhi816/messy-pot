@@ -248,7 +248,9 @@ export class GameRoom extends DurableObject<Env> {
 
     const { seat } = choice;
     const old = this.connOf(seat.i);
-    if (old) this.drop(old, 'replaced');
+    // 直接斷線、不說原因：他的網頁會自己重連，坐到新的位子
+    if (old && choice.moved) this.discard(old, 4000, 'moved');
+    else if (old) this.drop(old, 'replaced');
     conn.seat = seat.i;
     conn.heard(now);
     conn.remember();
