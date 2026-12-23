@@ -10,7 +10,7 @@ mkdir -p out $DST/characters $DST/kitchen $DST/ingredients
 W=${1:-all}
 [ "$W" = all -o "$W" = char ] && python3 char.py > out/char.log 2>&1 && grep -E "PARTS" out/char.log
 [ "$W" = all -o "$W" = chefs ] && python3 chefs.py > out/chefs.log 2>&1 && grep -E "PARTS" out/chefs.log && python3 qa.py out/chefs.glb
-[ "$W" = all -o "$W" = kit ] && python3 kit.py > out/kit.log 2>&1 && grep -E "kitchen tris" out/kit.log
+[ "$W" = all -o "$W" = kit ] && python3 kit.py > out/kit.log 2>&1 && grep -E "kitchen tris" out/kit.log && python3 qa_kit.py out/kit.glb | grep -v INFO
 [ "$W" = all -o "$W" = items ] && python3 items.py > out/items.log 2>&1 && grep -E "ITEMS" out/items.log
 GP="npx -y gltfpack@1.3.0"
 [ -f out/chef.glb ] && $GP -i out/chef.glb -o $DST/characters/chef.glb -cc -kn -ke -vn 10 >/dev/null

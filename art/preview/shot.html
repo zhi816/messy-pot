@@ -14,14 +14,20 @@ gr.addColorStop(0, 'rgba(110,64,44,.46)'); gr.addColorStop(.45, 'rgba(110,64,44,
 const blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false }), blobGeo = new THREE.PlaneGeometry(.74, .66).rotateX(-Math.PI / 2);
 let chefs = [], room = null;
 window.shot = async o => {
-  room?.removeFromParent(); room = null; const sc = st.sun.shadow.camera, half = o.kitchen ? 5 : 2.4;
+  room?.removeFromParent(); room = null; const sc = st.sun.shadow.camera, half = o.half || (o.kitchen ? 5 : 2.4);
   Object.assign(sc, { left: -half, right: half, top: half, bottom: -half }); sc.updateProjectionMatrix();
-  if (o.kitchen) st.scene.add(room = await loadKitchen(o.kit || '../../assets/glb/kitchen/kitchen-sample.glb', LAYOUT.slots, { ...LAYOUT.venues[o.kitchen].pal, ...o.kpal }));
+  if (o.kitchen || o.pieces) { // kitchen: venue of the sample kitchen; pieces: [{name, x, y, z, yaw}] from a kit file with its own json
+    const meta = o.meta ? await (await fetch(o.meta)).json() : LAYOUT, ven = meta.venues[o.kitchen || 'cosy'];
+    const lib = await loadKitchen(o.kit || '../../assets/glb/kitchen/kitchen-sample.glb', meta.slots, { ...ven.pal, ...o.kpal });
+    room = new THREE.Group(); st.scene.add(room);
+    if (o.pieces) for (const p of o.pieces) { const m = lib[p.name].clone(); m.position.set(p.x || 0, p.y || 0, p.z || 0); m.rotation.y = (p.yaw || 0) * Math.PI / 180; room.add(m); }
+    else room.add(...Object.values(lib));
+  }
   const w = o.w || 900, h = o.h || 900;
   st.renderer.setSize(w, h); st.camera.aspect = w / h; st.camera.fov = o.fov || 18; st.camera.updateProjectionMatrix();
   chefs.forEach(c => c.root.removeFromParent()); chefs = [];
   st.scene.background = new THREE.Color(o.bg || '#f3e3cf');
-  for (const c of o.chefs) {
+  for (const c of o.chefs || []) {
     const wear = typeof c.wear === 'string' ? { hat: c.wear, hair: c.wear, eyes: c.wear, mouth: c.wear, outfit: c.wear, acc: c.wear } : c.wear;
     const ch = new Chef(parts, wear, p => ({ ...pals.palettes[wear.hair], ...pals.palettes[p.cat === 'base' ? wear.eyes : p.var] }));
     ch.root.position.set(c.x || 0, 0, c.z || 0); ch.root.rotation.y = (c.yaw || 0) * Math.PI / 180;

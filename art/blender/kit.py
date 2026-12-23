@@ -14,7 +14,9 @@ import sys, os, math, json, time
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *
 import bpy, bmesh
+import numpy as np
 from mathutils import Vector, Quaternion, Matrix
+import props
 
 T = 0.75           # tile size (m)
 CH = 0.46          # counter height
@@ -24,7 +26,8 @@ OUT = os.environ.get('ART_OUT', os.path.join(os.path.dirname(os.path.abspath(__f
 SLOTS = ['floorA', 'floorB', 'base', 'baseDark', 'wall', 'wainscot', 'wainTop', 'trim', 'cab', 'cabDoor', 'top', 'knob',
          'stove', 'stoveTop', 'burner', 'pot', 'potDark', 'metal', 'metalDark', 'water', 'wood', 'woodDark', 'board',
          'tomato', 'leaf', 'mush', 'mushStem', 'onion', 'onionTip', 'plate', 'plateRim', 'window', 'windowFrame',
-         'plant', 'potTerra', 'bin', 'binLid', 'bell', 'mat', 'rail', 'jar1', 'jar2', 'jar3', 'ink', 'knife', 'awning', 'awning2', 'step']
+         'plant', 'potTerra', 'bin', 'binLid', 'bell', 'mat', 'rail', 'jar1', 'jar2', 'jar3', 'ink', 'knife', 'awning', 'awning2', 'step',
+         'soil', 'plantDark', 'plantLight', 'fruit', 'glaze', 'foam', 'oil', 'belt', 'cloth']      # new slots only ever go at the end
 SLOT = {s: i for i, s in enumerate(SLOTS)}
 
 VENUES = {
@@ -36,7 +39,9 @@ VENUES = {
         'tomato': '#ef5a45', 'leaf': '#6dbb5a', 'mush': '#c78456', 'mushStem': '#fbeedd', 'onion': '#f2c6a0', 'onionTip': '#c98a5e',
         'plate': '#fffaf2', 'plateRim': '#bfe0e8', 'window': '#bfe3f0', 'windowFrame': '#fff6ea', 'plant': '#7cc06a', 'potTerra': '#e09a6e',
         'bin': '#f4b8a8', 'binLid': '#e9988a', 'bell': '#f4c34d', 'mat': '#9fcfae', 'rail': '#c3cdd3', 'jar1': '#f6b0a0',
-        'jar2': '#b8dcc8', 'jar3': '#f8dc8c', 'ink': '#5a3b2e', 'knife': '#e7edf1', 'awning': '#f07a62', 'awning2': '#fff6ea', 'step': '#e8c7a4'}),
+        'jar2': '#b8dcc8', 'jar3': '#f8dc8c', 'ink': '#5a3b2e', 'knife': '#e7edf1', 'awning': '#f07a62', 'awning2': '#fff6ea', 'step': '#e8c7a4',
+        'soil': '#6d4c38', 'plantDark': '#4c8c56', 'plantLight': '#a9cf7c', 'fruit': '#f29a3f', 'glaze': '#5f8ea0', 'foam': '#f8f3e9', 'oil': '#eab54c',
+        'belt': '#5a5450', 'cloth': '#f4ead6'}),
     'seaside': dict(name='海邊小屋', bg='#dcefee', light='#f4fbff', pal={
         'floorA': '#f7f4ec', 'floorB': '#cfe6ee', 'base': '#e9d3b0', 'baseDark': '#cdb38d', 'wall': '#e7f4f4', 'wainscot': '#9fd0dc',
         'wainTop': '#86bfcf', 'trim': '#ffffff', 'cab': '#8ec5dc', 'cabDoor': '#b4dbea', 'top': '#f4ead8', 'knob': '#4d7f96',
@@ -120,6 +125,12 @@ def onion(loc, s=1.0):
     S(o, 'onion')
     S(capsule('ot', l + Vector((0, 0, 0.065 * s)), l + Vector((0.01, 0, 0.1 * s)), 0.01 * s, 6, 2), 'onionTip')
 
+props.S = S
+
+# The game multiplies the palette by 0.42 + 0.58 * COLOR_0.r. The first kit was baked with every piece in the same spot, so r was 0 almost
+# everywhere and lights and palettes were tuned to that dark result. OPEN = r of an unblocked surface: keeps those tones, adds the shading.
+OPEN = 0.26
+
 # ------------------------------------------------------------------ pieces
 W1 = T - 0.02
 PIECES = {}        # name -> dict(build=fn, kind, top=anchor z, note)
@@ -134,7 +145,8 @@ def cabinet(top_slot='top'):
     S(box('cab', (0, 0, CH / 2 - 0.02), (W1 - 0.04, W1 - 0.06, CH - 0.04), bevel=0.05, bseg=3), 'cab')
     S(box('door', (0, -(W1 / 2 - 0.03), CH / 2 - 0.03), (W1 - 0.16, 0.03, CH - 0.17), bevel=0.02, bseg=2), 'cabDoor')
     S(sphere('knob', (0.17, -(W1 / 2 - 0.03) - 0.025, CH * 0.62), (0.025, 0.02, 0.025), 12, 8), 'knob')
-    S(box('top', (0, 0, CH + 0.025), (W1 + 0.03, W1 + 0.01, 0.07), bevel=0.03, bseg=3), top_slot)
+    if top_slot:
+        S(box('top', (0, 0, CH + 0.025), (W1 + 0.03, W1 + 0.01, 0.07), bevel=0.03, bseg=3), top_slot)
 
 TOP = CH + 0.06
 
@@ -148,40 +160,19 @@ def _():
 
 @piece('board', 'board', TOP + 0.04, 'chopping board on a counter')
 def _():
-    cabinet()
-    S(box('board', (0, 0.01, TOP + 0.02), (0.5, 0.38, 0.04), bevel=0.018, bseg=3), 'board')
-    S(box('knife', (0.17, 0.13, TOP + 0.048), (0.17, 0.045, 0.012), bevel=0.005, bseg=2), 'knife')
-    S(box('kh', (0.29, 0.13, TOP + 0.05), (0.09, 0.035, 0.022), bevel=0.01, bseg=2), 'woodDark')
+    cabinet(); props.board()
 
-def stove_base():
-    S(box('stove', (0, 0, CH / 2 - 0.02), (T - 0.05, T - 0.07, CH - 0.04), bevel=0.05, bseg=3), 'stove')
-    S(box('stovetop', (0, 0, CH + 0.03), (T, T - 0.01, 0.07), bevel=0.03, bseg=3), 'stoveTop')
-    S(torus('burner', (0, 0, TOP + 0.005), 0.13, 0.018, 32, 8), 'burner')
-    S(box('ovenwin', (0, -(T - 0.07) / 2 - 0.005, CH * 0.42), (0.42, 0.02, 0.18), bevel=0.02, bseg=2), 'stoveTop')
-    for dx in (-0.18, 0.18):
-        S(cylinder('knb', (dx, -T / 2 + 0.02, CH - 0.07), 0.028, 0.04, 16, bevel=0.01, bseg=2), 'trim')
-
-@piece('stove_pot', 'pot', TOP + 0.26, 'stove with soup pot; the soup surface is drawn by code inside the rim (r 0.15)')
+@piece('stove_pot', 'pot', TOP + 0.262, 'stove with soup pot; the soup surface is drawn by code inside the rim (r 0.15, rim at 0.83)')
 def _():
-    stove_base()
-    S(cylinder('pot', (0, 0, TOP + 0.13), 0.17, 0.24, 36, bevel=0.04, bseg=3), 'pot')
-    S(torus('potrim', (0, 0, TOP + 0.25), 0.165, 0.02, 36, 8), 'potDark')
-    for s in (1, -1):
-        S(capsule('ph', (s * 0.17, 0, TOP + 0.2), (s * 0.23, 0, TOP + 0.2), 0.022, 10, 6), 'potDark')
+    props.stove_pot()
 
 @piece('stove_pan', 'pan', TOP + 0.08, 'stove with frying pan')
 def _():
-    stove_base()
-    S(cylinder('pan', (0, 0, TOP + 0.04), 0.18, 0.06, 36, bevel=0.025, bseg=3), 'stoveTop')
-    S(capsule('panh', (0.18, -0.05, TOP + 0.06), (0.36, -0.12, TOP + 0.08), 0.022, 10, 6), 'woodDark')
+    props.stove_pan()
 
 @piece('sink', 'sink', TOP, 'sink (wash plates)')
 def _():
-    cabinet()
-    S(box('basin', (0, 0.02, TOP - 0.005), (0.48, 0.42, 0.03), bevel=0.012, bseg=2), 'metalDark')
-    S(box('water', (0, 0.02, TOP + 0.005), (0.42, 0.36, 0.02), bevel=0.01, bseg=2), 'water')
-    S(torus('faucet', (0, 0.27, TOP + 0.16), 0.1, 0.02, 20, 8, arc=(0, math.pi), rot=Quaternion((1, 0, 0), math.pi / 2) @ Quaternion((0, 0, 1), -math.pi / 2)), 'metal')
-    S(cylinder('fb', (0, 0.27, TOP + 0.05), 0.03, 0.1, 16, bevel=0.01, bseg=2), 'metal')
+    props.sink(lambda: cabinet(None))
 
 @piece('plates', 'plates', TOP + 0.13, 'plate stack (endless plates)')
 def _():
@@ -191,37 +182,29 @@ def _():
     S(torus('plr', (0, 0, TOP + 0.086), 0.13, 0.006, 24, 4), 'plateRim')
 
 def crate(filler):
-    z = TOP
-    S(box('crate', (0, 0, z + 0.08), (0.5, 0.42, 0.16), bevel=0.02, bseg=2), 'wood')
-    for dz in (0.03, 0.11):
-        S(box('slat', (0, -0.215, z + dz + 0.02), (0.52, 0.03, 0.05), bevel=0.012, bseg=2), 'woodDark')
-    for i, (dx, dy) in enumerate([(-0.14, -0.08), (0.0, -0.09), (0.14, -0.07), (-0.08, 0.07), (0.08, 0.08), (0.0, 0.0)]):
-        filler((dx, dy, z + 0.17 + (0.02 if i == 5 else 0)))
+    cabinet(); props.crate()
+    for i, (x, y) in enumerate([(-0.15, -0.12), (0.0, -0.13), (0.15, -0.11), (-0.13, 0.10), (0.12, 0.11), (0.0, 0.0)]):
+        filler((x, y, 0.625 + (0.045 if i == 5 else 0)))
 
 @piece('crate_tomato', 'crate', TOP + 0.3, 'endless tomatoes')
 def _():
-    cabinet(); crate(lambda l: tomato(l))
+    crate(tomato)
 
 @piece('crate_mush', 'crate', TOP + 0.3, 'endless mushrooms')
 def _():
-    cabinet(); crate(lambda l: mushroom(l, rot=l[0] * 7))
+    crate(lambda l: mushroom(l, rot=l[0] * 7))
 
 @piece('crate_onion', 'crate', TOP + 0.3, 'endless onions')
 def _():
-    cabinet(); crate(lambda l: onion(l))
+    crate(onion)
 
 @piece('pass', 'pass', TOP, 'serving counter (hand in finished dishes)')
 def _():
-    cabinet('metal')
-    S(box('mat', (0, 0, TOP + 0.006), (W1 - 0.1, W1 - 0.14, 0.014), bevel=0.006, bseg=2), 'mat')
+    cabinet('metal'); props.serving(False)
 
 @piece('pass_bell', 'pass', TOP, 'serving counter with bell and order spike')
 def _():
-    cabinet('metal')
-    S(box('mat', (0, 0, TOP + 0.006), (W1 - 0.1, W1 - 0.14, 0.014), bevel=0.006, bseg=2), 'mat')
-    S(cylinder('bellb', (0.2, 0.22, TOP + 0.01), 0.06, 0.02, 20, bevel=0.008, bseg=2), 'stoveTop')
-    S(sphere('bell', (0.2, 0.22, TOP + 0.04), (0.05, 0.05, 0.045), 20, 10), 'bell')
-    S(sphere('bk', (0.2, 0.22, TOP + 0.09), (0.012, 0.012, 0.012), 8, 6), 'bell')
+    cabinet('metal'); props.serving()
 
 @piece('awning', 'decor', None, 'striped awning above a pass column; sits on top of a back/side wall at 1.35 m')
 def _():
@@ -239,9 +222,7 @@ def _():
 
 @piece('bin', 'bin', 0.53, 'rubbish bin (throw away held item)')
 def _():
-    S(cylinder('bin', (0, 0, 0.24), 0.24, 0.48, 32, bevel=0.05, bseg=3, r2=0.21), 'bin')
-    S(cylinder('lid', (0, 0, 0.5), 0.25, 0.06, 32, bevel=0.025, bseg=3), 'binLid')
-    S(capsule('lh', (-0.07, 0, 0.55), (0.07, 0, 0.55), 0.022, 10, 6), 'binLid')
+    props.bin_()
 
 def wall_base():
     y = T / 2 + 0.12
@@ -259,29 +240,11 @@ def _():
 
 @piece('wall_window', 'wall', None, 'wall segment with a small window and a plant')
 def _():
-    y = wall_base()
-    S(box('wframe', (0, y - 0.07, 1.18), (0.6, 0.08, 0.56), bevel=0.04, bseg=3), 'windowFrame')
-    S(box('wglass', (0, y - 0.11, 1.18), (0.48, 0.02, 0.44), bevel=0.015, bseg=2), 'window')
-    S(box('wmull', (0, y - 0.125, 1.18), (0.04, 0.03, 0.44), bevel=0.012, bseg=2), 'windowFrame')
-    S(box('wsill', (0, y - 0.16, 0.9), (0.7, 0.12, 0.05), bevel=0.02, bseg=2), 'windowFrame')
-    S(cylinder('pp', (0.2, y - 0.17, 0.97), 0.06, 0.1, 20, bevel=0.015, bseg=2, r2=0.048), 'potTerra')
-    for dx, dz, s in [(0, 0.07, 0.065), (0.045, 0.05, 0.05), (-0.045, 0.045, 0.045), (0.01, 0.11, 0.045)]:
-        S(sphere('lf', (0.2 + dx, y - 0.17, 0.99 + dz), (s, s * 0.9, s * 0.85), 14, 8), 'plant')
+    props.window(wall_base())
 
 @piece('wall_shelf', 'wall', None, 'wall segment with a shelf of jars and hanging spoons')
 def _():
-    y = wall_base()
-    S(box('shelf', (0, y - 0.14, 1.12), (0.66, 0.16, 0.05), bevel=0.02, bseg=2), 'wood')
-    for i, col in enumerate(['jar1', 'jar2', 'jar3']):
-        x = -0.22 + i * 0.22
-        h = 0.16 + 0.03 * (i % 2)
-        S(cylinder('jar', (x, y - 0.14, 1.145 + h / 2), 0.065, h, 20, bevel=0.025, bseg=3), col)
-        S(cylinder('jarlid', (x, y - 0.14, 1.145 + h + 0.015), 0.055, 0.035, 20, bevel=0.012, bseg=2), 'wood')
-    S(capsule('rail', (-0.3, y - 0.14, 1.42), (0.3, y - 0.14, 1.42), 0.015, 12, 6), 'rail')
-    for i in range(2):
-        x = -0.14 + i * 0.28
-        S(capsule('hdl', (x, y - 0.15, 1.40), (x, y - 0.15, 1.27), 0.014, 10, 6), 'woodDark')
-        S(sphere('spn', (x, y - 0.15, 1.23), (0.04, 0.02, 0.05), 14, 8), 'wood' if i else 'metal')
+    props.shelf(wall_base())
 
 @piece('divider', 'wall', None, 'low divider wall through the middle of a tile (blocks walking, can be seen over)')
 def _():
@@ -296,10 +259,30 @@ def _():
 def _():
     S(box('pl', (0, 0, -0.21), (T + 0.002, T + 0.002, 0.32), bevel=0.0), 'base')
 
+# ------------------------------------------------------------------ plants: stand-alone, foot at z = 0 (put them on a corner cabinet, a sill or the floor)
+piece('plant_kumquat', 'decor', None, 'little orange tree in a glazed pot')(props.plant_kumquat)
+piece('plant_broadleaf', 'decor', None, 'big leaves in a terracotta pot')(props.plant_broadleaf)
+piece('plant_scallion', 'decor', None, 'spring onions growing in a white foam box')(props.plant_scallion)
+piece('plant_sword', 'decor', None, 'snake plant in a round pot')(props.plant_sword)
+piece('sacks', 'decor', None, 'flour sacks')(props.sacks)
+piece('jars', 'decor', None, 'pickling crocks')(props.jars)
+piece('corner', 'block', 0.44, 'storage chest for cells nobody can use; decoration stands on it')(props.cornerbox)
+
+# ------------------------------------------------------------------ equipment the game used to build from plain boxes
+piece('stove_wok', 'stove', TOP + 0.05, 'gas wok')(props.stove_wok)
+piece('stove_grill', 'stove', 0.57, 'iron griddle')(props.stove_grill)
+piece('stove_fry', 'stove', 0.57, 'deep fryer with basket')(props.stove_fry)
+piece('drinks', 'stove', 0.55, 'tea barrels on a counter; cups stand in front, 0.14 m from the middle')(lambda: (cabinet(), props.drinks()))
+piece('crate', 'crate', 0.56, 'empty crate on a counter; the game puts the food in')(lambda: (cabinet(), props.crate()))
+piece('plate_rack', 'plates', TOP + 0.006, 'tray for clean plates on a counter; the game stacks the plates')(lambda: (cabinet(), props.plate_rack()))
+piece('table', 'table', 0.39, 'guest table')(props.table)
+piece('belt', 'belt', 0.48, 'one tile of conveyor, runs towards the camera')(props.belt)
+
 ROT = {'s': 0, 'e': 90, 'w': -90, 'n': 180}   # which way the door faces: s = towards camera
 
 # ------------------------------------------------------------------ AO bake
-def bake_ao(obj, samples=96, dist=0.55):
+def bake_ao(obj, samples=96, dist=0.55, full=1.0):
+    """occlusion into COLOR_0.r; full = value written where nothing blocks the light"""
     me = obj.data
     me.color_attributes.new('AO', 'FLOAT_COLOR', 'CORNER')
     me.color_attributes.active_color = me.color_attributes['AO']
@@ -316,9 +299,12 @@ def bake_ao(obj, samples=96, dist=0.55):
     obj.select_set(True); bpy.context.view_layer.objects.active = obj
     bpy.ops.object.bake(type='AO')
     col = me.color_attributes['Col'].data; ao = me.color_attributes['AO'].data
-    for i in range(len(col)):
-        c = col[i].color
-        col[i].color = (ao[i].color[0], c[1], 0.0, 1.0)
+    # one value per vertex: the baker shades every face corner on its own, which shows up as a checker pattern on round shapes
+    k = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', k)
+    a = np.empty(len(k) * 4, np.float32); ao.foreach_get('color', a); a = a[::4]
+    a = (np.bincount(k, a, len(me.vertices)) / np.maximum(np.bincount(k, None, len(me.vertices)), 1))[k] * full
+    c = np.empty(len(k) * 4, np.float32); col.foreach_get('color', c); c = c.reshape(-1, 4)
+    col.foreach_set('color', np.stack([a, c[:, 1], a * 0, a * 0 + 1], 1).astype(np.float32).ravel())
     me.color_attributes.remove(me.color_attributes['AO'])
     me.color_attributes.active_color = me.color_attributes['Col']
     me.materials.clear()
@@ -340,25 +326,35 @@ if __name__ == '__main__':
     reset()
     os.makedirs(OUT, exist_ok=True)
     lib = {}
+    want = [a for a in sys.argv[1:] if a in PIECES]
     for name, p in PIECES.items():
+        if want and name not in want:
+            continue
         p['build']()
         lib[name] = finish('src_' + name)
 
     # ---- 1. kit: each piece alone, AO baked over a dummy floor ----
     kit_objs = []
+    only = [a for a in sys.argv[1:] if a in PIECES]          # python3 kit.py plant_sword bin: quick look at some pieces, kit.glb only
+    if only:
+        lib = {k: v for k, v in lib.items() if k in only}
     manifest = dict(tile=T, counterHeight=CH, wallHeight=WH, up='+Y (glTF)', front='+Z (glTF) = towards camera',
                     colour='COLOR_0.r = baked AO, COLOR_0.g = palette slot / 63; colour = venue.pal[SLOTS[round(g*63)]] * mix(0.42, 1, r)',
                     slots=SLOTS, venues={k: dict(name=v['name'], bg=v['bg'], light=v['light'], pal=v['pal']) for k, v in VENUES.items()},
                     pieces={})
     t0 = time.time()
+    for o in bpy.context.scene.objects:
+        o.hide_render = True                     # every piece sits at the origin: only the one being baked may block light
     for name, src in lib.items():
         o = place(src, 0, 0, 0, name)
+        o.hide_render = False
         floor = None
         if PIECES[name]['kind'] not in ('floor', 'base', 'step'):
             cur.clear(); S(box('dummyfloor', (0, 0, -0.05), (T * 3, T * 3, 0.1)), 'floorA'); floor = finish('dummy')
-        bake_ao(o, samples=64)
+        bake_ao(o, samples=64, full=OPEN)
         if floor is not None:
             bpy.data.objects.remove(floor)
+        o.hide_render = True
         o['piece'] = name; o['kind'] = PIECES[name]['kind']
         kit_objs.append(o)
         manifest['pieces'][name] = dict(kind=PIECES[name]['kind'], footprint=PIECES[name]['footprint'],
@@ -369,6 +365,12 @@ if __name__ == '__main__':
     json.dump(manifest, open(OUT + '/kit.json', 'w'), indent=1, ensure_ascii=False)
     for o in kit_objs:
         bpy.data.objects.remove(o)
+
+    if only:
+        print({k: v['tris'] for k, v in manifest['pieces'].items()}); sys.exit()
+
+    for o in bpy.context.scene.objects:
+        o.hide_render = False
 
     # ---- 2. sample kitchen: assembled from the same pieces, one mesh, AO baked in place ----
     LAYOUT = [

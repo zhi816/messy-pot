@@ -4,13 +4,21 @@
 
 ## [Unreleased]
 ### Changed
+- 水槽、砧板、湯鍋爐、出餐口、垃圾桶、窗戶、層架、食材木箱重做，零件名稱與尺寸不變
 - 斷線規則：有人斷線時其他人繼續玩；沒有人連著才暫停，最多 60 秒（ADR-0008）；掉線滿 10 秒後出單變慢、星線下降
 - 計分：客人離開 −10、燒焦 −5、同一失誤最多扣 10；1 到 4 人門檻分開；紀錄改為每人每關各留一筆最佳（ADR-0009）
+
+### Fixed
+- 廚房零件的明暗烘焙：先前所有零件疊在一起互相擋光，整間廚房都用最暗的亮度在畫
+- 只重建一種素材時，`manifest.json` 不再遺失其他素材的資料
 
 ### Removed
 - `pixijs`、`pixijs-sound` skills（改用 3D Three.js）
 
 ### Added
+- 廚房物品第二版：4 種盆栽、2 種雜貨擺飾，炒鍋、煎台、炸爐、飲料機、餐桌、輸送帶等 9 種正式模型；接進遊戲的補丁 `art/integration/kitchen-v2.patch`（尚未套用）；說明見 `docs/art/KITCHEN_V2.md`
+- 第二代小廚師樣品四位（蘑菇、荷包蛋、融化冰淇淋、辣椒）`assets/glb/characters/chefs.glb`，等宇看過再做其餘角色
+- 素材自動檢查：`art/blender/qa.py`（角色）、`art/blender/qa_kit.py`（廚房）
 - 同類遊戲比較 `docs/design/COMPARISON.md`（評分與難度先完成）與 `docs/design/sim/star_fit.py`（程度不齊的隊伍模擬），建議三星門檻改成依難度階段分開
 - `docs/design/scoring.v1.json` 計分設定與 `docs/design/sim/score_sim.py` 過關率模擬
 - 玩法基準 BENCHMARK.md：對照 Ready, Set, Cook! 的查證結果、及格線，以及計分、時間、難度、紀錄的 v1 起始規則

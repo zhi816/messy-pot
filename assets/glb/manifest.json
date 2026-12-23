@@ -1485,8 +1485,2258 @@
    "palette_slots": "skin, hair, hairdark, hat, outfit, apron, apronDark, accent, leaf, white, ink, ... (see art/preview/app.js SKIN/HAIR/HAT/OUTFIT/APRON/ACCENT/FIXED)",
    "hand_anchor": "held item origin at body-local (0, 0.24, 0.27) in glTF axes (arms swing forward to meet it)"
   },
+  "characters/chefs.glb": {
+   "bytes": 455248,
+   "note": "Second-generation chefs (hair, hat, face, clothes as one set each). Assemble by userData group/cat/var; colours in chefs.json.",
+   "extensions": [
+    "KHR_mesh_quantization",
+    "EXT_meshopt_compression"
+   ],
+   "nodes": [
+    {
+     "name": "hand_armL",
+     "pivot": [
+      0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "base",
+      "var": "base",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "hand_armR",
+     "pivot": [
+      -0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "base",
+      "var": "base",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "face_mushroom",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "mushroom",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "mouth_mushroom",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "mushroom",
+      "slot": "lip"
+     }
+    },
+    {
+     "name": "brow_mushroom",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "mushroom",
+      "slot": "brow"
+     }
+    },
+    {
+     "name": "eyes_mushroom_white",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "mushroom",
+      "slot": "white",
+      "slot2": "eyeShade"
+     }
+    },
+    {
+     "name": "eyes_mushroom_pupil",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "mushroom",
+      "slot": "pupil",
+      "slot2": "iris"
+     }
+    },
+    {
+     "name": "eyes_mushroom_light",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "mushroom",
+      "slot": "light"
+     }
+    },
+    {
+     "name": "eyes_mushroom_lash",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "mushroom",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_mushroom_lid",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "mushroom",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "hair_mushroom_coat",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "mushroom",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hair_mushroom",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "mushroom",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hat_mushroom",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "mushroom",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_mushroom_star",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "mushroom",
+      "slot": "hatFlesh",
+      "slot2": "hatFlesh2"
+     }
+    },
+    {
+     "name": "hat_mushroom_gills",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "mushroom",
+      "slot": "gill",
+      "slot2": "gillDark"
+     }
+    },
+    {
+     "name": "hat_mushroom_sprout",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "mushroom",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_mushroom_stem",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "mushroom",
+      "slot": "gill",
+      "slot2": "gillDark"
+     }
+    },
+    {
+     "name": "outfit_mushroom_shirt",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_mushroom_dress",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "apron",
+      "slot2": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_mushroom_band",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_mushroom_bib",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "apron"
+     }
+    },
+    {
+     "name": "outfit_mushroom_straps",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "apron"
+     }
+    },
+    {
+     "name": "outfit_mushroom_collar",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "accent",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "outfit_mushroom_buttons",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "button"
+     }
+    },
+    {
+     "name": "outfit_mushroom_pocket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_mushroom_bow",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_mushroom_sleeve_armL",
+     "pivot": [
+      0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_mushroom_sleeve_armR",
+     "pivot": [
+      -0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_mushroom_cuff_armL",
+     "pivot": [
+      0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "apron"
+     }
+    },
+    {
+     "name": "outfit_mushroom_cuff_armR",
+     "pivot": [
+      -0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "apron"
+     }
+    },
+    {
+     "name": "outfit_mushroom_shoe_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "shoe",
+      "slot2": "sole"
+     }
+    },
+    {
+     "name": "outfit_mushroom_shoe_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "shoe",
+      "slot2": "sole"
+     }
+    },
+    {
+     "name": "outfit_mushroom_sock_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_mushroom_sock_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_mushroom_leg_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_mushroom_leg_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "mushroom",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "face_egg",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "egg",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "mouth_egg",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "egg",
+      "slot": "lip"
+     }
+    },
+    {
+     "name": "brow_egg",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "egg",
+      "slot": "brow"
+     }
+    },
+    {
+     "name": "eyes_egg_white",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "egg",
+      "slot": "white",
+      "slot2": "eyeShade"
+     }
+    },
+    {
+     "name": "eyes_egg_pupil",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "egg",
+      "slot": "pupil",
+      "slot2": "iris"
+     }
+    },
+    {
+     "name": "eyes_egg_light",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "egg",
+      "slot": "light"
+     }
+    },
+    {
+     "name": "eyes_egg_lash",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "egg",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_egg_lid",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "egg",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "acc_egg_freckles",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "acc",
+      "var": "egg",
+      "slot": "freckle"
+     }
+    },
+    {
+     "name": "hair_egg_coat",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "egg",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hair_egg",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "egg",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hairtop_egg",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hairtop",
+      "var": "egg",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hat_egg",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "egg",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_egg_yolk",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "egg",
+      "slot": "yolk",
+      "slot2": "yolkDeep"
+     }
+    },
+    {
+     "name": "hat_egg_shine",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "egg",
+      "slot": "light"
+     }
+    },
+    {
+     "name": "hat_egg_pepper",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "egg",
+      "slot": "pepper"
+     }
+    },
+    {
+     "name": "outfit_egg_coat",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "outfit",
+      "slot2": "trim"
+     }
+    },
+    {
+     "name": "outfit_egg_seat",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "pants"
+     }
+    },
+    {
+     "name": "outfit_egg_trouser_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "pants"
+     }
+    },
+    {
+     "name": "outfit_egg_trouser_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "pants"
+     }
+    },
+    {
+     "name": "outfit_egg_turnup_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_egg_turnup_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_egg_shoe_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "shoe",
+      "slot2": "sole"
+     }
+    },
+    {
+     "name": "outfit_egg_shoe_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "shoe",
+      "slot2": "sole"
+     }
+    },
+    {
+     "name": "outfit_egg_flap",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "outfit",
+      "slot2": "trim"
+     }
+    },
+    {
+     "name": "outfit_egg_buttons",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "button"
+     }
+    },
+    {
+     "name": "outfit_egg_apron",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "apron",
+      "slot2": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_egg_belt",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_egg_bow",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_egg_patch",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_egg_patchyolk",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "button"
+     }
+    },
+    {
+     "name": "outfit_egg_scarf",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "accent",
+      "slot2": "yolkDeep"
+     }
+    },
+    {
+     "name": "outfit_egg_knot",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "accent",
+      "slot2": "yolkDeep"
+     }
+    },
+    {
+     "name": "outfit_egg_sleeve_armL",
+     "pivot": [
+      0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_egg_sleeve_armR",
+     "pivot": [
+      -0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_egg_cuff_armL",
+     "pivot": [
+      0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_egg_cuff_armR",
+     "pivot": [
+      -0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "face_icecream",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "icecream",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "mouth_icecream",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "icecream",
+      "slot": "lip"
+     }
+    },
+    {
+     "name": "brow_icecream",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "icecream",
+      "slot": "brow"
+     }
+    },
+    {
+     "name": "eyes_icecream_white",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "icecream",
+      "slot": "white",
+      "slot2": "eyeShade"
+     }
+    },
+    {
+     "name": "eyes_icecream_pupil",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "icecream",
+      "slot": "pupil",
+      "slot2": "iris"
+     }
+    },
+    {
+     "name": "eyes_icecream_light",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "icecream",
+      "slot": "light"
+     }
+    },
+    {
+     "name": "eyes_icecream_lash",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "icecream",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_icecream_lid",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "icecream",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "hair_icecream_coat",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "icecream",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hair_icecream",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "icecream",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hair_icecream_swirls",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "icecream",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hair_icecream_ties",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "icecream",
+      "slot": "accent"
+     }
+    },
+    {
+     "name": "hat_icecream",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_icecream_cone",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "cone",
+      "slot2": "coneDark"
+     }
+    },
+    {
+     "name": "hat_icecream_lip",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "cone"
+     }
+    },
+    {
+     "name": "hat_icecream_tip",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "cone"
+     }
+    },
+    {
+     "name": "hat_icecream_sprinkleA",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "sprinkleA"
+     }
+    },
+    {
+     "name": "hat_icecream_sprinkleB",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "sprinkleB"
+     }
+    },
+    {
+     "name": "hat_icecream_sprinkleC",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "sprinkleC"
+     }
+    },
+    {
+     "name": "outfit_icecream_shirt",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_icecream_glaze",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "accent"
+     }
+    },
+    {
+     "name": "outfit_icecream_skirt",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "apron",
+      "slot2": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_icecream_hem",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "apron"
+     }
+    },
+    {
+     "name": "outfit_icecream_petticoat",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_icecream_belt",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_icecream_bow",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_icecream_button",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "button"
+     }
+    },
+    {
+     "name": "outfit_icecream_sleeve_armL",
+     "pivot": [
+      0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_icecream_sleeve_armR",
+     "pivot": [
+      -0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_icecream_cuff_armL",
+     "pivot": [
+      0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_icecream_cuff_armR",
+     "pivot": [
+      -0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_icecream_shoe_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "shoe",
+      "slot2": "sole"
+     }
+    },
+    {
+     "name": "outfit_icecream_shoe_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "shoe",
+      "slot2": "sole"
+     }
+    },
+    {
+     "name": "outfit_icecream_sock_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_icecream_sock_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_icecream_leg_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_icecream_leg_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "icecream",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "face_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "mouth_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "chili",
+      "slot": "lip"
+     }
+    },
+    {
+     "name": "brow_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "brow"
+     }
+    },
+    {
+     "name": "eyes_chili_white",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "white",
+      "slot2": "eyeShade"
+     }
+    },
+    {
+     "name": "eyes_chili_pupil",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "pupil",
+      "slot2": "iris"
+     }
+    },
+    {
+     "name": "eyes_chili_light",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "light"
+     }
+    },
+    {
+     "name": "eyes_chili_lash",
+     "pivot": [
+      0,
+      0.556,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_chili_lid",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "hair_chili_coat",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "chili",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hair_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "chili",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hairtop_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hairtop",
+      "var": "chili",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hat_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "chili",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_chili_rim",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "chili",
+      "slot": "hatRim"
+     }
+    },
+    {
+     "name": "hat_chili_crown",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "chili",
+      "slot": "leaf",
+      "slot2": "leafDark"
+     }
+    },
+    {
+     "name": "hat_chili_stem",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "chili",
+      "slot": "leafDark"
+     }
+    },
+    {
+     "name": "hat_chili_shine",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "chili",
+      "slot": "light"
+     }
+    },
+    {
+     "name": "outfit_chili_shirt",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_chili_seat",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "pants"
+     }
+    },
+    {
+     "name": "outfit_chili_trouser_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "pants"
+     }
+    },
+    {
+     "name": "outfit_chili_trouser_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "pants"
+     }
+    },
+    {
+     "name": "outfit_chili_turnup_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_chili_turnup_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_chili_shoe_legL",
+     "pivot": [
+      0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "shoe",
+      "slot2": "sole"
+     }
+    },
+    {
+     "name": "outfit_chili_shoe_legR",
+     "pivot": [
+      -0.068,
+      0.125,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "shoe",
+      "slot2": "sole"
+     }
+    },
+    {
+     "name": "outfit_chili_collar",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_badge",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "accent"
+     }
+    },
+    {
+     "name": "outfit_chili_badgeleaf",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "leaf"
+     }
+    },
+    {
+     "name": "outfit_chili_apron",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "apron",
+      "slot2": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_chili_pocket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_chili_belt",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_chili_bow",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "apronDark"
+     }
+    },
+    {
+     "name": "outfit_chili_sleeve_armL",
+     "pivot": [
+      0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_chili_sleeve_armR",
+     "pivot": [
+      -0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "outfit"
+     }
+    },
+    {
+     "name": "outfit_chili_cuff_armL",
+     "pivot": [
+      0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_cuff_armR",
+     "pivot": [
+      -0.135,
+      0.335,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    }
+   ],
+   "looks": [
+    "mushroom",
+    "egg",
+    "icecream",
+    "chili"
+   ],
+   "colour": "COLOR_0 = (occlusion, mix from slot to slot2, 0); palettes per look are in characters/chefs.json",
+   "preview": "art/preview/chefs.js assembles, dresses and animates them"
+  },
   "kitchen/kitchen-kit.glb": {
-   "bytes": 223396,
+   "bytes": 353680,
    "note": "Modular kitchen pieces, one node each, 1 tile = 0.75 m. Colour by palette slot per venue.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -1504,6 +3754,19 @@
      "extras": {
       "piece": "awning",
       "kind": "decor"
+     }
+    },
+    {
+     "name": "belt",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "belt",
+      "kind": "belt"
      }
     },
     {
@@ -1533,6 +3796,19 @@
      }
     },
     {
+     "name": "corner",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "corner",
+      "kind": "block"
+     }
+    },
+    {
      "name": "counter",
      "pivot": [
       0,
@@ -1543,6 +3819,19 @@
      "extras": {
       "piece": "counter",
       "kind": "counter"
+     }
+    },
+    {
+     "name": "crate",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "crate",
+      "kind": "crate"
      }
     },
     {
@@ -1598,6 +3887,19 @@
      }
     },
     {
+     "name": "drinks",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "drinks",
+      "kind": "stove"
+     }
+    },
+    {
      "name": "floor",
      "pivot": [
       0,
@@ -1608,6 +3910,19 @@
      "extras": {
       "piece": "floor",
       "kind": "floor"
+     }
+    },
+    {
+     "name": "jars",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "jars",
+      "kind": "decor"
      }
     },
     {
@@ -1637,6 +3952,71 @@
      }
     },
     {
+     "name": "plant_broadleaf",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "plant_broadleaf",
+      "kind": "decor"
+     }
+    },
+    {
+     "name": "plant_kumquat",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "plant_kumquat",
+      "kind": "decor"
+     }
+    },
+    {
+     "name": "plant_scallion",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "plant_scallion",
+      "kind": "decor"
+     }
+    },
+    {
+     "name": "plant_sword",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "plant_sword",
+      "kind": "decor"
+     }
+    },
+    {
+     "name": "plate_rack",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "plate_rack",
+      "kind": "plates"
+     }
+    },
+    {
      "name": "plates",
      "pivot": [
       0,
@@ -1660,6 +4040,19 @@
      "extras": {
       "piece": "plinth",
       "kind": "base"
+     }
+    },
+    {
+     "name": "sacks",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "sacks",
+      "kind": "decor"
      }
     },
     {
@@ -1689,6 +4082,32 @@
      }
     },
     {
+     "name": "stove_fry",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "stove_fry",
+      "kind": "stove"
+     }
+    },
+    {
+     "name": "stove_grill",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "stove_grill",
+      "kind": "stove"
+     }
+    },
+    {
      "name": "stove_pan",
      "pivot": [
       0,
@@ -1712,6 +4131,32 @@
      "extras": {
       "piece": "stove_pot",
       "kind": "pot"
+     }
+    },
+    {
+     "name": "stove_wok",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "stove_wok",
+      "kind": "stove"
+     }
+    },
+    {
+     "name": "table",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "piece": "table",
+      "kind": "table"
      }
     },
     {
@@ -1803,7 +4248,16 @@
     "knife",
     "awning",
     "awning2",
-    "step"
+    "step",
+    "soil",
+    "plantDark",
+    "plantLight",
+    "fruit",
+    "glaze",
+    "foam",
+    "oil",
+    "belt",
+    "cloth"
    ],
    "venues": {
     "cosy": {
@@ -1858,7 +4312,16 @@
       "knife": "#e7edf1",
       "awning": "#f07a62",
       "awning2": "#fff6ea",
-      "step": "#e8c7a4"
+      "step": "#e8c7a4",
+      "soil": "#6d4c38",
+      "plantDark": "#4c8c56",
+      "plantLight": "#a9cf7c",
+      "fruit": "#f29a3f",
+      "glaze": "#5f8ea0",
+      "foam": "#f8f3e9",
+      "oil": "#eab54c",
+      "belt": "#5a5450",
+      "cloth": "#f4ead6"
      }
     },
     "seaside": {
@@ -1913,7 +4376,16 @@
       "knife": "#e7edf1",
       "awning": "#5fa3c8",
       "awning2": "#ffffff",
-      "step": "#d9e9ec"
+      "step": "#d9e9ec",
+      "soil": "#6d4c38",
+      "plantDark": "#4c8c56",
+      "plantLight": "#a9cf7c",
+      "fruit": "#f29a3f",
+      "glaze": "#5f8ea0",
+      "foam": "#f8f3e9",
+      "oil": "#eab54c",
+      "belt": "#5a5450",
+      "cloth": "#f4ead6"
      }
     },
     "night": {
@@ -1968,7 +4440,16 @@
       "knife": "#e7edf1",
       "awning": "#e85d5d",
       "awning2": "#fff2d8",
-      "step": "#6a6e90"
+      "step": "#6a6e90",
+      "soil": "#6d4c38",
+      "plantDark": "#4c8c56",
+      "plantLight": "#a9cf7c",
+      "fruit": "#f29a3f",
+      "glaze": "#5f8ea0",
+      "foam": "#f8f3e9",
+      "oil": "#eab54c",
+      "belt": "#5a5450",
+      "cloth": "#f4ead6"
      }
     }
    },
@@ -2001,7 +4482,7 @@
      ],
      "anchorTop": 0.56,
      "note": "chopping board on a counter",
-     "tris": 1056
+     "tris": 1272
     },
     "stove_pot": {
      "kind": "pot",
@@ -2009,9 +4490,9 @@
       1,
       1
      ],
-     "anchorTop": 0.78,
-     "note": "stove with soup pot; the soup surface is drawn by code inside the rim (r 0.15)",
-     "tris": 2720
+     "anchorTop": 0.782,
+     "note": "stove with soup pot; the soup surface is drawn by code inside the rim (r 0.15, rim at 0.83)",
+     "tris": 3140
     },
     "stove_pan": {
      "kind": "pan",
@@ -2021,7 +4502,7 @@
      ],
      "anchorTop": 0.6,
      "note": "stove with frying pan",
-     "tris": 2044
+     "tris": 2238
     },
     "sink": {
      "kind": "sink",
@@ -2031,7 +4512,7 @@
      ],
      "anchorTop": 0.52,
      "note": "sink (wash plates)",
-     "tris": 1392
+     "tris": 3082
     },
     "plates": {
      "kind": "plates",
@@ -2051,7 +4532,7 @@
      ],
      "anchorTop": 0.8200000000000001,
      "note": "endless tomatoes",
-     "tris": 3388
+     "tris": 4148
     },
     "crate_mush": {
      "kind": "crate",
@@ -2061,7 +4542,7 @@
      ],
      "anchorTop": 0.8200000000000001,
      "note": "endless mushrooms",
-     "tris": 3544
+     "tris": 4304
     },
     "crate_onion": {
      "kind": "crate",
@@ -2071,7 +4552,7 @@
      ],
      "anchorTop": 0.8200000000000001,
      "note": "endless onions",
-     "tris": 2224
+     "tris": 2984
     },
     "pass": {
      "kind": "pass",
@@ -2081,7 +4562,7 @@
      ],
      "anchorTop": 0.52,
      "note": "serving counter (hand in finished dishes)",
-     "tris": 760
+     "tris": 1100
     },
     "pass_bell": {
      "kind": "pass",
@@ -2091,7 +4572,7 @@
      ],
      "anchorTop": 0.52,
      "note": "serving counter with bell and order spike",
-     "tris": 1436
+     "tris": 2448
     },
     "awning": {
      "kind": "decor",
@@ -2111,7 +4592,7 @@
      ],
      "anchorTop": 0.53,
      "note": "rubbish bin (throw away held item)",
-     "tris": 1116
+     "tris": 2610
     },
     "wall": {
      "kind": "wall",
@@ -2131,7 +4612,7 @@
      ],
      "anchorTop": null,
      "note": "wall segment with a small window and a plant",
-     "tris": 1892
+     "tris": 3080
     },
     "wall_shelf": {
      "kind": "wall",
@@ -2141,7 +4622,7 @@
      ],
      "anchorTop": null,
      "note": "wall segment with a shelf of jars and hanging spoons",
-     "tris": 2836
+     "tris": 3458
     },
     "divider": {
      "kind": "wall",
@@ -2172,13 +4653,163 @@
      "anchorTop": null,
      "note": "diorama base block under one tile; repeat for any map shape",
      "tris": 12
+    },
+    "plant_kumquat": {
+     "kind": "decor",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "little orange tree in a glazed pot",
+     "tris": 2508
+    },
+    "plant_broadleaf": {
+     "kind": "decor",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "big leaves in a terracotta pot",
+     "tris": 1802
+    },
+    "plant_scallion": {
+     "kind": "decor",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "spring onions growing in a white foam box",
+     "tris": 2188
+    },
+    "plant_sword": {
+     "kind": "decor",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "snake plant in a round pot",
+     "tris": 1724
+    },
+    "sacks": {
+     "kind": "decor",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "flour sacks",
+     "tris": 2514
+    },
+    "jars": {
+     "kind": "decor",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": null,
+     "note": "pickling crocks",
+     "tris": 3480
+    },
+    "corner": {
+     "kind": "block",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.44,
+     "note": "storage chest for cells nobody can use; decoration stands on it",
+     "tris": 1060
+    },
+    "stove_wok": {
+     "kind": "stove",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.5700000000000001,
+     "note": "gas wok",
+     "tris": 2904
+    },
+    "stove_grill": {
+     "kind": "stove",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.57,
+     "note": "iron griddle",
+     "tris": 1464
+    },
+    "stove_fry": {
+     "kind": "stove",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.57,
+     "note": "deep fryer with basket",
+     "tris": 1864
+    },
+    "drinks": {
+     "kind": "stove",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.55,
+     "note": "tea barrels on a counter; cups stand in front, 0.14 m from the middle",
+     "tris": 4512
+    },
+    "crate": {
+     "kind": "crate",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.56,
+     "note": "empty crate on a counter; the game puts the food in",
+     "tris": 1736
+    },
+    "plate_rack": {
+     "kind": "plates",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.526,
+     "note": "tray for clean plates on a counter; the game stacks the plates",
+     "tris": 1172
+    },
+    "table": {
+     "kind": "table",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.39,
+     "note": "guest table",
+     "tris": 1316
+    },
+    "belt": {
+     "kind": "belt",
+     "footprint": [
+      1,
+      1
+     ],
+     "anchorTop": 0.48,
+     "note": "one tile of conveyor, runs towards the camera",
+     "tris": 896
     }
    },
    "rotations": "rotate around +Y so the door faces into the room: south 0, east +90, west -90, north 180 (degrees)",
    "anchors": "anchorTop = height (m) where a held item is placed on that piece; null = not a station"
   },
   "kitchen/kitchen-sample.glb": {
-   "bytes": 273744,
+   "bytes": 236576,
    "note": "The sample 9x6 kitchen assembled from the kit, merged into one mesh (preview / benchmark only).",
    "extensions": [
     "KHR_mesh_quantization",

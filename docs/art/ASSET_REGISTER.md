@@ -12,7 +12,8 @@
 | 檔案 | 類型 | 來源／作者 | 授權 | 用了 AI？ | 備註 |
 |---|---|---|---|---|---|
 | `assets/glb/characters/chef.glb` | 3D 模型（角色全部換裝零件與手持食材） | Claude（AI）用 `art/blender/char.py` 以程式在 Blender 建模，原創 | 本專案所有 | 是：整個模型由 AI 寫程式生成 | 參考圖只參考材質與比例；沒有複製參考圖角色或任何現成 IP |
-| `assets/glb/kitchen/kitchen-kit.glb` | 3D 模型（模組化廚房方塊 20 種） | Claude（AI）用 `art/blender/kit.py` 程式建模，原創 | 本專案所有 | 是：同上 | 沒有使用 KayKit 或其他素材包 |
+| `assets/glb/characters/chefs.glb`、`chefs.json` | 3D 模型（第二代小廚師四位：蘑菇、荷包蛋、融化冰淇淋、辣椒） | Claude（AI）用 `art/blender/chefs.py`、`chef_*.py` 程式建模，原創 | 本專案所有 | 是：同上 | 樣品，還沒接進遊戲；沒有複製參考圖角色或任何現成 IP |
+| `assets/glb/kitchen/kitchen-kit.glb` | 3D 模型（模組化廚房零件 35 種，含盆栽與設備） | Claude（AI）用 `art/blender/kit.py`、`props.py` 程式建模，原創 | 本專案所有 | 是：同上 | 沒有使用 KayKit 或其他素材包 |
 | `assets/glb/kitchen/kitchen-sample.glb` | 3D 模型（樣張廚房，由上面方塊組成） | 同上 | 本專案所有 | 是：同上 | 只給預覽與效能測試用 |
 | `assets/glb/ingredients/items.glb` | 3D 模型（10 種食材的生／切／熟／焦、盤子、碗、湯、煙、蒸氣） | Claude（AI）用 `art/blender/items.py` 程式建模，原創 | 本專案所有 | 是：同上 | |
 | `art/blender/*.py`、`art/preview/*` | 建模腳本、預覽頁 | Claude（AI）撰寫 | 本專案所有 | 是 | 預覽頁不是遊戲程式，只是看模型用 |

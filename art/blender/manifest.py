@@ -24,8 +24,13 @@ def load(name):
     p = os.path.join(OUT, name)
     return json.load(open(p)) if os.path.exists(p) else {}
 
+# facts from the build logs in ./out; whatever was not rebuilt this time keeps what the last manifest said about it
+MAN = os.path.join(DST, 'manifest.json')
+old = json.load(open(MAN))['files'] if os.path.exists(MAN) else {}
+
 files = {
     'characters/chef.glb': 'Every chef part (all variants). Assemble by userData group/cat/var; colour by userData.slot.',
+    'characters/chefs.glb': 'Second-generation chefs (hair, hat, face, clothes as one set each). Assemble by userData group/cat/var; colours in chefs.json.',
     'kitchen/kitchen-kit.glb': 'Modular kitchen pieces, one node each, 1 tile = 0.75 m. Colour by palette slot per venue.',
     'kitchen/kitchen-sample.glb': 'The sample 9x6 kitchen assembled from the kit, merged into one mesh (preview / benchmark only).',
     'ingredients/items.glb': 'Ingredients raw/cut/cooked/burnt, plate, bowl, soup fill, smoke and steam.',
@@ -45,7 +50,7 @@ for rel, note in files.items():
     if not os.path.exists(p):
         continue
     nd, ext = nodes(p)
-    man['files'][rel] = dict(bytes=os.path.getsize(p), note=note, extensions=ext, nodes=nd)
+    man['files'][rel] = dict(old.get(rel, {}), bytes=os.path.getsize(p), note=note, extensions=ext, nodes=nd)
 
 chef = load('chef.json')
 if chef:
@@ -68,5 +73,9 @@ items = load('items.json')
 if items:
     man['files']['ingredients/items.glb'].update(colour='COLOR_0.g = slot / 63 into the slots list below; COLOR_0.r = 1',
                                                 slots=items['slots'], palette=items['palette'], soupColours=items['soups'], items=items['items'])
-json.dump(man, open(os.path.join(DST, 'manifest.json'), 'w'), indent=1, ensure_ascii=False)
+chefs = load('chefs.json')
+if chefs:
+    man['files']['characters/chefs.glb'].update(looks=list(chefs['palettes']), colour='COLOR_0 = (occlusion, mix from slot to slot2, 0); palettes per look are in characters/chefs.json',
+                                                preview='art/preview/chefs.js assembles, dresses and animates them')
+json.dump(man, open(MAN, 'w'), indent=1, ensure_ascii=False)
 print('manifest', sum(f['bytes'] for f in man['files'].values()), 'bytes in', len(man['files']), 'files')
