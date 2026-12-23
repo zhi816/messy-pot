@@ -117,13 +117,24 @@ async function joinRoom(
   const code = roomCode(part);
   if (!code) return (await limits.guess()) ? refuse('not-found') : refuse('rate-limit');
   const room = new URL(`/room/${code}`, url);
+  const headers = new Headers(request.headers);
+  headers.delete('x-try-open');
+  const stub = roomStub(env, code);
+  let response: Response;
   if (url.searchParams.get('open') === '1') {
-    room.searchParams.set('open', '1');
-    // 房間還不在時，?open=1 等於開新房，走和 POST /api/rooms 同一份額度。
-    // 每次 ?open=1 會多一次 status()：已存在的房間才不會誤扣 API_LIMIT，邀請進房仍只走 JOIN_LIMIT。
-    if (!(await roomStub(env, code).status()).exists && !(await limits.api())) return refuse('rate-limit');
+    // 先直接試連既有房間（不經 status() 也不扣 API_LIMIT）；確定不存在（404）才扣開房額度並帶 ?open=1
+    const probe = new Headers(headers);
+    probe.set('x-try-open', '1');
+    const first = await stub.fetch(new Request(room, { headers: probe }));
+    if (first.status !== 404) response = first;
+    else if (!(await limits.api())) return refuse('rate-limit');
+    else {
+      room.searchParams.set('open', '1');
+      response = await stub.fetch(new Request(room, { headers }));
+    }
+  } else {
+    response = await stub.fetch(new Request(room, { headers }));
   }
-  const response = await roomStub(env, code).fetch(new Request(room, request));
   if (response.headers.has(MISSING_HEADER)) await limits.guess();
   return response;
 }

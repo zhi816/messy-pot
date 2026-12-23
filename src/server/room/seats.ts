@@ -58,7 +58,10 @@ export function takeSeat(
     const leftAt = data.epoch + (lost?.offSince ?? now);
     const other = who.since !== null && who.since < leftAt - JUST_MADE_MS;
     if (lost && !other && !hasSocket(lost.i)) {
-      Object.assign(lost, { token: randomSecret(), prev: { pid: lost.pid, keyHash: lost.keyHash } });
+      Object.assign(lost, {
+        token: randomSecret(),
+        prev: lost.prev ?? { pid: lost.pid, keyHash: lost.keyHash },
+      });
       return { seat: settle(lost, who) };
     }
   }
