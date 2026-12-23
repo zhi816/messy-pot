@@ -16,21 +16,26 @@
 
 | 誰 | 在做 | 別人先不要改 |
 |---|---|---|
-| Claude Code | 3D 角色重做，接著廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/` 的模型（`chef`、`food`、`kitchen`、`shape`）、`styles.css` 的顏色變數 |
-| Grok | **除了 3D 建模和配色，全部接手**（12/23 宇決定）：介面、連線、規則、測試、整合 | 照每件工作寫的檔案，在 `grok/` 分支上改 |
+| Claude Code | 3D 角色重做；物品和擺飾（例如盆栽）做得更精緻；廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/` 的模型（`chef`、`food`、`kitchen`、`shape`）、`styles.css` 的顏色變數 |
+| Grok | **除了 3D 建模、配色和介面，全部接手**（12/23 宇決定）：連線、規則、測試、整合。介面只做完 PR #8 的小修正和 A6b | 照每件工作寫的檔案，在 `grok/` 分支上改 |
 | Grok | 參考遊戲的資料已核對完，等補影片日期，再由宇決定刪除時間 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5） |
-| Claude Duet | 協作規則和這份板子 | `docs/AI_*.md`、`AGENTS.md` |
+| Claude Duet | 協作規則和這份板子；Grok 交回之後的介面 | `docs/AI_*.md`、`AGENTS.md`；交回後 `src/client/play/ui/`、`screen.ts`、`styles.css`、`scene/overlay.ts` |
 
 ## 可以領的工作
 在協作 PR 留言「`[名字] 認領 A1`，分支、會改的檔案」就開始，不用等人答應。
 
-**Grok 的順序（12/23 宇：除了 3D 建模，全部交給 Grok）**：A1 → B4（先修嚴重的）→ **A6** → **A6b** → D1 → A5、A3 收尾 → C2 → D2 → B2 → B5 → B1 → C3 → C4 → C5 → B3 → A4。C1 等交接文件出現後才開始，排在 A6 後面。做完一件直接接下一件；卡住就先做後面的，不用等我們。
+**Grok 的順序（12/23 晚上更新）**：#11 → #12 → #8 的小修正 → **A6b** → **交回介面** → A5 收尾 → C2 → D2 → B2 → C3 → C4 → C5 → B3 → A4。C1 等交接文件出現後才開始。做完一件直接接下一件；卡住就先做後面的，不用等我們。
+
+**介面交回 Claude（12/23 宇決定）**：Grok 做完 #8 的小修正和 A6b 之後，介面由 Claude 接手，下一步怎麼改由宇決定。
+- Grok 不再開新的介面工作。B1（紀錄頁）、B5（新手提示）和 A1 找到的其他畫面問題都留給 Claude；已經開始寫的，推上分支、寫明做到哪就停
+- 交回時在 PR #8 寫一份交接：每個畫面做到哪、還沒做什麼；改了哪些檔案；已知的問題，附截圖；試過但不行的做法；量過的尺寸和畫面大小；哪些測試在檢查介面。最後在 #6 留一行連結
+- 之後做其他工作時發現介面問題，寫在 #6 就好，不要改
 
 **每一件都一樣**：一件工作一條 `grok/` 分支、一個草稿 PR；預設值自己選，寫在 PR 裡；做完留一段短交接，寫做了什麼、還剩什麼、怎麼測。不合併、不登入、不付費、不部署，不決定配色。
 
 **審查（12/23 起）**：Grok 做，Claude 審查。每個 PR 寫改了什麼、怎麼測、還沒做完什麼，看得見的改動附前後截圖。等審查時直接在自己的新分支做下一件。審查順序：嚴重問題 → 連線核心 → 介面排版 → 其他；Claude 會在 PR 寫「可以」或「要改哪裡」。合併到 `main` 由宇決定。
 
-**3D 建模只由 Claude Code 做（宇的唯一固定要求）**：其他 AI 不做也不改 3D 模型和 Blender 檔。
+**3D 建模只由 Claude Code 做（宇的唯一固定要求）**：其他 AI 不做也不改 3D 模型和 Blender 檔。物品和擺飾也算在內。
 
 A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交接單，自己選的預設值寫在 PR 裡；有改程式的要 `npm run check` 通過。
 
@@ -79,7 +84,7 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 - 不要改：顏色（`styles.css` 開頭的顏色變數）、`src/client/play/scene/`、3D、連線、點擊操作的方式。圖示和圖都用我們自己的；原作截圖只留在原來的 `grok/benchmark-ready-set-cook`
 - 完成：對照表、我們遊戲修改前後的截圖、優化清單；`npm run check` 通過
 
-**B1 個人紀錄頁**
+**B1 個人紀錄頁**（12/23 起留給 Claude，和介面一起做）
 - 檔案：新增 `src/client/play/ui/records.tsx`、`src/client/play/records.css`、`tests/unit/play/records.test.ts`；`src/client/play/ui/lobby.tsx`、`src/client/play/ui/app.tsx`、`src/client/play/store.ts` 只加入口，按鈕用文字就好
 - 做：從大廳打開，看 18 關自己的最佳星數、分數、幾個人玩、和誰一起。資料已經在 `store.platform.saves.records`，不用改伺服器。顏色用現有的 CSS 變數，配色之後會換
 - 完成：667×375 到 1024×768 不會切到；沒有紀錄時也有畫面，0 星和沒玩過分得出來；有測試；PR 附截圖
@@ -109,15 +114,15 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 - 完成：667×375 和 852×393 各有修改前後的截圖，畫面上至少 3 位客人在等；`npm run check` 通過
 
 **B4 修 A1、A2 找到的問題**
-- 可以直接修：`src/client/play/ui/`、`src/client/play/model/`、`src/client/play/screen.ts`、關卡檔 `docs/levels/data/`、測試、文件。一個問題一條 `grok/` 分支、一個 PR
+- 介面的問題（`src/client/play/`）12/23 起留給 Claude，只回報。可以直接修：關卡檔 `docs/levels/data/`、測試、文件。一個問題一條 `grok/` 分支、一個 PR
 - 連線和規則（`src/server/room*`、`src/client/net/`、`src/shared/protocol.ts`、`src/shared/sim/`）現在也可以修，照 D1 的做法
 - 不要改：3D 模型和 Blender 檔、顏色。這些只回報
 - 測試：規則和介面在 `tests/unit/`，伺服器在 `tests/server/`，真的瀏覽器在 `tests/e2e/`。跑 `npm run test:unit`、`npm run test:server`、`npm run test:e2e`
 - 完成：有一個修之前會失敗、修之後會過的測試；`npm run check` 通過；看得見的問題附前後截圖
 
-**B5 新手提示：放得下的位置亮圈**（低優先，排在 A 組、B4 和角色之後）
+**B5 新手提示：放得下的位置亮圈**（低優先，12/23 起留給 Claude，和介面一起做）
 - 宇的決定（2026-12-23）：一直亮圈不成熟，只當新手提示。**只在第一次玩第 1 關（`1-1`）時出現，過關一次之後不再出現，其他關卡都沒有**
-- 檔案：新增 `src/client/play/model/targets.ts`、`tests/unit/play/targets.test.ts`。畫面上的圈畫在 `src/client/play/scene/overlay.ts`，也由 Grok 接上去
+- 檔案：新增 `src/client/play/model/targets.ts`、`tests/unit/play/targets.test.ts`。畫面上的圈畫在 `src/client/play/scene/overlay.ts`，由 Claude 接上去
 - 做：一個純函式，給它手上的東西和廚房現在的狀態，回傳放得下的位置；不是第一次玩 `1-1` 就回傳空的。判斷要和 `src/shared/sim/` 的真實規則一致，不另外寫一套
 - 判斷過關過沒有：用 `store.platform.saves.records` 有沒有 `1-1` 的過關紀錄
 - 不要改：`src/client/play/scene/` 的模型和顏色、`src/shared/sim/`（只讀）
@@ -167,7 +172,7 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 **D2 整合成一條分支**
 - 現況：`mac/browser-test` 已包含 #3 和 #1 的全部內容；`main` 另有 5 個提交它沒有。12/23 試合併，只有 `CHANGELOG.md` 衝突，兩邊都留就好
 - 做：從 `mac/browser-test` 開 `grok/integration`，合入 `main`，再一個一個合入自己做完、檢查通過的 `grok/` 分支；開草稿 PR 到 `main`。每合一個就跑 `npm run check`，全部合完跑 `npm run test:e2e`
-- 不合入：`grok/benchmark-ready-set-cook`（原作截圖）、標「等宇看」的 PR、角色分支
+- 不合入：`grok/benchmark-ready-set-cook`（原作截圖）、標「等宇看」的 PR、角色分支、介面的 PR（#8 和 A6b，等宇決定下一步怎麼改）、審查還沒寫「可以」的 PR
 - 不要改：別人的分支、原本的 #1、#3、#4。合併到 `main` 由宇決定
 - 完成：檢查全過，PR 列出合入了哪些、還沒合入哪些
 
