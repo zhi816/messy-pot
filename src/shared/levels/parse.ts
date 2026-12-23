@@ -1,5 +1,6 @@
 import { cellOf, type Grid, standCells } from '../grid.ts';
 import { findPath } from '../path.ts';
+import { recipeById } from '../recipes.ts';
 import type { LevelDef, LevelMap, Station, StationDef } from './types.ts';
 
 /** catalog.json tiles 的字元 → 工作站。'#' 是牆或擺設：不能走也不能用 */
@@ -11,6 +12,8 @@ const TILES: Readonly<Record<string, StationDef>> = {
   G: { kind: 'stove', item: 'grill' },
   F: { kind: 'stove', item: 'fry' },
   M: { kind: 'stove', item: 'pour' },
+  O: { kind: 'stove', item: 'bake' },
+  L: { kind: 'dispenser' },
   W: { kind: 'sink' },
   D: { kind: 'plates' },
   P: { kind: 'serve' },
@@ -32,6 +35,16 @@ function stationAt(def: LevelDef, ch: string): StationDef | null {
   if (ch === 'P' && def.service === 'table') return { kind: 'counter' };
   const tile = TILES[ch];
   if (!tile) throw new Error(`關卡 ${def.id}：地圖字元「${ch}」沒有定義`);
+  if (tile.kind === 'dispenser') {
+    const explicit = def.dispensers?.[ch];
+    const menuIds = [...new Set([...def.cycle, ...(def.change?.orderCycle ?? [])].flat())];
+    const items = explicit ? [...explicit] : menuIds.filter((id) => recipeById(id)?.dispense?.tile === ch);
+    return {
+      kind: 'dispenser',
+      ...(items[0] ? { item: items[0] } : {}),
+      ...(items.length > 0 ? { items } : {}),
+    };
+  }
   return tile;
 }
 

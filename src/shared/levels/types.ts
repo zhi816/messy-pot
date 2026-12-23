@@ -9,7 +9,8 @@ export type StationKind =
   | 'counter' // 檯面，可放一樣東西
   | 'box' // 食材箱（item = 食材 id）
   | 'board' // 砧板
-  | 'stove' // 會自己煮的設備（item = 加工方式：boil、stirfry、grill、fry、pour）
+  | 'stove' // 會自己煮的設備（item = 加工方式：boil、stirfry、grill、fry、pour、bake）
+  | 'dispenser' // 即時供應機：點一下就拿到，口味寫在關卡資料
   | 'plates' // 容器架：盤子、紙袋或鐵盤
   | 'sink' // 水槽，洗好的疊在旁邊可以直接拿
   | 'serve' // 出餐口
@@ -21,6 +22,8 @@ export type StationKind =
 export interface StationDef {
   kind: StationKind;
   item?: string;
+  /** 即時供應機提供的食譜清單（對應 LevelDef.dispensers） */
+  items?: readonly string[];
   /** 輸送帶方向：0 上、1 右、2 下、3 左 */
   dir?: 0 | 1 | 2 | 3;
   /** 屬於哪一組移動流理台，對應 LevelDef.movers */
@@ -78,6 +81,8 @@ export interface LevelDef {
   map: readonly string[];
   /** 數字格子 → 食材 id */
   crates: Readonly<Record<string, string>>;
+  /** 供應機字元 → 食譜 id 清單，例如 { L: ['cola'] } */
+  dispensers?: Readonly<Record<string, readonly string[]>>;
   spawns: readonly (readonly [number, number])[];
   /** counter：送到出餐口；table：要到桌邊點餐、上菜、收盤子 */
   service: 'counter' | 'table';

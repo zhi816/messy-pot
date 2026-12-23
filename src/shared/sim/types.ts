@@ -14,14 +14,16 @@ import type { ChefStats } from '../protocol.ts';
  */
 
 /** 會自己煮的加工方式；由哪一種設備來做見 levels/parse.ts */
-export type Process = 'boil' | 'stirfry' | 'grill' | 'fry' | 'pour';
+export type Process = 'boil' | 'stirfry' | 'grill' | 'fry' | 'pour' | 'bake';
 
 /**
  * 一份料，用字串表示：
- *   'pork'         生的
- *   'pork+'        切好的
- *   'boil(pork+)'  煮好的一份
- *   'burnt'        燒焦的，只能丟掉
+ *   'pork'                            生的
+ *   'pork+'                           切好的
+ *   'boil(pork+)'                     煮好的一份
+ *   'dough&mozzarella+&tomato+'       先組合的生料（底料在前，配料已排序）
+ *   'bake(dough&mozzarella+&tomato+)' 組好後烤熟的一份
+ *   'burnt'                           燒焦的，只能丟掉
  */
 export type Part = string;
 export const BURNT: Part = 'burnt';
@@ -191,10 +193,11 @@ export interface EventMap {
   leave: { r: string[] };
   /**
    * 做不到。why：taken 被拿走了、wrong 不合理、order 沒有這張單、far 過不去、closed 還沒開放、
-   * busy 還在煮、none 沒有乾淨的容器了、call 客人叫的是別人、wait 這個窗口的客人還沒結帳
+   * busy 還在煮、none 沒有乾淨的容器了、call 客人叫的是別人、wait 這個窗口的客人還沒結帳、
+   * incomplete 料還沒組齊，不能進烤箱
    */
   nope: {
-    why: 'taken' | 'wrong' | 'order' | 'far' | 'closed' | 'busy' | 'none' | 'call' | 'wait';
+    why: 'taken' | 'wrong' | 'order' | 'far' | 'closed' | 'busy' | 'none' | 'call' | 'wait' | 'incomplete';
   };
   /** 半場變化：新區域開放、換菜 */
   half: null;
