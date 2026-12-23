@@ -1,5 +1,7 @@
 # AGENTS.md — messy-pot（一鍋亂）
 
+> **開工前必讀 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)**：宇要的是什麼。和其他文件不同時，以它為準。
+>
 > 給 AI 助手與開發者的入口。先讀這頁，需要細節時再依下表打開對應文件，不要一次全讀。
 
 ## 專案一句話
