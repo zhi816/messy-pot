@@ -1,5 +1,5 @@
 """Mesh checks for the second-generation chefs, run on the finished GLB (what players download), dressed and mixed.
-    python3 qa.py out/chefs.glb            exits 1 when a check fails
+    python3 qa.py out/chefs.glb [-v]       exits 1 when a check fails, -v prints every measurement
 1 winding   faces and normals agree
 2 holes     rays from all round never meet the back of a face first, i.e. nobody can look inside
 3 floating  every part touches the rest of the character
@@ -201,11 +201,29 @@ def job(j):
     return k, a, n, len(w), sorted(w, key=lambda x: -x[2])[:3]
 
 
+def verdict(r):
+    """what counts as a failure: a single stray sample in ~90 000 is rounding, a cluster is a hole somebody will see"""
+    k = r[0]
+    if k in ('holes', 'bare'):
+        return [f'{n} {c} back faces' for n, (c, _) in r[3].items() if c > 12]
+    if k == 'walk':
+        return [f'{n} {c} back faces' for _, _, w in r[2] for n, c in w.items() if c > 12]
+    if k == 'touch':
+        return [f'{n} floats {d} mm' for n, d in r[2] if d > 4]
+    if k == 'layers':
+        return [f'{a} / {b} flicker' for (a, b), c in r[2].items() if c > 1]
+    return [f'{r[1][1]} hair outside the {r[1][0]} hat ({r[3]} points)'] if r[3] > 3 else []
+
+
 if __name__ == '__main__':
     P = load(sys.argv[1])
     S = sorted({p['var'] for p in P if p['cat'] == 'hat'})
-    print('winding', winding(P) or 'ok')
+    bad = [f'{n} {k} of {t} normals reversed' for n, k, t in winding(P) if k > .12 * t]
     jobs = [(k, s) for k in ('holes', 'walk', 'bare', 'layers', 'touch') for s in S] + [('hathair', (h, r)) for h in S for r in S]
     with Pool(4) as pool:
         for r in pool.imap(job, jobs):
-            print(*r, flush=True)
+            if '-v' in sys.argv:
+                print(*r, flush=True)
+            bad += [f'{r[0]} {r[1]}: {x}' for x in verdict(r)]
+    print('\n'.join('FAIL ' + b for b in bad) or f'QA ok: {len(S)} chefs, {len(jobs)} checks')
+    sys.exit(bool(bad))

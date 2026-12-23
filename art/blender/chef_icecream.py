@@ -142,7 +142,7 @@ def outfit():
         return p, unit(sdf.grad(skirt, p, .003))
     v, f, n, H = waffle(surf, 13, 2, .19, .0042)
     out.append(Part('outfit_%s_skirt' % K, 'body', 'outfit', K, 'apron', v, f, n, 'apronDark', H * .6))
-    out.append(belt('outfit_%s_hem' % K, K, 'apron', skirt, .102, .0085, .0062, 30, False))
+    out.append(belt('outfit_%s_hem' % K, K, 'apron', skirt, .102, .0085, .0062, 28, True))
     out.append(petticoat('outfit_%s_petticoat' % K, K, 'outfit', skirt, .100))
     out.append(belt('outfit_%s_belt' % K, K, 'trim', lambda P: shirt(P) - .001, WAIST, .0125, .0125, 30))
     out.append(bow('outfit_%s_bow' % K, K, 'trim', skirt, WAIST, 1.25, 340))

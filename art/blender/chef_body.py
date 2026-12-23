@@ -472,22 +472,23 @@ def lock(path, w, h=.020, lay=2, shape='leaf', lift=0.0, over=0.0, cut=None, row
     fn = np.cross(V_[fs[k][1]] - V_[fs[k][0]], V_[fs[k][2]] - V_[fs[k][0]])
     if fn @ N[0] < 0:
         fs = fs[:, ::-1]
-    return V_, fs, normals(V_, fs), np.r_[np.repeat(t, K), t, 1.0], lay, np.r_[np.zeros(rows * K), np.ones(rows), 0]
+    return V_, fs, normals(V_, fs), np.r_[np.repeat(t, K), t, 1.0], lay, np.r_[np.tile(2 * (np.abs(x) == 1), rows), np.ones(rows), 0]
 
 
 def press_layer(v, f, lay, inner=0):
+    # inner: 0 = face of the lock, 1 = its underside, 2 = its rolled edges
     """under a hat all locks are pressed flat, but each keeps its own layer"""
-    room = np.maximum(hatline(v) - .030 - .085 * smoothstep(-.06, .14, v[:, 1]) - v[:, 2], 0) * 1.0        # free below the brow and at the nape
-    over = envelope(v) - room + .0015 + (LAYERS - lay) * LAYER
+    room = np.maximum(hatline(v) - .042 - .073 * smoothstep(-.06, .14, v[:, 1]) - v[:, 2], 0) * 1.0        # free below the brow and at the nape
+    over = envelope(v) - room + .0015 + (LAYERS - lay) * LAYER + .0035 * (np.asarray(inner) == 2)
     m = over > 0
     if not m.any():
         return v, normals(v, f)
     v = v.copy()
     v[m] -= unit(sdf.grad(skull, v[m])) * over[m][:, None]
     if np.ndim(inner):                                      # the underside stays below the lowest edge of its row
-        rows = int(inner.sum())
+        rows = int((inner == 1).sum())
         K = (len(v) - 1 - rows) // rows
-        y, b = hairform(v), np.where(inner)[0]
+        y, b = hairform(v), np.where(inner == 1)[0]
         low = np.maximum(y[b] - np.maximum(y[:rows * K].reshape(rows, K).min(1) - .004, .001), 0)
         v[b] -= unit(sdf.grad(hairform, v[b], .004)) * low[:, None]
     return v, normals(v, f)
