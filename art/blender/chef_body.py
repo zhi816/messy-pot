@@ -262,17 +262,23 @@ def cap_part(name, var, nape=0.47, tris=620, open_top=0.70, slot2='hairTip', t=0
     return sculpt(name, 'head', 'hair', var, 'hair', f, *HEAD_BOX, tris, h=0.005, cut=inside_head, sym=True, slot2=slot2)
 
 
-def applique(f, origin, d, poly, thick, rings=(0, .5, .8), seg=32, lift=0.0, edge=0.0, sink=0.003, center=(0, 0), up=(0, 0, 1)):
+def applique(f, origin, d, poly, thick, rings=(0, .5, .8), seg=32, lift=0.0, edge=0.0, sink=0.003, center=(0, 0), up=(0, 0, 1), wrap=0.0):
     """a padded cloth piece (bib, pocket, flap, egg white) with an exact outline, laid on any formula.
-    poly is drawn in the plane facing `d`; edges are rolled down into the surface."""
+    poly is drawn in the plane facing `d`; edges are rolled down into the surface.
+    wrap = radius: poly is wrapped around the body like a label instead (u = arc length, v = height)."""
     p0, n0 = on_surface(f, origin, d)
     B = basis(n0, up)
     center = np.asarray(center, float)
     edge = edge or thick * 0.8
 
     def lay(uv):
-        o = p0 + uv @ B[:, :2].T + n0 * 0.10
-        q = sdf.march(f, o, np.repeat(-n0[None], len(uv), 0), 0.25)
+        if wrap:
+            t = uv[:, 0] / wrap
+            o = np.stack([np.sin(t) * .5, -np.cos(t) * .5, origin[2] + uv[:, 1]], 1)
+            q = sdf.march(f, o, -o * [1, 1, 0], 0.5)
+        else:
+            o = p0 + uv @ B[:, :2].T + n0 * 0.10
+            q = sdf.march(f, o, np.repeat(-n0[None], len(uv), 0), 0.25)
         return q, unit(sdf.grad(f, q, 0.004))
     a = np.arange(seg) / seg * math.tau + 0.01
     D = np.stack([np.cos(a), np.sin(a)], 1)
@@ -315,7 +321,9 @@ def shirt_mesh(name, var, slot, f, z0, z1, seg=36, rows=9, slot2='', mix=None, s
     d = o * [-1, -1, 0]
     p = sdf.march(f, o, d, 0.6)
     n = unit(sdf.grad(f, p, 0.003))
-    v, fa, _ = grid(p.reshape(seg, rows, 3), True, True)
+    v, fa, m = grid(p.reshape(seg, rows, 3), True, False)
+    if (m * n).sum() < 0:
+        fa = fa[:, ::-1]
     pt = Part(name, 'body', 'outfit', var, slot, v, fa, n, slot2, None if mix is None else mix(v, n))
     return pt
 
@@ -391,3 +399,65 @@ def belt(name, var, slot, body, z, w=.011, t=.006, seg=30):
     g = unit(sdf.grad(body, p, .003))
     v, f, n = sweep(p + g * .001, g, w, t, 6, closed=True)
     return Part(name, 'body', 'outfit', var, slot, v, f, n)
+
+
+def revolved(profile, O, R, close=(0, -.02), k=48):
+    """formula of a surface of revolution, for seating small things on it"""
+    c = curve(profile, k)
+    poly = np.vstack([c, [close]])
+
+    def f(P):
+        q = sdf.to_local(P, O, R)
+        return sdf.poly2d(np.stack([np.hypot(q[:, 0], q[:, 1]), q[:, 2]], 1), poly)
+    return f
+
+
+def waffle(surf, N, M, ridge=.19, h=.0035):
+    """wafer pattern: raised diamond ridges laid out along the pattern itself. surf(u, t) -> points, normals; u wraps.
+    Returns verts, faces, normals, recess (0 ridge, 1 hollow)."""
+    fr = [0, ridge, 1 - ridge, 1]
+    V_, F_, H = [], [], []
+    for j in range(N):
+        for k in range(-1, 2 * M + 1):
+            b0 = len(V_)
+            for x in fr:
+                for y in fr:
+                    a, b = j + k + x, j + y
+                    t = (a - b) / (2 * M)
+                    V_.append(((a + b) / (2 * N), min(max(t, 0), 1)))
+                    H.append(0.0 if x in (0, 1) or y in (0, 1) else 1.0)
+            for x in range(3):
+                for y in range(3):
+                    p, q, r, s_ = b0 + x * 4 + y, b0 + x * 4 + y + 1, b0 + x * 4 + y + 5, b0 + x * 4 + y + 4
+                    F_ += [(p, q, r), (p, r, s_)] if x == y else [(p, q, s_), (q, r, s_)]
+    uv, H, F_ = np.array(V_), np.array(H), np.array(F_)
+    p, n = surf(uv[:, 0], uv[:, 1])
+    v = p + n * (h * (1 - H))[:, None]
+    _, first, ids = np.unique(np.round(v, 6), axis=0, return_index=True, return_inverse=True)
+    f = ids.ravel()[F_]
+    f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+    v, n0, H = v[first], n[first], H[first]
+    fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    keep = np.linalg.norm(fn, axis=1) > 1e-9
+    f, fn = f[keep], fn[keep]
+    bad = (fn * n0[f].sum(1)).sum(1) < 0
+    f[bad] = f[bad][:, ::-1]
+    return v, f, unit(normals(v, f) * .8 + n0 * .2), H
+
+
+def soft_swirl(name, var, slot, top, bottom, r0, tube, turns=3.1, slot2='', s=1, per=13, seg=5, mix=None):
+    """a soft-serve swirl hanging from `top`: one fat ribbon winding down to a curled tip"""
+    n = int(turns * per)
+    t = np.linspace(0, 1, n + 1)
+    top, bottom = np.asarray(top, float), np.asarray(bottom, float)
+    ax = unit(bottom - top)
+    B = basis(ax, (0, 1, 0))
+    a = s * math.tau * turns * t + .5
+    d = np.cos(a)[:, None] * B[:, 0] + np.sin(a)[:, None] * B[:, 1]
+    e = t ** 1.0 * np.linalg.norm(bottom - top)
+    rad = r0 * (1 - t) ** .75
+    pts = top + ax * e[:, None] + d * rad[:, None]
+    nrm = unit(d + ax * (.15 + .9 * t ** 3)[:, None])
+    w = tube * (1 - .50 * t)
+    v, f, nn, L = lock_mesh(pts, nrm, w, w * 1.0, rows=n + 5, seg=seg, spread=100)
+    return Part(name, 'head', 'hair', var, slot, v, f, nn, slot2, None if mix is None else mix(L, v))

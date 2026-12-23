@@ -31,7 +31,7 @@ def hair():
         o = 0.012 if a < 35 else 0.020
         # gills swell in the middle and tuck in at the tip
         path = [(phi, 0.80, o), (phi, 0.72, o + .003), (phi, 0.5 * (0.70 + z), o + .008), (phi, z + .035, o + .009), (phi, z, o + .004)]
-        locks.append((path, [.044, .050, .053, .052, .044], [.012, .017, .021, .023, .021], dict(seg=8, spread=118) if a < 35 or a > 130 else dict(seg=10, spread=160)))
+        locks.append((path, [.044, .050, .053, .052, .044], [.012, .017, .021, .023, .021], dict(seg=8, spread=118) if a < 35 or a > 130 else dict(seg=10, spread=180)))
     tint = lambda L, v: 0.65 * smoothstep(0.55, 1.0, L)
     return [cap_part('hair_%s_cap' % K, K, 0.462), hair_locks('hair_' + K, K, locks, rows=9, seg=8, tint=tint)]
 
@@ -209,7 +209,7 @@ def outfit():
     # pinafore: pleated skirt whose folds line up with the grid, waistband, padded bib, straps, bow
     out.append(skirt_mesh('outfit_%s_dress' % K, K, 'apron', skirt, [WAIST, .238, .210, .180, .150, .122, .100], 45, 'apronDark', lambda v, row: 0.8 * smoothstep(3, 7, row)))
     out.append(belt('outfit_%s_band' % K, K, 'apronDark', skirt, WAIST - .002))
-    v, f, n, _ = applique(shirt, (0, -1, .298), (0, 1, 0), BIB, .009, (0, .85), 28)
+    v, f, n, _ = applique(shirt, (0, -1, .298), (0, 1, 0), BIB, .009, (0, .4, .8), 28)
     out.append(Part('outfit_%s_bib' % K, 'body', 'outfit', K, 'apron', v, f, n))
     st = []
     for s in (1, -1):

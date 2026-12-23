@@ -125,7 +125,7 @@ def decimate(v, f, tris, sym=False, weight=None):
     return out
 
 
-def soft_under(n, k=0.45):
+def soft_under(n, k=0.12):
     """light wraps under skin and cloth like soft vinyl: normals that point down are eased towards the horizon"""
     m = n.copy()
     m[:, 2] = np.where(m[:, 2] < 0, m[:, 2] * k, m[:, 2])
@@ -341,7 +341,7 @@ def bake_ao(parts, targets, rays=96, dist=0.30):
                 if h is not None:
                     s += 1 - (h / dist) ** 0.7
             ao[i] = 1 - s / rays
-        p.ao = ao
+        p.ao = ao if not p.name.startswith('eyes_') else np.full(len(ao), 0.97)      # the lid shade on the white is painted
 
 
 # ------------------------------------------------------------------ GLB

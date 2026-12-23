@@ -43,7 +43,7 @@ export async function loadChefs(url) {
   return parts;
 }
 // colour = mix(slot, slot2) x warm occlusion: shadows on skin and cream stay peach, never grey
-const DARK = [0.66, 0.47, 0.42];
+const DARK = [0.68, 0.51, 0.46];
 export function paint(part, pal) {
   const a = new THREE.Color(pal[part.slot] || '#ff00ff'), b = new THREE.Color(pal[part.slot2] || pal[part.slot] || '#ff00ff');
   const n = part.ao.length, out = new Float32Array(n * 3);

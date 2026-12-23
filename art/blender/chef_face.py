@@ -31,7 +31,7 @@ class Eye:
     ball: float = 0.135        # radius of the eyeball
     bulge: float = 0.0012      # how far its centre stands out of the skin
     lash_w: float = 0.0034     # half width at the thickest place
-    flick: float = 0.013       # length of the outer lash tip
+    flick: float = 0.011       # length of the outer lash tip
     flick_up: float = -0.12    # its angle
 
 
@@ -110,7 +110,7 @@ def eye_parts(e, var, f):
         def glow(uv, r):
             low = smoothstep(-0.10, -0.95, (uv[:, 1] - g[1]) / e.iris)
             return low * smoothstep(0.40, 0.72, r) * (1 - 0.8 * smoothstep(0.88, 1.0, r))
-        v, fa, n, m = disc_patch(g, lambda d: np.minimum(e.iris, ray_poly(g, ol, d) + 0.0012), fr.on_ball, (0, .45, .70, .88, 1), 36, 0.0006, glow)
+        v, fa, n, m = disc_patch(g, lambda d: np.minimum(e.iris, ray_poly(g, ol, d) + 0.0012), fr.on_ball, (0, .45, .70, .88, 1), 44, 0.0006, glow)
         iris.append(Part('i', 'eyes', 'eyes', var, 'pupil', v, fa, n, 'iris', m))
         for hx, hy, hr in e.hl:
             c = g + np.array([hx, hy]) * e.iris
@@ -129,7 +129,7 @@ def eye_parts(e, var, f):
         path = np.stack([np.interp(u, L, path[:, 0]), np.interp(u, L, path[:, 1])], 1)
         p, n = fr.on_skin(path, f)
         t = u / L[-1]
-        w = e.lash_w * np.clip(np.sin(np.pi * np.clip(t * 0.86 + 0.07, 0, 1)) ** 0.75, 0.12, 1)
+        w = e.lash_w * np.clip(np.sin(np.pi * np.clip(t * 0.86 + 0.07, 0, 1)) ** 0.75, 0.24, 1)
         sink = 0.0010 * smoothstep(0.0, 0.2, t) * smoothstep(1.02, 0.9, t)      # follow the roll of the lid
         v, fa, n = sweep(p - fr.N * sink[:, None], n, w, 0.0008 + 0.0012 * w / e.lash_w, 6)
         lash.append(Part('l', 'eyes', 'eyes', var, 'lash', v, fa, n))
@@ -152,7 +152,7 @@ def head_sdf(e, more=None):
         d = smin(d, sdf.ellipsoid(A, (0.152, -0.150, 0.484), (0.064, 0.052, 0.050)), 0.06)
         if more:
             d = more(P, d)
-        m = np.where((P[:, 1] < -0.12) & (np.abs(P[:, 2] - EYE_Z) < 0.085))[0]
+        m = np.where((np.abs(d) < 0.012) & (P[:, 1] < -0.12) & (np.abs(P[:, 2] - EYE_Z) < 0.085))[0]
         for fr, ol in zip(frames, outs):       # soft swelling around the opening = eyelids
             if len(m) == 0:
                 break
