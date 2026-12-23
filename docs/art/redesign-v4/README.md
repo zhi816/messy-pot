@@ -28,8 +28,12 @@
 ## 還沒做好的地方
 - 身體和衣服沒有跟著這次重做：吊帶褲的褲頭和褲管看起來像兩截，鞋底邊緣不夠平整。
 - 每位實際畫出約 1.5 萬面，比 1.4 萬的目標略高。
+- 食材每個狀態 1,300–2,400 面，超過 `docs/tech/ASSETS.md` 寫的 500 面。放進遊戲前要決定是放寬上限，還是另外做一份遠看用的簡化版。
 
 程式：`art/blender/doll_head.py`（共用）、`art/blender/doll_egg.py`、`art/blender/doll_mushroom.py`。
 
 ## 食材
 `foods_1_old_new.jpg` 新舊對照、`foods_2_close.jpg` 近看、`foods_3_small.png` 縮小到 22 px。
+
+## 試玩頁
+`art/preview/dolls.html`：點地走路、換裝、放大旋轉。`art/preview/bundle.mjs` 可以包成一個離線 HTML 檔。

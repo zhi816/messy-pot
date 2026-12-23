@@ -74,25 +74,41 @@ def _lobes(v, k=.026):
     return np.stack([v[:, 0] * s, v[:, 1] * s, v[:, 2] - .0035 * np.cos(a * 6 + .3) * smoothstep(.012, .05, r) * (v[:, 2] > .07)], 1)
 
 
+def unwarp(warp, f):
+    """the formula of a surface after its mesh was warped, so marks sit on the skin that is really there"""
+    def g(P):
+        q = P.copy()
+        for _ in range(3):
+            q = q - (warp(q) - P)
+        return f(q)
+    return g
+
+
+def oval(a, b, turn=0.0, n=12):
+    q = np.arange(n) / n * math.tau
+    return np.stack([np.cos(q) * a, np.sin(q) * b], 1) @ np.array([[math.cos(turn), math.sin(turn)], [-math.sin(turn), math.cos(turn)]])
+
+
 BODY = np.array([(0, .1180), (.010, .1190), (.024, .1275), (.045, .1335), (.068, .1215), (.0845, .0930), (.0870, .0650), (.0770, .0330), (.0560, .0110), (.0300, .0015), (0, .0000)])
 
 
 def tomato_raw():
-    body = solid('tomato', curve(BODY, 14), 36, _lobes, mix=lambda v, r: 1.0 * smoothstep(.050, .008, np.hypot(v[:, 0], v[:, 1])) * (v[:, 2] > .08))
-    f = lambda P: sdf.poly2d(np.stack([np.hypot(P[:, 0], P[:, 1]), P[:, 2]], 1), np.vstack([curve(BODY, 40), [(0, 0)]]))
+    body = solid('tomato', curve(BODY, 13), 44, _lobes, mix=lambda v, r: 1.0 * smoothstep(.050, .008, np.hypot(v[:, 0], v[:, 1])) * (v[:, 2] > .08))
+    f = unwarp(_lobes, lambda P: sdf.poly2d(np.stack([np.hypot(P[:, 0], P[:, 1]), P[:, 2]], 1), np.vstack([curve(BODY, 40), [(0, 0)]])))
     out = [body]
     for i, (a, l) in enumerate(((.25, .056), (1.55, .050), (2.75, .058), (4.05, .051), (5.2, .055))):              # sepals: fat, pointed, curling up at the tips
         d = V(math.sin(a), -math.cos(a), 0)
-        t = np.linspace(0, 1, 7)
+        t = np.linspace(0, 1, 9)
         c = d * (.004 + l * t)[:, None]
-        g = sdf.march(f, c + V(0, 0, .25), np.repeat(V(0, 0, -1)[None], 7, 0), .4)
+        g = sdf.march(f, c + V(0, 0, .25), np.repeat(V(0, 0, -1)[None], 9, 0), .4)
         c = g + V(0, 0, 1) * (.0035 + .016 * t ** 3)[:, None]
         c += np.cross(V(0, 0, 1), d) * (.006 * np.sin(t * 3) * (-1) ** i)[:, None]
         T = unit(np.gradient(c, axis=0)); n = unit(V(0, 0, 1) - T * T[:, 2:3])
-        v, fa, nn = sweep(c, n, np.interp(t, [0, .35, .8, 1], [.0085, .0115, .0055, .0014]), np.interp(t, [0, 1], [.0042, .0022]), 6)
+        v, fa, nn = sweep(c, n, sdf.sample_smooth([.0085, .0118, .0085, .0024], 9), np.interp(t, [0, 1], [.0042, .0024]), 8)
         out.append(P_('leaf', v, fa, nn, .8 * smoothstep(.022, .004, np.hypot(v[:, 0], v[:, 1]))))
-    c = np.array([(0, 0, .116), (.001, -.001, .132), (.005, -.003, .146), (.011, -.004, .157)])
-    v, fa, nn = sweep(c, np.repeat(V(0, -1, 0)[None], 4, 0), [.0070, .0062, .0060, .0078], [.0070, .0062, .0060, .0078], 8, cap=.3)
+    c = sdf.bezier([(0, 0, .116), (.001, -.001, .132), (.005, -.003, .146), (.011, -.004, .157)], 7)
+    w = sdf.sample_smooth([.0070, .0062, .0060, .0078], 7)
+    v, fa, nn = sweep(c, np.repeat(V(0, -1, 0)[None], 7, 0), w, w, 10, cap=.45)
     out.append(P_('leaf', v, fa, nn, .9 * smoothstep(.150, .125, v[:, 2])))
     return out
 
@@ -100,8 +116,8 @@ def tomato_raw():
 def tomato_slice(turn=0.0, r=.057, h=.023):
     """a thick round: skin outside, pale walls, four wet chambers with seeds"""
     lob = lambda v: np.stack([v[:, 0] * (1 + .016 * np.cos(np.arctan2(v[:, 0], v[:, 1]) * 4 + 1)), v[:, 1] * (1 + .016 * np.cos(np.arctan2(v[:, 0], v[:, 1]) * 4 + 1)), v[:, 2]], 1)
-    face = solid('flesh', np.array([(0, h), (r * .30, h), (r * .60, h), (r * .90, h - .0008)]), 28, lob, mix=lambda v, k: np.array([1, .85, .45, 0])[k])
-    skin = solid('tomato', np.array([(r * .90, h - .0006), (r * .965, h - .0020), (r, h * .72), (r * 1.005, h * .4), (r * .96, .002), (0, .0)]), 28, lob)
+    face = solid('flesh', np.array([(0, h), (r * .30, h), (r * .60, h), (r * .90, h - .0008)]), 34, lob, mix=lambda v, k: np.array([1, .85, .45, 0])[k])
+    skin = solid('tomato', np.array([(r * .90, h - .0006), (r * .965, h - .0020), (r, h * .72), (r * 1.005, h * .4), (r * .96, .002), (0, .0)]), 34, lob)
     top = lambda P: P[:, 2] - h
     out = [face, skin]
     for k in range(4):
@@ -111,10 +127,10 @@ def tomato_slice(turn=0.0, r=.057, h=.023):
         arc = [np.array([math.sin(a0 + w * u), math.cos(a0 + w * u)]) * r * (.79 - .06 * abs(u) ** 3) for u in t] + [np.array([math.sin(a0 + .52 * w * u), math.cos(a0 + .52 * w * u)]) * r * .36 for u in (.8, -.8)]
         poly = np.array(arc)
         c = np.array([math.sin(a0), math.cos(a0)]) * r * .60
-        out.append(decal('gel', top, (c[0], c[1], h + .05), (0, 0, -1), rounded(poly - c, .0085, 3), .0024, up=(0, 1, 0)))
+        out.append(decal('gel', top, (c[0], c[1], h + .05), (0, 0, -1), rounded(poly - c, .0100, 3), .0024, up=(0, 1, 0)))
         for q, (da, rr) in enumerate(((-.27, .66), (.05, .54), (.30, .68))):
             p = np.array([math.sin(a0 + da), math.cos(a0 + da)]) * r * rr
-            v, f, _, _ = revolve(lambda _: [(0, .0030), (.0040, -.0004)], 5, squash=.62)
+            v, f, _, _ = revolve(lambda _: [(0, .0030), (.0042, -.0004)], 8, squash=.62)
             v = v @ sdf.rot((0, 0, 1), -(a0 + da)).T + V(p[0], p[1], h + .0022)
             out.append(P_('seed', v, f))
     return out
@@ -146,20 +162,21 @@ def star_poly(L, w, n=6, turn=.2):
     pts = []
     for k in range(n):
         a = k * math.tau / n + turn
-        for da, r in ((-.5 * math.tau / n, w), (-.30 * math.tau / n, L * .56), (-.12 * math.tau / n, L * .90), (0, L), (.12 * math.tau / n, L * .90), (.30 * math.tau / n, L * .56)):
-            pts.append((math.cos(a + da) * r, math.sin(a + da) * r))
+        d, s = V(math.cos(a), math.sin(a), 0)[:2], V(-math.sin(a), math.cos(a), 0)[:2]
+        pts += [d * L * x + s * L * y for x, y in ((.50, -.125), (.80, -.112), (.93, -.078), (.99, -.028), (.99, .028), (.93, .078), (.80, .112), (.50, .125))]
+        a += math.pi / n
+        pts.append(np.array([math.cos(a), math.sin(a)]) * w)
     return np.array(pts)
 
 
 def mushroom_raw():
-    cap = solid('cap', curve(CAP, 15), 36, _wob, mix=lambda v, r: smoothstep(.088, .064, v[:, 2]) ** 1.1)
-    f = lambda P: sdf.poly2d(np.stack([np.hypot(P[:, 0], P[:, 1]), P[:, 2]], 1), np.vstack([curve(CAP, 40), [(0, .066)]]))
+    cap = solid('cap', curve(CAP, 14), 44, _wob, mix=lambda v, r: smoothstep(.088, .064, v[:, 2]) ** 1.1)
+    f = unwarp(_wob, lambda P: sdf.poly2d(np.stack([np.hypot(P[:, 0], P[:, 1]), P[:, 2]], 1), np.vstack([curve(CAP, 40), [(0, .066)]])))
     d = unit(V(-.06, -.30, 1))
     out = [cap, decal('cut', f, V(0, 0, .08) + d * .15, -d, star_poly(.058, .0190), .0046, lambda v, r: .45 * smoothstep(.65, 0, r), (.33, .66), up=(0, 1, 0))]
     for x, y, s, t in ((.95, .20, .0075, .4), (-.98, .05, .0065, 1.2), (.35, 1.00, .0080, 2.0), (-.50, .90, .0055, .2), (.90, -.72, .0060, 2.4), (-.80, -.75, .0050, .8)):
         e = unit(V(x, y, .75))
-        q = np.arange(8) / 8 * math.tau
-        out.append(decal('capRim', f, V(0, 0, .07) + e * .15, -e, np.stack([np.cos(q) * s * np.cos(t) - np.sin(q) * s * .6 * np.sin(t), np.cos(q) * s * np.sin(t) + np.sin(q) * s * .6 * np.cos(t)], 1), .0016))
+        out.append(decal('capRim', f, V(0, 0, .07) + e * .15, -e, oval(s, s * .6, t), .0009))
     M = 44                                                          # gills: pleats from the rim to the stem
     a = np.arange(M) / M * math.tau
     rows = [np.stack([np.sin(a) * r, -np.cos(a) * r, z + (np.arange(M) % 2) * dz], 1) for r, z, dz in ((.0790, .0630, .000), (.0620, .0610, .0075), (.0300, .0640, .0080))]
@@ -176,7 +193,7 @@ def _outline_mushroom():
     """half outline of a mushroom cut lengthwise, mirrored: (x, z), and which points are skin"""
     h = np.array([(0, .092), (.022, .0900), (.045, .0800), (.062, .0630), (.0705, .0440), (.0690, .0330), (.0590, .0285), (.0440, .0330), (.0270, .0360), (.0195, .0290), (.0185, .0120), (.0215, -.0080), (.0200, -.0220), (.0100, -.0290)])
     skin = np.array([1., 1, 1, 1, 1, 1, .5, 0, 0, 0, 0, 0, 0, 0])
-    g = sdf.bezier(np.c_[np.vstack([h, [(0, -.0300)]]), np.r_[skin, 0]], 19)                    # rounder than its control points
+    g = sdf.bezier(np.c_[np.vstack([h, [(0, -.0300)]]), np.r_[skin, 0]], 29)                    # rounder than its control points
     g[[0, -1], 0] = 0
     return np.vstack([g[:, :2], g[-2:0:-1, :2] * [-1, 1]]), np.r_[g[:, 2], g[-2:0:-1, 2]] > .45
 
@@ -184,7 +201,7 @@ def _outline_mushroom():
 def mushroom_slice(t=.020):
     """a slab cut lengthwise: the outline everyone knows, brown skin on the cap, gills as a dark arc"""
     p, skin = _outline_mushroom()
-    N, c = len(p), np.array([0, .040])
+    N, c = len(p), np.array([0, .052])                              # sees the whole outline, or the fan would fold
     nx = unit(np.roll(p, -1, 0) - np.roll(p, 1, 0)); nx = np.stack([-nx[:, 1], nx[:, 0]], 1)
     nx = nx if (nx * (p - c)).sum() > 0 else -nx
     y = lambda q, d: np.stack([q[:, 0], np.full(len(q), d), q[:, 1]], 1)
@@ -212,7 +229,10 @@ def mushroom_slice(t=.020):
         out.append(P_(slot, v[ids], g.reshape(-1, 3), n[ids], np.full(len(ids), m)))
     front = lambda P: P[:, 1]
     for s in (1, -1):
-        g = np.array([(.0545, .0425), (.0440, .0462), (.0330, .0480), (.0225, .0470), (.0222, .0430), (.0330, .0430), (.0430, .0410), (.0525, .0372)]) * [s, 1]
+        c = sdf.bezier([(.0560, .0385), (.0440, .0435), (.0330, .0456), (.0215, .0450)], 9)              # a brush stroke: thick in the middle, pointed ends
+        u = unit(np.gradient(c, axis=0)); w = .0030 * np.sqrt(np.clip(1 - np.linspace(-1, 1, 9) ** 2, 0, 1))[:, None]
+        k = np.stack([-u[:, 1], u[:, 0]], 1)
+        g = np.vstack([c + k * w, (c - k * w)[-2:0:-1]]) * [s, 1]
         m = g.mean(0)
         out.append(decal('gillDark', lambda P: -P[:, 1], (m[0], -.05, m[1]), (0, 1, 0), (g - m) * [1, 1], .0012, up=(0, 0, 1)))
     return out
@@ -230,18 +250,17 @@ def mushroom_cut():
 
 # ------------------------------------------------------------------ egg
 def egg_raw():
-    t = np.linspace(0, math.pi, 12)
+    t = np.linspace(0, math.pi, 14)
     prof = np.stack([.0600 * np.sin(t) * (1 - .115 * np.cos(t)), .0735 * np.cos(t)], 1)
     R = sdf.rot((0, 1, 0), .16) @ sdf.rot((1, 0, 0), -.10)
-    body = solid('shell', prof, 28, mix=lambda v, r: .85 * smoothstep(-.012, -.074, v[:, 2]))
+    body = solid('shell', prof, 36, mix=lambda v, r: .85 * smoothstep(-.012, -.074, v[:, 2]))
     f = lambda P: sdf.poly2d(np.stack([np.hypot(P[:, 0], P[:, 1]), P[:, 2]], 1), np.vstack([prof, [(0, 0)]]))
     out = [body]
     rng = np.random.default_rng(5)
     for i in range(15):                                                       # freckles, thicker towards the round end
         a, z, s = i * 2.4 + rng.uniform(-.4, .4), .85 - 1.45 * ((i + .5) / 15) ** .9, rng.uniform(.0018, .0040)
         e = unit(V(math.sin(a), -math.cos(a), z))
-        q = np.arange(8) / 8 * math.tau
-        out.append(decal('freckle', f, e * .15, -e, np.stack([np.cos(q) * s * 1.2, np.sin(q) * s], 1), .0006))
+        out.append(decal('freckle', f, e * .15, -e, oval(s * 1.2, s, n=10), .0003))
     out = place(out, R)
     lo = min(p.v[:, 2].min() for p in out)
     return place(out, np.eye(3), (0, 0, -lo))
@@ -270,16 +289,14 @@ def egg_cooked():
         a = np.arctan2(P[:, 0], -P[:, 1])
         k = np.clip(.62 + .4 * np.cos(4 * a + 1) * np.cos(7 * a + 2) + .2 * np.cos(11 * a), .15, 1)
         return smoothstep(-.005 - .018 * k, .001, lat(P)) * (.6 + .4 * k)
-    w = sculpt('white', 'body', 'food', 'food', 'white', white, (-.12, -.12, -.004), (.12, .12, .045), 820, h=.0018, cut=lambda P: P[:, 2] < .0012, slot2='crisp', mix=fry)
-    y = solid('yolk', curve(np.array([(0, .0265), (.014, .0250), (.027, .0185), (.0350, .0080), (.0365, .0010), (.0345, -.0050)]), 8), 24, O=yc + V(0, 0, .0200), mix=lambda v, r: .9 * smoothstep(.016, .0, v[:, 2]))
+    w = sculpt('white', 'body', 'food', 'food', 'white', white, (-.12, -.12, -.004), (.12, .12, .045), 1000, h=.0016, cut=lambda P: P[:, 2] < .0012, slot2='crisp', mix=fry)
+    y = solid('yolk', curve(np.array([(0, .0265), (.014, .0250), (.027, .0185), (.0350, .0080), (.0365, .0010), (.0345, -.0050)]), 8), 32, O=yc + V(0, 0, .0200), mix=lambda v, r: .9 * smoothstep(.016, .0, v[:, 2]))
     yf = lambda P: sdf.ellipsoid(P, yc + V(0, 0, .0200), (.0365, .0365, .0265))
     e = unit(V(-.45, -.35, 1))
-    q = np.arange(12) / 12 * math.tau
-    out = [w, y, decal('light', yf, yc + V(0, 0, .02) + e * .1, -e, np.stack([np.cos(q) * .0075, np.sin(q) * .0032], 1), .0008, up=(-.5, 1, 0))]
+    out = [w, y, decal('light', yf, yc + V(0, 0, .02) + e * .1, -e, oval(.0075, .0032, n=16), .0008, up=(-.5, 1, 0))]
     for x, yy, s in ((-.040, -.020, .0030), (-.050, -.004, .0022), (-.032, .040, .0028), (.045, .036, .0026), (.020, -.056, .0030), (.052, -.040, .0022), (.062, .004, .0024)):
-        q6 = np.arange(5) / 5 * math.tau
         g = lambda P: np.minimum(white(P), yf(P))
-        out.append(decal('pepper', g, (x, yy, .09), (0, 0, -1), np.stack([np.cos(q6) * s, np.sin(q6) * s * .8], 1), .0014, up=(0, 1, 0)))
+        out.append(decal('pepper', g, (x, yy, .09), (0, 0, -1), oval(s, s * .8, x * 40, 8), .0012, up=(0, 1, 0)))
     return out
 
 
