@@ -168,7 +168,7 @@ def check(lv):
         if min(len({p[0] for p in both}), len({p[1] for p in both})) != 1: e.append('兩個畫面要剛好共用一排')
         if {p for p in both if at[p] in '.,'} != mats: e.append('共用那一排能走的格子就是門墊，要和 doors 相同')
         if len(mats) < 2: e.append('門墊至少 2 格')
-        if len([p for p in both if at[p] == '=']) < 3: e.append('共用那一排至少 3 格檯面，才能遞東西')
+        if len([p for p in both if at[p] in '=abcdef><']) < 3: e.append('共用那一排至少 3 格檯面、餐檯或輸送帶，才能遞東西')
         if len([s for s in views if any(inside(p, s) for p in of('hE') - both)]) > 1: e.append('客人只能在同一個畫面裡走')
     big = [KINDS[t['kind']]['name'] for t in lv.get('tables', []) if t['kind'] in ('banquet', 'long')]
     if big and len(of(',ht')) < BIG: e.append(f'用餐區只有 {len(of(",ht"))} 格，放不下{"、".join(big)}，要 {BIG} 格以上')
@@ -201,6 +201,7 @@ def check(lv):
                 free = flood(home, walk - {sit})
                 if not any(n in free for p in [c, *(q for q in near(c) if q in cells)] for n in near(p)): e.append(f'座位 {c}：客人站在 {sit} 坐下時，廚師端不到')
             if kind != 'bar' and any(n in edge for c in cells for n in near(c)): walled += len(cs)
+        e += [f'座位或桌子 {p} 貼著爐子 {n}' for p in of('ht') for n in near(p) if at.get(n) in ('S', 'K', 'F', 'G', 'O')]
         e += [f'兩張椅子貼在一起 {c} {n}' for c in seats for n in ((c[0] + 1, c[1]), (c[0], c[1] + 1)) if n in seats]
         if walled * 2 > len(seats): e.append(f'靠牆的座位太多 {walled}／{len(seats)}')
         gate = sorted({p for p in of('.') if any(at.get(n) == ',' for n in near(p))})
@@ -246,9 +247,10 @@ def check(lv):
     work = [p for p, c in at.items() if c not in '#.,Eht><^v']
     for i, (ox, oy, w, h) in enumerate(views):
         mine = lambda p: inside(p, views[i]); local = lambda p: (p[0] - ox, p[1] - oy); part = '' if len(views) == 1 else f'畫面{"一二"[i]} '
-        way = door or lv['lane'][0]; here = [s for s in seats if mine(s)] if door else seats; has = mine(way) if door else True
+        queue = [] if door else [tuple(p) for p in stand + lv['lane'][:1] if len(views) == 1 or (ox - 1 <= p[0] <= ox + w and oy - 1 <= p[1] <= oy + h)]
+        way = door or lv['lane'][0]; here = [s for s in seats if mine(s) or s in queue]; has = mine(way) or tuple(way) in queue
         for name, sc in SCREENS.items():
-            v = fit(sc, w, h, [local(p) for p in stand + [tuple(p) for p in lv.get('lane', [])[:1]]]); tag = part + name; cells.append(f'{v["cell"]:.1f}')
+            v = fit(sc, w, h, [local(p) for p in queue]); tag = part + name; cells.append(f'{v["cell"]:.1f}')
             if v['cell'] < sc[5]: e.append(f'{tag} 一格只有 {v["cell"]:.1f}px')
             box = None; dx, dy = local(way)
             if has:
