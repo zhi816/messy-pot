@@ -17,6 +17,7 @@ import {
 } from '../model/hud.ts';
 import type { Store } from '../store.ts';
 import { Button, Dialog, Icon, Pic, Recipe, Star, useBeat } from './parts.tsx';
+import { BottomSlot, RecipeBar } from './recipe-bar.tsx';
 import { SoundRows } from './sound.tsx';
 
 type Props = { store: Store; session: Session; room: RoomState };
@@ -44,7 +45,7 @@ export function Intro({ store, session, room }: Props) {
         <p class="line hint">
           {table
             ? '走到客人桌邊點餐，煮好端過去，吃完記得收盤子。'
-            : '照左上角的單子做，做好點出餐口送出去。'}
+            : '照客人的單做，步驟看下面的做法欄，做好點出餐口送出去。'}
         </p>
         <div class="count" role="status">
           {left === null
@@ -80,6 +81,7 @@ function Order({ store, order, onOpen }: { store: Store; order: OrderView; onOpe
       type="button"
       class={`order ${order.mood} ${order.left < 0.2 ? 'late' : ''}`}
       aria-label={order.dishes.map((d) => d.name).join('、')}
+      onPointerDown={(e) => e.stopPropagation()}
       onClick={onOpen}
     >
       <span class="dishes">
@@ -115,42 +117,28 @@ export function Hud({ store, session, room }: Props) {
   const mine = call !== null && (call.seat === me || call.seat === null);
   const coach = coachLine(entities, level, me);
   const link = session.link.value;
+  const menu = menuOf(level);
 
   return (
     <div class="hud">
-      <div class="strip">
-        <div class="orders">
-          {level.service === 'counter' ? (
-            orders.map((o) => (
-              <Order key={o.key} store={store} order={o} onOpen={() => setDish(o.dishes[0]!.id)} />
-            ))
-          ) : (
-            <button type="button" class="order plain" onClick={() => setOpen('menu')}>
-              <span class="dishes">
-                {menuOf(level)
-                  .slice(0, 4)
-                  .map((id) => (
-                    <Pic key={id} store={store} id={id} />
-                  ))}
+      {board && (
+        <div class="score-chip">
+          <b>{board.score}</b>
+          <span class="track">
+            <i style={{ transform: `scaleX(${board.fill})` }} />
+            {[...board.notches, 1].map((at, i) => (
+              <span class="notch" key={i} style={{ left: `${at * 100}%` }}>
+                <Star on={board.stars > i} />
               </span>
-            </button>
-          )}
+            ))}
+          </span>
         </div>
+      )}
+      <div class="clock-chip">
         {board && (
-          <div class={board.rush ? 'board rush' : 'board'}>
-            <b class="time">{board.seconds === null ? '--:--' : clock(board.seconds)}</b>
-            <div class="points">
-              <b>{board.score}</b>
-              <span class="track">
-                <i style={{ transform: `scaleX(${board.fill})` }} />
-                {[...board.notches, 1].map((at, i) => (
-                  <span class="notch" key={i} style={{ left: `${at * 100}%` }}>
-                    <Star on={board.stars > i} />
-                  </span>
-                ))}
-              </span>
-            </div>
-          </div>
+          <b class={board.rush ? 'time rush' : 'time'}>
+            {board.seconds === null ? '--:--' : clock(board.seconds)}
+          </b>
         )}
         <Button store={store} icon="pause" label="暫停" class="pause" onClick={() => session.pause(true)} />
       </div>
@@ -204,6 +192,22 @@ export function Hud({ store, session, room }: Props) {
         {coach && <p class="coach">{coach}</p>}
       </div>
 
+      <BottomSlot>
+        {level.service === 'counter' &&
+          orders.map((o) => (
+            <Order key={o.key} store={store} order={o} onOpen={() => setDish(o.dishes[0]!.id)} />
+          ))}
+        <RecipeBar
+          store={store}
+          dishes={menu}
+          current={dish}
+          onPick={(id) => {
+            setDish(id);
+            setOpen(null);
+          }}
+        />
+      </BottomSlot>
+
       {(dish || open === 'menu') && (
         <Dialog
           title={dish ? '怎麼做' : '菜單'}
@@ -215,7 +219,7 @@ export function Hud({ store, session, room }: Props) {
           }}
         >
           <div class="recipes">
-            {(dish ? [dish] : menuOf(level)).map((id) => (
+            {(dish ? [dish] : menu).map((id) => (
               <Recipe key={id} store={store} id={id} />
             ))}
           </div>

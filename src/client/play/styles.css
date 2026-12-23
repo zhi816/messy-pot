@@ -101,6 +101,7 @@ ul {
 .ui button,
 .ui input,
 .ui .side,
+.ui .rail,
 .ui .veil {
   pointer-events: auto;
 }
@@ -115,8 +116,8 @@ ul {
 /* 連線燈號：暫停鈕下面的三格 */
 .signal {
   position: absolute;
-  top: 5.6rem;
-  right: 2.1rem;
+  top: 5.2rem;
+  right: 0.8rem;
   display: flex;
   align-items: flex-end;
   gap: 0.2rem;
@@ -389,7 +390,7 @@ input::placeholder {
   gap: 1rem;
   width: 40rem;
   max-width: calc(100% - 3rem);
-  max-height: calc(100% - 1.6rem);
+  max-height: calc(100% - 1.2rem);
   padding: 1.6rem 1.8rem;
   border-radius: 2.6rem;
   background: var(--cream);
@@ -448,8 +449,8 @@ input::placeholder {
 /* ───────── 換造型 ───────── */
 .look .side {
   width: 58%;
-  padding: 1.2rem 1.4rem;
-  gap: 1rem;
+  padding: 0.8rem 1.2rem;
+  gap: 0.6rem;
   border-radius: 2.4rem;
   background: rgb(255 250 241 / 0.9);
   box-shadow: var(--shadow);
@@ -502,7 +503,7 @@ input::placeholder {
 }
 .lobby .side {
   width: 57%;
-  gap: 0.8rem;
+  gap: 0.6rem;
 }
 .tabs {
   display: grid;
@@ -585,7 +586,7 @@ input::placeholder {
 .about {
   flex: 1;
   min-width: 0;
-  height: 6rem;
+  height: 5.2rem;
   padding: 0.6rem 1.4rem;
   border: 0;
   border-radius: 2rem;
@@ -631,7 +632,7 @@ input::placeholder {
   flex-direction: column;
   gap: 0.1rem;
   min-width: 13rem;
-  height: 6rem;
+  height: 5.2rem;
   border-radius: 3rem;
   font-size: 2rem;
 }
@@ -713,17 +714,54 @@ input::placeholder {
 }
 
 /* ───────── 遊戲中 ───────── */
-.strip {
+.score-chip,
+.clock-chip {
+  position: absolute;
+  top: 0.2rem;
   display: flex;
-  align-items: flex-start;
-  gap: 0.8rem;
-  padding: 0.2rem 0.6rem 0;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 4.4rem;
+  padding: 0.2rem 0.8rem;
+  border-radius: 2.2rem;
+  background: var(--cream);
+  box-shadow:
+    inset 0 -0.3rem 0 var(--edge),
+    var(--shadow);
+  pointer-events: none;
+}
+.score-chip {
+  left: 0.4rem;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  min-width: 7.2rem;
+  padding: 0.4rem 0.8rem 0.5rem;
+}
+.score-chip > b {
+  font-size: 1.6rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.clock-chip {
+  right: 0.4rem;
+  pointer-events: none;
+}
+.clock-chip .btn {
+  pointer-events: auto;
+}
+.clock-chip .time {
+  font-variant-numeric: tabular-nums;
+}
+.rail .order {
+  flex: none;
+  height: 4rem;
+  min-width: 4.4rem;
 }
 .orders {
-  flex: 1;
-  min-width: 0;
   display: flex;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 0.4rem;
 }
 .order {
   --mood: var(--green);
@@ -803,34 +841,12 @@ input::placeholder {
 .order em.named {
   background: #8b6fc4;
 }
-.board {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  height: 4.4rem;
-  padding: 0 1.4rem;
-  border-radius: 2.2rem;
-  background: var(--cream);
-  box-shadow:
-    inset 0 -0.3rem 0 var(--edge),
-    var(--shadow);
-  font-variant-numeric: tabular-nums;
-}
 .time {
   font-size: 2.2rem;
 }
-.board.rush .time {
+.time.rush {
   color: var(--red);
   animation: beat 1s infinite;
-}
-.points {
-  display: grid;
-  gap: 0.2rem;
-  width: 11rem;
-}
-.points > b {
-  font-size: 1.5rem;
-  line-height: 1;
 }
 .track {
   position: relative;
@@ -856,15 +872,19 @@ input::placeholder {
 }
 .left {
   position: absolute;
-  top: 5.2rem;
-  left: 0.6rem;
+  top: 6.4rem;
+  left: 0.4rem;
   display: grid;
-  gap: 0.8rem;
+  gap: 0.5rem;
+  max-height: calc(100% - 11.2rem);
+  overflow-y: auto;
+  pointer-events: auto;
+  touch-action: pan-y;
 }
 .emotes {
   position: absolute;
-  top: 5.2rem;
-  left: 6rem;
+  top: 6.4rem;
+  left: 5.6rem;
   z-index: 2;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -888,12 +908,89 @@ input::placeholder {
 }
 .news {
   position: absolute;
-  top: 5.2rem;
+  top: auto;
+  bottom: 5.2rem;
   left: 6rem;
   right: 6rem;
   display: grid;
   justify-items: center;
   gap: 0.4rem;
+}
+.rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 4.4rem;
+  padding: 0.2rem 0.6rem;
+  background: rgb(255 250 241 / 0.94);
+  box-shadow: inset 0 0.2rem 0 var(--edge);
+  overflow-x: auto;
+  touch-action: pan-x;
+}
+.rail-dishes {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  overflow-x: auto;
+  touch-action: pan-x;
+}
+.rail-dish {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+  min-width: 4.4rem;
+  height: 4rem;
+  padding: 0 0.6rem 0 0.3rem;
+  border: 0;
+  border-radius: 1.6rem;
+  background: var(--paper);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.rail-dish.on {
+  box-shadow: inset 0 0 0 0.25rem var(--coral);
+}
+.rail-dish .pic {
+  width: 2.8rem;
+  height: 2.8rem;
+}
+.rail-steps {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin-left: auto;
+  overflow-x: auto;
+  touch-action: pan-x;
+}
+.rail-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex: none;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.rail-step .pic {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.rail-step em {
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.9rem;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 1.2rem;
+  font-style: normal;
+}
+.rail-step.ware {
+  color: var(--soft-ink);
 }
 .news p {
   padding: 0.5rem 1.4rem;
@@ -921,17 +1018,27 @@ input::placeholder {
 
 /* ───────── 結算 ───────── */
 .result .side {
-  width: 50%;
-  justify-content: space-between;
-  gap: 0.4rem;
-  padding: 1.2rem 1.6rem;
+  width: 58%;
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.8rem 1.2rem;
   border-radius: 2.4rem;
   background: rgb(255 250 241 / 0.94);
   box-shadow:
     inset 0 -0.5rem 0 var(--edge),
     var(--shadow);
-  overflow-y: auto;
-  touch-action: pan-y;
+  overflow: hidden;
+}
+.result-main,
+.result-detail {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 0;
+  min-height: 0;
 }
 .result h2 {
   display: flex;
@@ -951,8 +1058,8 @@ input::placeholder {
   animation: star 0.4s both cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .medal .star {
-  width: 5.6rem;
-  height: 5.6rem;
+  width: 4.4rem;
+  height: 4.4rem;
   stroke-width: 1.2;
 }
 .medal small {
@@ -967,7 +1074,7 @@ input::placeholder {
   font-size: 1.5rem;
 }
 .total b {
-  font-size: 2.8rem;
+  font-size: 2.4rem;
 }
 .total small {
   font-size: 1.3rem;
@@ -975,9 +1082,9 @@ input::placeholder {
 }
 .lines {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.1rem 2rem;
-  font-size: 1.4rem;
+  grid-template-columns: 1fr;
+  gap: 0.1rem;
+  font-size: 1.3rem;
 }
 .lines li {
   display: flex;
@@ -985,8 +1092,8 @@ input::placeholder {
 }
 .praise {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.1rem 2rem;
+  grid-template-columns: 1fr;
+  gap: 0.1rem;
   font-size: 1.3rem;
   color: var(--soft-ink);
 }
@@ -1149,6 +1256,35 @@ main.wait {
   60%,
   100% {
     transform: rotate(-90deg);
+  }
+}
+@media (max-height: 340px) {
+  .dialog {
+    gap: 0.6rem;
+    padding: 1rem 1.4rem;
+  }
+  .look .side,
+  .lobby .side {
+    gap: 0.4rem;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+  .cards {
+    gap: 0.5rem;
+  }
+  .home .side {
+    gap: 0.6rem;
+  }
+  .logo {
+    font-size: 4.6rem;
+  }
+  .result .side {
+    width: 62%;
+    padding: 0.6rem 0.8rem;
+  }
+  .medal .star {
+    width: 3.6rem;
+    height: 3.6rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

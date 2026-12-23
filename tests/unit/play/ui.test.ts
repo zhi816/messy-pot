@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { type Signal, signal } from '@preact/signals';
 import { h, render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cellPixels, fitView, RAIL, STRIP } from '../../../src/client/play/model/view.ts';
 import type { Store } from '../../../src/client/play/store.ts';
+import { LEVELS } from '../../../src/shared/levels/index.ts';
+import { parseLevel } from '../../../src/shared/levels/parse.ts';
 import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import type { PauseInfo } from '../../../src/shared/protocol.ts';
 import { fakeDom, type Node, paint } from '../../helpers/tiny-dom.ts';
@@ -156,5 +160,99 @@ describe('一個人玩時手機轉成直的', () => {
     await me.turn(true);
     await me.turn(false);
     expect(me.calls).toEqual([]);
+  });
+});
+
+describe('遊戲中版面', () => {
+  const css = readFileSync(new URL('../../../src/client/play/styles.css', import.meta.url), 'utf8');
+  const SCREENS = [
+    { name: '667×325', w: 667, h: 325, before: 41.58 },
+    { name: '667×375', w: 667, h: 375, before: 42.51 },
+    { name: '852×393', w: 852, h: 393, before: 51.29 },
+    { name: '932×430', w: 932, h: 430, before: 56.12 },
+  ] as const;
+  const MAPS = ['1-6', '2-6', '3-6'] as const;
+
+  const uiScale = (w: number, h: number) => Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
+  const kitchenPad = (w: number, h: number, safe = { top: 0, right: 0, bottom: 0, left: 0 }) => {
+    const u = uiScale(w, h);
+    return {
+      top: safe.top + STRIP * u,
+      right: safe.right + 6 * u,
+      bottom: safe.bottom + RAIL * u,
+      left: safe.left + 6 * u,
+    };
+  };
+
+  it('上下留白合計仍是 50 px，底欄 44、上緣只留 6', () => {
+    expect(STRIP).toBe(6);
+    expect(RAIL).toBe(44);
+    expect(STRIP + RAIL).toBe(50);
+    expect(STRIP + RAIL).toBeLessThanOrEqual(50);
+  });
+
+  it('安全區會加進上下留白，Home 條不會蓋住底欄', () => {
+    const pad = kitchenPad(667, 375, { top: 0, right: 47, bottom: 21, left: 47 });
+    expect(pad.top).toBe(6);
+    expect(pad.bottom).toBe(65);
+    expect(pad.left).toBe(53);
+    expect(pad.right).toBe(53);
+  });
+
+  it.each(SCREENS)('$name 最大地圖格子不比改版前小', ({ w, h, before }) => {
+    const pad = kitchenPad(w, h);
+    for (const id of MAPS) {
+      const level = LEVELS.find((l) => l.id === id)!;
+      const map = parseLevel(level);
+      const view = fitView(w, h, pad, map.grid.w, map.grid.h);
+      expect(cellPixels(view)).toBeGreaterThanOrEqual(before - 0.01);
+    }
+  });
+
+  it('按鈕與底欄維持至少 44 px 觸控高度，並吃 safe-area', () => {
+    expect(css).toMatch(/\.btn\s*\{[^}]*min-height:\s*4\.6rem/s);
+    expect(css).toMatch(/\.rail\s*\{[^}]*height:\s*4\.4rem/s);
+    expect(css).toMatch(/\.rail-dish\s*\{[^}]*min-width:\s*4\.4rem/s);
+    expect(css).toMatch(/env\(safe-area-inset-top\)/);
+    expect(css).toMatch(/env\(safe-area-inset-bottom\)/);
+    expect(css).toMatch(/\.score-chip/);
+    expect(css).toMatch(/\.clock-chip/);
+    expect(css).not.toMatch(/\.strip\s*\{/);
+  });
+
+  it('做法欄點菜會回報，而且不會把點擊傳出去', async () => {
+    const { BottomSlot, RecipeBar } = await import('../../../src/client/play/ui/recipe-bar.tsx');
+    const picked: string[] = [];
+    let leaked = 0;
+    const store = {
+      director: { want: () => {}, icons: signal(new Map()) },
+    } as unknown as Store;
+    const Page = () =>
+      h(
+        'div',
+        {
+          onPointerDown: () => {
+            leaked += 1;
+          },
+        },
+        h(BottomSlot, {
+          children: h(RecipeBar, {
+            store,
+            dishes: ['tomato-soup', 'plain-noodles'],
+            current: 'tomato-soup',
+            onPick: (id: string) => picked.push(id),
+          }),
+        }),
+      );
+    render(h(Page, {}), root as never);
+    await paint();
+    const dish = root.all('button').find((b) => b.text.includes('湯') || b.text.length > 0)!;
+    dish.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    dish.click();
+    await paint();
+    expect(picked.length).toBe(1);
+    expect(root.all('button').length).toBeGreaterThanOrEqual(2);
+    expect(css).toMatch(/\.ui \.rail/);
+    expect(leaked).toBe(0);
   });
 });
