@@ -1,6 +1,7 @@
 import { evictDurableObject, runDurableObjectAlarm } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { SERVER } from '../../src/server/config.ts';
 import { NET, ROOM } from '../../src/shared/config.ts';
 import {
   api,
@@ -96,6 +97,19 @@ describe('開房與進房', () => {
     expect(await inside(code, (_, state) => state.storage.getAlarm())).toBeNull();
     expect(await inside(code, (room) => (room as unknown as { timer: unknown }).timer)).toBeNull();
     expect(await stubOf(code).claim(code)).toBe(true);
+  });
+
+  it('?open=1 連上卻不 join，逾時會斷線且不留下計時器', async () => {
+    const code = 'ZZJT';
+    const silent = await Client.open(code, newPlayer(), '?open=1');
+    skip(SERVER.joinTimeoutMs + 1000);
+    await inside(code, (room) => room.commit());
+    await until(() => silent.closed, 'closed');
+    expect(silent.closed).not.toBeNull();
+    expect((await api('GET', `/api/rooms/${code}`)).body.exists).toBe(false);
+    expect((await inside(code, (_, state) => state.storage.list())).size).toBe(0);
+    expect(await inside(code, (_, state) => state.storage.getAlarm())).toBeNull();
+    expect(await inside(code, (room) => (room as unknown as { timer: unknown }).timer)).toBeNull();
   });
 
   it('缺房 ?open=1 送垃圾訊息或 join 被拒，仍不寫入儲存', async () => {

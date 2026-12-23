@@ -484,8 +484,10 @@ export class GameRoom extends DurableObject<Env> {
   private commit(): void {
     const { data, flow } = this;
     if (!data || !flow) return;
-    // 草稿還沒人坐上：只排 join 逾時，不寫入、不設鬧鐘
+    // 草稿還沒人坐上：先踢掉逾時連線，再決定丟掉或繼續等，不寫入、不設鬧鐘
     if (!this.persisted && data.seats.length === 0) {
+      this.refreshPresence(this.now());
+      if (!this.data) return;
       if (this.conns.size === 0) this.discardDraft();
       else this.schedule();
       return;
