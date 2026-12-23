@@ -1,0 +1,433 @@
+/** @jsxRuntime automatic @jsxImportSource preact */
+import { render } from 'preact';
+import type { ComponentChildren } from 'preact';
+import catalog from '../../docs/levels/data/catalog.json';
+import { boardView, callView, clock, menuOf, moodOf, orderViews, partSteps, praise, resultLines } from '../../src/client/play/model/hud.ts';
+import { project, TILE, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
+import { seatColor } from '../../src/client/play/model/looks.ts';
+import { seatOf, topHeight } from '../../src/client/play/scene/kitchen.ts';
+import type { Json } from '../../src/shared/entities.ts';
+import { LEVELS, levelsOf, VENUES } from '../../src/shared/levels/index.ts';
+import type { LevelDef } from '../../src/shared/levels/types.ts';
+import type { ResultInfo } from '../../src/shared/protocol.ts';
+import { recipeOf } from '../../src/shared/recipes.ts';
+import { cookTicks, heatState } from '../../src/shared/sim/cooking.ts';
+import type { OrderWire, Process, StationWire } from '../../src/shared/sim/types.ts';
+import { type Ask, type Box, placeBubbles } from './bubbles.ts';
+import type { KitchenLook } from './kitchen-colors.ts';
+import { drawKitchen, type KitchenShot, makeWorld, type Seat, type Snapshot, type Tool, type World } from './world.ts';
+
+const q = new URLSearchParams(location.search);
+const screenName = q.get('screen') ?? 'play';
+const [W, H] = [innerWidth, innerHeight];
+const u = Math.min(1.8, Math.max(0.9, Math.min(W / 667, H / 375)));
+const safe = { top: 0, right: Number(q.get('sr') ?? 0), bottom: Number(q.get('sb') ?? 0), left: Number(q.get('sl') ?? 0) };
+const root = document.documentElement;
+root.style.fontSize = `${10 * u}px`;
+for (const [k, v] of Object.entries(safe)) root.style.setProperty(`--${k}`, `${v}px`);
+if (q.get('theme')) root.dataset.theme = q.get('theme')!;
+
+/** 樣張固定是「小宇」的畫面；角色先用建模那邊已經做好的四位 */
+const ME = 1;
+const SEATS: Seat[] = [
+  { name: '阿明', who: 'egg' },
+  { name: '小宇', who: 'mushroom' },
+  { name: '小美', who: 'icecream' },
+  { name: '阿華', who: 'tomato' },
+];
+const LEVEL = ['入門', '簡單', '普通', '普通', '困難', '困難'] as const;
+const hardness = (l: LevelDef) => LEVEL[l.index - 1] ?? '普通';
+const VENUE_DISH: Record<string, string> = { 'alley-diner': 'beef-noodles', 'breakfast-shop': 'egg-pancake', 'granny-buffet': 'tray-porkchop' };
+const minutes = (s: number) => `${Number.isInteger(s / 60) ? s / 60 : (s / 60).toFixed(1)} 分鐘`;
+const price = (id: string) => (catalog.recipes as Record<string, { price?: number }>)[id]?.price;
+
+const Img = ({ src, class: c = '' }: { src: string; class?: string }) => <img src={src} class={c} alt="" draggable={false} />;
+const PATHS = {
+  back: 'M15 5l-7 7 7 7',
+  left: 'M14.5 6l-6 6 6 6',
+  right: 'M9.5 6l6 6-6 6',
+  share: 'M12 15V4M8 7.5L12 3.5l4 4M6 11v8h12v-8',
+  plus: 'M12 5v14M5 12h14',
+  pause: 'M9 6v12M15 6v12',
+  down: 'M12 5v12M7 12.5l5 5 5-5',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  gear: 'M4 10v4h4l5 4V6L8 10zM16 9q3 3 0 6M18.5 6.5q5 5.5 0 11',
+};
+const Icon = ({ name }: { name: keyof typeof PATHS }) => (
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d={PATHS[name]} />
+  </svg>
+);
+const Pie = ({ left, mood, px }: { left: number; mood: string; px?: string }) => (
+  <i class={`pie ${mood}`} style={{ '--left': `${Math.max(0.02, left) * 360}deg`, ...(px ? { width: px, height: px } : {}) }} />
+);
+
+// ───────── 選關大廳 ─────────
+function Lobby({ w }: { w: World }) {
+  const stars: Record<string, number> = { '1-1': 3, '1-2': 3, '1-3': 2 };
+  const open = new Set(['1-1', '1-2', '1-3', '1-4', '2-1', '2-2']);
+  const picked = LEVELS.find((l) => l.id === (q.get('level') ?? '1-4'))!;
+  const hats = ['tomato', 'egg', 'mushroom', 'icecream', 'painter', 'sprout'] as const;
+  const friends = [
+    { ...SEATS[0]!, ready: true, act: 'wave' as const },
+    { ...SEATS[2]!, ready: false, act: null },
+    null,
+  ];
+  const Venue = ({ id }: { id: string }) => {
+    const v = VENUES.find((x) => x.id === id)!;
+    const all = levelsOf(v.id);
+    const got = all.reduce((sum, l) => sum + (stars[l.id] ?? 0), 0);
+    return (
+      <>
+        <header class="signboard">
+          <span class="plate"><Img src={w.food(VENUE_DISH[id]!)} /></span>
+          <h2>{v.name}</h2>
+          <span class="tally"><Img src={w.star(true)} />{got}<small>/{all.length * 3}</small></span>
+          <button type="button" class="ask" aria-label={`${v.name}玩法`}>?</button>
+        </header>
+        <div class="grid">
+          {all.map((l) => {
+            const ok = open.has(l.id);
+            return (
+              <button type="button" key={l.id} class={`card ${l.id === picked.id ? 'on' : ''} ${ok ? '' : 'shut'}`}>
+                <span class="column">
+                  {[2, 1, 0].map((k) => <Img key={k} src={w.star((stars[l.id] ?? 0) > k)} />)}
+                </span>
+                <span class="thumb">
+                  <Img src={w.scene(l.id, 288, 192)} />
+                  <em class="stand-in">暫代</em>
+                </span>
+                <span class="label"><b>{l.name}</b><small class={`hard h${l.index}`}>{ok ? hardness(l) : `先過「${all[l.index - 2]?.name ?? '前一關'}」`}</small></span>
+              </button>
+            );
+          })}
+        </div>
+      </>
+    );
+  };
+  return (
+    <main class="lobby">
+      <section class="booth">
+        <header>
+          <button type="button" class="round" aria-label="離開房間"><Icon name="back" /></button>
+          <button type="button" class="code"><small>房號</small><b>K7QM</b><span><Icon name="share" />邀請</span></button>
+        </header>
+        <div class="me">
+          <div class="mirror">
+            <Img src={w.face('mushroom', 420, 420, { yaw: 0.22, act: 'wave', at: 0.57, dist: 3.55, pitch: 0.1 })} class="self" />
+            <p class="tag"><b>小宇</b><small>你</small></p>
+            <div class="tools">
+              <button type="button">換造型</button>
+              <button type="button">隨機</button>
+            </div>
+          </div>
+          <div class="rack" role="group" aria-label="換帽子">
+            <button type="button" class="step" aria-label="上一頂"><Icon name="left" /></button>
+            {hats.slice(1, 5).map((h) => (
+              <button type="button" key={h} class={h === 'mushroom' ? 'hat on' : 'hat'}><Img src={w.hat(h)} /></button>
+            ))}
+            <button type="button" class="step" aria-label="下一頂"><Icon name="right" /></button>
+          </div>
+        </div>
+        <ul class="friends">
+          {friends.map((f, k) =>
+            f ? (
+              <li key={f.name} class={f.ready ? 'here ready' : 'here'}>
+                <Img src={w.face(f.who, 260, 220, { yaw: k ? -0.15 : 0.2, act: f.act, at: 0.62, dist: 3.1, pitch: 0.08 })} />
+                <b>{f.name}</b>
+                <small>{f.ready ? <><Icon name="check" />準備好了</> : '還沒準備'}</small>
+              </li>
+            ) : (
+              <li key="empty">
+                <button type="button" class="empty">
+                  <Img src={w.face('cook', 260, 220, { yaw: 0, at: 0.62, dist: 3.1, pitch: 0.08 })} />
+                  <span><Icon name="plus" />邀請</span>
+                </button>
+              </li>
+            ),
+          )}
+        </ul>
+      </section>
+
+      <section class="levels">
+        <div class="scroll">
+          <Venue id="alley-diner" />
+          <Venue id="breakfast-shop" />
+        </div>
+        <footer class="chosen">
+          <span class="thumb"><Img src={w.scene(picked.id, 288, 192)} /></span>
+          <span class="what">
+            <b>{picked.name}</b>
+            <small>{hardness(picked)}・{minutes(picked.seconds)}</small>
+          </span>
+          <button type="button" class="go">開始<small>還有 1 人沒準備</small></button>
+        </footer>
+      </section>
+    </main>
+  );
+}
+
+// ───────── 今日菜單 ─────────
+const Steps = ({ w, id }: { w: World; id: string }) => (
+  <span class="steps">
+    {partSteps(id).map((p) => (
+      <span class="chain" key={p.item}>
+        <span class="raw"><Img src={w.food(p.item)} /></span>
+        {p.steps.map((s) => <span class="tool" key={s}><Img src={w.tool(s as Tool)} /></span>)}
+      </span>
+    ))}
+  </span>
+);
+function Menu({ w, level, marks }: { w: World; level: LevelDef; marks: number[] }) {
+  const dishes = menuOf(level);
+  const ready = [true, true, false, true];
+  return (
+    <main class="menu">
+      <div class={`hanger n${dishes.length}`}>
+        <header>
+          <span class="thumb"><Img src={w.scene(level.id, 288, 192)} /><em class="stand-in">暫代</em></span>
+          <span class="name"><small>{VENUES.find((v) => v.id === level.venue)!.name}　第 {level.index} 關</small><b>{level.name}</b></span>
+          <h1>今日菜單</h1>
+          <span class="targets" role="img" aria-label={`一顆星 ${marks[0]} 分，兩顆星 ${marks[1]} 分，三顆星 ${marks[2]} 分`}>
+            {marks.map((m, k) => <span key={m}><span class="icons">{Array.from({ length: k + 1 }, (_, i) => <Img key={i} src={w.star(true)} />)}</span>{m}</span>)}
+          </span>
+        </header>
+        <ul>
+          {dishes.map((id) => (
+            <li key={id}>
+              <span class="dish"><Img src={w.food(id, 320)} /></span>
+              <b>{recipeOf(id).name}</b>
+              <Steps w={w} id={id} />
+              {price(id) !== undefined && <em class="price">${price(id)}</em>}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <footer>
+        <p class="how">{level.service === 'table' ? <>走到桌邊<b>點餐</b>，做好<b>端過去</b>，吃完<b>收盤子</b></> : <>看客人頭上的單，做好<b>點出餐口</b>送出去</>}</p>
+        <ul class="crew">
+          {SEATS.map((s, k) => (
+            <li key={s.name} class={ready[k] ? 'ok' : ''} style={{ '--seat': seatColor(k) }}>
+              <Img src={w.face(s.who, 160, 160, { yaw: 0, at: 0.78, dist: 2.3, pitch: 0.05 })} />
+              {ready[k] && <Icon name="check" />}
+            </li>
+          ))}
+        </ul>
+        <p class="wait"><b>等小美載入</b><small>最多再等 12 秒</small></p>
+      </footer>
+    </main>
+  );
+}
+
+// ───────── 遊戲中 ─────────
+function Rail({ w, level }: { w: World; level: LevelDef }) {
+  return (
+    <nav class="rail" aria-label="食譜">
+      {menuOf(level).map((id) => {
+        const parts = partSteps(id);
+        const n = parts.reduce((sum, p) => sum + 1 + p.steps.length, 0);
+        return (
+          <button type="button" key={id} class="recipe" style={{ '--n': n }}>
+            <span class="dome"><Img src={w.food(id)} /></span>
+            <span class="tray"><b>{recipeOf(id).name}</b><Steps w={w} id={id} /></span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+const RAIL = 48;
+export const padOf = () => ({ top: safe.top + 5 * u, right: safe.right + 5 * u, bottom: safe.bottom + RAIL * u + 5 * u, left: safe.left + 5 * u });
+
+function Play({ w, shot, snap }: { w: World; shot: KitchenShot; snap: Snapshot }) {
+  const { level, map, view, poses } = shot;
+  const entities = new Map(Object.entries(snap.entities)) as ReadonlyMap<string, Json>;
+  const { tick } = snap;
+  const board = boardView(entities, tick, level)!;
+  const orders = orderViews(entities, tick);
+  const { w: gw, h: gh } = map.grid;
+  const at = (x: number, y: number, h: number, dx = 0, dz = 0) => project(view, worldX(gw, x) + dx, h, worldZ(gh, y) + dz);
+
+  const asks: (Ask & { view: (typeof orders)[number] })[] = [];
+  const faces: Box[] = [];
+  const serves = map.stations.filter((s) => s.kind === 'serve' && !(entities.get(s.id) as StationWire | undefined)?.off);
+  const headAt = (s: (typeof map.stations)[number]) => {
+    const seat = seatOf(map, s);
+    const raise = s.kind === 'serve' ? 0.2 : 0;
+    const top = at(s.x, s.y, seat.y + raise + 0.9, seat.x, seat.z);
+    const chin = at(s.x, s.y, seat.y + raise + 0.42, seat.x, seat.z);
+    return { x: top.x, y: top.y, chin: chin.y };
+  };
+  const faceOf = (h: { x: number; y: number; chin: number }) => ({ x: h.x - 12 * u, y: h.y, w: 24 * u, h: h.chin - h.y });
+  let line = 0;
+  for (const o of orders) {
+    const s = o.table ? map.byId.get(o.table) : serves[line++ % Math.max(1, serves.length)];
+    if (!s) continue;
+    const head = headAt(s);
+    faces.push(faceOf(head));
+    asks.push({ id: o.key, ...head, w: (o.asking ? 48 : 12 + o.dishes.length * 31) * u, h: 38 * u, left: o.left, view: o });
+  }
+  // 正在吃的客人沒有泡泡，但臉一樣不能蓋
+  for (const s of map.stations) if ((entities.get(s.id) as StationWire | undefined)?.eat) faces.push(faceOf(headAt(s)));
+  const names: Box[] = [];
+  for (const p of poses) {
+    const top = at(p.x, p.y, 1.02);
+    const chin = at(p.x, p.y, 0.45);
+    faces.push({ x: top.x - 15 * u, y: top.y, w: 30 * u, h: chin.y - top.y });
+    const foot = at(p.x, p.y, 0, 0, 0.27);
+    names.push({ x: foot.x - 16 * u, y: foot.y, w: 32 * u, h: 15 * u });
+  }
+  const R = W - safe.right;
+  const hud: Box[] = [
+    { x: safe.left + 6 * u, y: 6 * u, w: 92 * u, h: 52 * u },
+    { x: safe.left + 6 * u, y: 64 * u, w: 44 * u, h: 96 * u },
+    { x: R - 92 * u, y: 6 * u, w: 86 * u, h: 36 * u },
+    { x: R - 50 * u, y: 50 * u, w: 44 * u, h: 46 * u },
+  ];
+  const area: Box = { x: safe.left + 7, y: 7, w: W - safe.left - safe.right - 14, h: H - safe.bottom - RAIL * u - 18 * u };
+  const placed = placeBubbles(asks, area, hud, [...faces, ...names]);
+  (window as unknown as { report: object }).report = {
+    placed, faces, hud, asks: asks.map(({ view: _, ...a }) => a),
+    cell: project(view, TILE / 2, TOP, 0).x - project(view, -TILE / 2, TOP, 0).x,
+    wallTop: project(view, 0, 0.95, (-gh / 2) * TILE).y,
+  };
+
+  const held = (snap.entities[`c${ME}`] as { h?: { t: string; c?: string[]; p?: string } } | undefined)?.h;
+  const heldDish = held?.t === 'plate' ? menuOf(level).find((id) => recipeOf(id).parts.slice().sort().join() === [...(held.c ?? [])].sort().join()) : undefined;
+  return (
+    <div class="hud">
+      {placed.map((b) => {
+        const o = asks.find((a) => a.id === b.id)!.view;
+        return (
+          <div key={b.id} class={`bubble ${b.side} ${o.mood} ${o.asking ? 'asking' : ''}`} style={{ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, '--tail': `${Math.min(b.w - 12 * u, Math.max(12 * u, b.tail))}px` }}>
+            <Pie left={o.left} mood={o.mood} />
+            {o.asking ? <b>點餐</b> : o.dishes.map((d, k) => <span key={k} class={d.done ? 'pic done' : 'pic'}><Img src={w.food(d.id)} /></span>)}
+            {o.named && <em>指名</em>}
+            {o.hurry && <em class="hurry">急</em>}
+          </div>
+        );
+      })}
+      {map.stations.map((s) => {
+        const wire = entities.get(s.id) as StationWire | undefined;
+        if (!wire?.cook || wire.cook.k === undefined || !s.item) return null;
+        const p = at(s.x, s.y, topHeight(s) + 0.42);
+        const state = heatState(s.item as Process, wire.cook, tick);
+        const done = Math.min(1, (tick - wire.cook.k) / cookTicks(s.item as Process));
+        return <span key={s.id} class={`cook ${state}`} style={{ left: `${p.x}px`, top: `${p.y}px`, '--done': `${done * 360}deg` }} />;
+      })}
+      {poses.map((p) => {
+        const foot = at(p.x, p.y, 0, 0, 0.27);
+        return <span key={p.seat} class={p.seat === ME ? 'who me' : 'who'} style={{ left: `${foot.x}px`, top: `${foot.y}px`, '--seat': seatColor(p.seat) }}>{SEATS[p.seat]!.name}</span>;
+      })}
+
+      <div class="score">
+        <Img src={w.coin()} />
+        <b>{board.score}</b>
+        <span class="track" role="img" aria-label={board.next === null ? '三星全拿' : `下一顆星 ${board.next} 分`}>
+          <i style={{ width: `${board.fill * 100}%` }} />
+          {[...board.notches, 1].map((x, k) => <span key={k} style={{ left: `${x * 100}%` }}><Img src={w.star(board.stars > k)} /></span>)}
+        </span>
+      </div>
+      <div class="time">
+        <span class="signal" role="img" aria-label="網路順暢"><i /><i /><i /></span>
+        <b>{clock(board.seconds ?? 0)}</b>
+      </div>
+      <button type="button" class="round pause" aria-label="暫停"><Icon name="pause" /></button>
+      <div class="hands">
+        {held && (
+          <button type="button" class="round drop" aria-label="放下手上的東西">
+            <Img src={heldDish ? w.food(heldDish) : w.food('tomato')} />
+            <small>放下</small>
+          </button>
+        )}
+        <button type="button" class="round emote" aria-label="表情">
+          <Img src={w.face('mushroom', 160, 160, { yaw: 0, at: 0.78, dist: 2.3, pitch: 0.05 })} />
+          <small>喊話</small>
+        </button>
+      </div>
+      <Rail w={w} level={level} />
+    </div>
+  );
+}
+
+// ───────── 結算 ─────────
+function Result({ w, r }: { w: World; r: ResultInfo }) {
+  const level = LEVELS.find((l) => l.id === r.level)!;
+  const lines = resultLines(r);
+  const next = r.stars < 3 ? r.marks[r.stars as 0 | 1 | 2] - r.score : 0;
+  const Cook = ({ k }: { k: number }) => (
+    <figure style={{ '--seat': seatColor(k) }}>
+      <Img src={w.face(SEATS[k]!.who, 360, 480, { yaw: k === 0 || k === 1 ? 0.3 : -0.3, act: 'cheer', at: 0.62, dist: 4.1, pitch: 0.06 })} />
+      <figcaption><b>{SEATS[k]!.name}</b><small>{praise(r, k)}</small></figcaption>
+    </figure>
+  );
+  return (
+    <main class="result">
+      <div class="team"><Cook k={1} /><Cook k={0} /></div>
+      <section class="bill">
+        <header><h1>結帳單</h1><p>{level.name}<small>{r.crew} 人</small></p></header>
+        <ul>
+          {lines.map((l) => (
+            <li key={l.label} class={l.value < 0 ? 'loss' : ''}><span>{l.label}</span><i /><b>{l.value < 0 ? `−${-l.value}` : `+${l.value}`}</b></li>
+          ))}
+        </ul>
+        <p class="total"><span>總分</span><b>{r.score}</b><em class="stamp">新紀錄</em></p>
+        <div class="medals">
+          {[0, 1, 2].map((k) => (
+            <span key={k} class={r.stars > k ? 'on' : ''}><Img src={w.star(r.stars > k, 220)} /><small>{r.marks[k as 0 | 1 | 2]}</small></span>
+          ))}
+        </div>
+        <p class="next">{next > 0 ? <>再 <b>{next}</b> 分就三顆星</> : '三顆星全拿'}</p>
+        <footer>
+          <button type="button" class="go">再來一次</button>
+          <button type="button" class="second">回選關</button>
+        </footer>
+      </section>
+      <div class="team right"><Cook k={2} /><Cook k={3} /></div>
+    </main>
+  );
+}
+
+// ───────── 開場 ─────────
+const world = await makeWorld(document.querySelector('canvas')!, (q.get('kitchen') as KitchenLook) ?? 'calm');
+const id = q.get('level') ?? '1-4';
+const level = LEVELS.find((l) => l.id === id)!;
+const at = Number(q.get('at') ?? 0);
+const load = (path: string) => fetch(path).then((r) => r.json());
+let page: ComponentChildren = null;
+let draw = () => {};
+document.body.className = screenName;
+if (screenName === 'play' || screenName === 'menu') {
+  const state = await load(`./state/${id}-4.json`);
+  const snap = state.shots[at] as Snapshot;
+  if (q.has('tense')) {
+    // 只把一位客人的耐心調低，看得到黃色與紅色
+    const [first] = Object.entries(snap.entities).filter(([k, v]) => k[0] === 'o' && !(v as { ask?: 1 }).ask);
+    if (first) {
+      const o = first[1] as unknown as OrderWire;
+      o.d = snap.tick + Math.round(o.n * 0.2);
+    }
+  }
+  const size = { w: W, h: H, pad: screenName === 'menu' ? { top: 6, right: 6, bottom: 6, left: 6 } : padOf() };
+  const shot = drawKitchen(world, id, screenName === 'menu' ? { tick: 0, entities: { g: snap.entities.g!, ...Object.fromEntries(SEATS.map((_, k) => [`c${k}`, { x: (3 + k * 1.3) * 256, y: 4 * 256, f: 2 }])) } } : snap, SEATS, size);
+  draw = () => {
+    world.stage.look(shot.view, Math.hypot(shot.map.grid.w, shot.map.grid.h) * 0.42);
+    world.stage.render();
+  };
+  page = screenName === 'menu' ? <Menu w={world} level={level} marks={state.summary.marks} /> : <Play w={world} shot={shot} snap={snap} />;
+  if (screenName === 'play') void callView;
+} else {
+  // 大廳和結算：同一間真的 3D 廚房當背景，拉近、放糊
+  const shot = drawKitchen(world, screenName === 'result' ? id : '1-1', null, [], { w: W, h: H, pad: { top: -40, right: -120, bottom: -150, left: -120 } });
+  draw = () => {
+    world.stage.look(shot.view, 5);
+    world.stage.render();
+  };
+  page = screenName === 'result' ? <Result w={world} r={await load('./state/result-1-4.json')} /> : <Lobby w={world} />;
+}
+render(page, document.getElementById('ui')!);
+void moodOf;
+draw();
+await document.fonts.ready;
+await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+(window as unknown as { done: boolean }).done = true;

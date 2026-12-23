@@ -12,7 +12,7 @@ const [id = '1-4', crewText = '4', pauseText = '26'] = process.argv.slice(2);
 const level = LEVELS.find((l) => l.id === id)!;
 const crew = Number(crewText);
 const shots: { score: number; tick: number; entities: Record<string, Json> }[] = [];
-const { summary, game } = play(level, crew, {
+const { summary } = play(level, crew, {
   pause: Number(pauseText),
   inspect: (g) => {
     const e = g.entities();
@@ -34,6 +34,6 @@ for (const s of [...shots].sort((a, b) => b.score - a.score)) {
 }
 writeFileSync(
   new URL(`./state/${id}-${crew}.json`, import.meta.url),
-  JSON.stringify({ level: id, crew, shots: best, summary: { ...summary, marks: game.plan.marks } }),
+  JSON.stringify({ level: id, crew, shots: best, summary }),
 );
 console.log(best.map((b) => [b.tick, b.score.toFixed(1), Object.keys(b.entities).filter((k) => k[0] === 'o').length]), summary);

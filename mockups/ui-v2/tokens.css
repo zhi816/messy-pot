@@ -1,0 +1,38 @@
+/* 介面顏色全部在這裡。換配色只改這一份；data-theme 是給宇挑的其他組合 */
+:root {
+  /* 底：奶油紙、搪瓷白 */
+  --cream: #fbf4e4;
+  --cream-2: #f3e8d1;
+  --cream-edge: #dcc9a6;
+  --enamel: #fffdf7;
+  /* 暖木：出餐台、招牌、層板 */
+  --wood-light: #e3b98a;
+  --wood: #c98f5a;
+  --wood-deep: #9a6638;
+  --wood-dark: #6b452a;
+  /* 淺灰綠、霧藍 */
+  --sage-light: #d3dfcd;
+  --sage: #a9bca4;
+  --sage-deep: #5f7b61;
+  --mist-light: #d5e1e6;
+  --mist: #a9c0cc;
+  --mist-deep: #4f7185;
+  /* 字 */
+  --ink: #45311f;
+  --ink-2: #75593f;
+  /* 食物點綴：番茄＝扣分與快沒耐心、蛋黃＝星星與錢、青蔥＝可以按下去的主按鈕 */
+  --tomato: #cf4a2e;
+  --yolk: #f4b63f;
+  --yolk-deep: #b9770f;
+  --scallion: #4c9147;
+  --scallion-light: #6db25f;
+  --scallion-deep: #33692f;
+
+  --main: var(--scallion);
+  --main-light: var(--scallion-light);
+  --main-deep: var(--scallion-deep);
+
+  --shadow: 0 0.2rem 0.6rem rgb(69 49 31 / 0.22);
+  --r: 1.2rem;
+  --font: 'Chiron GoRound TC Variable', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+}
