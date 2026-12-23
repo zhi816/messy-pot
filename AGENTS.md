@@ -47,14 +47,14 @@
 3. **文件內容用繁體中文，檔名用英文。** 每份文件開頭先寫 2–3 行摘要。
 4. 做了決定就寫一份 ADR；做了改動就更新 `CHANGELOG.md`；工作紀錄寫進 `docs/devlog/`。
 5. `.claude/skills/` 裡的腳本執行前要先問過宇。
-6. **一件事一條分支，同一塊檔案同時只有一個 AI 改**，做完開草稿 PR 並填交接單。合併、登入、部署、付費都只由宇決定。細節見 [docs/AI_COLLAB.md](docs/AI_COLLAB.md)。
-7. **repo 是公開的**：不放密碼、金鑰、個人資料，別的遊戲的截圖或素材不合併進來（唯一的暫時例外見 AI_COLLAB §4）。
+6. **一件事一條分支，同一塊檔案同時只有一個 AI 改**，做完開草稿 PR 並填交接單。合進工作分支由 Claude 做；合進 `main`、登入、部署、付費都只由宇決定。細節見 [docs/AI_COLLAB.md](docs/AI_COLLAB.md)。
+7. **repo 是公開的**：不放密碼、金鑰、個人資料，別的遊戲的截圖或素材不合併進來（唯一的例外見 AI_COLLAB §4）。
 
 ## 文件地圖（需要時才讀）
 | 文件 | 什麼時候讀 |
 |---|---|
 | [docs/AI_COLLAB.md](docs/AI_COLLAB.md) | 動手改任何東西之前（分工、交接、合併） |
-| [docs/AI_BOARD.md](docs/AI_BOARD.md) | 想知道誰在做什麼、要領工作時 |
+| [docs/AI_BOARD.md](docs/AI_BOARD.md) | 想知道誰在做什麼、要領工作時（Antigravity 從它的第一節開始） |
 | [docs/design/GDD.md](docs/design/GDD.md) | 要做玩法、操作、房間、存檔、角色相關功能時 |
 | [docs/design/BENCHMARK.md](docs/design/BENCHMARK.md) | 要做操作、工作站、計分、計時、難度、星數、紀錄時（玩法最低標準與 v1 起始數值） |
 | [docs/design/REFERENCE_CHECK.md](docs/design/REFERENCE_CHECK.md) | 想依原作改規格數值時（Grok 資料的核對結果、還沒證實的說法） |

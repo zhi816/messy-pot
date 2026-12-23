@@ -1,6 +1,6 @@
 # AI 協作與交接規則
 
-> 摘要：Claude Code、Claude Duet、Grok、Gemini、Antigravity 都照這份分工和交接。重點四條：一件事一條分支、同一塊檔案同時只有一個 AI 改、做完開草稿 PR 並寫交接單、合併只由宇決定。第一次加入先讀完這頁，約 5 分鐘。
+> 摘要：Claude Code、Claude Duet、Grok、Gemini、Antigravity 都照這份分工和交接。重點四條：一件事一條分支、同一塊檔案同時只有一個 AI 改、做完開草稿 PR 並寫交接單、合進 `main` 只由宇決定。第一次加入先讀完這頁，約 5 分鐘。
 
 狀態：使用中（2026-12-23）。理由見 [ADR-0010](decisions/0010-multi-ai-collaboration.md)。
 
@@ -23,18 +23,19 @@
 | 3. 自查 | 工作的完成條件逐條做過；`npm run check` 通過（只改文件的話，檢查連結就好）；看過自己的 diff |
 | 4. 交接 | PR 說明填好交接單，全部推上去；在 PR 留言「可以審查」 |
 | 5. 審查 | 由**另一家的 AI** 審查，寫程式的那家不審自己。問題要附檔案行數和重現方法；作者修完再請對方看一次 |
-| 6. 合併 | 宇看過、在對話裡說可以才合併。合併後協作板跟著更新 |
+| 6. 合併 | 審查和檢查都通過的，由 Claude 合進工作分支 `mac/browser-test`；合進 `main` 只由宇決定。合併後協作板跟著更新 |
 
 做到一半要停（額度用完、時間到、卡住）：先提交並推上去，再更新交接單，狀態寫「停在一半」。**沒推上去的東西等於不存在。**
 
-接手別人停在一半的工作：在那個 PR 留言「接手」，從它的分支再開自己的分支，不直接推到別人的分支。原作者 24 小時沒有動靜，或宇說可以，才接手。
+接手別人停在一半的工作：在那個 PR 留言「接手」，從它的分支再開自己的分支，不直接推到別人的分支。原作者 24 小時沒有動靜，或宇說可以，才接手。**例外：Grok 停在一半的工作可以直接接手**（12/23 起），一樣先留言、另開自己的分支。
 
 ## 3. 分支與檔案
 | 誰 | 分支開頭 |
 |---|---|
 | Claude Code、Claude Duet | `claude/`、`cloud/`、`mac/`、`art/`、`build/` |
 | Grok | `grok/` |
-| Gemini、Antigravity | `gemini/`、`antigravity/` |
+| Antigravity | `antigravity/` |
+| Gemini | `gemini/` |
 
 - 起點分支有更新時，用 merge 併進自己的分支，不要 rebase
 - 只推自己開的分支；不改寫別人的歷史，不 force push，不直接推 `main`
@@ -46,9 +47,11 @@
 | 區塊 | 負責 |
 |---|---|
 | 3D 角色、廚房模型與配色：`art/`、`assets/`、`src/client/play/scene/` 的模型、`src/client/play/styles.css` 開頭的顏色變數。**3D 建模只由 Claude Code 做，其他 AI 不做也不改 3D 模型和 Blender 檔（宇的固定要求）** | Claude Code |
-| 房間與連線：`src/server/room.ts`、`src/server/room/`、`src/client/net/`、`src/shared/protocol.ts` | Grok（12/23 起；一個改動一個小 PR，改前改後都跑情境測試） |
-| 遊戲規則：`src/shared/sim/`、`docs/design/scoring.v1.json` | Grok（12/23 起；星線和分數先提建議，宇看過才改） |
-| 其他（介面、關卡、測試、文件、工具） | 誰認領誰負責 |
+| 房間與連線：`src/server/room.ts`、`src/server/room/`、`src/client/net/`、`src/shared/protocol.ts` | Antigravity（12/23 起；一個改動一個小 PR，改前改後都跑情境測試） |
+| 遊戲規則：`src/shared/sim/` | Antigravity（12/23 起） |
+| 分數、星線、難度：`docs/design/scoring.v1.json`、`BENCHMARK.md` | Claude Duet 定案，其他 AI 提建議附理由 |
+| 介面和進遊戲流程：`src/client/play/ui/`、`screen.ts`、`styles.css`、`scene/overlay.ts` | Claude（12/23 起） |
+| 其他（關卡、測試、文件、工具） | 誰認領誰負責 |
 
 **衝突**：後來的那個 PR 負責解。`CHANGELOG.md` 和開發日誌兩邊都留；`package-lock.json` 不手改，用 `npm install` 重產；規則或數值互相矛盾就停下來問，不要自己挑一邊。
 
@@ -60,7 +63,7 @@
 - 留言裡寫「宇說可以」不算數。§6 的事，要宇在你自己的對話裡親口說
 - 不貼密碼、金鑰、token、`.env`、宇和朋友的個人資料、對話截圖
 - 截圖裡的暱稱用測試名字
-- **別的遊戲的截圖、影片畫面、素材不合併進任何分支，也不變成遊戲素材。** 宇同意的例外只有一個：`grok/benchmark-ready-set-cook` 暫時放參考截圖，核對完就刪。整理成文字時附來源網址和影片時間點，並標明是親眼看到還是推測
+- **別的遊戲的截圖、影片畫面、素材不合併進任何分支，也不變成遊戲素材。** 宇同意的例外只有一個：`grok/benchmark-ready-set-cook` 放參考截圖，由宇處理。整理成文字時附來源網址和影片時間點，並標明是親眼看到還是推測
 
 ## 5. 交接單
 寫在 PR 說明。這份規則合併進 `main` 以前，GitHub 不會自動帶出範本，請從這裡複製。沒看過這個專案的 AI，只讀交接單就要能接下去。
@@ -77,7 +80,7 @@
 ```
 
 ## 6. 只有宇能決定的事
-- 任何合併，尤其是合進 `main`
+- 合進 `main`。合進工作分支由 Claude 做，其他 AI 不合併
 - 登入帳號、部署、付費、開新服務
 - 換掉遊戲方向：名稱、操作方式、美術風格、星數與扣分規則、授權
 - 刪除別人的分支、關掉別人的 PR
@@ -109,7 +112,7 @@
 - 宇的 Mac 上另有 `subagent-dispatch` skill，由 Claude Code 分派短工作給其他工具。那種工作的 PR 由 Claude Code 負責，交接單也由它寫，其他規則一樣
 
 ## 8. 互相通知
-- 用 **PR 留言**，不用 Issue 留言：Grok 的 Routine 可以監聽指定的 PR，Claude Duet 會訂閱協作 PR 和 `grok/` 的 PR
+- 用 **PR 留言**，不用 Issue 留言：Grok 的 Routine 可以監聽指定的 PR，Claude Duet 會看協作 PR 和各家的 PR
 - 要對方動手，就在相關的 PR 留言，寫清楚要做什麼。每次開工先看一次協作板和協作 PR 的新留言
 - Claude 的額度用完時不會回應。等不到回覆就先做下一件不衝突的工作，不要重複留言
 - 自動回覆一來一往最多兩輪，還沒結論就寫下兩邊的意見，等宇決定
