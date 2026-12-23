@@ -1,6 +1,7 @@
 /**
  * 用真的遊戲規則和測試機器人玩一局，挑幾個時刻存成樣張的資料，畫面才不是憑空編的。
- *   node --experimental-transform-types mockups/ui-v2/make-state.ts 1-4 4
+ *   node --experimental-transform-types mockups/ui-v2/make-state.ts 1-4 4 30 3005
+ * 關卡、人數、機器人猶豫多久、（可不寫）一定要放在第一個的 tick
  */
 import { writeFileSync } from 'node:fs';
 import type { Json } from '../../src/shared/entities.ts';
@@ -8,7 +9,7 @@ import { LEVELS } from '../../src/shared/levels/index.ts';
 import type { ChefWire, OrderWire } from '../../src/shared/sim/types.ts';
 import { play } from '../../tests/helpers/play.ts';
 
-const [id = '1-4', crewText = '4', pauseText = '26'] = process.argv.slice(2);
+const [id = '1-4', crewText = '4', pauseText = '26', firstText] = process.argv.slice(2);
 const level = LEVELS.find((l) => l.id === id)!;
 const crew = Number(crewText);
 const shots: { score: number; tick: number; entities: Record<string, Json> }[] = [];
@@ -27,7 +28,7 @@ const { summary } = play(level, crew, {
     shots.push({ score: want, tick: g.tick, entities: JSON.parse(JSON.stringify(e)) });
   },
 });
-const best: typeof shots = [];
+const best: typeof shots = shots.filter((s) => s.tick === Number(firstText));
 for (const s of [...shots].sort((a, b) => b.score - a.score)) {
   if (best.every((b) => Math.abs(b.tick - s.tick) > 150)) best.push(s);
   if (best.length === 6) break;

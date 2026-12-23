@@ -64,6 +64,21 @@ if (only) pages.splice(0, pages.length, ...pages.filter(([s, q]) => `${s.name} $
             if (a.y + a.h > rail || a.y < 0 || a.x < 0 || a.x + a.w > w) out.push(`泡泡出界 ${a.id}`);
           });
           if (rep.asks.length !== rep.placed.length) out.push('有客人沒有泡泡');
+          // 只有結帳的泡泡可以寫名字（BENCHMARK §4.5）
+          for (const el of root.querySelectorAll('.bubble:not(.pay)')) if (/指名|阿明|小宇|小美|阿華/.test(el.textContent)) out.push(`還沒結帳就指名 ${el.textContent}`);
+          // 尖角離自己的客人最近，才不會看成別人的單
+          for (const b of rep.placed) {
+            const tip = { above: [b.x + b.tail, b.y + b.h + 6], below: [b.x + b.tail, b.y - 6], right: [b.x - 6, b.y + b.h / 2], left: [b.x + b.w + 6, b.y + b.h / 2] }[b.side];
+            const far = (g) => Math.hypot(g.x - tip[0], g.y - tip[1]);
+            const own = far(rep.guests.find((g) => g.id === b.id));
+            const other = rep.guests.find((g) => g.id !== b.id && far(g) < own - 1);
+            if (other) out.push(`泡泡指到別的客人 ${b.id} → ${other.id}`);
+          }
+          if (!!rep.call !== !!root.querySelector('.bubble.pay')) out.push('結帳的客人沒有泡泡');
+          rep.names.forEach((n, k) => {
+            for (const c of rep.solid) if (share(c, n) > 0.12) out.push(`名牌被泡泡擋到 ${n.seat} ${(share(c, n) * 100).toFixed(0)}%`);
+            for (const c of rep.names.slice(k + 1)) if (share(c, n) > 0.12) out.push(`名牌疊在一起 ${n.seat} ${c.seat}`);
+          });
           if (rep.wallTop < 0) out.push(`牆被切 ${rep.wallTop}`);
           if (rep.cell < 40) out.push(`格子太小 ${rep.cell}`);
         }

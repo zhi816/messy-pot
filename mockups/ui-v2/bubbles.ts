@@ -61,6 +61,18 @@ function options(a: Ask): [Placed, number][] {
   return out;
 }
 
+/** 連左上角凸出去的耐心圓餅一起算 */
+const whole = (b: Box): Box => ({ x: b.x - 7, y: b.y - 6, w: b.w + 9, h: b.h + 8 });
+
+/** 尖角到自己客人之間的那一段：有別的客人在裡面，看起來就像是他的泡泡 */
+function gapOf(a: Ask, t: Placed): Box {
+  if (t.side === 'above') return { x: a.x - 7, y: t.y + t.h, w: 14, h: Math.max(0, a.y - t.y - t.h) };
+  if (t.side === 'below') return { x: a.x - 7, y: a.chin, w: 14, h: Math.max(0, t.y - a.chin) };
+  const y = (a.y + a.chin) / 2 - 7;
+  if (t.side === 'right') return { x: a.x + 12, y, w: Math.max(0, t.x - a.x - 12), h: 14 };
+  return { x: t.x + t.w, y, w: Math.max(0, a.x - 12 - t.x - t.w), h: 14 };
+}
+
 export function placeBubbles(asks: readonly Ask[], area: Box, hard: readonly Box[], faces: readonly Box[]): Placed[] {
   const queue = [...asks].sort((p, q) => p.left - q.left);
   const tries = new Map(
@@ -70,24 +82,36 @@ export function placeBubbles(asks: readonly Ask[], area: Box, hard: readonly Box
         const out =
           Math.max(0, area.x - t.x) + Math.max(0, t.x + t.w - area.x - area.w) +
           Math.max(0, area.y - t.y) + Math.max(0, t.y + t.h - area.y - area.h);
-        return [t, dear + out * 400 + hard.reduce((s, b) => s + cover(t, b, GAP) * 20, 0) + faces.reduce((s, b) => s + cover(t, b) * 1.5, 0)];
+        return [t, dear + out * 400 + hard.reduce((s, b) => s + cover(t, b, GAP) * 20, 0) + faces.reduce((s, b) => s + cover(t, b) * 1.5 + cover(gapOf(a, t), b) * 8, 0)];
       }),
     ]),
   );
-  const at = new Map<string, Placed>();
-  // 第一輪照急的順序放，再重放兩輪：先放的也有機會讓一點位子出來
-  for (let round = 0; round < 3; round++) {
-    for (const a of queue) {
-      const others = [...at.values()].filter((b) => b.id !== a.id);
-      let least = Number.POSITIVE_INFINITY;
-      for (const [t, dear] of tries.get(a.id)!) {
-        const cost = dear + others.reduce((s, b) => s + cover(t, b, GAP) * 20, 0);
-        if (cost < least) {
-          least = cost;
-          at.set(a.id, t);
+  /** 照一種順序放：先放的先挑，再重放兩輪，先放的也有機會讓一點位子出來 */
+  const settle = (order: readonly Ask[]): { at: Map<string, Placed>; total: number } => {
+    const at = new Map<string, Placed>();
+    let total = 0;
+    for (let round = 0; round < 3; round++) {
+      total = 0;
+      for (const a of order) {
+        const others = [...at.values()].filter((b) => b.id !== a.id);
+        let least = Number.POSITIVE_INFINITY;
+        for (const [t, dear] of tries.get(a.id)!) {
+          const cost = dear + others.reduce((s, b) => s + cover(whole(t), whole(b)) * 20, 0);
+          if (cost < least) {
+            least = cost;
+            at.set(a.id, t);
+          }
         }
+        total += least;
       }
     }
+    return { at, total };
+  };
+  // 最急的先挑；換別人先挑明顯比較不擠時才換
+  let best = settle(queue);
+  for (let k = 1; k < queue.length; k++) {
+    const other = settle([...queue.slice(k), ...queue.slice(0, k)]);
+    if (other.total < best.total - 60) best = other;
   }
-  return [...at.values()];
+  return [...best.at.values()];
 }

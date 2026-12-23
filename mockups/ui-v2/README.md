@@ -29,4 +29,5 @@ npx vite --port 5199
 - `npm/package/`：`npm pack @fontsource-variable/chiron-goround-tc@5.3.2` 後解開（OFL 字型）
 
 ## 換對局
-`node --no-warnings --experimental-transform-types mockups/ui-v2/make-state.ts 1-4 4 26`：讓 4 個機器人真的打一局，存 6 個時刻。
+`node --no-warnings --experimental-transform-types mockups/ui-v2/make-state.ts 1-4 4 44 3165`：讓 4 個機器人真的打一局，存 6 個時刻。最後一個數字是一定要放在第一個的 tick，可以不寫。
+現在的檔案：1-4 用 `44 3165`（和結算是同一局），1-6 用 `50 3030`，2-6 用預設。

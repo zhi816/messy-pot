@@ -13,7 +13,7 @@ import type { ResultInfo } from '../../src/shared/protocol.ts';
 import { recipeOf } from '../../src/shared/recipes.ts';
 import { cookTicks, heatState } from '../../src/shared/sim/cooking.ts';
 import type { OrderWire, Process, StationWire } from '../../src/shared/sim/types.ts';
-import { type Ask, type Box, placeBubbles } from './bubbles.ts';
+import { type Ask, type Box, cover, placeBubbles } from './bubbles.ts';
 import type { KitchenLook } from './kitchen-colors.ts';
 import { drawKitchen, type KitchenShot, makeWorld, WALL_BACK, WALL_SHOWN, type Seat, type Snapshot, type Tool, type World } from './world.ts';
 
@@ -271,7 +271,7 @@ function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Sna
   const { w: gw, h: gh } = map.grid;
   const at = (x: number, y: number, h: number, dx = 0, dz = 0) => project(view, worldX(gw, x) + dx, h, worldZ(gh, y) + dz);
 
-  const asks: (Ask & { view: (typeof orders)[number] })[] = [];
+  const asks: (Ask & { view: (typeof orders)[number] | null })[] = [];
   const faces: Box[] = [];
   const serves = map.stations.filter((s) => s.kind === 'serve' && !(entities.get(s.id) as StationWire | undefined)?.off);
   const headAt = (s: (typeof map.stations)[number]) => {
@@ -292,15 +292,33 @@ function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Sna
     const toward = Math.abs(seat.x) > Math.abs(seat.z) ? (seat.x > 0 ? 'left' : 'right') : seat.z > 0 ? 'above' : 'below';
     asks.push({ id: o.key, ...head, toward, w: (o.asking ? 48 : 12 + o.dishes.length * 31) * u, h: 37 * u, left: o.left, view: o });
   }
+  // 吃完叫人收錢的客人：只有這時候才指名（BENCHMARK §4.5）
+  const call = callView(entities, tick);
+  const payer = call && map.byId.get(call.at);
+  if (call && payer) {
+    const head = headAt(payer);
+    faces.push(faceOf(head));
+    const seat = seatOf(map, payer);
+    const toward = Math.abs(seat.x) > Math.abs(seat.z) ? (seat.x > 0 ? 'left' : 'right') : seat.z > 0 ? 'above' : 'below';
+    asks.push({ id: 'pay', ...head, toward, w: 46 * u, h: 43 * u, left: -1, view: null });
+  }
   // 正在吃的客人沒有泡泡，但臉一樣不能蓋
-  for (const s of map.stations) if ((entities.get(s.id) as StationWire | undefined)?.eat) faces.push(faceOf(headAt(s)));
-  const names: Box[] = [];
+  const eating: { id: string; x: number; y: number }[] = [];
+  for (const s of map.stations) {
+    if (!(entities.get(s.id) as StationWire | undefined)?.eat) continue;
+    const head = headAt(s);
+    faces.push(faceOf(head));
+    eating.push({ id: s.id, x: head.x, y: (head.y + head.chin) / 2 });
+  }
+  /** 名牌可以放的位置：腳下、頭上、腳邊兩側。先算好，等泡泡放完再挑沒被擋到的 */
+  const tags: { seat: number; spots: Box[] }[] = [];
   for (const p of poses) {
     const top = at(p.x, p.y, 1.02);
     const chin = at(p.x, p.y, 0.45);
     faces.push({ x: top.x - 15 * u, y: top.y, w: 30 * u, h: chin.y - top.y });
     const foot = at(p.x, p.y, 0, 0, 0.27);
-    names.push({ x: foot.x - 16 * u, y: foot.y, w: 32 * u, h: 15 * u });
+    const tag = (x: number, y: number): Box => ({ x: x - 16 * u, y, w: 32 * u, h: 15 * u });
+    tags.push({ seat: p.seat, spots: [tag(foot.x, foot.y), tag(foot.x, top.y - 13 * u), tag(foot.x - 32 * u, foot.y - 12 * u), tag(foot.x + 32 * u, foot.y - 12 * u)] });
   }
   const R = W - safe.right;
   const hud: Box[] = [
@@ -310,9 +328,43 @@ function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Sna
     { x: R - 50 * u, y: 50 * u, w: 44 * u, h: 46 * u },
   ];
   const area: Box = { x: safe.left + 7, y: 7, w: W - safe.left - safe.right - 14, h: H - safe.bottom - rail - 18 * u };
-  const placed = placeBubbles(asks, area, hud, [...faces, ...names]);
+  // 叫到自己時，上緣多一條提示：左右挪到不蓋住客人和爐火的地方
+  const strip: Box = { x: safe.left + 104 * u, y: 5 * u, w: 134 * u, h: 27 * u };
+  if (call?.seat === ME) {
+    const rings = map.stations.filter((s) => (entities.get(s.id) as StationWire | undefined)?.cook).map((s) => {
+      const p = at(s.x, s.y, topHeight(s) + 0.42);
+      return { x: p.x - 11 * u, y: p.y - 11 * u, w: 22 * u, h: 22 * u };
+    });
+    let least = Number.POSITIVE_INFINITY;
+    for (let x = safe.left + 104 * u; x <= R - 98 * u - strip.w; x += 6 * u) {
+      const cost = [...faces, ...rings].reduce((sum, b) => sum + cover({ ...strip, x }, b), 0) + Math.abs(x + strip.w / 2 - W / 2) * 0.1;
+      if (cost < least) [least, strip.x] = [cost, x];
+    }
+    hud.push(strip);
+  }
+  const placed = placeBubbles(asks, area, hud, [...faces, ...tags.map((t) => t.spots[0]!)]);
+  // 耐心圓餅凸出泡泡左上角，名牌要連它一起避開
+  const solid = placed.map((b) => ({ x: b.x - 9 * u, y: b.y - 9 * u, w: b.w + 9 * u, h: b.h + (b.id === 'pay' ? 19 : 11) * u }));
+  const names: (Box & { seat: number })[] = [];
+  for (const t of tags) {
+    const cost = (s: Box, k: number) => k * 40 + [...solid, ...names, ...hud].reduce((sum, b) => sum + cover(s, b) * 10, 0) + (k ? faces.reduce((sum, b) => sum + cover(s, b), 0) : 0);
+    const best = t.spots.map((s, k) => ({ s, c: cost(s, k) })).sort((a, b) => a.c - b.c)[0]!;
+    names.push({ ...best.s, seat: t.seat });
+  }
+  const mine = call && call.seat === ME ? placed.find((b) => b.id === 'pay') : undefined;
+  const meAt = poses.find((p) => p.seat === ME);
+  // 從自己指向叫你的客人；很近就不用畫
+  const trail: { x: number; y: number; a: number }[] = [];
+  if (mine && meAt) {
+    const from = at(meAt.x, meAt.y, 0.3);
+    const to = headAt(payer!);
+    const len = Math.hypot(to.x - from.x, to.y - from.y);
+    const a = Math.atan2(to.y - from.y, to.x - from.x);
+    if (len > 70 * u) for (const k of [30, 41, 52]) trail.push({ x: from.x + Math.cos(a) * k * u, y: from.y + Math.sin(a) * k * u, a });
+    if (trail.some((t) => solid.some((b) => cover({ x: t.x - 6, y: t.y - 6, w: 12, h: 12 }, b)))) trail.length = 0;
+  }
   (window as unknown as { report: object }).report = {
-    placed, faces, hud, asks: asks.map(({ view: _, ...a }) => a),
+    placed, faces, hud, names, solid, call, guests: [...asks.map((a) => ({ id: a.id, x: a.x, y: (a.y + a.chin) / 2 })), ...eating], asks: asks.map(({ view: _, ...a }) => a),
     cell: project(view, TILE / 2, TOP, 0).x - project(view, -TILE / 2, TOP, 0).x,
     wallTop: project(view, 0, WALL_SHOWN, (-gh / 2) * TILE - WALL_BACK).y,
   };
@@ -323,11 +375,22 @@ function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Sna
     <div class="hud">
       {placed.map((b) => {
         const o = asks.find((a) => a.id === b.id)!.view;
+        const box = { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, '--tail': `${Math.min(b.w - 12 * u, Math.max(12 * u, b.tail))}px` };
+        if (!o) {
+          const who = call!.seat === null ? null : SEATS[call!.seat]!;
+          return (
+            <div key={b.id} class={`bubble pay ${b.side}`} style={{ ...box, '--seat': call!.seat === null ? 'var(--ink-2)' : seatColor(call!.seat) }}>
+              <Pie left={call!.left} mood={call!.left > 0.5 ? 'green' : call!.left > 0.2 ? 'yellow' : 'red'} />
+              {who && <span class="pic face"><Img src={w.face(who.who, 160, 160, { yaw: 0, at: 0.78, dist: 2.3, pitch: 0.05 })} /></span>}
+              <span class={who ? 'coin' : 'coin big'}><Img src={w.coin()} /></span>
+              <em class="callee">{who ? who.name : '誰都可以'}</em>
+            </div>
+          );
+        }
         return (
-          <div key={b.id} class={`bubble ${b.side} ${o.mood} ${o.asking ? 'asking' : ''}`} style={{ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, '--tail': `${Math.min(b.w - 12 * u, Math.max(12 * u, b.tail))}px` }}>
+          <div key={b.id} class={`bubble ${b.side} ${o.mood} ${o.asking ? 'asking' : ''}`} style={box}>
             <Pie left={o.left} mood={o.mood} />
             {o.asking ? <b>點餐</b> : o.dishes.map((d, k) => <span key={k} class={d.done ? 'pic done' : 'pic'}><Img src={w.food(d.id)} /></span>)}
-            {o.named && <em>指名</em>}
             {o.hurry && <em class="hurry">急</em>}
           </div>
         );
@@ -340,10 +403,9 @@ function Play({ w, shot, snap, marks }: { w: World; shot: KitchenShot; snap: Sna
         const done = Math.min(1, (tick - wire.cook.k) / cookTicks(s.item as Process));
         return <span key={s.id} class={`cook ${state}`} style={{ left: `${p.x}px`, top: `${p.y}px`, '--done': `${done * 360}deg` }} />;
       })}
-      {poses.map((p) => {
-        const foot = at(p.x, p.y, 0, 0, 0.27);
-        return <span key={p.seat} class={p.seat === ME ? 'who me' : 'who'} style={{ left: `${foot.x}px`, top: `${foot.y}px`, '--seat': seatColor(p.seat) }}>{SEATS[p.seat]!.name}</span>;
-      })}
+      {trail.map((t, k) => <i key={k} class="toward" style={{ left: `${t.x}px`, top: `${t.y}px`, '--turn': `${t.a}rad`, '--seat': seatColor(ME), opacity: 0.55 + k * 0.2 }} />)}
+      {names.map((n) => <span key={n.seat} class={n.seat === ME ? 'who me' : 'who'} style={{ left: `${n.x + n.w / 2}px`, top: `${n.y}px`, '--seat': seatColor(n.seat) }}>{SEATS[n.seat]!.name}</span>)}
+      {mine && <p class="called" role="status" style={{ left: `${strip.x}px`, top: `${strip.y}px`, width: `${strip.w}px`, height: `${strip.h}px`, '--seat': seatColor(ME) }}><Img src={w.coin()} />客人叫你收錢</p>}
 
       <div class="score">
         <Img src={w.coin()} />
@@ -440,7 +502,6 @@ if (screenName === 'play' || screenName === 'menu') {
     world.stage.render();
   };
   page = screenName === 'menu' ? <Menu w={world} level={level} marks={state.summary.marks} /> : <Play w={world} shot={shot} snap={snap} marks={state.summary.marks} />;
-  if (screenName === 'play') void callView;
 } else {
   // 大廳和結算：同一間真的 3D 廚房當背景，拉近、放糊
   const shot = drawKitchen(world, screenName === 'result' ? id : '1-1', null, [], { w: W, h: H, pad: { top: -40, right: -120, bottom: -150, left: -120 } });
