@@ -37,12 +37,7 @@ export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'failed';
  */
 export type SignInAnswer = 'new' | 'mine';
 export type SignInResult =
-  | 'ok'
-  | 'invalid'
-  | 'rate-limit'
-  | 'offline'
-  | { ask: 'new' }
-  | { ask: 'mine'; stars: number };
+  'ok' | 'invalid' | 'rate-limit' | 'offline' | { ask: 'new' } | { ask: 'mine'; stars: number };
 
 export interface Platform {
   identity: {

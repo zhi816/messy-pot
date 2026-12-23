@@ -7,7 +7,17 @@ import type { StationWire } from '../../../shared/sim/types.ts';
 import type { GameAudio } from '../../audio/index.ts';
 import type { Session } from '../../contract.ts';
 import { floatOf } from '../model/hud.ts';
-import { fitChefs, fitView, type Insets, LINE_UP, pick, type Point, type View, worldX, worldZ } from '../model/view.ts';
+import {
+  fitChefs,
+  fitView,
+  type Insets,
+  LINE_UP,
+  type Point,
+  pick,
+  type View,
+  worldX,
+  worldZ,
+} from '../model/view.ts';
 import { loadKit } from './assets.ts';
 import { Chef } from './chef.ts';
 import { dishShape, foodShape } from './food.ts';
@@ -202,7 +212,8 @@ export class Director {
     const { play } = this;
     if (!play || !this.playing) return;
     this.audio.event(e, this.playing.session.me.peek());
-    if (e.seat !== undefined && (e.e === 'serve' || e.e === 'collect' || e.e === 'cut')) play.chef(e.seat)?.jump();
+    if (e.seat !== undefined && (e.e === 'serve' || e.e === 'collect' || e.e === 'cut'))
+      play.chef(e.seat)?.jump();
     const float = floatOf(e);
     const s = e.id ? play.map.byId.get(e.id) : undefined;
     if (float && s) {

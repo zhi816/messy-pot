@@ -81,7 +81,13 @@ class Slot {
 
 const coins = (): Shape =>
   fuse(
-    ...[0, 1, 2].map((k) => put(disc(0.075, 0.022, k % 2 ? '#ffe08a' : '#f7c95b', 0.007), { x: (k - 1) * 0.05, y: k * 0.024, z: (k % 2) * 0.05 })),
+    ...[0, 1, 2].map((k) =>
+      put(disc(0.075, 0.022, k % 2 ? '#ffe08a' : '#f7c95b', 0.007), {
+        x: (k - 1) * 0.05,
+        y: k * 0.024,
+        z: (k % 2) * 0.05,
+      }),
+    ),
   );
 
 const flame = (hex: string, h: number): Shape =>
@@ -212,7 +218,11 @@ export class PlayView {
     };
     const top = topHeight(station);
     spot.item.mesh.position.y = top;
-    spot.cook.mesh.position.set(0, station.item === 'boil' ? 0.8 : station.item === 'pour' ? 0.545 : 0.6, station.item === 'pour' ? 0.14 : 0);
+    spot.cook.mesh.position.set(
+      0,
+      station.item === 'boil' ? 0.8 : station.item === 'pour' ? 0.545 : 0.6,
+      station.item === 'pour' ? 0.14 : 0,
+    );
     const sink = station.kind === 'sink';
     spot.clean.mesh.position.set(sink ? 0.2 : 0, sink ? 0.6 : top, sink ? -0.12 : 0);
     spot.dirty.mesh.position.set(sink ? -0.1 : 0, sink ? 0.46 : top, sink ? 0.08 : 0);
@@ -245,7 +255,11 @@ export class PlayView {
     }
     const chef = new Chef(this.stage, this.kit, look);
     this.root.add(chef.root);
-    const mark = this.stage.mesh(put(ring(0.27, 0.02, seatColor(seat), 28), { y: 0.012 }), this.stage.glow, false);
+    const mark = this.stage.mesh(
+      put(ring(0.27, 0.02, seatColor(seat), 28), { y: 0.012 }),
+      this.stage.glow,
+      false,
+    );
     chef.root.add(mark);
     this.chefs.set(seat, { chef, held: new Slot(this.shelf, this.stage, chef.hand), yaw: 0 });
   }
@@ -325,7 +339,14 @@ export class PlayView {
     if (s.kind === 'belt') {
       // 東西從上一格滑進來
       const late = wire.m === undefined ? 0 : 1 - Math.min(1, (f.tick - wire.m) / (RULES.beltTicks * 0.6));
-      const [dx, dy] = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const)[s.dir ?? 1]!;
+      const [dx, dy] = (
+        [
+          [0, -1],
+          [1, 0],
+          [0, 1],
+          [-1, 0],
+        ] as const
+      )[s.dir ?? 1]!;
       spot.item.mesh.position.x = -dx * TILE * late;
       spot.item.mesh.position.z = -dy * TILE * late;
     }
@@ -394,7 +415,15 @@ export class PlayView {
       m.rotation.set(0, seat.ry + Math.sin(this.time * 1.4 + s.cell) * 0.08, 0);
       spot.guest.size = Math.max(0.001, spot.here);
     }
-    for (const slot of [spot.item, spot.cook, spot.clean, spot.dirty, spot.extra, spot.guest, ...spot.dishes]) {
+    for (const slot of [
+      spot.item,
+      spot.cook,
+      spot.clean,
+      spot.dirty,
+      spot.extra,
+      spot.guest,
+      ...spot.dishes,
+    ]) {
       if (slot.shown) slot.tick(f.dt);
     }
   }

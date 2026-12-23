@@ -18,7 +18,8 @@
   --shadow: 0 0.4rem 1.2rem rgb(90 59 46 / 0.18);
   font-size: 10px;
   color: var(--ink);
-  font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "PingFang TC", "Noto Sans TC",
+  font-family:
+    ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "PingFang TC", "Noto Sans TC",
     "Microsoft JhengHei", system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
 }
@@ -127,7 +128,10 @@ ul {
   line-height: 1.15;
   white-space: nowrap;
   background: var(--cream);
-  box-shadow: inset 0 -0.35rem 0 var(--edge), inset 0 0.15rem 0 #fff, var(--shadow);
+  box-shadow:
+    inset 0 -0.35rem 0 var(--edge),
+    inset 0 0.15rem 0 #fff,
+    var(--shadow);
   transition: transform 0.08s;
 }
 .btn:active {
@@ -140,7 +144,10 @@ ul {
 .btn.main {
   color: #fff;
   background: var(--coral);
-  box-shadow: inset 0 -0.4rem 0 var(--coral-dark), inset 0 0.2rem 0 #ff9d86, var(--shadow);
+  box-shadow:
+    inset 0 -0.4rem 0 var(--coral-dark),
+    inset 0 0.2rem 0 #ff9d86,
+    var(--shadow);
   text-shadow: 0 0.1rem 0 var(--coral-dark);
 }
 .btn.quiet {
@@ -275,7 +282,9 @@ input:not([type="range"]) {
   border: 0;
   border-radius: 2.3rem;
   background: #fff;
-  box-shadow: inset 0 0.2rem 0 var(--edge), inset 0 0 0 0.2rem var(--edge);
+  box-shadow:
+    inset 0 0.2rem 0 var(--edge),
+    inset 0 0 0 0.2rem var(--edge);
   /* 小於 16px 時 iPhone 會自動放大整個畫面 */
   font-size: max(16px, 1.6rem);
   font-weight: 600;
@@ -344,7 +353,9 @@ input::placeholder {
   padding: 1.6rem 1.8rem;
   border-radius: 2.6rem;
   background: var(--cream);
-  box-shadow: inset 0 -0.5rem 0 var(--edge), 0 0.8rem 2.4rem rgb(90 59 46 / 0.3);
+  box-shadow:
+    inset 0 -0.5rem 0 var(--edge),
+    0 0.8rem 2.4rem rgb(90 59 46 / 0.3);
   animation: pop 0.18s ease-out;
 }
 .dialog.wide {
@@ -418,7 +429,9 @@ input::placeholder {
   border: 0.3rem solid transparent;
   border-radius: 2.2rem;
   background: #fff;
-  box-shadow: inset 0 -0.3rem 0 rgb(90 59 46 / 0.14), 0 0 0 0.1rem var(--edge);
+  box-shadow:
+    inset 0 -0.3rem 0 rgb(90 59 46 / 0.14),
+    0 0 0 0.1rem var(--edge);
   font-size: 1.4rem;
   font-weight: 700;
 }
@@ -483,7 +496,9 @@ input::placeholder {
   border: 0.35rem solid transparent;
   border-radius: 2rem;
   background: var(--cream);
-  box-shadow: inset 0 -0.4rem 0 var(--edge), var(--shadow);
+  box-shadow:
+    inset 0 -0.4rem 0 var(--edge),
+    var(--shadow);
   overflow: hidden;
 }
 .card i {
@@ -677,7 +692,9 @@ input::placeholder {
   border: 0;
   border-radius: 0.8rem 0.8rem 1.4rem 1.4rem;
   background: var(--cream);
-  box-shadow: inset 0 -0.2rem 0 var(--edge), 0 0.2rem 0.6rem rgb(90 59 46 / 0.2);
+  box-shadow:
+    inset 0 -0.2rem 0 var(--edge),
+    0 0.2rem 0.6rem rgb(90 59 46 / 0.2);
   animation: drop 0.25s ease-out;
 }
 .order.yellow {
@@ -749,7 +766,9 @@ input::placeholder {
   padding: 0 1.4rem;
   border-radius: 2.2rem;
   background: var(--cream);
-  box-shadow: inset 0 -0.3rem 0 var(--edge), var(--shadow);
+  box-shadow:
+    inset 0 -0.3rem 0 var(--edge),
+    var(--shadow);
   font-variant-numeric: tabular-nums;
 }
 .time {
@@ -863,7 +882,9 @@ input::placeholder {
   padding: 1.2rem 1.6rem;
   border-radius: 2.4rem;
   background: rgb(255 250 241 / 0.94);
-  box-shadow: inset 0 -0.5rem 0 var(--edge), var(--shadow);
+  box-shadow:
+    inset 0 -0.5rem 0 var(--edge),
+    var(--shadow);
   overflow-y: auto;
   touch-action: pan-y;
 }

@@ -107,7 +107,13 @@ export function Home({ store }: { store: Store }) {
             {stars}／{MAX_STARS}
             <span class="id">{login.value ?? '取個 ID 保存紀錄'}</span>
           </Button>
-          <Button store={store} kind="quiet" icon="sound" label="聲音" onClick={() => (store.sheet.value = 'sound')} />
+          <Button
+            store={store}
+            kind="quiet"
+            icon="sound"
+            label="聲音"
+            onClick={() => (store.sheet.value = 'sound')}
+          />
         </div>
       </section>
     </main>

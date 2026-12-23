@@ -28,7 +28,8 @@ export default {
     try {
       response = await route(request, env, url);
     } catch (err) {
-      if (err instanceof HttpError) response = json({ ...err.detail, error: err.code }, err.status, err.headers);
+      if (err instanceof HttpError)
+        response = json({ ...err.detail, error: err.code }, err.status, err.headers);
       else {
         log('error', 'request-failed', { method: request.method, message: errorText(err) });
         response = json({ error: 'unavailable' }, 503);

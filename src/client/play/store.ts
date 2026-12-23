@@ -1,14 +1,14 @@
 import { effect, signal } from '@preact/signals';
 import { levelById } from '../../shared/levels/index.ts';
 import type { ErrorCode, GameEvent } from '../../shared/protocol.ts';
-import { type GameAudio, createAudio } from '../audio/index.ts';
+import { createAudio, type GameAudio } from '../audio/index.ts';
 import type { Platform, Session } from '../contract.ts';
 import { createSession } from '../net/session.ts';
 import { createWebPlatform } from '../platform/web.ts';
 import { toastOf } from './model/hud.ts';
 import type { Insets } from './model/view.ts';
-import { keepAwake, screen, tryLandscape } from './screen.ts';
 import { type Actor, Director, type Scene } from './scene/director.ts';
+import { keepAwake, screen, tryLandscape } from './screen.ts';
 
 /** 為什麼不在房間裡了，寫給玩家看 */
 const GONE: Record<ErrorCode | 'offline', string> = {
@@ -58,7 +58,8 @@ export class Store {
     // 模型和地圖都好了，才告訴伺服器可以開始
     effect(() => {
       const s = this.session.value;
-      if (s?.room.value?.phase === 'loading' && s.map.value && this.director.state.value === 'ready') s.loaded();
+      if (s?.room.value?.phase === 'loading' && s.map.value && this.director.state.value === 'ready')
+        s.loaded();
     });
   }
 

@@ -1,4 +1,3 @@
-import catalog from '../../../docs/levels/data/catalog.json';
 import l11 from '../../../docs/levels/data/1-1.json';
 import l12 from '../../../docs/levels/data/1-2.json';
 import l13 from '../../../docs/levels/data/1-3.json';
@@ -17,6 +16,7 @@ import l33 from '../../../docs/levels/data/3-3.json';
 import l34 from '../../../docs/levels/data/3-4.json';
 import l35 from '../../../docs/levels/data/3-5.json';
 import l36 from '../../../docs/levels/data/3-6.json';
+import catalog from '../../../docs/levels/data/catalog.json';
 import { type Container, recipeOf } from '../recipes.ts';
 import { RULES } from '../sim/rules.ts';
 import type { ChangeDef, LevelDef, RushDef, VenueDef, VenueId } from './types.ts';
@@ -52,7 +52,26 @@ export interface RawLevel {
   };
 }
 
-export const RAW_LEVELS = [l11, l12, l13, l14, l15, l16, l21, l22, l23, l24, l25, l26, l31, l32, l33, l34, l35, l36] as unknown as readonly RawLevel[];
+export const RAW_LEVELS = [
+  l11,
+  l12,
+  l13,
+  l14,
+  l15,
+  l16,
+  l21,
+  l22,
+  l23,
+  l24,
+  l25,
+  l26,
+  l31,
+  l32,
+  l33,
+  l34,
+  l35,
+  l36,
+] as unknown as readonly RawLevel[];
 
 export const VENUES: readonly VenueDef[] = [...catalog.venues]
   .sort((a, b) => a.order - b.order)

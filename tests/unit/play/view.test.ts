@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS } from '../../../src/shared/levels/index.ts';
-import { parseLevel } from '../../../src/shared/levels/parse.ts';
 import {
   cellPixels,
   fitChefs,
@@ -12,6 +10,8 @@ import {
   worldX,
   worldZ,
 } from '../../../src/client/play/model/view.ts';
+import { LEVELS } from '../../../src/shared/levels/index.ts';
+import { parseLevel } from '../../../src/shared/levels/parse.ts';
 
 const pad = { top: 44, right: 6, bottom: 6, left: 6 };
 const SCREENS = [

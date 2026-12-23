@@ -293,7 +293,9 @@ describe('登入 ID', () => {
     const t = setup();
     await t.run(0);
     t.server.answer = (c) =>
-      (c.body as { create?: boolean }).create ? ok({ ...t.server.me, id: other.id, key: other.key, login: 'typo' }) : fail(409, 'new');
+      (c.body as { create?: boolean }).create
+        ? ok({ ...t.server.me, id: other.id, key: other.key, login: 'typo' })
+        : fail(409, 'new');
     expect(await t.platform.saves.signIn('Typo')).toEqual({ ask: 'new' });
     expect(t.calls.at(-1)!.body).toEqual({ login: 'typo' });
     expect(t.platform.saves.login.value).toBeNull();

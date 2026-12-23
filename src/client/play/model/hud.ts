@@ -127,8 +127,7 @@ export function coachLine(entities: Entities, level: LevelDef, me: number): stri
 
 // ───────── 訂單 ─────────
 /** 剩餘耐心比例 → 綠黃紅；和小費的分級一致 */
-export const moodOf = (left: number): Mood =>
-  RULES.tips.find((t) => left > t.patienceAbove)?.color ?? 'red';
+export const moodOf = (left: number): Mood => RULES.tips.find((t) => left > t.patienceAbove)?.color ?? 'red';
 
 export interface OrderView {
   key: string;

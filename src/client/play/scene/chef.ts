@@ -18,7 +18,8 @@ export interface ChefPoseIn {
   act: Act;
 }
 
-const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt));
+const damp = (from: number, to: number, rate: number, dt: number) =>
+  from + (to - from) * (1 - Math.exp(-rate * dt));
 
 /**
  * 一個公仔廚師。模型是七塊硬零件，動作全用算的（走路左右晃、拿東西抬手、切菜、洗碗），
@@ -103,7 +104,11 @@ export class Chef {
     this.phase += dt * (6 + 5.5 * w);
     const step = Math.sin(this.phase);
     const cheer = p.act === 'cheer' ? Math.abs(Math.sin(t * 6)) * 0.12 : 0;
-    const lift = w * Math.abs(step) * 0.045 + idle * Math.sin(t * 2.2) * 0.006 + Math.sin(this.hop * Math.PI) * 0.14 + cheer;
+    const lift =
+      w * Math.abs(step) * 0.045 +
+      idle * Math.sin(t * 2.2) * 0.006 +
+      Math.sin(this.hop * Math.PI) * 0.14 +
+      cheer;
 
     this.root.position.set(p.x, 0, p.z);
     this.root.rotation.y = this.yaw;

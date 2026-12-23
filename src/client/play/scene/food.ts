@@ -84,15 +84,30 @@ const FOOD: Readonly<Record<string, Build>> = {
     fuse(
       ...[-1, 0, 1].map((i) =>
         fuse(
-          put(pill(0.013, 0.1, '#fdf6e4', 8), { x: i * 0.024, y: 0.018, z: 0.07, rx: Math.PI / 2, rz: i * 0.05 }),
-          put(pill(0.016, 0.17, '#58a955', 8), { x: i * 0.03, y: 0.02, z: -0.05, rx: Math.PI / 2, ry: i * 0.14 }),
+          put(pill(0.013, 0.1, '#fdf6e4', 8), {
+            x: i * 0.024,
+            y: 0.018,
+            z: 0.07,
+            rx: Math.PI / 2,
+            rz: i * 0.05,
+          }),
+          put(pill(0.016, 0.17, '#58a955', 8), {
+            x: i * 0.03,
+            y: 0.02,
+            z: -0.05,
+            rx: Math.PI / 2,
+            ry: i * 0.14,
+          }),
         ),
       ),
       put(box(0.1, 0.03, 0.026, 0.012, '#ef6a52'), { y: 0.03, z: 0.03 }),
     ),
   'scallion+': () =>
     scatter(11, 5, 0.075, (i, r) =>
-      put(ring(0.017, 0.0075, i % 3 ? '#63b45c' : '#b9de9a', 9), { y: 0.012 + r() * 0.012, rx: (r() - 0.5) * 0.9 }),
+      put(ring(0.017, 0.0075, i % 3 ? '#63b45c' : '#b9de9a', 9), {
+        y: 0.012 + r() * 0.012,
+        rx: (r() - 0.5) * 0.9,
+      }),
     ),
   cucumber: () =>
     fuse(
@@ -103,10 +118,16 @@ const FOOD: Readonly<Record<string, Build>> = {
     ),
   'cucumber+': () =>
     scatter(7, 2, 0.075, (_, r) =>
-      put(fuse(disc(0.036, 0.014, '#4f9c4c', 0.005, 0.036, 14), put(disc(0.029, 0.004, '#dcf0b8', 0.002, 0.029, 14), { y: 0.0125 })), {
-        y: r() * 0.02,
-        rx: (r() - 0.5) * 0.6,
-      }),
+      put(
+        fuse(
+          disc(0.036, 0.014, '#4f9c4c', 0.005, 0.036, 14),
+          put(disc(0.029, 0.004, '#dcf0b8', 0.002, 0.029, 14), { y: 0.0125 }),
+        ),
+        {
+          y: r() * 0.02,
+          rx: (r() - 0.5) * 0.6,
+        },
+      ),
     ),
 
   // ── 肉 ──
@@ -123,7 +144,9 @@ const FOOD: Readonly<Record<string, Build>> = {
   'grill(pork)': () =>
     fuse(
       disc(0.088, 0.03, '#a4623a', 0.013),
-      ...[-0.035, 0, 0.035].map((x) => put(box(0.012, 0.006, 0.12, 0.003, '#6e3c22', false), { x, y: 0.03, ry: 0.35 })),
+      ...[-0.035, 0, 0.035].map((x) =>
+        put(box(0.012, 0.006, 0.12, 0.003, '#6e3c22', false), { x, y: 0.03, ry: 0.35 }),
+      ),
     ),
   beef: () =>
     fuse(
@@ -143,10 +166,13 @@ const FOOD: Readonly<Record<string, Build>> = {
   'fry(chop-pork)': () =>
     fuse(
       put(ball(0.09, '#e2a143', 14), { y: 0.026, s: [1.1, 0.36, 0.85] }),
-      scatter(12, 12, 0.085, (i) => put(ball(0.016, i % 2 ? '#f0ba62' : '#c98531', 6), { y: 0.045, s: [1, 0.6, 1] })),
+      scatter(12, 12, 0.085, (i) =>
+        put(ball(0.016, i % 2 ? '#f0ba62' : '#c98531', 6), { y: 0.045, s: [1, 0.6, 1] }),
+      ),
     ),
   fish: (k) => k.item('item_fish_raw'),
-  'fish+': (k) => fuse(k.item('item_fish_cut'), put(k.item('item_fish_cut'), { x: 0.01, y: 0.012, z: 0.07, ry: 0.4 })),
+  'fish+': (k) =>
+    fuse(k.item('item_fish_cut'), put(k.item('item_fish_cut'), { x: 0.01, y: 0.012, z: 0.07, ry: 0.4 })),
   'grill(fish+)': (k) => put(k.item('item_fish_cooked'), { s: 1.25 }),
 
   // ── 青菜 ──
@@ -154,8 +180,20 @@ const FOOD: Readonly<Record<string, Build>> = {
     fuse(
       ...[-1.5, -0.5, 0.5, 1.5].map((i) =>
         fuse(
-          put(pill(0.015, 0.1, '#e4f2c4', 8), { x: i * 0.022, y: 0.022, z: 0.06, rx: Math.PI / 2, ry: i * 0.12 }),
-          put(ball(0.05, i % 1 > 0 ? '#58a14f' : '#6cb65c', 10), { x: i * 0.042, y: 0.034, z: -0.045, s: [0.75, 0.38, 1.35], ry: -i * 0.18 }),
+          put(pill(0.015, 0.1, '#e4f2c4', 8), {
+            x: i * 0.022,
+            y: 0.022,
+            z: 0.06,
+            rx: Math.PI / 2,
+            ry: i * 0.12,
+          }),
+          put(ball(0.05, i % 1 > 0 ? '#58a14f' : '#6cb65c', 10), {
+            x: i * 0.042,
+            y: 0.034,
+            z: -0.045,
+            s: [0.75, 0.38, 1.35],
+            ry: -i * 0.18,
+          }),
         ),
       ),
     ),
@@ -177,12 +215,19 @@ const FOOD: Readonly<Record<string, Build>> = {
     ),
   'cabbage+': () => mound(['#cdeaa6', '#e9f7cf', '#a4cf78'], 23, 14),
   'stirfry(cabbage+)': () =>
-    fuse(mound(['#d3dc82', '#ebe9a8', '#b2c665'], 24, 15), scatter(4, 25, 0.06, () => put(box(0.03, 0.008, 0.01, 0.004, '#ef6a52', false), { y: 0.055 }))),
+    fuse(
+      mound(['#d3dc82', '#ebe9a8', '#b2c665'], 24, 15),
+      scatter(4, 25, 0.06, () => put(box(0.03, 0.008, 0.01, 0.004, '#ef6a52', false), { y: 0.055 })),
+    ),
   lettuce: (k) => k.item('item_lettuce_raw'),
   'lettuce+': (k) => k.item('item_lettuce_cut'),
 
   // ── 早餐 ──
-  toast: () => fuse(slab(0.15, 0.034, 0.15, '#d9a062', 0.016), put(box(0.13, 0.012, 0.13, 0.006, '#fff2d6'), { y: 0.031 })),
+  toast: () =>
+    fuse(
+      slab(0.15, 0.034, 0.15, '#d9a062', 0.016),
+      put(box(0.13, 0.012, 0.13, 0.006, '#fff2d6'), { y: 0.031 }),
+    ),
   'grill(toast)': () =>
     fuse(
       slab(0.15, 0.036, 0.15, '#a8652c', 0.016),
@@ -191,7 +236,11 @@ const FOOD: Readonly<Record<string, Build>> = {
     ),
   'radish-cake': () => slab(0.17, 0.085, 0.12, '#fdf5e6', 0.016),
   'radish-cake+': () =>
-    fuse(...[-1, 0, 1].map((i) => put(box(0.05, 0.028, 0.12, 0.01, '#fdf5e6'), { x: i * 0.058, y: 0.016, rz: i * 0.12 }))),
+    fuse(
+      ...[-1, 0, 1].map((i) =>
+        put(box(0.05, 0.028, 0.12, 0.01, '#fdf5e6'), { x: i * 0.058, y: 0.016, rz: i * 0.12 }),
+      ),
+    ),
   'grill(radish-cake+)': () =>
     fuse(
       ...[-1, 0, 1].map((i) =>
@@ -201,9 +250,16 @@ const FOOD: Readonly<Record<string, Build>> = {
         ),
       ),
     ),
-  wrap: () => fuse(disc(0.115, 0.012, '#fff1cf', 0.005, 0.115, 24), scatter(7, 31, 0.09, () => put(disc(0.012, 0.003, '#f1d9a4', 0.001, 0.012, 8), { y: 0.0115 }))),
+  wrap: () =>
+    fuse(
+      disc(0.115, 0.012, '#fff1cf', 0.005, 0.115, 24),
+      scatter(7, 31, 0.09, () => put(disc(0.012, 0.003, '#f1d9a4', 0.001, 0.012, 8), { y: 0.0115 })),
+    ),
   'grill(wrap)': () =>
-    fuse(disc(0.112, 0.014, '#f0c274', 0.006, 0.112, 24), scatter(10, 32, 0.09, () => put(disc(0.014, 0.003, '#c98433', 0.001, 0.014, 8), { y: 0.0135 }))),
+    fuse(
+      disc(0.112, 0.014, '#f0c274', 0.006, 0.112, 24),
+      scatter(10, 32, 0.09, () => put(disc(0.014, 0.003, '#c98433', 0.001, 0.014, 8), { y: 0.0135 })),
+    ),
   egg: (k) => k.item('item_egg_raw'),
   'grill(egg)': (k) => put(k.item('item_egg_cooked'), { s: 1.1 }),
   cup: () => teaCup(null),
@@ -212,11 +268,18 @@ const FOOD: Readonly<Record<string, Build>> = {
     fuse(
       put(disc(0.085, 0.035, '#e9ad57', 0.014), { x: -0.03, z: 0.03 }),
       put(ball(0.086, '#dd9540', 16), { x: 0.035, y: 0.026, z: -0.035, s: [1, 0.72, 1] }),
-      scatter(7, 41, 0.05, () => put(ball(0.007, '#fff2d6', 5), { x: 0.035, y: 0.082, z: -0.035, s: [1, 0.6, 1.5] })),
+      scatter(7, 41, 0.05, () =>
+        put(ball(0.007, '#fff2d6', 5), { x: 0.035, y: 0.082, z: -0.035, s: [1, 0.6, 1.5] }),
+      ),
     ),
 
   // ── 自助餐 ──
-  'braised-egg': () => fuse(...[-0.045, 0.045].map((x) => put(ball(0.045, EGG, 12), { x, y: 0.045, z: x * 0.5, s: [0.95, 1.05, 0.95] }))),
+  'braised-egg': () =>
+    fuse(
+      ...[-0.045, 0.045].map((x) =>
+        put(ball(0.045, EGG, 12), { x, y: 0.045, z: x * 0.5, s: [0.95, 1.05, 0.95] }),
+      ),
+    ),
   'boil(braised-egg)': () =>
     fuse(
       put(eggHalf('#b5713f', '#f7b843'), { x: -0.045, z: 0.02, ry: 0.4 }),
@@ -225,7 +288,8 @@ const FOOD: Readonly<Record<string, Build>> = {
     ),
   tofu: () => slab(0.14, 0.08, 0.12, TOFU, 0.012),
   'tofu+': () => cubes(6, 0.052, [TOFU, '#fbecc9'], 13),
-  'stirfry(tofu+)': () => fuse(disc(0.082, 0.01, '#8a4526', 0.004), cubes(6, 0.05, ['#d78a49', '#c4733a'], 14, 0.062)),
+  'stirfry(tofu+)': () =>
+    fuse(disc(0.082, 0.01, '#8a4526', 0.004), cubes(6, 0.05, ['#d78a49', '#c4733a'], 14, 0.062)),
 };
 
 const cache = new WeakMap<Kit, Map<string, Shape>>();
@@ -330,9 +394,14 @@ export function wareShape(kit: Kit, ware: Ware, parts: readonly Part[]): Shape {
       const paper = fuse(
         put(box(0.29, 0.014, 0.25, 0.006, '#e6c793'), { y: 0.008 }),
         put(box(0.25, 0.008, 0.21, 0.004, '#fff4dc'), { y: 0.016 }),
-        ...[-1, 1].map((side) => put(box(0.022, 0.05, 0.25, 0.009, '#d8b278'), { x: side * 0.143, y: 0.028, rz: side * -0.35 })),
+        ...[-1, 1].map((side) =>
+          put(box(0.022, 0.05, 0.25, 0.009, '#d8b278'), { x: side * 0.143, y: 0.028, rz: side * -0.35 }),
+        ),
       );
-      return fuse(paper, parts.includes('bun') ? put(burger(kit, parts), { y: 0.02 }) : spread(kit, parts, 0.021, 0.062, 0.8));
+      return fuse(
+        paper,
+        parts.includes('bun') ? put(burger(kit, parts), { y: 0.02 }) : spread(kit, parts, 0.021, 0.062, 0.8),
+      );
     }
     const steel = '#c9d3d6';
     const tray = fuse(
@@ -344,7 +413,9 @@ export function wareShape(kit: Kit, ware: Ware, parts: readonly Part[]): Shape {
     // 自助餐是一整盤同一道菜，左右各鋪一堆才有份量
     return fuse(
       tray,
-      ...[-0.08, 0.08].map((x, k) => put(spread(kit, parts, 0, 0.05, 0.8), { x, y: 0.018, ry: k * 2.4, s: 0.98 })),
+      ...[-0.08, 0.08].map((x, k) =>
+        put(spread(kit, parts, 0, 0.05, 0.8), { x, y: 0.018, ry: k * 2.4, s: 0.98 }),
+      ),
     );
   });
 }
@@ -358,7 +429,9 @@ export function dirtyShape(kit: Kit, ware: Ware, n: number): Shape {
       put(ball(0.05, '#9c6238', 10), { x: 0.02, y: 0.034, z: 0.01, s: [1.1, 0.12, 0.8] }),
       put(ball(0.022, '#7dbb6f', 8), { x: -0.05, y: 0.036, z: -0.03, s: [1, 0.25, 1] }),
     );
-    return fuse(...Array.from({ length: count }, (_, k) => put(one, { x: (k % 2) * 0.012, y: k * 0.03, ry: k * 0.7 })));
+    return fuse(
+      ...Array.from({ length: count }, (_, k) => put(one, { x: (k % 2) * 0.012, y: k * 0.03, ry: k * 0.7 })),
+    );
   });
 }
 

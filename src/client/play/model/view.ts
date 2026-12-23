@@ -67,7 +67,10 @@ type Spot = readonly [number, number, number];
 /** 讓這些點剛好放進扣掉邊距的畫面，置中 */
 function frame(width: number, height: number, pad: Insets, pitch: number, corners: readonly Spot[]): View {
   const focal = height / 2 / Math.tan((FOV * Math.PI) / 360);
-  const free = { w: Math.max(1, width - pad.left - pad.right), h: Math.max(1, height - pad.top - pad.bottom) };
+  const free = {
+    w: Math.max(1, width - pad.left - pad.right),
+    h: Math.max(1, height - pad.top - pad.bottom),
+  };
   const at = (dist: number): View => ({
     pitch,
     width,

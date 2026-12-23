@@ -98,7 +98,9 @@ export function Login({ store }: { store: Store }) {
             setTrouble(null);
           }}
         />
-        <p class={trouble ? 'line bad' : 'line'}>{trouble ?? '不用密碼。換手機時輸入同一個 ID，星星就會回來。'}</p>
+        <p class={trouble ? 'line bad' : 'line'}>
+          {trouble ?? '不用密碼。換手機時輸入同一個 ID，星星就會回來。'}
+        </p>
         <div class="row">
           <Button store={store} kind="quiet" back onClick={close}>
             先不要

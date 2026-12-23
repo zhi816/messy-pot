@@ -1,6 +1,13 @@
-import { type BufferAttribute, type InterleavedBufferAttribute, Matrix3, Matrix4, Mesh, Vector3 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import {
+  type BufferAttribute,
+  type InterleavedBufferAttribute,
+  Matrix3,
+  type Matrix4,
+  Mesh,
+  Vector3,
+} from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import chefUrl from '../../../../assets/glb/characters/chef.glb?url';
 import itemsUrl from '../../../../assets/glb/ingredients/items.glb?url';
 import kitchenUrl from '../../../../assets/glb/kitchen/kitchen-kit.glb?url';

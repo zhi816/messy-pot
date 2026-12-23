@@ -2,7 +2,16 @@ import type { LevelDef, Station } from '../levels/types.ts';
 import { cookedPart } from '../recipes.ts';
 import { heatState, isReady, Menu } from './cooking.ts';
 import { RULES } from './rules.ts';
-import { BURNT, type Cooking, type EventMap, type Item, type Part, type Process, type StationWire, type Work } from './types.ts';
+import {
+  BURNT,
+  type Cooking,
+  type EventMap,
+  type Item,
+  type Part,
+  type Process,
+  type StationWire,
+  type Work,
+} from './types.ts';
 
 /** 一個工作站目前的內容 */
 export interface StationState {
@@ -103,7 +112,9 @@ export class Kitchen {
     const { hold } = hands;
     if (!hold) return this.withEmptyHands(hands, station, st, tick, expected);
     if (hold.t === 'food') return this.withFood(hands, hold.p, station, st, tick);
-    return hold.d ? this.withDirty(hands, hold.d, station, st) : this.withPlate(hands, hold, station, st, tick);
+    return hold.d
+      ? this.withDirty(hands, hold.d, station, st)
+      : this.withPlate(hands, hold, station, st, tick);
   }
 
   private withEmptyHands(

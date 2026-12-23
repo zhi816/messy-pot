@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { standCells } from '../../src/shared/grid.ts';
 import { RAW_LEVELS } from '../../src/shared/levels/data.ts';
-import {
-  isUnlocked,
-  LEVELS,
-  levelById,
-  levelsOf,
-  nextLevel,
-  VENUES,
-} from '../../src/shared/levels/index.ts';
+import { isUnlocked, LEVELS, levelById, levelsOf, nextLevel, VENUES } from '../../src/shared/levels/index.ts';
 import { canReach, parseLevel } from '../../src/shared/levels/parse.ts';
 import type { LevelDef, StationKind } from '../../src/shared/levels/types.ts';
 import { INGREDIENTS, ingredientOf, isCut, parsePart, recipeOf } from '../../src/shared/recipes.ts';

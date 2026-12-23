@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WireFactory } from '../../../src/client/net/wire.ts';
+import { NET } from '../../../src/shared/config.ts';
 import { FATAL_ERRORS } from '../../../src/shared/protocol.ts';
 import { type Client, connect, FakeServer, until, World } from './harness.ts';
 
@@ -105,7 +106,7 @@ describe('連線', () => {
     const a = connect(new FakeServer(world), 1, 'good', 1, { wire: refuse });
     world.run(60_000);
     const gaps = at.slice(1).map((t, i) => t - at[i]!);
-    for (const [i, base] of [500, 1000, 2000, 4000, 8000, 8000].entries()) {
+    for (const [i, base] of [...NET.backoffMs, NET.backoffMs.at(-1)!].entries()) {
       expect(gaps[i]).toBeGreaterThanOrEqual(base * 0.7);
       expect(gaps[i]).toBeLessThanOrEqual(base * 1.3 + 2);
     }

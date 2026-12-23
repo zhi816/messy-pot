@@ -50,8 +50,7 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
           ))}
         </div>
         <p class="total">
-          <b>{r.score}</b> 分
-          <small>{next > 0 ? `再 ${next} 分就多一顆星` : '三顆星全拿！'}</small>
+          <b>{r.score}</b> 分<small>{next > 0 ? `再 ${next} 分就多一顆星` : '三顆星全拿！'}</small>
         </p>
         <ul class="lines">
           {resultLines(r).map((l) => (

@@ -52,7 +52,8 @@ export function parseLevel(def: LevelDef): LevelMap {
         continue;
       }
       const spec = stationAt(def, ch);
-      if (spec) stations.push({ ...spec, ...(late.has(cell) ? { late: true } : {}), id: `s${cell}`, cell, x, y });
+      if (spec)
+        stations.push({ ...spec, ...(late.has(cell) ? { late: true } : {}), id: `s${cell}`, cell, x, y });
     }
   });
 

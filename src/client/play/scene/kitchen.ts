@@ -41,7 +41,9 @@ const griddle = (): Shape =>
     put(box(0.7, 0.07, 0.66, 0.02, METAL), { y: 0.535 }),
     put(box(0.6, 0.012, 0.54, 0.006, '#57504d'), { y: 0.57, z: -0.02 }),
     put(box(0.6, 0.02, 0.035, 0.008, '#8d989c'), { y: 0.572, z: 0.285 }),
-    ...[-0.2, 0, 0.2].map((x) => put(disc(0.032, 0.024, '#ef5a45', 0.008), { x, y: 0.4, z: 0.37, rx: Math.PI / 2 })),
+    ...[-0.2, 0, 0.2].map((x) =>
+      put(disc(0.032, 0.024, '#ef5a45', 0.008), { x, y: 0.4, z: 0.37, rx: Math.PI / 2 }),
+    ),
   );
 
 /** 炒鍋：半球形的鍋加長柄 */
@@ -52,7 +54,9 @@ const wok = (): Shape =>
     put(disc(0.245, 0.01, '#3b3533', 0.004, 0.245, 22), { y: 0.597 }),
     put(ring(0.262, 0.014, '#6d6460', 24), { y: 0.605 }),
     put(pill(0.026, 0.2, '#b9763f', 10), { x: 0.27, y: 0.64, z: 0.19, rz: Math.PI / 2, ry: -0.6 }),
-    ...[-0.15, 0.15].map((x) => put(disc(0.032, 0.024, '#f7c95b', 0.008), { x, y: 0.4, z: 0.37, rx: Math.PI / 2 })),
+    ...[-0.15, 0.15].map((x) =>
+      put(disc(0.032, 0.024, '#f7c95b', 0.008), { x, y: 0.4, z: 0.37, rx: Math.PI / 2 }),
+    ),
   );
 
 /** 炸爐：方形油槽 */
@@ -132,7 +136,9 @@ const belt = (dir: 0 | 1 | 2 | 3): Shape =>
       put(box(0.6, 0.4, 0.75, 0.02, '#7f8b90'), { y: 0.22 }),
       put(box(0.5, 0.04, 0.75, 0.008, '#4d4a4a'), { y: 0.455 }),
       ...[-1, 1].map((s) => put(box(0.05, 0.1, 0.75, 0.016, '#f7c95b'), { x: s * 0.29, y: 0.46 })),
-      ...[-1, 1].map((s) => put(box(0.2, 0.008, 0.05, 0.003, '#f7e2a6', false), { x: s * 0.06, y: 0.478, z: 0, ry: s * 0.75 })),
+      ...[-1, 1].map((s) =>
+        put(box(0.2, 0.008, 0.05, 0.003, '#f7e2a6', false), { x: s * 0.06, y: 0.478, z: 0, ry: s * 0.75 }),
+      ),
     ),
     { ry: DIR[dir] },
   );
@@ -225,9 +231,7 @@ export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenM
   // 後牆在最上排設備的後面，不佔格子
   for (let x = 0; x < w; x++) still.push(place(walls[(x * 3 + level.index) % 4]!, x, 0));
   // 地基：整間廚房像放在桌上的模型
-  still.push(
-    grounded(put(box(w * TILE + 0.16, 0.3, h * TILE + 0.16, 0.06, wood), { y: -0.2 }), 0.01, 0.8),
-  );
+  still.push(grounded(put(box(w * TILE + 0.16, 0.3, h * TILE + 0.16, 0.06, wood), { y: -0.2 }), 0.01, 0.8));
   return {
     still: fuse(...still),
     movers: new Map([...movers].map(([name, list]) => [name, fuse(...list)])),

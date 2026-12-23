@@ -1,6 +1,6 @@
 import type { Json } from '../../../shared/entities.ts';
 import type { LevelMap, Station } from '../../../shared/levels/types.ts';
-import { heatState, workDone, cookTicks } from '../../../shared/sim/cooking.ts';
+import { cookTicks, heatState, workDone } from '../../../shared/sim/cooking.ts';
 import type { CallWire, Process, StationWire } from '../../../shared/sim/types.ts';
 import { callView, EMOTES, orderViews } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
@@ -140,7 +140,15 @@ export class Overlay {
     c.lineWidth = 4;
     c.stroke();
   }
-  private capsule(x: number, y: number, w: number, h: number, fill: string, edge: string, tail?: number): void {
+  private capsule(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    fill: string,
+    edge: string,
+    tail?: number,
+  ): void {
     const { c } = this;
     const r = Math.min(h / 2, 12);
     c.beginPath();

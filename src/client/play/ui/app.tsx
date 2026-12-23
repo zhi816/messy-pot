@@ -71,7 +71,9 @@ function Page({ store }: { store: Store }) {
   if (!room || session.me.value < 0) {
     return (
       <main class="wait">
-        <p>{session.link.value === 'reconnecting' ? '連線不太穩，再試一次…' : `進入房間 ${store.code.value}…`}</p>
+        <p>
+          {session.link.value === 'reconnecting' ? '連線不太穩，再試一次…' : `進入房間 ${store.code.value}…`}
+        </p>
         <Button store={store} back onClick={() => store.leave()}>
           回首頁
         </Button>

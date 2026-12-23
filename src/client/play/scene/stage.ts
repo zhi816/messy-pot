@@ -46,7 +46,12 @@ export class Stage {
   /** 不受光的標記：落點、亮框 */
   readonly glow = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 });
   /** 角色腳下的柔和暗影 */
-  readonly blob = new MeshBasicMaterial({ color: 0x3a2418, transparent: true, opacity: 0.2, depthWrite: false });
+  readonly blob = new MeshBasicMaterial({
+    color: 0x3a2418,
+    transparent: true,
+    opacity: 0.2,
+    depthWrite: false,
+  });
   private readonly camera = new PerspectiveCamera(FOV, 1, 0.5, 80);
   private readonly sun = new DirectionalLight('#fff0dc', 1.75);
   private readonly sky = new HemisphereLight('#fff4e6', '#e2c09a', 0.85);
@@ -55,7 +60,12 @@ export class Stage {
   private radius = 5;
 
   constructor(readonly canvas: HTMLCanvasElement) {
-    this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.02;

@@ -42,10 +42,18 @@ export function Intro({ store, session, room }: Props) {
           ))}
         </div>
         <p class="line hint">
-          {table ? '走到客人桌邊點餐，煮好端過去，吃完記得收盤子。' : '照左上角的單子做，做好點出餐口送出去。'}
+          {table
+            ? '走到客人桌邊點餐，煮好端過去，吃完記得收盤子。'
+            : '照左上角的單子做，做好點出餐口送出去。'}
         </p>
         <div class="count" role="status">
-          {left === null ? (slow.length > 0 ? `等 ${slow.join('、')}` : '準備中…') : left > 0 ? left : '開始！'}
+          {left === null
+            ? slow.length > 0
+              ? `等 ${slow.join('、')}`
+              : '準備中…'
+            : left > 0
+              ? left
+              : '開始！'}
         </div>
       </div>
     </div>
@@ -141,12 +149,7 @@ export function Hud({ store, session, room }: Props) {
           onClick={() => setOpen(open === 'emote' ? null : 'emote')}
         />
         {held && (
-          <Button
-            store={store}
-            icon="down"
-            label={`放下${itemName(held)}`}
-            onClick={() => session.drop()}
-          />
+          <Button store={store} icon="down" label={`放下${itemName(held)}`} onClick={() => session.drop()} />
         )}
       </div>
       {open === 'emote' && (
@@ -226,13 +229,19 @@ function Paused({ store, session, room }: Props) {
     return (
       <Dialog title={sure === 'quit' ? '結束這一關，回去選關？' : '離開房間？'}>
         <p class="line">
-          {sure === 'quit' ? '這一關不會留下紀錄，大家一起回到選關畫面。' : '朋友可以繼續玩，用同一個連結還能再進來。'}
+          {sure === 'quit'
+            ? '這一關不會留下紀錄，大家一起回到選關畫面。'
+            : '朋友可以繼續玩，用同一個連結還能再進來。'}
         </p>
         <div class="row">
           <Button store={store} back onClick={() => setSure(null)}>
             繼續玩
           </Button>
-          <Button store={store} kind="main" onClick={() => (sure === 'quit' ? session.quitLevel() : store.leave())}>
+          <Button
+            store={store}
+            kind="main"
+            onClick={() => (sure === 'quit' ? session.quitLevel() : store.leave())}
+          >
             {sure === 'quit' ? '回選關' : '離開'}
           </Button>
         </div>

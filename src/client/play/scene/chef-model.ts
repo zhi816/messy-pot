@@ -14,7 +14,9 @@ type Paints = (slot: string) => Paint;
 function assemble(kit: Kit, wears: (cat: string, part: string) => boolean, paint: Paints): ChefModel {
   const out = {} as ChefModel;
   for (const limb of LIMBS) {
-    const parts = kit.chef.filter((p) => p.extras.group === limb && wears(p.extras.cat ?? '', p.extras.var ?? ''));
+    const parts = kit.chef.filter(
+      (p) => p.extras.group === limb && wears(p.extras.cat ?? '', p.extras.var ?? ''),
+    );
     const shapes = parts.map((p) => {
       const { color, shade } = paint(p.extras.slot ?? '');
       return recolor({ p: p.p, n: p.n, i: p.i, c: p.p }, color, shade);
@@ -38,7 +40,13 @@ const SHIRTS = ['#8fc7e8', '#f7c95b', '#f2a0a0', '#a8d5a2', '#c9b3ea', '#f6b27a'
 
 /** 坐著的客人：不戴廚師帽、不穿圍裙。整個人併成一塊，因為他們只會輕輕晃 */
 export function guestShape(kit: Kit, seed: number): Shape {
-  const look: Look = { ...DEFAULT_LOOK, ...randomLook(() => ((seed = (seed * 16807) % 2147483647) & 0xffff) / 65536) };
+  const look: Look = {
+    ...DEFAULT_LOOK,
+    ...randomLook(() => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed & 0xffff) / 65536;
+    }),
+  };
   const shirt = SHIRTS[seed % SHIRTS.length]!;
   const hair = look.hair === 0 ? { ...look, hair: 1 } : look;
   const model = assemble(

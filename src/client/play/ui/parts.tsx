@@ -109,12 +109,22 @@ export function Recipe({ store, id }: { store: Store; id: string }) {
 }
 
 /** 蓋在畫面上的小視窗；點旁邊就關掉 */
-export function Dialog(p: { title: string; onClose?: () => void; children?: ComponentChildren; class?: string }) {
+export function Dialog(p: {
+  title: string;
+  onClose?: () => void;
+  children?: ComponentChildren;
+  class?: string;
+}) {
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: 點暗幕只是關閉的捷徑，視窗裡另有按鈕，鍵盤可按 Esc
     <div
       class="veil"
+      role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) p.onClose?.();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') p.onClose?.();
       }}
     >
       <div class={`dialog ${p.class ?? ''}`} role="dialog" aria-modal="true" aria-label={p.title}>
