@@ -1,4 +1,5 @@
 import { evictDurableObject, runDurableObjectAlarm } from 'cloudflare:test';
+import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { NET, ROOM } from '../../src/shared/config.ts';
 import {
@@ -115,6 +116,49 @@ describe('開房與進房', () => {
     expect((await api('GET', `/api/rooms/${deniedCode}`)).body.exists).toBe(false);
     expect((await inside(deniedCode, (_, state) => state.storage.list())).size).toBe(0);
     expect(await inside(deniedCode, (_, state) => state.storage.getAlarm())).toBeNull();
+  });
+
+  it('用 ?open=1 重開房間後，開房的人 ping 有回應', async () => {
+    const host = await Client.join('ZZPK', newPlayer(), undefined, '?open=1');
+    expect(host.room?.code).toBe('ZZPK');
+    await host.ping();
+    expect(host.closed).toBeNull();
+  });
+
+  it('過了 1-1 的人用 ?open=1 重開房間，welcome 看得到下一關', async () => {
+    const p = await register();
+    await env.DB.prepare(
+      `INSERT INTO level_records VALUES (?1, ?2, ?3, ?4, 2, '[{"id":"secret-id","name":"小華"}]', ?5, 1, 1, ?6)`,
+    )
+      .bind(p.id, HOME[0]!, 1, 100, crypto.randomUUID(), 0)
+      .run();
+    const host = await Client.join('ZZPU', p, undefined, '?open=1');
+    expect(host.room?.unlocked).toEqual([HOME[0], HOME[1]]);
+  });
+
+  it('重開時資料庫連不上，恢復後會補上進度', async () => {
+    const p = await register();
+    await env.DB.prepare(
+      `INSERT INTO level_records VALUES (?1, ?2, ?3, ?4, 2, '[{"id":"secret-id","name":"小華"}]', ?5, 1, 1, ?6)`,
+    )
+      .bind(p.id, HOME[0]!, 1, 100, crypto.randomUUID(), 0)
+      .run();
+    const broken = {
+      prepare: () => ({ bind: () => ({}) }),
+      batch: () => Promise.reject(new Error('D1 down')),
+    } as unknown as D1Database;
+    const pending = await Client.open('ZZPD', p, '?open=1');
+    await inside('ZZPD', (r) => Object.assign(r, { env: { ...env, DB: broken } }));
+    pending.hello();
+    await until(() => pending.me >= 0 || pending.error, 'welcome');
+    expect(pending.error).toBeNull();
+    const before = pending.room!.unlocked.length;
+    await inside('ZZPD', (r) => Object.assign(r, { env }));
+    await pending.ping();
+    expect(pending.room!.unlocked).toHaveLength(before);
+    await pass(20_000, [pending]);
+    await until(() => pending.room!.unlocked.length > before, '補上進度');
+    expect(pending.room?.unlocked).toEqual([HOME[0], HOME[1]]);
   });
 
   it('房間不存在時，?open=1 開房要走一般請求額度', async () => {
