@@ -171,7 +171,7 @@ def outfit():
     # collar: two round petals in front, two behind
     low = loop([(0, .352), (14, .334), (45, .312), (80, .322), (100, .330), (135, .316), (166, .330), (180, .346), (194, .330), (225, .316), (260, .330), (280, .322), (315, .312), (346, .334)], 7)
     col = lambda P: pad(dress(P), (low(polar_body(P)[0]) - P[:, 2]) * .95, .0125, .0060)
-    out.append(sculpt(f'outfit_{K}_collar', 'body', 'outfit', K, 'trim', lambda P: smax(col(P), P[:, 2] - .392, .006), (-.15, -.14, .28), (.15, .14, .41), 410, h=.0026,
+    out.append(sculpt(f'outfit_{K}_collar', 'body', 'outfit', K, 'trim', lambda P: smax(col(P), P[:, 2] - .392, .006), (-.15, -.14, .28), (.15, .14, .41), 440, h=.0026, soft=.004,
                       cut=lambda P: dress(P) < .0015, slot2='trim2', mix=lambda P, n: .7 * smoothstep(.016, .002, P[:, 2] - low(polar_body(P)[0]))))
     # apron: wraps the front, hem cut like the edge of a cap
     hem = lambda a: .158 - .0070 * np.abs(np.cos(np.radians(a) * 6.0)) ** .7
@@ -182,7 +182,7 @@ def outfit():
         side = (np.abs(a) - 62) * .0025
         lat = smax(side, smax((hem(a) - P[:, 2]) * .9, P[:, 2] - .262, .004), .030)
         return pad(dress(P), lat, .0085, .0041)
-    out.append(sculpt(f'outfit_{K}_apron', 'body', 'outfit', K, 'trim', apr, (-.19, -.20, .12), (.19, .04, .28), 410, h=.0026, cut=lambda P: dress(P) < .0012, slot2='trim2',
+    out.append(sculpt(f'outfit_{K}_apron', 'body', 'outfit', K, 'trim', apr, (-.19, -.20, .12), (.19, .04, .28), 440, h=.0026, soft=.004, cut=lambda P: dress(P) < .0012, slot2='trim2',
                       mix=lambda P, n: .75 * smoothstep(.020, .003, P[:, 2] - hem(((polar_body(P)[0] + 180) % 360) - 180))))
     out.append(band(K, 'outfitDark', lambda P: dress(P, .003), .262, .0105, .0080))
     out.append(bow_back(K, 'outfitDark', lambda P: dress(P, .003), .262, 1.05))
@@ -195,7 +195,7 @@ def outfit():
     out.append(Part(f'outfit_{K}_pocket', 'body', 'outfit', K, 'button', v, f, n))
     bt = [Part('b', 'body', 'outfit', K, 'button', *button(dress, (0, -1, z), (0, 1, 0), .0105, .0095, 9)) for z in (.320, .288)]
     out.append(merge(f'outfit_{K}_buttons', bt))
-    out += sleeve(K, [(0, -.030), (.030, -.024), (.050, .000), (.058, .034), (.053, .066), (.036, .084)], 'outfit', 'outfitDark', (.086, .0300, .0100, .0085), 'trim', mix=lambda t: .8 * smoothstep(.045, .085, t))
+    out += sleeve(K, [(0, -.030), (.030, -.024), (.050, .000), (.058, .034), (.053, .066), (.036, .084)], 'outfit', 'outfitDark', (.086, .0300, .0100, .0085), 'trim', seg=20, mix=lambda t: .8 * smoothstep(.045, .085, t))
     out += shoes(K, strap='trim')
     out += leg(K, [(0, .160), (.033, .158), (.0355, .122), (.0410, .112), (.0450, .102), (.0430, .092), (.0360, .082)], 'sock', 'trim2', 'sock', mix=lambda v: .5 * smoothstep(.110, .092, v[:, 2]))
     return out

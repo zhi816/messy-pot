@@ -153,7 +153,7 @@ export class Chef {
     this.bob.position.y = w * Math.abs(step) * .045 + idle * Math.sin(t * 2.2) * .006; this.bob.rotation.set(w * .06, 0, w * step * .11);
     const b = 1 + idle * Math.sin(t * 2.2) * .012; this.bob.scale.set(1 / Math.sqrt(b), b, 1 / Math.sqrt(b));
     j.legL.rotation.x = w * leg; j.legR.rotation.x = -w * leg;
-    j.legL.position.y = r.legL.y + w * Math.max(0, -step) * .03; j.legR.position.y = r.legR.y + w * Math.max(0, step) * .03;
+    j.legL.position.y = r.legL.y + w * Math.max(0, -step) * .03 * this.stride; j.legR.position.y = r.legR.y + w * Math.max(0, step) * .03 * this.stride;
     const sw = w * step * .7, sp = .12 + idle * Math.sin(t * 2.2) * .03;
     j.armL.rotation.set(-sw, 0, sp); j.armR.rotation.set(sw, 0, -sp);
     j.head.rotation.set(-this.lift * tilt, 0, -this.bob.rotation.z * .6);

@@ -27,6 +27,11 @@ def shade(job):
     bake_ao(worn, [p for p in parts if p.cat != 'hairbare'], 80)
     if bare:                                       # the full hairdo is shaded without anything on top of it
         bake_ao([p for p in worn if p.cat not in ('hat', 'hair')] + bare, bare, 80)
+    for p in parts:                                # corners tucked inside the next piece take their shade from the visible edge
+        if hasattr(p, 'ao_from'):
+            p.ao = p.ao[p.ao_from]
+        if hasattr(p, 'ao_soft'):
+            p.ao = 1 - (1 - p.ao) * p.ao_soft
     for p in worn:                                 # skin glows: shade on it stays light and warm
         if p.slot == 'skin':
             p.ao = 1 - (1 - p.ao) * .52

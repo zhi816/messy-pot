@@ -3736,7 +3736,7 @@
    "preview": "art/preview/chefs.js assembles, dresses and animates them"
   },
   "characters/dolls.glb": {
-   "bytes": 272444,
+   "bytes": 267704,
    "note": "Fourth look (samples, not in the game yet). Same rules as chefs.glb, plus cat hairbare = the full hairdo for a bare head; hair = the one worn under headwear.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -4568,7 +4568,7 @@
      }
     },
     {
-     "name": "outfit_egg_seat",
+     "name": "outfit_egg_overalls",
      "pivot": [
       0,
       0,
@@ -4584,18 +4584,65 @@
      }
     },
     {
-     "name": "outfit_egg_bib",
+     "name": "outfit_egg_trouser_legL",
      "pivot": [
-      0,
-      0,
-      0
+      0.06,
+      0.118,
+      -0.002
      ],
      "rotation": null,
      "extras": {
-      "group": "body",
+      "group": "legL",
       "cat": "outfit",
       "var": "egg",
-      "slot": "denim"
+      "slot": "denim",
+      "slot2": "denimDark"
+     }
+    },
+    {
+     "name": "outfit_egg_trouser_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "denim",
+      "slot2": "denimDark"
+     }
+    },
+    {
+     "name": "outfit_egg_turnup_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "turn"
+     }
+    },
+    {
+     "name": "outfit_egg_turnup_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "egg",
+      "slot": "turn"
      }
     },
     {
@@ -4642,21 +4689,6 @@
       "var": "egg",
       "slot": "toast",
       "slot2": "crust"
-     }
-    },
-    {
-     "name": "outfit_egg_band",
-     "pivot": [
-      0,
-      0,
-      0
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "body",
-      "cat": "outfit",
-      "var": "egg",
-      "slot": "denimDark"
      }
     },
     {
@@ -4798,68 +4830,6 @@
      }
     },
     {
-     "name": "outfit_egg_trouser_legL",
-     "pivot": [
-      0.06,
-      0.118,
-      -0.002
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "legL",
-      "cat": "outfit",
-      "var": "egg",
-      "slot": "denim",
-      "slot2": "denimDark"
-     }
-    },
-    {
-     "name": "outfit_egg_trouser_legR",
-     "pivot": [
-      -0.06,
-      0.118,
-      -0.002
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "legR",
-      "cat": "outfit",
-      "var": "egg",
-      "slot": "denim",
-      "slot2": "denimDark"
-     }
-    },
-    {
-     "name": "outfit_egg_turnup_legL",
-     "pivot": [
-      0.06,
-      0.118,
-      -0.002
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "legL",
-      "cat": "outfit",
-      "var": "egg",
-      "slot": "turn"
-     }
-    },
-    {
-     "name": "outfit_egg_turnup_legR",
-     "pivot": [
-      -0.06,
-      0.118,
-      -0.002
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "legR",
-      "cat": "outfit",
-      "var": "egg",
-      "slot": "turn"
-     }
-    },
-    {
      "name": "hand_armL",
      "pivot": [
       0.104,
@@ -4897,8 +4867,8 @@
     "egg"
    ],
    "triangles_dressed": {
-    "mushroom": 15193,
-    "egg": 14863
+    "mushroom": 15096,
+    "egg": 14747
    },
    "colour": "COLOR_0 = (occlusion, mix from slot to slot2, 0); palettes and gloss per look are in characters/dolls.json",
    "preview": "art/preview/dolls.html"
