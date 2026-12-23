@@ -236,4 +236,54 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     expect(evs.some((e) => e.e === 'guest' && e.id === seatId)).toBe(false);
     expect(ordersOf(b.game).some(([, o]) => o.at === seatId)).toBe(true);
   });
+
+  it('桌子全髒很久才收（延後入座）：q.shift 只會往前移、不能變大', () => {
+    const lv = { ...levelById('1-6')!, teach: false };
+    const b = new Bench(lv, 4);
+    const chairs = b.game.map.stations.filter((s) => s.kind === 'chair');
+    // 把所有椅子先標記為髒，並送完開場單讓場上空掉進入客滿等待
+    for (const c of chairs) b.game.kitchen.at(c.id).dirty = 1;
+    for (const [, o] of ordersOf(b.game)) {
+      for (const r of o.r) {
+        b.give(dish(r));
+        b.use(o.at!);
+      }
+      b.give(null);
+    }
+    b.run(RULES.eatTicks + 5);
+    for (const c of chairs) {
+      b.game.kitchen.at(c.id).dirty = 1;
+      delete b.game.kitchen.at(c.id).tip;
+    }
+
+    let prevShift = b.game.save().queue.shift;
+    // 維持全部髒盤 60 秒，期間追蹤 shift
+    for (let i = 0; i < Math.round(60 * TICK_HZ); i++) {
+      b.run(1);
+      const nextShift = b.game.save().queue.shift;
+      expect(nextShift).toBeLessThanOrEqual(prevShift);
+      expect(nextShift).toBeLessThanOrEqual(0);
+      prevShift = nextShift;
+    }
+    expect(walksOf(b.game)).toEqual([]);
+
+    // 清空所有髒盤，確認走提早補單且延後入座時 shift 不會變大
+    for (const c of chairs) b.game.kitchen.at(c.id).dirty = 0;
+    let sawDelayedGuest = false;
+    for (let i = 0; i < 40; i++) {
+      const before = b.game.save().queue.shift;
+      const evs = b.run(1);
+      const after = b.game.save().queue.shift;
+      expect(after).toBeLessThanOrEqual(before);
+      expect(after).toBeLessThanOrEqual(0);
+      for (const e of evs) {
+        if (e.e === 'guest') {
+          const gx = e.x as { id: number; seat: number };
+          const schedSeat = b.game.plan.at[gx.id]! + before;
+          if (gx.seat > schedSeat) sawDelayedGuest = true;
+        }
+      }
+    }
+    expect(sawDelayedGuest).toBe(true);
+  });
 });

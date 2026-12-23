@@ -236,6 +236,9 @@ export class Game {
   private readonly lineSets: readonly (readonly [number, number, number])[];
   /** 桌邊服務的桌子；送到出餐口的關卡是空的 */
   private readonly tables: readonly Station[];
+  /** 每張椅子／每個站位從門走過去的 tick 數（一局內不變，不進存檔） */
+  private readonly chairWalkTicks = new Map<string, number>();
+  private readonly standWalkTicks = new Map<number, number>();
 
   constructor(
     readonly level: LevelDef,
@@ -1368,12 +1371,22 @@ export class Game {
   /** 客人從門走到座位／站位需要的 tick */
   private guestEntranceTicks(seat: Station | null, stand: number | undefined): number {
     if (seat && this.map.entrance !== undefined) {
-      return guestWalkTicksForDistance(pathDistance(guestPathToChair(this.map, seat)));
+      let ticks = this.chairWalkTicks.get(seat.id);
+      if (ticks === undefined) {
+        ticks = guestWalkTicksForDistance(pathDistance(guestPathToChair(this.map, seat)));
+        this.chairWalkTicks.set(seat.id, ticks);
+      }
+      return ticks;
     }
     if (stand !== undefined && this.level.lane && this.level.stand) {
-      return guestWalkTicksForDistance(
-        pathDistance(guestPathToStand(this.level.lane, this.level.stand[stand]!)),
-      );
+      let ticks = this.standWalkTicks.get(stand);
+      if (ticks === undefined) {
+        ticks = guestWalkTicksForDistance(
+          pathDistance(guestPathToStand(this.level.lane, this.level.stand[stand]!)),
+        );
+        this.standWalkTicks.set(stand, ticks);
+      }
+      return ticks;
     }
     return 0;
   }
@@ -1523,7 +1536,7 @@ export class Game {
       const actualSeat = Math.max(targetSeat, this.tick + walk);
       // 最後 30 秒內不再開門迎客（ENTRANCE.md §3）
       if (this.tooLate(actualSeat - start)) break;
-      if (isEarly) q.shift -= schedSeat - actualSeat;
+      if (isEarly) q.shift -= Math.max(0, schedSeat - actualSeat);
       const id = q.next++;
       this.arrivals.push({
         id,
