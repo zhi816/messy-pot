@@ -1,4 +1,4 @@
-import { parsePart } from '../../../shared/recipes.ts';
+import { type Container, parsePart } from '../../../shared/recipes.ts';
 import { BURNT, type Item, type Part } from '../../../shared/sim/types.ts';
 import type { Kit } from './kit.ts';
 import { ball, box, dice, disc, EMPTY, fuse, pill, put, ring, type Shape } from './shape.ts';
@@ -322,7 +322,7 @@ export function foodShape(kit: Kit, part: Part): Shape {
 }
 
 // ───────── 容器 ─────────
-export type Ware = 'plate' | 'bag' | 'pan';
+export type Ware = Container;
 
 /** 湯湯水水和飯麵用碗，其他用盤子 */
 const inBowl = (parts: readonly Part[]) =>
@@ -389,7 +389,7 @@ export function wareShape(kit: Kit, ware: Ware, parts: readonly Part[]): Shape {
       if (inBowl(parts)) return bowl(kit, parts);
       return fuse(put(kit.item('ware_plate'), { s: 1.35 }), spread(kit, parts, 0.034, 0.062, 0.75));
     }
-    if (ware === 'bag') {
+    if (ware === 'bag' || ware === 'box') {
       // 攤開的防油紙，俯看才看得到裡面包了什麼
       const paper = fuse(
         put(box(0.29, 0.014, 0.25, 0.006, '#e6c793'), { y: 0.008 }),

@@ -179,9 +179,13 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
         return fuse(piece('counter'), crate(kit, s.item!));
       case 'stove': {
         if (s.item === 'boil') return piece('stove_pot');
-        const machine = { stirfry: wok, grill: griddle, fry: fryer, pour: drinks }[s.item as 'fry'];
+        const machine = { stirfry: wok, grill: griddle, fry: fryer, pour: drinks, bake: griddle }[
+          s.item as 'fry'
+        ];
         return fuse(piece('counter'), machine());
       }
+      case 'dispenser':
+        return fuse(piece('counter'), drinks());
       case 'plates':
         // 盤架上的數量會變，由 play-view 疊上去；這裡只放墊子
         return fuse(piece('counter'), put(box(0.46, 0.014, 0.4, 0.006, '#8bc79b'), { y: TOP + 0.004 }));

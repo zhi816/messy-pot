@@ -23,10 +23,12 @@ LOST, BURN = CFG['penalty']['customerLeft'], CFG['penalty']['burnt']
 NC = CFG['namedCheckout']; CT = CFG['customerTypes']; SPEED = WK['walkCellsPerSec']; PROC = CAT['process']; REC = CAT['recipes']; TILE = CAT['tiles']
 r5 = lambda x: int(5 * math.floor(x / 5 + .5))
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
-INTERACT = {'counter', 'board', 'pot', 'wok', 'griddle', 'fryer', 'drinks', 'sink', 'rack', 'hatch', 'trash', 'table', 'belt', 'crate'}
+INTERACT = {'counter', 'board', 'pot', 'wok', 'griddle', 'fryer', 'drinks', 'oven', 'dispenser', 'sink', 'rack', 'hatch', 'trash', 'table', 'belt', 'crate'}
 BELT_CELLS_PER_SEC = 1.0
 
-def price(r): return sum(CFG['price']['perIngredient'] + CFG['price']['perStep'] * len(p['steps']) for p in REC[r]['parts'])
+def price(r):
+    rc = REC[r]
+    return sum(CFG['price']['perIngredient'] + CFG['price']['perStep'] * len(p['steps']) for p in rc['parts']) + (CFG['price']['perStep'] if rc.get('cook') else 0)
 def tip(p, left):
     for b in CFG['tip']:
         if left > b['patienceAbove']: return r5(p * b['rate'])
@@ -44,7 +46,12 @@ class Map:
         s.dist = {c: s.bfs(c) for c in s.floor}
         s.by = {}
         for p, (k, it) in s.st.items():
-            if s.acc[p]: s.by.setdefault(k if k != 'crate' else 'crate:' + str(it), []).append(p)
+            if s.acc[p]:
+                s.by.setdefault(k if k != 'crate' else 'crate:' + str(it), []).append(p)
+                if k == 'dispenser':
+                    ch = s.g[p[1]][p[0]]
+                    offered = lv.get('dispensers', {}).get(ch) or [rid for rid, rc in REC.items() if rc.get('dispense', {}).get('tile') == ch]
+                    for rid in offered: s.by.setdefault('dispenser:' + rid, []).append(p)
         s.puts = s.by.get('counter', []) + (s.by.get('hatch', []) if lv['service'] == 'table' else [])
         s.belts = s.belt_links()
     def bfs(s, a, blocked=()):
@@ -73,6 +80,11 @@ class Map:
         return o
 
 # ---------- 工作量 W：一個人照最順的路線做一次 ----------
+def eff_container(lv, rc):
+    if rc['container'] == 'none': return 'none'
+    c = lv.get('container')
+    return c if c and c in rc.get('containers', [rc['container']]) else rc['container']
+
 def work_recipe(m, r):
     """回傳秒數。大鍋菜的烹煮工作平均分給每一份。"""
     lv = m.lv; rc = REC[r]; walk = lambda n: n * WK['walkFactor'] / SPEED; A = WK['actionSec']
@@ -80,6 +92,32 @@ def work_recipe(m, r):
     best = 1e9
     for sv in serve if lv['service'] == 'counter' else serve[:1]:
         c0 = m.acc[sv][0]; t = 0; c = c0; ends = []
+        if rc.get('dispense'):
+            ds = m.by.get('dispenser:' + r) or m.by.get('dispenser', [])
+            s = m.near(c, ds); n, c = m.to(c, s); t += walk(n) + A
+            n, _ = m.to(c, sv); t += walk(n) + A
+            if lv['service'] == 'table':
+                k = sum(m.to(c0, x)[0] for x in serve) / len(serve); t += 2 * walk(max(k, 3)) + 2 * A
+            best = min(best, t); continue
+        if rc.get('cook'):
+            asm = m.near(c, m.by['counter'])
+            for part in rc['parts']:
+                s = m.near(c, m.by['crate:' + part['item']]); n, c = m.to(c, s); t += walk(n) + A
+                for st in part['steps']:
+                    p = PROC[st]; s = m.near(c, m.by[p['station']]); n, c = m.to(c, s)
+                    t += walk(n) + A + p['sec'] * (1 if p['attended'] else WK['unattendedRatio'])
+                n, c = m.to(c, asm); t += walk(n) + A
+            p = PROC[rc['cook']]; ov = m.near(c, m.by[p['station']]); n, c = m.to(c, ov)
+            t += walk(n) + A + p['sec'] * (1 if p['attended'] else WK['unattendedRatio'])
+            ra = m.near(c, m.by['rack']); n, c = m.to(c, ra); t += walk(n) + A
+            n, c = m.to(c, ov); t += walk(n) + A
+            n, _ = m.to(c, sv); t += walk(n) + A
+            cont = eff_container(lv, rc)
+            if lv['service'] == 'table':
+                k = sum(m.to(c0, x)[0] for x in serve) / len(serve); t += 2 * walk(max(k, 3)) + 2 * A
+            if lv['features']['wash'] and cont != 'none' and CAT['containers'][cont]['reusable']:
+                w = m.near(c0, m.by['sink']); t += 2 * walk(m.to(c0, w)[0]) + 2 * A + ST['wash']
+            best = min(best, t); continue
         for part in rc['parts']:
             pt = 0; s = m.near(c, m.by['crate:' + part['item']]); n, c = m.to(c, s); pt += walk(n) + A
             for st in part['steps']:
@@ -163,12 +201,21 @@ def check(lv):
     for r in used:
         rc = REC.get(r)
         if not rc: e.append(f'沒有食譜 {r}'); continue
-        if rc['container'] != 'none' and not m.by.get('rack'): e.append('缺容器架')
+        if rc['container'] != 'none':
+            if not m.by.get('rack'): e.append('缺容器架')
+            cont = eff_container(lv, rc)
+            if cont not in rc.get('containers', [rc['container']]): e.append(f'{r} 不能用容器 {cont}')
+        if rc.get('dispense'):
+            ds = m.by.get('dispenser:' + r) or m.by.get('dispenser')
+            if not ds: e.append(f'{r} 缺供應機 {rc["dispense"]["tile"]}')
+            continue
+        if rc.get('cook') and not m.by.get(PROC[rc['cook']]['station']):
+            e.append(f'{r} 缺 {PROC[rc["cook"]]["station"]}')
         for p in rc['parts']:
             if not m.by.get('crate:' + p['item']): e.append(f'{r} 缺食材箱 {p["item"]}')
             for s in p['steps']:
                 if not m.by.get(PROC[s]['station']): e.append(f'{r} 缺 {PROC[s]["station"]}')
-    items = {p['item'] for r in used if r in REC for p in REC[r]['parts']}
+    items = {p['item'] for r in used if r in REC and not REC[r].get('dispense') for p in REC[r]['parts']}
     for c, it in lv['crates'].items():
         if it not in items: e.append(f'食材箱 {c}（{it}）沒有食譜用到')
         if not any(c in r for r in g): e.append(f'地圖上沒有食材箱 {c}')
@@ -203,7 +250,7 @@ def check(lv):
         # 每一區至少有兩種工作站，免得有人沒事做
         for i, z in enumerate(zones):
             ks = {m.st[p][0] for p in m.st if i in zi(p)} - {'counter', 'trash', 'belt'}
-            if not ks & {'board', 'pot', 'wok', 'griddle', 'fryer', 'drinks', 'sink'}: e.append(f'第 {i + 1} 區沒有加工站')
+            if not ks & {'board', 'pot', 'wok', 'griddle', 'fryer', 'drinks', 'oven', 'dispenser', 'sink'}: e.append(f'第 {i + 1} 區沒有加工站')
             if len(ks) < 2: e.append(f'第 {i + 1} 區只有 {ks}')
     px = cell_px(W, H, 667, 375); lo = cell_px(W, H, 667, 325)
     if px < 44: e.append(f'667×375 時一格只有 {px:.0f}px，小於 44')
@@ -287,8 +334,10 @@ def play(m, n, skills, seed):
         if tb: tables[tb] = q
         return q
     def parts_of(it):
-        r = it['r']; b = REC[r].get('batch', 1); out = []
-        for j, p in enumerate(REC[r]['parts']):
+        r = it['r']; rc = REC[r]; b = rc.get('batch', 1); out = []
+        if rc.get('dispense'):
+            out.append(Part(r, rc['parts'][0], b)); out[0].left -= 1; return out
+        for j, p in enumerate(rc['parts']):
             sh = stock.setdefault((r, j), [])
             got = next((x for x in sh if x.left > 0), None)
             if got: got.left -= 1
@@ -436,11 +485,19 @@ def play(m, n, skills, seed):
             if REC[it['r']]['container'] != 'none':
                 plates -= 1; src = [m.near(c, m.by['rack'])] + ([m.near(c, m.by['sink'])] if wash else []); r = m.near(c, src); x, c = go(i, c, r); d += x
             for p in it['parts']:
-                s = p.at if p.at is not None else m.near(c, m.by['crate:' + p.item]); x, c = go(i, c, s); d += x; d = max(d, p.ready - t); p.touched = True
+                if REC[it['r']].get('dispense'):
+                    ds = m.by.get('dispenser:' + it['r']) or m.by.get('dispenser')
+                    s = p.at if p.at is not None else m.near(c, ds)
+                else:
+                    s = p.at if p.at is not None else m.near(c, m.by['crate:' + p.item])
+                x, c = go(i, c, s); d += x; d = max(d, p.ready - t); p.touched = True
                 if p.at is not None:
                     p.r = p.r
                     if p.left <= 0 and all(True for _ in ()) and not any(p in (y['parts'] or ()) and y is not it and y['st'] == 'open' for oo in orders for y in oo['items']):
                         sp = p.at; push(t + d, lambda sp=sp, p=p: occ.pop(sp, None) if occ.get(sp) is p else None)
+            if REC[it['r']].get('cook'):
+                ov = free_near(c, PROC[REC[it['r']]['cook']]['station']) or m.near(c, m.by[PROC[REC[it['r']]['cook']]['station']])
+                x, c = go(i, c, ov); d += x + PROC[REC[it['r']]['cook']]['sec']
             d, c = finish(i, o, it, c, d)
         elif k == 'serve':
             o, it = j[1], j[2]; it['st'] = 'busy'; x, c = go(i, c, it['at']); d += x; occ.pop(it['at'], None); d, c = finish(i, o, it, c, d)

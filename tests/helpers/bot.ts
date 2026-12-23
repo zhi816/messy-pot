@@ -1,7 +1,14 @@
 import type { Json } from '../../src/shared/entities.ts';
 import { cellOf, standCells } from '../../src/shared/grid.ts';
 import type { LevelDef, LevelMap, Station } from '../../src/shared/levels/types.ts';
-import { cookedPart, isCut, parsePart, type RecipeDef, recipeOf } from '../../src/shared/recipes.ts';
+import {
+  cookedPart,
+  isCut,
+  parsePart,
+  type RecipeDef,
+  recipeOf,
+  splitMix,
+} from '../../src/shared/recipes.ts';
 import { heatState, isReady, Menu } from '../../src/shared/sim/cooking.ts';
 import {
   BURNT,
@@ -47,12 +54,28 @@ export class Bot {
 /** 場上的一樣東西在哪裡。at = null 表示在某個人手上 */
 type Found<T> = { x: T; at: Station | null };
 
+/** 先組合再烤的單一披薩進度 */
+interface Assembly {
+  base: Part;
+  process: Process;
+  /** 檯面上或手上的生組合物（null = 還沒拿麵團） */
+  built: Found<Part> | null;
+  /** 還差哪些切好／生配料 */
+  todo: { part: Part; ready: Station | 'box' | null; stage: Station | null; missing: boolean }[];
+}
+
 /** 一道還沒送的菜，和它還缺的每一份料 */
 interface Dish {
   order: OrderWire;
   recipe: RecipeDef;
   plate: Found<Part[]> | null;
-  rest: { part: Part; ready: Station | 'box' | null; stage: Station | null; missing: boolean }[];
+  rest: {
+    part: Part;
+    ready: Station | 'box' | null;
+    stage: Station | null;
+    missing: boolean;
+    asm?: Assembly;
+  }[];
 }
 
 class Turn {
@@ -159,6 +182,20 @@ class Turn {
       const k = pool.findIndex(test);
       return k < 0 ? null : pool.splice(k, 1)[0]!;
     };
+    const sameMix = (a: Part, b: Part): boolean => {
+      const pa = splitMix(a);
+      const pb = splitMix(b);
+      return pa[0] === pb[0] && pa.length === pb.length && pa.every((x) => pb.includes(x));
+    };
+    const fitsAsm = (asm: NonNullable<RecipeDef['assemble']>, p: Part): boolean => {
+      if (parsePart(p).process !== null) return false;
+      const pieces = splitMix(p);
+      return (
+        pieces[0] === asm.base &&
+        pieces.length <= asm.needs.length &&
+        pieces.every((x) => asm.needs.includes(x))
+      );
+    };
     const out: Dish[] = [];
     for (const order of this.orders) {
       if (order.ask) continue;
@@ -185,6 +222,49 @@ class Turn {
             if (cook) {
               const done = isReady(process!, this.at(cook.at!).cook!, tick);
               return { ...none, ready: done ? cook.at : null };
+            }
+            if (recipe.dispense) {
+              const disp =
+                this.stations.find(
+                  (s) =>
+                    s.kind === 'dispenser' &&
+                    this.open(s) &&
+                    ((s.items?.includes(recipe.id) ?? false) || s.item === recipe.id),
+                ) ?? null;
+              return { ...none, ready: disp };
+            }
+            if (recipe.assemble && process === recipe.assemble.process) {
+              const asmDef = recipe.assemble;
+              foods.sort((a, b) => splitMix(b.x).length - splitMix(a.x).length);
+              const built = take(foods, (f) => fitsAsm(asmDef, f.x));
+              const have = built ? splitMix(built.x) : [];
+              const needList = [...asmDef.needs];
+              for (const h of have) {
+                const idx = needList.indexOf(h);
+                if (idx >= 0) needList.splice(idx, 1);
+              }
+              const toppings = needList.filter((x, idx) => !(x === asmDef.base && idx === 0 && !built));
+              const todo = toppings.map((tp) => {
+                const raw = tp.replace(/\+$/, '');
+                const cut = take(foods, (f) => f.x === tp);
+                if (cut)
+                  return {
+                    part: tp,
+                    ready: cut.at && !this.at(cut.at).w ? cut.at : null,
+                    stage: null,
+                    missing: false,
+                  };
+                if (!isCut(tp)) return { part: tp, ready: 'box' as const, stage: null, missing: false };
+                const rawFound = take(foods, (f) => f.x === raw);
+                if (rawFound) return { part: tp, ready: null, stage: rawFound.at, missing: false };
+                return { part: tp, ready: null, stage: null, missing: true };
+              });
+              const completeRaw = built && todo.length === 0 && sameMix(built.x, item);
+              return {
+                ...none,
+                stage: completeRaw ? built.at : null,
+                asm: { base: asmDef.base, process: asmDef.process, built, todo },
+              };
             }
             if (!process && !isCut(item)) return { ...none, ready: 'box' as const };
             const raw = item.replace(/\+$/, '');
@@ -242,9 +322,28 @@ class Turn {
       const rack = this.nearest((s, st) => s.kind === 'plates' && (st.n ?? 0) > 0, true);
       if (rack) return rack;
     }
-    for (const { recipe } of this.dishes) {
-      for (const part of recipe.parts) {
-        const { process, item } = parsePart(part);
+    for (const { recipe, rest } of this.dishes) {
+      for (const r of rest) {
+        if (r.asm) {
+          const { process, built, todo } = r.asm;
+          if (this.menu.canCook(process, p) > 0) {
+            const oven = this.nearest(
+              (s, st) => s.kind === 'stove' && s.item === process && !st.cook && !st.fire,
+            );
+            if (oven) return oven;
+          }
+          if (built?.at && this.menu.canCombine(built.x, p)) {
+            if (this.go(built.at)) return built.at.id;
+          }
+          if (p === r.asm.base && !built) return this.counter();
+          if (todo.some((t) => t.part === `${p}+`)) {
+            const board = this.nearest((s, st) => s.kind === 'board' && !st.i);
+            if (board) return board;
+          }
+          if (todo.some((t) => t.part === p)) return this.counter();
+          continue;
+        }
+        const { process, item } = parsePart(r.part);
         if (process && item === p) {
           const stove = this.nearest((s, st) => s.kind === 'stove' && s.item === process && !st.cook);
           if (stove) return stove;
@@ -253,6 +352,12 @@ class Turn {
           if (board) return board;
         }
       }
+      void recipe;
+    }
+    if (
+      this.dishes.some((d) => d.rest.some((r) => r.asm?.built?.at && this.menu.canCombine(p, r.asm.built.x)))
+    ) {
+      return this.counter();
     }
     return needed.length > 0 || this.dishes.some((d) => d.recipe.parts.some((x) => x.includes(p)))
       ? (this.counter() ?? this.nearest((s) => s.kind === 'trash', true))
@@ -327,7 +432,35 @@ class Turn {
     if (half) return half;
     // 做到一半的料拿去下一站
     for (const { rest } of this.dishes) {
-      for (const { part, stage } of rest) {
+      for (const r of rest) {
+        if (r.asm) {
+          const { base, process, built, todo } = r.asm;
+          if (built && todo.length === 0 && built.at && !this.at(built.at).w && this.go(built.at)) {
+            if (this.freeStove(process, built.x)) return built.at.id;
+          }
+          if (!built && this.freeCounters > 0) {
+            const box = this.nearest((s) => s.kind === 'box' && s.item === base, true);
+            if (box) return box;
+          }
+          if (built?.at) {
+            for (const tp of todo) {
+              if (tp.ready && tp.ready !== 'box' && this.go(tp.ready)) return tp.ready.id;
+            }
+            for (const tp of todo) {
+              if (tp.stage && !this.at(tp.stage).w && this.go(tp.stage) && this.freeBoard())
+                return tp.stage.id;
+            }
+            for (const tp of todo) {
+              if (tp.missing && this.freeBoard()) {
+                const raw = tp.part.replace(/\+$/, '');
+                const box = this.nearest((s) => s.kind === 'box' && s.item === raw, true);
+                if (box) return box;
+              }
+            }
+          }
+          continue;
+        }
+        const { part, stage } = r;
         if (!stage || this.at(stage).w || !this.go(stage)) continue;
         const { process, item } = parsePart(part);
         const p = (this.at(stage).i as Extract<Item, { t: 'food' }>).p;
@@ -337,8 +470,8 @@ class Turn {
     // 去拿還缺的食材
     let blocked = false;
     for (const { rest } of this.dishes) {
-      for (const { part, missing } of rest) {
-        if (!missing) continue;
+      for (const { part, missing, asm } of rest) {
+        if (asm || !missing) continue;
         const { process, item } = parsePart(part);
         if (isCut(item) ? !this.freeBoard() : !this.freeStove(process!, item)) {
           blocked = true;

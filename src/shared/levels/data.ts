@@ -30,6 +30,8 @@ export interface RawLevel {
   size: number[];
   grid: string[];
   crates: Record<string, string>;
+  dispensers?: Record<string, string[]>;
+  container?: Container;
   spawns: number[][];
   service: string;
   features: { wash: boolean; fire: boolean };
@@ -101,7 +103,8 @@ export function toLevel(raw: RawLevel): LevelDef {
     crates: raw.crates,
     spawns: raw.spawns as Spot[],
     service: raw.service === 'table' ? 'table' : 'counter',
-    container: containerOf([...raw.orderCycle, ...(change?.orderCycle ?? [])]),
+    container: raw.container ?? containerOf([...raw.orderCycle, ...(change?.orderCycle ?? [])]),
+    ...(raw.dispensers ? { dispensers: raw.dispensers } : {}),
     cycle: raw.orderCycle,
     work: generated.workSec,
     stars: Object.fromEntries(Object.entries(generated.players).map(([n, p]) => [n, p.stars])),
