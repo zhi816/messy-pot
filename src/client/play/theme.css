@@ -46,6 +46,9 @@
   --soon: #dd8f10;
   --late: var(--tomato);
 
+  /* 叫人結帳的泡泡：和點餐、等菜的白底分開 */
+  --pay: #fff6d8;
+
   /* 觸控目標：介面縮小時也不低於 44 */
   --hit: max(4.4rem, 44px);
   /* 常用字和自己取的名字分開下載（scripts/font-subset.sh）；罕用字才輪到系統字型 */

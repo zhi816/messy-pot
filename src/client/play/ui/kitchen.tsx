@@ -4,17 +4,7 @@ import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { RoomState } from '../../../shared/protocol.ts';
 import type { ChefWire } from '../../../shared/sim/types.ts';
 import type { Session } from '../../contract.ts';
-import {
-  boardView,
-  callView,
-  clock,
-  coachLine,
-  EMOTES,
-  itemName,
-  menuOf,
-  type OrderView,
-  orderViews,
-} from '../model/hud.ts';
+import { boardView, callView, clock, coachLine, EMOTES, itemName, menuOf } from '../model/hud.ts';
 import { COIN, facePic, heldPic, starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { Button, Dialog, Icon, Pic, Recipe, useBeat } from './parts.tsx';
@@ -93,29 +83,6 @@ function Signal({ session }: { session: Session }) {
   );
 }
 
-/** 只給看的，不接點擊：它蓋在上排的工作站上，擋住就點不到砧板了 */
-function Order({ store, order }: { store: Store; order: OrderView }) {
-  return (
-    <div
-      role="img"
-      class={`order ${order.mood} ${order.left < 0.2 ? 'late' : ''}`}
-      aria-label={order.dishes.map((d) => d.name).join('、')}
-    >
-      <span class="dishes">
-        {order.dishes.map((d, i) => (
-          <span class={d.done ? 'dish done' : 'dish'} key={`${d.id}${i}`}>
-            <Pic store={store} id={d.id} />
-          </span>
-        ))}
-      </span>
-      <span class="bar">
-        <i style={{ transform: `scaleX(${order.left})` }} />
-      </span>
-      {order.hurry && <em>急</em>}
-    </div>
-  );
-}
-
 /** 遊戲中的資訊與按鈕。數字一直在變，所以每 0.1 秒重畫；3D 畫面不走這裡 */
 export function Hud({ store, session, room }: Props) {
   useBeat(100);
@@ -126,11 +93,9 @@ export function Hud({ store, session, room }: Props) {
   const tick = session.tick();
   const { entities } = session;
   const board = boardView(entities, tick, level);
-  const orders = orderViews(entities, tick);
   const call = callView(entities, tick);
   const chef = entities.get(`c${me}`) as unknown as ChefWire | undefined;
   const held = chef?.h;
-  const mine = call !== null && (call.seat === me || call.seat === null);
   const coach = coachLine(entities, level, me);
   const link = session.link.value;
   const menu = menuOf(level);
@@ -206,16 +171,12 @@ export function Hud({ store, session, room }: Props) {
         </div>
       )}
 
+      {/* 畫面上的提示畫在畫布上（overlay.ts），這裡唸給螢幕報讀聽 */}
+      <p class="spoken" role="status">
+        {call?.seat === me ? '客人叫你收錢' : call?.seat === null ? '客人等著結帳，誰都可以收' : ''}
+      </p>
       <div class="news">
         {link === 'reconnecting' && <p class="bad">重新連線中，朋友會先繼續玩…</p>}
-        {call && mine && (
-          <p class="call">
-            {call.seat === null ? '客人等著結帳，誰都可以去收' : '客人叫你去結帳！'}
-            <span class="bar">
-              <i style={{ transform: `scaleX(${call.left})` }} />
-            </span>
-          </p>
-        )}
         {board?.half && level.change && (
           <p>
             {board.half} 秒後：{level.change.text}
@@ -225,13 +186,6 @@ export function Hud({ store, session, room }: Props) {
         {coach && <p class="coach">{coach}</p>}
       </div>
 
-      {level.service === 'counter' && (
-        <div class="tickets">
-          {orders.map((o) => (
-            <Order key={o.key} store={store} order={o} />
-          ))}
-        </div>
-      )}
       <BottomSlot>
         <RecipeBar
           store={store}

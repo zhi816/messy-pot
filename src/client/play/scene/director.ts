@@ -43,7 +43,7 @@ export type Scene =
   | { kind: 'none' }
   /** 平視站成一排的角色：首頁、換造型、大廳、結算 */
   | { kind: 'chefs'; actors: readonly Actor[]; me: number; pad: Insets; mood?: 'cheer' }
-  | { kind: 'kitchen'; session: Session; level: LevelDef; pad: Insets };
+  | { kind: 'kitchen'; session: Session; level: LevelDef; pad: Insets; u: number; safe: Insets };
 
 const ICON_SIZE = 160;
 /** 切回分頁時不要一次跳一大段動畫 */
@@ -285,9 +285,21 @@ export class Director {
     const people: Person[] = [];
     for (const seat of session.room.peek()?.seats ?? []) {
       const at = play.headOf(seat.i);
-      if (at) people.push({ seat: seat.i, name: seat.name, on: seat.on, ...at });
+      if (at) people.push({ seat: seat.i, name: seat.name, on: seat.on, look: seat.look, ...at });
     }
-    this.overlay.draw({ dt, tick, view: this.view, map: play.map, entities: session.entities, people, me });
+    const { entities } = session;
+    this.overlay.draw({
+      dt,
+      tick,
+      view: this.view,
+      map: play.map,
+      entities,
+      people,
+      guests: play.guests(entities),
+      me,
+      u: s.u,
+      safe: s.safe,
+    });
     this.noise(session, play);
   }
 

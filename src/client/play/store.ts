@@ -219,7 +219,7 @@ export class Store {
     if (room.phase === 'lobby' || !map || !level) {
       return { kind: 'chefs', actors, me, pad: beside(0.58, 74, 58) };
     }
-    return { kind: 'kitchen', session, level, pad: kitchenPad(h, u, safe) };
+    return { kind: 'kitchen', session, level, pad: kitchenPad(h, u, safe), u, safe };
   }
 }
 

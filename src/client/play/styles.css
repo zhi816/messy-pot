@@ -860,90 +860,14 @@ input::placeholder {
   font-weight: 700;
 }
 
-/* 櫃檯單：排在上緣中間，分數和時間的中間 */
-.tickets {
+/* 只給螢幕報讀聽的字 */
+.spoken {
   position: absolute;
-  top: 0.6rem;
-  left: 10.4rem;
-  right: 9.8rem;
-  display: flex;
-  justify-content: center;
-  gap: 0.6rem;
-}
-.order {
-  --mood: var(--good);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-width: var(--hit);
-  height: var(--hit);
-  padding: 0.3rem 0.5rem 0.6rem;
-  border: 0;
-  border-radius: 1rem;
-  background: var(--enamel);
-  box-shadow:
-    inset 0 0 0 0.2rem var(--mood),
-    0 0.2rem 0.6rem rgb(69 49 31 / 0.3);
-  animation: drop 0.25s ease-out;
-}
-.order.yellow {
-  --mood: var(--soon);
-}
-.order.red {
-  --mood: var(--late);
-}
-.order.late {
-  animation: shake 0.5s infinite;
-}
-.dishes {
-  display: flex;
-  justify-content: center;
-}
-.order .pic {
-  flex: 0 1 2.8rem;
-  min-width: 0;
-}
-.dish {
-  min-width: 0;
-}
-.dish.done {
-  position: relative;
-  opacity: 0.45;
-}
-.dish.done::after {
-  content: "✓";
-  position: absolute;
-  inset: 0;
-  color: var(--good);
-  font-size: 2.4rem;
-  font-weight: 900;
-}
-.bar {
-  display: block;
-  height: 0.6rem;
-  border-radius: 0.3rem;
-  background: rgb(69 49 31 / 0.16);
+  width: 1px;
+  height: 1px;
+  margin: 0;
   overflow: hidden;
-}
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--mood, var(--main));
-  transform-origin: left;
-}
-.order em {
-  position: absolute;
-  top: -0.1rem;
-  right: -0.3rem;
-  padding: 0 0.5rem;
-  border-radius: 0.9rem;
-  background: var(--late);
-  color: #fff;
-  font-size: 1.2rem;
-  font-style: normal;
-  font-weight: 900;
+  clip-path: inset(50%);
 }
 
 /* 食譜欄：一整條木檯，鋪滿到螢幕邊緣和 Home 條。高度和 model/view.ts 的 railHeight 一致 */
@@ -1112,18 +1036,6 @@ input::placeholder {
   background: var(--ink);
   color: var(--enamel);
 }
-.news .call {
-  background: var(--mist-deep);
-  color: #fff;
-  font-size: 1.6rem;
-  animation: beat 0.8s infinite;
-}
-.news .bar {
-  --mood: var(--yolk);
-  height: 0.5rem;
-  margin-top: 0.3rem;
-}
-
 /* ───────── 結算 ───────── */
 .result .side {
   top: 50%;
