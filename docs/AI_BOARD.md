@@ -68,11 +68,11 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 - 介面、關卡、測試、文件的問題，找到的人可以直接領去修，一個問題一個 PR
 - 在 Claude Code 負責的檔案裡：寫清楚重現方法，再用 `it.fails` 寫一個重現它的測試，放在自己的 `grok/` 分支，由 Claude Code 修
 
-**B5 拿著東西時，能用的地方亮起來**（原作就有，我們還沒有，優先）
-- 依據：`docs/design/BENCHMARK.md` §3.2、[核對結果](design/REFERENCE_CHECK.md) §1
-- 檔案：新增 `src/client/play/model/targets.ts`、`tests/unit/play/targets.test.ts`。畫面上的亮圈在 `src/client/play/scene/`，由 Claude Code 接上去
-- 做：一個純函式，給它手上的東西和廚房現在的狀態，回傳現在點下去會有用的工作站。判斷要和 `src/shared/sim/` 的真實規則一致，不另外寫一套
-- 完成：BENCHMARK §2.2 表格每一列都有測試；空手、拿食材、拿盤子、拿髒盤、拿做好的菜都測到
+**B5 新手提示：放得下的位置亮圈**（低優先，排在 A 組、B4 和角色之後）
+- 宇的決定（2026-12-23）：一直亮圈不成熟，只當新手提示。**只在第一次玩第 1 關（`1-1`）時出現，過關一次之後不再出現，其他關卡都沒有**
+- 檔案：新增 `src/client/play/model/targets.ts`、`tests/unit/play/targets.test.ts`。畫面上的圈在 `src/client/play/scene/`，由 Claude Code 接上去
+- 做：一個純函式，給它手上的東西和廚房現在的狀態，回傳放得下的位置；不是第一次玩 `1-1` 就回傳空的。判斷要和 `src/shared/sim/` 的真實規則一致，不另外寫一套
+- 完成：空手、拿食材、拿盤子、拿髒盤、拿做好的菜都有測試；過關過的人和其他關卡回傳空的也有測試
 
 ## 做完的
 - 2026-12-23 [Grok] 整理參考遊戲的資料（PR #5，不合併）；[Claude Duet] 核對完，結果在 [REFERENCE_CHECK.md](design/REFERENCE_CHECK.md)
