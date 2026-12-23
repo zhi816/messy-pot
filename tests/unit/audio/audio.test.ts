@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { loudness, SFX_NAMES, sfxFor } from '../../../src/client/audio/sfx.ts';
+import {
+  CHATTER_DEDUPE_SEC,
+  DOOR_DEDUPE_SEC,
+  EntranceAudioGate,
+  WARN_DUCK_SEC,
+} from '../../../src/client/audio/gate.ts';
+import { chatterSpec, DOOR_GAIN, loudness, SFX_NAMES, sfxFor } from '../../../src/client/audio/sfx.ts';
 import { KITCHEN, LOBBY, notesAt, SONG_STEPS } from '../../../src/client/audio/song.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
 import type { GameEvent } from '../../../src/shared/protocol.ts';
@@ -22,6 +28,56 @@ describe('音效', () => {
     expect(loudness('take', false)).toBeLessThan(0.5);
     expect(loudness('nope', false)).toBe(0);
     expect(loudness('warn', false)).toBe(1);
+  });
+
+  it('door / chatter / leave 都在音效表中；chatter 規格符合 3–6 音節、0.6–1.2 秒、音量低於門聲一半', () => {
+    for (const name of ['door', 'chatter', 'leave']) expect(SFX_NAMES).toContain(name);
+    const seenFreqs = new Set<number>();
+    for (let id = 1; id <= 20; id++) {
+      const spec = chatterSpec(id);
+      expect(spec.syllables.length).toBeGreaterThanOrEqual(3);
+      expect(spec.syllables.length).toBeLessThanOrEqual(6);
+      expect(spec.duration).toBeGreaterThanOrEqual(0.6);
+      expect(spec.duration).toBeLessThanOrEqual(1.2);
+      for (const s of spec.syllables) {
+        expect(s.gain).toBeLessThan(DOOR_GAIN / 2);
+        expect(s.freq).toBeLessThan(300);
+      }
+      seenFreqs.add(Math.round(spec.syllables[0]!.freq));
+    }
+    expect(seenFreqs.size).toBeGreaterThan(5);
+  });
+
+  it('進門音效閘道：0.5 秒內只響一次門聲、最多兩個說話聲；警告讓開；重連不補播', () => {
+    const gate = new EntranceAudioGate();
+    const guest = (id: number, k: number): GameEvent => ({
+      k,
+      e: 'guest',
+      x: { id, open: k, seat: k + 20 },
+    });
+
+    // 0.5 秒內 3 位進門：第 1 位門聲+說話，第 2 位只說話，第 3 位都不播
+    expect(gate.decide(guest(1, 100), 10.0).map((c) => c.name)).toEqual(['door', 'chatter']);
+    expect(gate.decide(guest(2, 102), 10.1).map((c) => c.name)).toEqual(['chatter']);
+    expect(gate.decide(guest(3, 104), 10.2)).toEqual([]);
+
+    // 過 0.5 秒後恢復
+    const after = gate.decide(guest(4, 112), 10.0 + Math.max(DOOR_DEDUPE_SEC, CHATTER_DEDUPE_SEC) + 0.05);
+    expect(after.map((c) => c.name)).toEqual(['door', 'chatter']);
+
+    // 有著火警告或剛收到 call / fire / warn 時，chatter 讓開不播
+    expect(gate.decide(guest(5, 130), 12.0, true).map((c) => c.name)).toEqual(['door']);
+    expect(gate.decide({ k: 135, e: 'call' }, 13.0).map((c) => c.name)).toEqual(['call']);
+    expect(gate.decide(guest(6, 136), 13.2).map((c) => c.name)).toEqual(['door']);
+    expect(gate.decide(guest(7, 160), 13.0 + WARN_DUCK_SEC + 0.1).map((c) => c.name)).toEqual([
+      'door',
+      'chatter',
+    ]);
+
+    // 壓制期間與過期 tick（重連補發）不補播
+    gate.suppressEntrance(20.0);
+    expect(gate.decide(guest(8, 170), 19.5)).toEqual([]);
+    expect(gate.decide(guest(9, 100), 21.0)).toEqual([]);
   });
 });
 
