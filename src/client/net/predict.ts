@@ -1,11 +1,11 @@
 import { NET, Q, TICK_MS } from '../../shared/config.ts';
-import { type Cell, cellOf, standCells } from '../../shared/grid.ts';
+import { type Cell, cellOf } from '../../shared/grid.ts';
+import { atStation, planToStation } from '../../shared/levels/parse.ts';
 import {
   arrivalTick,
   cellAt,
   type Motion,
   pathClear,
-  planInteract,
   planMove,
   poseAt,
   sameMotion,
@@ -93,7 +93,7 @@ export class OwnChef {
     const station = this.ground.map.byId.get(stationId);
     if (!station) return null;
     const k = this.startTick(when);
-    const plan = planInteract(this.ground.map.grid, this.plan.m, station.cell, k);
+    const plan = planToStation(this.ground.map.grid, this.plan.m, station, k);
     if (!plan) return null;
     this.steer({ m: plan.m, goal: { id: stationId, at: plan.arrive }, fence: k }, when);
     return k;
@@ -156,7 +156,7 @@ export class OwnChef {
     const { map } = this.ground;
     const { grid } = map;
     const interact = (id: string): boolean => {
-      const plan = planInteract(grid, p.m, map.byId.get(id)!.cell, t);
+      const plan = planToStation(grid, p.m, map.byId.get(id)!, t);
       if (!plan) return false;
       p.m = plan.m;
       p.goal = { id, at: plan.arrive };
@@ -181,7 +181,7 @@ export class OwnChef {
       p.m = settle(p.m, t);
       const here = cellAt(grid, p.m, t);
       // 流理台在路上移走了：追過去
-      if (!standCells(grid, map.byId.get(id)!.cell).some((s) => s.cell === here)) interact(id);
+      if (!atStation(grid, here, map.byId.get(id)!)) interact(id);
     }
     p.m = settle(p.m, t);
   }

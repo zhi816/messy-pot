@@ -1,19 +1,10 @@
 import { NET, Q, TICK_HZ, TICK_MS } from '../config.ts';
 import type { Entities, Json } from '../entities.ts';
 import { cellOf, cellX, cellY, FACING_DX, FACING_DY, inGrid, standCells } from '../grid.ts';
-import { canReach, stationTargets } from '../levels/parse.ts';
+import { atStation, canReach, planToStation } from '../levels/parse.ts';
 import { Terrain } from '../levels/terrain.ts';
 import type { LevelDef, LevelMap, Station } from '../levels/types.ts';
-import {
-  cellAt,
-  type Motion,
-  motionAtCell,
-  pathClear,
-  planInteractCells,
-  planMove,
-  poseAt,
-  settle,
-} from '../motion.ts';
+import { cellAt, type Motion, motionAtCell, pathClear, planMove, poseAt, settle } from '../motion.ts';
 import { findPath } from '../path.ts';
 import type { ChefStats, GameEvent, ScoreLines } from '../protocol.ts';
 import { cookedPart, priceOf, REUSABLE, recipeOf } from '../recipes.ts';
@@ -308,7 +299,7 @@ export class Game {
     // 已經在這裡忙了：再點一次不要打斷
     if (chef.job === stationId) return true;
     const k = this.startTick(chef, claimed);
-    const plan = planInteractCells(this.map.grid, chef.m, stationTargets(station), k);
+    const plan = planToStation(this.map.grid, chef.m, station, k);
     if (!plan) return false;
     this.leaveJob(chef);
     chef.m = plan.m;
@@ -370,7 +361,7 @@ export class Game {
         chef.m = settle(chef.m, this.tick);
         const station = this.map.byId.get(goal.id)!;
         const here = cellAt(this.map.grid, chef.m, this.tick);
-        if (stationTargets(station).some((t) => standCells(this.map.grid, t).some((s) => s.cell === here))) {
+        if (atStation(this.map.grid, here, station)) {
           this.arrive(chef, this.reachOnBelt(chef, station), goal.had);
         } else this.interact(chef.seat, goal.id, this.tick); // 流理台在路上移走了：追過去
       }
@@ -595,7 +586,7 @@ export class Game {
     call.seat = null;
     call.g = RULES.named.graceTicks;
     for (const chef of turn) {
-      const plan = planInteractCells(this.map.grid, chef.m, stationTargets(station), this.tick);
+      const plan = planToStation(this.map.grid, chef.m, station, this.tick);
       if (!plan) continue;
       call.seat = chef.seat;
       call.asked = chef.seat;

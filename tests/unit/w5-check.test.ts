@@ -2,11 +2,16 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { Ground } from '../../src/client/net/ground.ts';
+import { OwnChef } from '../../src/client/net/predict.ts';
 import { cellOf } from '../../src/shared/grid.ts';
 import { levelById } from '../../src/shared/levels/index.ts';
 import { parseLevel } from '../../src/shared/levels/parse.ts';
+import { Terrain } from '../../src/shared/levels/terrain.ts';
+import { type Motion, motionAtCell, sameMotion } from '../../src/shared/motion.ts';
 import { recipeOf } from '../../src/shared/recipes.ts';
-import type { Item, OrderWire } from '../../src/shared/sim/types.ts';
+import { Game } from '../../src/shared/sim/game.ts';
+import type { ChefWire, Item, OrderWire } from '../../src/shared/sim/types.ts';
 import { Bench } from '../helpers/kitchen.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -228,5 +233,42 @@ describe('W5 (1/3)：內外場地板、兩畫面與大圓桌互動', () => {
     b.give(dish(unwanted));
     const nopeEv = b.use(tableCell.id);
     expect(nopeEv.some((e) => e.e === 'nope')).toBe(true);
+  });
+
+  it('客戶端預測 OwnChef 和伺服器 Game 走到同一張椅子時路線完全一致（1-3～1-6 全部椅子 × 全部可走格）', () => {
+    const mismatches: string[] = [];
+    for (const id of ['1-3', '1-4', '1-5', '1-6']) {
+      const lv = levelById(id)!;
+      const g = new Game(lv, 2);
+      g.addChef(0);
+      const terrain = new Terrain(lv);
+      const ground = new Ground(terrain);
+      ground.receive(g.save().terrain);
+      ground.at(0);
+      const chairs = g.map.stations.filter((s) => s.kind === 'chair');
+      const walk = g.map.grid.walk;
+      let diff = 0;
+      let total = 0;
+      for (const chair of chairs) {
+        for (let cell = 0; cell < walk.length; cell++) {
+          if (walk[cell] !== 1) continue;
+          const chef = g.chefs.get(0)!;
+          chef.m = motionAtCell(g.map.grid, cell);
+          chef.goal = null;
+          chef.job = null;
+          chef.fence = 0;
+          const wire: ChefWire = { x: chef.m.x, y: chef.m.y, f: chef.m.f };
+          const own = new OwnChef(0, ground, wire, 0, 0);
+          const serverOk = g.interact(0, chair.id, 0);
+          const clientOk = own.interact(chair.id, { from: 0, tick: 0, now: 0, uplink: 0 }) !== null;
+          if (!serverOk && !clientOk) continue;
+          total++;
+          const pred = (own as unknown as { plan: { m: Motion } }).plan.m;
+          if (serverOk !== clientOk || !sameMotion(chef.m, pred)) diff++;
+        }
+      }
+      if (diff > 0) mismatches.push(`${id}: ${diff}/${total}`);
+    }
+    expect(mismatches).toEqual([]);
   });
 });

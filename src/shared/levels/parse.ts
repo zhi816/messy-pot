@@ -1,4 +1,5 @@
 import { type Cell, cellOf, type Grid, standCells } from '../grid.ts';
+import { type Motion, planInteractCells } from '../motion.ts';
 import { findPath } from '../path.ts';
 import { recipeById } from '../recipes.ts';
 import type { LevelDef, LevelMap, Station, StationDef } from './types.ts';
@@ -152,6 +153,18 @@ export function parseLevel(def: LevelDef): LevelMap {
 /** 互動時可站到旁邊的目標格：椅子同時接受椅子本身和前面那格桌子 */
 export const stationTargets = (station: Station): Cell[] =>
   station.tableCell !== undefined ? [station.cell, station.tableCell] : [station.cell];
+
+/** 規劃走到工作站互動的路線（伺服器與客戶端預測共用） */
+export const planToStation = (
+  grid: Grid,
+  m: Motion,
+  station: Station,
+  tick: number,
+): { m: Motion; arrive: number } | null => planInteractCells(grid, m, stationTargets(station), tick);
+
+/** 目前是否已站在工作站可互動的鄰格（伺服器與客戶端預測共用） */
+export const atStation = (grid: Grid, cell: Cell, station: Station): boolean =>
+  stationTargets(station).some((t) => standCells(grid, t).some((s) => s.cell === cell));
 
 /** 從某格出發，能不能走到某工作站旁邊 */
 export function canReach(map: LevelMap, from: number, station: Station): boolean {

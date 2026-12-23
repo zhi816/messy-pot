@@ -175,6 +175,7 @@ export class PlayView {
   private readonly tapMark: Mesh;
   private readonly aimMark: Mesh;
   private readonly ware: Ware;
+  private readonly hasChairs: boolean;
   private tapLeft = 0;
   private time = 0;
 
@@ -185,6 +186,7 @@ export class PlayView {
     readonly map: LevelMap,
   ) {
     this.ware = (level.container ?? 'plate') as Ware;
+    this.hasChairs = map.stations.some((s) => s.kind === 'chair');
     const model = buildKitchen(kit, level, map);
     this.root = stage.group(stage.mesh(model.still));
     for (const [name, shape] of model.movers) {
@@ -413,7 +415,7 @@ export class PlayView {
       }
     });
 
-    if (s.kind === 'table' || s.kind === 'serve') {
+    if (s.kind === 'chair' || s.kind === 'serve' || (s.kind === 'table' && !this.hasChairs)) {
       const present = guest !== undefined || wire.eat !== undefined;
       if (guest !== undefined && spot.here < 0.05) {
         const seed = guest % 24;
