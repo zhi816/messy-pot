@@ -1,7 +1,7 @@
 import type { LevelDef } from '../levels/types.ts';
-import { INGREDIENTS, isCut, parsePart, type RecipeDef, recipeOf } from '../recipes.ts';
+import { INGREDIENTS, isCut, mixParts, parsePart, type RecipeDef, recipeOf, splitMix } from '../recipes.ts';
 import { RULES } from './rules.ts';
-import type { Cooking, Part, Process, Work } from './types.ts';
+import { BURNT, type Cooking, type Part, type Process, type Work } from './types.ts';
 
 /** 菜單查詢與火候。都是純函式：伺服器用來判定，客戶端用來畫進度與提示。 */
 
@@ -50,7 +50,9 @@ export class Menu {
     for (const dish of this.dishes) {
       for (const part of dish.parts) {
         const { process, item } = parsePart(part);
-        if (isCut(item)) this.cuts.add(item.slice(0, -1));
+        for (const piece of splitMix(item)) {
+          if (isCut(piece)) this.cuts.add(piece.slice(0, -1));
+        }
         if (!process) continue;
         const key = `${process}/${item}`;
         this.batches.set(key, Math.max(this.batches.get(key) ?? 1, dish.batch));
@@ -66,6 +68,38 @@ export class Menu {
   /** 這個設備煮不煮這樣料；可以的話回傳能盛幾份 */
   canCook(process: Process, item: Part): number {
     return this.batches.get(`${process}/${item}`) ?? 0;
+  }
+
+  /** 先組合再烤：把 addItem 疊到 baseItem 上；可以的話回傳合併後的規範化 Part，不行回傳 null */
+  canCombine(baseItem: Part, addItem: Part): Part | null {
+    if (
+      baseItem === BURNT ||
+      addItem === BURNT ||
+      parsePart(baseItem).process !== null ||
+      parsePart(addItem).process !== null
+    ) {
+      return null;
+    }
+    const basePieces = splitMix(baseItem);
+    const addPieces = splitMix(addItem);
+    const all = [...basePieces, ...addPieces];
+    const match = this.dishes.find(
+      (d) => d.assemble && basePieces[0] === d.assemble.base && within(all, d.assemble.needs),
+    );
+    return match ? mixParts(match.assemble!.base, [...basePieces.slice(1), ...addPieces]) : null;
+  }
+
+  /** 這份生料是不是某道「先組合再烤」料理的半成品（還沒湊齊不能進烤箱） */
+  isIncomplete(process: Process, item: Part): boolean {
+    if (item === BURNT || parsePart(item).process !== null) return false;
+    const pieces = splitMix(item);
+    return this.dishes.some(
+      (d) =>
+        d.assemble?.process === process &&
+        pieces[0] === d.assemble.base &&
+        pieces.length < d.assemble.needs.length &&
+        within(pieces, d.assemble.needs),
+    );
   }
 
   /** 容器裡可不可以再加這些料 */

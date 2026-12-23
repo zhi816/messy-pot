@@ -190,6 +190,31 @@ describe('開房與進房', () => {
     ).toBe(false);
   }, 20_000);
 
+  it('房間已存在時，?open=1 進房不會多呼叫一次 status()', async () => {
+    const code = await newRoom();
+    const a = await Client.join(code, newPlayer('房主'));
+    let statusCalls = 0;
+    let original: (() => unknown) | undefined;
+    await inside(code, (room) => {
+      const proto = Object.getPrototypeOf(room) as { status: () => unknown };
+      original = proto.status;
+      proto.status = function (this: typeof room) {
+        statusCalls++;
+        return original!.call(this);
+      };
+    });
+    try {
+      const b = await Client.join(code, newPlayer('朋友'), undefined, '?open=1');
+      expect(b.me).toBe(1);
+      expect(a.room?.seats).toHaveLength(2);
+      expect(statusCalls).toBe(0);
+    } finally {
+      await inside(code, (room) => {
+        if (original) (Object.getPrototypeOf(room) as { status: () => unknown }).status = original;
+      });
+    }
+  });
+
   it('滿員時多的人進不來；離線夠久的位子可以讓出來', async () => {
     const code = await newRoom();
     const all = await fillRoom(code);

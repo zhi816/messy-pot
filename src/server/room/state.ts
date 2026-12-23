@@ -145,7 +145,7 @@ export function roomView(data: RoomData): RoomState {
         on: seat.on,
         ready: seat.ready,
         loaded: seat.loaded,
-        wait: Boolean(data.run) && !isIdle(data) && !inRun(data, seat),
+        ...(data.run && !isIdle(data) && !inRun(data, seat) ? { wait: true } : {}),
       })),
     host: hostOf(data),
     pause: data.pause,

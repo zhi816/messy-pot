@@ -15,7 +15,7 @@ import {
   settle,
 } from '../motion.ts';
 import type { ChefStats, GameEvent, ScoreLines } from '../protocol.ts';
-import { cookedPart, priceOf, recipeOf } from '../recipes.ts';
+import { cookedPart, priceOf, REUSABLE, recipeOf } from '../recipes.ts';
 import { cookTicks } from './cooking.ts';
 import { Kitchen, type StationState } from './kitchen.ts';
 import {
@@ -433,8 +433,8 @@ export class Game {
     chef.hold = null;
     this.deliver(order, dish, chef, station);
     if (!plated) return;
-    // 紙袋和不用洗的容器：直接補回架上。要洗的過一下才回到水槽
-    if (this.level.wash) this.returning.push(this.tick + RULES.returnTicks);
+    // 紙袋、披薩盒和不用洗的容器：直接補回架上。要洗的過一下才回到水槽
+    if (this.level.wash && REUSABLE[this.level.container]) this.returning.push(this.tick + RULES.returnTicks);
     else this.kitchen.clean++;
   }
 
@@ -638,7 +638,7 @@ export class Game {
   private clearTable(st: StationState): void {
     const plates = (st.on ?? []).filter((r) => recipeOf(r).container !== null).length;
     delete st.on;
-    if (this.level.wash) st.dirty += plates;
+    if (this.level.wash && REUSABLE[this.level.container]) st.dirty += plates;
     else this.kitchen.clean += plates;
   }
 

@@ -13,6 +13,8 @@
 | [microsoft/playwright-cli](https://github.com/microsoft/playwright-cli) | playwright-cli | Microsoft | Apache-2.0 | `LICENSE` |
 | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) | accessibility、performance、core-web-vitals、best-practices、seo、web-quality-audit | Addy Osmani | MIT | `LICENSE` |
 | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | ui-ux-pro-max | Next Level Builder | MIT | `LICENSE` |
+| [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) | blender-core、blender-export-pipelines、blender-game-optimization、blender-character-rigging、blender-animation、blender-hardsurface-modeling、blender-pbr-materials、blender-stylized-npr、blender-asset-qa、blender-retopology-uv、blender-scene-setup | EL4CTEO | MIT | 各資料夾 `LICENSE`（複製自上游根目錄） |
+| [majidmanzarpour/threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) | threejs-game-director、threejs-gameplay-systems、threejs-aaa-graphics-builder、threejs-game-ui-designer、threejs-debug-profiler、threejs-qa-release | Majid Manzarpour | MIT | 各資料夾 `LICENSE`（複製自上游根目錄） |
 | [playableintelligence/game-creator](https://github.com/playableintelligence/game-creator) | game-audio | OpusGameLabs | MIT（依上游 README；上游無 LICENSE 檔） | `LICENSE-NOTE.md` |
 
 ## 遊戲內容（隨遊戲發佈）

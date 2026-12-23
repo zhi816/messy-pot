@@ -19,8 +19,8 @@
 | 指令 | 用途 |
 |---|---|
 | `npm ci` | 安裝套件 |
-| `npm run dev` | 本機開發：前端 <http://localhost:5173>、伺服器 8787，改檔即時更新 |
-| `npm run preview` | 用正式建置在本機跑完整遊戲（<http://localhost:8787>） |
+| `npm run dev` | 本機開發：前端 <http://localhost:5173>、伺服器 8787，改檔即時更新；可用 `WEB_PORT`、`PORT` 環境變數換埠，埠被占用時直接報錯不自動換埠 |
+| `npm run preview` | 用正式建置在本機跑完整遊戲（<http://localhost:8787>）；可用 `PORT` 環境變數換埠 |
 | `npm run check` | 格式、型別、單元與伺服器測試、建置、大小檢查；提交前必跑 |
 | `npm run test:e2e` | 兩個瀏覽器實測同一房間（需要電腦上有 Google Chrome） |
 | `npm run deploy` | 部署（要先照 [HANDOFF](docs/HANDOFF.md) 登入；只有宇能做） |
@@ -72,7 +72,8 @@
 完整索引（用途、來源、授權）見 [.claude/skills/README.md](.claude/skills/README.md)。快速對照：
 - 美術：`canvas-design`、`algorithmic-art`
 - UI：`frontend-design`、`ui-ux-pro-max`
-- 3D 與 Blender：審查中，尚未安裝
+- 3D 建模與匯出：`blender-core`（入口）、`blender-hardsurface-modeling`、`blender-pbr-materials`、`blender-character-rigging`、`blender-animation`、`blender-export-pipelines`、`blender-game-optimization`、`blender-asset-qa` 等
+- Three.js 遊戲：`threejs-game-director`（入口）、`threejs-gameplay-systems`、`threejs-aaa-graphics-builder`、`threejs-game-ui-designer`、`threejs-debug-profiler`、`threejs-qa-release`
 - 音效：`game-audio`（Web Audio 程式合成）
 - 伺服器與部署：`durable-objects`、`cloudflare`、`workers-best-practices`、`workers-development`、`cf-cli`、`wrangler`
 - 測試：`playwright-cli`、`webapp-testing`

@@ -11,7 +11,7 @@
 2. 部署（§1），用手機和朋友玩
 3. 把手機上看到的問題告訴 Claude，照 §5 逐項勾掉
 
-**自己先看看**：在 `Documents/messy-pot-v1` 執行下面這行，再用兩個瀏覽器視窗開 `http://localhost:8787`。不用登入 Cloudflare。
+**自己先看看**：在 `Documents/messy-pot-v1` 執行下面這行，再用一個一般視窗加一個無痕視窗開 `http://localhost:8787`（兩個一般視窗會共用 `localStorage` 的同一個玩家身分，程式見 `src/client/platform/web.ts`，雙分頁行為測試見 `tests/e2e/situations.spec.ts`「同一個人開第二個分頁」）。不用登入 Cloudflare。
 ```bash
 npm run preview
 ```
@@ -132,5 +132,5 @@ npx wrangler tail
 ## 6. 給雲端的發現
 只記錄，沒有改那些檔案。
 - `art/blender/char.py` 的 `face_arc` 投影到臉上時多推了 0.2，瞇眼、睏眼、眉毛、微笑、貓嘴都擠在臉中央。目前在 `src/client/play/scene/face-lines.ts` 重算位置，模型修好後可以刪掉
-- `docs/design/BENCHMARK.md` 有三處和現在的規則不同：§5.3 斷線時的星線改成往「一開始就少人」的那組靠（[ADR-0029](decisions/0029-short-handed-star-lines.md)）；提早收工時剩下的時間也算；剩下的時間不夠做的單不再出
-- `docs/levels/README.md` 第 8 點說角色擠過去會變慢，實際上不會變慢
+- `docs/design/BENCHMARK.md` 有三處和現在的規則不同：§5.3 斷線時的星線改成往「一開始就少人」的那組靠（[ADR-0029](decisions/0029-short-handed-star-lines.md)）；提早收工時剩下的時間也算；剩下的時間不夠做的單不再出（已於 W10 對齊敘述）
+- `docs/levels/README.md` 第 8 點說角色擠過去會變慢，實際上不會變慢（已於 W10 對齊敘述）

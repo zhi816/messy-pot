@@ -70,6 +70,7 @@
 - 自動測試：單元、伺服器、兩個瀏覽器實測；會做菜的測試機器人；首次載入 5 MB 檢查
 - 三星門檻依難度階段分開（ADR-0022）、教學關最多等 60 秒開始計時、前端與 API 用同一個 Worker（ADR-0023）
 - `docs/HANDOFF.md`：部署步驟與待宇決定的事；關卡文件由資料自動產生
+- 3D skills：EL4CTEO/blender-skills 11 個、majidmanzarpour/threejs-game-skills 6 個（MIT，附授權檔）；略過需要付費 API 金鑰的生成 skill，見 `.claude/skills/README.md`
 - 同類遊戲比較 `docs/design/COMPARISON.md`：評分難度、關卡變化的採用與避開清單（對應每場地 6 關）、各遊戲優缺點、之後場地評估；附 `docs/design/sim/star_fit.py`（程度不齊的隊伍模擬），建議三星門檻改成依難度階段分開
 - `docs/design/scoring.v1.json` 計分設定與 `docs/design/sim/score_sim.py` 過關率模擬
 - 玩法基準 BENCHMARK.md：對照 Ready, Set, Cook! 的查證結果、及格線，以及計分、時間、難度、紀錄的 v1 起始規則
