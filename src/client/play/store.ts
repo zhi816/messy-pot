@@ -5,6 +5,7 @@ import { createAudio, type GameAudio } from '../audio/index.ts';
 import type { Platform, Session } from '../contract.ts';
 import { createSession } from '../net/session.ts';
 import { createWebPlatform } from '../platform/web.ts';
+import type { Box } from './model/bubbles.ts';
 import { toastOf } from './model/hud.ts';
 import { type Insets, kitchenPad } from './model/view.ts';
 import { type Actor, Director, type Scene } from './scene/director.ts';
@@ -36,6 +37,8 @@ export class Store {
   readonly sheet = signal<Sheet | null>(null);
   readonly toast = signal<{ n: number; text: string } | null>(null);
   readonly busy = signal(false);
+  /** 大廳裡自己的角色站在畫面上的哪一塊，由大廳量好放進來 */
+  readonly mirror = signal<Box | null>(null);
   private toasts = 0;
   private stop: (() => void)[] = [];
   /** 上一次看到的房間是不是正在玩（含載入、倒數） */
@@ -216,9 +219,16 @@ export class Store {
     }
     const level = levelById(room.level);
     const map = session.map.value;
-    if (room.phase === 'lobby' || !map || !level) {
-      return { kind: 'chefs', actors, me, pad: beside(0.58, 74, 58) };
+    if (room.phase === 'lobby') {
+      // 大廳只站自己，朋友在下面的格子裡。用手上最新的造型，不等伺服器傳回來
+      const { look } = this.platform.identity.profile.value;
+      const box = this.mirror.value;
+      const pad = box
+        ? { top: box.y, left: box.x, right: w - box.x - box.w, bottom: h - box.y - box.h }
+        : beside(0.8, 80, 180);
+      return { kind: 'chefs', actors: [{ seat: me, name: '', look, on: true }], me, pad, small: true };
     }
+    if (!map || !level) return { kind: 'chefs', actors, me, pad: beside(0.58, 74, 58) };
     return { kind: 'kitchen', session, level, pad: kitchenPad(h, u, safe), u, safe };
   }
 }

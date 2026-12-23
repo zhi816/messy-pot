@@ -5,13 +5,10 @@ import type { Store } from '../store.ts';
 import { NameField } from './home.tsx';
 import { Button } from './parts.tsx';
 
-/** 換造型：左邊是自己的 3D 角色（手指左右撥可以轉），右邊是選項 */
-export function LookEditor({ store }: { store: Store }) {
+/** 在房間裡換的造型也要讓朋友看到；停手一下才送，不要每點一次就送一次 */
+export function useShareLook(store: Store): void {
   const { identity } = store.platform;
-  const { look, name } = identity.profile.value;
-  const set = (next: Look) => identity.update({ look: next });
-
-  // 在房間裡換的也要讓朋友看到；停手一下才送，不要每點一次就送一次
+  const { look, name } = identity.profile.peek();
   const session = store.session.value;
   const sent = useRef({ name, look });
   useEffect(() => {
@@ -34,6 +31,15 @@ export function LookEditor({ store }: { store: Store }) {
       send();
     };
   }, [session, identity]);
+}
+
+/** 換造型：左邊是自己的 3D 角色（手指左右撥可以轉），右邊是選項 */
+export function LookEditor({ store }: { store: Store }) {
+  const { identity } = store.platform;
+  const { look } = identity.profile.value;
+  const set = (next: Look) => identity.update({ look: next });
+
+  useShareLook(store);
 
   const close = () => {
     store.sheet.value = null;

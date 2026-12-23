@@ -41,11 +41,13 @@ export interface Actor {
 
 export type Scene =
   | { kind: 'none' }
-  /** 平視站成一排的角色：首頁、換造型、大廳、結算 */
-  | { kind: 'chefs'; actors: readonly Actor[]; me: number; pad: Insets; mood?: 'cheer' }
+  /** 平視站成一排的角色：首頁、換造型、大廳、結算。small：站在小窗口裡，地毯縮到腳邊 */
+  | { kind: 'chefs'; actors: readonly Actor[]; me: number; pad: Insets; mood?: 'cheer'; small?: true }
   | { kind: 'kitchen'; session: Session; level: LevelDef; pad: Insets; u: number; safe: Insets };
 
 const ICON_SIZE = 160;
+/** 關卡縮圖的高 */
+const SCENE_SIZE = 200;
 /** 切回分頁時不要一次跳一大段動畫 */
 const MAX_DT = 0.05;
 /** 模型載這麼久還沒好就顯示重試 */
@@ -168,6 +170,7 @@ export class Director {
       this.stage.scene.add(this.rug);
       this.stage.mood('#e9ecdf', '#fff0dc');
     }
+    this.rug.scale.setScalar(s.small ? 0.28 : 1);
     const wanted = new Set(s.actors.map((a) => a.seat));
     for (const [seat, chef] of this.line) {
       if (wanted.has(seat)) continue;
@@ -322,7 +325,8 @@ export class Director {
   private photograph(): void {
     const key = this.queue.shift();
     if (key === undefined || !this.kit) return;
-    const picture = this.stage.photo(shotOf(this.kit, key), ICON_SIZE);
+    const shot = shotOf(this.kit, key);
+    const picture = this.stage.photo(shot, shot.scene ? SCENE_SIZE : ICON_SIZE);
     const image = new Image();
     image.src = picture.url;
     this.pictures.set(key, image);

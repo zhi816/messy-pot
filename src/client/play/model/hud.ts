@@ -305,6 +305,10 @@ export interface LevelView {
 }
 
 /** unlocked：房間裡大家解鎖的聯集（伺服器算的）；星數只看自己的最佳紀錄 */
+/** 關卡卡片上的難度。每個場地第幾關決定忙碌程度（scoring.v1.json 的 stages） */
+const HARD = ['入門', '簡單', '普通', '普通', '困難', '困難'] as const;
+export const hardOf = (level: LevelDef): string => HARD[Math.min(level.index, HARD.length) - 1]!;
+
 export function levelViews(
   venue: VenueDef['id'],
   unlocked: ReadonlySet<string> | null,

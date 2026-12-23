@@ -158,11 +158,6 @@ export async function gather(cooks: Cook[], level: string): Promise<string> {
   for (const g of guests) await g.phase('lobby');
   await expect.poll(() => host.room!.seats.length).toBe(cooks.length);
   const def = levelById(level)!;
-  await host.page
-    .getByRole('navigation', { name: '場地' })
-    .getByRole('button')
-    .nth(Number(level[0]) - 1)
-    .tap();
   await host.button(new RegExp(`^${def.name}，`)).tap();
   await expect.poll(() => host.room!.level).toBe(level);
   for (const g of guests) await g.button('準備').tap();

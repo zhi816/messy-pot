@@ -34,6 +34,11 @@ const PATHS = {
   down: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   lock: 'M7 11V8a5 5 0 0110 0v3M5.5 11h13v9h-13z',
   dice: 'M5 5h14v14H5zM9 9v.1M15 9v.1M12 12v.1M9 15v.1M15 15v.1',
+  left: 'M14.5 6l-6 6 6 6',
+  right: 'M9.5 6l6 6-6 6',
+  plus: 'M12 5v14M5 12h14',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  none: 'M12 4a8 8 0 100 16 8 8 0 000-16M6.5 6.5l11 11',
   door: 'M13 4h6v16h-6M4 12h10M10.5 8L14.5 12l-4 4',
 } as const;
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => (

@@ -1,4 +1,4 @@
-import type { LevelDef, LevelMap, Station } from '../../../shared/levels/types.ts';
+import type { LevelDef, LevelMap, Station, VenueId } from '../../../shared/levels/types.ts';
 import { TILE, TOP, worldX, worldZ } from '../model/view.ts';
 import { foodShape, stackShape, type Ware } from './food.ts';
 import type { Kit } from './kit.ts';
@@ -117,6 +117,13 @@ function above(s: Shape, y: number): Shape {
   return put(cut, { x: -(lo[0]! + hi[0]!) / 2, y: -lo[1]!, z: -(lo[2]! + hi[2]!) / 2 });
 }
 
+/** 一個步驟在哪種設備上做：整台，關卡縮圖用 */
+export const machineShape = (kit: Kit, step: string, venue: VenueId): Shape => {
+  if (step === '煮') return kit.piece('stove_pot', venue);
+  const machine = { 炒: wok, 煎: griddle, 炸: fryer, 裝: drinks }[step];
+  return machine ? fuse(kit.piece('counter', venue), machine()) : kit.piece('board', venue);
+};
+
 /** 食譜欄的廚具小圖：每個步驟用哪一樣，和廚房裡的是同一個模型 */
 export const toolShape = (kit: Kit, step: string): Shape => {
   if (step === '煮') return above(kit.piece('stove_pot', 'alley-diner'), 0.53);
@@ -148,7 +155,7 @@ function crate(kit: Kit, item: string): Shape {
 }
 
 /** 客人的桌子：圓桌、桌布、椅子。客人坐在遠離走道的一側（seatOf） */
-const table = (cloth: string): Shape =>
+export const tableShape = (cloth: string): Shape =>
   fuse(
     disc(0.17, 0.03, '#8e5f36', 0.012, 0.13),
     put(disc(0.05, 0.33, '#a9743f', 0.012), { y: 0.02 }),
@@ -238,7 +245,7 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
       case 'trash':
         return piece('bin');
       case 'table':
-        return table(kit.palette(venue).pal.awning ?? '#ef6a52');
+        return tableShape(kit.palette(venue).pal.awning ?? '#ef6a52');
       case 'belt':
         return belt(s.dir ?? 1);
       case 'door':

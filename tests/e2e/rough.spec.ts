@@ -74,8 +74,8 @@ test('手機直著開連結：進不去的原因要看得到', async ({ browser 
   const code = await gather([host], '1-1');
   await page.goto(`/r/${code}`);
   await expect.poll(() => host.room!.seats.length).toBe(2);
-  await host.button('請人離開').tap();
-  await host.button('小宇').last().tap();
+  await host.button(/小宇.*請人離開/).tap();
+  await host.button('確定').tap();
   const toast = page.getByText('房主請你離開了房間');
   await expect(toast).toBeVisible();
   const covered = await toast.evaluate((el) => {

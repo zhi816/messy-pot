@@ -1,10 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { heldPic, levelPics } from '../../../src/client/play/model/pictures.ts';
-import { LEVELS } from '../../../src/shared/levels/index.ts';
+import { hardOf, menuOf } from '../../../src/client/play/model/hud.ts';
+import { heldPic, levelPics, newDishes, signatureOf } from '../../../src/client/play/model/pictures.ts';
+import { LEVELS, levelsOf, VENUES } from '../../../src/shared/levels/index.ts';
 import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import { recipeOf } from '../../../src/shared/recipes.ts';
 
 const level = (id: string) => LEVELS.find((l) => l.id === id)!;
+
+describe('選關的圖和字', () => {
+  it('第一次出現的菜只算一次，每道菜都有一關是第一次', () => {
+    const all = LEVELS.flatMap(newDishes);
+    expect(new Set(all).size).toBe(all.length);
+    expect(new Set(all)).toEqual(new Set(LEVELS.flatMap(menuOf)));
+  });
+  it('每個場地的招牌是自己賣的菜，彼此不重複', () => {
+    const signs = VENUES.map((v) => signatureOf(v.id));
+    expect(new Set(signs).size).toBe(VENUES.length);
+    VENUES.forEach((v, i) => {
+      expect(levelsOf(v.id).flatMap(menuOf)).toContain(signs[i]);
+    });
+  });
+  it('難度照場地裡第幾關，超過六關也有字', () => {
+    expect(levelsOf('alley-diner').map(hardOf)).toEqual(['入門', '簡單', '普通', '普通', '困難', '困難']);
+    expect(hardOf({ ...level('1-6'), index: 9 })).toBe('困難');
+  });
+});
 
 describe('小圖', () => {
   it('手上的東西：食材、半成品、裝好的菜、空盤、髒盤、燒焦', () => {

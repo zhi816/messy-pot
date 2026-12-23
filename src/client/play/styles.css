@@ -360,6 +360,8 @@ input::placeholder {
   inset: 0;
   z-index: 5;
   display: grid;
+  /* 列高鎖在畫面裡，內容太長時視窗裡面捲，不會跑出去 */
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   background: rgb(69 49 31 / 0.35);
 }
@@ -393,6 +395,7 @@ input::placeholder {
 }
 .dialog h2 {
   font-size: 2rem;
+  font-weight: 900;
   text-align: center;
 }
 .dialog .shut {
@@ -483,154 +486,543 @@ input::placeholder {
 }
 
 /* ───────── 大廳 ───────── */
-.code {
-  letter-spacing: 0.15em;
-  font-size: 2rem;
+/* 木板：直紋用幾條很淡的線，不貼圖 */
+.signboard,
+.rack {
+  background:
+    linear-gradient(rgb(255 255 255 / 0.22), transparent 18%),
+    repeating-linear-gradient(
+      91deg,
+      transparent 0 4.3rem,
+      rgb(107 69 42 / 0.13) 4.3rem 4.45rem,
+      transparent 4.45rem 7.1rem,
+      rgb(107 69 42 / 0.09) 7.1rem 7.2rem
+    ),
+    linear-gradient(var(--wood-light), var(--wood));
 }
-.code small {
-  letter-spacing: 0;
-}
-.lobby .side {
-  width: 57%;
-  gap: 0.7rem;
-}
-.tabs {
+.ui main.lobby {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 0.6rem;
-}
-.tabs button {
-  height: 4.4rem;
-  border: 0;
-  border-radius: 2.2rem;
-  background: rgb(255 253 247 / 0.7);
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-.tabs button.on {
-  background: var(--ink);
-  color: var(--enamel);
-}
-.cards {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-auto-rows: 1fr;
+  grid-template-columns: 25.6rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 0.8rem;
+  padding: 0.7rem 0.8rem 0.8rem;
 }
-.card {
-  position: relative;
+.booth {
   display: flex;
   flex-direction: column;
+  gap: 0.7rem;
+  min-height: 0;
+}
+.booth > header {
+  display: flex;
+  gap: 0.7rem;
+}
+.btn.code {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 0.3rem;
+  height: var(--hit);
+  padding: 0 0.5rem 0 1rem;
+  text-align: left;
+}
+.code small {
+  align-self: end;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.code b {
+  grid-row: 2;
+  align-self: start;
+  font-size: 1.9rem;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.05em;
+}
+.code span {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  height: 3.4rem;
+  padding: 0 1rem 0 0.7rem;
+  border-radius: 1.7rem;
+  background: var(--mist-deep);
+  color: #fff;
+  font-size: 1.4rem;
+}
+.code .icon {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+
+/* 自己：鏡子是透明的窗口，後面的 3D 畫面站著真的角色 */
+.me {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 0.4rem solid var(--wood-light);
+  border-radius: 1.6rem;
+  box-shadow:
+    0 0.4rem 0 var(--wood-deep),
+    var(--shadow);
+}
+.mirror {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 1.2rem 1.2rem 0 0;
+  box-shadow: inset 0 0.3rem 0.7rem rgb(69 49 31 / 0.18);
+}
+.self {
+  position: absolute;
+  inset: 0.4rem auto 0.1rem 0;
+  width: 12.6rem;
+}
+.mirror .tag {
+  position: absolute;
+  left: 12.4rem;
+  right: 0.6rem;
+  top: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.6rem;
+  margin: 0;
+}
+.tag b {
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 1.9rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.tag small {
+  padding: 0.1rem 0.6rem;
+  border-radius: 0.8rem;
+  background: var(--mist-deep);
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.tag span {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.mirror .tools {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.8rem;
+  display: flex;
+  gap: 0.6rem;
+}
+.tools .btn {
+  width: 5.4rem;
+  height: var(--hit);
+  padding: 0;
+  border-radius: 1.2rem;
+  font-size: 1.5rem;
+}
+.rack {
+  display: flex;
+  align-items: stretch;
+  height: max(5rem, 49px);
+  border-radius: 0 0 1.2rem 1.2rem;
+  box-shadow:
+    inset 0 0.3rem 0.5rem rgb(69 49 31 / 0.35),
+    inset 0 -0.5rem 0 var(--wood-deep);
+}
+.rack button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wood-dark);
+}
+.rack .step {
+  width: var(--hit);
+}
+.rack .step .icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  stroke-width: 3.4;
+}
+.rack .hat {
+  flex: 1;
+  min-width: 44px;
+  padding-bottom: 0.4rem;
+}
+.rack .pic {
+  width: 4.2rem;
+  height: 3.6rem;
+}
+.rack .hat.on {
+  margin: 0.2rem 0 0.3rem;
+  padding: 0;
+  border-radius: 1rem;
+  background: var(--enamel);
+  box-shadow: 0 0 0 0.25rem var(--main);
+}
+
+.friends {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.7rem;
+  height: 10.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.friends li > * {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 1.3rem;
+  background: linear-gradient(var(--cream) 0 6.6rem, var(--cream-2) 6.6rem);
+  box-shadow:
+    inset 0 0 0 0.2rem var(--cream-edge),
+    0 0.3rem 0 var(--wood-deep),
+    var(--shadow);
+  text-align: center;
+  overflow: hidden;
+}
+.friends .pic {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.5rem;
+  width: auto;
+  height: 7rem;
+}
+.friends b,
+.friends small {
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friends b {
+  bottom: 2rem;
+  padding-top: 0.2rem;
+  background: linear-gradient(transparent, var(--cream-2) 30%);
+  font-size: 1.4rem;
+}
+/* 這個人的代表色：和廚房裡的名牌、腳下的圈一樣 */
+.friends b::before {
+  content: "";
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: var(--seat);
+}
+.friends small {
+  bottom: 0.5rem;
+  color: var(--ink-2);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.friends .ready {
+  box-shadow:
+    inset 0 0 0 0.25rem var(--main),
+    0 0.3rem 0 var(--main-deep),
+    var(--shadow);
+}
+.friends .ready small {
+  color: var(--main-deep);
+}
+.friends .off .pic {
+  filter: grayscale(0.8);
+  opacity: 0.55;
+}
+.friends .off small {
+  color: var(--tomato);
+}
+.friends small .icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  stroke-width: 4;
+  vertical-align: -0.2rem;
+}
+.empty .pic {
+  height: 8rem;
+  filter: brightness(0) invert(0.62) sepia(0.3);
+  opacity: 0.45;
+}
+.empty span:last-child {
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 0.7rem;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
-  border: 0.35rem solid transparent;
-  border-radius: 2rem;
-  background: var(--enamel);
+  gap: 0.2rem;
+  height: 3.2rem;
+  border-radius: 1rem;
+  background: var(--mist-deep);
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.empty .icon {
+  width: 1.7rem;
+  height: 1.7rem;
+  stroke-width: 3.4;
+}
+
+/* 選關：一個場地一塊招牌，往下捲 */
+.levels {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 1.6rem;
+  background: var(--cream);
   box-shadow:
-    inset 0 -0.4rem 0 var(--cream-edge),
+    0 0 0 0.25rem var(--cream-edge),
+    0 0.55rem 0 var(--wood-deep),
     var(--shadow);
   overflow: hidden;
 }
-.card i {
-  position: absolute;
-  top: 0;
-  left: 0;
-  min-width: 2.6rem;
-  padding: 0.3rem 0.8rem 0.4rem;
-  border-bottom-right-radius: 1.2rem;
-  background: var(--tint, var(--wood-deep));
-  color: #fff;
-  font-size: 1.3rem;
-  font-style: normal;
-  font-weight: 900;
-}
-.card.breakfast-shop {
-  --tint: var(--mist-deep);
-}
-.card.granny-buffet {
-  --tint: var(--sage-deep);
-}
-.card b {
-  max-width: 100%;
-  padding: 0 0.4rem;
-  font-size: 1.5rem;
-  line-height: 1.2;
-}
-.card.on {
-  border-color: var(--main);
-}
-.card.shut {
-  color: var(--ink-2);
-  background: var(--cream-2);
-}
-.chosen {
-  display: flex;
-  gap: 0.8rem;
-}
-.about {
+.shelf {
   flex: 1;
-  min-width: 0;
-  height: 6.1rem;
-  padding: 0.85rem 1.4rem 0.95rem;
-  border: 0;
-  border-radius: 2rem;
-  background: rgb(255 253 247 / 0.92);
-  box-shadow: var(--shadow);
-  text-align: left;
-  overflow: hidden;
+  min-height: 0;
+  padding: 0.8rem 0.9rem 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+  scrollbar-width: none;
 }
-.about b {
-  display: flex;
-  align-items: baseline;
-  gap: 0.8rem;
-  font-size: 1.5rem;
-  white-space: nowrap;
-}
-.about small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.about small,
-.recipe small,
-.result h2 small {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-.menu {
+.signboard {
   display: flex;
   align-items: center;
-  gap: 0.28rem;
-  margin-top: 0.42rem;
-}
-.menu .pic {
-  width: 2.6rem;
-  height: 2.6rem;
-}
-.more {
-  margin-left: auto;
-  padding: 0.25rem 0.8rem;
+  height: 4.4rem;
+  padding-left: 0.5rem;
   border-radius: 1.2rem;
-  background: var(--cream);
   box-shadow:
-    inset 0 -0.18rem 0 var(--cream-edge),
-    inset 0 0 0 0.12rem var(--cream-edge);
+    inset 0 0 0 0.2rem rgb(107 69 42 / 0.35),
+    0 0.25rem 0 var(--wood-deep);
+}
+.signboard > .pic {
+  width: 5rem;
+  height: 4.8rem;
+  margin: -0.6rem 0.8rem -0.3rem 0;
+  filter: drop-shadow(0 0.2rem 0.2rem rgb(69 49 31 / 0.4));
+}
+.signboard h2 {
+  font-size: 2.1rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-shadow: 0 0.1rem 0 rgb(255 255 255 / 0.35);
+}
+.tally {
+  display: flex;
+  align-items: center;
+  height: 2.8rem;
+  margin-left: auto;
+  padding: 0 0.8rem 0 0.3rem;
+  border-radius: 1.4rem;
+  background: rgb(255 250 238 / 0.85);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.tally .pic {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.tally small {
+  color: var(--ink-2);
+  font-size: 1.2rem;
+}
+.ask {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: max(4.4rem, 44px);
+  height: max(4.4rem, 44px);
+  border: 0;
+  background: none;
+  color: var(--mist-deep);
+  font-size: 2.1rem;
+  font-weight: 900;
+  isolation: isolate;
+}
+.ask::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  background: var(--enamel);
+  box-shadow: 0 0.2rem 0 var(--wood-deep);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem 0.7rem;
+  padding: 0.95rem 0 1.05rem;
+}
+.card {
+  display: grid;
+  grid-template: "stars thumb" 5.6rem "stars label" 3.2rem / 2.1rem minmax(0, 1fr);
+  padding: 0.45rem 0.45rem 0.3rem;
+  border: 0;
+  border-radius: 1.2rem;
+  background: var(--enamel);
+  box-shadow:
+    inset 0 0 0 0.18rem var(--cream-edge),
+    0 0.25rem 0 var(--cream-edge);
+  text-align: left;
+}
+.card.on {
+  background: #fff;
+  box-shadow:
+    0 0 0 0.32rem var(--main),
+    0 0.55rem 0 var(--main-deep);
+}
+.column {
+  grid-area: stars;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 6rem;
+  margin-left: -0.2rem;
+}
+.column .pic {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+.pic.thumb {
+  display: block;
+  border-radius: 0.8rem;
+  background: var(--mist-light);
+  overflow: hidden;
+}
+.pic.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card .thumb {
+  grid-area: thumb;
+  width: auto;
+  height: auto;
+}
+.label {
+  grid-area: label;
+  display: grid;
+  align-content: center;
+  margin-left: 0.2rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.label b {
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+.hard {
+  color: var(--sage-deep);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.hard.h3,
+.hard.h4 {
+  color: var(--mist-deep);
+}
+.hard.h5,
+.hard.h6 {
+  color: #a8502e;
+}
+.card.shut {
+  background: var(--cream-2);
+}
+.shut .thumb img {
+  filter: grayscale(0.75) brightness(1.05);
+  opacity: 0.55;
+}
+.shut .label b,
+.shut .label .hard {
+  color: var(--ink-2);
+}
+.shut .hard {
+  font-size: 1.1rem;
+}
+/* 選中的那一關，緊挨著開始鈕 */
+.chosen {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 0.9rem 0.9rem;
+  background: var(--sage-light);
+  box-shadow:
+    inset 0 0.25rem 0 var(--sage),
+    0 -0.4rem 0.8rem rgb(69 49 31 / 0.16);
+}
+.what {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.what .thumb {
+  flex: none;
+  width: 7.8rem;
+  height: 5.2rem;
+  box-shadow:
+    0 0 0 0.25rem var(--enamel),
+    0 0.3rem 0.5rem rgb(69 49 31 / 0.3);
+}
+.what > span:last-child {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.what b {
+  font-size: 1.9rem;
+  font-weight: 900;
+}
+.what small {
+  color: var(--ink-2);
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--ink);
 }
 .go {
   flex-direction: column;
   gap: 0.1rem;
-  min-width: 13rem;
-  height: 5.2rem;
-  border-radius: 3rem;
-  font-size: 2rem;
+  min-width: 13.4rem;
+  height: max(4.9rem, 44px);
+  font-size: 2.1rem;
+}
+.ways {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding-left: 2rem;
+  font-size: 1.45rem;
 }
 
 /* ───────── 做法 ───────── */
@@ -1338,14 +1730,10 @@ main.wait {
     gap: 0.6rem;
     padding: 1rem 1.4rem;
   }
-  .look .side,
-  .lobby .side {
+  .look .side {
     gap: 0.4rem;
     padding-top: 0.6rem;
     padding-bottom: 0.6rem;
-  }
-  .cards {
-    gap: 0.5rem;
   }
   .home .side {
     gap: 0.6rem;

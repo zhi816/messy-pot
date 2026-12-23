@@ -1,7 +1,9 @@
-import type { Look } from '../../../shared/look.ts';
+import { levelById } from '../../../shared/levels/index.ts';
+import { DEFAULT_LOOK, type Look } from '../../../shared/look.ts';
 import { recipeById } from '../../../shared/recipes.ts';
 import { BURNT } from '../../../shared/sim/types.ts';
-import { chefModel } from './chef-model.ts';
+import { chefModel, hatShape, wholeChef } from './chef-model.ts';
+import { dioramaShape } from './diorama.ts';
 import { dishShape, foodShape, type Ware, wareShape } from './food.ts';
 import type { Kit } from './kit.ts';
 import { toolShape } from './kitchen.ts';
@@ -16,6 +18,8 @@ export interface Shot {
   frame?: { y: number; r: number };
   /** 人臉用皮膚的材質 */
   skin?: boolean;
+  /** 一整個場景：鏡頭放哪裡、看哪裡、寬是高的幾倍。有影子，不裁邊 */
+  scene?: { eye: readonly [number, number, number]; at: readonly [number, number, number]; ratio: number };
 }
 
 const coin = (): Shape =>
@@ -52,6 +56,17 @@ export function shotOf(kit: Kit, key: string): Shot {
       return { shape: star(0.5, 0.2, name === 'on' ? '#f6b93b' : '#d8c6a8'), pitch: 0.18 };
     case 'face':
       return face(kit, JSON.parse(name) as Look);
+    case 'body':
+      return { shape: wholeChef(kit, JSON.parse(name) as Look), pitch: 0.08, skin: true };
+    case 'hat': {
+      const [hat, hatColor] = name.split('-').map(Number) as [number, number];
+      return { shape: hatShape(kit, { ...DEFAULT_LOOK, hat, hatColor }), pitch: 0.2 };
+    }
+    case 'scene':
+      return {
+        shape: dioramaShape(kit, levelById(name)!),
+        scene: { eye: [0.35, 2.05, 4.1], at: [0, 0.38, 0.12], ratio: 1.5 },
+      };
     default: {
       const dish = recipeById(key);
       return { shape: dish ? dishShape(kit, dish.container, dish.parts) : foodShape(kit, key) };

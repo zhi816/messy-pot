@@ -161,15 +161,39 @@ export class Stage {
    * 把一個模型拍成去背的小圖，訂單、食譜和計分用。只在換關卡時拍，
    * 用同一套燈光，圖示和場景裡看到的才是同一樣東西。
    */
-  photo({ shape, pitch = 0.72, frame, skin }: Shot, size: number): Picture {
+  photo({ shape, pitch = 0.72, frame, skin, scene }: Shot, size: number): Picture {
     // 大廳的地毯是單獨一塊網格，不藏起來會拍進背景
     const seen = this.scene.children.filter((c) => (c instanceof Group || c instanceof Mesh) && c.visible);
     for (const c of seen) c.visible = false;
     const { background } = this.scene;
     this.scene.background = null;
-    const mesh = this.mesh(shape, skin ? this.skin : this.toy, false);
+    const mesh = this.mesh(shape, skin ? this.skin : this.toy, scene !== undefined);
     this.scene.add(mesh);
 
+    const camera = scene ? this.wide(scene) : this.close(shape, pitch, frame);
+    const [w, h] = scene ? [Math.round(size * scene.ratio), size] : [size, size];
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(w, h, false);
+    this.renderer.setClearColor(0x000000, 0);
+    this.renderer.render(this.scene, camera);
+    const picture = this.develop(w, h, !frame && !scene);
+
+    this.scene.remove(mesh);
+    mesh.geometry.dispose();
+    this.scene.background = background;
+    for (const c of seen) c.visible = true;
+    this.size = { w: 0, h: 0, dpr: 0 };
+    return picture;
+  }
+
+  private wide({ eye, at, ratio }: NonNullable<Shot['scene']>): PerspectiveCamera {
+    const camera = new PerspectiveCamera(24, ratio, 0.1, 40);
+    camera.position.set(...eye);
+    camera.lookAt(...at);
+    return camera;
+  }
+  /** 鏡頭退到剛好拍得下整個東西 */
+  private close(shape: Shape, pitch: number, frame: Shot['frame']): PerspectiveCamera {
     let [r, lo, hi] = [0.01, 9, -9];
     for (let k = 0; k < shape.p.length; k += 3) {
       r = Math.max(r, Math.hypot(shape.p[k]!, shape.p[k + 2]!));
@@ -182,38 +206,29 @@ export class Stage {
     const camera = new PerspectiveCamera(FOV, 1, 0.05, 20);
     camera.position.set(0, mid + dist * Math.sin(pitch), dist * Math.cos(pitch));
     camera.rotation.set(-pitch, 0, 0);
-    this.renderer.setPixelRatio(1);
-    this.renderer.setSize(size, size, false);
-    this.renderer.setClearColor(0x000000, 0);
-    this.renderer.render(this.scene, camera);
-    const picture = this.develop(size, !frame);
-
-    this.scene.remove(mesh);
-    mesh.geometry.dispose();
-    this.scene.background = background;
-    for (const c of seen) c.visible = true;
-    this.size = { w: 0, h: 0, dpr: 0 };
-    return picture;
+    return camera;
   }
 
   /** 四周的空白裁掉，瘦長的東西（麵條、蔥）縮小了才看得清楚 */
-  private develop(size: number, trim: boolean): Picture {
+  private develop(width: number, height: number, trim: boolean): Picture {
     const paper = document.createElement('canvas');
-    paper.width = paper.height = size;
+    paper.width = width;
+    paper.height = height;
     const c = paper.getContext('2d', { willReadFrequently: true })!;
     c.drawImage(this.canvas, 0, 0);
-    if (!trim) return { url: paper.toDataURL('image/png'), ratio: 1 };
-    const { data } = c.getImageData(0, 0, size, size);
-    let [l, t, r, b] = [size, size, -1, -1];
-    for (let y = 0; y < size; y++)
-      for (let x = 0; x < size; x++) {
-        if (data[(y * size + x) * 4 + 3]! <= 10) continue;
+    const whole = () => ({ url: paper.toDataURL('image/png'), ratio: width / height });
+    if (!trim) return whole();
+    const { data } = c.getImageData(0, 0, width, height);
+    let [l, t, r, b] = [width, height, -1, -1];
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) {
+        if (data[(y * width + x) * 4 + 3]! <= 10) continue;
         l = Math.min(l, x);
         r = Math.max(r, x);
         t = Math.min(t, y);
         b = Math.max(b, y);
       }
-    if (r < 0) return { url: paper.toDataURL('image/png'), ratio: 1 };
+    if (r < 0) return whole();
     const [w, h] = [r - l + 1, b - t + 1];
     const cut = c.getImageData(l, t, w, h);
     paper.width = w;

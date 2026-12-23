@@ -1,4 +1,5 @@
-import type { LevelDef } from '../../../shared/levels/types.ts';
+import { LEVELS, levelsOf } from '../../../shared/levels/index.ts';
+import type { LevelDef, VenueId } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
 import { ingredientOf, parsePart, recipeOf } from '../../../shared/recipes.ts';
 import { BURNT, type Item } from '../../../shared/sim/types.ts';
@@ -12,9 +13,25 @@ export const rawPic = (ingredient: string): string => `raw:${ingredient}`;
 export const toolPic = (step: string): string => `tool:${step}`;
 export const warePic = (ware: string): string => `ware:${ware}`;
 export const facePic = (look: Look): string => `face:${JSON.stringify(look)}`;
+/** 整個人，朋友格用 */
+export const bodyPic = (look: Look): string => `body:${JSON.stringify(look)}`;
+export const hatPic = (look: Look, hat: number): string => `hat:${hat}-${look.hatColor}`;
+/** 關卡縮圖 */
+export const scenePic = (level: LevelDef): string => `scene:${level.id}`;
 export const starPic = (on: boolean): string => (on ? 'star:on' : 'star:off');
 export const COIN = 'coin';
 export const BURNT_PIC = 'burnt';
+
+/** 這一關才第一次出現的菜 */
+export const newDishes = (level: LevelDef): string[] => {
+  const before = new Set(LEVELS.slice(0, LEVELS.indexOf(level)).flatMap(menuOf));
+  return menuOf(level).filter((id) => !before.has(id));
+};
+/** 場地招牌上的菜：最後才學會的那道 */
+export const signatureOf = (venue: VenueId): string => {
+  const levels = levelsOf(venue);
+  return levels.flatMap(newDishes).at(-1) ?? menuOf(levels[0]!)[0]!;
+};
 
 /** 手上的東西用哪張圖。只用開局前拍好的那些，遊戲中才不會為了拍照卡一下 */
 export function heldPic(item: Item, level: LevelDef): string {
