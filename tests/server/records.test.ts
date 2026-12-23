@@ -15,6 +15,7 @@ import {
   newRoom,
   OPEN,
   type Player,
+  pass,
   play,
   register,
   signIn,
@@ -263,5 +264,23 @@ describe('資料庫出問題', () => {
     c.send({ t: 'quit' });
     await c.phase('lobby');
     await until(() => c.room?.unlocked.includes(LEVEL), '解鎖下一關');
+  });
+
+  it('進房時資料庫連不上，之後好了：自己補上星數，不用重新進房', async () => {
+    const p = await register();
+    const first = await newRoom();
+    const c = await Client.join(first, p);
+    await play(first, [c]);
+    await finish(first, [c], 500);
+
+    const code = await newRoom();
+    await inside(code, (r) => Object.assign(r, { env: { ...env, DB: broken } }));
+    const again = await Client.join(code, p);
+    const before = again.room!.unlocked.length;
+    await inside(code, (r) => Object.assign(r, { env }));
+    await again.ping();
+    expect(again.room!.unlocked).toHaveLength(before); // 不會一直去敲
+    await pass(20_000, [again]);
+    await until(() => again.room!.unlocked.length > before, '補上進度');
   });
 });

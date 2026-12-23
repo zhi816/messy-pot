@@ -231,6 +231,7 @@ export class Flow {
         if (data.clock.run && game) return data.clock.at + (game.tick + 1 - data.clock.k) * TICK_MS;
         const at = [
           data.pause?.resumeAt,
+          data.pausedAt === null || data.emptySince !== null ? undefined : data.pausedAt + NET.userPauseMs,
           data.waitSince === null ? undefined : data.waitSince + NET.emptyPauseMs,
         ].filter((v) => v !== undefined);
         return at.length > 0 ? Math.min(...at) : null;
@@ -254,6 +255,12 @@ export class Flow {
     data.emptySince = empty ? (data.emptySince ?? now) : null;
     if (data.emptySince !== null && now - data.emptySince >= NET.emptyPauseMs) {
       this.toLobby(now); // 等太久沒人回來：這關結束，不寫紀錄
+      return;
+    }
+
+    data.pausedAt = data.pausedBy === null ? null : (data.pausedAt ?? now);
+    if (data.pausedAt !== null && now - data.pausedAt >= NET.userPauseMs) {
+      this.toLobby(now); // 按了暫停就去忙別的了
       return;
     }
 
@@ -336,6 +343,12 @@ export class Flow {
   }
 
   private clearPause(): void {
-    Object.assign(this.data, { pause: null, pausedBy: null, emptySince: null, waitSince: null });
+    Object.assign(this.data, {
+      pause: null,
+      pausedBy: null,
+      pausedAt: null,
+      emptySince: null,
+      waitSince: null,
+    });
   }
 }

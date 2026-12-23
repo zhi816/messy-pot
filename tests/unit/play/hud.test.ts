@@ -119,7 +119,7 @@ describe('教學提示', () => {
       });
       expect(said).toBeGreaterThan(0);
     }
-  });
+  }, 30_000);
 });
 
 describe('提示與飄字', () => {

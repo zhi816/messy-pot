@@ -71,10 +71,9 @@ export class Stage {
     this.renderer.toneMappingExposure = 1.02;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
-    const pmrem = new PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.55;
-    pmrem.dispose();
+    this.lightUp();
+    // 手機切到別的 app 時可能把顯示記憶體收走；環境光是算出來的貼圖，要重算一次，不然整個變暗
+    canvas.addEventListener('webglcontextrestored', () => this.lightUp());
 
     this.sun.position.set(-3.2, 7.5, 4.6);
     this.sun.castShadow = true;
@@ -84,6 +83,14 @@ export class Stage {
     this.sun.shadow.radius = 4;
     this.scene.add(this.sun, this.sky);
     this.mood('#f3e3cf', '#fff0dc');
+  }
+
+  private lightUp(): void {
+    this.scene.environment?.dispose();
+    const pmrem = new PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.55;
+    pmrem.dispose();
   }
 
   mood(bg: string, light: string): void {

@@ -24,6 +24,9 @@ const GONE: Record<ErrorCode | 'offline', string> = {
   offline: '連不上線，檢查網路再試一次',
 };
 
+/** 重新整理就能回到同一個房間：網址和座位憑證都留著 */
+const COME_BACK: ReadonlySet<ErrorCode> = new Set(['full', 'version', 'auth']);
+
 export type Sheet = 'login' | 'look' | 'sound';
 
 /** 整個客戶端的狀態。畫面（ui/）只讀這裡的 signal、呼叫這裡的方法 */
@@ -40,6 +43,7 @@ export class Store {
     readonly platform: Platform,
     readonly audio: GameAudio,
     readonly director: Director,
+    private readonly connect: typeof createSession = createSession,
   ) {
     effect(() => {
       const scene = this.scene();
@@ -47,8 +51,13 @@ export class Store {
       queueMicrotask(() => this.director.show(scene));
     });
     effect(() => {
-      const phase = this.session.value?.room.value?.phase;
-      keepAwake(phase === 'loading' || phase === 'countdown' || phase === 'playing');
+      const room = this.session.value?.room.value;
+      const phase = room?.phase;
+      // 暫停著就讓手機照平常自己關螢幕，不要整晚亮著
+      const paused = !!room?.pause && room.pause.resumeAt === undefined;
+      keepAwake(phase === 'loading' || phase === 'countdown' || (phase === 'playing' && !paused));
+      // 房主開始了：換造型、聲音的視窗還開著的話會擋住廚房
+      if (phase === 'loading' && this.sheet.peek() !== 'login') this.sheet.value = null;
       if (phase !== 'playing' && phase !== 'countdown') this.audio.scene('lobby');
       else this.audio.scene('kitchen');
     });
@@ -79,27 +88,59 @@ export class Store {
   join(code: string, open: boolean): void {
     this.drop();
     tryLandscape();
-    const session = createSession({ code, open, profile: this.platform.identity.profile.peek() });
+    const session = this.connect({ code, open, profile: this.platform.identity.profile.peek() });
     this.code.value = code;
     this.sheet.value = null;
     this.session.value = session;
+    let saved = false;
     this.stop = [
       session.onEvent((e) => this.happened(session, e)),
       session.error.subscribe((why) => {
         if (!why) return;
+        // 連不上時留在「進入房間」的畫面繼續試，網路回來就自動進去
+        if (why === 'offline') return;
         // 還在畫面更新的途中，等一下再拆房間
         queueMicrotask(() => {
           if (this.session.peek() !== session) return;
-          this.leave();
-          this.say(GONE[why]);
+          this.ended(code, why);
         });
       }),
       effect(() => {
         if (session.me.value >= 0) this.platform.invite.setUrl(code);
-        const save = session.room.value?.result?.save;
-        if (save === 'saved') void this.platform.saves.refresh();
+      }),
+      // 每局存好後抓一次就好，不是房間每次有變化都抓
+      effect(() => {
+        const now = session.room.value?.result?.save === 'saved';
+        if (now && !saved) void this.platform.saves.refresh();
+        saved = now;
       }),
     ];
+  }
+
+  /** 被伺服器請出房間 */
+  private ended(code: string, why: ErrorCode): void {
+    if (why === 'closed') {
+      // 大家都離開太久，房間收掉了。回到畫面前就用同一個代碼重新打開，朋友不用再傳連結
+      this.drop();
+      this.reopen(code);
+      return;
+    }
+    if (COME_BACK.has(why)) this.drop(true);
+    else this.leave();
+    this.say(GONE[why]);
+  }
+
+  private reopen(code: string): void {
+    const back = (): void => {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', back);
+      // 這段時間已經進了別的房間就算了
+      if (this.session.peek()) return;
+      this.join(code, true);
+      this.say('太久沒人，房間重新打開了');
+    };
+    document.addEventListener('visibilitychange', back);
+    back();
   }
 
   leave(): void {
@@ -107,10 +148,10 @@ export class Store {
     this.platform.invite.setUrl(null);
   }
 
-  private drop(): void {
+  private drop(keepSeat = false): void {
     for (const stop of this.stop) stop();
     this.stop = [];
-    this.session.peek()?.leave();
+    this.session.peek()?.leave(keepSeat);
     this.session.value = null;
     this.code.value = null;
   }

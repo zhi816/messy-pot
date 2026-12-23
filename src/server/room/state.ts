@@ -54,6 +54,7 @@ export interface RoomData {
   pause: PauseInfo | null;
   /** 按了暫停的座位 */
   pausedBy: number | null;
+  pausedAt: number | null;
   /** 從什麼時候開始沒有人連著／在等人 */
   emptySince: number | null;
   waitSince: number | null;
@@ -79,6 +80,7 @@ export function newRoom(code: string, epoch: number): RoomData {
     startAt: null,
     pause: null,
     pausedBy: null,
+    pausedAt: null,
     emptySince: null,
     waitSince: null,
     run: null,

@@ -93,6 +93,28 @@ describe('進房與房間狀態', () => {
   });
 });
 
+describe('離開與結算', () => {
+  it('被請出去但之後可能回得來：座位憑證留著', () => {
+    const { a } = room();
+    expect(a.seats.map.size).toBe(1);
+    a.session.leave(true);
+    expect(a.seats.map.size).toBe(1);
+    expect(a.session.link.value).toBe('closed');
+  });
+
+  it('結算畫面和大廳一樣是慢心跳，房間才能休眠', () => {
+    const { world, server, a } = playing('good');
+    server.phase = 'result';
+    server.broadcast({ t: 'room', room: server.room() });
+    world.run(5000);
+    const pings = () => sent(server, 'ping').length;
+    const before = pings();
+    world.run(60_000);
+    expect(pings() - before).toBeLessThanOrEqual(4);
+    expect(a.session.link.value).toBe('online');
+  });
+});
+
 describe('自己的角色', () => {
   it('點下去同一個畫格就開始走，結果和伺服器完全相同', () => {
     const { world, server, a, grid } = playing('bad');
@@ -342,6 +364,22 @@ describe('斷線與重連', () => {
     world.run(3000);
     expect(sent(server, 'ready')).toEqual([{ t: 'ready', on: true }]);
     expect(sent(server, 'look')).toMatchObject([{ name: '新名字' }]);
+  });
+
+  it('踢人送出去之後斷線：不補送，免得踢到剛坐下的下一位', () => {
+    const { world, server, a } = room('4g');
+    a.session.kick(1);
+    a.sim.cut();
+    until(world, online(a));
+    world.run(3000);
+    const kicks = sent(server, 'kick').length;
+    expect(kicks).toBeLessThanOrEqual(1);
+    // 斷線時按的還沒送過，回來要送
+    a.sim.cut();
+    a.session.kick(2);
+    until(world, online(a));
+    world.run(3000);
+    expect(sent(server, 'kick').slice(kicks)).toEqual([{ t: 'kick', seat: 2 }]);
   });
 
   it('斷線期間他們重開了一局：舊的意圖作廢，換成新的一局', () => {

@@ -72,7 +72,11 @@ function Page({ store }: { store: Store }) {
     return (
       <main class="wait">
         <p>
-          {session.link.value === 'reconnecting' ? '連線不太穩，再試一次…' : `進入房間 ${store.code.value}…`}
+          {session.error.value === 'offline'
+            ? '連不上線。先檢查網路，連上就會自動進去'
+            : session.link.value === 'reconnecting'
+              ? '連線不太穩，再試一次…'
+              : `進入房間 ${store.code.value}…`}
         </p>
         <Button store={store} back onClick={() => store.leave()}>
           回首頁
@@ -89,14 +93,25 @@ function Page({ store }: { store: Store }) {
 export function App({ store }: { store: Store }) {
   const { w, h, safe, u, portrait, turned } = screen.value;
   const model = store.director.state.value;
-  const playing = store.session.value?.room.value?.phase === 'playing';
+  const room = store.session.value?.room.value;
+  const playing = room?.phase === 'playing';
+  const lost = room && !playing && store.session.value?.link.value === 'reconnecting';
 
   // 直著拿時單人就先暫停；多人時角色停在原地，朋友照玩（UI_LAYOUT §6）
   const upright = portrait && !turned;
+  const held = useRef(false);
   useEffect(() => {
     const s = store.session.peek();
-    const on = s?.room.peek()?.seats.filter((x) => x.on).length ?? 0;
-    if (upright && playing && on <= 1) s?.pause(true);
+    const r = s?.room.peek();
+    if (upright && playing) {
+      const alone = (r?.seats.filter((x) => x.on).length ?? 0) <= 1;
+      // 本來就按了暫停的，轉回來也不要自己繼續
+      held.current = alone && !r?.pause;
+      if (held.current) s?.pause(true);
+    } else if (held.current) {
+      held.current = false;
+      if (playing) s?.pause(false);
+    }
   }, [store, upright, playing]);
 
   useEffect(() => {
@@ -126,6 +141,11 @@ export function App({ store }: { store: Store }) {
               </>
             )}
           </div>
+        )}
+        {lost && (
+          <p class="lost" role="status">
+            連線斷了，正在重新連線…
+          </p>
         )}
         <Toast store={store} />
       </div>

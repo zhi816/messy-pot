@@ -449,6 +449,7 @@ export class GameRoom extends DurableObject<Env> {
     this.refreshPresence(now);
     flow.advance(now);
     if (this.roomDirty) {
+      this.fixLevel();
       this.ctx.storage.kv.put('room', data);
       this.broadcast({ t: 'room', room: roomView(data) });
       this.roomDirty = false;

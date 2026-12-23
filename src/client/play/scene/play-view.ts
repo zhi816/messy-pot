@@ -166,7 +166,7 @@ export class PlayView {
   private readonly shelf = new Shelf();
   private readonly spots: Spot[] = [];
   private readonly movers = new Map<string, Group>();
-  private readonly chefs = new Map<number, { chef: Chef; held: Slot; yaw: number }>();
+  private readonly chefs = new Map<number, { chef: Chef; mark: Mesh; held: Slot; yaw: number }>();
   private readonly tapMark: Mesh;
   private readonly aimMark: Mesh;
   private readonly ware: Ware;
@@ -261,7 +261,7 @@ export class PlayView {
       false,
     );
     chef.root.add(mark);
-    this.chefs.set(seat, { chef, held: new Slot(this.shelf, this.stage, chef.hand), yaw: 0 });
+    this.chefs.set(seat, { chef, mark, held: new Slot(this.shelf, this.stage, chef.hand), yaw: 0 });
   }
 
   update(f: Frame): void {
@@ -431,7 +431,10 @@ export class PlayView {
   dispose(): void {
     this.root.removeFromParent();
     this.shelf.dispose();
-    for (const { chef } of this.chefs.values()) chef.dispose();
+    for (const { chef, mark } of this.chefs.values()) {
+      chef.dispose();
+      mark.geometry.dispose();
+    }
     for (const child of [this.root, ...this.movers.values()]) {
       for (const c of child.children) if ('geometry' in c) (c as Mesh).geometry.dispose();
     }

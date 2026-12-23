@@ -1,7 +1,7 @@
 import { NET, ROOM } from '../../shared/config.ts';
 import type { Look } from '../../shared/look.ts';
 import { randomSecret, sameSecret } from '../auth.ts';
-import type { RoomData, SeatData } from './state.ts';
+import { isIdle, type RoomData, type SeatData } from './state.ts';
 
 export interface Joiner {
   /** 合併後的 ID；沒註冊時等於 rawPid */
@@ -35,9 +35,10 @@ export function takeSeat(
   }
 
   // 2. 帶著座位憑證、但 ID 不同：同一台裝置的儲存空間被清掉了（Messenger 內建瀏覽器）。
-  //    網址可能被轉貼出去，所以只在那個座位沒有連線時才認，並換掉憑證
+  //    憑證寫在網址裡，直接複製網址列的連結給朋友就會帶出去，所以只在這些情況認：那個座位沒有連線、
+  //    來的人不是另一個登記過的玩家、而且正在玩。在大廳（通常是傳連結的時候）換個座位沒有損失
   const token = who.token;
-  if (token) {
+  if (token && !who.proven && !isIdle(data)) {
     const lost = data.seats.find((s) => sameSecret(s.token, token));
     if (lost && !hasSocket(lost.i)) {
       lost.token = randomSecret();

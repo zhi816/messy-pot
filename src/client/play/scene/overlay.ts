@@ -16,6 +16,8 @@ import { badgeHeight } from './kitchen.ts';
 const INK = '#5a3b2e';
 const CREAM = '#fffaf1';
 export const MOOD = { green: '#5bb35f', yellow: '#eda928', red: '#e4503c' } as const;
+/** 廚房裡名牌最寬多少：約兩格，走近時才不會疊成一團 */
+const KITCHEN_NAME = 88;
 const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
 
 export interface Person {
@@ -51,6 +53,7 @@ export class Overlay {
   private readonly c: CanvasRenderingContext2D;
   private floats: Float[] = [];
   private readonly bubbles = new Map<number, { id: number; left: number }>();
+  private readonly shorts = new Map<string, string>();
   private t = 0;
   private step = 0;
   icons: Icons = new Map();
@@ -88,14 +91,30 @@ export class Overlay {
       if (s) this.order(spot(s, 1.02), o, f.view);
     }
     this.call(f, spot);
-    this.names(f.view, f.people, f.me);
+    this.names(f.view, f.people, f.me, KITCHEN_NAME);
     this.rise(f);
   }
 
-  /** 大廳：只有名牌和表情 */
-  drawLineUp(view: View, people: readonly Person[], me: number, dt: number): void {
+  /** 大廳：只有名牌和表情。apart：兩個人站多開（公尺） */
+  drawLineUp(view: View, people: readonly Person[], me: number, dt: number, apart: number): void {
     this.begin(view, dt);
-    this.names(view, people, me, 1.14);
+    const gap = project(view, apart, 1.14, 0).x - project(view, 0, 1.14, 0).x;
+    this.names(view, people, me, people.length > 1 ? gap - 8 : view.width / 2, 1.14);
+  }
+
+  /** 太長的名字後面變成「…」。每個畫格都會問，所以記住算過的 */
+  private short(name: string, size: number, max: number): string {
+    const key = `${size}|${Math.round(max)}|${name}`;
+    const known = this.shorts.get(key);
+    if (known !== undefined) return known;
+    this.c.font = `800 ${size}px ${FONT}`;
+    const chars = [...name];
+    let n = chars.length;
+    const text = () => (n < chars.length ? `${chars.slice(0, n).join('')}…` : name);
+    while (n > 1 && this.c.measureText(text()).width > max) n--;
+    if (this.shorts.size > 60) this.shorts.clear();
+    this.shorts.set(key, text());
+    return text();
   }
 
   private begin(v: View, dt: number): void {
@@ -315,12 +334,18 @@ export class Overlay {
   }
 
   // ───────── 人 ─────────
-  private names(v: View, people: readonly Person[], me: number, y = 1.02): void {
+  private names(v: View, people: readonly Person[], me: number, max: number, y = 1.02): void {
     for (const p of people) {
       const at = project(v, p.x, y, p.z);
-      const label = p.on ? p.name : `${p.name}（斷線）`;
+      const size = p.seat === me ? 13 : 12;
+      // 斷線是另一行小字，名字才不會更擠
+      const label = this.short(p.name, size, max);
+      this.c.font = `800 ${size}px ${FONT}`;
+      const half = this.c.measureText(label).width / 2 + 4;
+      const nameX = Math.min(v.width - half, Math.max(half, at.x));
       this.c.globalAlpha = p.on ? 1 : 0.65;
-      this.text(label, at.x, at.y - 8, p.seat === me ? 13 : 12, seatColor(p.seat), CREAM);
+      this.text(label, nameX, at.y - 8, size, seatColor(p.seat), CREAM);
+      if (!p.on) this.text('斷線', nameX, at.y - 22, 11, INK, CREAM);
       this.c.globalAlpha = 1;
       const b = this.bubbles.get(p.seat);
       const e = b && EMOTES[b.id];

@@ -112,6 +112,8 @@ export function Recipe({ store, id }: { store: Store; id: string }) {
 export function Dialog(p: {
   title: string;
   onClose?: () => void;
+  /** 給了就在右上角放一個關閉鈕：內容裡沒有自己的「好」時用 */
+  shut?: Store;
   children?: ComponentChildren;
   class?: string;
 }) {
@@ -129,6 +131,17 @@ export function Dialog(p: {
     >
       <div class={`dialog ${p.class ?? ''}`} role="dialog" aria-modal="true" aria-label={p.title}>
         <h2>{p.title}</h2>
+        {p.shut && p.onClose && (
+          <Button
+            store={p.shut}
+            icon="close"
+            label="關掉"
+            class="shut"
+            kind="quiet"
+            back
+            onClick={p.onClose}
+          />
+        )}
         {p.children}
       </div>
     </div>

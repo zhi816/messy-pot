@@ -192,6 +192,7 @@ export function Hud({ store, session, room }: Props) {
       {(dish || open === 'menu') && (
         <Dialog
           title={dish ? '怎麼做' : '菜單'}
+          shut={store}
           class="wide"
           onClose={() => {
             setDish(null);

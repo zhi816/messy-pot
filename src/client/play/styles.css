@@ -344,6 +344,7 @@ input::placeholder {
   box-shadow: none;
 }
 .dialog {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -364,6 +365,11 @@ input::placeholder {
 .dialog h2 {
   font-size: 2rem;
   text-align: center;
+}
+.dialog .shut {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.8rem;
 }
 .dialog form {
   display: grid;
@@ -961,11 +967,12 @@ input::placeholder {
 }
 
 /* ───────── 其他 ───────── */
+/* 要蓋過「把手機轉成橫的」：邀請連結多半是直著打開，不然看不到為什麼進不去 */
 .toast {
   position: absolute;
   bottom: calc(1.2rem + var(--low, 0px));
   left: 50%;
-  z-index: 9;
+  z-index: 30;
   max-width: 80%;
   padding: 0.9rem 2rem;
   border-radius: 2.2rem;
@@ -975,6 +982,20 @@ input::placeholder {
   font-weight: 700;
   translate: -50% 0;
   animation: rise 0.2s ease-out;
+}
+.lost {
+  position: absolute;
+  top: 0.8rem;
+  left: 50%;
+  z-index: 25;
+  padding: 0.6rem 1.8rem;
+  border-radius: 2rem;
+  background: var(--red);
+  color: var(--cream);
+  font-size: 1.4rem;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50% 0;
 }
 .wait,
 .boot {
@@ -992,6 +1013,16 @@ input::placeholder {
   bottom: 0;
   left: 0;
   width: 46%;
+}
+.sorry {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1.2rem;
+  height: 100%;
+  padding: 2rem;
+  font-size: 1.6rem;
+  text-align: center;
 }
 .rotate {
   position: absolute;

@@ -100,9 +100,10 @@ describe('來源與限流', () => {
     expect(seen.at(-1)).toBe(429);
     // 猜中也看不到
     expect((await guess(code)).status).toBe(429);
-    const blocked: Client = await RoomClient.open(code, newPlayer(), '', headers);
-    await until(() => blocked.error, 'err');
-    expect(blocked.error).toBe('rate-limit');
+    // 但同一個 Wi-Fi 上拿著對的代碼的朋友照樣進得去
+    const friend: Client = await RoomClient.open(code, newPlayer(), '', headers);
+    friend.hello();
+    await until(() => friend.me === 0, 'welcome');
     // 別人不受影響
     expect(
       (await api('GET', `/api/rooms/${code}`, { headers: { 'cf-connecting-ip': '203.0.113.8' } })).status,
@@ -110,4 +111,24 @@ describe('來源與限流', () => {
     skip(61_000);
     expect((await guess(code)).status).toBe(200);
   });
+
+  it('一般請求用完額度不影響進房；進房自己也有上限', async () => {
+    const headers = { 'cf-connecting-ip': '203.0.113.20' };
+    const code = await newRoom();
+    const me = newPlayer();
+    // 計數每分鐘歸零，測試可能剛好跨過去，所以一直試到被擋為止
+    const query = async () => (await api('GET', '/api/me', { as: me, headers })).status;
+    let tries = 0;
+    while ((await query()) !== 429) if (++tries > 130) throw new Error('一般請求沒有上限');
+    const enter = async () => {
+      const c = await RoomClient.open(code, me, '', headers);
+      c.hello();
+      await until(() => c.me === 0 || c.error, 'welcome');
+      c.ws.close(1000, '');
+      return c.error;
+    };
+    expect(await enter()).toBeNull();
+    tries = 0;
+    while ((await enter()) !== 'rate-limit') if (++tries > 130) throw new Error('進房沒有上限');
+  }, 20_000);
 });

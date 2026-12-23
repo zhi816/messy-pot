@@ -3,7 +3,7 @@ import type { PageEvent } from '../../../src/client/net/env.ts';
 import type { ApiResult } from '../../../src/client/platform/api.ts';
 import { createApi } from '../../../src/client/platform/api.ts';
 import { type Store, safeStore } from '../../../src/client/platform/storage.ts';
-import { createWebPlatform, type WebParts } from '../../../src/client/platform/web.ts';
+import { createWebPlatform, SETTLE_MS, type WebParts } from '../../../src/client/platform/web.ts';
 import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import { PLAYER_ID, PLAYER_KEY } from '../../../src/shared/protocol.ts';
 import { World } from '../net/harness.ts';
@@ -98,6 +98,9 @@ function setup(over: Partial<WebParts> = {}, prepare: (server: FakeApi) => void 
   };
 }
 
+/** 改完名字或外觀，停手夠久、已經上傳了 */
+const SETTLED = SETTLE_MS + 200;
+
 describe('身分', () => {
   it('第一次開啟就有合格的身分，馬上能用；背景登記成訪客，成績才有地方存', async () => {
     const t = setup();
@@ -119,7 +122,7 @@ describe('身分', () => {
     t.platform.identity.update({ look: { ...DEFAULT_LOOK, hat: 3 } });
     expect(t.platform.identity.profile.value).toMatchObject({ name: '宇', look: { hat: 3 } });
     expect(t.platform.identity.named.value).toBe(true);
-    await t.run(1000);
+    await t.run(SETTLED);
     expect(t.calls).toHaveLength(2);
     expect(t.calls[1]).toMatchObject({ method: 'PUT', body: { name: '宇', look: { hat: 3 } } });
     t.again();
@@ -140,7 +143,7 @@ describe('身分', () => {
     const store = safeStore(boom);
     const t = setup({ store });
     t.platform.identity.update({ name: '阿宇' });
-    await t.run(1000);
+    await t.run(SETTLED);
     expect(t.server.me.name).toBe('阿宇');
     expect(store.get('profile')).toContain('阿宇');
   });
@@ -179,11 +182,11 @@ describe('背景同步', () => {
     let release: (r: ApiResult) => void = () => {};
     t.server.answer = () => new Promise((done) => (release = done));
     t.platform.identity.update({ name: '甲' });
-    await t.run(1000);
+    await t.run(SETTLED);
     t.platform.identity.update({ name: '乙' });
     t.server.answer = null;
     release(ok({ ...t.server.me, name: '甲' }));
-    await t.run(2000);
+    await t.run(SETTLED);
     expect(t.platform.identity.profile.value.name).toBe('乙');
     expect(t.server.me.name).toBe('乙');
   });
@@ -216,7 +219,7 @@ describe('紀錄', () => {
     const t = setup({}, (server) => {
       server.me.records = [record('a', 2, 100), record('b', 1, 50), { level: 'bad' }, null];
     });
-    await t.run(1000);
+    await t.run(SETTLED);
     t.server.me.records = [record('a', 1, 999), record('b', 1, 60), record('c', 0, 10)];
     await t.platform.saves.refresh();
     const got = (p = t.platform) =>
@@ -283,7 +286,7 @@ describe('登入 ID', () => {
     expect(t.calls.at(-1)).toMatchObject({ path: '/api/login', body: { login: 'NewId' } });
     expect(t.platform.identity.profile.value).toMatchObject({ id, name: '新名字' });
     expect(t.platform.saves.login.value).toBe('NewId');
-    await t.run(1000);
+    await t.run(SETTLED);
     expect(t.calls.at(-1)).toMatchObject({ method: 'PUT', body: { name: '新名字' } });
     t.server.online = false;
     expect(t.again().saves.login.value).toBe('NewId');

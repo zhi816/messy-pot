@@ -1,0 +1,203 @@
+import { type Signal, signal } from '@preact/signals';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GameAudio } from '../../../src/client/audio/index.ts';
+import type { Platform, Session } from '../../../src/client/contract.ts';
+import type { Director } from '../../../src/client/play/scene/director.ts';
+import type { Store } from '../../../src/client/play/store.ts';
+import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
+import type { ErrorCode, RoomState } from '../../../src/shared/protocol.ts';
+
+/** 進出房間的規則：被請出去、連不上、房間關了，網址和座位該不該留 */
+class FakePage extends EventTarget {
+  hidden = false;
+  visibilityState = 'visible';
+  show(on: boolean): void {
+    this.hidden = !on;
+    this.visibilityState = on ? 'visible' : 'hidden';
+    this.dispatchEvent(new Event('visibilitychange'));
+  }
+}
+
+interface FakeSession extends Session {
+  code: string;
+  open: boolean;
+  left: (boolean | undefined)[];
+  error: Signal<ErrorCode | 'offline' | null>;
+  room: Signal<RoomState | null>;
+  me: Signal<number>;
+}
+
+let page: FakePage;
+let made: FakeSession[];
+let urls: (string | null)[];
+let refreshed: number;
+let awake: string[];
+let store: Store;
+
+const settle = () => new Promise((done) => setTimeout(done, 0));
+const room = (patch: Partial<RoomState> = {}): RoomState =>
+  ({
+    code: 'AB2C',
+    phase: 'lobby',
+    level: '1-1',
+    seats: [],
+    host: 0,
+    unlocked: ['1-1'],
+    ...patch,
+  }) as RoomState;
+
+beforeEach(async () => {
+  page = new FakePage();
+  [made, urls, refreshed, awake] = [[], [], 0, []];
+  vi.stubGlobal('document', page);
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  vi.stubGlobal('navigator', {
+    wakeLock: {
+      request: async () => {
+        awake.push('on');
+        return { release: async () => void awake.push('off') };
+      },
+    },
+  });
+  vi.resetModules();
+  const { Store } = await import('../../../src/client/play/store.ts');
+  const connect = (o: { code: string; open: boolean }) => {
+    const s = {
+      ...o,
+      left: [],
+      link: signal('online'),
+      quality: signal({ rtt: 0, jitter: 0, level: 'good' }),
+      room: signal<RoomState | null>(null),
+      me: signal(-1),
+      error: signal<ErrorCode | 'offline' | null>(null),
+      map: signal(null),
+      terrain: signal(null),
+      entities: new Map(),
+      onEvent: () => () => {},
+      loaded: () => {},
+      leave: (keep?: boolean) => void s.left.push(keep),
+    } as unknown as FakeSession;
+    made.push(s);
+    return s;
+  };
+  store = new Store(
+    {
+      identity: {
+        profile: signal({ id: 'x', key: 'y', name: '我', look: DEFAULT_LOOK }),
+        named: signal(true),
+      },
+      saves: { refresh: async () => void refreshed++ },
+      invite: { setUrl: (code: string | null) => void urls.push(code) },
+    } as unknown as Platform,
+    { scene: () => {}, ui: () => {} } as unknown as GameAudio,
+    { show: () => {}, state: signal('ready') } as unknown as Director,
+    connect as never,
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const enter = () => {
+  store.join('AB2C', false);
+  const s = made.at(-1)!;
+  s.room.value = room();
+  s.me.value = 0;
+  return s;
+};
+
+describe('離開房間的各種原因', () => {
+  it('連不上線：留在房間頁繼續試，代碼和座位都還在', async () => {
+    store.join('AB2C', false);
+    made[0]!.error.value = 'offline';
+    await settle();
+    expect(store.session.value).toBe(made[0]);
+    expect(store.code.value).toBe('AB2C');
+    expect(made[0]!.left).toEqual([]);
+    expect(urls).not.toContain(null);
+  });
+
+  it.each(['full', 'version', 'auth'] as const)(
+    '%s：回首頁，但網址和座位留著，重新整理就能再試',
+    async (why) => {
+      const s = enter();
+      s.error.value = why;
+      await settle();
+      expect(store.session.value).toBeNull();
+      expect(s.left).toEqual([true]);
+      expect(urls).not.toContain(null);
+      expect(store.toast.value?.text).toBeTruthy();
+    },
+  );
+
+  it.each(['kicked', 'replaced', 'not-found'] as const)('%s：回首頁，網址也清掉', async (why) => {
+    const s = enter();
+    s.error.value = why;
+    await settle();
+    expect(store.session.value).toBeNull();
+    expect(s.left).toEqual([false]);
+    expect(urls.at(-1)).toBeNull();
+  });
+
+  it('太久沒人、房間關了：回到畫面前時用同一個代碼重新打開', async () => {
+    const s = enter();
+    page.show(false);
+    s.error.value = 'closed';
+    await settle();
+    expect(store.session.value).toBeNull();
+    page.show(true);
+    expect(made).toHaveLength(2);
+    expect(made[1]).toMatchObject({ code: 'AB2C', open: true });
+    page.show(false);
+    page.show(true);
+    expect(made).toHaveLength(2);
+  });
+
+  it('等待期間自己開了別的房間：不會被拉回舊的', async () => {
+    const s = enter();
+    page.show(false);
+    s.error.value = 'closed';
+    await settle();
+    store.join('ZZ22', true);
+    page.show(true);
+    expect(made.map((x) => x.code)).toEqual(['AB2C', 'ZZ22']);
+  });
+});
+
+describe('在房間裡', () => {
+  it('房主開始時，換造型和聲音的視窗會收起來；遊戲中自己打開的不會', async () => {
+    const s = enter();
+    for (const sheet of ['look', 'sound'] as const) {
+      store.sheet.value = sheet;
+      s.room.value = room({ phase: 'loading' });
+      expect(store.sheet.value).toBeNull();
+      s.room.value = room();
+    }
+    s.room.value = room({ phase: 'playing' });
+    store.sheet.value = 'sound';
+    s.room.value = room({ phase: 'playing', host: 1 });
+    expect(store.sheet.value).toBe('sound');
+  });
+
+  it('每一局的紀錄存好後只重新抓一次', () => {
+    const s = enter();
+    const result = (save: 'saving' | 'saved') => room({ phase: 'result', result: { save } as never });
+    s.room.value = result('saving');
+    expect(refreshed).toBe(0);
+    for (let i = 0; i < 5; i++) s.room.value = result('saved');
+    expect(refreshed).toBe(1);
+    s.room.value = room({ phase: 'playing' });
+    s.room.value = result('saved');
+    expect(refreshed).toBe(2);
+  });
+
+  it('遊戲中螢幕保持亮著，按了暫停就放掉', async () => {
+    const s = enter();
+    s.room.value = room({ phase: 'playing' });
+    await settle();
+    expect(awake).toEqual(['on']);
+    s.room.value = room({ phase: 'playing', pause: { why: 'user', seats: [0] } });
+    await settle();
+    expect(awake).toEqual(['on', 'off']);
+  });
+});

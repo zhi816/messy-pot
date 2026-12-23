@@ -155,6 +155,7 @@ function createGraph(): Graph | null {
         // 平方讓滑桿聽起來平均
         sfx.gain.setTargetAtTime(s.sfx ** 2 * 0.9, ctx.currentTime, 0.02);
         music.gain.setTargetAtTime(s.music ** 2 * 0.55, ctx.currentTime, 0.05);
+        player.hear(s.music > 0);
       },
       play: player.play,
       ambience: loops,
@@ -209,13 +210,15 @@ function createLoops(ctx: AudioContext, out: AudioNode): (a: Ambience) => void {
 function createPlayer(ctx: AudioContext, out: AudioNode) {
   let song: Song | null = null;
   let rush = false;
+  let audible = false;
   let step = 0;
   let next = 0;
   const bus = ctx.createGain();
   bus.connect(out);
 
   const schedule = (): void => {
-    if (!song || ctx.state !== 'running') return;
+    // 音樂預設關：聽不到就不要合成，省手機的電
+    if (!song || !audible || ctx.state !== 'running') return;
     // 剛從背景回來：從現在接著彈，不要把錯過的音一次補完
     if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
     while (next < ctx.currentTime + LOOKAHEAD) {
@@ -245,6 +248,9 @@ function createPlayer(ctx: AudioContext, out: AudioNode) {
       bus.gain.cancelScheduledValues(ctx.currentTime);
       bus.gain.setValueAtTime(want ? 0.0001 : bus.gain.value, ctx.currentTime);
       bus.gain.linearRampToValueAtTime(want ? 1 : 0, ctx.currentTime + 0.4);
+    },
+    hear(on: boolean): void {
+      audible = on;
     },
     stop: () => clearInterval(timer),
   };

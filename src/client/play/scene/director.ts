@@ -48,6 +48,8 @@ export type Scene =
 const ICON_SIZE = 112;
 /** 切回分頁時不要一次跳一大段動畫 */
 const MAX_DT = 0.05;
+/** 模型載這麼久還沒好就顯示重試 */
+const SLOW_LOAD_MS = 30_000;
 
 export class Director {
   /** 模型載好了沒；failed 可以按重試 */
@@ -62,7 +64,7 @@ export class Director {
   private play: PlayView | null = null;
   private playing: { session: Session; level: string } | null = null;
   private readonly line = new Map<number, Chef>();
-  private rug: ReturnType<Stage['group']> | null = null;
+  private rug: ReturnType<Stage['mesh']> | null = null;
   private view: View | null = null;
   private readonly pictures = new Map<string, HTMLImageElement>();
   private queue: string[] = [];
@@ -86,12 +88,21 @@ export class Director {
 
   async load(): Promise<void> {
     this.state.value = 'loading';
+    const give = (state: 'ready' | 'failed') => {
+      if (this.state.peek() !== 'ready') this.state.value = state;
+    };
+    // 下載卡住時瀏覽器可能一直不報錯：先讓人按重試，原本那次之後載完了也照樣能用
+    const slow = setTimeout(() => give('failed'), SLOW_LOAD_MS);
     try {
-      this.kit = await loadKit();
-      this.state.value = 'ready';
+      const kit = await loadKit();
+      if (this.kit) return;
+      this.kit = kit;
+      give('ready');
       this.show(this.scene);
     } catch {
-      this.state.value = 'failed';
+      give('failed');
+    } finally {
+      clearTimeout(slow);
     }
   }
 
@@ -152,7 +163,7 @@ export class Director {
   // ───────── 一排角色 ─────────
   private lineUp(s: Extract<Scene, { kind: 'chefs' }>): void {
     if (!this.rug) {
-      this.rug = this.stage.group(this.stage.mesh(podium('#fbe3c0', '#ef9a6b')));
+      this.rug = this.stage.mesh(podium('#fbe3c0', '#ef9a6b'));
       this.stage.scene.add(this.rug);
       this.stage.mood('#fbe9d0', '#fff0dc');
     }
@@ -177,6 +188,7 @@ export class Director {
     for (const chef of this.line.values()) chef.dispose();
     this.line.clear();
     this.rug?.removeFromParent();
+    this.rug?.geometry.dispose();
     this.rug = null;
     this.spin = 0;
   }
@@ -251,7 +263,7 @@ export class Director {
       });
       if (a.name) people.push({ seat: a.seat, name: a.name, x, z: 0, on: a.on });
     });
-    if (this.view) this.overlay.drawLineUp(this.view, people, s.me, dt);
+    if (this.view) this.overlay.drawLineUp(this.view, people, s.me, dt, LINE_UP);
   }
 
   private drawKitchen(s: Extract<Scene, { kind: 'kitchen' }>, dt: number): void {

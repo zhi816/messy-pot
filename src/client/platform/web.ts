@@ -37,8 +37,8 @@ type Records = ReadonlyMap<string, LevelRecord>;
 
 /** 背景同步的重試間隔；用完後停在最後一個，網路恢復時會立刻再試 */
 const RETRY_MS = [2000, 5000, 15_000, 60_000];
-/** 連續調整外觀時，停手這麼久才上傳一次 */
-const SETTLE_MS = 800;
+/** 連續調整外觀時，停手這麼久才上傳一次。挑造型常常一秒多按一下，太短就變成每按必傳 */
+export const SETTLE_MS = 3000;
 
 const browserParts = (): WebParts => ({
   store: safeStore(() => localStorage),

@@ -318,10 +318,10 @@ class RoomSession implements NetSession {
     else this.conn.nudge();
   }
 
-  leave(): void {
+  leave(keepSeat = false): void {
     this.unlisten();
     this.conn.close({ t: 'leave' });
-    this.seats.clear(this.code);
+    if (!keepSeat) this.seats.clear(this.code);
   }
 
   // ───────── 連線狀態 ─────────

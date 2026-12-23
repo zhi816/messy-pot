@@ -113,7 +113,7 @@ async function joinRoom(
   if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
     throw new HttpError(426, 'websocket-only', { upgrade: 'websocket' });
   }
-  if (!(await limits.api())) return refuse('rate-limit');
+  if (!(await limits.join())) return refuse('rate-limit');
   const code = roomCode(part);
   if (!code) return (await limits.guess()) ? refuse('not-found') : refuse('rate-limit');
   const room = new URL(`/room/${code}`, url);

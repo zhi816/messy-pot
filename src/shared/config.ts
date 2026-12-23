@@ -32,6 +32,8 @@ export const NET = {
   missedPongs: 3,
   /** 沒有任何人連著時，暫停多久後結束這關（ADR-0008） */
   emptyPauseMs: scoring.disconnect.pauseWhenEmptyMaxSec * 1000,
+  /** 有人按暫停後一直沒繼續，多久後結束這關回選關（房間一直醒著會吃掉免費用量） */
+  userPauseMs: 10 * 60_000,
   /** 大廳滿員時，離線超過這段時間的座位可以讓給新朋友 */
   seatStealMs: 60_000,
   /** 沒有人連線多久後關閉房間 */

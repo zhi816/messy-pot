@@ -23,8 +23,18 @@ export function LookEditor({ store }: { store: Store }) {
     return () => clearTimeout(id);
   }, [session, look, name]);
 
+  // 關掉的時候把最後的樣子送出去，也包括房主直接開始、視窗被收掉的情況
+  const latest = useRef({ name, look });
+  latest.current = { name, look };
+  useEffect(() => {
+    const before = latest.current;
+    return () => {
+      const { name, look } = latest.current;
+      if (name !== before.name || look !== before.look) session?.setLook(name, look);
+    };
+  }, [session]);
+
   const close = () => {
-    session?.setLook(name, look);
     store.sheet.value = null;
   };
   return (

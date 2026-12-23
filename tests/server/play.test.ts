@@ -261,6 +261,38 @@ describe('暫停', () => {
 });
 
 describe('斷線（ADR-0008）', () => {
+  it('按了暫停就沒人理：十分鐘後回選關，不會一直開著', async () => {
+    const code = await newRoom();
+    const [a, b] = [await Client.join(code), await Client.join(code)];
+    await play(code, [a, b]);
+    a.send({ t: 'pause', on: true });
+    await until(() => b.room?.pause, '暫停');
+    await pass(60_000, [a, b]);
+    // 繼續過就重新算
+    b.send({ t: 'pause', on: false });
+    await b.ping();
+    a.send({ t: 'pause', on: true });
+    await a.ping();
+    await pass(NET.userPauseMs - 5000, [a, b]);
+    expect(a.room?.phase).toBe('playing');
+    await pass(5000, [a, b]);
+    await a.phase('lobby');
+  }, 20_000);
+
+  it('遊戲邏輯一直出錯：回到大廳，不會整個房間卡死', async () => {
+    const code = await newRoom();
+    const a = await Client.join(code);
+    await play(code, [a]);
+    await inside(code, (room) => {
+      room.flow!.game!.step = () => {
+        throw new Error('故意弄壞');
+      };
+    });
+    await a.phase('lobby', 5000);
+    a.send({ t: 'start' });
+    await a.phase('loading');
+  }, 15_000);
+
   it('兩人中一人斷線：時間照走，角色停住；回來接著玩', async () => {
     const { code, a, b } = await duo();
     b.send({ t: 'mv', s: 1, k: b.k, c: await inside(code, (r) => r.flow!.game!.map.spawns[2]!) });
