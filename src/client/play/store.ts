@@ -179,7 +179,7 @@ export class Store {
     if (e.e === 'end') this.toast.value = null;
     if (e.e === 'half') {
       const level = levelById(session.room.peek()?.level ?? '');
-      if (level?.change) this.say(level.change.text);
+      if (level?.change?.text) this.say(level.change.text);
     }
   }
 

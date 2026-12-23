@@ -1,5 +1,15 @@
 import type { LevelDef } from '../levels/types.ts';
-import { INGREDIENTS, isCut, mixParts, parsePart, type RecipeDef, recipeOf, splitMix } from '../recipes.ts';
+import {
+  INGREDIENTS,
+  ingredientOf,
+  isBreaded,
+  isCut,
+  mixParts,
+  parsePart,
+  type RecipeDef,
+  recipeOf,
+  splitMix,
+} from '../recipes.ts';
 import { RULES } from './rules.ts';
 import { BURNT, type Cooking, type Part, type Process, type Work } from './types.ts';
 
@@ -43,6 +53,7 @@ export class Menu {
   /** 'boil/pork+' → 一次可以盛幾份 */
   private readonly batches = new Map<string, number>();
   private readonly cuts = new Set<Part>();
+  private readonly breads = new Set<Part>();
 
   constructor(level: LevelDef) {
     const ids = new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat());
@@ -51,7 +62,13 @@ export class Menu {
       for (const part of dish.parts) {
         const { process, item } = parsePart(part);
         for (const piece of splitMix(item)) {
-          if (isCut(piece)) this.cuts.add(piece.slice(0, -1));
+          if (isBreaded(piece)) {
+            const pre = piece.slice(0, -1);
+            this.breads.add(pre);
+            if (isCut(pre)) this.cuts.add(ingredientOf(pre));
+          } else if (isCut(piece)) {
+            this.cuts.add(ingredientOf(piece));
+          }
         }
         if (!process) continue;
         const key = `${process}/${item}`;
@@ -63,6 +80,11 @@ export class Menu {
   /** 生的、而且菜單裡有切過的寫法 */
   canCut(p: Part): boolean {
     return p in INGREDIENTS && this.cuts.has(p);
+  }
+
+  /** 這份料在菜單裡下一步是不是沾粉 */
+  canBread(p: Part): boolean {
+    return this.breads.has(p);
   }
 
   /** 這個設備煮不煮這樣料；可以的話回傳能盛幾份 */

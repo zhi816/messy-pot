@@ -3,6 +3,7 @@ import { cellOf, standCells } from '../../src/shared/grid.ts';
 import type { LevelDef, LevelMap, Station } from '../../src/shared/levels/types.ts';
 import {
   cookedPart,
+  isBreaded,
   isCut,
   parsePart,
   type RecipeDef,
@@ -199,6 +200,27 @@ class Turn {
     const out: Dish[] = [];
     for (const order of this.orders) {
       if (order.ask) continue;
+      if (this.view.level.service === 'buffet') {
+        order.r.forEach((id, i) => {
+          if (order.got & (1 << i)) return;
+          const recipe = recipeOf(id);
+          if (recipe.container !== null) return;
+          const disp =
+            this.stations.find(
+              (s) =>
+                s.kind === 'dispenser' &&
+                this.open(s) &&
+                ((s.items?.includes(recipe.id) ?? false) || s.item === recipe.id),
+            ) ?? null;
+          out.push({
+            order,
+            recipe,
+            plate: null,
+            rest: [{ part: recipe.parts[0]!, ready: disp, stage: null, missing: false }],
+          });
+        });
+        continue;
+      }
       order.r.forEach((id, i) => {
         if (order.got & (1 << i)) return;
         const recipe = recipeOf(id);
@@ -266,14 +288,76 @@ class Turn {
                 asm: { base: asmDef.base, process: asmDef.process, built, todo },
               };
             }
-            if (!process && !isCut(item)) return { ...none, ready: 'box' as const };
-            const raw = item.replace(/\+$/, '');
-            const stage = (process && take(foods, (f) => f.x === item)) || take(foods, (f) => f.x === raw);
+            if (!process && !isCut(item) && !isBreaded(item)) return { ...none, ready: 'box' as const };
+            const pre = isBreaded(item) ? item.slice(0, -1) : item;
+            const raw = pre.replace(/\+$/, '');
+            const stage =
+              (process && take(foods, (f) => f.x === item)) ||
+              (isBreaded(item) && take(foods, (f) => f.x === pre)) ||
+              take(foods, (f) => f.x === raw);
             if (stage) return { ...none, stage: stage.at };
             return { ...none, missing: true };
           }),
         });
       });
+    }
+    if (this.view.level.service === 'buffet') {
+      const bfSlots = this.stations.filter((s) => {
+        const b = this.at(s).buf;
+        return s.kind === 'buffet' && this.open(s) && b && !b.next && b.stock < b.cap;
+      });
+      bfSlots.sort((a, b) => {
+        const wa = this.orders.some((o) => o.buf?.s === 'wait' && o.buf.to === a.id) ? 0 : 1;
+        const wb = this.orders.some((o) => o.buf?.s === 'wait' && o.buf.to === b.id) ? 0 : 1;
+        if (wa !== wb) return wa - wb;
+        return (this.at(a).buf?.stock ?? 0) - (this.at(b).buf?.stock ?? 0);
+      });
+      for (const s of bfSlots) {
+        const recipe = recipeOf(this.at(s).buf!.dish);
+        const part = recipe.parts[0]!;
+        const { process, item } = parsePart(part);
+        const food = take(foods, (f) => f.x === part);
+        if (food) {
+          out.push({
+            order: this.orders[0] ?? { r: [], got: 0, b: 0, d: null, n: 1 },
+            recipe,
+            plate: null,
+            rest: [
+              { part, ready: food.at && !this.at(food.at).w ? food.at : null, stage: null, missing: false },
+            ],
+          });
+          continue;
+        }
+        const cook = process ? take(cooks, (f) => f.x === part) : null;
+        if (cook) {
+          out.push({
+            order: this.orders[0] ?? { r: [], got: 0, b: 0, d: null, n: 1 },
+            recipe,
+            plate: null,
+            rest: [
+              {
+                part,
+                ready: isReady(process!, this.at(cook.at!).cook!, tick) ? cook.at : null,
+                stage: null,
+                missing: false,
+              },
+            ],
+          });
+          continue;
+        }
+        const pre = isBreaded(item) ? item.slice(0, -1) : item;
+        const raw = pre.replace(/\+$/, '');
+        const stage =
+          (process && take(foods, (f) => f.x === item)) ||
+          (isBreaded(item) && take(foods, (f) => f.x === pre)) ||
+          take(foods, (f) => f.x === raw);
+        out.push({
+          order: this.orders[0] ?? { r: [], got: 0, b: 0, d: null, n: 1 },
+          recipe,
+          plate: null,
+          rest: [{ part, ready: null, stage: stage ? stage.at : null, missing: !stage }],
+        });
+      }
     }
     for (const f of [...foods, ...cooks]) if (f.at && !this.at(f.at).w) this.spare.add(f.at);
     return out;
@@ -315,6 +399,17 @@ class Turn {
     if (p === BURNT) return this.nearest((s) => s.kind === 'trash', true);
     const direct = this.menu.directDish(p);
     if (direct) return this.deliverTo(direct) ?? this.putAway();
+    if (this.view.level.service === 'buffet') {
+      const slot = this.nearest((s, st) => {
+        if (s.kind !== 'buffet' || !st.buf || st.buf.next || st.buf.stock >= st.buf.cap) return false;
+        return recipeOf(st.buf.dish).parts[0] === p;
+      });
+      if (slot) return slot;
+    }
+    if (this.menu.canBread(p)) {
+      const bowl = this.nearest((s) => s.kind === 'breading');
+      if (bowl) return bowl;
+    }
     const needed = this.dishes.filter((d) => d.recipe.parts.includes(p));
     const plate = needed.find((d) => d.plate?.at && d.recipe.container && !d.plate.x.includes(p));
     if (plate && this.go(plate.plate!.at)) return plate.plate!.at!.id;
@@ -347,7 +442,7 @@ class Turn {
         if (process && item === p) {
           const stove = this.nearest((s, st) => s.kind === 'stove' && s.item === process && !st.cook);
           if (stove) return stove;
-        } else if (item === `${p}+`) {
+        } else if (item === `${p}+` || (isBreaded(item) && item.slice(0, -1) === `${p}+`)) {
           const board = this.nearest((s, st) => s.kind === 'board' && !st.i);
           if (board) return board;
         }
@@ -366,6 +461,14 @@ class Turn {
 
   /** 拿著容器：補齊最急的那道菜 */
   private withPlate(c: Part[]): string | null {
+    if (this.view.level.service === 'buffet' && c.length === 0) {
+      const table = this.nearest(
+        (s) =>
+          s.kind === 'table' && this.orders.some((o) => o.at === s.id && o.buf?.s === 'plate' && !o.buf.p),
+      );
+      if (table) return table;
+      return this.nearest((s) => s.kind === 'plates', true) ?? this.counter();
+    }
     const dish = c.length > 0 ? this.menu.dishOf(c) : null;
     if (dish) return this.deliverTo(dish) ?? this.counter() ?? this.nearest((s) => s.kind === 'trash', true);
     for (const d of this.dishes) {
@@ -413,15 +516,25 @@ class Turn {
 
     // 料都好了的菜：拿容器去裝；已經裝到一半的就去拿那個
     const clean = this.nearest((s, st) => s.kind === 'plates' && (st.n ?? 0) > 0, true);
-    for (const d of this.dishes) {
-      if (!d.rest.every((r) => r.ready)) continue;
-      if (!d.recipe.container) {
-        const cup = this.go(d.rest[0]!.ready as Station);
-        if (cup) return cup;
-      } else if (d.plate) {
-        const spot = this.go(d.plate.at);
-        if (spot && (d.rest.length > 0 || this.deliverTo(d.recipe.id))) return spot;
-      } else if (clean) return clean;
+    if (this.view.level.service === 'buffet') {
+      const needsPlate = this.orders.some((o) => o.buf?.s === 'plate' && !o.buf.p);
+      if (needsPlate && clean) return clean;
+      for (const d of this.dishes) {
+        if (!d.rest.every((r) => r.ready)) continue;
+        const spot = this.go(d.rest[0]!.ready as Station);
+        if (spot) return spot;
+      }
+    } else {
+      for (const d of this.dishes) {
+        if (!d.rest.every((r) => r.ready)) continue;
+        if (!d.recipe.container) {
+          const cup = this.go(d.rest[0]!.ready as Station);
+          if (cup) return cup;
+        } else if (d.plate) {
+          const spot = this.go(d.plate.at);
+          if (spot && (d.rest.length > 0 || this.deliverTo(d.recipe.id))) return spot;
+        } else if (clean) return clean;
+      }
     }
     const dirty = this.nearest((s, st) => s.kind === 'sink' && (st.d ?? 0) > 0);
     if (!clean && dirty) return dirty;
@@ -464,7 +577,11 @@ class Turn {
         if (!stage || this.at(stage).w || !this.go(stage)) continue;
         const { process, item } = parsePart(part);
         const p = (this.at(stage).i as Extract<Item, { t: 'food' }>).p;
-        if (p === item ? process && this.freeStove(process, item) : this.freeBoard()) return stage.id;
+        if (p === item) {
+          if (process && this.freeStove(process, item)) return stage.id;
+        } else if (this.menu.canBread(p)) {
+          return stage.id;
+        } else if (this.freeBoard()) return stage.id;
       }
     }
     // 去拿還缺的食材
@@ -473,11 +590,13 @@ class Turn {
       for (const { part, missing, asm } of rest) {
         if (asm || !missing) continue;
         const { process, item } = parsePart(part);
-        if (isCut(item) ? !this.freeBoard() : !this.freeStove(process!, item)) {
+        const pre = isBreaded(item) ? item.slice(0, -1) : item;
+        const needBoard = isCut(item) || isCut(pre);
+        if (needBoard ? !this.freeBoard() : isBreaded(item) ? false : !this.freeStove(process!, item)) {
           blocked = true;
           continue;
         }
-        const raw = item.replace(/\+$/, '');
+        const raw = pre.replace(/\+$/, '');
         const box = this.nearest((s) => s.kind === 'box' && s.item === raw, true);
         if (box) return box;
       }

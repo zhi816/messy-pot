@@ -14,6 +14,8 @@ const TILES: Readonly<Record<string, StationDef>> = {
   M: { kind: 'stove', item: 'pour' },
   O: { kind: 'stove', item: 'bake' },
   L: { kind: 'dispenser' },
+  I: { kind: 'dispenser' },
+  Y: { kind: 'breading' },
   W: { kind: 'sink' },
   D: { kind: 'plates' },
   P: { kind: 'serve' },
@@ -31,8 +33,10 @@ function stationAt(def: LevelDef, ch: string): StationDef | null {
   if (ch === '#') return null;
   const crate = def.crates[ch];
   if (crate) return { kind: 'box', item: crate };
-  // 桌邊服務的關卡沒有出餐口，那一格當檯面用
-  if (ch === 'P' && def.service === 'table') return { kind: 'counter' };
+  const buffet = def.buffet?.[ch];
+  if (buffet) return { kind: 'buffet', slot: ch, item: buffet.dish, cap: buffet.cap };
+  // 桌邊與自助餐服務的關卡沒有出餐口，那一格當檯面用
+  if (ch === 'P' && (def.service === 'table' || def.service === 'buffet')) return { kind: 'counter' };
   const tile = TILES[ch];
   if (!tile) throw new Error(`關卡 ${def.id}：地圖字元「${ch}」沒有定義`);
   if (tile.kind === 'dispenser') {

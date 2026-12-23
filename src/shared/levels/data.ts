@@ -19,7 +19,7 @@ import l36 from '../../../docs/levels/data/3-6.json' with { type: 'json' };
 import catalog from '../../../docs/levels/data/catalog.json' with { type: 'json' };
 import { type Container, recipeOf } from '../recipes.ts';
 import { RULES } from '../sim/rules.ts';
-import type { ChangeDef, LevelDef, RushDef, VenueDef, VenueId } from './types.ts';
+import type { BuffetSlotDef, ChangeDef, LevelDef, RushDef, VenueDef, VenueId } from './types.ts';
 
 /** docs/levels/data/*.json 的樣子（說明見 docs/levels/README.md §3） */
 export interface RawLevel {
@@ -31,6 +31,7 @@ export interface RawLevel {
   grid: string[];
   crates: Record<string, string>;
   dispensers?: Record<string, string[]>;
+  buffet?: Record<string, BuffetSlotDef>;
   container?: Container;
   spawns: number[][];
   service: string;
@@ -39,7 +40,14 @@ export interface RawLevel {
   tutorial?: boolean;
   zones?: { name: string; cell: number[] }[];
   rush?: RushDef[];
-  change?: { atSec: number; warnSec: number; orderCycle: string[][]; opens: number[][]; text: string };
+  change?: {
+    atSec: number;
+    warnSec?: number;
+    orderCycle: string[][];
+    buffet?: Record<string, BuffetSlotDef>;
+    opens?: number[][];
+    text?: string;
+  };
   hurryEvery?: number;
   secondRoundEvery?: number;
   serveTogether?: boolean;
@@ -102,9 +110,10 @@ export function toLevel(raw: RawLevel): LevelDef {
     map: raw.grid,
     crates: raw.crates,
     spawns: raw.spawns as Spot[],
-    service: raw.service === 'table' ? 'table' : 'counter',
+    service: raw.service === 'table' ? 'table' : raw.service === 'buffet' ? 'buffet' : 'counter',
     container: raw.container ?? containerOf([...raw.orderCycle, ...(change?.orderCycle ?? [])]),
     ...(raw.dispensers ? { dispensers: raw.dispensers } : {}),
+    ...(raw.buffet ? { buffet: raw.buffet } : {}),
     cycle: raw.orderCycle,
     work: generated.workSec,
     stars: Object.fromEntries(Object.entries(generated.players).map(([n, p]) => [n, p.stars])),
