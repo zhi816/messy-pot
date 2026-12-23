@@ -1,0 +1,40 @@
+{
+  "id": "2-5",
+  "venue": "breakfast-shop",
+  "index": 5,
+  "name": "上學尖峰",
+  "size": [12, 8],
+  "grid": [
+    "#2=C#1GGGMM#",
+    "4...=......3",
+    "C...=......M",
+    "=...=......T",
+    "=..........=",
+    "D...#=GG=###",
+    "D...########",
+    "#PPP########"
+  ],
+  "crates": {"1": "wrap", "2": "egg", "3": "cup", "4": "radish-cake"},
+  "spawns": [[2, 2], [2, 5], [6, 2], [9, 2]],
+  "service": "counter",
+  "features": {"wash": false, "fire": true},
+  "orderCycle": [["egg-pancake", "milk-tea"], ["radish-cake"], ["radish-cake", "milk-tea"], ["egg-pancake"]],
+  "hurryEvery": 5,
+  "doors": [[4, 4]],
+  "zones": [{"name": "轉角店面", "cell": [2, 4]}, {"name": "後場煎台", "cell": [8, 2]}],
+  "rush": [{"fromSec": 50, "toSec": 90, "gapFactor": 0.65}, {"fromSec": 140, "toSec": 185, "gapFactor": 0.65}],
+  "teaches": "轉角店面：前後只有一條走道，兩波上學人潮，靠檯面遞東西",
+  "starTune": {"1": [0.12, 0.38, 0.6], "2": [0.13, 0.41, 0.63], "3": [0.2, 0.53, 0.73], "4": [0.23, 0.54, 0.76]},
+  "generated": {
+    "rulesVersion": 2,
+    "levelSec": 240,
+    "players": {
+      "1": {"intervalSec": 29.9, "orders": 9, "fullScore": 470, "stars": [55, 180, 280]},
+      "2": {"intervalSec": 16.6, "orders": 17, "fullScore": 870, "stars": [115, 355, 550]},
+      "3": {"intervalSec": 12.4, "orders": 22, "fullScore": 1100, "stars": [220, 585, 805]},
+      "4": {"intervalSec": 10.7, "orders": 26, "fullScore": 1300, "stars": [300, 700, 990]}
+    },
+    "workSec": {"egg-pancake": 27.895, "milk-tea": 10.686, "radish-cake": 19.981},
+    "patienceSec": [86.8, 45.0, 69.0, 62.8]
+  }
+}

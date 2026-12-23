@@ -39,7 +39,7 @@ export const NET = {
   /** 切到背景多久才算離開（短暫看通知不觸發暫停） */
   awayGraceMs: 3000,
   /** 重連退避 */
-  backoffMs: [500, 1000, 2000, 4000, 8000],
+  backoffMs: [500, 1000, 2000, 3000],
   backoffJitter: 0.3,
   /** 自己的位置差距小於此值時平滑拉回，否則直接跳 */
   snapCells: 0.5,

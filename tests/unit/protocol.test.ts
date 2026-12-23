@@ -18,12 +18,14 @@ describe('代碼', () => {
 });
 
 describe('登入 ID', () => {
-  it('大小寫、全形、前後空白都算同一個；太短、太長、有怪字元都不收', () => {
+  it('大小寫、全形、前後空白都算同一個；一個字也行；空的、太長、中間有空白、有怪字元都不收', () => {
     expect(parseLogin(' Ａmy_01 ')).toBe('amy_01');
     expect(parseLogin('小明')).toBe('小明');
-    expect(parseLogin('a')).toBeNull();
+    expect(parseLogin('a')).toBe('a');
+    expect(parseLogin('一二三四五六七八九十甲乙')).toBe('一二三四五六七八九十甲乙');
+    expect(parseLogin('  ')).toBeNull();
     expect(parseLogin('a'.repeat(LOGIN.max + 1))).toBeNull();
-    for (const bad of ['a/b', 'a\u202eb', '<b>', 5, null])
+    for (const bad of ['a b', '小 明', 'a/b', 'a\u202eb', '<b>', '小明🍜', 5, null])
       expect(parseLogin(bad as string), String(bad)).toBeNull();
   });
 });

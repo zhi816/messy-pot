@@ -1,0 +1,36 @@
+{
+  "id": "1-3",
+  "venue": "alley-diner",
+  "index": 3,
+  "name": "坐滿了",
+  "size": [10, 7],
+  "grid": [
+    "#12C=C#tt#",
+    "D........t",
+    "D..SS....t",
+    "=..SS.P..t",
+    "W.....P..=",
+    "W........t",
+    "#3=T==#==#"
+  ],
+  "crates": {"1": "rice", "2": "pork", "3": "tomato"},
+  "spawns": [[2, 1], [5, 1], [2, 5], [5, 5]],
+  "service": "table",
+  "features": {"wash": true, "fire": false},
+  "orderCycle": [["braised-pork-rice"], ["tomato-soup"]],
+  "tutorial": true,
+  "teaches": "桌邊服務：先點餐，做好端上桌，再收盤子來洗",
+  "starTune": {"1": [0.35, 0.91, 1.09], "2": [0.35, 0.87, 1.07], "3": [0.35, 0.93, 1.08], "4": [0.35, 0.96, 1.13]},
+  "generated": {
+    "rulesVersion": 2,
+    "levelSec": 240,
+    "players": {
+      "1": {"intervalSec": 33.7, "orders": 7, "fullScore": 270, "stars": [95, 245, 295]},
+      "2": {"intervalSec": 18.7, "orders": 13, "fullScore": 495, "stars": [175, 430, 530]},
+      "3": {"intervalSec": 14.0, "orders": 16, "fullScore": 600, "stars": [210, 560, 650]},
+      "4": {"intervalSec": 12.0, "orders": 20, "fullScore": 750, "stars": [265, 720, 845]}
+    },
+    "workSec": {"braised-pork-rice": 29.2, "tomato-soup": 30.095},
+    "patienceSec": [73.0, 75.2]
+  }
+}

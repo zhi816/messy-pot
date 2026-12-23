@@ -68,7 +68,7 @@ Cloudflare Worker
 | 檔案 | 內容 |
 |---|---|
 | `rules.ts` | 把 `scoring.v1.json` 換算成 tick |
-| `kitchen.ts`、`cooking.ts` | 手上的東西 × 工作站 → 唯一合理的動作；爐火狀態；餐檯與桌子（[ADR-0026](../decisions/0026-venues-and-service.md)） |
+| `kitchen.ts`、`cooking.ts` | 手上的東西 × 工作站 → 唯一合理的動作；爐火狀態；桌子、餐具與指名結帳（[ADR-0027](../decisions/0027-benchmark-levels-in-sim.md)） |
 | `orders.ts` | 出單排程、菜價、小費、星線 |
 | `../levels/terrain.ts` | 移動流理台、小門 |
 

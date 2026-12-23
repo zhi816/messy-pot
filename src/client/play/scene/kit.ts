@@ -1,0 +1,113 @@
+import type { VenueId } from '../../../shared/levels/types.ts';
+import { EMPTY, rgb, type Shape } from './shape.ts';
+
+/**
+ * 從 GLB 讀進來的零件。檔案裡沒有顏色，只有「這塊是什麼」：
+ * 廚房和食材的頂點帶著（烘焙好的明暗, 色票編號 / 63），角色的零件整塊同一個色票。
+ */
+export interface Part {
+  name: string;
+  p: Float32Array;
+  n: Float32Array;
+  i: Uint32Array;
+  /** 每頂點 4 個數：明暗、色票、－、－ */
+  tag?: Float32Array;
+  extras: Readonly<Record<string, string>>;
+  /** 轉動的支點（角色的頭、手、腳） */
+  pivot: readonly [number, number, number];
+}
+
+export interface Palette {
+  pal: Readonly<Record<string, string>>;
+  bg: string;
+  light: string;
+}
+
+/** assets/glb/manifest.json 裡用得到的部分 */
+export interface Manifest {
+  files: {
+    'kitchen/kitchen-kit.glb': { slots: string[]; venues: Record<string, Palette> };
+    'ingredients/items.glb': { slots: string[]; palette: Record<string, string> };
+  };
+}
+
+/** 場地 → 素材裡的配色，再換掉幾個顏色。素材的 night 配色留給之後的夜市 */
+const VENUE_LOOK: Readonly<Record<VenueId, { base: string; bg?: string; pal?: Record<string, string> }>> = {
+  'alley-diner': { base: 'cosy' },
+  'breakfast-shop': { base: 'seaside' },
+  'granny-buffet': {
+    base: 'cosy',
+    bg: '#e9edd2',
+    pal: {
+      floorA: '#f5edd6',
+      floorB: '#d5e2c0',
+      base: '#c9b98d',
+      baseDark: '#a8996d',
+      wall: '#f7f0d2',
+      wainscot: '#8fc09b',
+      wainTop: '#78ab85',
+      cab: '#f2bd62',
+      cabDoor: '#f8d693',
+      top: '#f1e4c6',
+      knob: '#8a6236',
+      stove: '#5fa08a',
+      awning: '#4fa35e',
+      woodDark: '#a9824f',
+    },
+  },
+};
+
+const tint = (part: Part, slots: readonly string[], pal: Readonly<Record<string, string>>, swap: boolean) => {
+  const table = slots.map((s) => rgb(pal[s] ?? '#ff00ff'));
+  const c = new Float32Array(part.p.length);
+  for (let v = 0; v < part.p.length / 3; v++) {
+    const light = 0.42 + 0.58 * (part.tag?.[v * 4] ?? 1);
+    let slot = Math.round((part.tag?.[v * 4 + 1] ?? 0) * 63);
+    if (swap && slot < 2) slot = 1 - slot;
+    const color = table[slot] ?? table[0]!;
+    for (let k = 0; k < 3; k++) c[v * 3 + k] = color[k]! * light;
+  }
+  return { p: part.p, n: part.n, i: part.i, c } satisfies Shape;
+};
+
+/** 上好色、可以直接擺的素材 */
+export class Kit {
+  private readonly kitchen: ReadonlyMap<string, Part>;
+  private readonly items: ReadonlyMap<string, Part>;
+  private readonly itemShapes = new Map<string, Shape>();
+
+  constructor(
+    kitchen: readonly Part[],
+    items: readonly Part[],
+    readonly chef: readonly Part[],
+    private readonly manifest: Manifest,
+  ) {
+    this.kitchen = new Map(kitchen.map((p) => [p.name, p]));
+    this.items = new Map(items.map((p) => [p.name, p]));
+  }
+
+  palette(venue: VenueId): Palette {
+    const all = this.manifest.files['kitchen/kitchen-kit.glb'].venues;
+    const look = VENUE_LOOK[venue];
+    const base = all[look.base] ?? Object.values(all)[0]!;
+    return { ...base, bg: look.bg ?? base.bg, pal: { ...base.pal, ...look.pal } };
+  }
+
+  /** swap：地板的兩個顏色對調，排成棋盤格 */
+  piece(name: string, venue: VenueId, swap = false): Shape {
+    const part = this.kitchen.get(name);
+    if (!part) return EMPTY;
+    return tint(part, this.manifest.files['kitchen/kitchen-kit.glb'].slots, this.palette(venue).pal, swap);
+  }
+
+  item(name: string): Shape {
+    let shape = this.itemShapes.get(name);
+    if (!shape) {
+      const part = this.items.get(name);
+      const file = this.manifest.files['ingredients/items.glb'];
+      shape = part ? tint(part, file.slots, file.palette, false) : EMPTY;
+      this.itemShapes.set(name, shape);
+    }
+    return shape;
+  }
+}

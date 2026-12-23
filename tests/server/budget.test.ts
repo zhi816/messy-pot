@@ -53,7 +53,7 @@ describe('免費方案的用量', () => {
     const clients = [await Client.join(code, await register()), await Client.join(code, await register())];
     await count(code);
     writes.n = 0;
-    const level = LEVELS.find((l) => l.seconds === 240 && l.venue === 'home')!;
+    const level = LEVELS.find((l) => l.seconds === 240)!;
     await play(code, clients, level.id);
     for (let n = 0; clients[0]!.room?.phase !== 'result' && n < 2000; n++) {
       skip(4 * TICK_MS);

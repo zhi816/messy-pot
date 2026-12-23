@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import {
+  cellPixels,
+  fitChefs,
+  fitView,
+  pick,
+  project,
+  TOP,
+  unproject,
+  worldX,
+  worldZ,
+} from '../../../src/client/play/model/view.ts';
+import { LEVELS } from '../../../src/shared/levels/index.ts';
+import { parseLevel } from '../../../src/shared/levels/parse.ts';
+
+const pad = { top: 44, right: 6, bottom: 6, left: 6 };
+const SCREENS = [
+  { name: '小手機 667×375', w: 667, h: 375, cell: 42 },
+  { name: '工具列還在 667×325', w: 667, h: 325, cell: 36 },
+  { name: '大手機 932×430', w: 932, h: 430, cell: 48 },
+] as const;
+
+describe.each(SCREENS)('鏡頭：$name', ({ w, h, cell }) => {
+  it.each(LEVELS.map((l) => [l.id, l] as const))('%s 整間看得到、每格夠大、點得準', (_, level) => {
+    const map = parseLevel(level);
+    const { grid } = map;
+    const view = fitView(w, h, pad, grid.w, grid.h);
+    expect(cellPixels(view)).toBeGreaterThanOrEqual(cell);
+
+    for (const s of map.stations) {
+      const at = project(view, worldX(grid.w, s.x), TOP, worldZ(grid.h, s.y));
+      expect(at.x).toBeGreaterThan(pad.left);
+      expect(at.x).toBeLessThan(w - pad.right);
+      expect(at.y).toBeGreaterThan(pad.top);
+      expect(at.y).toBeLessThan(h - pad.bottom);
+      if (s.kind !== 'door') expect(pick(view, map, at)).toEqual({ do: 'use', station: s });
+    }
+    for (let c = 0; c < grid.walk.length; c++) {
+      if (!grid.walk[c]) continue;
+      const [x, y] = [c % grid.w, Math.floor(c / grid.w)];
+      // 前面有檯面時，後半格會被檯面擋住；點在格子靠後（看得到）的地方
+      const at = project(view, worldX(grid.w, x), 0, worldZ(grid.h, y) - 0.1);
+      const hit = pick(view, map, at);
+      const front = map.byCell.get(c + grid.w);
+      if (hit?.do === 'use') expect(hit.station).toBe(front);
+      else expect(hit).toEqual({ do: 'move', cell: c });
+    }
+  });
+});
+
+describe('鏡頭的數學', () => {
+  it('畫面 → 地面 → 畫面 會回到原點', () => {
+    const view = fitView(667, 375, pad, 12, 8);
+    for (const at of [
+      { x: 120, y: 90 },
+      { x: 333, y: 200 },
+      { x: 600, y: 350 },
+    ]) {
+      const p = unproject(view, at, TOP);
+      const back = project(view, p.x, TOP, p.z);
+      expect(back.x).toBeCloseTo(at.x, 6);
+      expect(back.y).toBeCloseTo(at.y, 6);
+    }
+  });
+  it('一到四個角色都站得進左半邊', () => {
+    for (const n of [1, 2, 3, 4]) {
+      const view = fitChefs(667, 375, { top: 60, right: 380, bottom: 50, left: 12 }, n);
+      const edge = ((n - 1) / 2) * 0.82 + 0.4;
+      expect(project(view, edge, 0, 0).x).toBeLessThan(667 - 378);
+      expect(project(view, -edge, 0, 0).x).toBeGreaterThan(10);
+      expect(project(view, 0, 1.1, 0).y).toBeGreaterThan(56);
+    }
+  });
+});

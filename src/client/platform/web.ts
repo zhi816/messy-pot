@@ -3,7 +3,7 @@ import { normalizeRoomCode } from '../../shared/codes.ts';
 import { parseLogin } from '../../shared/login.ts';
 import { parseLook } from '../../shared/look.ts';
 import { parseName } from '../../shared/name.ts';
-import type { LevelRecord, Platform, Profile } from '../contract.ts';
+import type { LevelRecord, Platform, Profile, SignInAnswer, SignInResult } from '../contract.ts';
 import { browserPage, browserTimers, type Page, type Timers } from '../net/env.ts';
 import { apiOrigin } from '../net/origin.ts';
 import { type Api, type ApiResult, createApi } from './api.ts';
@@ -33,7 +33,6 @@ export interface WebParts {
  * stop：內容有問題，重試也不會變好。
  */
 type Outcome = 'ok' | 'again' | 'retry' | 'stop';
-type SignInResult = Awaited<ReturnType<Platform['saves']['signIn']>>;
 type Records = ReadonlyMap<string, LevelRecord>;
 
 /** 背景同步的重試間隔；用完後停在最後一個，網路恢復時會立刻再試 */
@@ -171,15 +170,20 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
 
   // ───────── 登入 ID ─────────
 
-  const signIn = async (wanted: string, mine: boolean): Promise<SignInResult> => {
+  const signIn = async (wanted: string, answer?: SignInAnswer): Promise<SignInResult> => {
     let who = profile.peek();
+    const sure = answer === 'mine' ? { mine: true } : answer === 'new' ? { create: true } : {};
     // 每一步都可能要先補一件事（換新訪客、登記），補完再試
     for (let step = 0; step < 4; step++) {
-      const res = await api('POST', '/api/login', who, { login: wanted, ...(mine ? { mine } : {}) });
+      const res = await api('POST', '/api/login', who, { login: wanted, ...sure });
       if (res.ok) return adopt(res.body, who) ? 'ok' : 'offline';
       if (res.status === 400) return 'invalid';
       if (res.status === 429) return 'rate-limit';
-      if (res.status === 409 && res.error === 'taken') return 'taken';
+      if (res.status === 409 && res.error === 'new') return { ask: 'new' };
+      if (res.status === 409 && res.error === 'taken') {
+        const stars = res.body?.stars;
+        return { ask: 'mine', stars: typeof stars === 'number' ? stars : 0 };
+      }
       if (res.status === 409 && res.error === 'signed-in') {
         // 目前的身分已經有登入 ID：用新訪客去登入。成功才換過去，問「這是你嗎？」時按取消就什麼都沒變
         if (who === spare) return 'offline';
@@ -251,11 +255,11 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
         if (syncing) await syncing;
         await sync();
       },
-      async signIn(input, mine = false) {
+      async signIn(input, answer) {
         const wanted = parseLogin(input);
         if (!wanted) return 'invalid';
         while (syncing || signing) await (syncing ?? signing);
-        signing = signIn(wanted, mine);
+        signing = signIn(wanted, answer);
         try {
           return await signing;
         } finally {

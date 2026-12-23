@@ -1,0 +1,70 @@
+{
+  "_說明": "所有關卡共用的字典：格子符號、加工方式、食材、食譜、場地。菜價不寫在這裡，由 scoring.v1.json 的公式算出。",
+  "tiles": {
+    "#": { "kind": "wall", "name": "牆或擺設，不能走也不能用" },
+    ".": { "kind": "floor", "name": "地板" },
+    "=": { "kind": "counter", "name": "檯面，可放一樣東西；兩邊都站得到人的檯面就能傳東西" },
+    "C": { "kind": "board", "name": "砧板" },
+    "S": { "kind": "pot", "name": "湯鍋" },
+    "K": { "kind": "wok", "name": "炒鍋" },
+    "G": { "kind": "griddle", "name": "煎台" },
+    "F": { "kind": "fryer", "name": "炸鍋" },
+    "M": { "kind": "drinks", "name": "飲料機" },
+    "W": { "kind": "sink", "name": "水槽，洗好的盤子疊在旁邊，可直接拿" },
+    "D": { "kind": "rack", "name": "容器架：盤子、紙袋或鐵盤" },
+    "P": { "kind": "hatch", "name": "出餐口；桌邊模式時當檯面用" },
+    "T": { "kind": "trash", "name": "垃圾桶" },
+    "t": { "kind": "table", "name": "客人的桌子（桌邊模式）" },
+    ">": { "kind": "belt", "dir": [1, 0], "name": "輸送帶，往右" },
+    "<": { "kind": "belt", "dir": [-1, 0], "name": "輸送帶，往左" },
+    "^": { "kind": "belt", "dir": [0, -1], "name": "輸送帶，往上" },
+    "v": { "kind": "belt", "dir": [0, 1], "name": "輸送帶，往下" },
+    "1-9": { "kind": "crate", "name": "食材箱，內容寫在關卡檔的 crates" }
+  },
+  "process": {
+    "chop": { "name": "切", "station": "board", "sec": 3, "attended": true, "burns": false },
+    "boil": { "name": "煮", "station": "pot", "sec": 10, "attended": false, "burns": true },
+    "stirfry": { "name": "炒", "station": "wok", "sec": 10, "attended": false, "burns": true },
+    "grill": { "name": "煎", "station": "griddle", "sec": 10, "attended": false, "burns": true },
+    "fry": { "name": "炸", "station": "fryer", "sec": 10, "attended": false, "burns": true },
+    "pour": { "name": "裝飲料", "station": "drinks", "sec": 4, "attended": false, "burns": false }
+  },
+  "containers": {
+    "plate": { "name": "盤子", "reusable": true },
+    "bag": { "name": "紙袋", "reusable": false },
+    "pan": { "name": "鐵盤", "reusable": true },
+    "none": { "name": "不用另外裝（杯子本身就是容器）", "reusable": false }
+  },
+  "items": {
+    "tomato": "番茄", "noodle": "麵條", "scallion": "青蔥", "cucumber": "小黃瓜", "rice": "白飯",
+    "pork": "豬肉", "greens": "青菜", "beef": "牛肉",
+    "toast": "吐司", "radish-cake": "蘿蔔糕", "wrap": "蛋餅皮", "egg": "雞蛋", "cup": "空杯",
+    "bun": "漢堡麵包", "lettuce": "生菜",
+    "cabbage": "高麗菜", "braised-egg": "滷味用的蛋", "fish": "魚", "chop-pork": "排骨", "tofu": "豆腐"
+  },
+  "recipes": {
+    "tomato-soup": { "name": "番茄湯", "container": "plate", "parts": [ { "item": "tomato", "steps": ["chop", "boil"] } ] },
+    "plain-noodles": { "name": "陽春麵", "container": "plate", "parts": [ { "item": "noodle", "steps": ["boil"] }, { "item": "scallion", "steps": ["chop"] } ] },
+    "cucumber-salad": { "name": "涼拌小黃瓜", "container": "plate", "parts": [ { "item": "cucumber", "steps": ["chop"] } ] },
+    "braised-pork-rice": { "name": "滷肉飯", "container": "plate", "parts": [ { "item": "rice", "steps": [] }, { "item": "pork", "steps": ["chop", "boil"] } ] },
+    "stir-fried-greens": { "name": "炒青菜", "container": "plate", "parts": [ { "item": "greens", "steps": ["chop", "stirfry"] } ] },
+    "beef-noodles": { "name": "牛肉麵", "container": "plate", "parts": [ { "item": "noodle", "steps": ["boil"] }, { "item": "beef", "steps": ["chop", "boil"] }, { "item": "scallion", "steps": ["chop"] } ] },
+
+    "grilled-toast": { "name": "烤吐司", "container": "bag", "parts": [ { "item": "toast", "steps": ["grill"] } ] },
+    "radish-cake": { "name": "煎蘿蔔糕", "container": "bag", "parts": [ { "item": "radish-cake", "steps": ["chop", "grill"] } ] },
+    "egg-pancake": { "name": "蛋餅", "container": "bag", "parts": [ { "item": "wrap", "steps": ["grill"] }, { "item": "egg", "steps": ["grill"] } ] },
+    "milk-tea": { "name": "奶茶", "container": "none", "parts": [ { "item": "cup", "steps": ["pour"] } ] },
+    "pork-burger": { "name": "豬排漢堡", "container": "bag", "parts": [ { "item": "bun", "steps": [] }, { "item": "pork", "steps": ["grill"] }, { "item": "lettuce", "steps": ["chop"] } ] },
+
+    "tray-cabbage": { "name": "炒高麗菜", "container": "pan", "batch": 2, "parts": [ { "item": "cabbage", "steps": ["chop", "stirfry"] } ] },
+    "tray-egg": { "name": "滷蛋", "container": "pan", "batch": 2, "parts": [ { "item": "braised-egg", "steps": ["boil"] } ] },
+    "tray-fish": { "name": "煎魚", "container": "pan", "batch": 1, "parts": [ { "item": "fish", "steps": ["chop", "grill"] } ] },
+    "tray-porkchop": { "name": "炸排骨", "container": "pan", "batch": 1, "parts": [ { "item": "chop-pork", "steps": ["fry"] } ] },
+    "tray-tofu": { "name": "紅燒豆腐", "container": "pan", "batch": 2, "parts": [ { "item": "tofu", "steps": ["chop", "stirfry"] }, { "item": "scallion", "steps": ["chop"] } ] }
+  },
+  "venues": [
+    { "id": "alley-diner", "order": 1, "name": "巷口小館", "signature": "桌邊服務：點餐、上桌、收盤子" },
+    { "id": "breakfast-shop", "order": 2, "name": "早安早餐店", "signature": "套餐：一張單有主餐加飲料，兩樣都送到才算完成" },
+    { "id": "granny-buffet", "order": 3, "name": "阿嬤自助餐", "signature": "大鍋菜：煮一次出兩份，補滿餐檯" }
+  ]
+}

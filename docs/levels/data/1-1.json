@@ -1,0 +1,35 @@
+{
+  "id": "1-1",
+  "venue": "alley-diner",
+  "index": 1,
+  "name": "第一碗湯",
+  "size": [8, 6],
+  "grid": [
+    "#1=CC=D#",
+    "P......=",
+    "P......T",
+    "=......=",
+    "=......1",
+    "#=SSS=D#"
+  ],
+  "crates": {"1": "tomato"},
+  "spawns": [[2, 2], [4, 2], [2, 3], [4, 3]],
+  "service": "counter",
+  "features": {"wash": false, "fire": false},
+  "orderCycle": [["tomato-soup"]],
+  "teaches": "點擊移動、拿、切、煮、裝盤、出餐",
+  "tutorial": true,
+  "starTune": {"1": [0.35, 0.96, 1.11], "2": [0.35, 0.86, 1.01], "3": [0.35, 0.77, 0.92], "4": [0.35, 0.81, 0.96]},
+  "generated": {
+    "rulesVersion": 2,
+    "levelSec": 180,
+    "players": {
+      "1": {"intervalSec": 22.6, "orders": 7, "fullScore": 210, "stars": [75, 200, 235]},
+      "2": {"intervalSec": 12.5, "orders": 13, "fullScore": 390, "stars": [135, 335, 395]},
+      "3": {"intervalSec": 9.4, "orders": 17, "fullScore": 510, "stars": [180, 395, 470]},
+      "4": {"intervalSec": 8.1, "orders": 21, "fullScore": 630, "stars": [220, 510, 605]}
+    },
+    "workSec": {"tomato-soup": 15.79},
+    "patienceSec": [54.0]
+  }
+}

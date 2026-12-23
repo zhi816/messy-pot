@@ -21,7 +21,6 @@
 | `npm run preview` | 用正式建置在本機跑完整遊戲（<http://localhost:8787>） |
 | `npm run check` | 格式、型別、單元與伺服器測試、建置、大小檢查；提交前必跑 |
 | `npm run test:e2e` | 兩個瀏覽器實測同一房間（需要電腦上有 Google Chrome） |
-| `npm run docs:levels` | 改關卡後更新 `docs/levels/` |
 | `npm run deploy` | 部署（要先照 [HANDOFF](docs/HANDOFF.md) 登入；只有宇能做） |
 
 ## 程式地圖
@@ -33,6 +32,7 @@
 | `src/server/` | Worker 路由、房間 Durable Object、D1 存檔 |
 | `src/client/net/` | 連線、對時、預測、重連、弱網路模擬器 |
 | `src/client/platform/` | 平台介面層：身分、邀請、存檔 |
+| `src/client/play/` | 遊戲畫面：3D 場景 `scene/`、介面 `ui/`、不碰瀏覽器的計算 `model/` |
 | `src/client/render/`、`ui/`、`audio/` | 3D 畫面、介面、音效 |
 | `tests/` | 單元、伺服器、瀏覽器測試；`helpers/bot.ts` 是會做菜的機器人 |
 
@@ -50,7 +50,7 @@
 | [docs/design/GDD.md](docs/design/GDD.md) | 要做玩法、操作、房間、存檔、角色相關功能時 |
 | [docs/design/BENCHMARK.md](docs/design/BENCHMARK.md) | 要做操作、工作站、計分、計時、難度、星數、紀錄時（玩法最低標準與 v1 起始數值） |
 | [docs/design/COMPARISON.md](docs/design/COMPARISON.md) | 想知道知名同類遊戲怎麼做、我們要採用和避開什麼（評分、難度、關卡變化）時 |
-| [docs/levels/README.md](docs/levels/README.md) | 要設計或實作關卡時 |
+| [docs/levels/README.md](docs/levels/README.md) | 要設計或實作關卡時（之後的場地在 `extensions.md`） |
 | [docs/art/ART_BIBLE.md](docs/art/ART_BIBLE.md) | 要做任何角色、場景、食材、介面素材時 |
 | [docs/design/UI_LAYOUT.md](docs/design/UI_LAYOUT.md) | 要做任何畫面版面、按鈕、觸控時（手機橫向最優先） |
 | [docs/tech/ASSETS.md](docs/tech/ASSETS.md) | 要建模、匯出、載入 3D 素材，或檢查檔案大小時 |

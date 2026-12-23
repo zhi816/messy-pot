@@ -1,0 +1,36 @@
+{
+  "id": "2-3",
+  "venue": "breakfast-shop",
+  "index": 3,
+  "name": "一份套餐",
+  "size": [10, 7],
+  "grid": [
+    "#1=2=C=4=#",
+    "=........3",
+    "D..GGG...M",
+    "=..GGG...M",
+    "=........M",
+    "D........3",
+    "#==PPP=T=#"
+  ],
+  "crates": {"1": "wrap", "2": "egg", "3": "cup", "4": "radish-cake"},
+  "spawns": [[2, 1], [6, 1], [2, 5], [6, 5]],
+  "service": "counter",
+  "features": {"wash": false, "fire": false},
+  "orderCycle": [["egg-pancake", "milk-tea"], ["radish-cake"], ["radish-cake", "milk-tea"]],
+  "tutorial": true,
+  "teaches": "套餐：主餐和飲料都送到，這張單才算完成",
+  "starTune": {"1": [0.25, 0.68, 0.83], "2": [0.31, 0.72, 0.92], "3": [0.35, 0.83, 0.98], "4": [0.35, 0.89, 1.06]},
+  "generated": {
+    "rulesVersion": 2,
+    "levelSec": 240,
+    "players": {
+      "1": {"intervalSec": 25.9, "orders": 9, "fullScore": 465, "stars": [115, 315, 385]},
+      "2": {"intervalSec": 14.4, "orders": 16, "fullScore": 845, "stars": [260, 610, 775]},
+      "3": {"intervalSec": 10.8, "orders": 21, "fullScore": 1085, "stars": [380, 900, 1065]},
+      "4": {"intervalSec": 9.2, "orders": 25, "fullScore": 1310, "stars": [460, 1165, 1390]}
+    },
+    "workSec": {"egg-pancake": 19.514, "milk-tea": 6.495, "radish-cake": 17.886},
+    "patienceSec": [65.0, 45.0, 61.0]
+  }
+}

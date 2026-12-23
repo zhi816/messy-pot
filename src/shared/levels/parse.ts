@@ -1,6 +1,39 @@
 import { cellOf, type Grid, standCells } from '../grid.ts';
 import { findPath } from '../path.ts';
-import type { LevelDef, LevelMap, Station } from './types.ts';
+import type { LevelDef, LevelMap, Station, StationDef } from './types.ts';
+
+/** catalog.json tiles 的字元 → 工作站。'#' 是牆或擺設：不能走也不能用 */
+const TILES: Readonly<Record<string, StationDef>> = {
+  '=': { kind: 'counter' },
+  C: { kind: 'board' },
+  S: { kind: 'stove', item: 'boil' },
+  K: { kind: 'stove', item: 'stirfry' },
+  G: { kind: 'stove', item: 'grill' },
+  F: { kind: 'stove', item: 'fry' },
+  M: { kind: 'stove', item: 'pour' },
+  W: { kind: 'sink' },
+  D: { kind: 'plates' },
+  P: { kind: 'serve' },
+  T: { kind: 'trash' },
+  t: { kind: 'table' },
+  '^': { kind: 'belt', dir: 0 },
+  '>': { kind: 'belt', dir: 1 },
+  v: { kind: 'belt', dir: 2 },
+  '<': { kind: 'belt', dir: 3 },
+};
+
+function stationAt(def: LevelDef, ch: string): StationDef | null {
+  const own = def.legend?.[ch];
+  if (own) return own;
+  if (ch === '#') return null;
+  const crate = def.crates[ch];
+  if (crate) return { kind: 'box', item: crate };
+  // 桌邊服務的關卡沒有出餐口，那一格當檯面用
+  if (ch === 'P' && def.service === 'table') return { kind: 'counter' };
+  const tile = TILES[ch];
+  if (!tile) throw new Error(`關卡 ${def.id}：地圖字元「${ch}」沒有定義`);
+  return tile;
+}
 
 /** 把字元地圖轉成遊戲用的格子。地圖有問題直接丟錯：關卡是我們自己的資料，測試會跑過每一關。 */
 export function parseLevel(def: LevelDef): LevelMap {
@@ -8,28 +41,25 @@ export function parseLevel(def: LevelDef): LevelMap {
   const w = Math.max(...def.map.map((r) => r.length));
   const grid: Grid = { w, h, walk: new Uint8Array(w * h) };
   const stations: Station[] = [];
-  const spawns: number[] = [];
+  const late = new Set((def.change?.opens ?? []).map(([x, y]) => cellOf(grid, x, y)));
 
   def.map.forEach((row, y) => {
     for (let x = 0; x < w; x++) {
-      const ch = row[x] ?? ' ';
+      const ch = row[x] ?? '#';
       const cell = cellOf(grid, x, y);
-      if (ch === ' ') continue;
       if (ch === '.') {
         grid.walk[cell] = 1;
-      } else if (ch >= '1' && ch <= '4') {
-        grid.walk[cell] = 1;
-        spawns[Number(ch) - 1] = cell;
-      } else {
-        const spec = def.legend[ch];
-        if (!spec) throw new Error(`關卡 ${def.id}：地圖字元「${ch}」沒有定義`);
-        stations.push({ ...spec, id: `s${cell}`, cell, x, y });
+        continue;
       }
+      const spec = stationAt(def, ch);
+      if (spec)
+        stations.push({ ...spec, ...(late.has(cell) ? { late: true } : {}), id: `s${cell}`, cell, x, y });
     }
   });
 
-  if (spawns.length < 4 || spawns.includes(undefined as unknown as number)) {
-    throw new Error(`關卡 ${def.id}：出生點要有 1–4`);
+  const spawns = def.spawns.map(([x, y]) => cellOf(grid, x, y));
+  if (spawns.length !== 4 || spawns.some((c) => !grid.walk[c])) {
+    throw new Error(`關卡 ${def.id}：要有 4 個站得上去的出生點`);
   }
   return {
     grid,

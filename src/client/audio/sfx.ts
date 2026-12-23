@@ -77,9 +77,18 @@ const SFX = {
     pluck(v, 74, 0.14, 0.45);
     pluck({ ...v, t: v.t + 0.08 }, 79, 0.2, 0.45);
   },
-  stock: (v: Voice) => {
-    tone(v, { freq: 170, to: 100, len: 0.1, gain: 0.5 });
-    mallet({ ...v, t: v.t + 0.05 }, 81, 0.25, 0.4);
+  cook: (v: Voice) => noise(v, { freq: 2400, to: 1500, len: 0.28, gain: 0.22, q: 0.8, attack: 0.03 }),
+  // 指名結帳：像店裡的服務鈴，連按兩下，和訂單聲明顯不同
+  call: (v: Voice) => {
+    for (let i = 0; i < 2; i++) {
+      mallet({ ...v, t: v.t + i * 0.2 }, 93, 0.5, 0.6);
+      tone(v, { freq: 3520, len: 0.25, gain: 0.08, delay: i * 0.2 });
+    }
+  },
+  collect: (v: Voice) => {
+    mallet(v, 84, 0.3, 0.5);
+    mallet({ ...v, t: v.t + 0.07 }, 91, 0.45, 0.55);
+    coins(v, 5);
   },
   tip: (v: Voice) => coins({ ...v, t: Math.max(0, v.t - 0.2) }, 3),
   half: (v: Voice) => {
@@ -153,9 +162,8 @@ export function sfxFor(e: GameEvent): SfxName | null {
     case 'plate':
       return (e.x as EventMap['plate'] | undefined)?.dish ? 'dish' : 'plate';
     case 'serve': {
-      // 自助餐的客人自己拿走：很頻繁，只給輕輕的金幣聲
-      if (e.seat === undefined) return 'tip';
-      const mood = (e.x as unknown as EventMap['serve']).mood;
+      const { mood, more } = e.x as unknown as EventMap['serve'];
+      if (more) return 'tip'; // 這位客人還有別的菜沒到：先給輕輕的金幣聲
       return mood === 'green' ? 'serveGreen' : mood === 'yellow' ? 'serveYellow' : 'serveRed';
     }
     default:
@@ -173,7 +181,7 @@ const PERSONAL: ReadonlySet<SfxName> = new Set([
   'trash',
   'nope',
   'ask',
-  'stock',
+  'cook',
 ]);
 
 export function loudness(name: SfxName, mine: boolean): number {

@@ -1,0 +1,37 @@
+{
+  "id": "1-4",
+  "venue": "alley-diner",
+  "index": 4,
+  "name": "後巷廚房",
+  "size": [11, 7],
+  "grid": [
+    "#1=2=S=ttt#",
+    "3.........t",
+    "C...=.....t",
+    "C...=.SK..t",
+    "=...=.....W",
+    "4.........=",
+    "#==T=D=ttt#"
+  ],
+  "crates": {"1": "rice", "2": "pork", "3": "tomato", "4": "greens"},
+  "spawns": [[2, 2], [2, 4], [6, 2], [7, 4]],
+  "service": "table",
+  "features": {"wash": true, "fire": true},
+  "orderCycle": [["braised-pork-rice"], ["tomato-soup"], ["stir-fried-greens"]],
+  "doors": [[4, 1], [4, 5]],
+  "zones": [{"name": "備料間", "cell": [2, 3]}, {"name": "爐台和外場", "cell": [7, 2]}],
+  "teaches": "第一次分區：左邊備料，右邊煮和上桌，東西從中間的檯面遞過去",
+  "starTune": {"1": [0.35, 0.84, 1.04], "2": [0.32, 0.75, 0.93], "3": [0.35, 0.77, 0.92], "4": [0.35, 0.86, 1.01]},
+  "generated": {
+    "rulesVersion": 2,
+    "levelSec": 240,
+    "players": {
+      "1": {"intervalSec": 33.6, "orders": 7, "fullScore": 255, "stars": [90, 215, 265]},
+      "2": {"intervalSec": 18.7, "orders": 13, "fullScore": 465, "stars": [150, 350, 430]},
+      "3": {"intervalSec": 14.0, "orders": 17, "fullScore": 600, "stars": [210, 460, 550]},
+      "4": {"intervalSec": 12.0, "orders": 20, "fullScore": 705, "stars": [245, 605, 710]}
+    },
+    "workSec": {"braised-pork-rice": 31.412, "tomato-soup": 27.069, "stir-fried-greens": 30.212},
+    "patienceSec": [74.6, 64.3, 71.8]
+  }
+}

@@ -28,7 +28,8 @@ export default {
     try {
       response = await route(request, env, url);
     } catch (err) {
-      if (err instanceof HttpError) response = json({ error: err.code }, err.status, err.headers);
+      if (err instanceof HttpError)
+        response = json({ ...err.detail, error: err.code }, err.status, err.headers);
       else {
         log('error', 'request-failed', { method: request.method, message: errorText(err) });
         response = json({ error: 'unavailable' }, 503);
@@ -170,7 +171,8 @@ async function logIn(request: Request, env: Env, limits: Limits): Promise<Respon
   const login = parseLogin(body.login);
   if (!login) throw new HttpError(400, 'bad-login');
   // 只有真的要換成別人的 ID 才算次數；問「有沒有人用」和重送自己的都不算
-  const result = await signIn(env.DB, who, login, body.mine === true, () => limits.guess());
+  const sure = { mine: body.mine === true, create: body.create === true };
+  const result = await signIn(env.DB, who, login, sure, () => limits.guess());
   switch (result.status) {
     case 'ok':
       return json({ id: result.id, key: result.key, ...(await profile(env, result.id)) });
@@ -178,6 +180,8 @@ async function logIn(request: Request, env: Env, limits: Limits): Promise<Respon
       throw new HttpError(401, 'unauthorized');
     case 'rate-limit':
       throw tooMany();
+    case 'taken':
+      throw new HttpError(409, 'taken', {}, { stars: result.stars });
     default:
       throw new HttpError(409, result.status);
   }

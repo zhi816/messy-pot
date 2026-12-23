@@ -1,0 +1,36 @@
+{
+  "id": "3-3",
+  "venue": "granny-buffet",
+  "index": 3,
+  "name": "補菜！補菜！",
+  "size": [10, 7],
+  "grid": [
+    "#=PP=PP==#",
+    "D........D",
+    "=..=CC=..=",
+    "1..=CC=..3",
+    "=........=",
+    "2........=",
+    "#KKK=SS=T#"
+  ],
+  "crates": {"1": "cabbage", "2": "braised-egg", "3": "cabbage"},
+  "spawns": [[2, 1], [7, 1], [2, 5], [7, 5]],
+  "service": "counter",
+  "features": {"wash": false, "fire": false},
+  "orderCycle": [["tray-cabbage", "tray-cabbage"], ["tray-egg"], ["tray-cabbage"], ["tray-egg", "tray-egg"]],
+  "tutorial": true,
+  "teaches": "補滿餐檯：一張單要兩份，剛好一鍋",
+  "starTune": {"1": [0.35, 0.71, 0.89], "2": [0.35, 0.82, 0.98], "3": [0.35, 0.87, 1.02], "4": [0.35, 0.89, 1.04]},
+  "generated": {
+    "rulesVersion": 2,
+    "levelSec": 240,
+    "players": {
+      "1": {"intervalSec": 20.4, "orders": 11, "fullScore": 435, "stars": [150, 310, 385]},
+      "2": {"intervalSec": 11.3, "orders": 20, "fullScore": 800, "stars": [280, 655, 785]},
+      "3": {"intervalSec": 8.5, "orders": 26, "fullScore": 1045, "stars": [365, 910, 1065]},
+      "4": {"intervalSec": 7.3, "orders": 31, "fullScore": 1235, "stars": [430, 1100, 1285]}
+    },
+    "workSec": {"tray-cabbage": 12.331, "tray-egg": 11.579},
+    "patienceSec": [61.7, 45.0, 45.0, 57.9]
+  }
+}
