@@ -119,7 +119,8 @@ async function joinRoom(
   const room = new URL(`/room/${code}`, url);
   if (url.searchParams.get('open') === '1') {
     room.searchParams.set('open', '1');
-    // 房間還不在時，?open=1 等於開新房，走和 POST /api/rooms 同一份額度
+    // 房間還不在時，?open=1 等於開新房，走和 POST /api/rooms 同一份額度。
+    // 每次 ?open=1 會多一次 status()：已存在的房間才不會誤扣 API_LIMIT，邀請進房仍只走 JOIN_LIMIT。
     if (!(await roomStub(env, code).status()).exists && !(await limits.api())) return refuse('rate-limit');
   }
   const response = await roomStub(env, code).fetch(new Request(room, request));

@@ -93,7 +93,28 @@ describe('開房與進房', () => {
     const left = await inside(code, (_, state) => state.storage.list());
     expect(left.size).toBe(0);
     expect(await inside(code, (_, state) => state.storage.getAlarm())).toBeNull();
+    expect(await inside(code, (room) => (room as unknown as { timer: unknown }).timer)).toBeNull();
     expect(await stubOf(code).claim(code)).toBe(true);
+  });
+
+  it('缺房 ?open=1 送垃圾訊息或 join 被拒，仍不寫入儲存', async () => {
+    const junkCode = 'ZZJV';
+    const junk = await Client.open(junkCode, newPlayer(), '?open=1');
+    junk.ws.send('hello');
+    await junk.close();
+    expect((await api('GET', `/api/rooms/${junkCode}`)).body.exists).toBe(false);
+    expect((await inside(junkCode, (_, state) => state.storage.list())).size).toBe(0);
+    expect(await inside(junkCode, (_, state) => state.storage.getAlarm())).toBeNull();
+
+    const deniedCode = 'ZZJD';
+    const owner = await register();
+    const fake = await Client.open(deniedCode, { ...newPlayer(), id: owner.id }, '?open=1');
+    fake.hello();
+    await until(() => fake.error, 'err');
+    expect(fake.error).toBe('auth');
+    expect((await api('GET', `/api/rooms/${deniedCode}`)).body.exists).toBe(false);
+    expect((await inside(deniedCode, (_, state) => state.storage.list())).size).toBe(0);
+    expect(await inside(deniedCode, (_, state) => state.storage.getAlarm())).toBeNull();
   });
 
   it('房間不存在時，?open=1 開房要走一般請求額度', async () => {

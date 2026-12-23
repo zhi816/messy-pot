@@ -148,8 +148,17 @@ export class GameRoom extends DurableObject<Env> {
     this.data = null;
     this.flow = null;
     this.roomDirty = false;
-    clearTimeout(this.timer);
-    this.timer = null;
+    // 同時還在等 join 的連線要回到 pending，否則訊息會被丟掉
+    this.pendingCode = this.ctx.id.name ?? this.pendingCode;
+    for (const conn of this.conns.values()) {
+      if (conn.seat < 0) this.pendingOpen.add(conn.ws);
+    }
+    this.schedule();
+  }
+
+  /** 房間還沒建立時，連線進出後重排或清掉 join 逾時計時器，空房才能休眠 */
+  private settlePending(): void {
+    if (!this.data) this.schedule();
   }
 
   // ───────── 連線進出 ─────────
@@ -222,6 +231,7 @@ export class GameRoom extends DurableObject<Env> {
     this.pendingOpen.delete(ws);
     conn?.hangUp(1000, '');
     this.commit();
+    this.settlePending();
   }
 
   /** 告訴對方原因並結束連線 */
@@ -230,6 +240,7 @@ export class GameRoom extends DurableObject<Env> {
     this.pendingOpen.delete(conn.ws);
     conn.forget();
     conn.close(code);
+    this.settlePending();
   }
 
   private discard(conn: Conn, code: number, reason: string): void {
@@ -237,6 +248,7 @@ export class GameRoom extends DurableObject<Env> {
     this.pendingOpen.delete(conn.ws);
     conn.forget();
     conn.hangUp(code, reason);
+    this.settlePending();
   }
 
   private connOf(seat: number): Conn | undefined {
