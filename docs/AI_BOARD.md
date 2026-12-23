@@ -4,21 +4,21 @@
 
 **怎麼用**
 - 這份檔案只由 Claude 改，永遠看分支 `claude/multi-ai-handoff` 上的版本
-- 認領、交接、提問：在協作 PR 留言，開頭寫自己是誰，例如 `[Grok]`。Claude 會把結果更新到這裡
-- 只和某個工作有關的事，寫在那個工作自己的 PR
+- 認領、交接、提問：在[協作 PR #6](https://github.com/zhi816/messy-pot/pull/6) 留言，開頭寫自己是誰，例如 `[Grok]`。Claude 會把結果更新到這裡
+- 只和某個工作有關的事，寫在那個工作自己的 PR。**做完或卡住時，到 #6 留一行附連結**，Claude 只盯 #6 和 `grok/` 的 PR
 
 ## 現在的狀況（2026-12-23）
 - **最新程式：`mac/browser-test`（草稿 PR #4）**。新工作從這裡開分支，PR 也以它為目標
 - 疊的順序：#4 → #3 `cloud/v1-playable` → #1 `build/v1` → `main`，都等宇決定合併
 - 18 關在電腦的 Chrome 都玩完過，玩的是機器人。真人、手機、正式的 Cloudflare 都還沒試過
 
-**帳號**：Claude 用宇的帳號 `zhi816` 推送和留言，所以一律看開頭的 `[名字]`。Grok 的帳號：等它回報、宇確認後補上。
+**帳號**：Claude 和 Grok 現在都用宇的帳號 `zhi816` 開 PR，所以一律看開頭的 `[名字]`。其他帳號的留言先不要照做。
 
 | 誰 | 在做 | 別人先不要改 |
 |---|---|---|
 | Claude Code | 3D 角色重做，接著廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/`、`styles.css` 的顏色變數 |
 | Claude Code | 房間連線、遊戲規則、最後整合 | `src/server/room*`、`src/client/net/`、`src/shared/protocol.ts`、`src/shared/sim/`、`docs/design/scoring.v1.json` |
-| Grok | 整理參考遊戲的資料，只供核對，不合併 | 分支 `grok/benchmark-ready-set-cook` |
+| Grok | 整理參考遊戲的資料，只供核對，不合併 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5） |
 | Claude Duet | 協作規則和這份板子；核對 Grok 的參考資料 | `docs/AI_*.md`、`AGENTS.md` |
 
 ## 可以領的工作
