@@ -7,6 +7,8 @@ import type { LevelMap, Station } from '../../../shared/levels/types.ts';
  * 世界座標：1 格 = TILE 公尺，原點在廚房正中央，+x 向右、+z 朝鏡頭、+y 向上。
  */
 export const TILE = 0.75;
+/** 畫面上緣一條（訂單、時間、分數、暫停）的高度，乘上介面倍率 */
+export const STRIP = 44;
 /** 檯面高度：東西放在這裡 */
 export const TOP = 0.52;
 /** 後牆高度，取景時要留出來 */

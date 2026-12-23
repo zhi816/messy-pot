@@ -1,4 +1,4 @@
-import catalog from '../../docs/levels/data/catalog.json';
+import catalog from '../../docs/levels/data/catalog.json' with { type: 'json' };
 import { RULES } from './sim/rules.ts';
 import type { Part, Process } from './sim/types.ts';
 

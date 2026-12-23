@@ -11,7 +11,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import chefUrl from '../../../../assets/glb/characters/chef.glb?url';
 import itemsUrl from '../../../../assets/glb/ingredients/items.glb?url';
 import kitchenUrl from '../../../../assets/glb/kitchen/kitchen-kit.glb?url';
-import manifest from '../../../../assets/glb/manifest.json';
+import manifest from '../../../../assets/glb/manifest.json' with { type: 'json' };
+import { fixFace } from './face-lines.ts';
 import { Kit, type Manifest, type Part } from './kit.ts';
 
 type Attribute = BufferAttribute | InterleavedBufferAttribute;
@@ -67,5 +68,5 @@ export async function loadKit(): Promise<Kit> {
   const [kitchen, items, chef] = await Promise.all(
     [kitchenUrl, itemsUrl, chefUrl].map((url) => readParts(url, loader)),
   );
-  return new Kit(kitchen!, items!, chef!, manifest as unknown as Manifest);
+  return new Kit(kitchen!, items!, chef!.map(fixFace), manifest as unknown as Manifest);
 }

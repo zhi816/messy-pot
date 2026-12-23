@@ -8,6 +8,8 @@ export const SKIN = ['#ffe3cf', '#fbd3b5', '#f1bf97', '#dca07a', '#b97b57', '#8a
 export const HAIR = ['#5a3b2e', '#2f2423', '#8c5a3c', '#d79a5b', '#f4d58d', '#f19a8a'];
 export const HAT = ['#fffaf1', '#ef5a45', '#f7c95b', '#8bc79b', '#5fa3c8', '#ffd3cc', '#b9a3dc', '#6b4f43'];
 export const APRON = ['#ef6a52', '#5fa3c8', '#7dbb6f', '#f2bd4f', '#e98cab', '#8b6fc4', '#6b4f43', '#fffaf1'];
+/** 領巾、蝴蝶結、小花的顏色：和圍裙一組，不管配哪種頭髮都看得到 */
+const ACCENT = ['#5fa3c8', '#f2bd4f', '#ef6a52', '#ef6a52', '#5fa3c8', '#f2bd4f', '#ef6a52', '#ef6a52'];
 
 interface Face {
   name: string;
@@ -106,8 +108,9 @@ export function paintOf(slot: string, look: Look): Paint {
     case 'hat':
       return { color: HAT[look.hatColor]!, shade: 1 };
     case 'apron':
+      return { color: APRON[look.apron]!, shade: 1 };
     case 'accent':
-      return { color: APRON[slot === 'accent' ? (look.apron + 3) % APRON.length : look.apron]!, shade: 1 };
+      return { color: ACCENT[look.apron]!, shade: 1 };
     case 'apronDark':
       return { color: APRON[look.apron]!, shade: 0.82 };
     default:

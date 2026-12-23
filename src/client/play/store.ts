@@ -6,7 +6,7 @@ import type { Platform, Session } from '../contract.ts';
 import { createSession } from '../net/session.ts';
 import { createWebPlatform } from '../platform/web.ts';
 import { toastOf } from './model/hud.ts';
-import type { Insets } from './model/view.ts';
+import { type Insets, STRIP } from './model/view.ts';
 import { type Actor, Director, type Scene } from './scene/director.ts';
 import { keepAwake, screen, tryLandscape } from './screen.ts';
 
@@ -25,9 +25,6 @@ const GONE: Record<ErrorCode | 'offline', string> = {
 };
 
 export type Sheet = 'login' | 'look' | 'sound';
-
-/** 上緣一條（訂單、時間、分數、暫停）的高度 */
-export const STRIP = 44;
 
 /** 整個客戶端的狀態。畫面（ui/）只讀這裡的 signal、呼叫這裡的方法 */
 export class Store {
@@ -160,8 +157,10 @@ export class Store {
     const me = session?.me.value ?? -1;
     if (!session || !room || me < 0 || this.sheet.value === 'look') {
       const { name, look } = this.platform.identity.profile.value;
+      // 換造型時左上角有兩個按鈕，名牌要在它們下面
+      const pad = this.sheet.value === 'look' ? beside(0.6, 74) : beside(0.54);
       const actor: Actor = { seat: 0, name: this.sheet.value === 'look' ? name : '', look, on: true };
-      return { kind: 'chefs', actors: [actor], me: 0, pad: beside(this.sheet.value === 'look' ? 0.6 : 0.54) };
+      return { kind: 'chefs', actors: [actor], me: 0, pad };
     }
     const actors: Actor[] = room.seats.map((s) => ({
       seat: s.i,

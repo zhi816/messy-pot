@@ -1,4 +1,4 @@
-import scoring from '../../docs/design/scoring.v1.json';
+import scoring from '../../docs/design/scoring.v1.json' with { type: 'json' };
 
 /**
  * 全專案共用的技術常數。數字來自 docs/tech/NETWORK.md 的「初始目標」，實測後只改這裡。

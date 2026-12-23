@@ -1,4 +1,4 @@
-import scoring from '../../../docs/design/scoring.v1.json';
+import scoring from '../../../docs/design/scoring.v1.json' with { type: 'json' };
 import { TICK_HZ } from '../config.ts';
 
 /**
