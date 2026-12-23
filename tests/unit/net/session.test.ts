@@ -369,11 +369,13 @@ describe('斷線與重連', () => {
   it('踢人送出去之後斷線：不補送，免得踢到剛坐下的下一位', () => {
     const { world, server, a } = room('4g');
     a.session.kick(1);
+    // 到了伺服器，但確認還沒回來就斷線
+    until(world, () => sent(server, 'kick').length === 1);
     a.sim.cut();
     until(world, online(a));
     world.run(3000);
     const kicks = sent(server, 'kick').length;
-    expect(kicks).toBeLessThanOrEqual(1);
+    expect(kicks).toBe(1);
     // 斷線時按的還沒送過，回來要送
     a.sim.cut();
     a.session.kick(2);

@@ -71,6 +71,10 @@ export class Cook {
   private enter(room: RoomState): void {
     const before = this.room;
     this.room = room;
+    if (process.env.E2E_TRACE) {
+      const seats = room.seats.map((s) => `${s.i}${s.on ? '在' : '離'}`).join(' ');
+      console.log(`[${this.me}] ${this.tick} 房間 ${room.phase} ${seats} ${JSON.stringify(room.pause)}`);
+    }
     if (before && before.phase === room.phase && before.level === room.level) return;
     if (room.phase === 'loading' || !this.terrain) {
       const level = levelById(room.level)!;
@@ -168,4 +172,23 @@ export async function gather(cooks: Cook[], level: string): Promise<string> {
 export async function startLevel(cooks: Cook[]): Promise<void> {
   await cooks[0]!.button(/^開始/).tap();
   for (const c of cooks) await c.phase('playing', 40_000);
+}
+
+/** 切斷網路：連線中的 WebSocket 也一起斷。回傳「接回來」 */
+export async function cut(context: BrowserContext, page: Page): Promise<() => Promise<void>> {
+  // 設定跟著這條除錯連線走，接回來要用同一條
+  const cdp = await context.newCDPSession(page);
+  const set = (offline: boolean) =>
+    cdp.send('Network.emulateNetworkConditions', {
+      offline,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
+  await cdp.send('Network.enable');
+  await set(true);
+  return async () => {
+    await set(false);
+    await cdp.detach();
+  };
 }

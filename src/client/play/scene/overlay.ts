@@ -335,7 +335,9 @@ export class Overlay {
 
   // ───────── 人 ─────────
   private names(v: View, people: readonly Person[], me: number, max: number, y = 1.02): void {
-    for (const p of people) {
+    // 自己的名牌先占位置；和已經畫的疊到就往上移，不蓋住彼此
+    const taken: { x: number; y: number; half: number }[] = [];
+    for (const p of [...people].sort((a, b) => Number(b.seat === me) - Number(a.seat === me))) {
       const at = project(v, p.x, y, p.z);
       const size = p.seat === me ? 13 : 12;
       // 斷線是另一行小字，名字才不會更擠
@@ -343,6 +345,12 @@ export class Overlay {
       this.c.font = `800 ${size}px ${FONT}`;
       const half = this.c.measureText(label).width / 2 + 4;
       const nameX = Math.min(v.width - half, Math.max(half, at.x));
+      const tall = p.on ? 14 : 27;
+      const hit = () =>
+        taken.find((t) => Math.abs(t.x - nameX) < t.half + half - 4 && t.y > at.y - tall && t.y < at.y + 14);
+      for (let t = hit(), n = 0; t && n < 4; t = hit(), n++) at.y = t.y - 14;
+      taken.push({ x: nameX, y: at.y, half });
+      if (!p.on) taken.push({ x: nameX, y: at.y - 13, half: 14 });
       this.c.globalAlpha = p.on ? 1 : 0.65;
       this.text(label, nameX, at.y - 8, size, seatColor(p.seat), CREAM);
       if (!p.on) this.text('斷線', nameX, at.y - 22, 11, INK, CREAM);

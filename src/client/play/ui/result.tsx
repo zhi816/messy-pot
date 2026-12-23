@@ -66,7 +66,7 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
             .map((s) => (
               <li key={s.i}>
                 <b>{s.name}</b>
-                {praise(r, s.i)}
+                <span>{praise(r, s.i)}</span>
               </li>
             ))}
         </ul>

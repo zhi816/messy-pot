@@ -112,6 +112,45 @@ ul {
   height: 100%;
 }
 
+/* 連線燈號：暫停鈕下面的三格 */
+.signal {
+  position: absolute;
+  top: 5.6rem;
+  right: 2.1rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.2rem;
+  height: 1.3rem;
+  padding: 0.3rem 0.5rem;
+  box-sizing: content-box;
+  border-radius: 0.8rem;
+  background: var(--cream);
+  pointer-events: none;
+}
+.signal i {
+  width: 0.35rem;
+  border-radius: 0.2rem;
+  background: #d9cfc2;
+}
+.signal i:nth-child(1) {
+  height: 40%;
+}
+.signal i:nth-child(2) {
+  height: 70%;
+}
+.signal i:nth-child(3) {
+  height: 100%;
+}
+.signal.good i {
+  background: #5bb35f;
+}
+.signal.ok i:not(:nth-child(3)) {
+  background: #eda928;
+}
+.signal.bad i:nth-child(1) {
+  background: #e4503c;
+}
+
 /* ───────── 按鈕 ───────── */
 .btn {
   display: inline-flex;
@@ -951,9 +990,20 @@ input::placeholder {
   font-size: 1.3rem;
   color: var(--soft-ink);
 }
+.praise li {
+  display: flex;
+  gap: 0.6rem;
+  min-width: 0;
+}
+/* 名字太長就縮短，後面那句一定看得到 */
 .praise b {
-  margin-right: 0.6rem;
+  overflow: hidden;
   color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.praise span {
+  flex: none;
 }
 .saved {
   margin-right: auto;
@@ -1007,6 +1057,12 @@ input::placeholder {
   padding-bottom: 3rem;
   font-size: 1.8rem;
   font-weight: 700;
+}
+/* 左半邊站著角色，字放在右半邊 */
+main.wait {
+  justify-content: center;
+  padding: 0 2rem 0 48%;
+  text-align: center;
 }
 .boot {
   position: absolute;

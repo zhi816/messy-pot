@@ -73,7 +73,7 @@ function Page({ store }: { store: Store }) {
       <main class="wait">
         <p>
           {session.error.value === 'offline'
-            ? '連不上線。先檢查網路，連上就會自動進去'
+            ? '連不上線，網路好了會自動進去'
             : session.link.value === 'reconnecting'
               ? '連線不太穩，再試一次…'
               : `進入房間 ${store.code.value}…`}

@@ -60,6 +60,20 @@ export function Intro({ store, session, room }: Props) {
   );
 }
 
+const SIGNAL = { good: '網路順暢', ok: '網路有點慢', bad: '網路不穩' } as const;
+
+/** 連線燈號：格數和顏色一起變。自己覺得卡的時候，看得出是不是網路 */
+function Signal({ session }: { session: Session }) {
+  const { level } = session.quality.value;
+  return (
+    <span class={`signal ${level}`} role="img" aria-label={SIGNAL[level]}>
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
 function Order({ store, order, onOpen }: { store: Store; order: OrderView; onOpen: () => void }) {
   return (
     <button
@@ -140,6 +154,7 @@ export function Hud({ store, session, room }: Props) {
         )}
         <Button store={store} icon="pause" label="暫停" class="pause" onClick={() => session.pause(true)} />
       </div>
+      <Signal session={session} />
 
       <div class="left">
         <Button

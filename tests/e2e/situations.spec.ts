@@ -1,25 +1,6 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { LOOK_ROWS } from '../../src/client/play/model/looks.ts';
-import { Cook, gather, startLevel } from './cook.ts';
-
-/** 切斷網路：連線中的 WebSocket 也一起斷。回傳「接回來」 */
-async function cut(context: BrowserContext, page: Page): Promise<() => Promise<void>> {
-  // 設定跟著這條除錯連線走，接回來要用同一條
-  const cdp = await context.newCDPSession(page);
-  const set = (offline: boolean) =>
-    cdp.send('Network.emulateNetworkConditions', {
-      offline,
-      latency: 0,
-      downloadThroughput: -1,
-      uploadThroughput: -1,
-    });
-  await cdp.send('Network.enable');
-  await set(true);
-  return async () => {
-    await set(false);
-    await cdp.detach();
-  };
-}
+import { Cook, cut, gather, startLevel } from './cook.ts';
 
 test('斷線 15 秒：朋友照玩，回來坐原位；重新整理也回得來；房主離開換人當', async ({ browser }) => {
   const [a, b] = [await browser.newContext(), await browser.newContext()];
@@ -219,13 +200,19 @@ for (const net of ['good', '4g', 'bad', 'awful']) {
     ];
     const code = await gather(cooks, '1-1');
     // 阿明改用很差的網路重新進來
+    cooks[1]!.room = null;
     await cooks[1]!.page.goto(`/r/${code}?net=${net}&debug=1`);
     await cooks[1]!.phase('lobby');
+    // 房主那邊也看到他回來了才開始，不然這一局會照一個人算
+    await expect.poll(() => cooks[0]!.room!.seats.every((s) => s.on)).toBe(true);
     await startLevel(cooks);
+    expect(cooks[0]!.room!.crew).toBe(2);
     await Promise.all(cooks.map((c) => c.cookUntil()));
     const r = cooks[0]!.room!.result!;
     const taps = cooks.map((c) => c.taps).join('、');
-    console.log(`${net} ${r.score}分 ${r.stars}★ 送出${r.served} 點擊${taps} ${JSON.stringify(r.stats)}`);
+    console.log(
+      `${net} ${r.score}分 ${r.stars}★ 門檻${r.marks} 送出${r.served} 點擊${taps} ${JSON.stringify(r.stats)}`,
+    );
     expect(r.stars).toBeGreaterThanOrEqual(1);
   });
 }

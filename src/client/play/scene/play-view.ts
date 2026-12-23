@@ -16,6 +16,7 @@ import {
   type TerrainWire,
 } from '../../../shared/sim/types.ts';
 import type { ChefPose } from '../../contract.ts';
+import { stepAside } from '../model/crowd.ts';
 import { seatColor } from '../model/looks.ts';
 import { TILE, worldX, worldZ } from '../model/view.ts';
 import { type Act, Chef } from './chef.ts';
@@ -166,7 +167,11 @@ export class PlayView {
   private readonly shelf = new Shelf();
   private readonly spots: Spot[] = [];
   private readonly movers = new Map<string, Group>();
-  private readonly chefs = new Map<number, { chef: Chef; mark: Mesh; held: Slot; yaw: number }>();
+  /** ax、ay：和別人站在一起時，畫面上往旁邊讓了多少（格） */
+  private readonly chefs = new Map<
+    number,
+    { chef: Chef; mark: Mesh; held: Slot; yaw: number; ax: number; ay: number }
+  >();
   private readonly tapMark: Mesh;
   private readonly aimMark: Mesh;
   private readonly ware: Ware;
@@ -261,7 +266,14 @@ export class PlayView {
       false,
     );
     chef.root.add(mark);
-    this.chefs.set(seat, { chef, mark, held: new Slot(this.shelf, this.stage, chef.hand), yaw: 0 });
+    this.chefs.set(seat, {
+      chef,
+      mark,
+      held: new Slot(this.shelf, this.stage, chef.hand),
+      yaw: 0,
+      ax: 0,
+      ay: 0,
+    });
   }
 
   update(f: Frame): void {
@@ -284,6 +296,8 @@ export class PlayView {
     for (const spot of this.spots) this.place(spot, f, guests.get(spot.station.id));
 
     const seen = new Set<number>();
+    const aside = stepAside(f.chefs, f.me, this.map.grid);
+    const ease = Math.min(1, f.dt * 9);
     for (const p of f.chefs) {
       const c = this.chefs.get(p.seat);
       if (!c) continue;
@@ -295,10 +309,13 @@ export class PlayView {
       const act: Act = !job || p.moving ? null : job.kind === 'board' ? 'chop' : 'wash';
       this.hold(c.held, wire?.h);
       c.held.tick(f.dt);
+      const to = aside.get(p.seat);
+      c.ax += ((to?.x ?? 0) - c.ax) * ease;
+      c.ay += ((to?.y ?? 0) - c.ay) * ease;
       c.chef.root.visible = true;
       c.chef.update(f.dt, {
-        x: worldX(w, p.x),
-        z: worldZ(h, p.y),
+        x: worldX(w, p.x + c.ax),
+        z: worldZ(h, p.y + c.ay),
         yaw: c.yaw,
         moving: p.moving,
         carrying: wire?.h !== undefined,
