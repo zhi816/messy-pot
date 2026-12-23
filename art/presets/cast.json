@@ -1,0 +1,21 @@
+{
+ "note": "Eight starter chefs. Each wears its own signature hat; every part stays swappable in the customiser. Colours are slot overrides on top of the fixed palette.",
+ "cast": [
+  {"id": "tomato",   "name": "小番茄", "hat": "tomato",   "hair": "bob",   "eyes": "round",   "mouth": "smile", "outfit": "coatapron", "acc": [],
+   "colors": {"hat": "#ef5a48", "hair": "#6b3f2a", "hairdark": "#4a2a1c", "apron": "#7cc06a", "apronDark": "#5fa352", "skin": "#ffd9bf", "iris": "#8c5232"}},
+  {"id": "mushroom", "name": "菇菇",   "hat": "mushroom", "hair": "pony",  "eyes": "sleepy",  "mouth": "pout",  "outfit": "bib",       "acc": [],
+   "colors": {"hat": "#d9573f", "hair": "#3e2b26", "hairdark": "#2a1c18", "apron": "#c7956b", "apronDark": "#a87650", "accent": "#fbe9d6", "skin": "#ffdcc6", "iris": "#6b4a3a"}},
+  {"id": "egg",      "name": "荷包蛋", "hat": "egg",      "hair": "curly", "eyes": "glance",  "mouth": "smirk", "outfit": "coatapron", "acc": ["freckles"],
+   "colors": {"hair": "#2b2422", "hairdark": "#1c1716", "apron": "#f6c84c", "apronDark": "#e0ab2c", "skin": "#f6c9a8", "iris": "#5a3a2a"}},
+  {"id": "icecream", "name": "甜筒",   "hat": "icecream", "hair": "buns",  "eyes": "sparkle", "mouth": "open",  "outfit": "coatapron", "acc": [],
+   "colors": {"hat": "#ffb3c8", "hair": "#b9a3e3", "hairdark": "#8c74c0", "accent": "#ff8fb0", "apron": "#8fd6c0", "apronDark": "#6cbca5", "skin": "#ffe0cc", "iris": "#6a5aa8"}},
+  {"id": "beret",    "name": "小畫家", "hat": "beret",    "hair": "bob",   "eyes": "wink",    "mouth": "smile", "outfit": "over",      "acc": ["glasses"],
+   "colors": {"hat": "#e7a83a", "hair": "#2f3b5c", "hairdark": "#202a44", "apron": "#5fa3c8", "apronDark": "#4a88ab", "accent": "#3d2a24", "skin": "#ffd6bd", "iris": "#3f5f8a"}},
+  {"id": "sprout",   "name": "小芽",   "hat": "sprout",   "hair": "curly", "eyes": "round",   "mouth": "cat",   "outfit": "over",      "acc": [],
+   "colors": {"hair": "#c98a4b", "hairdark": "#9a6434", "apron": "#9bcf7a", "apronDark": "#7cb35c", "skin": "#ffdcc2", "iris": "#6d8a3e"}},
+  {"id": "bun",      "name": "包子",   "hat": "bun",      "hair": "pony",  "eyes": "happy",   "mouth": "cat",   "outfit": "bib",       "acc": ["bow"],
+   "colors": {"hat": "#fbf3e6", "hair": "#2a2321", "hairdark": "#1a1514", "apron": "#e86a5a", "apronDark": "#c9503f", "accent": "#e86a5a", "skin": "#ffe2cf", "iris": "#4a3328"}},
+  {"id": "chef",     "name": "主廚",   "hat": "toque",    "hair": "bob",   "eyes": "glance",  "mouth": "smile", "outfit": "coat",      "acc": ["scarf"],
+   "colors": {"hat": "#ffffff", "hair": "#8a5a3c", "hairdark": "#5e3b26", "accent": "#e8574a", "skin": "#f3c4a2", "iris": "#7a4a2c"}, "brows": true}
+ ]
+}

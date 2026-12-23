@@ -13,22 +13,28 @@ const OUTFIT = ['#fffaf1', '#f7d79a', '#9fd3e6', '#f4a99b', '#b6dba9', '#c9b6e6'
 const APRON = ['#ef6a52', '#5fa3c8', '#7dbb6f', '#f2bd4f', '#e98cab', '#8b6fc4', '#6b4f43', '#fffaf1'];
 const ACCENT = ['#ef5a45', '#f7c95b', '#5fa3c8', '#7dbb6f', '#e98cab', '#8b6fc4', '#fffaf1', '#5a3b2e'];
 const FIXED = {
-  ink: '#3d2a24', white: '#ffffff', mouth: '#9b3f3c', tongue: '#f48b84', blush: '#ff9e8e', shoe: '#8a5a44',
+  ink: '#3d2a24', white: '#ffffff', mouth: '#9b3f3c', tongue: '#f48b84', shoe: '#8a5a44',
+  sclera: '#fffdf8', pupil: '#2a1913', lid: '#5e2f25', freckle: '#d9937a', leafDark: '#3f8f45',
+  yolk: '#ffbf2e', cone: '#e0a25e', coneDark: '#b97a3f', paint1: '#5fa3c8', paint2: '#f3c15a', paint3: '#ef6a52',
   button: '#f3c15a', leaf: '#68b85a', tomato: '#ef5a45', flesh: '#ff9f86', stem: '#fbeedd', mushroom: '#c78456',
   onion: '#f2c6a0', onionTip: '#c98a5e', onionIn: '#f8ead8', plate: '#fffaf2', plateRim: '#bfe0e8', bowl: '#fff3e3',
 };
 const SOUP = { tomato: '#f06a4d', mush: '#c99a72', onion: '#f2cf8a' };
 const NAMES = {
-  hair: { bob: '圓圓鮑伯', buns: '雙丸子', tuft: '呆毛短髮', pony: '側馬尾' },
-  hat: { toque: '蓬蓬帽', tall: '高廚師帽', bandana: '點點頭巾', mushroom: '蘑菇帽', tomato: '番茄帽', none: '不戴' },
+  hair: { bob: '圓圓鮑伯', buns: '雙丸子', tuft: '呆毛短髮', pony: '側馬尾', curly: '捲捲短髮' },
+  hat: { toque: '經典廚師帽', tomato: '番茄帽', mushroom: '蘑菇帽', egg: '荷包蛋', icecream: '融化甜筒', beret: '小畫家帽', sprout: '小嫩芽', bun: '包子帽', none: '不戴' },
   outfit: { coatapron: '主廚＋圍裙', coat: '雙排扣', bib: '襯衫＋圍兜', over: '吊帶褲' },
-  eyes: { round: '圓眼', sparkle: '亮晶晶', happy: '笑瞇瞇', sleepy: '睏睏眼' },
-  mouth: { smile: '微笑', open: '開心', cat: '貓嘴', pout: '嘟嘴' },
-  acc: { none: '不戴', scarf: '小領巾', bow: '蝴蝶結', glasses: '圓眼鏡', flower: '小花夾' },
+  eyes: { round: '圓眼', glance: '偷瞄', sparkle: '亮晶晶', sleepy: '睏睏眼', happy: '笑瞇瞇', wink: '眨眼' },
+  mouth: { smile: '微笑', smirk: '歪嘴笑', open: '開心', cat: '貓嘴', pout: '嘟嘴' },
+  acc: { none: '不戴', scarf: '小領巾', bow: '蝴蝶結', glasses: '圓眼鏡', flower: '小花夾', freckles: '小雀斑' },
 };
 const ITEM_NAME = { tomato: '番茄', tomatoCut: '切好的番茄', mush: '蘑菇', mushCut: '切好的蘑菇', onion: '洋蔥', onionCut: '切好的洋蔥', plate: '空盤子', soup: '湯' };
 const SOUP_NAME = { tomato: '番茄湯', mush: '蘑菇湯', onion: '洋蔥湯' };
-const HAT_DEFAULT = { toque: 0, tall: 0, bandana: 5, mushroom: 5, tomato: 5, none: 0 };
+const HAT_DEFAULT = { toque: 0, tomato: 5, mushroom: 5, egg: 0, icecream: 2, beret: 6, sprout: 0, bun: 1, none: 0 };
+// hats that cover the crown hide the cowlick tuft
+const HIDES_TUFT = new Set(['toque', 'tomato', 'mushroom', 'egg', 'icecream', 'beret', 'bun']);
+const IRIS = ['#8c5232', '#6b4a3a', '#3f5f8a', '#6d8a3e', '#6a5aa8', '#4a3328'];
+const mixHex = (a, b, t) => col(a).lerp(col(b), t);
 
 const DEFAULT = { skin: 1, hair: 'bob', hairC: 0, hat: 'toque', hatC: 0, outfit: 'coatapron', outfitC: 0, apronC: 0,
   eyes: 'round', mouth: 'smile', blush: true, brows: false, acc: 'scarf', accC: 0 };
@@ -41,7 +47,7 @@ function randomCfg() {
     mouth: pick(Object.keys(NAMES.mouth)), blush: Math.random() < .8, brows: Math.random() < .3, acc: pick(Object.keys(NAMES.acc)), accC: (Math.random() * ACCENT.length) | 0 };
 }
 let saved = null;
-try { saved = JSON.parse(localStorage.getItem('messy-pot-chef-v1')); } catch (e) {}
+try { saved = JSON.parse(localStorage.getItem('messy-pot-chef-v2')); } catch (e) {}
 const cfg = Object.assign({}, DEFAULT, saved || {});
 
 // ------------------------------------------------------------------ renderer
@@ -152,6 +158,13 @@ const col = hex => new THREE.Color(hex);
 function slotColour(slot, c) {
   switch (slot) {
     case 'skin': return col(SKIN[c.skin]);
+    // airbrushed cheeks: five steps from the skin tone toward warm pink
+    case 'blush': return mixHex(SKIN[c.skin], '#ff8a84', .16);
+    case 'blush2': return mixHex(SKIN[c.skin], '#ff8a84', .30);
+    case 'blush3': return mixHex(SKIN[c.skin], '#ff8a84', .44);
+    case 'blush4': return mixHex(SKIN[c.skin], '#ff8a84', .58);
+    case 'blushCore': return mixHex(SKIN[c.skin], '#ff8a84', .72);
+    case 'iris': return col(IRIS[c.hairC % IRIS.length]);
     case 'hair': return col(HAIR[c.hairC]);
     case 'hairdark': return col(HAIR[c.hairC]).multiplyScalar(.6);
     case 'hat': return col(HAT[c.hatC]);
@@ -172,7 +185,7 @@ function coloured(geo, color) {
 function wants(p, c) {
   switch (p.cat) {
     case 'base': return true;
-    case 'hair': return p.var === c.hair;
+    case 'hair': return p.var === c.hair && !(p.var === 'tuft' && HIDES_TUFT.has(c.hat));
     case 'hat': return p.var === c.hat;
     case 'outfit': return p.var === c.outfit;
     case 'eyes': return p.var === c.eyes;
@@ -323,7 +336,7 @@ class Chef {
     P.head.rotation.y = idle * Math.sin(this.t * .7) * .12;
     // blink
     this.blinkT -= dt; let ey = 1; if (this.blinkT < .12) { ey = Math.abs(this.blinkT - .06) / .06 * .9 + .1; if (this.blinkT <= 0) this.blinkT = 2 + Math.random() * 3.5; }
-    if (this.cfg.eyes === 'round' || this.cfg.eyes === 'sparkle') P.eyes.scale.y = ey; else P.eyes.scale.y = 1;
+    if (this.cfg.eyes === 'round' || this.cfg.eyes === 'sparkle' || this.cfg.eyes === 'glance') P.eyes.scale.y = ey; else P.eyes.scale.y = 1;
     this.hop = Math.max(0, this.hop - dt * .3);
     this.blob.scale.set(.62 - this.bob.position.y, 1, .55 - this.bob.position.y);
   }
@@ -594,7 +607,7 @@ pane.onclick = e => {
   else if (b.dataset.v) { if (b.dataset.k === 'hat' && cfg.hat !== b.dataset.v) cfg.hatC = HAT_DEFAULT[b.dataset.v]; cfg[b.dataset.k] = b.dataset.v; }
   applyCfg(); const st = pane.scrollTop; renderPane(); pane.scrollTop = st;
 };
-function applyCfg() { player.cfg = Object.assign({}, cfg); player.rebuild(); player.hop = .06; try { localStorage.setItem('messy-pot-chef-v1', JSON.stringify(cfg)); } catch (e) {} }
+function applyCfg() { player.cfg = Object.assign({}, cfg); player.rebuild(); player.hop = .06; try { localStorage.setItem('messy-pot-chef-v2', JSON.stringify(cfg)); } catch (e) {} }
 document.getElementById('rand').onclick = () => { Object.assign(cfg, randomCfg()); applyCfg(); renderPane(); };
 document.getElementById('start').onclick = () => { setMode('play'); };
 document.getElementById('dress').onclick = () => { setMode('custom'); };

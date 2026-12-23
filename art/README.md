@@ -17,6 +17,8 @@ cd art/blender && ./build.sh  # all | char | kit | items
 - 廚房調色盤：`kit.py` 的 `VENUES`（cosy 溫馨小廚房、seaside 海邊小屋、night 夜市小攤），色槽名單 `SLOTS`。新場地＝加一組顏色，模型不變。
 - 食材調色盤：`items.py` 的 `IPAL`。
 - 角色：頂點色直接寫死，換裝顏色由執行時改材質顏色（見 manifest 的 `chef.slots`）。
+  - 第二版新增色槽：`sclera` `iris` `pupil` `lid`（印上去的眼睛）、`blush2` `blush3` `blush4` `blushCore`（五層腮紅，由膚色往粉紅漸變）、`freckle`、`yolk`、`cone` `coneDark`、`leafDark`、`paint1` `paint2` `paint3`。
+  - 預設八個角色（每人一頂專屬帽子）：`art/presets/cast.json`。
 
 ## 規格
 - 單位公尺，Y 朝上（glTF）。一格 0.75 m，檯面高 0.52 m，牆高 1.55 m，半階 0.3 m。

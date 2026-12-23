@@ -9,7 +9,7 @@
  "animations": "none baked: idle, walk, carry, chop, wash, wave are procedural on the part groups (see art/preview/app.js class Chef).",
  "files": {
   "characters/chef.glb": {
-   "bytes": 323204,
+   "bytes": 401452,
    "note": "Every chef part (all variants). Assemble by userData group/cat/var; colour by userData.slot.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -62,6 +62,21 @@
      }
     },
     {
+     "name": "acc_freckles",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "acc",
+      "var": "freckles",
+      "slot": "freckle"
+     }
+    },
+    {
      "name": "acc_glasses",
      "pivot": [
       0,
@@ -107,6 +122,66 @@
      }
     },
     {
+     "name": "blush_blush2",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "blush",
+      "var": "on",
+      "slot": "blush2"
+     }
+    },
+    {
+     "name": "blush_blush3",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "blush",
+      "var": "on",
+      "slot": "blush3"
+     }
+    },
+    {
+     "name": "blush_blush4",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "blush",
+      "var": "on",
+      "slot": "blush4"
+     }
+    },
+    {
+     "name": "blush_blushCore",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "blush",
+      "var": "on",
+      "slot": "blushCore"
+     }
+    },
+    {
      "name": "bowl",
      "pivot": [
       0,
@@ -137,7 +212,82 @@
      }
     },
     {
-     "name": "eyes_happy",
+     "name": "eyes_glance_iris",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "glance",
+      "slot": "iris"
+     }
+    },
+    {
+     "name": "eyes_glance_lid",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "glance",
+      "slot": "lid"
+     }
+    },
+    {
+     "name": "eyes_glance_pupil",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "glance",
+      "slot": "pupil"
+     }
+    },
+    {
+     "name": "eyes_glance_sclera",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "glance",
+      "slot": "sclera"
+     }
+    },
+    {
+     "name": "eyes_glance_white",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "glance",
+      "slot": "white"
+     }
+    },
+    {
+     "name": "eyes_happy_lid",
      "pivot": [
       0,
       0.545,
@@ -148,11 +298,11 @@
       "group": "eyes",
       "cat": "eyes",
       "var": "happy",
-      "slot": "ink"
+      "slot": "lid"
      }
     },
     {
-     "name": "eyes_round",
+     "name": "eyes_round_iris",
      "pivot": [
       0,
       0.545,
@@ -163,11 +313,11 @@
       "group": "eyes",
       "cat": "eyes",
       "var": "round",
-      "slot": "ink"
+      "slot": "iris"
      }
     },
     {
-     "name": "eyes_sleepy",
+     "name": "eyes_round_lid",
      "pivot": [
       0,
       0.545,
@@ -177,12 +327,12 @@
      "extras": {
       "group": "eyes",
       "cat": "eyes",
-      "var": "sleepy",
-      "slot": "ink"
+      "var": "round",
+      "slot": "lid"
      }
     },
     {
-     "name": "eyes_sparkle",
+     "name": "eyes_round_pupil",
      "pivot": [
       0,
       0.545,
@@ -192,12 +342,27 @@
      "extras": {
       "group": "eyes",
       "cat": "eyes",
-      "var": "sparkle",
-      "slot": "ink"
+      "var": "round",
+      "slot": "pupil"
      }
     },
     {
-     "name": "eyeshl_round",
+     "name": "eyes_round_sclera",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "round",
+      "slot": "sclera"
+     }
+    },
+    {
+     "name": "eyes_round_white",
      "pivot": [
       0,
       0.545,
@@ -212,7 +377,82 @@
      }
     },
     {
-     "name": "eyeshl_sparkle",
+     "name": "eyes_sleepy_iris",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "sleepy",
+      "slot": "iris"
+     }
+    },
+    {
+     "name": "eyes_sleepy_lid",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "sleepy",
+      "slot": "lid"
+     }
+    },
+    {
+     "name": "eyes_sleepy_pupil",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "sleepy",
+      "slot": "pupil"
+     }
+    },
+    {
+     "name": "eyes_sleepy_sclera",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "sleepy",
+      "slot": "sclera"
+     }
+    },
+    {
+     "name": "eyes_sleepy_white",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "sleepy",
+      "slot": "white"
+     }
+    },
+    {
+     "name": "eyes_sparkle_iris",
      "pivot": [
       0,
       0.545,
@@ -223,6 +463,141 @@
       "group": "eyes",
       "cat": "eyes",
       "var": "sparkle",
+      "slot": "iris"
+     }
+    },
+    {
+     "name": "eyes_sparkle_lid",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "sparkle",
+      "slot": "lid"
+     }
+    },
+    {
+     "name": "eyes_sparkle_pupil",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "sparkle",
+      "slot": "pupil"
+     }
+    },
+    {
+     "name": "eyes_sparkle_sclera",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "sparkle",
+      "slot": "sclera"
+     }
+    },
+    {
+     "name": "eyes_sparkle_white",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "sparkle",
+      "slot": "white"
+     }
+    },
+    {
+     "name": "eyes_wink_iris",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "wink",
+      "slot": "iris"
+     }
+    },
+    {
+     "name": "eyes_wink_lid",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "wink",
+      "slot": "lid"
+     }
+    },
+    {
+     "name": "eyes_wink_pupil",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "wink",
+      "slot": "pupil"
+     }
+    },
+    {
+     "name": "eyes_wink_sclera",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "wink",
+      "slot": "sclera"
+     }
+    },
+    {
+     "name": "eyes_wink_white",
+     "pivot": [
+      0,
+      0.545,
+      0.24
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "wink",
       "slot": "white"
      }
     },
@@ -284,6 +659,21 @@
       "cat": "hair",
       "var": "buns",
       "slot": "accent"
+     }
+    },
+    {
+     "name": "hair_curly",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "curly",
+      "slot": "hair"
      }
     },
     {
@@ -362,7 +752,7 @@
      }
     },
     {
-     "name": "hat_bandana",
+     "name": "hat_beret",
      "pivot": [
       0,
       0.36,
@@ -372,12 +762,12 @@
      "extras": {
       "group": "head",
       "cat": "hat",
-      "var": "bandana",
+      "var": "beret",
       "slot": "hat"
      }
     },
     {
-     "name": "hat_bandana_dots",
+     "name": "hat_beret_hat",
      "pivot": [
       0,
       0.36,
@@ -387,7 +777,232 @@
      "extras": {
       "group": "head",
       "cat": "hat",
-      "var": "bandana",
+      "var": "beret",
+      "slot": "hat"
+     }
+    },
+    {
+     "name": "hat_beret_paint1",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "beret",
+      "slot": "paint1"
+     }
+    },
+    {
+     "name": "hat_beret_paint2",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "beret",
+      "slot": "paint2"
+     }
+    },
+    {
+     "name": "hat_beret_paint3",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "beret",
+      "slot": "paint3"
+     }
+    },
+    {
+     "name": "hat_bun",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "bun",
+      "slot": "ink"
+     }
+    },
+    {
+     "name": "hat_bun_blushCore",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "bun",
+      "slot": "blushCore"
+     }
+    },
+    {
+     "name": "hat_bun_hat",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "bun",
+      "slot": "hat"
+     }
+    },
+    {
+     "name": "hat_egg",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "egg",
+      "slot": "white"
+     }
+    },
+    {
+     "name": "hat_egg_ink",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "egg",
+      "slot": "ink"
+     }
+    },
+    {
+     "name": "hat_egg_yolk",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "egg",
+      "slot": "yolk"
+     }
+    },
+    {
+     "name": "hat_icecream",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "cone"
+     }
+    },
+    {
+     "name": "hat_icecream_coneDark",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "coneDark"
+     }
+    },
+    {
+     "name": "hat_icecream_hat",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "hat"
+     }
+    },
+    {
+     "name": "hat_icecream_paint1",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "paint1"
+     }
+    },
+    {
+     "name": "hat_icecream_paint2",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "paint2"
+     }
+    },
+    {
+     "name": "hat_icecream_white",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
       "slot": "white"
      }
     },
@@ -407,7 +1022,7 @@
      }
     },
     {
-     "name": "hat_mushroom_spots",
+     "name": "hat_mushroom_white",
      "pivot": [
       0,
       0.36,
@@ -422,7 +1037,7 @@
      }
     },
     {
-     "name": "hat_tall",
+     "name": "hat_sprout",
      "pivot": [
       0,
       0.36,
@@ -432,8 +1047,23 @@
      "extras": {
       "group": "head",
       "cat": "hat",
-      "var": "tall",
-      "slot": "hat"
+      "var": "sprout",
+      "slot": "leafDark"
+     }
+    },
+    {
+     "name": "hat_sprout_leaf",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "sprout",
+      "slot": "leaf"
      }
     },
     {
@@ -467,7 +1097,7 @@
      }
     },
     {
-     "name": "hat_toque",
+     "name": "hat_toque_hat",
      "pivot": [
       0,
       0.36,
@@ -572,21 +1202,6 @@
      }
     },
     {
-     "name": "mouth_o",
-     "pivot": [
-      0,
-      0.36,
-      0
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "head",
-      "cat": "mouth",
-      "var": "pout",
-      "slot": "mouth"
-     }
-    },
-    {
      "name": "mouth_open",
      "pivot": [
       0,
@@ -602,6 +1217,36 @@
      }
     },
     {
+     "name": "mouth_open_tongue",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "open",
+      "slot": "tongue"
+     }
+    },
+    {
+     "name": "mouth_pout",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "pout",
+      "slot": "mouth"
+     }
+    },
+    {
      "name": "mouth_smile",
      "pivot": [
       0,
@@ -613,6 +1258,21 @@
       "group": "head",
       "cat": "mouth",
       "var": "smile",
+      "slot": "ink"
+     }
+    },
+    {
+     "name": "mouth_smirk",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "smirk",
       "slot": "ink"
      }
     },
@@ -719,6 +1379,21 @@
       "cat": "prop",
       "var": "mushCut",
       "slot": "mushroom"
+     }
+    },
+    {
+     "name": "nose",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "base",
+      "var": "base",
+      "slot": "skin"
      }
     },
     {
@@ -1335,64 +2010,93 @@
       "var": "tomatoCut",
       "slot": "tomato"
      }
-    },
-    {
-     "name": "tongue",
-     "pivot": [
-      0,
-      0.36,
-      0
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "head",
-      "cat": "mouth",
-      "var": "open",
-      "slot": "tongue"
-     }
     }
    ],
-   "triangles_all_variants": 60388,
+   "triangles_all_variants": 71432,
    "triangles_per_part": {
     "head_base": 1900,
-    "eyes_round": 416,
-    "eyeshl_round": 418,
-    "eyes_sparkle": 416,
-    "eyeshl_sparkle": 418,
-    "eyes_sleepy": 420,
-    "eyes_happy": 420,
-    "mouth_smile": 272,
-    "mouth_open": 324,
-    "tongue": 324,
-    "mouth_o": 324,
-    "mouth_cat": 544,
-    "blush": 320,
-    "brows": 544,
+    "eyes_round_sclera": 480,
+    "eyes_round_iris": 240,
+    "eyes_round_pupil": 216,
+    "eyes_round_white": 80,
+    "eyes_round_lid": 82,
+    "eyes_glance_sclera": 480,
+    "eyes_glance_iris": 240,
+    "eyes_glance_pupil": 216,
+    "eyes_glance_white": 80,
+    "eyes_glance_lid": 82,
+    "eyes_sparkle_sclera": 480,
+    "eyes_sparkle_iris": 240,
+    "eyes_sparkle_pupil": 216,
+    "eyes_sparkle_white": 80,
+    "eyes_sparkle_lid": 82,
+    "eyes_sleepy_sclera": 480,
+    "eyes_sleepy_iris": 240,
+    "eyes_sleepy_pupil": 216,
+    "eyes_sleepy_white": 24,
+    "eyes_sleepy_lid": 50,
+    "eyes_happy_lid": 68,
+    "eyes_wink_sclera": 240,
+    "eyes_wink_iris": 120,
+    "eyes_wink_pupil": 108,
+    "eyes_wink_white": 40,
+    "eyes_wink_lid": 75,
+    "nose": 224,
+    "mouth_smile": 34,
+    "mouth_smirk": 34,
+    "mouth_open": 63,
+    "mouth_open_tongue": 24,
+    "mouth_pout": 24,
+    "mouth_cat": 36,
+    "blush": 216,
+    "blush_blush2": 216,
+    "blush_blush3": 216,
+    "blush_blush4": 216,
+    "blush_blushCore": 216,
+    "brows": 68,
+    "acc_freckles": 72,
     "hair_bob": 2600,
     "hair_buns": 2600,
     "hair_tuft": 2600,
     "hair_pony": 2600,
+    "hair_curly": 2600,
     "hair_buns_tie": 1536,
     "hair_pony_tie": 768,
-    "hat_toque": 1700,
-    "hat_tall": 1700,
-    "hat_bandana": 1700,
-    "hat_bandana_dots": 1680,
-    "hat_mushroom": 1700,
-    "hat_mushroom_spots": 1700,
+    "hat_toque_hat": 1698,
     "hat_tomato": 1700,
     "hat_tomato_leaf": 1288,
-    "outfit_coat": 1298,
+    "hat_mushroom": 1700,
+    "hat_mushroom_white": 1700,
+    "hat_egg": 1700,
+    "hat_egg_yolk": 840,
+    "hat_egg_ink": 240,
+    "hat_icecream_hat": 1700,
+    "hat_icecream": 92,
+    "hat_icecream_coneDark": 384,
+    "hat_icecream_paint1": 240,
+    "hat_icecream_paint2": 240,
+    "hat_icecream_white": 240,
+    "hat_beret": 1824,
+    "hat_beret_hat": 100,
+    "hat_beret_paint1": 140,
+    "hat_beret_paint2": 140,
+    "hat_beret_paint3": 140,
+    "hat_sprout_leaf": 1644,
+    "hat_sprout": 224,
+    "hat_bun_hat": 1700,
+    "hat_bun": 240,
+    "hat_bun_blushCore": 240,
+    "outfit_coat": 1300,
     "outfit_coat_btn": 1344,
     "outfit_coatapron": 1298,
     "outfit_coatapron_btn": 896,
     "outfit_coatapron_ap": 1300,
     "outfit_coatapron_pocket": 224,
     "outfit_bib_torso": 1300,
-    "outfit_bib_ap": 1296,
+    "outfit_bib_ap": 1300,
     "outfit_bib_pocket": 224,
     "outfit_over_torso": 1300,
-    "outfit_over_ap": 1300,
+    "outfit_over_ap": 1298,
     "outfit_over_btn": 448,
     "sleeve_armL": 320,
     "hand_armL": 320,
