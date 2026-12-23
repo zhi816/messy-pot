@@ -4,17 +4,19 @@ from chef_body import *
 from chef_face import *
 
 K = 'icecream'
-PALETTE = dict(skin='#ffe2d2', blush='#ff8b9c', white='#fffdf9', light='#ffffff', eyeShade='#dcbcb8', pupil='#35212a', iris='#9a5560', lash='#8a4f3c', lip='#b2505a',
+PALETTE = dict(skin='#ffe2d2', blush='#ff8b9c', white='#fffdf9', light='#ffffff', eyeShade='#dcbcb8', pupil='#35212a', iris='#9a5560', lash='#8a4f3c', brow='#6fb39e', lip='#b2505a',
                hair='#aee0cd', hairTip='#78c4ae', hat='#ff9db0', hatRim='#ffc9d0', cone='#e2a862', coneDark='#bf7b3c', sprinkleA='#ffd45e', sprinkleB='#fffdf6', sprinkleC='#7ccfb8',
                outfit='#fff6ea', accent='#ff9db0', apron='#e2a862', apronDark='#bf7b3c', trim='#8ed3bd', button='#ffd45e', sock='#fff6ea', shoe='#7c4a3c', sole='#ffc9d0')
 
-EYE = Eye(tilt=-0.09, up=0.051, dn=0.048, iris=0.0400, gaze=(-0.017, -0.003), peak=-.10, flick_up=-.62, hl=((-0.34, 0.38, 0.29), (0.36, -0.40, 0.13)))
+# droopy almond: outer corners melt downwards, a long lash line
+EYE = Eye(x=.108, w=.059, up=.047, dn=.040, nu=2.1, nd=2.0, tilt=-.17, peak=-.22, lid=.0330, lid_tilt=-.20, lid_arch=4.0, iris=.0285, iris_h=1.17, gaze=(-.0165, .0015), lash_w=.0042, flick=.021, flick_up=-.50, hl=((-.36, .26, .17),))
 
 
 def face():
     p, f = head_part(EYE, K)
     m = face_line('mouth_' + K, 'mouth', K, 'lip', f, [(-.0125, .4680), (-.0055, .4726), (.0045, .4728), (.0120, .4690)], [.0011, .0020, .0020, .0011])
-    return [p, m] + eye_parts(EYE, K, f)
+    b = brow(K, f, [(.066, .6330), (.092, .6310), (.124, .6200)], [.0016, .0030, .0014], .0016)
+    return [p, m, b] + eye_parts(EYE, K, f)
 
 
 # ------------------------------------------------------------------ hair: mint ice cream running down, two soft-serve tails

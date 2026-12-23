@@ -4,28 +4,38 @@ from chef_body import *
 from chef_face import *
 
 K = 'mushroom'
-PALETTE = dict(skin='#fcdcc6', blush='#ff908a', white='#fffdf8', light='#ffffff', eyeShade='#d9b9ae', pupil='#3a241c', iris='#8f5a3c', lash='#87502f', lip='#a8564a',
+PALETTE = dict(skin='#fcdcc6', blush='#ff908a', white='#fffdf8', light='#ffffff', eyeShade='#d9b9ae', pupil='#3a241c', iris='#8f5a3c', lash='#87502f', brow='#c39a6c', lip='#a8564a',
                hair='#f1dfc3', hairTip='#d9b78e', hat='#8d5a3a', hatRim='#edd0a8', hatFlesh='#fff1d9', hatFlesh2='#dfb384', gill='#f3dfc0', gillDark='#cfa679',
                outfit='#fdf3e2', apron='#7f9a68', apronDark='#66814f', accent='#fdf3e2', button='#8d5a3a', sock='#fdf3e2', shoe='#7a4a33', sole='#f1dfc3')
 
-EYE = Eye(lid=0.043, lid_tilt=-0.13, lid_arch=6.5, tilt=-0.02, gaze=(0.018, -0.004))
+# sleepy: a heavy lid over tall eyes
+EYE = Eye(x=.106, w=.050, up=.056, dn=.050, nu=2.4, nd=2.2, lid=.0225, lid_tilt=-.13, lid_arch=3.0, tilt=-.02, iris=.0285, iris_h=1.30, gaze=(.013, -.004), lash_w=.0042, flick=.017, flick_up=-.40, hl=((-.38, .16, .17),))
 
 
 def face():
     p, f = head_part(EYE, K)
     m = face_line('mouth_' + K, 'mouth', K, 'lip', f, [(-.0125, .4738), (-.005, .4709), (.005, .4709), (.0125, .4738)], [.0010, .0019, .0019, .0010])
-    return [p, m] + eye_parts(EYE, K, f)
+    b = brow(K, f, [(.076, .6280), (.100, .6340), (.128, .6310)], [.0016, .0032, .0014], .0016)
+    return [p, m, b] + eye_parts(EYE, K, f)
 
 
-# ------------------------------------------------------------------ hair: round gills in a bowl cut
+# ------------------------------------------------------------------ hair: a round bob like a mushroom cap, parted on her left
 def hair():
-    a = [-42, -26, -9, 8, 24, 41, 61, 86, 111, 136, 160, 184, 208, 232, 256, 279, 300, 318]            # not quite even, cut by hand
-    z = [.607, .616, .611, .617, .606, .548, .462, .440, .446, .436, .443, .437, .445, .438, .447, .462, .548]
-    n = [.604, .640, .641, .640, .640, .604, .575, .500, .500, .500, .500, .500, .500, .500, .500, .500, .575, .604]
-    L = [Lobe(a[i], a[i + 1], z[i], n[i], n[i + 1], 2.2, b=.013 if 5 <= i < 17 else .009, seg=7 if i < 7 or i > 14 else 6) for i in range(17)]
-    tint = lambda t, x, tip, v: .75 * smoothstep(.62, 1.0, tip) + .25 * np.abs(x) ** 6 * smoothstep(.70, .62, v[:, 2])
-    under = [Lobe(p, p + 26, .455, .462, .462, 2.2, b=.0, seg=3) for p in np.arange(76, 284, 26)]
-    return [hair_mantle('hair_' + K, K, L, tint=tint), hair_mantle('hair_%s_under' % K, K, under, base=lambda s: s * 0 + .011, crown=None, closed=False, root=.66, rows=3, edge=.006, under=.002, tint=lambda t, x, tip, v: t * 0 + .8)]
+    D = dict
+    L = [  # back first, front last: each lock lies over the one before
+        D(path=[(180, .845), (182, .76), (181, .62), (177, .408)], w=[.030, .085, .112, .100, .050], h=[.006, .016, .024, .022, .014], o=[.010, .013, .018, .017], cut=(.30, .32)),
+        D(path=[(200, .845), (222, .76), (229, .62), (222, .420)], w=[.030, .080, .104, .092, .044], h=[.006, .016, .024, .022, .014], o=[.010, .014, .021, .019], over=-.25),
+        D(path=[(160, .845), (138, .76), (131, .62), (139, .416)], w=[.030, .080, .104, .092, .044], h=[.006, .016, .024, .022, .014], o=[.010, .014, .021, .019], over=.25),
+        D(path=[(230, .845), (262, .76), (272, .62), (266, .434)], w=[.030, .076, .096, .084, .038], h=[.006, .016, .025, .022, .014], o=[.010, .015, .024, .021], over=-.3, cut=(.34, .30)),
+        D(path=[(130, .845), (97, .76), (88, .62), (95, .430)], w=[.030, .076, .096, .084, .038], h=[.006, .016, .025, .022, .014], o=[.010, .015, .024, .021], over=.3, cut=(-.34, .30)),
+        D(path=[(330, .835), (305, .755), (300, .62), (309, .462)], w=[.026, .056, .066, .054, .024], h=[.006, .016, .024, .021, .013], o=[.010, .015, .025, .020], over=.35),
+        D(path=[(40, .825), (57, .745), (62, .61), (52, .456)], w=[.026, .056, .066, .054, .024], h=[.006, .016, .024, .021, .013], o=[.010, .015, .025, .020], over=-.35),
+        # fringe: a big wave thrown from the parting over her right brow, a smaller one inside it, one falling the other way
+        D(path=[(25, .805), (34, .745), (43, .685), (49, .592)], w=[.022, .046, .054, .046, .020], h=[.007, .016, .022, .020, .012], o=[.012, .016, .020, .016], over=-.35),
+        D(path=[(27, .800), (-2, .742), (-33, .690), (-55, .570)], w=[.022, .046, .056, .048, .020], h=[.007, .016, .022, .020, .012], o=[.011, .015, .019, .016], over=.40),
+        D(path=[(26, .806), (8, .755), (-11, .705), (-27, .640)], w=[.022, .046, .054, .044, .018], h=[.007, .016, .022, .019, .012], o=[.013, .018, .024, .021], over=.35)]
+    coat = [(-44, .70, .69), (0, .70, .71), (38, .70, .64), (60, .60, .47), (84, .46, .43), (125, .44, .425), (180, .44, .425), (235, .44, .43), (276, .46, .47), (300, .60, .64)]
+    return [undercoat('hair_%s_coat' % K, K, coat), clumps('hair_' + K, K, L, tint=lambda t: .85 * smoothstep(.50, 1, t))]
 
 
 # ------------------------------------------------------------------ hat

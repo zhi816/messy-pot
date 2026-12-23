@@ -263,8 +263,8 @@ class Lobe:
     """one lock of hair or one drip. a0, a1 = where it starts and ends around the head (degrees, 0 = front, + = chef's left),
     z = height of its tip, n0/n1 = height of the notch on either side, p = tip shape (1.7 pointed, 2.4 round, 5 square),
     skew = tip pushed sideways (-1..1), sweep = degrees the roots are turned, b = how far it swells, flick = tip lifts off,
-    drop = extra bead at the tip, rise = the hem arches up between two drips instead"""
-    def __init__(self, a0, a1, z, n0, n1, p=2.4, skew=0.0, sweep=0.0, b=.012, flick=0.0, drop=0.0, rise=0.0, seg=7):
+    over = the lock is highest on one side and tucks under its neighbour on the other (-1..1), drop = extra bead at the tip, rise = the hem arches up between two drips instead"""
+    def __init__(self, a0, a1, z, n0, n1, p=2.4, skew=0.0, sweep=0.0, b=.012, flick=0.0, drop=0.0, rise=0.0, seg=7, over=0.0):
         self.__dict__.update(locals())
 
 
@@ -320,7 +320,9 @@ def mantle(place, lobes, top, base, edge=.015, under=.006, rows=5, root=.72, cro
     g = lambda k: np.array([getattr(L, k) for L in LB], float)
     b, fl, dr, rs = g('b'), g('flick'), g('drop'), g('rise')
     M = len(ph)
-    swell = b * (1 - np.abs(xx) ** 2.4)
+    ov = g('over')
+    yy = np.where(xx > ov, (xx - ov) / (1 - ov), (xx - ov) / (1 + ov))
+    swell = b * (1 - np.abs(yy) ** 2.4)
     inset = zh + nr[:, 1] * edge                                            # hem pulled in by the rolled edge
     ia = ph + np.degrees(nr[:, 0] * edge / R0)
 
@@ -401,14 +403,99 @@ def zip_rings(lo, alo, hi, ahi):
 HAIR_MOLD = mold(skull, 0.848)
 
 
+def hairform(P, hang=.52, tuck=1.7):
+    """the surface hair lies on: the skull down to `hang`, below that it falls straight and curls in a little"""
+    low = np.maximum(hang - P[:, 2], 0)
+    k = np.maximum(1 - tuck * low ** 2 / .27, .5)
+    return skull(np.stack([P[:, 0] / k, P[:, 1] / k, np.maximum(P[:, 2], hang)], 1))
+
+
+def clump(path, w, h, o, rows=9, over=0.0, cut=None, tip=1.0, free=0):
+    """one sculpted lock that wraps round the head like a petal: broad in the middle, drawn to a soft point.
+    path = [(phi, s)...] root to tip, w = half widths, h = how far its middle swells, o = how far it lies off the skull,
+    over = side where it is highest (-1..1), cut = (where, how deep) one carved groove along it.
+    Returns verts, faces, normals, t (0 root, 1 tip)"""
+    a = np.array(path, float)
+    q, _ = HAIR_MOLD(a[:, 0], a[:, 1], np.zeros(len(a)))
+    tl = .10 * tip
+    t = np.r_[np.linspace(0, 1 - tl, rows - 2), 1 - tl * .42, 1.0]
+    c = curve(q, t)
+    c = sdf.project(hairform, c, 5, .05)
+    N = unit(sdf.grad(hairform, c, .006))
+    T = unit(np.gradient(c, t, axis=0))
+    B = unit(np.cross(T, N))
+    f = lambda k: sdf.sample_smooth(k, 60) if len(k) > 2 else np.linspace(k[0], k[-1], 60)
+    W, H, O_ = (np.interp(t, np.linspace(0, 1, 60), f(k)) for k in (w, h, o))
+    round_ = np.r_[np.ones(rows - 2), .80, .42]                       # soft point
+    W, H = W * round_, H * np.r_[np.ones(rows - 2), .92, .60]
+    x = np.array([-1, -.80, -.42, 0, .42, .80, 1.])
+    if cut:
+        x = np.sort(np.r_[-1, -.80, .80, 1, cut[0] - .17, cut[0], cut[0] + .17, -.42 if cut[0] > 0 else .42])
+    y = np.where(x > over, (x - over) / (1 - over), (x - over) / (1 + over))
+    prof = np.maximum(1 - np.abs(y) ** 2.3, 0)
+    if cut:
+        prof = prof - cut[1] * np.exp(-((x - cut[0]) / .10) ** 2)
+    G = c[:, None] + B[:, None] * (x[None] * W[:, None])[..., None]
+    v = sdf.project(hairform, G.reshape(-1, 3), 4, .05)
+    n = unit(sdf.grad(hairform, v, .006))
+    off = (O_[:, None] + H[:, None] * prof[None] - .002 * (np.abs(x) == 1)).ravel()
+    top = v + n * off[:, None]
+    m = np.arange(rows) * len(x) + len(x) // 2
+    under = c + N * (O_ * (.10 + .75 * t ** 2.5))[:, None]                # solid down to the head, so a lifted lock is never a thin leaf
+    end = top.reshape(rows, len(x), 3)[-1]
+    capp = end.mean(0) + T[-1] * W[-1] * .8
+    K = len(x)
+    V_ = np.vstack([top, under, capp[None]])
+    fs = []
+    for r in range(rows - 1):
+        for k in range(K - 1):
+            A, B_, C, D = r * K + k, r * K + k + 1, (r + 1) * K + k + 1, (r + 1) * K + k
+            fs += [(A, B_, C), (A, C, D)] if k < K // 2 else [(A, B_, D), (B_, C, D)]
+        u, u2 = rows * K + r, rows * K + r + 1
+        fs += [(r * K + K - 1, u, u2), (r * K + K - 1, u2, (r + 1) * K + K - 1), (u, r * K, (r + 1) * K), (u, (r + 1) * K, u2)]
+    z, e = (rows - 1) * K, len(V_) - 1
+    ring = [z + k for k in range(K)] + [rows * K + rows - 1]
+    fs += [(ring[k], ring[(k + 1) % len(ring)], e) for k in range(len(ring))]
+    fs = np.array(fs)
+    k = 2 * (K // 2)
+    fn = np.cross(V_[fs[k][1]] - V_[fs[k][0]], V_[fs[k][2]] - V_[fs[k][0]])
+    if fn @ N[0] < 0:
+        fs = fs[:, ::-1]
+    return V_, fs, normals(V_, fs), np.r_[np.repeat(t, K), t, 1.0]
+
+
+def clumps(name, var, items, cat='hair', tint=lambda t: .9 * smoothstep(.50, 1, t), press=True):
+    """items = dicts for clump() -> one part. cat 'hairtop' is worn only without a hat"""
+    out = []
+    for it in items:
+        v, f, n, t = clump(**it)
+        if press and not it.get('free'):
+            v2, _ = press_points(v, n)
+            n = normals(v2, f) if np.abs(v2 - v).max() > 1e-5 else n
+            v = v2
+        out.append(Part(name, 'head', cat, var, 'hair', v, f, n, 'hairTip', np.clip(tint(t), 0, 1)))
+    return merge(name, out)
+
+
+def undercoat(name, var, hem, off=.012, b=.007, mix=.0, seg=5):
+    """the layer under the locks: one closed mass with shallow waves. hem = [(from, notch, tip)...] round the head in degrees"""
+    L = []
+    for i, (a, n, z) in enumerate(hem):
+        a1, n1, _ = hem[(i + 1) % len(hem)]
+        L.append(Lobe(a, a1 + 360 * (a1 <= a), z, n, n1, 2.2, b=b, seg=seg))
+    return hair_mantle(name, var, L, base=lambda s: off + .006 * smoothstep(.72, .55, s), tint=lambda t, x, tip, v: t * 0 + mix, rows=4, edge=.010, under=.002)
+
+
 def orient(v, f):
     """wind outwards (signed volume)"""
     q = v - v.mean(0)
     return f if np.einsum('ij,ij->', q[f[:, 0]], np.cross(q[f[:, 1]], q[f[:, 2]])) > 0 else f[:, ::-1]
 
 
-def hair_mantle(name, var, lobes, base=lambda s: .019 + .010 * smoothstep(.72, .52, s), tint=None, **o):
-    """a whole hairdo as one solid sculpt, pressed under every hat"""
+def hair_mantle(name, var, lobes, base=lambda s: .015 + .008 * smoothstep(.80, .72, s) + .010 * smoothstep(.72, .55, s), tint=None, **o):
+    """a whole hairdo as one solid sculpt, grooves running up to the whorl, pressed under every hat"""
+    if o.get('closed', True):
+        o = {**dict(root=.795, fade=(.79, .68), rows=6, crown=(1, .45)), **o}
     v, f, t, x, tip = mantle(HAIR_MOLD, lobes, .848, base, **o)
     f = orient(v, f)
     v, _ = press_points(v, v * 0)

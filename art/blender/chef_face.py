@@ -25,9 +25,10 @@ class Eye:
     lid: float = 9.0           # half-closed lid: height at the middle
     lid_tilt: float = 0.0      # slope of that lid, - = outer end droops
     lid_arch: float = 0.0      # how much it arches
-    iris: float = 0.0385
+    iris: float = 0.0300       # half width of the coloured part
+    iris_h: float = 1.24       # its height / width: upright ovals, never plain circles
     gaze: tuple = (0.017, 0.0)  # both eyes look the same way: +x = the viewer's right
-    hl: tuple = ((-0.34, 0.38, 0.27), (0.36, -0.40, 0.115))   # highlights: x, y, radius in iris units
+    hl: tuple = ((-0.36, 0.30, 0.17),)     # one small highlight: x, y in iris units, radius in iris widths
     ball: float = 0.135        # radius of the eyeball before it is fitted to the face
     bulge: float = 0.0012
     lash_w: float = 0.0034     # half width at the thickest place
@@ -127,13 +128,13 @@ def eye_parts(e, var, f):
         g = np.array(e.gaze)
 
         def glow(uv, r):
-            low = smoothstep(-0.10, -0.95, (uv[:, 1] - g[1]) / e.iris)
+            low = smoothstep(-0.05, -0.95, (uv[:, 1] - g[1]) / (e.iris * e.iris_h))
             return low * smoothstep(0.40, 0.72, r) * (1 - 0.75 * smoothstep(0.80, 1.0, r))
-        v, fa, n, m = disc_patch(g, lambda d: np.minimum(e.iris, ray_poly(g, ol, d) + 0.0012), fr.on_ball, (0, .45, .74, 1), 40, 0.0006, glow)
+        v, fa, n, m = disc_patch(g, lambda d: np.minimum(1 / np.hypot(d[:, 0] / e.iris, d[:, 1] / (e.iris * e.iris_h)), ray_poly(g, ol, d) + 0.0012), fr.on_ball, (0, .45, .74, 1), 40, 0.0006, glow)
         iris.append(Part('i', 'eyes', 'eyes', var, 'pupil', v, fa, n, 'iris', m))
         for hx, hy, hr in e.hl:
-            c = g + np.array([hx, hy]) * e.iris
-            v, fa, n, _ = disc_patch(c, lambda d: np.minimum(hr * e.iris, ray_poly(c, ol, d)), fr.on_ball, (0, 1), 28 if hr > .2 else 18, 0.0012)
+            c = g + np.array([hx * e.iris, hy * e.iris * e.iris_h])
+            v, fa, n, _ = disc_patch(c, lambda d: np.minimum(hr * e.iris / np.hypot(d[:, 0], d[:, 1] / 1.25), ray_poly(c, ol, d)), fr.on_ball, (0, 1), 18, 0.0012)
             hl.append(Part('h', 'eyes', 'eyes', var, 'light', v, fa, n))
         # lash line: sits on the rolled lid edge from the inner corner over the top to a small tip past the outer corner
         o = outline(e, s, 200, 0.0010)
@@ -163,12 +164,12 @@ def head_sdf(e, more=None):
         d = skull(P)
         A = P.copy()
         A[:, 0] = np.abs(A[:, 0])
-        ear = sdf.ellipsoid(A, (0.264, 0.012, 0.545), (0.030, 0.038, 0.046), sdf.rot((0, 0, 1), -0.35))
-        ear = smax(ear, -sdf.ellipsoid(A, (0.288, -0.018, 0.545), (0.018, 0.021, 0.028)), 0.010)
+        ear = sdf.ellipsoid(A, (0.266, 0.010, 0.547), (0.033, 0.036, 0.046), sdf.rot((0, 0, 1), -0.35))
+        ear = smax(ear, -sdf.ellipsoid(A, (0.291, -0.020, 0.547), (0.019, 0.020, 0.027)), 0.009)
         d = smin(d, ear, 0.022)
         nose = sdf.ellipsoid(P, (0, -0.2445, 0.512), (0.0185, 0.0135, 0.0135))
         d = smin(d, nose, 0.024)
-        d = smin(d, sdf.ellipsoid(A, (0.152, -0.150, 0.484), (0.064, 0.052, 0.050)), 0.06)
+        d = smin(d, sdf.ellipsoid(A, (0.150, -0.148, 0.488), (0.066, 0.052, 0.054)), 0.085)
         if more:
             d = more(P, d)
         m = np.where((np.abs(d) < 0.012) & (P[:, 1] < -0.12) & (np.abs(P[:, 2] - EYE_Z) < 0.085))[0]
@@ -280,7 +281,7 @@ def open_eyes(p, e, f, seg=36):
     return p
 
 
-def head_part(e, var, tris=1700, blush=None, more=None):
+def head_part(e, var, tris=1800, blush=None, more=None):
     f = head_sdf(e, more)
     spots = blush or [(0.172, 0.492, 0.052, 0.036, 0.62), (0.0, 0.5125, 0.027, 0.019, 0.5)]
 
@@ -301,6 +302,7 @@ def head_part(e, var, tris=1700, blush=None, more=None):
         w += .36 * np.exp(-((P[:, 0] / .04) ** 2 + ((P[:, 2] - .505) / .035) ** 2)) * front
         w += .20 * smoothstep(0, -.12, P[:, 1]) * smoothstep(.68, .62, P[:, 2]) * smoothstep(.40, .45, P[:, 2])
         w += .36 * np.exp(-((r - 1.35) / .22) ** 2) * front
+        w += .34 * smoothstep(.250, .272, np.abs(P[:, 0])) * smoothstep(.485, .505, P[:, 2]) * smoothstep(.610, .590, P[:, 2]) * (np.abs(P[:, 1]) < .06)     # ears
         return np.where((r < .85) & front, .05, w)
     p = sculpt('face_' + var, 'head', 'eyes', var, 'skin', f, (-0.33, -0.29, 0.35), (0.33, 0.28, 0.87), tris, h=0.003,
                sym=True, weight=face)
@@ -330,6 +332,14 @@ def face_line(name, cat, var, slot, f, pts, w, t=0.0014, n=13, lift=0.0003):
     nn = unit(sdf.grad(f, p, 0.004))
     v, fa, nr = sweep(p + nn * lift, nn, sdf.sample_smooth(w, n), t, 5, span=100)
     return Part(name, 'head', cat, var, slot, v, fa, nr)
+
+
+def brow(var, f, pts, w, t=.0030, slot='brow', sides=(1, -1), n=11):
+    """padded eyebrows. pts = (x, z) from the inner end outwards on the chef's left; w = half widths along it"""
+    out = []
+    for s in sides:
+        out.append(face_line('x', 'eyes', var, slot, f, [(s * x, z) for x, z in pts], w, t, n, .0004))
+    return merge('brow_' + var, out)
 
 
 def face_disc(name, cat, var, slot, f, center, radius_fn, rings=(0, .5, .85, 1), seg=32, lift=0.0006, slot2='', mix=None):
