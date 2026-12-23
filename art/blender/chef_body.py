@@ -412,7 +412,7 @@ def hairform(P, hang=.52, tuck=1.7):
 
 LAYER = .0023          # every lock lies on a numbered layer, so two locks never fight for the same height
 LAYERS = 7
-SHAPES = dict(leaf=[.34, .74, .96, 1.0, .84, .46], round=[.34, .78, 1.0, 1.0, .95, .80], spike=[.50, .88, 1.0, .72, .38, .07])
+SHAPES = dict(leaf=[.34, .74, .96, 1.0, .84, .46], round=[.34, .78, 1.0, 1.0, .95, .80], spike=[.50, .88, 1.0, .74, .44, .12])
 
 
 def lock(path, w, h=.020, lay=2, shape='leaf', lift=0.0, over=0.0, cut=None, rows=11, o=.010):
@@ -452,7 +452,7 @@ def lock(path, w, h=.020, lay=2, shape='leaf', lift=0.0, over=0.0, cut=None, row
     v = sdf.project(hairform, G.reshape(-1, 3), 4, .05)
     n = unit(sdf.grad(hairform, v, .006))
     top = v + n * (O_[:, None] + H[:, None] * prof[None] - .003 * (np.abs(x) == 1)).ravel()[:, None]
-    under = c + N * (O_ * (.05 + (.90 if shape == 'spike' else .75) * t ** 3))[:, None]             # solid down to the head
+    under = c + N * np.minimum(O_ * (.05 + (.90 if shape == 'spike' else .75) * t ** 3), O_ - .0065)[:, None]             # solid down to the head
     K, rows = len(x), len(t)
     tip = top.reshape(rows, K, 3)[-1].mean(0) + T[-1] * W[-1] * .3
     V_ = np.vstack([top, under, tip[None]])
@@ -463,6 +463,7 @@ def lock(path, w, h=.020, lay=2, shape='leaf', lift=0.0, over=0.0, cut=None, row
             fs += [(A, B_, C), (A, C, D)] if k < K // 2 else [(A, B_, D), (B_, C, D)]
         u, u2 = rows * K + r, rows * K + r + 1
         fs += [(r * K + K - 1, u, u2), (r * K + K - 1, u2, (r + 1) * K + K - 1), (u, r * K, (r + 1) * K), (u, (r + 1) * K, u2)]
+    fs += [(k + 1, k, rows * K) for k in range(K - 1)]                # root end
     z, e = (rows - 1) * K, len(V_) - 1
     ring = [z + k for k in range(K)] + [rows * K + rows - 1]
     fs += [(ring[k], ring[(k + 1) % len(ring)], e) for k in range(len(ring))]
@@ -471,18 +472,24 @@ def lock(path, w, h=.020, lay=2, shape='leaf', lift=0.0, over=0.0, cut=None, row
     fn = np.cross(V_[fs[k][1]] - V_[fs[k][0]], V_[fs[k][2]] - V_[fs[k][0]])
     if fn @ N[0] < 0:
         fs = fs[:, ::-1]
-    return V_, fs, normals(V_, fs), np.r_[np.repeat(t, K), t, 1.0], lay
+    return V_, fs, normals(V_, fs), np.r_[np.repeat(t, K), t, 1.0], lay, np.r_[np.zeros(rows * K), np.ones(rows), 0]
 
 
-def press_layer(v, f, lay):
+def press_layer(v, f, lay, inner=0):
     """under a hat all locks are pressed flat, but each keeps its own layer"""
-    room = np.maximum(hatline(v) - .012 - v[:, 2], 0) * 1.1
+    room = np.maximum(hatline(v) - .030 - .085 * smoothstep(-.06, .14, v[:, 1]) - v[:, 2], 0) * 1.0        # free below the brow and at the nape
     over = envelope(v) - room + .0015 + (LAYERS - lay) * LAYER
     m = over > 0
     if not m.any():
         return v, normals(v, f)
     v = v.copy()
     v[m] -= unit(sdf.grad(skull, v[m])) * over[m][:, None]
+    if np.ndim(inner):                                      # the underside stays below the lowest edge of its row
+        rows = int(inner.sum())
+        K = (len(v) - 1 - rows) // rows
+        y, b = hairform(v), np.where(inner)[0]
+        low = np.maximum(y[b] - np.maximum(y[:rows * K].reshape(rows, K).min(1) - .004, .001), 0)
+        v[b] -= unit(sdf.grad(hairform, v[b], .004)) * low[:, None]
     return v, normals(v, f)
 
 
@@ -490,9 +497,9 @@ def locks(name, var, items, cat='hair', tint=(.50, 1, .9), press=True):
     """items = dicts for lock() -> one part. cat 'hairtop' is worn only without a hat"""
     out = []
     for it in items:
-        v, f, n, t, lay = lock(**it)
+        v, f, n, t, lay, inner = lock(**it)
         if press:
-            v, n = press_layer(v, f, lay)
+            v, n = press_layer(v, f, lay, inner)
         out.append(Part(name, 'head', cat, var, 'hair', v, f, n, 'hairTip', np.clip(tint[2] * smoothstep(tint[0], tint[1], t), 0, 1)))
     return merge(name, out)
 
@@ -513,13 +520,13 @@ def hair_coat(name, var, hem, off=.012, seg=34, mix=.0, whorl=.848):
     ph = np.arange(seg) * 360 / seg
     z = hem_curve(hem)(ph)
     rows = []
-    for t, o, dz in ((.12, off, 0), (.27, off, 0), (.42, off, 0), (.57, off, 0), (.72, off, 0), (.87, off, 0), (1, off, .012), (1, off * .82, .003), (1, .002, .0)):
+    for t, o, dz in ((.12, .010, 0), (.27, .0065, 0), (.42, .0065, 0), (.57, .007, 0), (.72, .009, 0), (.87, off, 0), (1, off, .012), (1, off * .82, .003), (1, .002, .0)):
         rows.append(HAIR_MOLD(ph, whorl + (z - whorl) * t + dz, np.full(seg, o))[0])
     v, f, n = grid(np.stack(rows, 1), True, False)
     K = len(rows)
     v = np.vstack([v, HAIR_MOLD(np.zeros(1), np.full(1, whorl), np.full(1, off))[0]])
     f = orient(v, np.vstack([f, [(len(v) - 1, i * K, ((i + 1) % seg) * K) for i in range(seg)]]))
-    v, n = press_layer(v, f, -1)
+    v, n = press_layer(v, f, -2)
     return Part(name, 'head', 'hair', var, 'hair', v, f, n, 'hairTip', np.full(len(v), mix))
 
 
@@ -663,6 +670,15 @@ def tee(k, slot='outfit', cuff='apron', puff=1.0, length=0.104, seg=18):
     return out + both(Part(f'outfit_{k}_cuff_armL', 'armL', 'outfit', k, cuff, v, f, n), '')
 
 
+def sneaker(hip):
+    """shoe for trouser wearers: lower and longer, so a round toe shows in front of the cuff"""
+    def f(P):
+        d = sdf.ellipsoid(P, (hip[0], -.030, .034), (.0545, .084, .042))
+        d = smin(d, sdf.capsule(P, (hip[0], .010, .05), (hip[0], .006, .086), .043, .040), .03)
+        return smax(d, .004 - P[:, 2], .012)
+    return f
+
+
 def shoe_mesh(f, axis=(HIP[0], -.004), seg=18, sole=.0155):
     """round shoe on a flat sole. The colour change is a real edge at the welt, not a fade"""
     a = np.arange(seg) / seg * math.tau
@@ -711,16 +727,27 @@ def skirt_mesh(name, var, slot, body, zs, seg=45, slot2='', mix=None, hem=.006):
     return Part(name, 'body', 'outfit', var, slot, v, f, n, slot2, None if mix is None else mix(v, row))
 
 
-def trousers(k, body, waist, slot='pants', cuff='pantsDark', sock='sock', shoe='shoe', sole='sole', baggy=1.0, end=.050, seg=16):
-    """baggy trousers: a round seat on the body, one barrel per leg that swings with the leg, rolled cuffs, shoes"""
-    out = [skirt_mesh(f'outfit_{k}_seat', k, slot, lambda P: body(P) + .002 + .020 * smoothstep(.160, .104, P[:, 2]) ** 1.5, [waist + .01, .19, .165, .143, .124, .110], 24, hem=.018)]
+def trousers(k, body, waist, slot='pants', cuff='pantsDark', shoe='shoe', sole='sole', end=.066, seg=16, low=.112):
+    """baggy trousers: a round seat on the body whose clean hem overlaps the legs, one barrel per leg that swings with the leg,
+    rolled cuffs resting on the shoes"""
+    zs = np.array([waist + .01, .190, .168, .148, .130, .118])
+
+    def seat(a):
+        d = V(math.sin(a), -math.cos(a), 0)
+        p = sdf.march(body, np.stack([zs * 0 + d[0] * .6, zs * 0 + d[1] * .6, zs], 1), np.repeat(-d[None], len(zs), 0), .6)
+        r = np.hypot(p[:, 0], p[:, 1]) - .002
+        rb = (abs(d[0] / .1345) ** 2.6 + abs(d[1] / .0980) ** 2.6) ** (-1 / 2.6)              # just outside both legs
+        r = r + (np.minimum(rb, r[-1]) - r) * smoothstep(.178, .116, zs)
+        e = r[-1]
+        return np.vstack([np.stack([r, zs], 1), [(e - .004, low), (e - .013, low - .001), (e - .022, low + .010), (0, low + .014)]])
+    v, f, n, _ = revolve(seat, 28)
+    out = [Part(f'outfit_{k}_seat', 'body', 'outfit', k, slot, v, f, n)]
     H = V(HIP[0], .002, 0)
-    prof = lambda a: curve([(0, .168), (.030, .162), (.046 * baggy, .144), (.0570 * baggy, .118), (.0620 * baggy, .088), (.0565 * baggy, end + .004)], 7)
-    v, f, n, _ = revolve(prof, seg, H, squash=1.30)
+    v, f, n, _ = revolve(lambda a: curve([(0, .160), (.030, .155), (.048, .138), (.0560, .116), (.0600, .094), (.0565, end + .004)], 7), seg, H, squash=1.34)
     b = Part(f'outfit_{k}_trouser_legL', 'legL', 'outfit', k, slot, v, f, n)
-    v, f, n = ring(H + V(0, 0, end + .006), np.eye(3), .0545 * baggy, .0125, seg, 6, flat=1.05, squash=1.24)
+    v, f, n = ring(H + V(0, 0, end + .005), np.eye(3), .0550, .0125, seg, 6, flat=1.05, squash=1.30)
     c = Part(f'outfit_{k}_turnup_legL', 'legL', 'outfit', k, cuff, v, f, n)
-    v, f, n, m = shoe_mesh(boot(HIP))
+    v, f, n, m = shoe_mesh(sneaker(HIP), (HIP[0], -.014))
     s = Part(f'outfit_{k}_shoe_legL', 'legL', 'outfit', k, shoe, v, f, n, sole, m)
     return out + sum([both(x, '', 'legL', 'legR') for x in (b, c, s)], [])
 

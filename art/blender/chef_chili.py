@@ -24,11 +24,11 @@ def hair():
     D = dict
     S = lambda p0, p1, z, w, lay, lift, s0=.835, over=0, h=.024: D(path=[(p0, s0), (p0 * .6 + p1 * .4, .745), (p0 * .2 + p1 * .8, z + .075), (p1, z)], w=w, h=h, lay=lay, lift=lift, shape='spike', over=over)
     # back: three close to the neck, four thick ones of different size standing off over them
-    L = [S(180, 174, .468, .092, 0, .020), S(200, 224, .486, .086, 1, .026), S(160, 134, .490, .086, 1, .026),
+    L = [S(180, 174, .466, .096, 0, .034), S(200, 224, .484, .092, 1, .036), S(160, 134, .488, .092, 1, .034),
          S(224, 256, .548, .080, 3, .036), S(136, 104, .552, .078, 3, .038), S(194, 206, .566, .082, 5, .044), S(168, 158, .552, .072, 4, .038)]
     # over the ears, pointing back; sideburns
-    L += [D(path=[(56, .83), (66, .765), (76, .70), (92, .614)], w=.062, h=.022, lay=4, lift=.018, shape='spike'), D(path=[(-56, .83), (-66, .765), (-77, .70), (-95, .606)], w=.062, h=.022, lay=4, lift=.020, shape='spike'),
-          D(path=[(46, .81), (55, .74), (60, .67), (59, .576)], w=.042, h=.016, lay=2, shape='spike'), D(path=[(-46, .81), (-55, .74), (-60, .67), (-59, .576)], w=.042, h=.016, lay=2, shape='spike')]
+    L += [D(path=[(58, .83), (70, .765), (81, .70), (97, .604)], w=.072, h=.023, lay=4, lift=.012, shape='spike'), D(path=[(-58, .83), (-70, .765), (-82, .70), (-100, .596)], w=.072, h=.023, lay=4, lift=.012, shape='spike'),
+          D(path=[(46, .81), (55, .74), (60, .67), (60, .566)], w=.048, h=.018, lay=2, shape='spike'), D(path=[(-46, .81), (-55, .74), (-60, .67), (-60, .560)], w=.048, h=.018, lay=2, shape='spike')]
     # brow: big and small tufts thrown to his right, like a flame in a draught
     L += [D(path=[(36, .825), (42, .765), (46, .71), (52, .622)], w=.050, h=.020, lay=4, lift=.014, shape='spike'), D(path=[(-34, .825), (-36, .770), (-44, .710), (-58, .618)], w=.054, h=.021, lay=4, lift=.016, shape='spike', over=-.3),
           D(path=[(26, .83), (28, .775), (27, .720), (22, .640)], w=.046, h=.020, lay=5, lift=.012, shape='spike', over=-.3), D(path=[(-10, .83), (-12, .775), (-20, .715), (-35, .630)], w=.058, h=.023, lay=5, lift=.020, shape='spike', over=-.3),
@@ -78,11 +78,11 @@ def hat():
     r = np.full(40, .30)
     for _ in range(4):                                                      # where the brim plane meets the hat
         o = d * [1, 1, 0] * r[:, None]
-        z = .722 - .13 * (o[:, 1] + .25) - .019
+        z = .722 - .13 * (o[:, 1] + .25) - .015
         p = sdf.march(body_of_chili, d * .62 + np.stack([a * 0, a * 0, z], 1), -d, .6)
         r = np.hypot(p[:, 0], p[:, 1])
     g = unit(sdf.grad(body_of_chili, p, .003) * [1, 1, .3])
-    v, fa, nn = sweep(p - g * .004, g, .0125, .0145, 7, closed=True)
+    v, fa, nn = sweep(p - g * .004, g, .0150, .0150, 7, closed=True)
     out.append(Part('hat_%s_rim' % K, 'head', 'hat', K, 'hatRim', v, fa, nn))
     # green crown: five uneven sepals draped over the shoulders
     c, n = on_surface(chili, (STEM[0], STEM[1], 1.2), (0, 0, -1))

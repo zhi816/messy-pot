@@ -160,7 +160,7 @@ def cached(fn, *a):
     import hashlib, inspect, os, pickle
     here = os.path.dirname(os.path.abspath(__file__))
     key = hashlib.sha1(repr((fn.__module__, fn.__name__, a, RES)).encode())
-    for m in ('sdf.py', 'chef_common.py', 'chef_face.py'):
+    for m in ('sdf.py', 'chef_common.py', 'chef_face.py', 'chef_body.py'):
         key.update(open(os.path.join(here, m), 'rb').read())
     key.update(inspect.getsource(inspect.getmodule(fn) if getattr(fn, 'whole_module', False) else fn).encode())
     for d in getattr(fn, 'uses', ()):

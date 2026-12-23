@@ -127,7 +127,7 @@ WHITE_PATCH = np.array([(math.cos(t) * (.031 + .005 * math.cos(3 * t + .5) + .00
 
 def outfit():
     out = [skirt_mesh('outfit_%s_coat' % K, K, 'outfit', coat, [.392, .372, .345, .310, .270, .232, .200, .176], 32, 'trim', lambda v, row: .45 * smoothstep(6, 8, row))]
-    out += trousers(K, lambda P: torso(P, 0.0), .195, sock='outfit')
+    out += trousers(K, lambda P: torso(P, 0.0), .195)
     v, f, n, _ = applique(coat, (-.006, -1, .300), (0, 1, 0), FLAP, .0055, (0, .9), 28)
     out.append(Part('outfit_%s_flap' % K, 'body', 'outfit', K, 'outfit', v, f, n, 'trim'))
     fl = lambda P: coat(P) - .0055

@@ -25,12 +25,12 @@ def hair():
     L = []
     for s in (1, -1):
         P = lambda *q: [(s * p if p < 179 else p, z) for p, z in q]
-        L += [D(path=P((177, .82), (160, .72), (131, .605), (101, .535)), w=.086, h=.021, lay=1, over=s * -.2, cut=(s * .25, .30)),          # back, swept up to the tails
-              D(path=P((178, .70), (166, .595), (138, .500), (104, .492)), w=.074, h=.021, lay=0, over=s * -.2),
-              D(path=P((40, .835), (68, .770), (86, .650), (97, .505)), w=.080, h=.021, lay=2, over=s * .3, cut=(s * -.25, .30)),           # sides
-              D(path=P((44, .80), (57, .74), (65, .63), (61, .492 if s > 0 else .515)), w=.038, h=.019, lay=3, shape='round'),              # a drip in front of the ear
-              D(path=P((3, .83), (20, .768), (38, .705), (55, .592 if s > 0 else .606)), w=.060, h=.022, lay=5 if s > 0 else 4, over=s * -.35)]      # curtains
-    L.append(D(path=[(-3, .825), (8, .770), (9, .712), (-1, .630)], w=.036, h=.021, lay=6, over=.2, lift=.006))                             # one drip has not decided yet
+        L += [D(path=P((177, .82), (160, .72), (131, .605), (101, .535)), w=.086, h=.021, lay=2.5 + s * .5, over=s * -.2, cut=(s * .25, .30)),          # back, swept up to the tails
+              D(path=P((178, .690), (166, .595), (138, .500), (104, .492)), w=.074, h=.021, lay=.5 + s * .5, over=s * -.2),
+              D(path=P((40, .835), (68, .770), (86, .650), (97, .505)), w=.080, h=.021, lay=4, over=s * .3, cut=(s * -.25, .30)),           # sides
+              D(path=P((44, .80), (57, .74), (65, .63), (61, .492 if s > 0 else .515)), w=.038, h=.019, lay=4.8, shape='round'),              # a drip in front of the ear
+              D(path=P((150, .843), (14, .795), (38, .705), (55, .592 if s > 0 else .606)), w=.060, h=.022, lay=6 if s > 0 else 5.4, over=s * -.35)]      # curtains
+    L.append(D(path=[(-3, .842), (8, .785), (9, .712), (-1, .630)], w=.036, h=.021, lay=7, over=.2, lift=.006))                             # one drip has not decided yet
     coat = [(-66, .56), (-52, .64), (-44, .69), (0, .735), (44, .69), (52, .64), (66, .56), (84, .49), (110, .47), (150, .455), (180, .45), (210, .455), (250, .47), (276, .49)]
     out = [hair_coat('hair_%s_coat' % K, K, coat), locks('hair_' + K, K, L, tint=(.45, 1, .85))]
     sw, ties = [], []
