@@ -27,13 +27,13 @@ root.style.fontSize = `${10 * u}px`;
 for (const [k, v] of Object.entries(safe)) root.style.setProperty(`--${k}`, `${v}px`);
 if (q.get('theme')) root.dataset.theme = q.get('theme')!;
 
-/** 樣張固定是「小宇」的畫面；角色先用建模那邊已經做好的四位 */
+/** 樣張固定是「小宇」的畫面；角色用「小廚師 3D 角色重做」最新的四位，還不是定稿 */
 const ME = 1;
 const SEATS: Seat[] = [
   { name: '阿明', who: 'egg' },
   { name: '小宇', who: 'mushroom' },
   { name: '小美', who: 'icecream' },
-  { name: '阿華', who: 'tomato' },
+  { name: '阿華', who: 'chili' },
 ];
 const LEVEL = ['入門', '簡單', '普通', '普通', '困難', '困難'] as const;
 const hardness = (l: LevelDef) => LEVEL[l.index - 1] ?? '普通';
@@ -67,7 +67,7 @@ function Lobby({ w }: { w: World }) {
   const stars: Record<string, number> = { '1-1': 3, '1-2': 3, '1-3': 2 };
   const open = new Set(['1-1', '1-2', '1-3', '1-4', '2-1', '2-2']);
   const picked = LEVELS.find((l) => l.id === (q.get('level') ?? '1-4'))!;
-  const hats = ['egg', 'mushroom', 'tomato'] as const;
+  const hats = ['egg', 'mushroom', 'chili'] as const;
   const friends = [
     { ...SEATS[0]!, ready: true, act: 'wave' as const },
     { ...SEATS[2]!, ready: false, act: null },
@@ -116,7 +116,7 @@ function Lobby({ w }: { w: World }) {
         <div class="me">
           <div class="mirror">
             <Img src={w.face('mushroom', 420, 420, { yaw: 0.22, act: 'wave', at: 0.57, dist: 3.55, pitch: 0.1 })} class="self" />
-            <p class="tag"><b>小宇</b><small>你</small><span>蘑菇學徒</span></p>
+            <p class="tag"><b>小宇</b><small>你</small><span>菇菇</span></p>
             <div class="tools">
               <button type="button">造型</button>
               <button type="button">隨機</button>
@@ -141,7 +141,7 @@ function Lobby({ w }: { w: World }) {
             ) : (
               <li key="empty">
                 <button type="button" class="empty">
-                  <Img src={w.face('cook', 260, 260, { yaw: 0, at: 0.62, dist: 3.9, pitch: 0.08 })} />
+                  <Img src={w.face('chili', 260, 260, { yaw: 0, at: 0.62, dist: 3.9, pitch: 0.08 })} />
                   <span><Icon name="plus" />邀請</span>
                 </button>
               </li>

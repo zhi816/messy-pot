@@ -18,12 +18,14 @@ npx vite --port 5199
 | `kitchen` | `now`：現在的廚房顏色 |
 | `sl`、`sr`、`sb` | 瀏海和 Home 條的寬度 |
 
+## 重拍
+新模型到了：先跑 `mockups/ui-v2/fetch-models.sh`，再跑 `node mockups/ui-v2/shots.cjs`，`docs/design/ui-v2/shots/` 的圖全部重拍。廚房和食材跟著 `src/` 的模型走，不必另外抓。
+
 ## 檢查
 `node mockups/ui-v2/check.cjs [667x375]`，要先開上面的伺服器。
 
 ## 重建 `.cache/`（不進版本控制）
-- `chef-v2.glb`、`cast-v2.json`：分支 `art/chef-v2` 的 GLB 和 `art/presets/cast.json`
-- `chefs-new.glb`、`chefs-new.json`：分支 `claude/festive-ritchie-eru18e`，用它的 Blender 腳本匯出
+- 角色：`mockups/ui-v2/fetch-models.sh`，從 `claude/festive-ritchie-eru18e` 抓最新的 `chefs.glb`、`chefs.json`，用的提交記在 `.cache/chefs.from`
 - `npm/package/`：`npm pack @fontsource-variable/chiron-goround-tc@5.3.2` 後解開（OFL 字型）
 
 ## 換對局

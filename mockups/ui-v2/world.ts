@@ -18,7 +18,7 @@ import { buildKitchen } from '../../src/client/play/scene/kitchen.ts';
 import { PlayView } from '../../src/client/play/scene/play-view.ts';
 import { box, disc, fuse, put, type Shape } from '../../src/client/play/scene/shape.ts';
 import { Stage } from '../../src/client/play/scene/stage.ts';
-import { type CastV2, dress, loadPieces, newChef, v2Chef } from './cast.ts';
+import { dress, loadPieces, newChef } from './cast.ts';
 import { shoot, type Shot, portrait } from './photo.ts';
 import { KITCHENS, type KitchenLook } from './kitchen-colors.ts';
 
@@ -42,7 +42,7 @@ export interface World {
 }
 
 export type Tool = '切' | '煮' | '炒' | '煎' | '炸' | '裝';
-export type Who = 'mushroom' | 'egg' | 'icecream' | 'tomato' | 'sprout' | 'painter' | 'cook';
+export type Who = 'mushroom' | 'egg' | 'icecream' | 'chili';
 
 /**
  * 牆降到檯面後面，露出來的部分約 0.95 公尺；等矮牆模型好了就不用沉下去。
@@ -68,18 +68,11 @@ export async function makeWorld(canvas: HTMLCanvasElement, look: KitchenLook): P
     return name.startsWith('wall') ? put(s, { y: -WALL_SINK }) : s;
   };
 
-  const [v2, v3, castJson, meta] = await Promise.all([
-    loadPieces('./.cache/chef-v2.glb'),
-    loadPieces('./.cache/chefs-new.glb'),
-    fetch('./.cache/cast-v2.json').then((r) => r.json()),
-    fetch('./.cache/chefs-new.json').then((r) => r.json()),
+  const [pieces, meta] = await Promise.all([
+    loadPieces('./.cache/chefs.glb'),
+    fetch('./.cache/chefs.json').then((r) => r.json()),
   ]);
-  const cast = castJson.cast as CastV2[];
-  const old = { tomato: '小番茄', sprout: '小芽', painter: '小畫家', cook: '主廚' } as const;
-  const modelOf = (who: Who) =>
-    who in old
-      ? v2Chef(v2, cast.find((c) => c.name === old[who as keyof typeof old])!)
-      : newChef(v3, meta.palettes, who);
+  const modelOf = (who: Who) => newChef(pieces, meta.palettes, who);
 
   const kept = new Map<string, string>();
   const once = (key: string, make: () => string) => {
@@ -187,10 +180,7 @@ export async function makeWorld(canvas: HTMLCanvasElement, look: KitchenLook): P
       once(`face:${who}:${w}:${h}:${JSON.stringify(o ?? {})}`, () => portrait(stage, world.chef(who), w, h, o)),
     hat: (who, px = 160) =>
       once(`hat:${who}`, () => {
-        const only = (list: typeof v2) => list.filter((q) => q.cat === 'hat' || q.cat === 'hairtop');
-        const m = who in old
-          ? v2Chef(only(v2), cast.find((c) => c.name === old[who as keyof typeof old])!)
-          : newChef(only(v3), meta.palettes, who);
+        const m = newChef(pieces.filter((q) => q.cat === 'hat'), meta.palettes, who);
         return trimmed(ground(m.head.shape), px);
       }),
     star: (on, px = 160) => once(`star:${on}:${px}`, () => shotOf(starMesh(on), px)),

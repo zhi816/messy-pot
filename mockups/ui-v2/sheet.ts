@@ -5,7 +5,7 @@ import { Stage } from '../../src/client/play/scene/stage.ts';
 import { DEFAULT_LOOK } from '../../src/shared/look.ts';
 import { recipeOf } from '../../src/shared/recipes.ts';
 import catalog from '../../docs/levels/data/catalog.json';
-import { type CastV2, dress, loadPieces, newChef, v2Chef } from './cast.ts';
+import { dress, loadPieces, newChef } from './cast.ts';
 import { portrait } from './photo.ts';
 
 const stage = new Stage(document.querySelector('canvas')!);
@@ -14,21 +14,12 @@ const g = document.getElementById('g')!;
 const add = (url: string, name: string) => {
   g.insertAdjacentHTML('beforeend', `<figure><img src="${url}">${name}</figure>`);
 };
-const v2 = await loadPieces('./.cache/chef-v2.glb');
-const cast = (await (await fetch('./.cache/cast-v2.json')).json()).cast as CastV2[];
-const has4 = (await fetch('./.cache/chefs-4.json')).headers.get('content-type')?.includes('json');
-const f = has4 ? 'chefs-4' : 'chefs-new';
-const v3 = await loadPieces(`./.cache/${f}.glb`);
-const meta = await (await fetch(`./.cache/${f}.json`)).json();
+const pieces = await loadPieces('./.cache/chefs.glb');
+const meta = await (await fetch('./.cache/chefs.json')).json();
 for (const s of Object.keys(meta.palettes)) {
   const c = new Chef(stage, kit, DEFAULT_LOOK);
-  dress(c, newChef(v3, meta.palettes, s));
-  add(portrait(stage, c, 220, 220), `new ${s}`);
-}
-for (const s of cast) {
-  const c = new Chef(stage, kit, DEFAULT_LOOK);
-  dress(c, v2Chef(v2, s));
-  add(portrait(stage, c, 220, 220), `v2 ${s.name}`);
+  dress(c, newChef(pieces, meta.palettes, s));
+  add(portrait(stage, c, 220, 220), s);
 }
 for (const n of ['counter','board','stove_pot','stove_pan','sink','plates','crate_tomato','pass','pass_bell','awning','bin','wall','wall_window','wall_shelf','divider','step','plinth'])
   add(stage.photo(kit.piece(n, 'alley-diner'), 220), n);

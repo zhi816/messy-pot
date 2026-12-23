@@ -8,8 +8,8 @@ import { EMPTY, fuse, rgb, type Shape } from '../../src/client/play/scene/shape.
 import { geometryOf } from '../../src/client/play/scene/stage.ts';
 
 /**
- * 樣張專用：把「小廚師重做」分支上的角色穿到遊戲現有的骨架上。
- * 兩代模型共用同一組關節，所以只換形狀，動作沿用 src 的 Chef。
+ * 樣張專用：把「小廚師 3D 角色重做」分支上的角色穿到遊戲現有的骨架上。
+ * 兩邊用同一組關節，所以只換形狀，動作沿用 src 的 Chef。
  */
 type Attr = BufferAttribute | InterleavedBufferAttribute;
 interface Piece {
@@ -64,11 +64,11 @@ export async function loadPieces(url: string): Promise<Piece[]> {
   return out;
 }
 
-/** 第三代（festive）：一整套造型共用同一個名字 */
+/** 一整套造型共用同一個名字。hairtop 是沒戴帽子才看得到的頭頂 */
 const DARK = [0.68, 0.51, 0.46];
 export function newChef(pieces: Piece[], palettes: Record<string, Record<string, string>>, set: string): ChefModel {
   const pal = palettes[set]!;
-  return build(pieces, (q) => q.cat === 'base' || q.var === set, (q) => {
+  return build(pieces, (q) => q.cat === 'base' || (q.var === set && q.cat !== 'hairtop'), (q) => {
     const [a, b] = [rgb(pal[q.slot] ?? '#ff00ff'), rgb(pal[q.slot2 ?? q.slot] ?? pal[q.slot] ?? '#ff00ff')];
     const c = new Float32Array(q.p.length);
     for (let k = 0; k < q.ao.length; k++) {
@@ -77,45 +77,6 @@ export function newChef(pieces: Piece[], palettes: Record<string, Record<string,
       }
     }
     return c;
-  });
-}
-
-/** 第二代（art/chef-v2）：art/presets/cast.json 的八位 */
-export interface CastV2 {
-  id: string;
-  name: string;
-  hat: string;
-  hair: string;
-  eyes: string;
-  mouth: string;
-  outfit: string;
-  acc: string[];
-  brows?: boolean;
-  colors: Record<string, string>;
-}
-const FIXED: Record<string, string> = {
-  ink: '#3d2a24', white: '#ffffff', mouth: '#9b3f3c', tongue: '#f48b84', shoe: '#8a5a44', sclera: '#fffdf8',
-  pupil: '#2a1913', lid: '#5e2f25', freckle: '#d9937a', leafDark: '#3f8f45', yolk: '#ffbf2e', cone: '#e0a25e',
-  coneDark: '#b97a3f', paint1: '#5fa3c8', paint2: '#f3c15a', paint3: '#ef6a52', button: '#f3c15a', leaf: '#68b85a',
-  outfit: '#fffaf1', pants: '#6d5249', hat: '#fffaf1', accent: '#ef5a45',
-};
-const mixHex = (a: string, b: string, t: number) => {
-  const at = (h: string, s: number) => (Number.parseInt(h.slice(1), 16) >> s) & 255;
-  return `#${[16, 8, 0].map((s) => Math.round(at(a, s) + (at(b, s) - at(a, s)) * t).toString(16).padStart(2, '0')).join('')}`;
-};
-export function v2Chef(pieces: Piece[], c: CastV2, bare = false): ChefModel {
-  const skin = c.colors.skin ?? '#ffd9bf';
-  const pal: Record<string, string> = {
-    ...FIXED, ...c.colors, blush: mixHex(skin, '#ff9e8e', 0.18), blush2: mixHex(skin, '#ff9e8e', 0.34),
-    blush3: mixHex(skin, '#ff9e8e', 0.5), blush4: mixHex(skin, '#ff9e8e', 0.64), blushCore: mixHex(skin, '#ff9e8e', 0.78),
-  };
-  const wears = (q: Piece) =>
-    q.cat === 'base' || q.cat === 'blush' || (q.cat === 'brows' ? c.brows === true : false) ||
-    (q.cat === 'acc' ? c.acc.includes(q.var) : false) || (q.cat === 'hat' && !bare && q.var === c.hat) ||
-    (['hair', 'eyes', 'mouth', 'outfit'].includes(q.cat) && (c as unknown as Record<string, string>)[q.cat] === q.var);
-  return build(pieces, wears, (q) => {
-    const col = rgb(pal[q.slot] ?? '#ff00ff');
-    return Float32Array.from({ length: q.p.length }, (_, k) => col[k % 3]!);
   });
 }
 
