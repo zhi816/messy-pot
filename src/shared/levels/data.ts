@@ -19,7 +19,16 @@ import l36 from '../../../docs/levels/data/3-6.json' with { type: 'json' };
 import catalog from '../../../docs/levels/data/catalog.json' with { type: 'json' };
 import { type Container, recipeOf } from '../recipes.ts';
 import { RULES } from '../sim/rules.ts';
-import type { BuffetSlotDef, ChangeDef, LevelDef, RushDef, VenueDef, VenueId } from './types.ts';
+import type {
+  BuffetSlotDef,
+  ChangeDef,
+  LevelDef,
+  RushDef,
+  ScreenRect,
+  TableDef,
+  VenueDef,
+  VenueId,
+} from './types.ts';
 
 /** docs/levels/data/*.json 的樣子（說明見 docs/levels/README.md §3） */
 export interface RawLevel {
@@ -39,6 +48,11 @@ export interface RawLevel {
   orderCycle: string[][];
   tutorial?: boolean;
   zones?: { name: string; cell: number[] }[];
+  tables?: TableDef[];
+  screens?: ScreenRect[];
+  doors?: number[][];
+  lane?: number[][];
+  stand?: number[][];
   rush?: RushDef[];
   change?: {
     atSec: number;
@@ -127,5 +141,10 @@ export function toLevel(raw: RawLevel): LevelDef {
     ...(raw.serveTogether ? { serveTogether: true } : {}),
     ...(raw.loadAdjust ? { loadAdjust: raw.loadAdjust } : {}),
     ...(raw.zones ? { zones: raw.zones as { name: string; cell: Spot }[] } : {}),
+    ...(raw.tables ? { tables: raw.tables } : {}),
+    ...(raw.screens ? { screens: raw.screens } : {}),
+    ...(raw.doors ? { doors: raw.doors as Spot[] } : {}),
+    ...(raw.lane ? { lane: raw.lane as Spot[] } : {}),
+    ...(raw.stand ? { stand: raw.stand as Spot[] } : {}),
   };
 }

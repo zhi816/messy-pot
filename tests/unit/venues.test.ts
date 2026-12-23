@@ -79,7 +79,9 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
 
   it('盤子沒收走，那張桌子不會有新客人；等不到的客人離開扣分', () => {
     const b = new Bench({ ...level('1-3'), teach: false }, 4);
-    for (const t of b.game.map.stations.filter((s) => s.kind === 'table')) b.game.kitchen.at(t.id).dirty = 1;
+    const chairs = b.game.map.stations.filter((s) => s.kind === 'chair');
+    const seats = chairs.length > 0 ? chairs : b.game.map.stations.filter((s) => s.kind === 'table');
+    for (const t of seats) b.game.kitchen.at(t.id).dirty = 1;
     const before = b.orders.length;
     b.run(1000);
     expect(b.orders.length).toBeLessThanOrEqual(before);

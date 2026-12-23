@@ -17,6 +17,8 @@ export type StationKind =
   | 'sink' // 水槽，洗好的疊在旁邊可以直接拿
   | 'serve' // 出餐口
   | 'table' // 客人的桌子：點餐、上菜、收盤子、收錢都在這裡
+  | 'chair' // 椅子：一格坐一位客人，每位有自己的訂單與結帳
+  | 'entrance' // 客人的門：在最外圈，一張地圖一扇
   | 'trash' // 垃圾桶
   | 'belt' // 輸送帶（dir = 前進方向）
   | 'door'; // 小門：分隔廚房，單人或有一側沒人時會打開
@@ -33,9 +35,24 @@ export interface StationDef {
   dir?: 0 | 1 | 2 | 3;
   /** 屬於哪一組移動流理台，對應 LevelDef.movers */
   mover?: string;
+  /** 屬於 LevelDef.tables 的第幾張桌子（table 與 chair 都有） */
+  table?: number;
+  /** 椅子前面那格放盤子的桌子座標編號 */
+  tableCell?: Cell;
   /** 半場才開放（LevelDef.change.opens） */
   late?: boolean;
 }
+
+export type TableKind = 'square' | 'booth' | 'bar' | 'long' | 'cafe' | 'round' | 'banquet';
+
+export interface TableDef {
+  kind: TableKind;
+  at: readonly [number, number];
+  size: readonly [number, number];
+}
+
+/** 一個畫面範圍：[左上欄, 左上列, 寬, 高] */
+export type ScreenRect = readonly [number, number, number, number];
 
 /** 一組會來回移動的流理台：停 rest 秒 → 花 travel 秒滑到另一邊 → 再停 */
 export interface MoverDef {
@@ -126,6 +143,15 @@ export interface LevelDef {
   loadAdjust?: Readonly<Record<string, number>>;
   /** 分區名稱，畫面標示用 */
   zones?: readonly { name: string; cell: readonly [number, number] }[];
+  /** 桌型清單（桌邊模式） */
+  tables?: readonly TableDef[];
+  /** 大場地分兩個畫面 */
+  screens?: readonly ScreenRect[];
+  /** 分區小門／雙畫面門墊座標 */
+  doors?: readonly (readonly [number, number])[];
+  /** 櫃檯關客人走的路線與 5 個站位（地圖外座標，可為半格） */
+  lane?: readonly (readonly [number, number])[];
+  stand?: readonly (readonly [number, number])[];
   /** 額外或覆蓋的地圖字元 */
   legend?: Readonly<Record<string, StationDef>>;
   movers?: Readonly<Record<string, MoverDef>>;
@@ -145,8 +171,12 @@ export interface Station extends StationDef {
  */
 export interface LevelMap {
   grid: Grid;
+  /** 內外場地板：0 = 內場（. 與工作站），1 = 外場（,、E、h、t） */
+  floor: Uint8Array;
   stations: Station[];
   byId: ReadonlyMap<string, Station>;
   byCell: ReadonlyMap<Cell, Station>;
   spawns: Cell[];
+  /** 客人的門（桌邊與自助餐關卡） */
+  entrance?: Station;
 }

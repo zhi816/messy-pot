@@ -1,19 +1,10 @@
 import { NET, Q, TICK_HZ, TICK_MS } from '../config.ts';
 import type { Entities, Json } from '../entities.ts';
 import { cellOf, cellX, cellY, FACING_DX, FACING_DY, inGrid, standCells } from '../grid.ts';
-import { canReach } from '../levels/parse.ts';
+import { atStation, canReach, planToStation } from '../levels/parse.ts';
 import { Terrain } from '../levels/terrain.ts';
 import type { LevelDef, LevelMap, Station } from '../levels/types.ts';
-import {
-  cellAt,
-  type Motion,
-  motionAtCell,
-  pathClear,
-  planInteract,
-  planMove,
-  poseAt,
-  settle,
-} from '../motion.ts';
+import { cellAt, type Motion, motionAtCell, pathClear, planMove, poseAt, settle } from '../motion.ts';
 import { findPath } from '../path.ts';
 import type { ChefStats, GameEvent, ScoreLines } from '../protocol.ts';
 import { cookedPart, priceOf, REUSABLE, recipeOf } from '../recipes.ts';
@@ -237,7 +228,8 @@ export class Game {
       marksFor(level, Math.max(1, n), n === crew ? this.plan.max : planLevel(level, Math.max(1, n)).max),
     );
     this.kitchen = new Kitchen(level, this.map.stations, this.plan.plates);
-    this.tables = this.map.stations.filter((s) => s.kind === 'table');
+    const chairs = this.map.stations.filter((s) => s.kind === 'chair');
+    this.tables = chairs.length > 0 ? chairs : this.map.stations.filter((s) => s.kind === 'table');
     this.length = Math.round((level.seconds * 1000) / TICK_MS);
     this.start = level.teach ? null : 0;
     this.releaseOrders();
@@ -307,7 +299,7 @@ export class Game {
     // 已經在這裡忙了：再點一次不要打斷
     if (chef.job === stationId) return true;
     const k = this.startTick(chef, claimed);
-    const plan = planInteract(this.map.grid, chef.m, station.cell, k);
+    const plan = planToStation(this.map.grid, chef.m, station, k);
     if (!plan) return false;
     this.leaveJob(chef);
     chef.m = plan.m;
@@ -369,7 +361,7 @@ export class Game {
         chef.m = settle(chef.m, this.tick);
         const station = this.map.byId.get(goal.id)!;
         const here = cellAt(this.map.grid, chef.m, this.tick);
-        if (standCells(this.map.grid, station.cell).some((s) => s.cell === here)) {
+        if (atStation(this.map.grid, here, station)) {
           this.arrive(chef, this.reachOnBelt(chef, station), goal.had);
         } else this.interact(chef.seat, goal.id, this.tick); // 流理台在路上移走了：追過去
       }
@@ -394,8 +386,20 @@ export class Game {
   }
 
   private arrive(chef: ChefState, station: Station, had: boolean): void {
-    if (station.kind === 'table' && !this.kitchen.closed(station)) {
+    if (station.kind === 'chair' && !this.kitchen.closed(station)) {
       this.visitTable(chef, station, had);
+      return;
+    }
+    if (station.kind === 'table' && !this.kitchen.closed(station)) {
+      const seat =
+        station.table !== undefined && this.tables.some((s) => s.kind === 'chair')
+          ? this.chairForTable(chef, station.table)
+          : station;
+      if (!seat) {
+        this.emit('nope', { why: 'order' }, { seat: chef.seat, id: station.id });
+        return;
+      }
+      this.visitTable(chef, seat, had);
       return;
     }
     // 這個窗口的客人還沒結帳：先收錢，手上還有菜就接著出
@@ -492,7 +496,7 @@ export class Game {
     if (more === 0) {
       this.orders = this.orders.filter((o) => o !== order);
       this.served++;
-      const seated = station.kind === 'table';
+      const seated = station.kind === 'table' || station.kind === 'chair';
       const done = this.tick + (seated ? RULES.eatTicks : RULES.named.counterDelayTicks);
       if (seated) {
         st.eat = done;
@@ -513,7 +517,7 @@ export class Game {
       else if (tip > 0) st.tip = { pay: tip, d: done + RULES.tipStaysTicks };
     }
     // 桌邊和指名的小費還沒拿到手，畫面先不跳數字
-    const paid = order.named || station.kind === 'table' ? 0 : tip;
+    const paid = order.named || station.kind === 'table' || station.kind === 'chair' ? 0 : tip;
     this.emit(
       'serve',
       { r: dish, pay: order.named ? 0 : pay, tip: paid, mood: full.mood, more },
@@ -582,7 +586,7 @@ export class Game {
     call.seat = null;
     call.g = RULES.named.graceTicks;
     for (const chef of turn) {
-      const plan = planInteract(this.map.grid, chef.m, station.cell, this.tick);
+      const plan = planToStation(this.map.grid, chef.m, station, this.tick);
       if (!plan) continue;
       call.seat = chef.seat;
       call.asked = chef.seat;
@@ -601,6 +605,35 @@ export class Game {
   }
 
   // ───────── 桌邊模式（docs/design/BENCHMARK.md §2.4、§4.2） ─────────
+
+  /** 點桌子時挑出該桌要服務的座位（ENTRANCE.md §2.3） */
+  private chairForTable(chef: ChefState, tableIndex: number): Station | null {
+    const chairs = this.tables.filter((s) => s.kind === 'chair' && s.table === tableIndex);
+    const open = chairs.filter((s) => !this.kitchen.closed(s));
+    const pool = open.length > 0 ? open : chairs;
+    const due = (o: OrderState) => o.d ?? o.b + o.n;
+    const callChair = pool.find(
+      (c) =>
+        this.call?.on && this.call.at === c.id && (this.call.seat === null || this.call.seat === chef.seat),
+    );
+    if (callChair) return callChair;
+    const dish = this.kitchen.dishIn(chef.hold);
+    if (dish) {
+      const match = this.orders
+        .filter((o) => pool.some((c) => c.id === o.at) && this.wants(o, dish) >= 0)
+        .sort((a, b) => due(a) - due(b) || a.id - b.id)[0];
+      return match ? pool.find((c) => c.id === match.at)! : null;
+    }
+    const ask = this.orders
+      .filter((o) => pool.some((c) => c.id === o.at) && o.ask)
+      .sort((a, b) => due(a) - due(b) || a.id - b.id)[0];
+    if (ask) return pool.find((c) => c.id === ask.at)!;
+    const cleanup = pool.find((c) => {
+      const st = this.kitchen.at(c.id);
+      return (st.tip && st.eat === undefined) || st.dirty > 0;
+    });
+    return cleanup ?? pool[0]!;
+  }
 
   /** 走到桌邊能做的事一次做完：收錢、點餐，然後上菜或收盤子 */
   private visitTable(chef: ChefState, table: Station, had: boolean): void {

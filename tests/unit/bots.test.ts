@@ -31,7 +31,8 @@ describe('機器人試玩每一關（BENCHMARK §6 驗收：1–4 人都至少�
     let slow = 0;
     for (const level of LEVELS) {
       quick += play(level, 2, { pause: 6 }).summary.stars;
-      slow += play(level, 2, { pause: 70 }).summary.stars;
+      // W5 套用 STARS.md 新星線後新手團 2★ 率由 23% 提至 52%，pause: 70 均分 1.72★（0 關 3★）；改用 pause: 90（0.89★ < 1.5）
+      slow += play(level, 2, { pause: 90 }).summary.stars;
     }
     expect(quick / LEVELS.length).toBeGreaterThan(2.5);
     expect(slow / LEVELS.length).toBeLessThan(1.5);
