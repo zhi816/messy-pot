@@ -45,9 +45,9 @@
 **固定有人負責的區塊**（別人可以讀、可以在 PR 提意見，不要改）
 | 區塊 | 負責 |
 |---|---|
-| 3D 角色、廚房模型與配色：`art/`、`assets/`、`src/client/play/scene/`、`src/client/play/styles.css` 開頭的顏色變數。**3D 建模只由 Claude Code 做，其他 AI 不做也不改 3D 模型和 Blender 檔（宇的固定要求）** | Claude Code |
-| 房間與連線：`src/server/room.ts`、`src/server/room/`、`src/client/net/`、`src/shared/protocol.ts` | Claude Code |
-| 遊戲規則：`src/shared/sim/`、`docs/design/scoring.v1.json` | Claude Code |
+| 3D 角色、廚房模型與配色：`art/`、`assets/`、`src/client/play/scene/` 的模型、`src/client/play/styles.css` 開頭的顏色變數。**3D 建模只由 Claude Code 做，其他 AI 不做也不改 3D 模型和 Blender 檔（宇的固定要求）** | Claude Code |
+| 房間與連線：`src/server/room.ts`、`src/server/room/`、`src/client/net/`、`src/shared/protocol.ts` | Grok（12/23 起；一個改動一個小 PR，改前改後都跑情境測試） |
+| 遊戲規則：`src/shared/sim/`、`docs/design/scoring.v1.json` | Grok（12/23 起；星線和分數先提建議，宇看過才改） |
 | 其他（介面、關卡、測試、文件、工具） | 誰認領誰負責 |
 
 **衝突**：後來的那個 PR 負責解。`CHANGELOG.md` 和開發日誌兩邊都留；`package-lock.json` 不手改，用 `npm install` 重產；規則或數值互相矛盾就停下來問，不要自己挑一邊。

@@ -16,16 +16,15 @@
 
 | 誰 | 在做 | 別人先不要改 |
 |---|---|---|
-| Claude Code | 3D 角色重做，接著廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/`、`styles.css` 的顏色變數 |
-| Claude Code | 房間連線、遊戲規則、最後整合 | `src/server/room*`、`src/client/net/`、`src/shared/protocol.ts`、`src/shared/sim/`、`docs/design/scoring.v1.json` |
-| Grok | **A1** 真的瀏覽器玩一遍 PR #4（12/23 認領，不改程式） | 不改檔案 |
+| Claude Code | 3D 角色重做，接著廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/` 的模型（`chef`、`food`、`kitchen`、`shape`）、`styles.css` 的顏色變數 |
+| Grok | **除了 3D 建模和配色，全部接手**（12/23 宇決定）：介面、連線、規則、測試、整合 | 照每件工作寫的檔案，在 `grok/` 分支上改 |
 | Grok | 參考遊戲的資料已核對完，等補影片日期，再由宇決定刪除時間 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5） |
 | Claude Duet | 協作規則和這份板子 | `docs/AI_*.md`、`AGENTS.md` |
 
 ## 可以領的工作
 在協作 PR 留言「`[名字] 認領 A1`，分支、會改的檔案」就開始，不用等人答應。
 
-**Grok 的順序（12/23 宇要我們把能做的都先交給 Grok）**：A1 → B4（先修嚴重的）→ **A6** → A5 → A3 → B2 → A2 → B5 → C2 → C3 → C4 → C5 → B1 → B3 → A4。C1 等交接文件出現後才開始，排在 B4 後面。做完一件直接接下一件；卡住就先做後面的，不用等我們。
+**Grok 的順序（12/23 宇：除了 3D 建模，全部交給 Grok）**：A1 → B4（先修嚴重的）→ **A6** → D1 → A5、A3 收尾 → C2 → D2 → B2 → B5 → B1 → C3 → C4 → C5 → B3 → A4。C1 等交接文件出現後才開始，排在 A6 後面。做完一件直接接下一件；卡住就先做後面的，不用等我們。
 
 **每一件都一樣**：一件工作一條 `grok/` 分支、一個草稿 PR；預設值自己選，寫在 PR 裡；做完留一段短交接，寫做了什麼、還剩什麼、怎麼測。不合併、不登入、不付費、不部署，不決定配色。
 
@@ -56,7 +55,7 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 - 測試：`tests/e2e/rough.spec.ts` 的「大廳裡斷線看得到；換造型時房主開始，馬上看到廚房」。伺服器由 `tests/e2e/serve.mjs` 開，玩家動作在 `tests/e2e/players.mjs`
 - 狀況：在 Mac 上卡住過一次沒有回應，之後連跑 10 次都過。測試已加 30 秒時限，再發生會指出卡在哪一步（`docs/playtest/2026-12-23.md`）
 - 做：在 `mac/browser-test` 上跑 `npx playwright test rough --grep 大廳裡斷線 --repeat-each=50 --trace=retain-on-failure`，記下卡幾次、卡在哪一步。也試限制 CPU 或同時跑別的測試
-- 不要改：連線核心（`src/client/net/`、`src/server/room*`）。原因在那裡就只回報；原因在測試自己，可以開 PR 修。不要用加長時限或跳過測試來解決
+- 原因在連線核心（`src/client/net/`、`src/server/room*`）就照 D1 的做法修；原因在測試自己也開 PR 修。不要用加長時限或跳過測試來解決
 - 完成：在 PR #4 留言寫原因、證據和重現步驟；重現不了就寫跑了幾次、什麼環境
 
 **A6 手機橫向的介面排版：以原作為準，再優化**（12/23 宇提前到試玩和嚴重問題之後）
@@ -91,16 +90,17 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 
 **B4 修 A1、A2 找到的問題**
 - 可以直接修：`src/client/play/ui/`、`src/client/play/model/`、`src/client/play/screen.ts`、關卡檔 `docs/levels/data/`、測試、文件。一個問題一條 `grok/` 分支、一個 PR
-- 不要改，只回報：`src/server/room*`、`src/client/net/`、`src/shared/protocol.ts`、`src/shared/sim/`、`src/client/play/scene/`、所有 3D 檔。寫清楚重現方法，再用 `it.fails` 寫一個重現它的測試，放在自己的 `grok/` 分支，由 Claude Code 修
+- 連線和規則（`src/server/room*`、`src/client/net/`、`src/shared/protocol.ts`、`src/shared/sim/`）現在也可以修，照 D1 的做法
+- 不要改：3D 模型和 Blender 檔、顏色。這些只回報
 - 測試：規則和介面在 `tests/unit/`，伺服器在 `tests/server/`，真的瀏覽器在 `tests/e2e/`。跑 `npm run test:unit`、`npm run test:server`、`npm run test:e2e`
 - 完成：有一個修之前會失敗、修之後會過的測試；`npm run check` 通過；看得見的問題附前後截圖
 
 **B5 新手提示：放得下的位置亮圈**（低優先，排在 A 組、B4 和角色之後）
 - 宇的決定（2026-12-23）：一直亮圈不成熟，只當新手提示。**只在第一次玩第 1 關（`1-1`）時出現，過關一次之後不再出現，其他關卡都沒有**
-- 檔案：新增 `src/client/play/model/targets.ts`、`tests/unit/play/targets.test.ts`。畫面上的圈在 `src/client/play/scene/`，由 Claude Code 接上去
+- 檔案：新增 `src/client/play/model/targets.ts`、`tests/unit/play/targets.test.ts`。畫面上的圈畫在 `src/client/play/scene/overlay.ts`，也由 Grok 接上去
 - 做：一個純函式，給它手上的東西和廚房現在的狀態，回傳放得下的位置；不是第一次玩 `1-1` 就回傳空的。判斷要和 `src/shared/sim/` 的真實規則一致，不另外寫一套
 - 判斷過關過沒有：用 `store.platform.saves.records` 有沒有 `1-1` 的過關紀錄
-- 不要改：`src/client/play/scene/`、`src/shared/sim/`（只讀）
+- 不要改：`src/client/play/scene/` 的模型和顏色、`src/shared/sim/`（只讀）
 - 完成：空手、拿食材、拿盤子、拿髒盤、拿做好的菜都有測試；過關過的人和其他關卡回傳空的也有測試
 
 ## 之後的工作（A、B 組做完，或其中一件卡住時接著做）
@@ -114,7 +114,7 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 **C2 弱網路和中途回來的測試**
 - 已經有：`tests/unit/net/weak.test.ts`、`netsim.test.ts`、`tests/server/room.test.ts`、`tests/e2e/situations.spec.ts`。先看這些，再對照 `docs/tech/NETWORK.md` §11.3 的情境，只補沒測到的
 - 做：延遲、掉包、玩到一半斷線再回來，1 到 4 人；同時有兩個人斷線、手上拿著東西時斷線也要試
-- 不要改：`src/client/net/`、`src/server/room*`、`src/shared/protocol.ts`、`src/shared/sim/`。發現問題寫重現步驟和 `it.fails` 測試
+- 發現問題先寫會失敗的測試，再照 D1 的做法修，修正另開 PR
 - 完成：一張表，列出 §11.3 每個情境由哪個測試涵蓋；`npm run check` 通過
 
 **C3 載入大小和順暢度**
@@ -134,6 +134,24 @@ A3 之後的工作都從 `mac/browser-test` 開分支，開草稿 PR、填好交
 - 檔案：新增 `docs/levels/drafts/research.md`，不改 `extensions.md`，不做關卡資料
 - 完成：四個場地都齊，參考來源附連結；菜名、步驟是一般料理常識，不照抄別的遊戲
 
+## 連線和整合（12/23 起也交給 Grok）
+
+**D1 修連線和伺服器的問題**
+- 來源：[A2 審查報告](https://github.com/zhi816/messy-pot/pull/4#issuecomment-7983729594)的 1 高、3 中、2 低。Claude 還沒有核對，先寫測試重現，重現不了就寫明，不要改
+- 順序：先修 `?open=1` 可以繞過開房限制（`src/server/index.ts`、`src/server/room.ts`），再照嚴重度
+- 「中途加入的新玩家讓人數和星線對不上」會影響玩法：原本在這局的人斷線一定能回來；全新的人預設等下一關才上場。先做成草稿 PR，標「等宇看」
+- 做法：**一個改動一個小 PR**。改之前和改之後都跑 `npm run check` 和 `npx playwright test situations rough`，兩次結果貼在 PR
+- 不能退步：伺服器決定結果、斷線時其他人繼續玩、斷線的人能回到原座位、Cloudflare 免費方案夠用。先讀 `docs/tech/NETWORK.md`、ADR-0005、ADR-0008、ADR-0021
+- 完成：每個問題都有修之前會失敗、修之後會過的測試
+
+**D2 整合成一條分支**
+- 現況：`mac/browser-test` 已包含 #3 和 #1 的全部內容；`main` 另有 5 個提交它沒有。12/23 試合併，只有 `CHANGELOG.md` 衝突，兩邊都留就好
+- 做：從 `mac/browser-test` 開 `grok/integration`，合入 `main`，再一個一個合入自己做完、檢查通過的 `grok/` 分支；開草稿 PR 到 `main`。每合一個就跑 `npm run check`，全部合完跑 `npm run test:e2e`
+- 不合入：`grok/benchmark-ready-set-cook`（原作截圖）、標「等宇看」的 PR、角色分支
+- 不要改：別人的分支、原本的 #1、#3、#4。合併到 `main` 由宇決定
+- 完成：檢查全過，PR 列出合入了哪些、還沒合入哪些
+
 ## 做完的
+- 2026-12-23 [Grok] A2 審查 PR #4，結果在 PR #4 的留言，修正排在 D1
 - 2026-12-23 [Grok] 整理參考遊戲的資料（PR #5，不合併）；[Claude Duet] 核對完，結果在 [REFERENCE_CHECK.md](design/REFERENCE_CHECK.md)
 
