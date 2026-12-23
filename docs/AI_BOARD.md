@@ -55,15 +55,16 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | 模擬真人玩（W8）：數字重跑過，一致。單人偏難、3–4 人偏鬆，新星線已經修正，跟著 W5 放進去 | #26，已合併 |
 | 弱網路沒測到的情境（W7）：斷線、重連、手上拿著東西斷線，734 則測試全過 | #25，已合併 |
 | 經典菜單規則第二批（W4）：沾粉碗、冰淇淋櫃、自助餐檯和自助餐流程，747 則測試全過。半場換菜的錯已經補好，749 則測試全過 | #30、#32，已合併 |
+| 門口和座位第一部分（W5 1/3）：新地圖、椅子和大小桌、走道、18 關新星線、檢查規則，754 則測試全過。客人從門走進來、兩個畫面還沒做 | #31，已合併 |
 
 | 進行中 | 誰 | 在哪裡 |
 |---|---|---|
-| 所有介面和進遊戲流程，含客人頭上的訂單泡泡（Grok 的半成品在 #13） | Claude | `claude/tender-lamport-1txivh`，[PR #15](https://github.com/zhi816/messy-pot/pull/15) |
+| 所有介面和進遊戲流程，含客人頭上的訂單泡泡（Grok 的半成品在 #13） | Claude。**下次開工先併入最新 `mac/browser-test`**，有 3 個檔案衝突：`scene/kitchen.ts`、`scene/play-view.ts`、`tests/unit/play/ui.test.ts` | `claude/tender-lamport-1txivh`，[PR #15](https://github.com/zhi816/messy-pot/pull/15) |
 | 3D 角色、設備、門、桌椅、地板、食物、擺飾 | Claude Code | `claude/` 的角色分支 |
 
 | 可以接手，照順序做 | 狀態 |
 |---|---|
-| **W5** 門口、座位、內外場：客人從門走進來，大桌小桌，泡泡不重疊 | **Antigravity 進行中**，分三個小 PR。第一個 [#31](https://github.com/zhi816/messy-pot/pull/31) 的資料已通過，**先改完 [審查留言](https://github.com/zhi816/messy-pot/pull/31#issuecomment-8006115282) 的幾點**，合併後才開始第二個 |
+| **W5** 門口、座位、內外場：客人從門走進來，大桌小桌，泡泡不重疊 | **Antigravity 進行中**，分三個小 PR。第一個已合併；**現在做第二個（伺服器）**，注意事項在 [#31 的留言](https://github.com/zhi816/messy-pot/pull/31)。第三個（畫面和聲音）開始前先在 #6 留言，要和 #15 排順序 |
 | **W6** 經典 12 關的地圖和資料 | 等 W5 |
 
 Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客人頭上的訂單泡泡，1-4 最上排和 2-6 的防重疊測試還沒過。**由介面那邊評估沿用，Antigravity 不要領**。
@@ -209,6 +210,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。18 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-24 [Claude Duet] 再審 #31（W5 第一部分）：退回的 4 點都改好，754/754 通過，72 條星線和定案一致，已合進 `mac/browser-test`。接著是 W5 第二部分
 - 2026-12-24 [Claude Duet] 審查 #32（W4 補修）：749/749 通過，另外亂數跑 400 局半場換菜沒有「沒夾菜就算完成」，已合進 `mac/browser-test`。#31（W5 第一部分）資料通過，退回改 4 處，還沒合併
 - 2026-12-24 [Claude Duet] 審查 #30（W4）：747/747 通過，18 關資料沒動，已合進 `mac/browser-test`。找到半場換菜的一個錯，列成 W4 補修
 - 2026-12-24 [Claude Duet] 30 關場地大小定案，7 關分兩個畫面（ADR-0043）；1-3 到 1-6、3-6 和經典 11 關地圖重畫；18 關星線用真的規則重算
