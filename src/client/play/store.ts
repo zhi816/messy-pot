@@ -6,7 +6,7 @@ import type { Platform, Session } from '../contract.ts';
 import { createSession } from '../net/session.ts';
 import { createWebPlatform } from '../platform/web.ts';
 import { toastOf } from './model/hud.ts';
-import { type Insets, STRIP } from './model/view.ts';
+import { type Insets, RAIL, STRIP } from './model/view.ts';
 import { type Actor, Director, type Scene } from './scene/director.ts';
 import { keepAwake, screen, tryLandscape } from './screen.ts';
 
@@ -218,14 +218,14 @@ export class Store {
     }));
     if (room.phase === 'result') {
       const mood = (room.result?.stars ?? 0) > 0 ? 'cheer' : undefined;
-      return { kind: 'chefs', actors, me, pad: beside(0.52, 60, 24), ...(mood && { mood }) };
+      return { kind: 'chefs', actors, me, pad: beside(0.58, 60, 24), ...(mood && { mood }) };
     }
     const level = levelById(room.level);
     const map = session.map.value;
     if (room.phase === 'lobby' || !map || !level) {
       return { kind: 'chefs', actors, me, pad: beside(0.58, 74, 58) };
     }
-    return { kind: 'kitchen', session, level, pad: pad({ top: STRIP, right: 6, bottom: 6, left: 6 }) };
+    return { kind: 'kitchen', session, level, pad: pad({ top: STRIP, right: 6, bottom: RAIL, left: 6 }) };
   }
 }
 

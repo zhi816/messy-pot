@@ -33,57 +33,63 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
           ? '新的個人最佳！'
           : best?.old
             ? `你的最佳：${best.old.stars} 顆星、${best.old.score} 分`
-            : '';
+            : '還沒有個人最佳';
   return (
     <main class="result">
       <section class="side">
-        <h2>
-          {levelById(r.level)?.name}
-          <small>{r.crew} 人</small>
-        </h2>
-        <div class="medal" role="img" aria-label={`${r.stars} 顆星`}>
-          {[0, 1, 2].map((i) => (
-            <span key={i} style={{ animationDelay: `${0.45 + i * 0.42}s` }}>
-              <Star on={i < r.stars} />
-              <small>{r.marks[i as 0 | 1 | 2]}</small>
-            </span>
-          ))}
+        <div class="result-main">
+          <h2>
+            {levelById(r.level)?.name}
+            <small class="crew">{r.crew} 人</small>
+          </h2>
+          <div class="medal" role="img" aria-label={`${r.stars} 顆星`}>
+            {[0, 1, 2].map((i) => (
+              <span key={i} style={{ animationDelay: `${0.45 + i * 0.42}s` }}>
+                <Star on={i < r.stars} />
+                <small>{r.marks[i as 0 | 1 | 2]}</small>
+              </span>
+            ))}
+          </div>
+          <p class="total">
+            <b>{r.score}</b>
+            <span>分</span>
+            <small>{next > 0 ? `再 ${next} 分就多一顆星` : '三顆星全拿！'}</small>
+          </p>
         </div>
-        <p class="total">
-          <b>{r.score}</b> 分<small>{next > 0 ? `再 ${next} 分就多一顆星` : '三顆星全拿！'}</small>
-        </p>
-        <ul class="lines">
-          {resultLines(r).map((l) => (
-            <li key={l.label} class={l.value < 0 ? 'bad' : ''}>
-              {l.label}
-              <b>{l.value < 0 ? `−${-l.value}` : l.value}</b>
-            </li>
-          ))}
-        </ul>
-        <ul class="praise">
-          {room.seats
-            .filter((s) => r.stats[s.i])
-            .map((s) => (
-              <li key={s.i}>
-                <b>{s.name}</b>
-                <span>{praise(r, s.i)}</span>
+        <div class="result-detail">
+          <ul class="lines">
+            {resultLines(r).map((l) => (
+              <li key={l.label}>
+                <span>{l.label}</span>
+                <b class={l.value < 0 ? 'bad' : ''}>{l.value < 0 ? `−${-l.value}` : l.value} 分</b>
               </li>
             ))}
-        </ul>
-        <div class="row">
-          <span class={best?.better ? 'saved new' : 'saved'}>{saved}</span>
-          {host ? (
-            <>
-              <Button store={store} onClick={() => session.again()}>
-                再來一次
-              </Button>
-              <Button store={store} kind="main" onClick={() => session.quitLevel()}>
-                回選關
-              </Button>
-            </>
-          ) : (
-            <span class="line">等房主選下一關</span>
-          )}
+          </ul>
+          <ul class="praise">
+            {room.seats
+              .filter((s) => r.stats[s.i])
+              .map((s) => (
+                <li key={s.i}>
+                  <b>{s.name}</b>
+                  <span>{praise(r, s.i)}</span>
+                </li>
+              ))}
+          </ul>
+          <p class={best?.better ? 'saved new' : 'saved'}>{saved}</p>
+          <div class="result-actions">
+            {host ? (
+              <>
+                <Button store={store} onClick={() => session.again()}>
+                  再來一次
+                </Button>
+                <Button store={store} kind="main" onClick={() => session.quitLevel()}>
+                  回選關
+                </Button>
+              </>
+            ) : (
+              <span class="line">等房主選下一關</span>
+            )}
+          </div>
         </div>
       </section>
     </main>

@@ -73,6 +73,20 @@ export const wareName = (recipe: string): string | null => {
   return container && WARE[container];
 };
 
+/** 湯湯水水和飯麵畫成碗，和其他用盤子的菜分開（和 3D 成品同一條規則） */
+const inBowl = (parts: readonly string[]) =>
+  parts.some((p) => p === 'boil(tomato+)' || p === 'boil(noodle)' || p === 'rice');
+
+/** 底欄用的器皿圖：盤、碗、杯、紙袋、鐵盤。飲料的杯子本身就是容器 */
+export const wareIcon = (recipe: string): '盤' | '碗' | '杯' | '袋' | '鐵盤' | null => {
+  const { container, parts } = recipeOf(recipe);
+  if (container === null) return '杯';
+  if (container === 'bag') return '袋';
+  if (container === 'pan') return '鐵盤';
+  if (container === 'plate') return inBowl(parts) ? '碗' : '盤';
+  return null;
+};
+
 /** 這一關會出現的所有餐點，照第一次出現的順序 */
 export const menuOf = (level: LevelDef): string[] => [
   ...new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat()),
@@ -349,7 +363,7 @@ export function resultLines(r: ResultInfo): ResultLine[] {
 /** 每個人最亮眼的一件事：只誇獎、不排名（BENCHMARK §5） */
 export function praise(r: ResultInfo, seat: number): string {
   const s = r.stats[seat];
-  const fallback = '一起撐完全場';
+  const fallback = r.crew <= 1 ? '獨自撐完全場' : '一起撐完全場';
   if (!s) return fallback;
   const all: [number, string][] = [
     [s.served * 1.3, `送出 ${s.served} 份餐`],

@@ -5,7 +5,7 @@ import type { CallWire, Process, StationWire } from '../../../shared/sim/types.t
 import { callView, EMOTES, orderViews } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
 import { type Point, project, type View, worldX, worldZ } from '../model/view.ts';
-import { badgeHeight } from './kitchen.ts';
+import { badgeHeight, seatOf } from './kitchen.ts';
 
 /**
  * 疊在 3D 上面的 2D 畫布：進度環、客人的泡泡、名牌、飄字。
@@ -88,7 +88,11 @@ export class Overlay {
     }
     for (const o of orderViews(f.entities, f.tick)) {
       const s = o.table ? f.map.byId.get(o.table) : undefined;
-      if (s) this.order(spot(s, 1.02), o, f.view);
+      if (!s) continue;
+      // 客人坐在桌子外側，泡泡要對準人，不能對準桌心
+      const seat = seatOf(f.map, s);
+      const at = project(f.view, worldX(w, s.x) + seat.x, 1.08 + seat.y, worldZ(h, s.y) + seat.z);
+      this.order(at, o, f.view);
     }
     this.call(f, spot);
     this.names(f.view, f.people, f.me, KITCHEN_NAME);
@@ -99,7 +103,7 @@ export class Overlay {
   drawLineUp(view: View, people: readonly Person[], me: number, dt: number, apart: number): void {
     this.begin(view, dt);
     const gap = project(view, apart, 1.14, 0).x - project(view, 0, 1.14, 0).x;
-    this.names(view, people, me, people.length > 1 ? gap - 8 : view.width / 2, 1.14);
+    this.names(view, people, me, people.length > 1 ? gap - 8 : view.width / 2, people.length > 1 ? 0.86 : 1.08);
   }
 
   /** 太長的名字後面變成「…」。每個畫格都會問，所以記住算過的 */
@@ -167,15 +171,17 @@ export class Overlay {
     fill: string,
     edge: string,
     tail?: number,
+    tipX = x,
   ): void {
     const { c } = this;
     const r = Math.min(h / 2, 12);
     c.beginPath();
     c.roundRect(x - w / 2, y - h / 2, w, h, r);
     if (tail) {
-      c.moveTo(x - 5, y + h / 2 - 1);
-      c.lineTo(x, y + h / 2 + tail);
-      c.lineTo(x + 5, y + h / 2 - 1);
+      const tx = Math.min(x + w / 2 - 8, Math.max(x - w / 2 + 8, tipX));
+      c.moveTo(tx - 5, y + h / 2 - 1);
+      c.lineTo(tipX, y + h / 2 + tail);
+      c.lineTo(tx + 5, y + h / 2 - 1);
     }
     c.lineWidth = 3;
     c.strokeStyle = edge;
@@ -254,8 +260,9 @@ export class Overlay {
     const w = items * size + 12;
     // 靠邊的桌子泡泡往內推，不要超出畫面
     const x = Math.min(v.width - w / 2 - 4, Math.max(w / 2 + 4, at.x));
-    const y = Math.max(62, at.y - 22);
-    this.capsule(x, y, w, 34, CREAM, MOOD[o.mood], 6);
+    const y = Math.max(40, at.y - 26);
+    const tail = Math.max(8, at.y - (y + 17));
+    this.capsule(x, y, w, 34, CREAM, MOOD[o.mood], tail, at.x);
     if (o.asking) {
       this.text('!', x, y - 2 + Math.sin(this.t * 6) * 1.5, 21, MOOD.red);
     } else {
@@ -295,9 +302,10 @@ export class Overlay {
     this.c.font = `800 13px ${FONT}`;
     const w = this.c.measureText(label).width + 20;
     const x = Math.min(f.view.width - w / 2 - 6, Math.max(w / 2 + 6, at.x));
-    const y = Math.max(64, at.y - 24 + (mine ? Math.sin(this.t * 8) * 3 : 0));
+    const y = Math.max(40, at.y - 24 + (mine ? Math.sin(this.t * 8) * 3 : 0));
     const color = n.seat === null ? INK : seatColor(n.seat);
-    this.capsule(x, y, w, 26, color, CREAM, 6);
+    const tail = Math.max(6, at.y - (y + 13));
+    this.capsule(x, y, w, 26, color, CREAM, tail, at.x);
     this.text(label, x, y + 1, 13, CREAM);
     this.c.fillStyle = CREAM;
     this.c.fillRect(x - w / 2 + 10, y + 9, (w - 20) * n.left, 2.5);
@@ -362,8 +370,9 @@ export class Overlay {
       this.c.font = `800 14px ${FONT}`;
       const w = this.c.measureText(label2).width + 22;
       const x = Math.min(v.width - w / 2 - 6, Math.max(w / 2 + 6, at.x));
-      const top = Math.max(60, at.y - 34);
-      this.capsule(x, top, w, 28, CREAM, seatColor(p.seat), 6);
+      const top = Math.max(40, at.y - 34);
+      const tail = Math.max(6, at.y - (top + 14));
+      this.capsule(x, top, w, 28, CREAM, seatColor(p.seat), tail, at.x);
       this.text(label2, x, top + 1, 14, INK);
     }
     for (const [seat, b] of this.bubbles) {

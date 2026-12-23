@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page } from '@playwright/test';
-import { fitView, project, STRIP, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
+import { fitView, project, RAIL, STRIP, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
 import { TICK_HZ } from '../../src/shared/config.ts';
 import { applyPatch, type Json } from '../../src/shared/entities.ts';
 import { levelById } from '../../src/shared/levels/index.ts';
@@ -99,7 +99,7 @@ export class Cook {
     const size = this.turned ? { width: v.height, height: v.width } : v;
     const { grid, byId } = this.terrain!.map;
     const u = Math.min(1.8, Math.max(0.9, Math.min(size.width / 667, size.height / 375)));
-    const pad = { top: STRIP * u, right: 6 * u, bottom: 6 * u, left: 6 * u };
+    const pad = { top: STRIP * u, right: 6 * u, bottom: RAIL * u, left: 6 * u };
     const view = fitView(size.width, size.height, pad, grid.w, grid.h);
     const s = byId.get(id)!;
     return project(view, worldX(grid.w, s.x), TOP, worldZ(grid.h, s.y));
