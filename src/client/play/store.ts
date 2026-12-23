@@ -33,6 +33,10 @@ const COME_BACK: ReadonlySet<ErrorCode> = new Set(['full', 'version', 'auth']);
 const READ_MS = 6000;
 const READ_AGAIN_MS = 3000;
 
+/** 開房間時連不上：隔多久再試、最多試幾次 */
+const OPEN_AGAIN_MS = 3000;
+const OPEN_TRIES = 10;
+
 const secondsTo = (at: number | null): number | null => {
   const left = at === null ? 0 : Math.ceil((at - performance.now()) / 1000);
   return left > 0 ? left : null;
@@ -46,7 +50,11 @@ export class Store {
   readonly code = signal<string | null>(null);
   readonly sheet = signal<Sheet | null>(null);
   readonly toast = signal<{ n: number; text: string } | null>(null);
+  /** 正在開房間 */
   readonly busy = signal(false);
+  /** 開房間時連不上，正在自己重試 */
+  readonly retrying = signal(false);
+  private opening = 0;
   /** 大廳裡自己的角色站在畫面上的哪一塊，由大廳量好放進來 */
   readonly mirror = signal<Box | null>(null);
   private toasts = 0;
@@ -124,14 +132,32 @@ export class Store {
     if (this.busy.value) return;
     tryLandscape();
     this.busy.value = true;
-    const r = await this.platform.rooms.create();
+    const mine = ++this.opening;
+    for (let left = OPEN_TRIES; ; left--) {
+      const r = await this.platform.rooms.create();
+      // 等的時候改去朋友的房間了
+      if (mine !== this.opening) return;
+      if (r.ok) return this.join(r.code, true);
+      if (r.why !== 'offline' || left <= 1) {
+        this.giveUp();
+        return this.say(r.why === 'offline' ? GONE.offline : GONE['rate-limit']);
+      }
+      this.retrying.value = true;
+      await new Promise((done) => setTimeout(done, OPEN_AGAIN_MS));
+      if (mine !== this.opening) return;
+    }
+  }
+
+  /** 不再試著開房間 */
+  private giveUp(): void {
+    this.opening++;
     this.busy.value = false;
-    if (r.ok) this.join(r.code, true);
-    else this.say(r.why === 'offline' ? GONE.offline : GONE['rate-limit']);
+    this.retrying.value = false;
   }
 
   /** open：剛開的房間或邀請連結，過期了就重新打開；自己打的代碼不會，免得打錯字變成新房間 */
   join(code: string, open: boolean): void {
+    this.giveUp();
     this.drop();
     tryLandscape();
     const session = this.connect({ code, open, profile: this.platform.identity.profile.peek() });
@@ -240,10 +266,10 @@ export class Store {
     const me = session?.me.value ?? -1;
     if (!session || !room || me < 0 || this.sheet.value === 'look') {
       const { name, look } = this.platform.identity.profile.value;
-      // 換造型時左上角有兩個按鈕，名牌要在它們下面
-      const pad = this.sheet.value === 'look' ? beside(0.6, 74) : beside(0.54);
+      // 左上角有按鈕，角色和名牌要在它們下面
+      const pad = this.sheet.value === 'look' ? beside(0.6, 74) : beside(0.54, 58);
       const actor: Actor = { seat: 0, name: this.sheet.value === 'look' ? name : '', look, on: true };
-      return { kind: 'chefs', actors: [actor], me: 0, pad };
+      return { kind: 'chefs', actors: [actor], me: 0, pad, shop: true };
     }
     if (room.phase === 'result' && room.result) {
       const { stats, stars } = room.result;

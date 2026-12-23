@@ -43,6 +43,7 @@ export type Scene =
   | { kind: 'none' }
   /**
    * 平視站成一排的角色：首頁、換造型、大廳、結算。small：站在小窗口裡，地毯縮到腳邊。
+   * shop：首頁和換造型，後面是店裡的牆和地板。
    * spots：結算時分站兩邊，每個人在畫面上的 x；背景換成剛剛的廚房和出餐檯
    */
   | {
@@ -52,9 +53,13 @@ export type Scene =
       pad: Insets;
       mood?: 'cheer';
       small?: true;
+      shop?: true;
       spots?: readonly number[];
     }
   | { kind: 'kitchen'; session: Session; level: LevelDef; pad: Insets; u: number; safe: Insets };
+
+/** 中途才來，正在等下一關 */
+const waits = (s: Session): boolean => s.room.peek()?.seats.find((x) => x.i === s.me.peek())?.wait === true;
 
 const ICON_SIZE = 160;
 /** 整道菜在今日菜單上放得很大 */
@@ -129,11 +134,13 @@ export class Director {
   show(next: Scene): void {
     if (next.kind !== this.scene.kind) this.overlay.clear();
     this.scene = next;
-    if (!this.kit) return;
+    // 模型還沒到也先把背景擺好
     const counter = next.kind === 'chefs' && next.spots !== undefined;
+    this.canvas.classList.toggle('counter', counter);
+    this.canvas.classList.toggle('shop', next.kind === 'chefs' && next.shop === true);
+    if (!this.kit) return;
     // 收掉廚房以前先拍一張，結算時放在後面
     if (counter && this.play) this.stage.keepView();
-    this.canvas.classList.toggle('counter', counter);
     if (next.kind !== 'kitchen') this.endPlay();
     if (next.kind !== 'chefs') this.clearLine();
     if (next.kind === 'chefs') this.lineUp(next);
@@ -164,7 +171,7 @@ export class Director {
   /** 手指點在畫布上的一點（相對畫布左上角）。回傳有沒有點到東西 */
   tap(at: Point): boolean {
     const s = this.scene;
-    if (s.kind !== 'kitchen' || !this.play || !this.view) return false;
+    if (s.kind !== 'kitchen' || !this.play || !this.view || waits(s.session)) return false;
     const hit = pick(this.view, this.play.map, at);
     if (!hit) return false;
     if (hit.do === 'use') s.session.interact(hit.station.id);
@@ -190,10 +197,10 @@ export class Director {
       this.rug = this.stage.mesh(podium('#f3e8d1', '#a9bca4'));
       this.stage.scene.add(this.rug);
     }
-    // 結算的背景是 styles.css 的 #stage.counter，這裡留透明
-    this.stage.mood(s.spots ? null : '#e9ecdf', '#fff0dc');
+    // 結算和首頁的背景是 styles.css 的 #stage.counter、#stage.shop，這裡留透明
+    this.stage.mood(s.spots || s.shop ? null : '#e9ecdf', '#fff0dc');
     this.rug.visible = s.actors.length > 0 && !s.spots;
-    this.rug.scale.setScalar(s.small ? 0.28 : 1);
+    this.rug.scale.setScalar(s.small ? 0.28 : s.shop ? 0.36 : 1);
     const wanted = new Set(s.actors.map((a) => a.seat));
     for (const [seat, chef] of this.line) {
       if (wanted.has(seat)) continue;
@@ -327,6 +334,7 @@ export class Director {
       people,
       guests: play.guests(entities),
       me,
+      waits: waits(session),
       u: s.u,
       safe: s.safe,
     });

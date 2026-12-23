@@ -50,6 +50,9 @@ if (q.has('tense')) {
   if (o) o.d = Math.round((snap?.tick ?? 0) + o.n * 0.2);
 }
 
+// 中途才來的人不在廚房裡，客人也不會叫他
+if (show === 'wait') entities.delete(`c${me}`);
+
 const room = signal<RoomState>({
   code: 'K7M4',
   phase,
@@ -74,7 +77,9 @@ const nothing = () => {};
 const session: Session = {
   link: signal<LinkState>((q.get('link') as LinkState) ?? 'online'),
   quality: signal({ rtt: 40, jitter: 4, level: 'good' as const }),
-  room, me: signal(me), error: signal(null),
+  // ?screen=enter：還沒進到房間（加 &off=1 是連不上）
+  room: show === 'enter' ? signal(null) : room, me: signal(show === 'enter' ? -1 : me),
+  error: signal(show === 'enter' && q.has('off') ? 'offline' : null),
   map: signal(phase === 'lobby' || show === 'tip' ? null : terrain.map), terrain: signal(phase === 'lobby' ? null : terrain),
   serverNow: () => now, tick: () => (show === 'go' || show === 'count' ? 5 : (snap?.tick ?? 0)), chefs: () => poses, entities,
   onEvent: () => nothing, onEmote: () => nothing,
@@ -91,16 +96,34 @@ effect(() => {
   get('app').style.height = `${screen.value.h}px`;
 });
 
+// ?screen=invited：點朋友的連結進來
+if (show === 'invited') history.replaceState(null, '', `/r/K7M4${location.search}`);
 const platform = createWebPlatform({ api: () => new Promise(() => {}) });
 platform.identity.update({ name: NAMES[me]!, look: looks[me]! });
 const stars: Record<string, number> = { '1-1': 3, '1-2': 3, '1-3': 2, '1-4': 1, '1-5': 1, '2-1': 2 };
 (platform.saves.records as unknown as { value: ReadonlyMap<string, LevelRecord> }).value = new Map(
   Object.entries(stars).map(([k, n]) => [k, { level: k, stars: n, score: 180 + n * 140, crew: 4, mates: [] }]),
 );
+if (q.has('fresh')) (platform.identity.named as unknown as { value: boolean }).value = false;
 const audio = createAudio();
 const store = new Store(platform, audio, new Director(get<HTMLCanvasElement>('stage'), get<HTMLCanvasElement>('paper'), audio), () => session);
+if (q.has('model')) {
+  // 模型還沒到：不畫角色
+  const { director } = store;
+  const draw = director.show.bind(director);
+  director.show = (s) => draw(s.kind === 'chefs' ? { ...s, actors: [] } : s);
+}
 render(<App store={store} />, get('ui'));
-if (show !== 'home') store.join('K7M4', true);
+if (show !== 'home' && show !== 'invited' && show !== 'look') store.join('K7M4', true);
+if (show === 'look') store.sheet.value = 'look';
+// 模型一直沒載完、載失敗的樣子：?model=loading、?model=failed
+const model = q.get('model');
+if (model) {
+  effect(() => {
+    if (store.director.state.value !== model) (store.director.state as unknown as { value: string }).value = model;
+  });
+  setTimeout(() => Object.assign(window, { done: true }), 3000);
+}
 Object.assign(window, { store });
 // 結算的背景是剛剛那間廚房：先畫一下廚房，再換成結算
 if (show === 'result') {

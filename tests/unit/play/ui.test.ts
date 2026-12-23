@@ -49,6 +49,7 @@ describe('換造型的視窗', () => {
         },
       },
       session: signal({ setLook: (name: string) => sent.push(name) }),
+      director: { want: () => {}, icons: signal(new Map()) },
       sheet,
       audio: { ui: () => {} },
     } as unknown as Store;

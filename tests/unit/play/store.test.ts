@@ -34,6 +34,7 @@ let urls: (string | null)[];
 let refreshed: number;
 let told: number;
 let awake: string[];
+let create: () => Promise<{ ok: true; code: string } | { ok: false; why: string }>;
 let store: Store;
 
 const settle = () => new Promise((done) => setTimeout(done, 0));
@@ -89,6 +90,7 @@ beforeEach(async () => {
         named: signal(true),
       },
       saves: { refresh: async () => void refreshed++, records: signal(new Map([['1-2', {}]])) },
+      rooms: { create: () => create() },
       invite: { setUrl: (code: string | null) => void urls.push(code) },
     } as unknown as Platform,
     { scene: () => {}, ui: () => {} } as unknown as GameAudio,
@@ -281,5 +283,53 @@ describe('今日菜單', () => {
     store.join('AB2C', false);
     made.at(-1)!.room.value = room({ phase: 'loading' });
     expect(store.loadLeft()).toBeNull();
+  });
+});
+
+describe('開房間時連不上', () => {
+  let tries: number;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    tries = 0;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  /** 前 n 次連不上，之後就開得成 */
+  const offlineFor = (n: number) => {
+    create = async () => (++tries > n ? { ok: true, code: 'QQ22' } : { ok: false, why: 'offline' });
+  };
+
+  it('自己一直試，網路回來就直接進房', async () => {
+    offlineFor(2);
+    void store.open();
+    await vi.advanceTimersByTimeAsync(100);
+    expect([store.busy.value, store.retrying.value, tries]).toEqual([true, true, 1]);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect([store.busy.value, store.retrying.value, store.code.value]).toEqual([false, false, 'QQ22']);
+  });
+
+  it('等的時候改去朋友的房間：不會又被拉去新房間', async () => {
+    offlineFor(1);
+    void store.open();
+    await vi.advanceTimersByTimeAsync(100);
+    store.join('AB2C', false);
+    expect([store.busy.value, store.retrying.value]).toEqual([false, false]);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect([made.length, store.code.value, tries]).toEqual([1, 'AB2C', 1]);
+  });
+
+  it('試太久就停下來說清楚，按鈕可以再按', async () => {
+    offlineFor(99);
+    void store.open();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect([store.busy.value, store.retrying.value, tries]).toEqual([false, false, 10]);
+    expect(store.toast.value?.text).toContain('連不上線');
+  });
+
+  it('不是網路的問題就不重試', async () => {
+    create = async () => ({ ok: false, why: `busy${++tries}` });
+    await store.open();
+    expect([tries, store.busy.value]).toEqual([1, false]);
   });
 });

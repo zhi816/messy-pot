@@ -310,10 +310,10 @@ export class PlayView {
     return this.chefs.get(seat)?.chef;
   }
 
-  /** 角色頭頂在世界座標的位置，名牌與表情用 */
+  /** 角色頭頂在世界座標的位置，名牌與表情用。沒上場的人（等下一關）沒有 */
   headOf(seat: number): { x: number; z: number } | null {
     const c = this.chefs.get(seat);
-    return c ? { x: c.chef.root.position.x, z: c.chef.root.position.z } : null;
+    return c?.chef.root.visible ? { x: c.chef.root.position.x, z: c.chef.root.position.z } : null;
   }
 
   dress(seat: number, look: Parameters<Chef['wear']>[0]): void {

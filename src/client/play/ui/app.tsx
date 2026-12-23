@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { screen, toGame, turnScreen } from '../screen.ts';
 import type { Store } from '../store.ts';
-import { Home } from './home.tsx';
+import { Dressing, Enter, Home } from './home.tsx';
 import { Count, Menu, Tip } from './intro.tsx';
 import { Hud, Waiting } from './kitchen.tsx';
 import { Lobby } from './lobby.tsx';
@@ -69,27 +69,12 @@ function Page({ store }: { store: Store }) {
   const sheet = store.sheet.value;
   if (sheet === 'look') return <LookEditor store={store} />;
   if (!session) return <Home store={store} />;
-  if (!room || session.me.value < 0) {
-    return (
-      <main class="wait">
-        <p>
-          {session.error.value === 'offline'
-            ? '連不上線，網路好了會自動進去'
-            : session.link.value === 'reconnecting'
-              ? '連線不太穩，再試一次…'
-              : `進入房間 ${store.code.value}…`}
-        </p>
-        <Button store={store} back onClick={() => store.leave()}>
-          回首頁
-        </Button>
-      </main>
-    );
-  }
+  if (!room || session.me.value < 0) return <Enter store={store} session={session} />;
   if (room.phase === 'lobby') return <Lobby store={store} session={session} room={room} />;
   if (room.phase === 'result' && room.result) return <Result store={store} session={session} room={room} />;
   const mine = room.seats.find((s) => s.i === session.me.value);
+  if (!store.kitchen.value) return <Tip store={store} room={room} wait={mine?.wait === true} />;
   if (mine?.wait) return <Waiting store={store} session={session} room={room} />;
-  if (!store.kitchen.value) return <Tip store={store} room={room} />;
   if (room.phase === 'loading') return <Menu store={store} session={session} room={room} />;
   // 倒數時就把遊戲中的資訊擺好，開工那一刻畫面不會跳
   return (
@@ -151,19 +136,11 @@ export function App({ store }: { store: Store }) {
         {!upright && <Page store={store} />}
         {store.sheet.value === 'login' && <Login store={store} />}
         {store.sheet.value === 'sound' && <Sound store={store} />}
-        {model !== 'ready' && !inLevel && (
-          <div class="boot">
-            {model === 'loading' ? (
-              <p>熱鍋中…</p>
-            ) : (
-              <>
-                <p>畫面沒載完，檢查網路再試一次</p>
-                <Button store={store} kind="main" onClick={() => void store.director.load()}>
-                  再試一次
-                </Button>
-              </>
-            )}
-          </div>
+        {!upright && model !== 'ready' && !inLevel && (
+          <Dressing
+            store={store}
+            at={room?.phase === 'lobby' && !store.sheet.value ? store.mirror.value : null}
+          />
         )}
         {lost && (
           <p class="lost" role="status">

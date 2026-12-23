@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { type Look, randomLook } from '../../../shared/look.ts';
-import { LOOK_ROWS } from '../model/looks.ts';
+import { hasHat, LOOK_ROWS } from '../model/looks.ts';
+import { hatPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { NameField } from './home.tsx';
-import { Button } from './parts.tsx';
+import { Button, Icon, Pic } from './parts.tsx';
 
 /** 在房間裡換的造型也要讓朋友看到；停手一下才送，不要每點一次就送一次 */
 export function useShareLook(store: Store): void {
@@ -62,7 +63,7 @@ export function LookEditor({ store }: { store: Store }) {
                 <button
                   type="button"
                   key={o.label}
-                  class={`${o.swatch ? 'swatch' : 'chip'} ${look[row.key] === i ? 'on' : ''}`}
+                  class={`${o.swatch ? 'swatch' : row.key === 'hat' ? 'chip cap' : 'chip'} ${look[row.key] === i ? 'on' : ''}`}
                   style={o.swatch ? { background: o.swatch } : undefined}
                   aria-label={o.label}
                   aria-pressed={look[row.key] === i}
@@ -71,7 +72,15 @@ export function LookEditor({ store }: { store: Store }) {
                     set({ ...look, [row.key]: i });
                   }}
                 >
-                  {!o.swatch && o.label}
+                  {row.key === 'hat' ? (
+                    hasHat(i) ? (
+                      <Pic store={store} id={hatPic(look, i)} />
+                    ) : (
+                      <Icon name="none" />
+                    )
+                  ) : (
+                    !o.swatch && o.label
+                  )}
                 </button>
               ))}
             </div>

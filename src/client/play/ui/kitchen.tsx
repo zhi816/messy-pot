@@ -14,19 +14,46 @@ import { SoundRows } from './sound.tsx';
 
 type Props = { store: Store; session: Session; room: RoomState };
 
-/** 開局後才進來：先看朋友玩，等下一關再上場 */
-export function Waiting({ store, room }: Props) {
+/** 點底欄的菜：大一點的做法 */
+function Recipes(p: { store: Store; dishes: readonly string[]; onClose: () => void }) {
   return (
-    <div class="intro">
-      <Dialog title="這一關已經開始了">
-        <p class="line">你來得晚了一點，先等這關結束。下一關或回到大廳就可以一起玩。</p>
-        <p class="line hint">{room.crew} 人局進行中，人數和星星門檻不會因為你加入而改變。</p>
-        <div class="row">
-          <Button store={store} kind="main" onClick={() => store.leave()}>
-            離開房間
-          </Button>
-        </div>
-      </Dialog>
+    <Dialog title={p.dishes.length === 1 ? '怎麼做' : '菜單'} shut={p.store} class="wide" onClose={p.onClose}>
+      <div class="recipes">
+        {p.dishes.map((id) => (
+          <Recipe key={id} store={p.store} id={id} />
+        ))}
+      </div>
+    </Dialog>
+  );
+}
+
+/** 開局後才進來：先看朋友煮，下一關再上場 */
+export function Waiting({ store, session, room }: Props) {
+  useBeat(250);
+  const level = levelById(room.level) as LevelDef;
+  const [dish, setDish] = useState<string | null>(null);
+  const seconds = boardView(session.entities, session.tick(), level)?.seconds ?? null;
+  const soon = room.phase !== 'playing';
+  const headline = soon
+    ? '朋友正要開始這一關'
+    : room.pause
+      ? '朋友按了暫停'
+      : seconds === null
+        ? '朋友還在煮這一關'
+        : `這一關還有 ${clock(seconds)}`;
+  return (
+    <div class="hud">
+      <Button store={store} icon="back" label="離開房間" class="exit" back onClick={() => store.leave()} />
+      <p class="meanwhile">
+        <b>{headline}</b>
+        <small>
+          {session.link.value === 'reconnecting' ? '連線斷了，正在重新連線…' : '先看他們煮，下一關一起玩'}
+        </small>
+      </p>
+      <BottomSlot>
+        <RecipeBar store={store} dishes={menuOf(level)} current={dish} onPick={setDish} />
+      </BottomSlot>
+      {dish && <Recipes store={store} dishes={[dish]} onClose={() => setDish(null)} />}
     </div>
   );
 }
@@ -161,21 +188,14 @@ export function Hud({ store, session, room }: Props) {
       </BottomSlot>
 
       {(dish || open === 'menu') && (
-        <Dialog
-          title={dish ? '怎麼做' : '菜單'}
-          shut={store}
-          class="wide"
+        <Recipes
+          store={store}
+          dishes={dish ? [dish] : menu}
           onClose={() => {
             setDish(null);
             setOpen(null);
           }}
-        >
-          <div class="recipes">
-            {(dish ? [dish] : menu).map((id) => (
-              <Recipe key={id} store={store} id={id} />
-            ))}
-          </div>
-        </Dialog>
+        />
       )}
       {room.pause && <Paused store={store} session={session} room={room} />}
     </div>

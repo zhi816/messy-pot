@@ -119,6 +119,26 @@ test('打錯房號、房間滿了，都說得清楚', async ({ browser }) => {
   await expect(late.page.getByText('找不到這個房間')).toBeVisible();
 });
 
+test('中途才來的朋友：先看大家煮和剩下的時間，下一關一起玩', async ({ browser }) => {
+  const host = await Cook.open(await browser.newContext(), '小宇', 9);
+  const code = await gather([host], '1-1');
+  await startLevel([host]);
+  const late = await Cook.open(await browser.newContext(), '阿明', 10);
+  await late.page.goto(`/r/${code}`);
+  await expect(late.page.getByText('先看他們煮，下一關一起玩')).toBeVisible({ timeout: 40_000 });
+  // 第 1 關的時間等第一份送出去才開始走
+  await host.cookUntil(() => host.events.some((e) => e.e === 'serve'));
+  await expect(late.page.getByText(/這一關還有 \d:\d\d/)).toBeVisible();
+  await late.shot('s6-late');
+  await host.button('暫停').tap();
+  await expect(late.page.getByText('朋友按了暫停')).toBeVisible();
+  await host.button('回選關').tap();
+  await host.button('回選關').last().tap();
+  await late.phase('lobby');
+  expect(late.room!.seats.find((s) => s.name === '阿明')?.wait).toBeFalsy();
+  expect([...host.errors, ...late.errors]).toEqual([]);
+});
+
 test('手機直著拿：提示轉向，也可以直接橫著玩；轉過去之後點得準', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const me = await Cook.open(context, '小宇', 9);

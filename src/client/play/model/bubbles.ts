@@ -75,6 +75,12 @@ export function hudBoxes(width: number, u: number, safe: Insets): Box[] {
   ];
 }
 
+/** 中途才來的人在上緣中間看到「這一關還有 1:20」（styles.css 的 .meanwhile） */
+export function waitingBox(width: number, u: number, safe: Insets): Box {
+  const w = 190 * u;
+  return { x: (safe.left + width - safe.right - w) / 2, y: safe.top + 6 * u, w, h: 46 * u };
+}
+
 /** 一個泡泡可以放的所有位置，和它離最好的位置差多少 */
 function options(a: Ask): [Placed, number][] {
   const out: [Placed, number][] = [];

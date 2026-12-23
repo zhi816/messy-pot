@@ -28,7 +28,7 @@ const Place = ({ level }: { level: LevelDef }) => (
 );
 
 /** 模型或地圖還沒到：關卡縮圖、一句玩法、進度。載不下來時在這裡重試 */
-export function Tip({ store, room }: Omit<Props, 'session'>) {
+export function Tip({ store, room, wait }: Omit<Props, 'session'> & { wait: boolean }) {
   const [since] = useState(() => performance.now());
   useBeat(500);
   const level = levelById(room.level);
@@ -56,7 +56,11 @@ export function Tip({ store, room }: Omit<Props, 'session'>) {
             <>
               <progress value={done} aria-label="載入進度" />
               <small role="status">
-                {room.phase === 'loading' ? '準備廚房中…' : '大家開工了，你的廚房馬上就好'}
+                {wait
+                  ? '朋友已經開始了，先看他們煮，下一關一起玩'
+                  : room.phase === 'loading'
+                    ? '準備廚房中…'
+                    : '大家開工了，你的廚房馬上就好'}
                 {performance.now() - since > SLOW_MS && '第一次會久一點，下次就快了'}
               </small>
             </>

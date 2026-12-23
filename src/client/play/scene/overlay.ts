@@ -15,6 +15,7 @@ import {
   type Placed,
   payWidth,
   placeBubbles,
+  waitingBox,
 } from '../model/bubbles.ts';
 import { type CallView, callView, EMOTES, moodOf, type OrderView, orderViews } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
@@ -86,6 +87,8 @@ export interface OverlayFrame {
   people: readonly Person[];
   guests: readonly GuestAt[];
   me: number;
+  /** 自己中途才來，在等下一關 */
+  waits: boolean;
   /** 介面倍率和瀏海：泡泡跟著縮放，也要避開角落的分數和按鈕 */
   u: number;
   safe: Insets;
@@ -345,7 +348,7 @@ export class Overlay {
     const width = new Map(orders.map((o) => [o.key, o.asking ? BUBBLE.ask : orderWidth(o.dishes.length)]));
     if (call) width.set(PAYER, payWidth(this.callee(f, call)));
     const mine = call?.seat === f.me;
-    const key = `${mine}|${f.guests.map((g) => `${g.id}:${width.get(g.id) ?? ''}`).join()}`;
+    const key = `${mine}${f.waits}|${f.guests.map((g) => `${g.id}:${width.get(g.id) ?? ''}`).join()}`;
     if (key === this.plan.key && view === this.planned) return;
     this.planned = view;
 
@@ -368,6 +371,7 @@ export class Overlay {
       });
     }
     const hud = hudBoxes(view.width, u, safe);
+    if (f.waits) hud.push(waitingBox(view.width, u, safe));
     const strip = { x: 0, y: safe.top + 5 * u, w: 134 * u, h: 27 * u };
     if (mine) {
       strip.x = this.stripAt(f, strip, faces);
