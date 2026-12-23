@@ -90,6 +90,18 @@ describe('來源與限流', () => {
     await res.text();
   });
 
+  it('開發時自訂 WEB_PORT / PORT 代理也可以用', async () => {
+    const res = await exports.default.fetch(
+      new Request('http://127.0.0.1:8797/api/rooms', {
+        method: 'POST',
+        headers: { origin: 'http://localhost:5179' },
+      }),
+    );
+    expect(res.status).toBe(201);
+    expect(res.headers.get('access-control-allow-origin')).toBe('http://localhost:5179');
+    await res.text();
+  });
+
   it('同一個 IP 一直猜房號會被擋，過一分鐘恢復', async () => {
     const headers = { 'cf-connecting-ip': '203.0.113.7' };
     const code = await newRoom();

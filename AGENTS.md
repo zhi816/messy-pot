@@ -19,8 +19,8 @@
 | 指令 | 用途 |
 |---|---|
 | `npm ci` | 安裝套件 |
-| `npm run dev` | 本機開發：前端 <http://localhost:5173>、伺服器 8787，改檔即時更新 |
-| `npm run preview` | 用正式建置在本機跑完整遊戲（<http://localhost:8787>） |
+| `npm run dev` | 本機開發：前端 <http://localhost:5173>、伺服器 8787，改檔即時更新；可用 `WEB_PORT`、`PORT` 環境變數換埠，埠被占用時直接報錯不自動換埠 |
+| `npm run preview` | 用正式建置在本機跑完整遊戲（<http://localhost:8787>）；可用 `PORT` 環境變數換埠 |
 | `npm run check` | 格式、型別、單元與伺服器測試、建置、大小檢查；提交前必跑 |
 | `npm run test:e2e` | 兩個瀏覽器實測同一房間（需要電腦上有 Google Chrome） |
 | `npm run deploy` | 部署（要先照 [HANDOFF](docs/HANDOFF.md) 登入；只有宇能做） |
