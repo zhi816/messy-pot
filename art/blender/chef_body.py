@@ -83,11 +83,11 @@ def hand():
     R = np.stack([np.cross(X, -ARM_DIR), X, -ARM_DIR], 1)
 
     def f(P):
-        d = sdf.ellipsoid(P, c, (0.027, 0.034, 0.041), R)
-        th = sdf.capsule(P, c + X * 0.016 - ARM_DIR * 0.012, c + X * 0.041 + ARM_DIR * 0.006, 0.0135, 0.0115)
-        d = smin(d, th, 0.014)
+        d = sdf.ellipsoid(P, c, (0.030, 0.036, 0.042), R)
+        th = sdf.capsule(P, c + X * 0.018 - ARM_DIR * 0.010, c + X * 0.043 + ARM_DIR * 0.012, 0.0150, 0.0135)
+        d = smin(d, th, 0.009)
         return smin(d, sdf.capsule(P, WRIST - ARM_DIR * 0.03, c, 0.024), 0.02)
-    p = sculpt('hand_armL', 'armL', 'base', 'base', 'skin', f, c - 0.09, c + 0.09, 300, h=0.003, slot2='blush',
+    p = sculpt('hand_armL', 'armL', 'base', 'base', 'skin', f, c - 0.09, c + 0.09, 290, h=0.003, slot2='blush',
                mix=lambda P, n: 0.28 * smoothstep(0.02, 0.045, (P - c) @ ARM_DIR))
     p.n = soft_under(p.n)
     return [p, mirror(p, 'hand_armR', 'armR')]
@@ -134,9 +134,11 @@ def basis(n, up=(0, 0, 1)):
     return np.stack([x, np.cross(n, x), n], 1)
 
 
-def button(f, start, d, r, h, seg=14, ring=6):
+def button(f, start, d, r, h, seg=12):
+    """domed button: the half that shows, with a short skirt into the cloth"""
     p, n = on_surface(f, start, d)
-    return ball(p + n * h * 0.15, (r, r, h), seg, ring, basis(n))
+    B = basis(n)
+    return revolve(lambda a: [(0, h), (r * .58, h * .87), (r * .93, h * .40), (r, -.002)], seg, p, B)[:3]
 
 
 # ------------------------------------------------------------------ clean parametric surfaces
@@ -256,6 +258,165 @@ def press_points(v, n):
     return v, n
 
 
+# ------------------------------------------------------------------ one-piece mantles: hair and melting glaze
+class Lobe:
+    """one lock of hair or one drip. a0, a1 = where it starts and ends around the head (degrees, 0 = front, + = chef's left),
+    z = height of its tip, n0/n1 = height of the notch on either side, p = tip shape (1.7 pointed, 2.4 round, 5 square),
+    skew = tip pushed sideways (-1..1), sweep = degrees the roots are turned, b = how far it swells, flick = tip lifts off,
+    drop = extra bead at the tip, rise = the hem arches up between two drips instead"""
+    def __init__(self, a0, a1, z, n0, n1, p=2.4, skew=0.0, sweep=0.0, b=.012, flick=0.0, drop=0.0, rise=0.0, seg=7):
+        self.__dict__.update(locals())
+
+
+def mold(f, top, zc=0.60, hang=0.50, tuck=1.6, axis=(0, 0.004)):
+    """place(phi degrees, s, off) -> points, normals on formula f. Above zc, s climbs over the crown to the pole (s = top);
+    below `hang` the surface leaves the jaw and falls straight down with a slight inward curl, the way a bob does."""
+    C = V(axis[0], axis[1], zc)
+
+    def place(phi, s, off):
+        phi, s, off = np.broadcast_arrays(np.radians(np.asarray(phi, float)), np.asarray(s, float), np.asarray(off, float))
+        sh = phi.shape
+        phi, s, off = phi.ravel(), s.ravel(), off.ravel()
+        el = np.clip((s - zc) / (top - zc), 0, 1) * math.pi / 2
+        d = np.stack([np.sin(phi) * np.cos(el), -np.cos(phi) * np.cos(el), np.sin(el)], 1)
+        o = np.repeat(C[None], len(s), 0)
+        o[:, 2] = np.where(s < zc, np.maximum(s, hang), zc)
+        p = sdf.march(f, o + d * .6, -d, .6)
+        n = unit(sdf.grad(f, p, .004))
+        low = np.maximum(hang - s, 0)
+        n = np.where(low[:, None] > 0, unit(n * [1, 1, .15]), n)
+        p = p + n * off[:, None]
+        p[:, 2] -= low
+        p[:, :2] -= (n[:, :2] / np.maximum(np.linalg.norm(n[:, :2], axis=1), 1e-6)[:, None]) * (tuck * low ** 2)[:, None]
+        return p.reshape(sh + (3,)), n.reshape(sh + (3,))
+    return place
+
+
+def mantle(place, lobes, top, base, edge=.015, under=.006, rows=5, root=.72, crown=(1, .80, .55, .28), fade=(.70, .60), inside=.03, bump=None, R0=.265, closed=True):
+    """a single skin poured over the head: smooth crown, grooves that deepen towards the hem, a hem cut into lobes and rolled in.
+    base(s) = distance from the mould along the height. One surface, so nothing can gape, poke out or float.
+    Returns verts, faces, t (0 at the crown, 1 at the hem), x (-1..1 across the lobe), tip (0..1 along the lobe)"""
+    PH, ZH, NR, XX, RT, LB, SH = [], [], [], [], [], [], []
+    for L in lobes:
+        th = np.linspace(-1, 1, L.seg + 1) * math.pi / 2
+        x = np.sin(th) * .75 + np.linspace(-1, 1, L.seg + 1) * .25
+        y = np.where(x > L.skew, (x - L.skew) / (1 - L.skew), (x - L.skew) / (1 + L.skew))
+        nz = L.n0 + (L.n1 - L.n0) * (x + 1) / 2
+        if L.rise:
+            z = nz + L.rise * np.sqrt(np.maximum(1 - x * x, 0))
+        else:
+            z = nz + (L.z - nz) * np.maximum(1 - np.abs(y) ** L.p, 0) ** (1 / L.p)
+        a = L.a0 + (L.a1 - L.a0) * (x + 1) / 2
+        w = np.radians(L.a1 - L.a0) * R0 / 2
+        h = np.stack([x * w, z], 1)
+        T = np.gradient(h, axis=0)
+        nm = unit(np.stack([-T[:, 1], T[:, 0]], 1))                       # points up, into the lobe
+        nm = np.where(nm[:, 1:] < 0, -nm, nm)
+        nm[0] = nm[-1] = (0, 1)
+        sl = slice(0, len(x) - 1) if (closed or L is not lobes[-1]) else slice(0, len(x))
+        PH.append(a[sl]); ZH.append(z[sl]); NR.append(nm[sl]); XX.append(x[sl]); RT.append((a + L.sweep)[sl])
+        LB += [L] * len(a[sl])
+    ph, zh, nr, xx, rt = np.concatenate(PH), np.concatenate(ZH), np.vstack(NR), np.concatenate(XX), np.concatenate(RT)
+    g = lambda k: np.array([getattr(L, k) for L in LB], float)
+    b, fl, dr, rs = g('b'), g('flick'), g('drop'), g('rise')
+    M = len(ph)
+    swell = b * (1 - np.abs(xx) ** 2.4)
+    inset = zh + nr[:, 1] * edge                                            # hem pulled in by the rolled edge
+    ia = ph + np.degrees(nr[:, 0] * edge / R0)
+
+    def off_at(s, t):
+        """distance from the mould for each column"""
+        o = base(s) + swell * smoothstep(fade[0], fade[1], s)
+        o = o + fl * smoothstep(.55, 1.0, t) * (1 - np.abs(xx) ** 3) + dr * smoothstep(.45, .95, t) * (1 - xx ** 2)
+        o = o if bump is None else o + bump(ph, s, t)
+        if not closed:                                                      # a strip thins out to nothing at both ends
+            o = np.r_[under + .0004, o[1:-1], under + .0004]
+        return o
+    A, S, O, Tt = [], [], [], []
+    for i in range(rows):
+        t = i / (rows - 1)
+        t = t ** .85
+        e = t * t * (3 - 2 * t)
+        s = root + (inset - root) * t
+        A.append(rt + (ia - rt) * e); S.append(s); O.append(off_at(s, t)); Tt.append(np.full(M, t * .92))
+    h = O[-1]
+    thick = np.maximum(h - under, .004)
+    for q in (.50, 1.05, 1.57):                                        # round the edge under
+        k = math.sin(q)
+        A.append(ia + (ph - ia) * k); S.append(inset + (zh - inset) * k)
+        O.append(h - np.minimum(edge * 1.1, thick) * (1 - math.cos(q)))
+        Tt.append(np.full(M, .92 + .08 * k))
+    A.append(ia); S.append(zh + (inset - zh) * .6 + .004); O.append(np.full(M, under)); Tt.append(np.ones(M))
+    A.append(ia); S.append(np.minimum(inset + inside, root)); O.append(np.full(M, under * .5)); Tt.append(np.ones(M) * .6)
+    A, S, O, Tt = map(np.array, (A, S, O, Tt))
+    P, N = place(A, S, O)
+    K = len(A)
+    v = P.reshape(-1, 3)
+    f = []
+    for k in range(K - 1):
+        for i in range(M if closed else M - 1):
+            j = (i + 1) % M
+            a_, b_, c_, d_ = k * M + i, k * M + j, (k + 1) * M + j, (k + 1) * M + i
+            f += [(a_, d_, c_), (a_, c_, b_)] if xx[i] < 0 else [(a_, d_, b_), (b_, d_, c_)]
+    t_, x_, tip = Tt.ravel(), np.tile(xx, K), np.clip((root - S) / np.maximum(root - zh, 1e-3), 0, 1).ravel()
+    if crown is not None:                                                   # coarser rings up to the pole
+        prev, ring0 = np.arange(M), A[0] % 360
+        cols = M
+        for c in crown[1:]:
+            m = max(12, int(M * (.12 + .5 * c)))
+            ang = np.arange(m) * 360 / m + ring0.min() % 360
+            s = root + (top - root) * (1 - c)
+            p, _ = place(ang, np.full(m, s), base(np.full(m, s)) + (0 if bump is None else bump(ang, np.full(m, s), np.zeros(m))))
+            o = len(v)
+            v = np.vstack([v, p]); t_ = np.r_[t_, np.zeros(m)]; x_ = np.r_[x_, np.zeros(m)]; tip = np.r_[tip, np.zeros(m)]
+            new = np.arange(o, o + m)
+            f += zip_rings(prev, ring0, new, ang % 360)
+            prev, ring0 = new, ang % 360
+        p, _ = place(np.zeros(1), np.full(1, top), base(np.full(1, top)))
+        v = np.vstack([v, p]); t_ = np.r_[t_, 0]; x_ = np.r_[x_, 0]; tip = np.r_[tip, 0]
+        o = len(v) - 1
+        idx = np.argsort(ring0)
+        f += [(o, prev[idx[i]], prev[idx[(i + 1) % len(idx)]]) for i in range(len(idx))]
+    f = np.array(f)
+    fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    f = f[np.linalg.norm(fn, axis=1) > 1e-11]
+    return v, f, t_, x_, tip
+
+
+def zip_rings(lo, alo, hi, ahi):
+    """triangles between two rings given their angles (degrees); lo is further from the pole"""
+    lo, hi = np.asarray(lo)[np.argsort(alo)], np.asarray(hi)[np.argsort(ahi)]
+    a, b = np.sort(alo), np.sort(ahi)
+    a, b = np.r_[a, a[0] + 360], np.r_[b, b[0] + 360]
+    i = j = 0
+    f = []
+    while i < len(lo) or j < len(hi):
+        if j >= len(hi) or (i < len(lo) and a[i] + a[i + 1] < b[j] + b[j + 1]):
+            f.append((lo[i], lo[(i + 1) % len(lo)], hi[j % len(hi)])); i += 1
+        else:
+            f.append((lo[i % len(lo)], hi[(j + 1) % len(hi)], hi[j])); j += 1
+    return f
+
+
+HAIR_MOLD = mold(skull, 0.848)
+
+
+def orient(v, f):
+    """wind outwards (signed volume)"""
+    q = v - v.mean(0)
+    return f if np.einsum('ij,ij->', q[f[:, 0]], np.cross(q[f[:, 1]], q[f[:, 2]])) > 0 else f[:, ::-1]
+
+
+def hair_mantle(name, var, lobes, base=lambda s: .019 + .010 * smoothstep(.72, .52, s), tint=None, **o):
+    """a whole hairdo as one solid sculpt, pressed under every hat"""
+    v, f, t, x, tip = mantle(HAIR_MOLD, lobes, .848, base, **o)
+    f = orient(v, f)
+    v, _ = press_points(v, v * 0)
+    n = normals(v, f, weld=True)
+    m = np.zeros(len(v)) if tint is None else tint(t, x, tip, v)
+    return Part(name, 'head', 'hair', var, 'hair', v, f, n, 'hairTip', np.clip(m, 0, 1))
+
+
 def cap_part(name, var, nape=0.47, tris=620, open_top=0.70, slot2='hairTip', t=0.018):
     """smooth layer under the locks"""
     f = lambda P: press_hair(hair_cap(P, t, nape, 0.222, open_top), P)
@@ -280,23 +441,33 @@ def applique(f, origin, d, poly, thick, rings=(0, .5, .8), seg=32, lift=0.0, edg
             o = p0 + uv @ B[:, :2].T + n0 * 0.10
             q = sdf.march(f, o, np.repeat(-n0[None], len(uv), 0), 0.25)
         return q, unit(sdf.grad(f, q, 0.004))
-    a = np.arange(seg) / seg * math.tau + 0.01
+    # rays through the outline's own corners, so round corners stay round; long edges are split
+    q = np.asarray(poly, float)
+    L = np.linalg.norm(np.roll(q, -1, 0) - q, axis=1)
+    step = L.sum() / seg
+    q = np.vstack([q[i] + (np.roll(q, -1, 0)[i] - q[i]) * t for i in range(len(q)) for t in np.arange(max(1, round(L[i] / step))) / max(1, round(L[i] / step))]) - center
+    a = np.sort(np.arctan2(q[:, 1], q[:, 0]) % math.tau)
+    a = a[np.r_[True, np.diff(a) > 1e-3]]
+    seg = len(a)
     D = np.stack([np.cos(a), np.sin(a)], 1)
     rad = ray_poly(center, np.asarray(poly, float), D)
-    rows, mix = [], []
+    rows, mix, soft = [], [], []
     for r in rings:
         q, m = lay(center + D * (np.maximum(rad - edge, 0.0005) * r)[:, None])
-        rows.append(q + m * (lift + thick)); mix.append(np.full(seg, r))
+        rows.append(q + m * (lift + thick)); mix.append(np.full(seg, r)); soft.append(m)
     O = D @ B[:, :2].T
-    for t in (0.0, 0.45, 0.95, 1.4):
+    flat = len(rings)
+    for t in (0.0, 0.6, 1.3):
         q, m = lay(center + D * (np.maximum(rad - edge * (1 - math.sin(t)), 0.0005))[:, None])
         rows.append(q + m * (lift + thick - min(thick, edge) * (1 - math.cos(t)))); mix.append(np.full(seg, 1.0))
     q, m = lay(center + D * rad[:, None])
     rows.append(q + m * (lift - sink)); mix.append(np.full(seg, 1.0))
     v, f_, n = grid(np.stack(rows, 1), True, False)
-    if n[seg // 2 * len(rows) + 1] @ n0 < 0:
+    if n[1] @ n0 < 0:
         f_, n = f_[:, ::-1], -n
-    return v, f_, n, np.stack(mix, 1).ravel()
+    n = n.reshape(seg, len(rows), 3)
+    n[:, :flat] = np.stack(soft, 1)                                          # the padded face follows the body exactly
+    return v, f_, n.reshape(-1, 3), np.stack(mix, 1).ravel()
 
 
 def rounded(poly, r, n=6):
@@ -338,10 +509,10 @@ def boot(hip):
     return f
 
 
-def ring(c, Rf, rad, tube, seg=20, cseg=8, flat=1.0, squash=1.0):
+def ring(c, Rf, rad, tube, seg=20, cseg=8, flat=1.0, squash=1.0, span=0):
     a = np.arange(seg) / seg * math.tau
     d = np.stack([np.cos(a), np.sin(a) * squash, a * 0], 1) @ np.asarray(Rf).T
-    return sweep(np.asarray(c) + d * rad, d, tube, tube * flat, cseg, closed=True)
+    return sweep(np.asarray(c) + d * rad, d, tube, tube * flat, cseg, closed=True, span=span)
 
 
 def bow(name, var, slot, f, z, size=1.0, tris=420, slot2='', tails=0.062):
@@ -355,24 +526,48 @@ def bow(name, var, slot, f, z, size=1.0, tris=420, slot2='', tails=0.062):
     return sculpt(name, 'body', 'outfit', var, slot, g, bc - .10 * s_, bc + .10 * s_, tris, h=0.003, cut=lambda P: f(P) < -.005, sym=True, slot2=slot2)
 
 
-def tee(k, slot='outfit', cuff='apron', puff=1.0, length=0.104, seg=18):
+def tee(k, slot='outfit', cuff='apron', puff=1.0, length=0.104, seg=16):
     """round puff sleeve + cuff ring on both arms"""
     Rs, S = sleeve_frame(), V(*SHOULDER)
 
     def prof(a):
         g = math.cos(a * 6)
-        return curve([(0, -.030), (.030 * puff, -.022), (.050 * puff, .006), (.060 * puff, .040), (.054 * puff + .001 * g, .072), (.042 + .002 * g, .094), (.034, length)], 8)
-    v, f, n, _ = revolve(prof, seg, S, Rs @ np.diag([1, -1, 1]))
+        return curve([(0, -.030), (.030 * puff, -.022), (.050 * puff, .006), (.060 * puff, .040), (.054 * puff + .001 * g, .072), (.042 + .002 * g, .094), (.034, length)], 7)
+    v, f, n, _ = revolve(lambda a: np.vstack([prof(a), [(.016, length + .003)]]), seg, S, Rs @ np.diag([1, -1, 1]))      # closed around the wrist
     out = both(Part(f'outfit_{k}_sleeve_armL', 'armL', 'outfit', k, slot, v, f, n), '')
-    v, f, n = ring(S + ARM_DIR * (length + .002), Rs, .0325, .0105, 16, 6)
+    v, f, n = ring(S + ARM_DIR * (length + .002), Rs, .0325, .0105, 14, 5, span=152)
     return out + both(Part(f'outfit_{k}_cuff_armL', 'armL', 'outfit', k, cuff, v, f, n), '')
 
 
-def feet(k, shoe='shoe', sole='sole', sock='sock', shape=None, tris=340, mix=None):
+def shoe_mesh(f, axis=(HIP[0], -.004), seg=18, sole=.0155):
+    """round shoe on a flat sole. The colour change is a real edge at the welt, not a fade"""
+    a = np.arange(seg) / seg * math.tau
+    D = np.stack([np.sin(a), -np.cos(a)], 1)
+    A = np.array([axis[0], axis[1], 0])
+
+    def rad(z):
+        o = np.concatenate([D * .16, np.full((seg, 1), z)], 1) + [A[0], A[1], 0]
+        p = sdf.march(f, o, -np.concatenate([D, np.zeros((seg, 1))], 1), .158)
+        return np.linalg.norm((p - A)[:, :2], axis=1)
+    foot = rad(.026)
+    rows = [(foot - .010, 0, 1), (foot - .001, .0035, 1), (foot + .0015, .010, 1), (foot + .0005, sole, 1), (foot - .0020, sole + .0006, 1), (foot - .0024, sole + .0008, 0)]
+    rows += [(rad(z), z, 0) for z in (.032, .050, .066, .079, .090)]
+    G = np.stack([np.concatenate([D * np.asarray(r)[:, None], np.full((seg, 1), z)], 1) + A for r, z, _ in rows], 1)
+    v, fa, n = grid(G, True, False)
+    q = v - v.mean(0)
+    if np.einsum('ij,ij->', q[fa[:, 0]], np.cross(q[fa[:, 1]], q[fa[:, 2]])) < 0:
+        fa, n = fa[:, ::-1], -n
+    fan = np.array([(0, ((i + 1) % seg) * len(rows), i * len(rows)) for i in range(1, seg - 1)])            # close the sole, facing down
+    e = v[fan[0]]
+    fa = np.vstack([fa, fan if np.cross(e[1] - e[0], e[2] - e[0])[2] < 0 else fan[:, ::-1]])
+    return v, fa, unit(n), np.tile([r[2] for r in rows], seg).astype(float)
+
+
+def feet(k, shoe='shoe', sole='sole', sock='sock', shape=None):
     """shoe, sock roll and leg on both legs"""
-    b = sculpt(f'outfit_{k}_shoe_legL', 'legL', 'outfit', k, shoe, shape or boot(HIP), (-.02, -.13, -.02), (.16, .1, .16), tris, h=0.0035, slot2=sole,
-               mix=mix or (lambda P, n: 0.8 * smoothstep(.020, .010, P[:, 2])))
-    v, f, n = ring((HIP[0], .004, .088), np.eye(3), .036, .0125, 16, 6)
+    v, f, n, m = shoe_mesh(shape or boot(HIP))
+    b = Part(f'outfit_{k}_shoe_legL', 'legL', 'outfit', k, shoe, v, f, n, sole, m)
+    v, f, n = ring((HIP[0], .004, .088), np.eye(3), .036, .0125, 14, 4, span=100)
     c = Part(f'outfit_{k}_sock_legL', 'legL', 'outfit', k, sock, v, f, n)
     v, f, n = sweep([(HIP[0], 0, .080), (HIP[0], 0, .145)], [(0, -1, 0)] * 2, .034, .034, 10)
     l = Part(f'outfit_{k}_leg_legL', 'legL', 'outfit', k, sock, v, f, n)
@@ -380,24 +575,24 @@ def feet(k, shoe='shoe', sole='sole', sock='sock', shape=None, tris=340, mix=Non
 
 
 def skirt_mesh(name, var, slot, body, zs, seg=45, slot2='', mix=None, hem=.006):
-    """garment around the body between given heights with a rolled hem and a short inside, open on top"""
+    """garment around the body between given heights, rolled hem, closed underneath by a petticoat the legs come through"""
     zs = np.asarray(zs, float)
 
     def prof(a):
         o = np.stack([zs * 0 + math.sin(a), zs * 0 - math.cos(a), zs], 1) * [.6, .6, 1]
         p = sdf.march(body, o, -o * [1, 1, 0], 0.6)
         r = np.hypot(p[:, 0], p[:, 1])
-        return np.vstack([np.stack([r, zs], 1), [(r[-1] - hem * .35, zs[-1] - hem * .8), (r[-1] - hem * 1.3, zs[-1] - hem * .7), (r[-1] - hem * 2, zs[-1] + .03)]])
+        return np.vstack([np.stack([r, zs], 1), [(r[-1] - hem * .35, zs[-1] - hem * .8), (r[-1] - hem * 1.3, zs[-1] - hem * .7), (r[-1] - hem * 2, zs[-1] + .022), (0, zs[-1] + .030)]])
     v, f, n, (a, row) = revolve(prof, seg)
     return Part(name, 'body', 'outfit', var, slot, v, f, n, slot2, None if mix is None else mix(v, row))
 
 
-def belt(name, var, slot, body, z, w=.011, t=.006, seg=30):
+def belt(name, var, slot, body, z, w=.011, t=.006, seg=30, full=False):
     a = np.arange(seg) / seg * math.tau
     o = np.stack([np.sin(a) * .6, -np.cos(a) * .6, a * 0 + z], 1)
     p = sdf.march(body, o, -o * [1, 1, 0], 0.6)
     g = unit(sdf.grad(body, p, .003))
-    v, f, n = sweep(p + g * .001, g, w, t, 6, closed=True)
+    v, f, n = sweep(p - g * .001, g, w, t * 1.3, 5 if full else 4, closed=True, span=0 if full else 96)
     return Part(name, 'body', 'outfit', var, slot, v, f, n)
 
 
@@ -414,23 +609,22 @@ def revolved(profile, O, R, close=(0, -.02), k=48):
 
 def waffle(surf, N, M, ridge=.19, h=.0035):
     """wafer pattern: raised diamond ridges laid out along the pattern itself. surf(u, t) -> points, normals; u wraps.
-    Returns verts, faces, normals, recess (0 ridge, 1 hollow)."""
-    fr = [0, ridge, 1 - ridge, 1]
+    Each diamond is a sunken panel with four slopes. Returns verts, faces, normals, recess (0 ridge, 1 hollow)."""
+    r = ridge
+    cell = [(0, 0), (0, 1), (1, 1), (1, 0), (r, r), (r, 1 - r), (1 - r, 1 - r), (1 - r, r)]
+    tri = [(4, 5, 6), (4, 6, 7)] + [t for i in range(4) for t in ((i, (i + 1) % 4, 4 + (i + 1) % 4), (i, 4 + (i + 1) % 4, 4 + i))]
     V_, F_, H = [], [], []
     for j in range(N):
         for k in range(-1, 2 * M + 1):
             b0 = len(V_)
-            for x in fr:
-                for y in fr:
-                    a, b = j + k + x, j + y
-                    t = (a - b) / (2 * M)
-                    V_.append(((a + b) / (2 * N), min(max(t, 0), 1)))
-                    H.append(0.0 if x in (0, 1) or y in (0, 1) else 1.0)
-            for x in range(3):
-                for y in range(3):
-                    p, q, r, s_ = b0 + x * 4 + y, b0 + x * 4 + y + 1, b0 + x * 4 + y + 5, b0 + x * 4 + y + 4
-                    F_ += [(p, q, r), (p, r, s_)] if x == y else [(p, q, s_), (q, r, s_)]
+            for x, y in cell:
+                a, b = j + k + x, j + y
+                V_.append(((a + b) / (2 * N), min(max((a - b) / (2 * M), 0), 1)))
+                H.append(0.0 if x in (0, 1) else 1.0)
+            F_ += [(b0 + p, b0 + q, b0 + s_) for p, q, s_ in tri]
     uv, H, F_ = np.array(V_), np.array(H), np.array(F_)
+    t = uv[F_, 1]
+    F_ = F_[~((t == 0).all(1) | (t == 1).all(1))]                             # nothing left of these after trimming
     p, n = surf(uv[:, 0], uv[:, 1])
     v = p + n * (h * (1 - H))[:, None]
     _, first, ids = np.unique(np.round(v, 6), axis=0, return_index=True, return_inverse=True)
@@ -438,26 +632,36 @@ def waffle(surf, N, M, ridge=.19, h=.0035):
     f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
     v, n0, H = v[first], n[first], H[first]
     fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
-    keep = np.linalg.norm(fn, axis=1) > 1e-9
+    keep = np.linalg.norm(fn, axis=1) > 1e-8
     f, fn = f[keep], fn[keep]
     bad = (fn * n0[f].sum(1)).sum(1) < 0
     f[bad] = f[bad][:, ::-1]
     return v, f, unit(normals(v, f) * .8 + n0 * .2), H
 
 
-def soft_swirl(name, var, slot, top, bottom, r0, tube, turns=3.1, slot2='', s=1, per=13, seg=5, mix=None):
-    """a soft-serve swirl hanging from `top`: one fat ribbon winding down to a curled tip"""
-    n = int(turns * per)
-    t = np.linspace(0, 1, n + 1)
+def soft_serve(top, bottom, r0, tube, turns=3.0, s=1, per=11, seg=7):
+    """a soft-serve swirl hanging from `top`: one fat rope winding down to a curled tip, solid all round. Returns v, f, n, t"""
+    n = int(turns * per) + 1
+    t = np.linspace(0, 1, n)
     top, bottom = np.asarray(top, float), np.asarray(bottom, float)
     ax = unit(bottom - top)
     B = basis(ax, (0, 1, 0))
     a = s * math.tau * turns * t + .5
     d = np.cos(a)[:, None] * B[:, 0] + np.sin(a)[:, None] * B[:, 1]
-    e = t ** 1.0 * np.linalg.norm(bottom - top)
-    rad = r0 * (1 - t) ** .75
-    pts = top + ax * e[:, None] + d * rad[:, None]
-    nrm = unit(d + ax * (.15 + .9 * t ** 3)[:, None])
-    w = tube * (1 - .50 * t)
-    v, f, nn, L = lock_mesh(pts, nrm, w, w * 1.0, rows=n + 5, seg=seg, spread=100)
-    return Part(name, 'head', 'hair', var, slot, v, f, nn, slot2, None if mix is None else mix(L, v))
+    env = np.sin(np.pi * np.clip(.30 + .70 * t, 0, 1)) ** .8                        # plump at the top, a point at the end
+    pts = top + ax * (t * np.linalg.norm(bottom - top))[:, None] + d * (r0 * env)[:, None]
+    w = np.maximum(tube * (.35 + .65 * env), .004)
+    v, f, nn = sweep(pts, unit(d + ax * .1), w, w, seg)
+    return v, f, nn, np.r_[np.repeat(t, seg), 0, 1]
+
+
+def petticoat(name, var, slot, body, z, seg=22, up=.026):
+    """closes a skirt from below"""
+    a = np.arange(seg) / seg * math.tau
+    o = np.stack([np.sin(a) * .6, -np.cos(a) * .6, a * 0 + z], 1)
+    p = sdf.march(body, o, -o * [1, 1, 0], .6)
+    v = np.vstack([p - unit(p * [1, 1, 0]) * .002, [(0, 0, z + up)]])
+    f = np.array([(seg, i, (i + 1) % seg) for i in range(seg)])
+    if np.cross(v[f[0, 1]] - v[f[0, 0]], v[f[0, 2]] - v[f[0, 0]])[2] > 0:
+        f = f[:, ::-1]
+    return Part(name, 'body', 'outfit', var, slot, v, f, normals(v, f))

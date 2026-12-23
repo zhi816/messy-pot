@@ -18,22 +18,14 @@ def face():
 
 
 # ------------------------------------------------------------------ hair: round gills in a bowl cut
-N_GILL = 18
-
-
 def hair():
-    locks = []
-    for i in range(N_GILL):
-        phi = (i + 0.5) * 360 / N_GILL
-        phi = phi - 360 if phi > 180 else phi
-        a = abs(phi)
-        z = 0.612 + 0.006 * math.cos(i * 2.4) if a < 35 else (0.545 if a < 55 else (0.452 if a < 80 else 0.432 + 0.008 * math.cos(i * 1.9)))
-        o = 0.012 if a < 35 else 0.020
-        # gills swell in the middle and tuck in at the tip
-        path = [(phi, 0.80, o), (phi, 0.72, o + .003), (phi, 0.5 * (0.70 + z), o + .008), (phi, z + .035, o + .009), (phi, z, o + .004)]
-        locks.append((path, [.044, .050, .053, .052, .044], [.012, .017, .021, .023, .021], dict(seg=8, spread=118) if a < 35 or a > 130 else dict(seg=10, spread=180)))
-    tint = lambda L, v: 0.65 * smoothstep(0.55, 1.0, L)
-    return [cap_part('hair_%s_cap' % K, K, 0.462), hair_locks('hair_' + K, K, locks, rows=9, seg=8, tint=tint)]
+    a = [-42, -26, -9, 8, 24, 41, 61, 86, 111, 136, 160, 184, 208, 232, 256, 279, 300, 318]            # not quite even, cut by hand
+    z = [.607, .616, .611, .617, .606, .548, .462, .440, .446, .436, .443, .437, .445, .438, .447, .462, .548]
+    n = [.604, .640, .641, .640, .640, .604, .575, .500, .500, .500, .500, .500, .500, .500, .500, .500, .575, .604]
+    L = [Lobe(a[i], a[i + 1], z[i], n[i], n[i + 1], 2.2, b=.013 if 5 <= i < 17 else .009, seg=7 if i < 7 or i > 14 else 6) for i in range(17)]
+    tint = lambda t, x, tip, v: .75 * smoothstep(.62, 1.0, tip) + .25 * np.abs(x) ** 6 * smoothstep(.70, .62, v[:, 2])
+    under = [Lobe(p, p + 26, .455, .462, .462, 2.2, b=.0, seg=3) for p in np.arange(76, 284, 26)]
+    return [hair_mantle('hair_' + K, K, L, tint=tint), hair_mantle('hair_%s_under' % K, K, under, base=lambda s: s * 0 + .011, crown=None, closed=False, root=.66, rows=3, edge=.006, under=.002, tint=lambda t, x, tip, v: t * 0 + .8)]
 
 
 # ------------------------------------------------------------------ hat
@@ -205,18 +197,18 @@ POCKET = rounded([(-.040, .024), (.040, .024), (.040, -.034), (-.040, -.034)], .
 
 
 def outfit():
-    out = [shirt_mesh('outfit_%s_shirt' % K, K, 'outfit', shirt, WAIST - .03, 0.392, 30, 6)]
+    out = [shirt_mesh('outfit_%s_shirt' % K, K, 'outfit', shirt, WAIST - .03, 0.392, 26, 4)]
     # pinafore: pleated skirt whose folds line up with the grid, waistband, padded bib, straps, bow
     out.append(skirt_mesh('outfit_%s_dress' % K, K, 'apron', skirt, [WAIST, .238, .210, .180, .150, .122, .100], 45, 'apronDark', lambda v, row: 0.8 * smoothstep(3, 7, row)))
     out.append(belt('outfit_%s_band' % K, K, 'apronDark', skirt, WAIST - .002))
-    v, f, n, _ = applique(shirt, (0, -1, .298), (0, 1, 0), BIB, .009, (0, .4, .8), 28)
+    v, f, n, _ = applique(shirt, (0, -1, .298), (0, 1, 0), BIB, .009, (0, .5, .8, .94), 24)
     out.append(Part('outfit_%s_bib' % K, 'body', 'outfit', K, 'apron', v, f, n))
     st = []
     for s in (1, -1):
         c = sdf.bezier([V(s * .052, -.112, .325), V(s * .070, -.078, .368), V(s * .076, .0, .392), V(s * .058, .085, .350), V(s * .034, .115, .262)], 12)
         q = sdf.project(shirt, c, 6, 0.03)
         g = unit(sdf.grad(shirt, q, .003))
-        v, fa, n = sweep(q + g * .004, g, .0125, .0055, 6)
+        v, fa, n = sweep(q + g * .0046, g, .0125, .0055, 4, span=100)
         st.append(Part('s', 'body', 'outfit', K, 'apron', v, fa, n))
     out.append(merge('outfit_%s_straps' % K, st))
     # collar = the mushroom's ring: a soft wavy skirt around the neck
@@ -227,11 +219,11 @@ def outfit():
     v, f, n, (_, row) = revolve(cprof, 45, squash=.90)
     out.append(Part('outfit_%s_collar' % K, 'body', 'outfit', K, 'accent', v, f, n, 'hairTip', 0.6 * smoothstep(1.8, 4, row)))
     bib = lambda P: shirt(P) - .009
-    bt = [Part('b', 'body', 'outfit', K, 'button', *button(bib, (s * .042, -1, .312), (0, 1, 0), .0125, .009, 12, 5)) for s in (1, -1)]
+    bt = [Part('b', 'body', 'outfit', K, 'button', *button(bib, (s * .042, -1, .312), (0, 1, 0), .0125, .009)) for s in (1, -1)]
     out.append(merge('outfit_%s_buttons' % K, bt))
-    v, f, n, m = applique(skirt, (0, -1, .186), (0, 1, 0), POCKET, .007, (0, .9), 24)
+    v, f, n, m = applique(skirt, (0, -1, .186), (0, 1, 0), POCKET, .007, (0, .9), 24, sink=.006)
     out.append(Part('outfit_%s_pocket' % K, 'body', 'outfit', K, 'apronDark', v, f, n))
-    out.append(bow('outfit_%s_bow' % K, K, 'apronDark', skirt, WAIST, 1.1, 380))
+    out.append(bow('outfit_%s_bow' % K, K, 'apronDark', skirt, WAIST, 1.1, 320))
     return out + tee(K) + feet(K)
 
 

@@ -25,7 +25,9 @@ def piece(job):
 
 def shade(job):
     k, parts, own = job
-    cast = [p for p in parts if p.cat != 'mouth' and not p.name.endswith(('_lash', '_light', '_pupil'))]
+    # tiny pieces lie on big triangles: a shadow from them would smear, so they receive shade but cast none
+    tiny = ('_lash', '_light', '_pupil', '_pepper', '_button', '_buttons', '_patch', '_patchyolk', '_shine', '_freckles', '_star', 'sprinkleA', 'sprinkleB', 'sprinkleC', '_pocket')
+    cast = [p for p in parts if p.cat != 'mouth' and not p.name.endswith(tiny)]
     bake_ao(cast, own, 80)
     return k, own
 

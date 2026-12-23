@@ -248,9 +248,10 @@ def disc_patch(center, radius_fn, place, rings=(0, .4, .7, .9, 1), seg=48, lift=
     return v, f, n, (np.zeros(len(v)) if mix is None else mix(uv, rr))
 
 
-def sweep(pts, nrm, half_w, half_t, seg=8, closed=False):
+def sweep(pts, nrm, half_w, half_t, seg=8, closed=False, span=0, cap=1.0):
     """a flattened tube along a curve that already lies on a surface. The cross-section is built from the surface
-    normal at each point and never projected again, so thin lines keep an even width (face_arc did not)."""
+    normal at each point and never projected again, so thin lines keep an even width (face_arc did not).
+    span = degrees either side of the normal: leaves out the back of belts and cuffs, which lies inside the cloth"""
     c = np.asarray(pts, float)
     m = len(c)
     T = np.roll(c, -1, 0) - np.roll(c, 1, 0) if closed else np.gradient(c, axis=0)
@@ -259,24 +260,24 @@ def sweep(pts, nrm, half_w, half_t, seg=8, closed=False):
     N = unit(N - (N * T).sum(1, keepdims=True) * T)
     B = np.cross(T, N)
     w, h = np.broadcast_to(half_w, m), np.broadcast_to(half_t, m)
-    a = np.arange(seg) / seg * math.tau
+    a = np.radians(np.linspace(90 - span, 90 + span, seg + 1)) if span else np.arange(seg) / seg * math.tau
     ca, sa = np.cos(a), np.sin(a)
     v = c[:, None] + B[:, None] * (w[:, None] * ca)[..., None] + N[:, None] * (h[:, None] * sa)[..., None]
     n = B[:, None] * (ca / np.maximum(w, 1e-5)[:, None])[..., None] + N[:, None] * (sa / np.maximum(h, 1e-5)[:, None])[..., None]
     v, n = v.reshape(-1, 3), unit(n.reshape(-1, 3))
-    f = []
+    f, W = [], len(a)
     for i in range(m if closed else m - 1):
-        p, q = i * seg, ((i + 1) % m) * seg
+        p, q = i * W, ((i + 1) % m) * W
         for j in range(seg):
-            k = (j + 1) % seg
+            k = (j + 1) % W
             f += [(p + j, p + k, q + k), (p + j, q + k, q + j)]
     if not closed:
         for i, sgn in ((0, -1), (m - 1, 1)):
-            v = np.vstack([v, c[i] + T[i] * sgn * min(w[i], h[i])])
+            v = np.vstack([v, c[i] + T[i] * sgn * min(w[i], h[i]) * cap])
             n = np.vstack([n, T[i] * sgn])
             for j in range(seg):
-                k = (j + 1) % seg
-                f.append((len(v) - 1, i * seg + j, i * seg + k) if sgn > 0 else (len(v) - 1, i * seg + k, i * seg + j))
+                k = (j + 1) % W
+                f.append((len(v) - 1, i * W + j, i * W + k) if sgn > 0 else (len(v) - 1, i * W + k, i * W + j))
     f = np.array(f)
     # outward winding
     i = len(f) // 2
@@ -341,6 +342,18 @@ def bake_ao(parts, targets, rays=96, dist=0.30):
                 if h is not None:
                     s += 1 - (h / dist) ** 0.7
             ao[i] = 1 - s / rays
+        # even out the ray noise across neighbours
+        e = np.vstack([p.f[:, [0, 1]], p.f[:, [1, 2]], p.f[:, [2, 0]]])
+        _, ids = np.unique(np.round(p.v, 6), axis=0, return_inverse=True)
+        ids = ids.ravel()
+        k = ids.max() + 1
+        cnt = np.maximum(np.bincount(ids, minlength=k), 1)
+        a = np.bincount(ids, ao, k) / cnt
+        for _ in range(3):
+            i, j = ids[e[:, 0]], ids[e[:, 1]]
+            w = np.maximum(np.bincount(i, minlength=k) + np.bincount(j, minlength=k), 1)
+            a = .45 * a + .55 * (np.bincount(i, a[j], k) + np.bincount(j, a[i], k)) / w
+        ao = a[ids]
         p.ao = ao if not p.name.startswith('eyes_') else np.full(len(ao), 0.97)      # the lid shade on the white is painted
 
 
