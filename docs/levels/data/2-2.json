@@ -18,15 +18,15 @@
   "features": {"wash": false, "fire": false},
   "orderCycle": [["egg-pancake"], ["milk-tea"], ["egg-pancake"]],
   "teaches": "飲料機自己會裝，趁空檔去做別的",
-  "starTune": {"1": [0.23, 0.75, 0.93], "2": [0.27, 0.85, 1.0], "3": [0.35, 0.8, 0.95], "4": [0.35, 0.88, 1.03]},
+  "starTune": {"1": [0.232, 0.522, 0.93], "2": [0.266, 0.548, 1.0], "3": [0.317, 0.615, 0.95], "4": [0.342, 0.668, 1.03]},
   "generated": {
-    "rulesVersion": 2,
+    "rulesVersion": 3,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 18.3, "orders": 9, "fullScore": 345, "stars": [80, 260, 320]},
-      "2": {"intervalSec": 10.2, "orders": 16, "fullScore": 620, "stars": [165, 525, 620]},
-      "3": {"intervalSec": 7.6, "orders": 21, "fullScore": 805, "stars": [280, 645, 765]},
-      "4": {"intervalSec": 6.5, "orders": 25, "fullScore": 965, "stars": [340, 850, 995]}
+      "1": {"intervalSec": 18.3, "orders": 9, "fullScore": 345, "stars": [80, 180, 320]},
+      "2": {"intervalSec": 10.2, "orders": 16, "fullScore": 620, "stars": [165, 340, 620]},
+      "3": {"intervalSec": 7.6, "orders": 21, "fullScore": 805, "stars": [255, 495, 765]},
+      "4": {"intervalSec": 6.5, "orders": 25, "fullScore": 965, "stars": [330, 645, 995]}
     },
     "workSec": {"egg-pancake": 18.467, "milk-tea": 7.019},
     "patienceSec": [50.8, 49.5, 50.8]

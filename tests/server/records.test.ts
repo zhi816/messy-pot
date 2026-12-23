@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sha256 } from '../../src/server/auth.ts';
 import { type RunRecord, readOldBests, writeRun } from '../../src/server/db/runs.ts';
+import { RULES } from '../../src/shared/sim/rules.ts';
 import {
   api,
   Client,
@@ -118,6 +119,29 @@ describe('個人紀錄（ADR-0009）', () => {
     await write(3, 399);
     await write(3, 400);
     expect(await kept()).toMatchObject({ best_stars: 3, best_score: 400, run_id: better });
+  });
+
+  it('改計分規則（rulesVersion 升級）後，舊紀錄照樣在，星數只增不減', async () => {
+    const p = await register();
+    const old = { best_stars: 2, best_score: 385, run_id: 'old-rules', rules_version: RULES.version - 1 };
+    await env.DB.prepare(
+      `INSERT INTO level_records (player_id, level_id, best_stars, best_score, player_count, teammates, run_id, rules_version, achieved_at, fails)
+       VALUES (?, ?, 2, 385, 1, '[]', 'old-rules', ?, 1, 0)`,
+    )
+      .bind(p.id, LEVEL, old.rules_version)
+      .run();
+    const write = async (stars: number, score: number) => {
+      const run = await runOf(p, stars, score);
+      await readOldBests(env.DB, run);
+      await writeRun(env.DB, run);
+    };
+    const row = () => env.DB.prepare('SELECT * FROM level_records WHERE player_id = ?').bind(p.id).first();
+    expect(await recordsOf(p)).toMatchObject([{ level: LEVEL, stars: 2, score: 385 }]);
+    await write(1, 999);
+    await write(2, 385);
+    expect(await row()).toMatchObject(old);
+    await write(3, 300);
+    expect(await row()).toMatchObject({ best_stars: 3, best_score: 300, rules_version: RULES.version });
   });
 
   it('同一局送 10 次只記一次；失敗次數也不會重複加', async () => {

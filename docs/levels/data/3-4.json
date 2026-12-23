@@ -21,15 +21,15 @@
   "doors": [[5, 3]],
   "zones": [{"name": "備料區", "cell": [2, 3]}, {"name": "爐台區", "cell": [8, 3]}],
   "teaches": "左右兩區只有中間一個門，生的從檯面遞過去",
-  "starTune": {"1": [0.29, 0.66, 0.81], "2": [0.27, 0.6, 0.76], "3": [0.35, 0.67, 0.82], "4": [0.35, 0.66, 0.81]},
+  "starTune": {"1": [0.267, 0.5, 0.81], "2": [0.256, 0.417, 0.76], "3": [0.274, 0.529, 0.82], "4": [0.271, 0.526, 0.81]},
   "generated": {
-    "rulesVersion": 2,
+    "rulesVersion": 3,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 22.1, "orders": 10, "fullScore": 450, "stars": [130, 295, 365]},
-      "2": {"intervalSec": 12.3, "orders": 19, "fullScore": 840, "stars": [225, 505, 640]},
-      "3": {"intervalSec": 9.2, "orders": 24, "fullScore": 1040, "stars": [365, 695, 855]},
-      "4": {"intervalSec": 7.9, "orders": 29, "fullScore": 1255, "stars": [440, 830, 1015]}
+      "1": {"intervalSec": 22.1, "orders": 10, "fullScore": 450, "stars": [120, 225, 365]},
+      "2": {"intervalSec": 12.3, "orders": 19, "fullScore": 840, "stars": [215, 350, 640]},
+      "3": {"intervalSec": 9.2, "orders": 24, "fullScore": 1040, "stars": [285, 550, 855]},
+      "4": {"intervalSec": 7.9, "orders": 29, "fullScore": 1255, "stars": [340, 660, 1015]}
     },
     "workSec": {"tray-cabbage": 12.986, "tray-porkchop": 15.333, "tray-egg": 8.567},
     "patienceSec": [61.7, 42.8, 42.8]
