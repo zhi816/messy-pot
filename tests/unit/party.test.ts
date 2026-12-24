@@ -9,12 +9,13 @@ import { type RawLevel, toLevel } from '../../src/shared/levels/data.ts';
 import { LEVELS } from '../../src/shared/levels/index.ts';
 import type { LevelDef, PartyDef } from '../../src/shared/levels/types.ts';
 import { Game, type GameSave } from '../../src/shared/sim/game.ts';
-import { planLevel } from '../../src/shared/sim/orders.ts';
+import { orderWork, planLevel } from '../../src/shared/sim/orders.ts';
 import { RULES } from '../../src/shared/sim/rules.ts';
 import type { GuestWalkWire, OrderWire, PartyWire } from '../../src/shared/sim/types.ts';
 import bigTable from '../fixtures/big-table.json' with { type: 'json' };
 import noParty from '../fixtures/no-party.json' with { type: 'json' };
 import { playHuman } from '../helpers/human.ts';
+import { Bench } from '../helpers/kitchen.ts';
 
 /** 整桌客人一起到（docs/design/BENCHMARK.md §4.6、ADR-0046） */
 const RAWS = bigTable as unknown as RawLevel[];
@@ -198,6 +199,33 @@ describe('預告和進門', () => {
         });
       }
     }
+  }, 30_000);
+
+  it('最後一位點完餐也還有時間做；時間不夠就整桌都不來', () => {
+    let came = 0;
+    let skipped = 0;
+    for (const crew of CREWS) {
+      for (const atSec of [120, 150, 165, 170]) {
+        const level = { ...TABLE, party: [{ table: 1, size: 6, atSec }] };
+        const b = new Bench({ ...level, teach: false }, crew);
+        const orders = () => (b.game as unknown as { orders: GameSave['orders'] }).orders;
+        let guests = 0;
+        while (!b.game.over) {
+          b.run(1);
+          for (const o of orders()) {
+            if (!o.party) continue;
+            guests++;
+            const need = Math.floor(orderWork(level, o.r) * TICK_HZ);
+            expect(b.board.len - o.b, `${crew} 人 ${atSec} 秒`).toBeGreaterThanOrEqual(need - 1);
+          }
+          orders().length = 0;
+        }
+        if (guests) came++;
+        else skipped++;
+      }
+    }
+    expect(came).toBeGreaterThan(0);
+    expect(skipped).toBeGreaterThan(0);
   });
 
   it('桌子一直空不出來：等到上限就不來了，名額還給平常的客人', () => {

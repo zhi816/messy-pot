@@ -1545,12 +1545,17 @@ export class Game {
       const q = this.queue;
       const half = this.kitchen.halved ? 1 : 0;
       const menu = partyMenu(cycleOf(this.level, half), q.taken[half]).map((r) => [...r]);
-      now.door = {
-        k: this.tick,
-        first: q.next,
-        chairs: free.slice(0, now.size).map((t) => t.id),
-        menu,
-      };
+      const chairs = free.slice(0, now.size);
+      // 最後坐下的那一位也要有時間做完，不然整桌都不來了
+      const lastSeat = Math.max(
+        ...chairs.map((t, n) => n * rules.doorGapTicks + this.guestEntranceTicks(t, undefined)),
+      );
+      const work = Math.max(...menu.map((r) => orderWork(this.level, r))) * TICK_HZ;
+      if (left < lastSeat + work) {
+        p.now = null;
+        return;
+      }
+      now.door = { k: this.tick, first: q.next, chairs: chairs.map((t) => t.id), menu };
       // 用掉接下來的名額：這一波之後會空一陣子，整關的總人數不變
       q.next += now.size;
       q.taken[half] += menu.length;

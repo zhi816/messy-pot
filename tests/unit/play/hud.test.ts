@@ -138,6 +138,10 @@ describe('提示與飄字', () => {
     expect(toastOf({ k: 1, e: 'call', seat: 2 }, 0, name)).toBe('客人叫 小明 去結帳');
     expect(toastOf({ k: 1, e: 'call', seat: 0 }, 0, name)).toBeNull();
   });
+  it('整桌客人要來，先說幾位', () => {
+    const x = { party: 0, table: 1, size: 6, open: 90 };
+    expect(toastOf({ k: 1, e: 'party', x }, 0, name)).toBe('一桌 6 位客人快到了，先把大桌收好');
+  });
   it('加分是綠的、扣分是紅的', () => {
     expect(floatOf({ k: 1, e: 'serve', x: { pay: 40, tip: 5 } })).toEqual({ text: '+45', good: true });
     expect(floatOf({ k: 1, e: 'miss', x: { pay: -5 } })).toEqual({ text: '−5', good: false });
