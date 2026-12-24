@@ -72,6 +72,11 @@ test('拍 4-1', async ({ browser }) => {
   const chop = async (name: string) => {
     for (let k = 0; k < 3; k++) {
       await empty(cutter);
+      if (boards.every((id) => wire(id)?.i)) {
+        await cutter.tap(boards[0]!);
+        await wait(() => !!chef(cutter)?.h);
+        await empty(cutter);
+      }
       await cutter.tap(tomato);
       await wait(() => !!chef(cutter)?.h);
       const board = boards.find((id) => !wire(id)?.i) ?? boards[0]!;
