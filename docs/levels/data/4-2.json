@@ -5,34 +5,35 @@
   "name": "街角兩排座",
   "service": "table",
   "grid": [
-    "#W=2L##E####",
-    "T....=,,,,,#",
-    "O....=,hth,#",
-    "O.....,,,,,#",
-    "1....=hth,,#",
-    "C.....,,,,,#",
-    "C....=,,hth#",
-    "#3DD=#######"
+    "#=L=##E######",
+    "T...,,,,,,,,#",
+    "=...,,,,hth,#",
+    "=...=,,,,,,,#",
+    "#===hth,,==D#",
+    "#,,,,,,,=...O",
+    "##,,hth.....O",
+    "###,,,,.....C",
+    "#####W=123CD#"
   ],
-  "tables": [{"kind": "booth", "at": [9, 6], "size": [1, 1]}, {"kind": "square", "at": [8, 2], "size": [1, 1]}, {"kind": "square", "at": [7, 4], "size": [1, 1]}],
+  "tables": [{"kind": "square", "at": [9, 2], "size": [1, 1]}, {"kind": "square", "at": [5, 4], "size": [1, 1]}, {"kind": "booth", "at": [5, 6], "size": [1, 1]}],
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella"},
-  "spawns": [[2, 2], [4, 2], [2, 5], [4, 5]],
-  "loadAdjust": {"1": 0.9},
+  "spawns": [[3, 3], [9, 5], [2, 3], [7, 6]],
+  "loadAdjust": {"1": 0.75},
   "features": {"wash": true, "fire": false},
   "orderCycle": [["margherita"], ["margherita", "cola"]],
   "teaches": "飲料機點一下就拿到；一張單有餐加飲料；兩排座位要分頭送",
-  "size": [12, 8],
+  "size": [13, 9],
+  "starTune": {"1": [0.065, 0.548, 1.355], "2": [0.329, 0.513, 1.0], "3": [0.366, 0.71, 1.097], "4": [0.363, 0.685, 1.097]},
   "generated": {
     "rulesVersion": 4,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 67.9, "orders": 2, "fullScore": 155, "stars": [10, 80, 200]},
-      "2": {"intervalSec": 34.0, "orders": 5, "fullScore": 380, "stars": [120, 195, 420]},
-      "3": {"intervalSec": 25.5, "orders": 7, "fullScore": 535, "stars": [170, 315, 510]},
-      "4": {"intervalSec": 21.8, "orders": 9, "fullScore": 690, "stars": [235, 410, 705]}
+      "1": {"intervalSec": 83.7, "orders": 2, "fullScore": 155, "stars": [10, 85, 210]},
+      "2": {"intervalSec": 34.9, "orders": 5, "fullScore": 380, "stars": [125, 195, 380]},
+      "3": {"intervalSec": 26.1, "orders": 6, "fullScore": 465, "stars": [170, 330, 510]},
+      "4": {"intervalSec": 22.4, "orders": 8, "fullScore": 620, "stars": [225, 425, 680]}
     },
-    "workSec": {"margherita": 45.425, "cola": 6.94},
-    "patienceSec": [124.9, 144.0]
-  },
-  "starTune": {"1": [0.065, 0.516, 1.29], "2": [0.316, 0.513, 1.105], "3": [0.318, 0.589, 0.953], "4": [0.341, 0.594, 1.022]}
+    "workSec": {"margherita": 46.473, "cola": 7.463},
+    "patienceSec": [127.8, 148.3]
+  }
 }

@@ -189,7 +189,7 @@ describe('遊戲中版面', () => {
   const uiScale = (w: number, h: number) => Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
 
   /** 櫃檯關要讓出客人站的地方。只有最矮的畫面（工具列還在的小手機）這幾關和 9 排深的關卡放不到 40，是 36–38 */
-  const SMALLER = ['2-5', '2-6', '3-3', '3-5', '3-6', '4-5'];
+  const SMALLER = ['2-4', '2-5', '2-6', '3-2', '3-3', '3-5', '3-6', '4-4'];
   it.each(SCREENS)('$name 每一關一格夠大（40 px），牆頂和底排都看得到', ({ name, w, h, safe }) => {
     const u = uiScale(w, h);
     for (const level of LEVELS) {

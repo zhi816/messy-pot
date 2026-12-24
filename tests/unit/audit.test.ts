@@ -92,8 +92,6 @@ const KNOWN_WARNINGS: Readonly<Record<string, readonly AuditWarning['code'][]>> 
   '1-5': ['no-sink-counter', 'sink-too-far'],
   '1-6': ['sink-too-far'],
   // 披薩館目前是舊地圖，換成定案的新地圖時拿掉（docs/levels/drafts/SHOPS.md）
-  '4-2': ['sink-too-far'],
-  '4-3': ['sink-too-far'],
   '4-6': ['sink-too-far'],
 };
 

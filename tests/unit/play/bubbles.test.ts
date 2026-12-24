@@ -134,12 +134,6 @@ const SCREENS = [
   { name: '667×325', width: 667, height: 325, notch: 0, cell: 36 },
   { name: '852×393 有瀏海', width: 852, height: 393, notch: 59, cell: 40 },
 ] as const;
-/** 現在就知道排不下的。4-4 換成定案的新地圖時一起拿掉（docs/levels/drafts/SHOPS.md） */
-const KNOWN: Readonly<Record<string, readonly string[]>> = {
-  '667×375 4-4 整張': ['s28 蓋到 s26 的臉'],
-  '667×325 4-4 整張': ['s28 蓋到 s26 的臉', 's31 蓋到 s33 的臉'],
-  '852×393 有瀏海 4-4 整張': ['s28 蓋到 s26 的臉'],
-};
 const cases = LEVELS.flatMap((level) => {
   const map = parseLevel(level);
   const parts: readonly ScreenRect[] = level.screens ?? [wholeMap(map)];
@@ -149,10 +143,10 @@ const cases = LEVELS.flatMap((level) => {
   });
 });
 
-describe.each(SCREENS)('$name 客人坐滿', ({ name, width, height, notch, cell }) => {
+describe.each(SCREENS)('$name 客人坐滿', ({ width, height, notch, cell }) => {
   const u = Math.min(1.8, Math.max(0.9, Math.min(width / 667, height / 375)));
   const safe = { top: 0, right: notch, bottom: notch ? 21 : 0, left: notch };
-  it.each(cases)('%s 泡泡不重疊，不蓋放菜的格子、出餐口、別人的臉、門和按鈕', (id, c) => {
+  it.each(cases)('%s 泡泡不重疊，不蓋放菜的格子、出餐口、別人的臉、門和按鈕', (_id, c) => {
     const { level, map, rect } = c;
     const view = fitKitchen(width, height, u, safe, [rect[2], rect[3]], standsIn(level, rect));
     // 4-1 的豆豆客人坐著時高 8 公分
@@ -185,7 +179,7 @@ describe.each(SCREENS)('$name 客人坐滿', ({ name, width, height, notch, cell
       if (box.y + box.h > height - safe.bottom - railHeight(u)) wrong.push(`${mine} 進食譜欄`);
     };
     for (const b of plan.orders.values()) check(b, b.id);
-    expect(wrong).toEqual(KNOWN[`${name} ${id}`] ?? []);
+    expect(wrong).toEqual([]);
     expect(touching(plan.orders.values(), u)).toBe(0);
 
     // 其中一位改成叫人結帳：一樣不能蓋到別人的泡泡
@@ -199,6 +193,6 @@ describe.each(SCREENS)('$name 客人坐滿', ({ name, width, height, notch, cell
       expect(isStand(at)).toBe(true);
       expect(touching([spare, ...plan.orders.values()], u)).toBe(0);
     }
-    expect(wrong).toEqual(KNOWN[`${name} ${id}`] ?? []);
+    expect(wrong).toEqual([]);
   });
 });

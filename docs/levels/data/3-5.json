@@ -8,34 +8,34 @@
     "#1=CC===C=3#",
     "K..........G",
     "K..........T",
-    "#.vv=##=vv.#",
-    "#.vv=##=vv.#",
+    "#...vvvv...#",
+    "#...vvvv...#",
     "2..........S",
     "D..........S",
     "#=PPP=D=PP=#"
   ],
   "crates": {"1": "cabbage", "2": "braised-egg", "3": "fish"},
-  "spawns": [[3, 2], [8, 2], [3, 5], [8, 5]],
+  "spawns": [[3, 3], [8, 3], [3, 4], [8, 4]],
   "service": "counter",
   "features": {"wash": false, "fire": true},
   "orderCycle": [["tray-cabbage", "tray-cabbage"], ["tray-fish"], ["tray-egg", "tray-egg"], ["tray-fish", "tray-egg"]],
-  "doors": [[1, 3], [10, 3]],
+  "doors": [[1, 3], [2, 3], [3, 3], [8, 3], [9, 3], [10, 3]],
   "zones": [{"name": "樓上熱炒", "cell": [5, 2]}, {"name": "樓下餐檯", "cell": [5, 5]}],
   "rush": [{"fromSec": 100, "toSec": 150, "gapFactor": 0.7}],
   "teaches": "樓上炒菜，放上送菜電梯就會自己下樓，樓下裝盤補菜",
-  "starTune": {"1": [0.074, 0.234, 0.596], "2": [0.182, 0.294, 0.635], "3": [0.228, 0.39, 0.684], "4": [0.237, 0.45, 0.712]},
+  "starTune": {"1": [0.053, 0.245, 0.596], "2": [0.182, 0.324, 0.694], "3": [0.237, 0.417, 0.715], "4": [0.241, 0.471, 0.727]},
+  "lane": [[0, 8], [11, 8]],
+  "stand": [[2, 8], [4, 8], [6, 8], [8, 8], [10, 8]],
   "generated": {
     "rulesVersion": 4,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 24.6, "orders": 10, "fullScore": 470, "stars": [35, 110, 280]},
-      "2": {"intervalSec": 13.7, "orders": 18, "fullScore": 850, "stars": [155, 250, 540]},
-      "3": {"intervalSec": 10.3, "orders": 24, "fullScore": 1140, "stars": [260, 445, 780]},
-      "4": {"intervalSec": 8.8, "orders": 29, "fullScore": 1390, "stars": [330, 625, 990]}
+      "1": {"intervalSec": 24.6, "orders": 10, "fullScore": 470, "stars": [25, 115, 280]},
+      "2": {"intervalSec": 13.7, "orders": 18, "fullScore": 850, "stars": [155, 275, 590]},
+      "3": {"intervalSec": 10.3, "orders": 24, "fullScore": 1140, "stars": [270, 475, 815]},
+      "4": {"intervalSec": 8.8, "orders": 29, "fullScore": 1390, "stars": [335, 655, 1010]}
     },
     "workSec": {"tray-cabbage": 12.2, "tray-fish": 20.505, "tray-egg": 10.4},
     "patienceSec": [54.9, 46.1, 46.8, 69.5]
-  },
-  "lane": [[0, 8], [11, 8]],
-  "stand": [[2, 8], [4, 8], [6, 8], [8, 8], [10, 8]]
+  }
 }
