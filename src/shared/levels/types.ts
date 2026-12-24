@@ -62,7 +62,7 @@ export interface MoverDef {
   travel: number;
 }
 
-export type VenueId = 'alley-diner' | 'breakfast-shop' | 'granny-buffet';
+export type VenueId = 'corner-pizza' | 'alley-diner' | 'breakfast-shop' | 'granny-buffet';
 
 /** 場地：一組共用主題和上菜方式的關卡 */
 export interface VenueDef {

@@ -350,8 +350,10 @@ def check(lv):
     for p, a in m.acc.items():
         if m.st[p][0] == 'counter' and not a: e.append(f'檯面 {p} 用不到，請改成 #')
     ch = lv.get('change') or {}; halves = [lv['orderCycle'], ch.get('orderCycle', lv['orderCycle'])]; used = {r for c in halves for o in c for r in o}
-    for c in halves:
-        if len({r for o in c for r in o}) > 3: e.append('同時超過 3 種菜')
+    cap_dishes = 4 if lv['service'] == 'buffet' else 3
+    for c in ([lv['orderCycle']] + ([ch['orderCycle']] if ch.get('orderCycle') else [])):
+        if len({r for o in c for r in o if not REC[r].get('dispense')}) > cap_dishes:
+            e.append(f'同時超過 {cap_dishes} 種要做的菜')
     door = None; stand = []; seats = []; tables = []
     if lv['service'] == 'table':
         doors = of('E')

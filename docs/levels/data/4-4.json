@@ -1,0 +1,45 @@
+{
+  "id": "4-4",
+  "venue": "corner-pizza",
+  "index": 4,
+  "name": "露台晚餐",
+  "service": "table",
+  "screens": [[0, 0, 12, 7], [0, 6, 12, 7]],
+  "grid": [
+    "#####E######",
+    "#,,,,,,,,,,#",
+    "#,h,h,,hth,#",
+    "#,ttt,,,,,,#",
+    "#,h,h,,hth,#",
+    "#,,,,,,,,,,#",
+    "#W..=====..#",
+    "T..........D",
+    "#..........=",
+    "#..OO=OO=..#",
+    "#..........#",
+    "#..........#",
+    "#2C3C=1=C4=#"
+  ],
+  "tables": [{"kind": "long", "at": [2, 3], "size": [3, 1]}, {"kind": "booth", "at": [8, 2], "size": [1, 1]}, {"kind": "booth", "at": [8, 4], "size": [1, 1]}],
+  "crates": {"1": "dough", "2": "tomato", "3": "mozzarella", "4": "bacon"},
+  "spawns": [[3, 7], [8, 7], [2, 9], [9, 10]],
+  "features": {"wash": true, "fire": true},
+  "doors": [[2, 6], [3, 6], [9, 6], [10, 6]],
+  "zones": [{"name": "露台", "cell": [6, 3]}, {"name": "廚房", "cell": [6, 8]}],
+  "orderCycle": [["margherita"], ["bacon-cheese-salad"], ["bacon-pizza"]],
+  "teaches": "第一次分區：廚房在下、露台在上，兩個畫面，走過門墊就切換；多一種培根",
+  "size": [12, 13],
+  "generated": {
+    "rulesVersion": 4,
+    "levelSec": 240,
+    "players": {
+      "1": {"intervalSec": 58.2, "orders": 4, "fullScore": 275, "stars": [25, 95, 240]},
+      "2": {"intervalSec": 32.3, "orders": 7, "fullScore": 480, "stars": [95, 180, 450]},
+      "3": {"intervalSec": 24.2, "orders": 9, "fullScore": 615, "stars": [215, 315, 655]},
+      "4": {"intervalSec": 20.8, "orders": 12, "fullScore": 820, "stars": [270, 440, 815]}
+    },
+    "workSec": {"margherita": 52.41, "bacon-cheese-salad": 39.248, "bacon-pizza": 61.924},
+    "patienceSec": [124.5, 93.2, 142.5]
+  },
+  "starTune": {"1": [0.091, 0.345, 0.873], "2": [0.198, 0.375, 0.938], "3": [0.35, 0.512, 1.065], "4": [0.329, 0.537, 0.994]}
+}

@@ -32,6 +32,8 @@ export function isUnlocked(
   stars: Readonly<Record<string, number>>,
   fails: Readonly<Record<string, number>>,
 ): boolean {
+  // 已經過關（已有星數紀錄）的關卡一律保持開著，避免調順序後鎖住老玩家（classic.md §1）
+  if ((stars[level.id] ?? 0) >= 1) return true;
   const before = gateOf(level);
   return !before || (stars[before.id] ?? 0) >= 1 || (fails[before.id] ?? 0) >= RULES.failsToUnlock;
 }

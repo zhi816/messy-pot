@@ -188,8 +188,8 @@ describe('遊戲中版面', () => {
   ] as const;
   const uiScale = (w: number, h: number) => Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
 
-  /** 櫃檯關要讓出客人站的地方。只有最矮的畫面（工具列還在的小手機）這五關放不到 40，是 36–37.5 */
-  const SMALLER = ['2-5', '2-6', '3-3', '3-5', '3-6'];
+  /** 櫃檯關要讓出客人站的地方。只有最矮的畫面（工具列還在的小手機）這幾關放不到 40，是 36–37.5 */
+  const SMALLER = ['2-5', '2-6', '3-3', '3-5', '3-6', '4-5'];
   it.each(SCREENS)('$name 每一關一格夠大（40 px），牆頂和底排都看得到', ({ name, w, h, safe }) => {
     const u = uiScale(w, h);
     for (const level of LEVELS) {
@@ -228,6 +228,8 @@ describe('遊戲中版面', () => {
   it('底欄的小圖：放得下、三道菜以內不縮小，圖還沒拍好也排得出來', async () => {
     const { iconSize, recipeBarOverflows } = await import('../../../src/client/play/ui/recipe-bar.tsx');
     expect(iconSize(66.7, [1, 1], [1, 1.2, 1.1, 1, 1.2, 1.1])).toBe(3);
+    // 披薩館最後兩關有 5 道菜，小圖不再縮，改成可以左右滑
+    const SCROLLS = new Set(['4-5', '4-6']);
     for (const level of LEVELS) {
       const groups = [...new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat())].map(
         partSteps,
@@ -236,8 +238,8 @@ describe('遊戲中版面', () => {
       const dishes = groups.map((g) => g.length);
       const size = iconSize(66.7, dishes, ratios);
       // 每張都當成偏寬的，最擠的 1-6（18 張）也不低於 16 px
-      expect(size).toBeGreaterThanOrEqual(1.6);
-      expect(recipeBarOverflows(66.7, dishes, ratios)).toBe(false);
+      expect(size, level.id).toBeGreaterThanOrEqual(1.6);
+      expect(recipeBarOverflows(66.7, dishes, ratios), level.id).toBe(SCROLLS.has(level.id));
     }
     // 5 道菜、24–27 張圖：小圖維持 >= 16 px 並改用橫向捲動
     const five24 = [2, 2, 2, 2, 1];

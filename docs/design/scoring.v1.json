@@ -34,7 +34,7 @@
     "6": { "load": 1.08, "patienceFactor": 0.80, "levelSec": 240 }
   },
   "work": { "walkCellsPerSec": 4.2, "walkFactor": 1.1, "actionSec": 0.6, "unattendedRatio": 0.5 },
-  "patience": { "timesWork": 2.5, "minSec": 45, "maxSec": 110 },
+  "patience": { "timesWork": 2.5, "minSec": 45, "maxSec": 150 },
   "lastOrderSec": 30,
   "teachStartMaxSec": 60,
   "namedCheckout": {

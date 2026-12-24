@@ -238,7 +238,7 @@ export async function play(code: string, clients: Client[], level = LEVEL): Prom
   // 直接指定關卡：解鎖另外測
   await inside(code, (room) => {
     room.data!.level = level;
-    const before = Object.fromEntries(HOME.map((id) => [id, 1]));
+    const before = Object.fromEntries(LEVELS.map((l) => [l.id, 1]));
     for (const p of Object.values(room.data!.progress)) Object.assign(p.stars, before);
   });
   host.send({ t: 'start' });
