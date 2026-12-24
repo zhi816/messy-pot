@@ -16,7 +16,7 @@
 | `assets/glb/characters/dolls.glb`、`dolls-lite.glb`、`dolls.json` | 3D 模型（第四版小廚師樣品五位：荷包蛋、香菇、番茄、小芽、冰淇淋） | Claude（AI）用 `art/blender/dolls.py`、`doll*.py` 程式建模，原創 | 本專案所有 | 是：同上 | 參考圖只學比例、眼睛畫法與材質，沒有複製角色；還沒放進遊戲 |
 | `assets/glb/ingredients/foods.glb`、`foods-lite.glb`、`foods.json` | 3D 模型（第四版食材樣品：番茄、香菇、蛋；滷肉飯、番茄湯、炒青菜；飯碗、湯碗、盤子；乾淨和用過的盤子一疊、瀝水架） | Claude（AI）用 `art/blender/foods.py`、`dishes.py`、`wares.py` 程式建模，原創 | 本專案所有 | 是：同上 | 還沒放進遊戲 |
 | `assets/glb/dining/dining.glb`、`dining-lite.glb`、`dining.json` | 3D 模型（客人桌椅 12 件、店門 3 扇、地板 6 件） | Claude（AI）用 `art/blender/dining.py`、`doors.py`、`floors.py` 程式建模，原創 | 本專案所有 | 是：同上 | 還沒放進遊戲；椅背和招牌的披薩、碗、魚圖案是自己畫的，沒有任何品牌標誌 |
-| `assets/glb/shops/shops.glb`、`shops-lite.glb`、`shops.json` | 3D 模型（店面外殼 2 間：4-1、5-1） | Claude（AI）用 `art/blender/shops.py`、`shop_parts.py`、`shopkit.py` 程式建模，原創 | 本專案所有 | 是：同上 | 還沒放進遊戲；FB 版截圖只參考空間感，沒有複製店面；菜單板的披薩圖案是自己畫的 |
+| `assets/glb/shops/shops.glb`、`shops-lite.glb`、`shops.json` | 3D 模型（店面外殼 5 間：4-1、4-2、4-3、5-1、5-2） | Claude（AI）用 `art/blender/shops.py`、`shops_2.py`、`shop_base.py`、`shop_parts.py`、`shop_parts_2.py`、`shopkit.py` 程式建模，原創 | 本專案所有 | 是：同上 | 還沒放進遊戲；FB 版截圖只參考空間感，沒有複製店面；菜單板和掛畫的圖案是自己畫的；點唱機、機車、飲料機沒有任何品牌 |
 | `assets/glb/shops/fillers.glb` | 3D 模型（拍照用的替身食物） | Claude（AI）用 `art/blender/shop_fillers.py` 程式建模，原創 | 本專案所有 | 否 | 只給預覽圖用，不進遊戲 |
 | `assets/glb/kitchen/kitchen-kit.glb` | 3D 模型（模組化廚房零件 35 種，含盆栽與設備） | Claude（AI）用 `art/blender/kit.py`、`props.py` 程式建模，原創 | 本專案所有 | 是：同上 | 沒有使用 KayKit 或其他素材包 |
 | `assets/glb/kitchen/kitchen-sample.glb` | 3D 模型（樣張廚房，由上面方塊組成） | 同上 | 本專案所有 | 是：同上 | 只給預覽與效能測試用 |

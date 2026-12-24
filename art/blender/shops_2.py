@@ -35,8 +35,8 @@ def shop_4_2():
     pts = [(b, z0, 0), (R - .985, z0, 0), (R, 1.119, 0), (R, 3.97, 0), (13.03, 3.97, 0), (13.03, 7.03, 0), (13.03, 8.03, 0), (8.03 - D, 8.03, 0), (.95, .95 + D, 0), (-.03, D - .03, 0), (-.03, -.03, 0), (4.03, -.03, 0),
            (4.03, .75, 0), (4.62, .75, 0), (4.62, z0, 0), (a, z0, 0)]
     s = Shop('4-2', 'corner-pizza', rows, pts, lambda x, z: np.full(np.shape(z), HIGH), dict(front='door_pizza', cell=[6, 0]), dict(plates=[[11, 3], [11, 7]], wash=[5, 7], washed=[6, 7]),
-             dict(wall='#f0e1be', wallDeep='#d2bb8e', wain='#b27a60', wainB='#bd886c', wainDeep='#8a5743', trim='#f5ead2', trimDeep='#d8c5a0', reveal='#eedcb8', cap='#93705a', capDeep='#6b4e3d', tile='#f5edd9', tileB='#ebdcbd', grout='#cfbb96', cab='#e8d9b8', cabDeep='#b9a27a',
-                  cabDoor='#f1e5c8', top='#8f6148', topDeep='#684331', wood='#a27a5b', woodDark='#745440', woodPale='#cfb189', lamp='#b5594a', lampDeep='#86402f', cloth='#a9604a', kick='#5d4a3e'))
+             dict(wall='#f0e1be', wallDeep='#d2bb8e', wain='#5f8087', wainB='#6a8b91', wainDeep='#456269', trim='#f5ead2', trimDeep='#d8c5a0', reveal='#eedcb8', cap='#4e6d75', capDeep='#37525a', tile='#f5edd9', tileB='#ebdcbd', grout='#cfbb96', cab='#e8d9b8', cabDeep='#b9a27a',
+                  cabDoor='#f1e5c8', top='#8f6148', topDeep='#684331', wood='#a27a5b', woodDark='#745440', woodPale='#cfb189', lamp='#b5594a', lampDeep='#86402f', cloth='#a9604a', kick='#5d4a3e', pave='#cdc7b8', paveB='#c0b9a8', paveDeep='#9e9684', road='#85898f'))
     g = lambda i: s.seg[(i, 'line')]
 
     # walls, clockwise from the door

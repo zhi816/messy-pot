@@ -941,14 +941,14 @@
    "palette": {
     "wall": "#f0e1be",
     "wallDeep": "#d2bb8e",
-    "wain": "#b27a60",
-    "wainB": "#bd886c",
-    "wainDeep": "#8a5743",
+    "wain": "#5f8087",
+    "wainB": "#6a8b91",
+    "wainDeep": "#456269",
     "trim": "#f5ead2",
     "trimDeep": "#d8c5a0",
     "reveal": "#eedcb8",
-    "cap": "#93705a",
-    "capDeep": "#6b4e3d",
+    "cap": "#4e6d75",
+    "capDeep": "#37525a",
     "tile": "#f5edd9",
     "tileB": "#ebdcbd",
     "grout": "#cfbb96",
@@ -963,7 +963,11 @@
     "lamp": "#b5594a",
     "lampDeep": "#86402f",
     "cloth": "#a9604a",
-    "kick": "#5d4a3e"
+    "kick": "#5d4a3e",
+    "pave": "#cdc7b8",
+    "paveB": "#c0b9a8",
+    "paveDeep": "#9e9684",
+    "road": "#85898f"
    },
    "cells": [
     13,

@@ -25,11 +25,11 @@ def sheet(rows, title, w=1800, gap=24):
     for im, label, x, yy in out: S.paste(im, (x, yy)); d.text((x + 2, yy + im.height + 10), label, SOFT, font(25))
     return S
 
-def path(rows, a, goal, foot='.,'):
-    """Shortest walk over floor cells from beside a to beside goal."""
+def path(rows, table, goal, foot='.,'):
+    """Shortest walk over floor cells from beside a table (its cells) to beside goal."""
     near = lambda c: [(c[0] + i, c[1] + j) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= c[1] + j < len(rows) and 0 <= c[0] + i < len(rows[0])]
     ok = lambda c: rows[c[1]][c[0]] in foot
-    q = deque([c] for c in near(a) if ok(c)); seen = {p[0] for p in q}; ends = {c for c in near(goal) if ok(c)}
+    q = deque([c] for a in table for c in near(a) if ok(c)); seen = {p[0] for p in q}; ends = {c for c in near(goal) if ok(c)}
     while q:
         p = q.popleft()
         if p[-1] in ends: return p
@@ -46,9 +46,13 @@ def plan(key):
     for r, row in enumerate(rows):
         for c, ch in enumerate(row):
             if ch == '=' and [c, r] != P['washed']: tile(c, r, sand)
-    tables = [(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == 't']; steps = []
+    tables, steps = [], []
+    for t in ((c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == 't'):              # cells that touch are one table
+        for q in tables:
+            if any(abs(t[0] - x) + abs(t[1] - y) == 1 for x, y in q): q.append(t); break
+        else: tables.append([t])
     for n, t in enumerate(tables):
-        p = path(rows, t, tuple(P['wash'])); steps.append(len(p) - 1); pts = [px(c + .5 + (n - 1) * .10, r + .5 + (n - 1) * .10, 0) for c, r in p]; pts = [px(t[0] + .5, t[1] + .5, .4)] + pts + [px(P['wash'][0] + .5, P['wash'][1] + .5)]
+        p = path(rows, t, tuple(P['wash'])); steps.append(len(p) - 1); pts = [px(c + .5 + (n - 1) * .10, r + .5 + (n - 1) * .10, 0) for c, r in p]; pts = [px(*min(((x + .5, y + .5) for x, y in t), key=lambda q: abs(q[0] - p[0][0] - .5) + abs(q[1] - p[0][1] - .5)), .4)] + pts + [px(P['wash'][0] + .5, P['wash'][1] + .5)]
         d.line(pts, red + (230,), int(4 * k), joint='curve'); x, y = pts[0]; d.ellipse([x - 8 * k, y - 8 * k, x + 8 * k, y + 8 * k], fill=red + (255,))
     tile(*P['wash'], red, '水槽'); tile(*P['washed'], blue, '洗好的'); [tile(*c, green, '乾淨盤') for c in P['plates']]
     return Image.alpha_composite(im.convert('RGBA'), over).convert('RGB').crop([int(v * k) for v in ((60, 60, 840, 640) if W < 12 else (12, 60, 888, 640))]), steps
