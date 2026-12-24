@@ -1,16 +1,28 @@
 import { signal } from '@preact/signals';
+import { ROOM } from '../../../shared/config.ts';
+import { cellOf } from '../../../shared/grid.ts';
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
 import type { GameEvent } from '../../../shared/protocol.ts';
 import type { StationWire } from '../../../shared/sim/types.ts';
 import type { GameAudio } from '../../audio/index.ts';
-import type { Session } from '../../contract.ts';
+import type { LinkState, Session } from '../../contract.ts';
 import { floatOf } from '../model/hud.ts';
 import { layOut, levelPics, photoSize } from '../model/pictures.ts';
+import {
+  createScreenLayout,
+  crossViaNearestMat,
+  isStationInScreen,
+  offScreenAlerts,
+  resolveScreen,
+  resolveTapCell,
+  type ScreenLayout,
+  screenAfterReconnect,
+} from '../model/screens.ts';
 import { standsIn, wholeMap } from '../model/seats.ts';
 import {
   fitChefs,
-  fitKitchen,
+  fitScreen,
   type Insets,
   LINE_UP,
   type Point,
@@ -87,6 +99,10 @@ export class Director {
   private readonly line = new Map<number, Chef>();
   private rug: ReturnType<Stage['mesh']> | null = null;
   private view: View | null = null;
+  private localView: View | null = null;
+  private layout: ScreenLayout | null = null;
+  private screenIndex = 0;
+  private prevLink: LinkState | null = null;
   private readonly pictures = new Map<string, HTMLImageElement>();
   private queue: string[] = [];
   private asked = new Set<string>();
@@ -158,13 +174,17 @@ export class Director {
     const s = this.scene;
     if (s.kind === 'chefs') {
       this.view = fitChefs(w, h, s.pad, s.spots ? 1 : Math.max(1, s.actors.length));
+      this.localView = null;
       this.stage.look(this.view, s.spots ? 4 : 2.4);
     } else if (s.kind === 'kitchen' && this.play) {
       const { grid } = this.play.map;
-      this.play.fit(h);
-      const stands = standsIn(s.level, wholeMap(this.play.map));
-      this.view = fitKitchen(w, h, s.u, s.safe, [grid.w, grid.h], stands);
-      this.stage.look(this.view, Math.hypot(grid.w, grid.h) * 0.42);
+      const rect = this.layout?.screens[this.screenIndex] ?? wholeMap(this.play.map);
+      this.play.fit(h, rect);
+      const stands = standsIn(s.level, rect);
+      const { local, world } = fitScreen(w, h, s.u, s.safe, [grid.w, grid.h], rect, stands);
+      this.localView = local;
+      this.view = world;
+      this.stage.look(world, Math.hypot(grid.w, grid.h) * 0.42);
     }
   }
 
@@ -172,12 +192,31 @@ export class Director {
   tap(at: Point): boolean {
     const s = this.scene;
     if (s.kind !== 'kitchen' || !this.play || !this.view || waits(s.session)) return false;
-    const hit = pick(this.view, this.play.map, at);
+    const { layout } = this;
+    const { grid } = this.play.map;
+    if (layout?.split && this.overlay.hitAlert(at)) {
+      const me = s.session.me.peek();
+      const mine = s.session.chefs().find((c) => c.seat === me);
+      const from = mine
+        ? cellOf(grid, Math.round(mine.x), Math.round(mine.y))
+        : (this.play.map.spawns[me] ?? 0);
+      const dest = crossViaNearestMat(layout, from, this.screenIndex);
+      if (dest !== null) {
+        s.session.moveTo(dest);
+        this.play.tapped(dest);
+        return true;
+      }
+    }
+    const hit = pick(this.view, this.play.map, at, layout?.matSet);
     if (!hit) return false;
-    if (hit.do === 'use') s.session.interact(hit.station.id);
-    else {
-      s.session.moveTo(hit.cell);
-      this.play.tapped(hit.cell);
+    if (hit.do === 'use') {
+      if (layout?.split && !isStationInScreen(layout, this.screenIndex, hit.station)) return false;
+      s.session.interact(hit.station.id);
+    } else {
+      const dest = layout ? resolveTapCell(layout, hit.cell, this.screenIndex) : hit.cell;
+      if (dest === null) return false;
+      s.session.moveTo(dest);
+      this.play.tapped(dest);
     }
     return true;
   }
@@ -234,12 +273,35 @@ export class Director {
     if (this.play?.map !== map || this.playing?.session !== s.session) {
       this.endPlay();
       this.play = new PlayView(this.stage, this.kit!, s.level, map);
+      this.layout = createScreenLayout(s.level, map);
+      const me = s.session.me.peek();
+      const mine = s.session.chefs().find((c) => c.seat === me);
+      const spawn = map.spawns[me];
+      const at = mine
+        ? { x: mine.x, y: mine.y }
+        : spawn !== undefined
+          ? { x: spawn % map.grid.w, y: Math.floor(spawn / map.grid.w) }
+          : null;
+      this.screenIndex = at ? screenAfterReconnect(this.layout, at) : 0;
+      this.prevLink = s.session.link.peek();
       this.playing = { session: s.session, level: s.level.id };
       this.unlisten = [
         s.session.onEvent((e) => this.happened(e)),
         s.session.onEmote((seat, id) => {
           this.overlay.emote(seat, id);
           this.audio.ui('emote');
+        }),
+        s.session.link.subscribe((next) => {
+          if (this.prevLink === 'reconnecting' && next === 'online' && this.layout && this.play) {
+            this.audio.suppressEntrance?.(600);
+            const curMe = s.session.me.peek();
+            const curMine = s.session.chefs().find((c) => c.seat === curMe);
+            if (curMine) {
+              this.screenIndex = screenAfterReconnect(this.layout, { x: curMine.x, y: curMine.y });
+            }
+            this.fit();
+          }
+          this.prevLink = next;
         }),
       ];
     }
@@ -258,6 +320,10 @@ export class Director {
     this.play?.dispose();
     this.play = null;
     this.playing = null;
+    this.layout = null;
+    this.localView = null;
+    this.screenIndex = 0;
+    this.prevLink = null;
     this.audio.ambience({ chopping: 0, washing: 0, cooking: 0, fire: 0 });
   }
 
@@ -265,6 +331,7 @@ export class Director {
     const { play } = this;
     if (!play || !this.playing) return;
     this.audio.event(e, this.playing.session.me.peek());
+    if (e.e === 'guest') play.openDoor();
     if (e.seat !== undefined && (e.e === 'serve' || e.e === 'collect' || e.e === 'cut'))
       play.chef(e.seat)?.jump();
     const float = floatOf(e);
@@ -317,18 +384,48 @@ export class Director {
     const tick = session.tick();
     const me = session.me.peek();
     const chefs = session.chefs();
-    play.update({ dt, tick, chefs, entities: session.entities, terrain: session.terrain.peek(), me });
+    const room = session.room.peek();
+    if (this.layout?.split) {
+      const mine = chefs.find((c) => c.seat === me);
+      if (mine) {
+        const next = resolveScreen(this.layout, { x: mine.x, y: mine.y }, this.screenIndex);
+        if (next !== this.screenIndex) {
+          this.screenIndex = next;
+          this.fit();
+        }
+      }
+    }
+    const countdownProgress =
+      room?.phase === 'countdown' && room.startAt !== undefined
+        ? Math.min(1, Math.max(0, 1 - (room.startAt - session.serverNow()) / ROOM.countdownMs))
+        : undefined;
+    play.update({
+      dt,
+      tick,
+      chefs,
+      entities: session.entities,
+      terrain: session.terrain.peek(),
+      me,
+      ...(countdownProgress !== undefined ? { countdownProgress } : {}),
+    });
     if (!this.view) return;
     const people: Person[] = [];
-    for (const seat of session.room.peek()?.seats ?? []) {
+    for (const seat of room?.seats ?? []) {
       const at = play.headOf(seat.i);
       if (at) people.push({ seat: seat.i, name: seat.name, on: seat.on, look: seat.look, ...at });
     }
     const { entities } = session;
+    const rect = this.layout?.screens[this.screenIndex] ?? wholeMap(play.map);
+    const alerts = this.layout?.split
+      ? offScreenAlerts(this.layout, entities, tick, me, this.screenIndex)
+      : [];
     this.overlay.draw({
       dt,
       tick,
       view: this.view,
+      localView: this.localView ?? this.view,
+      rect,
+      alerts,
       level: s.level,
       map: play.map,
       entities,

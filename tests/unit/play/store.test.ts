@@ -284,6 +284,23 @@ describe('今日菜單', () => {
     made.at(-1)!.room.value = room({ phase: 'loading' });
     expect(store.loadLeft()).toBeNull();
   });
+
+  it('載入中斷線後直接回到下一關載入：地圖沒換也會重新倒數並回報載入好了', () => {
+    const s = load('1-1');
+    s.map.value = {} as never;
+    vi.advanceTimersByTime(6000);
+    expect(told).toBe(1);
+    // 斷線重連直接落在下一關 loading，沒有經過 lobby／playing，kitchen 一直維持 true
+    s.room.value = room({ phase: 'loading', level: '1-2' });
+    vi.advanceTimersByTime(2900);
+    expect(told).toBe(1);
+    vi.advanceTimersByTime(200);
+    expect(told).toBe(2);
+    // 同一關的隊友更新不重算
+    s.room.value = room({ phase: 'loading', level: '1-2', host: 1 });
+    vi.advanceTimersByTime(5000);
+    expect(told).toBe(2);
+  });
 });
 
 describe('開房間時連不上', () => {

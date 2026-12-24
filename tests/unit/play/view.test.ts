@@ -4,7 +4,7 @@ import {
   billSpots,
   cellPixels,
   fitChefs,
-  fitKitchen,
+  fitScreen,
   fitView,
   ledgePad,
   lineOrder,
@@ -39,31 +39,26 @@ describe.each(SCREENS)('鏡頭：$name', ({ w, h, u, cell }) => {
     };
     for (const rect of level.screens ?? [wholeMap(map)]) {
       const [ox, oy, sw, sh] = rect;
-      const view = fitKitchen(w, h, u, none, [sw, sh], standsIn(level, rect));
-      expect(cellPixels(view)).toBeGreaterThanOrEqual(cell);
+      const { local, world } = fitScreen(w, h, u, none, [grid.w, grid.h], rect, standsIn(level, rect));
+      expect(cellPixels(local)).toBeGreaterThanOrEqual(cell);
       for (const s of map.stations) {
         if (s.x < ox || s.x >= ox + sw || s.y < oy || s.y >= oy + sh) continue;
-        inside(project(view, worldX(sw, s.x - ox), TOP, worldZ(sh, s.y - oy)));
+        inside(project(local, worldX(sw, s.x - ox), TOP, worldZ(sh, s.y - oy)));
+        const at = project(world, worldX(grid.w, s.x), TOP, worldZ(grid.h, s.y));
+        inside(at);
+        if (s.kind !== 'door') expect(pick(world, map, at)).toEqual({ do: 'use', station: s });
       }
-    }
-
-    // 點擊照現在的鏡頭（整張地圖一個畫面）算；分畫面做好後（W5 3b）要跟著換
-    const whole = wholeMap(map);
-    const view = fitKitchen(w, h, u, none, [grid.w, grid.h], standsIn(level, whole));
-    for (const s of map.stations) {
-      const at = project(view, worldX(grid.w, s.x), TOP, worldZ(grid.h, s.y));
-      inside(at);
-      if (s.kind !== 'door') expect(pick(view, map, at)).toEqual({ do: 'use', station: s });
-    }
-    for (let c = 0; c < grid.walk.length; c++) {
-      if (!grid.walk[c]) continue;
-      const [x, y] = [c % grid.w, Math.floor(c / grid.w)];
-      // 前面有檯面時，後半格會被檯面擋住；點在格子靠後（看得到）的地方
-      const at = project(view, worldX(grid.w, x), 0, worldZ(grid.h, y) - 0.1);
-      const hit = pick(view, map, at);
-      const front = map.byCell.get(c + grid.w);
-      if (hit?.do === 'use') expect(hit.station).toBe(front);
-      else expect(hit).toEqual({ do: 'move', cell: c });
+      for (let c = 0; c < grid.walk.length; c++) {
+        if (!grid.walk[c]) continue;
+        const [x, y] = [c % grid.w, Math.floor(c / grid.w)];
+        if (x < ox || x >= ox + sw || y < oy || y >= oy + sh) continue;
+        // 前面有檯面時，後半格會被檯面擋住；點在格子靠後（看得到）的地方
+        const at = project(world, worldX(grid.w, x), 0, worldZ(grid.h, y) - 0.1);
+        const hit = pick(world, map, at);
+        const front = map.byCell.get(c + grid.w);
+        if (hit?.do === 'use') expect(hit.station).toBe(front);
+        else expect(hit).toEqual({ do: 'move', cell: c });
+      }
     }
   });
 });

@@ -22,14 +22,12 @@ export function BottomSlot({ children }: { children: ComponentChildren }) {
 
 /** 瘦長的圖（刀、肉片）最多佔高度的幾倍寬 */
 const WIDEST = 1.25;
-/** 一張小圖最高（rem） */
+/** 一張小圖最高（rem）與最低（rem = 16 px） */
 const TALLEST = 3;
+const SMALLEST = 1.6;
 
-/**
- * 小圖能放多大（rem）：先扣掉成品盤和間距，剩下的寬度平均分。
- * room 是整條底欄的寬度；dishes 是每道菜有幾樣料；ratios 是每張小圖的寬高比。
- */
-export function iconSize(room: number, dishes: readonly number[], ratios: readonly number[]): number {
+/** 不設下限時算出來的每張小圖高度（rem） */
+function rawIconSize(room: number, dishes: readonly number[], ratios: readonly number[]): number {
   const tight = dishes.length > 3;
   // 和 styles.css 的 .rail 對齊：成品盤加左右留白、組與組的間距、料與料之間的分隔線
   const [frame, apart, cut] = tight ? [5.7, 0.5, 0.65] : [6.3, 1, 0.95];
@@ -41,7 +39,24 @@ export function iconSize(room: number, dishes: readonly number[], ratios: readon
     (parts - dishes.length) * cut +
     (ratios.length - dishes.length) * 0.2;
   const wide = ratios.reduce((sum, r) => sum + Math.min(WIDEST, r), 0);
-  return Math.min(TALLEST, Math.max(0, room - fixed) / Math.max(1, wide));
+  return Math.max(0, room - fixed) / Math.max(1, wide);
+}
+
+/**
+ * 小圖能放多大（rem）：先扣掉成品盤和間距，剩下的寬度平均分，但不低於 16 px。
+ * room 是整條底欄的寬度；dishes 是每道菜有幾樣料；ratios 是每張小圖的寬高比。
+ */
+export function iconSize(room: number, dishes: readonly number[], ratios: readonly number[]): number {
+  return Math.min(TALLEST, Math.max(SMALLEST, rawIconSize(room, dishes, ratios)));
+}
+
+/** 4–5 道菜在窄螢幕維持 16 px 時是否超出整條底欄（超出就改成橫向滑動） */
+export function recipeBarOverflows(
+  room: number,
+  dishes: readonly number[],
+  ratios: readonly number[],
+): boolean {
+  return rawIconSize(room, dishes, ratios) < SMALLEST;
 }
 
 /** 食譜欄：每道菜一組，成品在凸起的盤子裡，後面接食材和廚具。圖都是廚房裡的模型拍的 */
@@ -63,15 +78,27 @@ export function RecipeBar({
     .flatMap((g) => g.parts)
     .flatMap((p) => [rawPic(p.item), ...p.steps.map(toolPic)])
     .map((key) => pictures.get(key)?.ratio ?? 1);
-  const icon = iconSize(
-    (w - safe.left - safe.right) / (10 * u),
-    groups.map((g) => g.parts.length),
-    ratios,
-  );
+  const room = (w - safe.left - safe.right) / (10 * u);
+  const dishParts = groups.map((g) => g.parts.length);
+  const icon = iconSize(room, dishParts, ratios);
+  const overflow = recipeBarOverflows(room, dishParts, ratios);
   return (
     <div
       class={dishes.length > 3 ? 'rail-cards tight' : 'rail-cards'}
-      style={{ '--icon': `${icon.toFixed(2)}rem`, '--widest': WIDEST }}
+      style={{
+        '--icon': `${icon.toFixed(2)}rem`,
+        '--widest': WIDEST,
+        ...(overflow
+          ? {
+              overflowX: 'auto',
+              justifyContent: 'flex-start',
+              paddingTop: '1.3rem',
+              marginTop: '-1.3rem',
+              scrollbarWidth: 'none',
+              touchAction: 'pan-x',
+            }
+          : {}),
+      }}
     >
       {groups.map(({ id, parts }) => {
         const { name } = recipeOf(id);
