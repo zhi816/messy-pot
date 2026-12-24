@@ -41,6 +41,8 @@ export interface StationDef {
   table?: number;
   /** 椅子前面那格放盤子的桌子座標編號 */
   tableCell?: Cell;
+  /** 被椅子圍住、旁邊沒地方站的桌面格：點它就走到同一張桌子站得到的地方 */
+  reach?: Cell[];
   /** 半場才開放（LevelDef.change.opens） */
   late?: boolean;
 }

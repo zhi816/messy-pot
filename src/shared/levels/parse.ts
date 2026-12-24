@@ -136,6 +136,10 @@ export function parseLevel(def: LevelDef): LevelMap {
         s.tableCell = adj[0].cell;
       }
     }
+    for (const s of stations) {
+      if (s.kind !== 'table' || s.table === undefined || standCells(grid, s.cell).length > 0) continue;
+      s.reach = stations.filter((o) => o.table === s.table).map((o) => o.cell);
+    }
   }
 
   const spawns = def.spawns.map(([x, y]) => cellOf(grid, x, y));
@@ -153,9 +157,9 @@ export function parseLevel(def: LevelDef): LevelMap {
   };
 }
 
-/** 互動時可站到旁邊的目標格：椅子同時接受椅子本身和前面那格桌子 */
-export const stationTargets = (station: Station): Cell[] =>
-  station.tableCell !== undefined ? [station.cell, station.tableCell] : [station.cell];
+/** 互動時可站到旁邊的目標格：椅子同時接受椅子本身和前面那格桌子；圍在中間的桌面算整張桌子和它的椅子 */
+export const stationTargets = (station: Station): readonly Cell[] =>
+  station.reach ?? (station.tableCell !== undefined ? [station.cell, station.tableCell] : [station.cell]);
 
 /** 規劃走到工作站互動的路線（伺服器與客戶端預測共用） */
 export const planToStation = (

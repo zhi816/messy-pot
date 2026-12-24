@@ -89,18 +89,17 @@ function setCell(lv: Record<string, unknown>, x: number, y: number, ch: string):
 /** 已知警告清單：只允許既有問題；新關卡不能再加，舊關卡改好後要從這裡拿掉 */
 const KNOWN_WARNINGS: Readonly<Record<string, readonly AuditWarning['code'][]>> = {
   '1-4': ['no-sink-counter'],
-  '1-5': ['no-sink-counter', 'sink-too-far'],
-  '1-6': ['sink-too-far'],
-  // 披薩館目前是舊地圖，換成定案的新地圖時拿掉（docs/levels/drafts/SHOPS.md）
-  '4-6': ['sink-too-far'],
+  // 後期大店客席和水槽隔一個畫面：髒盤先放中島，廚房的人接去洗（docs/levels/drafts/LATE_MAPS.md）
+  '5-5': ['sink-too-far'],
+  '5-6': ['sink-too-far'],
 };
 
 describe('W20：地圖檢查工具 docs/levels/tools/audit.py', () => {
   const all = readAllLevels();
   const rows = pyAudit(all);
 
-  it('一定要過：現有 28 關每個 =、D、W 都走得到，且需要洗盤子的關都有水槽和盤架', () => {
-    expect(rows).toHaveLength(28);
+  it('一定要過：現有 30 關每個 =、D、W 都走得到，且需要洗盤子的關都有水槽和盤架', () => {
+    expect(rows).toHaveLength(30);
     for (const row of rows) {
       expect(row.errors, row.id).toEqual([]);
       expect(row.unreachableCounters, row.id).toEqual([]);
@@ -114,7 +113,7 @@ describe('W20：地圖檢查工具 docs/levels/tools/audit.py', () => {
     }
   });
 
-  it('只列出來：已知清單與目前 28 關的水槽警告完全一致（新關不可新增，改好要拿掉）', () => {
+  it('只列出來：已知清單與目前 30 關的水槽警告完全一致（新關不可新增，改好要拿掉）', () => {
     const actual: Record<string, string[]> = {};
     for (const row of rows) {
       if (row.warnings.length > 0) {

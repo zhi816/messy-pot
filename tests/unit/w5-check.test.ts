@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { Ground } from '../../src/client/net/ground.ts';
 import { OwnChef } from '../../src/client/net/predict.ts';
 import { cellOf } from '../../src/shared/grid.ts';
-import { levelById } from '../../src/shared/levels/index.ts';
-import { parseLevel } from '../../src/shared/levels/parse.ts';
+import { LEVELS, levelById } from '../../src/shared/levels/index.ts';
+import { canReach, parseLevel } from '../../src/shared/levels/parse.ts';
 import { Terrain } from '../../src/shared/levels/terrain.ts';
 import { type Motion, motionAtCell, sameMotion } from '../../src/shared/motion.ts';
 import { recipeOf } from '../../src/shared/recipes.ts';
@@ -50,13 +50,13 @@ function dish(id: string): Item {
 }
 
 describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）', () => {
-  it('現有 28 關全部通過 levels.py check', () => {
+  it('現有 30 關全部通過 levels.py check', () => {
     const ids = fs
       .readdirSync(DATA)
       .filter((f) => /^\d+-\d+\.json$/.test(f))
       .sort()
       .map((f) => f.replace('.json', ''));
-    expect(ids).toHaveLength(28);
+    expect(ids).toHaveLength(30);
     const results = pyCheck(ids.map(readRaw));
     ids.forEach((id, i) => {
       expect(results[i], `${id} 不該有錯`).toEqual([]);
@@ -192,7 +192,8 @@ describe('W5 (1/3)：內外場地板、兩畫面與大圓桌互動', () => {
 
   it('大圓桌：點椅子只服務那一位；點桌子給最急又點了這道菜的那一位，無人需要回傳 nope', () => {
     const lv = levelById('1-5')!;
-    const b = new Bench({ ...lv, teach: false }, 4);
+    // 整桌一起到的規則另外測（party.test.ts），這裡讓大桌照平常方式坐人
+    const b = new Bench({ ...lv, teach: false, party: undefined }, 4);
     const banquetChairs = b.game.map.stations.filter((s) => s.kind === 'chair' && s.table === 0);
     const tableCell = b.game.map.stations.find((s) => s.kind === 'table' && s.table === 0)!;
     expect(banquetChairs.length).toBe(4);
@@ -272,5 +273,17 @@ describe('W5 (1/3)：內外場地板、兩畫面與大圓桌互動', () => {
       if (diff > 0) mismatches.push(`${id}: ${diff}/${total}`);
     }
     expect(mismatches).toEqual([]);
+  });
+
+  it('每一格桌面都點得到：被椅子圍住的那格改走到同一張桌子站得到的地方', () => {
+    let blocked = 0;
+    for (const lv of LEVELS) {
+      const map = parseLevel(lv);
+      for (const s of map.stations.filter((st) => st.kind === 'table')) {
+        if (s.reach) blocked++;
+        expect(canReach(map, map.spawns[0]!, s), `${lv.id} (${s.x}, ${s.y})`).toBe(true);
+      }
+    }
+    expect(blocked).toBeGreaterThan(0);
   });
 });

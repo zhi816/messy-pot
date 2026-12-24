@@ -107,8 +107,17 @@ describe('沒開整桌客人的關卡和以前完全一樣', () => {
     }
   });
 
-  it('現有關卡都沒有開這個設定；出單表和滿分也不受影響', () => {
-    for (const level of LEVELS) expect(level.party, level.id).toBeUndefined();
+  it('只有六關有整桌客人；出單表和滿分不受影響', () => {
+    // 4 位一起到放在第 5 關、6 位放在第 6 關；早餐店和便當店沒有大桌
+    expect(LEVELS.flatMap((l) => (l.party ?? []).map((p) => `${l.id} ${p.size} 位`))).toEqual([
+      '4-5 4 位',
+      '4-6 6 位',
+      '5-5 4 位',
+      '5-6 6 位',
+      '1-5 4 位',
+      '1-6 6 位',
+      '1-6 6 位',
+    ]);
     for (const crew of CREWS) {
       const plain = planLevel(without(TABLE), crew);
       const busy = planLevel(TABLE, crew);

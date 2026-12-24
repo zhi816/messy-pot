@@ -12,8 +12,8 @@ const CREWS = [1, 2, 3, 4];
 const dishesOf = (l: LevelDef) => [...new Set([...l.cycle, ...(l.change?.orderCycle ?? [])].flat())];
 
 describe('關卡資料', () => {
-  it('五個場地各六關（海灣自助餐先開前四關），編號維持既定場地編號', () => {
-    expect(LEVELS).toHaveLength(28);
+  it('五個場地各六關，編號維持既定場地編號', () => {
+    expect(LEVELS).toHaveLength(30);
     expect(VENUES.map((v) => v.id)).toEqual([
       'corner-pizza',
       'bay-buffet',
@@ -30,10 +30,7 @@ describe('關卡資料', () => {
     } as const;
     for (const v of VENUES) {
       const levels = levelsOf(v.id);
-      const count = v.id === 'bay-buffet' ? 4 : 6;
-      expect(levels.map((l) => l.id)).toEqual(
-        [1, 2, 3, 4, 5, 6].slice(0, count).map((i) => `${prefix[v.id]}-${i}`),
-      );
+      expect(levels.map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6].map((i) => `${prefix[v.id]}-${i}`));
       levels.forEach((l, i) => {
         expect(levelById(l.id)).toBe(l);
         expect(l.index).toBe(i + 1);

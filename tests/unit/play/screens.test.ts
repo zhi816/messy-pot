@@ -24,7 +24,7 @@ import type { CallWire, GuestWalkWire, OrderWire, StationWire } from '../../../s
 const setEnt = <T>(m: Map<string, Json>, key: string, value: T) => m.set(key, value as unknown as Json);
 
 describe('雙畫面模型（model/screens.ts）', () => {
-  it('28 關全部可初始化：雙畫面關卡（共 5 關）的門墊與 doors 一致，其餘 23 關為單畫面', () => {
+  it('30 關全部可初始化：雙畫面關卡（共 7 關）的門墊與 doors 一致，其餘 23 關為單畫面', () => {
     let twoCount = 0;
     for (const lv of LEVELS) {
       const map = parseLevel(lv);
@@ -45,7 +45,7 @@ describe('雙畫面模型（model/screens.ts）', () => {
         expect(resolveScreen(layout, { x: 2, y: 2 }, 0)).toBe(0);
       }
     }
-    expect(twoCount).toBe(5);
+    expect(twoCount).toBe(7);
   });
 
   it('1-5 與 1-6（上下兩區）：走過門墊自己的畫面切換、隊友跨區不影響自己、站共用排不閃動', () => {
@@ -64,11 +64,11 @@ describe('雙畫面模型（model/screens.ts）', () => {
     expect(mate).toBe(0);
 
     // 我走上門墊（y=7）：維持原畫面不閃動
-    mine = resolveScreen(layout, { x: 3, y: 7 }, mine);
+    mine = resolveScreen(layout, { x: 1, y: 7 }, mine);
     expect(mine).toBe(1);
 
     // 踏過門墊進到宴席第一格（y=6）：立刻切到 0
-    mine = resolveScreen(layout, { x: 3, y: 6 }, mine);
+    mine = resolveScreen(layout, { x: 1, y: 6 }, mine);
     expect(mine).toBe(0);
 
     // 隊友再怎麼跨區，我自己的畫面不受影響
@@ -79,7 +79,7 @@ describe('雙畫面模型（model/screens.ts）', () => {
     // 1-5 同樣驗證
     const l15 = levelById('1-5')!;
     const layout15 = createScreenLayout(l15, parseLevel(l15));
-    expect(layout15.split).toEqual({ axis: 'y', seam: 6, lowIndex: 0, highIndex: 1 });
+    expect(layout15.split).toEqual({ axis: 'y', seam: 7, lowIndex: 0, highIndex: 1 });
     expect(layout15.zones).toEqual(['樓上廚房', '樓下客席']);
   });
 
@@ -87,17 +87,17 @@ describe('雙畫面模型（model/screens.ts）', () => {
     const l36 = levelById('3-6')!;
     const map = parseLevel(l36);
     const layout = createScreenLayout(l36, map);
-    expect(layout.split).toEqual({ axis: 'x', seam: 9, lowIndex: 0, highIndex: 1 });
-    expect(layout.zones).toEqual(['備料和洗滌', '熱炒和餐檯']);
+    expect(layout.split).toEqual({ axis: 'x', seam: 11, lowIndex: 0, highIndex: 1 });
+    expect(layout.zones).toEqual(['大鍋廚房', '便當檯']);
     expect(edgeToOtherScreen(layout, 0)).toBe('right');
     expect(edgeToOtherScreen(layout, 1)).toBe('left');
 
     let mine = screenAfterReconnect(layout, { x: 3, y: 1 });
     expect(mine).toBe(0);
-    // 踩上門墊（x=9, y=1）保持 0；跨到 (10, 1) 切到 1
-    mine = resolveScreen(layout, { x: 9, y: 1 }, mine);
+    // 踩上門墊（x=11, y=1）保持 0；跨到 (12, 1) 切到 1
+    mine = resolveScreen(layout, { x: 11, y: 1 }, mine);
     expect(mine).toBe(0);
-    mine = resolveScreen(layout, { x: 10, y: 1 }, mine);
+    mine = resolveScreen(layout, { x: 12, y: 1 }, mine);
     expect(mine).toBe(1);
     // 斷線重連回到左側
     expect(screenAfterReconnect(layout, { x: 4, y: 6 })).toBe(0);
@@ -109,15 +109,15 @@ describe('雙畫面模型（model/screens.ts）', () => {
     const map = parseLevel(l16);
     const layout = createScreenLayout(l16, map);
 
-    const mat = cellOf(map.grid, 3, 7);
+    const mat = cellOf(map.grid, 1, 7);
     expect(isDoorMat(layout, mat)).toBe(true);
-    // 從廚房（1）點門墊 → 走到宴席第一格（3, 6）
+    // 從廚房（1）點門墊 → 走到宴席第一格（1, 6）
     const toHall = resolveTapCell(layout, mat, 1);
-    expect(toHall).toBe(cellOf(map.grid, 3, 6));
+    expect(toHall).toBe(cellOf(map.grid, 1, 6));
     expect(map.grid.walk[toHall!]).toBe(1);
-    // 從宴席（0）點門墊 → 走到廚房第一格（3, 8）
+    // 從宴席（0）點門墊 → 走到廚房第一格（1, 8）
     const toKitchen = resolveTapCell(layout, mat, 0);
-    expect(toKitchen).toBe(cellOf(map.grid, 3, 8));
+    expect(toKitchen).toBe(cellOf(map.grid, 1, 8));
     expect(map.grid.walk[toKitchen!]).toBe(1);
 
     // 共用排上的出餐檯（5, 7）：兩邊都在範圍內
@@ -134,10 +134,10 @@ describe('雙畫面模型（model/screens.ts）', () => {
     const map36 = parseLevel(l36);
     const layout36 = createScreenLayout(l36, map36);
     const nearTop = nearestDoorMat(layout36, cellOf(map36.grid, 5, 1))!;
-    expect([cellX(map36.grid, nearTop), cellY(map36.grid, nearTop)]).toEqual([9, 1]);
+    expect([cellX(map36.grid, nearTop), cellY(map36.grid, nearTop)]).toEqual([11, 1]);
     const cross = crossViaNearestMat(layout36, cellOf(map36.grid, 5, 1), 0)!;
-    expect([cellX(map36.grid, cross), cellY(map36.grid, cross)]).toEqual([10, 1]);
-    expect(stepAcrossMat(layout36, nearTop, 1)).toBe(cellOf(map36.grid, 8, 1));
+    expect([cellX(map36.grid, cross), cellY(map36.grid, cross)]).toEqual([12, 1]);
+    expect(stepAcrossMat(layout36, nearTop, 1)).toBe(cellOf(map36.grid, 10, 1));
   });
 
   it('邊緣提示 offScreenAlerts：四種事件、同類合併、忽略共用排、自己被點名排最前', () => {

@@ -231,8 +231,8 @@ describe('遊戲中版面', () => {
   it('底欄的小圖：放得下、三道菜以內不縮小，圖還沒拍好也排得出來', async () => {
     const { iconSize, recipeBarOverflows } = await import('../../../src/client/play/ui/recipe-bar.tsx');
     expect(iconSize(66.7, [1, 1], [1, 1.2, 1.1, 1, 1.2, 1.1])).toBe(3);
-    // 披薩館最後兩關有 5 道菜，小圖不再縮，改成可以左右滑
-    const SCROLLS = new Set(['4-5', '4-6']);
+    // 披薩館最後兩關和海灣自助餐最後一關有 5 道菜，小圖不再縮，改成可以左右滑
+    const SCROLLS = new Set(['4-5', '4-6', '5-6']);
     for (const level of LEVELS) {
       const groups = [...new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat())].map(
         partSteps,

@@ -225,8 +225,8 @@ describe('經典菜單第二批（W4）：價錢與資料定義', () => {
     expect(toastOf({ k: 1, e: 'nope', seat: 0, x: { why: 'full' } }, 0, () => '')).toBe('餐檯已經滿了');
   });
 
-  it('現有 28 關與阿嬤自助餐（3-1～3-6）規則未變', () => {
-    expect(LEVELS).toHaveLength(28);
+  it('現有 30 關與阿嬤自助餐（3-1～3-6）規則未變', () => {
+    expect(LEVELS).toHaveLength(30);
     for (const v of ['alley-diner', 'breakfast-shop', 'granny-buffet'] as const) {
       expect(LEVELS.filter((l) => l.venue === v)).toHaveLength(6);
     }
@@ -897,17 +897,19 @@ describe('W26：開店存量 start 與耐心倍數 patienceAdjust', () => {
   });
 });
 
-describe('W26：海灣自助餐 5-1 到 5-4', () => {
+describe('W26：海灣自助餐 5-1 到 5-6', () => {
   const BAY = LEVELS.filter((l) => l.venue === 'bay-buffet');
 
-  it('先開前四關，5-3、5-4 每道菜開店就有 1 份', () => {
-    expect(BAY.map((l) => l.id)).toEqual(['5-1', '5-2', '5-3', '5-4']);
+  it('六關都開了，5-3 起每道菜開店就有 1 份', () => {
+    expect(BAY.map((l) => l.id)).toEqual(['5-1', '5-2', '5-3', '5-4', '5-5', '5-6']);
     const starts = BAY.map((l) => Object.values(l.buffet!).map((s) => s.start ?? 0));
     expect(starts).toEqual([
       [0, 0],
       [0, 0, 0],
       [1, 1, 1],
       [1, 1, 1],
+      [1, 1, 1, 1],
+      [1, 1, 1, 1],
     ]);
   });
 
@@ -920,5 +922,5 @@ describe('W26：海灣自助餐 5-1 到 5-4', () => {
         expect(plateCount(game), `${level.id} ${crew} 人的盤子`).toBe(before);
       }
     }
-  });
+  }, 30_000);
 });

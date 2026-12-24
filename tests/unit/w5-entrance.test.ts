@@ -222,9 +222,9 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     expect(lateGuests).toEqual([]);
   });
 
-  it('1-6 半場文字已更正為「右邊的大圓桌多開三個位子」；續點客人不會重走進門', () => {
+  it('1-6 半場文字和換掉的菜一致；續點客人不會重走進門', () => {
     const l16 = levelById('1-6')!;
-    expect(l16.change?.text).toBe('辦桌開席：右邊的大圓桌多開三個位子，陽春麵換成牛肉麵');
+    expect(l16.change?.text).toBe('換菜單：陽春麵收掉，換成牛肉麵');
 
     const b = new Bench({ ...l16, teach: false, secondRoundEvery: 1 }, 2);
     const first = ordersOf(b.game)[0]![1];
