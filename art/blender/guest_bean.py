@@ -1,12 +1,19 @@
-"""Bean guest: one smooth green bean with a bean's bend and the little scar on its back, short limbs, two dot eyes, a small scarf.
+"""Bean guest: one smooth bean with a bean's bend and the little scar on its back, short limbs, two dot eyes, a small scarf.
 The scarf hides the joint where the upper half nods."""
 from guest_kit import *
 
 K, NAME = 'bean', '豆豆人'
-PALETTE = dict(body='#a7ab99', bodyLow='#80866f', speck='#828b73', hilum='#ece2cb', hilumRim='#6c7360', limb='#979c89', eye='#3f3a30', glint='#fffaf0', lip='#66644f', blush='#cf9d86',
-               scarf='#dccdb4', scarfDark='#a8926f')
-GLOSS = dict(body=.34, bodyLow=.32, blush=.3, speck=.34, hilum=.30, limb=.32, eye=.85)
-SHADE = dict(body=.80, limb=.85, scarf=.95)
+# one model, many colours: the game picks one per guest. Clean milky tones, lighter than the wooden floor and calmer than the players; the low side keeps the hue instead of going grey
+COLOURS = dict(
+    pea=('豌豆綠', dict(body='#b2c993', bodyLow='#b7dc8a', limb='#a9c188', speck='#8fa96e', hilum='#f6eedb', hilumRim='#839a63', lip='#5f6b45', blush='#dfa98b', scarf='#f3e8d2', scarfDark='#d0b993')),
+    butter=('奶油黃', dict(body='#efd697', bodyLow='#fbdc8c', limb='#e9cd8b', speck='#d3b06c', hilum='#fcf6e6', hilumRim='#bf9a5a', lip='#856745', blush='#eaab82', scarf='#93b0bb', scarfDark='#6f909e')),
+    sky=('天空藍', dict(body='#a9c8da', bodyLow='#a6d6f4', limb='#a0c1d5', speck='#82a7bd', hilum='#f8f1e2', hilumRim='#7a9cb2', lip='#526b7b', blush='#e2b0a2', scarf='#f0dbae', scarfDark='#cfae74')),
+    taro=('芋頭紫', dict(body='#b5abd4', bodyLow='#b9acec', limb='#aba1cd', speck='#9184b3', hilum='#f8f1e4', hilumRim='#877ba8', lip='#625a7b', blush='#d9a8ac', scarf='#efccab', scarfDark='#cfa27c')),
+    cream=('米豆白', dict(body='#f1e8d6', bodyLow='#fdeccb', limb='#ece0ca', speck='#ceb090', hilum='#7a5a49', hilumRim='#ab8a70', lip='#8a6856', blush='#eab196', scarf='#9dbb9f', scarfDark='#779a7b')),
+    mint=('薄荷綠', dict(body='#abd3c5', bodyLow='#a2e3cb', limb='#a0cbbc', speck='#82b2a1', hilum='#f8f1e2', hilumRim='#79a695', lip='#4d7468', blush='#e3ae98', scarf='#dfa67f', scarfDark='#bb815a')))
+PALETTE = dict(COLOURS['pea'][1], eye='#3f3a30', glint='#fffaf0')
+GLOSS = dict(body=.34, bodyLow=.06, blush=.3, speck=.34, hilum=.30, limb=.32, eye=.85)
+SHADE = dict(body=.28, limb=.35, scarf=.65)
 NECK = V(.012, -.004, .318)
 EYE = (-.006, .436)                                       # middle of the face
 PIVOTS = dict(body=(0, 0, 0), head=tuple(NECK), eyes=(EYE[0], -.13, EYE[1]), lids=(EYE[0], -.13, EYE[1]), armL=(.118, -.004, .252), armR=(-.108, -.004, .252), legL=(.058, .004, .070), legR=(-.058, .004, .070))
@@ -34,7 +41,7 @@ seam = lambda P: (P - NECK) @ unit(V(-.10, .12, 1))
 
 
 def trunk():
-    low = lambda P, n: smoothstep(.16, .025, P[:, 2])
+    low = lambda P, n: smoothstep(.25, .06, P[:, 2])
     r_low = Q(np.linspace(0, 143, 22), [0, 24, 48, 70, 88, 102, 112, 121, 130, 143])
     r_top = Q(np.linspace(0, 141, 21), [0, 24, 46, 66, 84, 100, 110, 118, 130])
     a = globe(K, 'body', 'body', 'body', body, (0, .006, .190), r_low, Q(56, 20), 'bodyLow', low, up=(0, 0, -1), keep=lambda v: seam(v) < .004, tuck=lambda v: Q(.012, .022) * smoothstep(-.012, .004, seam(v)))

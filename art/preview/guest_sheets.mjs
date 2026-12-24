@@ -38,7 +38,12 @@ const phone = (name, kinds, seats, seated, w = 667, h = 375) => ({ name, w, h, l
      return { x: (chairs[i][0] - 5) * .75, z: (chairs[i][1] - 3.5) * .75, y: 1.16, pic: b[0] && icon[b[0]], mood: b[1], left: b[2] }; }) });
 const mixed = phone('mixed', ['townie', 'bean'], [0, 1, 2, 3], ['townie', 'bean', 'capy', 'peg']), each = K.map(k => phone(k, [k], [0, 1, 2, 3, 4]));
 
-const [G, L, P, P1, P2] = await Promise.all([shoot('views', K.flatMap(views)), shoot('line', rows), shoot('pair', pair), shoot('phone1', [mixed, ...each], 1), shoot('phone2', [mixed], 2)]);
+// ---------- the bean in every colour: a row with a player, and one shop with all of them mixed (one model, colours from guests.json)
+const COL = Object.keys(info.bean.colors), BX = [-1.98, -1.28, -.63, .02, .67, 1.32, 1.97], beans = (name, yaw, o) => ({ name, w: 1760, h: 440, half: 2.8, d: 7, fov: 10.2, at: [-.02, .45, 0], el: 7, ...o, chefs: [{ wear: 'egg', x: BX[0], yaw }], guests: COL.map((color, i) => ({ kind: 'bean', color, x: BX[i + 1], yaw })), marks: BX.map(x => [x, 0, .1]) });
+const beanRows = [beans('front', 0, { h: 490, fov: 11.35, at: [-.02, .42, 0] }), beans('back', 180, {}), beans('game', 0, { h: 470, fov: 10.9, el: 50, tilt: 1, at: [-.02, .46, 0] })];
+const party = phone('beans', ['bean'], [0, 1, 2, 3, 4]); party.guests.forEach((g, i) => { g.color = COL[[0, 1, 2, 3, 4, 5, 1][i]]; });
+
+const [G, L, P, P1, P2, BR] = await Promise.all([shoot('views', K.flatMap(views)), shoot('line', rows), shoot('pair', pair), shoot('phone1', [mixed, ...each, party], 1), shoot('phone2', [mixed, party], 2), shoot('beans', beanRows)]);
 
 // ---------- put them together with captions
 const css = `*{box-sizing:border-box;margin:0}body{background:#efe3d2;color:#5a3b2e;font-family:"Noto Sans TC","PingFang TC","WenQuanYi Zen Hei",sans-serif;display:inline-block}header{padding:18px 26px 4px;font-size:30px}header small{font-size:18px;color:#8a6b5a;margin-left:14px}.g{display:grid;gap:4px;padding:8px}figure{position:relative}figure img{display:block;width:100%}figcaption{position:absolute;left:18px;top:14px;font-size:21px}.tag{position:absolute;transform:translate(-50%,0);text-align:center;font-size:19px;line-height:1.35;white-space:nowrap}.tag small{font-size:15px;color:#8a6b5a}`;
@@ -49,6 +54,9 @@ await Promise.all([
   ...K.map(k => save(`${NO[k]}_${k}.jpg`, 1264, `<header>${name(k)}<small>高 ${info[k].height.toFixed(2)} 公尺，精細版 ${num(T[k + 'L'].tris[0])} 面，遊戲用簡化版 ${num(T[k + 'L'].tris[1])} 面</small></header><div class="g" style="grid-template-columns:1fr 1fr">${['正面', '側面', '背面', '坐姿'].map((t, i) => fig(G.at(k + (i + 1)), t)).join('')}</div>`)),
   save('lineup.jpg', 1516, `<header>四款並排，最左邊是現有的主角<small>全部用同一個比例</small></header><div class="g">${rows.map((r, i) => fig(L.at(r.name), ['正面', '背面', '遊戲的俯視角度'][i], i ? '' : L.log.front.marks.map(([x, y], j) => `<div class="tag" style="left:${x}px;top:${y + 14}px">${j ? name(K[j - 1]) : '主角：荷包蛋'}<br><small>高 ${(j ? info[K[j - 1]].height : .95).toFixed(2)} 公尺</small></div>`).join(''))).join('')}</div>`),
   save('light.jpg', 1264, `<header>精細版和遊戲用簡化版<small>每格左邊是精細版，右邊是簡化版</small></header><div class="g" style="grid-template-columns:1fr 1fr">${K.map(k => fig(P.at(k + 'L'), name(k), `<div class="tag" style="left:25%;bottom:10px">${num(T[k + 'L'].tris[0])} 面</div><div class="tag" style="left:76%;bottom:10px">${num(T[k + 'L'].tris[1])} 面</div>`)).join('')}</div>`),
+  save('bean_colors.jpg', 1776, `<header>豆豆人六種顏色，最左邊是現有的主角<small>同一個模型，只換顏色</small></header><div class="g">${beanRows.map((r, i) => fig(BR.at(r.name), ['正面', '背面', '遊戲的俯視角度'][i], i ? '' : BR.log.front.marks.map(([x, y], j) => `<div class="tag" style="left:${x}px;top:${y + 12}px">${j ? info.bean.colors[COL[j - 1]].name : '主角：荷包蛋'}</div>`).join(''))).join('')}</div>`),
+  save('bean_phone.png', 667, `<img style="display:block;width:667px" src="${P1.at('beans')}">`, { dpr: 1, type: 'png' }),
+  save('bean_phone_2x.png', 667, `<img style="display:block;width:667px" src="${P2.at('beans')}">`, { dpr: 2, type: 'png' }),
   save('phone_actual.png', 667, `<img style="display:block;width:667px" src="${P1.at('mixed')}">`, { dpr: 1, type: 'png' }),
   save('phone_2x.png', 667, `<img style="display:block;width:667px" src="${P2.at('mixed')}">`, { dpr: 2, type: 'png' }),
   save('phone_each.png', 1338, `<div class="g" style="grid-template-columns:667px 667px;padding:0">${K.map(k => fig(P1.at(k), name(k))).join('')}</div>`, { dpr: 1, type: 'png', plain: 'figcaption{left:12px;top:auto;bottom:3px;font-size:16px}' }),

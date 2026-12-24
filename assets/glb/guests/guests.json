@@ -147,22 +147,22 @@
     ]
    },
    "palette": {
-    "body": "#a7ab99",
-    "bodyLow": "#80866f",
-    "speck": "#828b73",
-    "hilum": "#ece2cb",
-    "hilumRim": "#6c7360",
-    "limb": "#979c89",
+    "body": "#b2c993",
+    "bodyLow": "#b7dc8a",
+    "limb": "#a9c188",
+    "speck": "#8fa96e",
+    "hilum": "#f6eedb",
+    "hilumRim": "#839a63",
+    "lip": "#5f6b45",
+    "blush": "#dfa98b",
+    "scarf": "#f3e8d2",
+    "scarfDark": "#d0b993",
     "eye": "#3f3a30",
-    "glint": "#fffaf0",
-    "lip": "#66644f",
-    "blush": "#cf9d86",
-    "scarf": "#dccdb4",
-    "scarfDark": "#a8926f"
+    "glint": "#fffaf0"
    },
    "gloss": {
     "body": 0.34,
-    "bodyLow": 0.32,
+    "bodyLow": 0.06,
     "blush": 0.3,
     "speck": 0.34,
     "hilum": 0.3,
@@ -184,7 +184,99 @@
     "fwd": 0.085
    },
    "stride": 0.8,
-   "lift": 0.16
+   "lift": 0.16,
+   "colors": {
+    "pea": {
+     "name": "豌豆綠",
+     "palette": {
+      "body": "#b2c993",
+      "bodyLow": "#b7dc8a",
+      "limb": "#a9c188",
+      "speck": "#8fa96e",
+      "hilum": "#f6eedb",
+      "hilumRim": "#839a63",
+      "lip": "#5f6b45",
+      "blush": "#dfa98b",
+      "scarf": "#f3e8d2",
+      "scarfDark": "#d0b993"
+     }
+    },
+    "butter": {
+     "name": "奶油黃",
+     "palette": {
+      "body": "#efd697",
+      "bodyLow": "#fbdc8c",
+      "limb": "#e9cd8b",
+      "speck": "#d3b06c",
+      "hilum": "#fcf6e6",
+      "hilumRim": "#bf9a5a",
+      "lip": "#856745",
+      "blush": "#eaab82",
+      "scarf": "#93b0bb",
+      "scarfDark": "#6f909e"
+     }
+    },
+    "sky": {
+     "name": "天空藍",
+     "palette": {
+      "body": "#a9c8da",
+      "bodyLow": "#a6d6f4",
+      "limb": "#a0c1d5",
+      "speck": "#82a7bd",
+      "hilum": "#f8f1e2",
+      "hilumRim": "#7a9cb2",
+      "lip": "#526b7b",
+      "blush": "#e2b0a2",
+      "scarf": "#f0dbae",
+      "scarfDark": "#cfae74"
+     }
+    },
+    "taro": {
+     "name": "芋頭紫",
+     "palette": {
+      "body": "#b5abd4",
+      "bodyLow": "#b9acec",
+      "limb": "#aba1cd",
+      "speck": "#9184b3",
+      "hilum": "#f8f1e4",
+      "hilumRim": "#877ba8",
+      "lip": "#625a7b",
+      "blush": "#d9a8ac",
+      "scarf": "#efccab",
+      "scarfDark": "#cfa27c"
+     }
+    },
+    "cream": {
+     "name": "米豆白",
+     "palette": {
+      "body": "#f1e8d6",
+      "bodyLow": "#fdeccb",
+      "limb": "#ece0ca",
+      "speck": "#ceb090",
+      "hilum": "#7a5a49",
+      "hilumRim": "#ab8a70",
+      "lip": "#8a6856",
+      "blush": "#eab196",
+      "scarf": "#9dbb9f",
+      "scarfDark": "#779a7b"
+     }
+    },
+    "mint": {
+     "name": "薄荷綠",
+     "palette": {
+      "body": "#abd3c5",
+      "bodyLow": "#a2e3cb",
+      "limb": "#a0cbbc",
+      "speck": "#82b2a1",
+      "hilum": "#f8f1e2",
+      "hilumRim": "#79a695",
+      "lip": "#4d7468",
+      "blush": "#e3ae98",
+      "scarf": "#dfa67f",
+      "scarfDark": "#bb815a"
+     }
+    }
+   }
   },
   "peg": {
    "name": "木偶人",

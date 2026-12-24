@@ -107,6 +107,8 @@ def main():
         top = max(p.v[:, 2].max() for p in done[(k, False)])
         w = max(p.v[:, 0].max() for p in done[(k, False)]) * 2
         info[k] = dict(name=m.NAME, tris=n, height=round(float(top), 3), width=round(float(w), 3), pivots=joints(m), palette=m.PALETTE, gloss=m.GLOSS, sit=seat(m), stride=m.STRIDE, lift=m.LIFT)
+        if hasattr(m, 'COLOURS'):
+            info[k]['colors'] = {c: dict(name=n, palette=q) for c, (n, q) in m.COLOURS.items()}        # lay one over `palette`
     json.dump(dict(guests=info), open(dst.replace('.glb', '.json'), 'w'), indent=1, ensure_ascii=False)
     print('GUESTS', {k: (v['tris'], v['height'], v['width']) for k, v in info.items()})
 
