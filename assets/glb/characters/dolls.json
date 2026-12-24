@@ -136,6 +136,8 @@
    "hairTip": "#d3c6d8",
    "hat": "#b5d6c0",
    "hatRim": "#e6f1e4",
+   "scoop": "#d6a09b",
+   "scoopRim": "#eccbc4",
    "cone": "#d9a566",
    "coneDark": "#a8703a",
    "chip": "#5d4036",
@@ -205,6 +207,8 @@
    "white": 0.35,
    "hat": 0.46,
    "hatRim": 0.4,
+   "scoop": 0.46,
+   "scoopRim": 0.4,
    "cone": 0.1,
    "coneDark": 0.05,
    "chip": 0.45,
@@ -371,11 +375,10 @@
   "eyes_icecream_cheeks": 120,
   "hair_icecream": 3800,
   "hairbare_icecream": 5000,
-  "hat_icecream": 2350,
-  "hat_icecream_cone": 372,
-  "hat_icecream_lip": 312,
-  "hat_icecream_tip": 154,
-  "hat_icecream_chips": 201,
+  "hat_icecream": 1849,
+  "hat_icecream_second": 1049,
+  "hat_icecream_wafer": 396,
+  "hat_icecream_chips": 156,
   "outfit_icecream_bodice": 336,
   "outfit_icecream_neck": 140,
   "outfit_icecream_skirt": 452,
@@ -407,7 +410,7 @@
   "egg": 14597,
   "tomato": 17365,
   "sprout": 16990,
-  "icecream": 17497
+  "icecream": 17558
  },
  "pivots": {
   "body": [

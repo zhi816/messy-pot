@@ -3736,7 +3736,7 @@
    "preview": "art/preview/chefs.js assembles, dresses and animates them"
   },
   "characters/dolls.glb": {
-   "bytes": 715572,
+   "bytes": 714048,
    "note": "Fourth look (samples, not in the game yet). Same rules as chefs.glb, plus cat hairbare = the full hairdo for a bare head; hair = the one worn under headwear.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -6202,7 +6202,23 @@
      }
     },
     {
-     "name": "hat_icecream_cone",
+     "name": "hat_icecream_second",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "scoop",
+      "slot2": "scoopRim"
+     }
+    },
+    {
+     "name": "hat_icecream_wafer",
      "pivot": [
       0,
       0.36,
@@ -6215,36 +6231,6 @@
       "var": "icecream",
       "slot": "cone",
       "slot2": "coneDark"
-     }
-    },
-    {
-     "name": "hat_icecream_lip",
-     "pivot": [
-      0,
-      0.36,
-      0
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "head",
-      "cat": "hat",
-      "var": "icecream",
-      "slot": "cone"
-     }
-    },
-    {
-     "name": "hat_icecream_tip",
-     "pivot": [
-      0,
-      0.36,
-      0
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "head",
-      "cat": "hat",
-      "var": "icecream",
-      "slot": "cone"
      }
     },
     {
@@ -6659,13 +6645,13 @@
     "egg": 14597,
     "tomato": 17365,
     "sprout": 16990,
-    "icecream": 17497
+    "icecream": 17558
    },
    "colour": "COLOR_0 = (occlusion, mix from slot to slot2, 0); palettes and gloss per look are in characters/dolls.json",
    "preview": "art/preview/dolls.html"
   },
   "characters/dolls-lite.glb": {
-   "bytes": 352940,
+   "bytes": 347904,
    "note": "dolls.glb with about a third of the triangles, for the game; same nodes, same dolls.json.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -9131,7 +9117,23 @@
      }
     },
     {
-     "name": "hat_icecream_cone",
+     "name": "hat_icecream_second",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "icecream",
+      "slot": "scoop",
+      "slot2": "scoopRim"
+     }
+    },
+    {
+     "name": "hat_icecream_wafer",
      "pivot": [
       0,
       0.36,
@@ -9144,36 +9146,6 @@
       "var": "icecream",
       "slot": "cone",
       "slot2": "coneDark"
-     }
-    },
-    {
-     "name": "hat_icecream_lip",
-     "pivot": [
-      0,
-      0.36,
-      0
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "head",
-      "cat": "hat",
-      "var": "icecream",
-      "slot": "cone"
-     }
-    },
-    {
-     "name": "hat_icecream_tip",
-     "pivot": [
-      0,
-      0.36,
-      0
-     ],
-     "rotation": null,
-     "extras": {
-      "group": "head",
-      "cat": "hat",
-      "var": "icecream",
-      "slot": "cone"
      }
     },
     {
@@ -9731,22 +9703,21 @@
     "eyes_icecream_light": 24,
     "eyes_icecream_lash": 44,
     "eyes_icecream_shut_lash": 24,
-    "eyes_icecream_brow": 69,
+    "eyes_icecream_brow": 35,
     "eyes_icecream_cheeks": 42,
-    "hair_icecream": 960,
+    "hair_icecream": 790,
     "hairbare_icecream": 1250,
-    "hat_icecream": 539,
-    "hat_icecream_cone": 179,
-    "hat_icecream_lip": 90,
-    "hat_icecream_tip": 35,
-    "hat_icecream_chips": 201,
-    "outfit_icecream_bodice": 114,
-    "outfit_icecream_neck": 48,
+    "hat_icecream": 373,
+    "hat_icecream_second": 170,
+    "hat_icecream_wafer": 90,
+    "hat_icecream_chips": 156,
+    "outfit_icecream_bodice": 81,
+    "outfit_icecream_neck": 25,
     "outfit_icecream_skirt": 226,
-    "outfit_icecream_hem": 162,
-    "outfit_icecream_glaze": 339,
+    "outfit_icecream_hem": 96,
+    "outfit_icecream_glaze": 256,
     "outfit_icecream_collar": 90,
-    "outfit_icecream_tie": 89,
+    "outfit_icecream_tie": 76,
     "outfit_icecream_knot": 24,
     "outfit_icecream_buttons": 30,
     "outfit_icecream_sleeve_armL": 101,
@@ -9755,14 +9726,14 @@
     "outfit_icecream_cuff_armR": 76,
     "outfit_icecream_shoe_legL": 95,
     "outfit_icecream_shoe_legR": 95,
-    "outfit_icecream_sole_legL": 97,
-    "outfit_icecream_sole_legR": 97,
+    "outfit_icecream_sole_legL": 71,
+    "outfit_icecream_sole_legR": 71,
     "outfit_icecream_strap_legL": 36,
     "outfit_icecream_strap_legR": 36,
     "outfit_icecream_stud_legL": 24,
     "outfit_icecream_stud_legR": 24,
-    "outfit_icecream_rim_legL": 60,
-    "outfit_icecream_rim_legR": 60,
+    "outfit_icecream_rim_legL": 40,
+    "outfit_icecream_rim_legR": 40,
     "outfit_icecream_sock_legL": 99,
     "outfit_icecream_sock_legR": 99
    }

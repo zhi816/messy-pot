@@ -1,5 +1,5 @@
-"""Ice-cream girl, v4. A cone landed upside down on her and is melting: mint with broken chocolate, long lilac hair whose ends hang
-like drops that have not let go yet, drooping raspberry eyes."""
+"""Ice-cream girl, v4. Two scoops for a hat, mint with broken chocolate and strawberry, a rolled wafer stuck between them; long lilac hair whose
+ends hang like drops that have not let go yet, drooping raspberry eyes."""
 import functools
 from doll_body import *
 from doll_head import *
@@ -7,9 +7,9 @@ from chef_body import normals, waffle
 
 K = 'icecream'
 PALETTE = dict(skin='#fde2d2', blush='#f3aca4', white='#fffdf8', light='#ffffff', eyeShade='#d9b9a6', iris='#a85f66', irisDark='#7a3a46', lash='#5f4560', brow='#8d7a99', lip='#a5505a',
-               hair='#a99db6', hairTip='#d3c6d8', hat='#b5d6c0', hatRim='#e6f1e4', cone='#d9a566', coneDark='#a8703a', chip='#5d4036',
+               hair='#a99db6', hairTip='#d3c6d8', hat='#b5d6c0', hatRim='#e6f1e4', scoop='#d6a09b', scoopRim='#eccbc4', cone='#d9a566', coneDark='#a8703a', chip='#5d4036',
                outfit='#fbf5ea', outfitDark='#e4d8c6', dress='#e9c795', dressDark='#c89a5e', trim='#b5d6c0', button='#5d4036', sock='#fbf5ea', shoe='#6b4b40', sole='#f1e2cd')
-GLOSS = dict(hair=.06, iris=.30, irisDark=.30, white=.35, hat=.46, hatRim=.40, cone=.10, coneDark=.05, chip=.45, shoe=.60, button=.6)
+GLOSS = dict(hair=.06, iris=.30, irisDark=.30, white=.35, hat=.46, hatRim=.40, scoop=.46, scoopRim=.40, cone=.10, coneDark=.05, chip=.45, shoe=.60, button=.6)
 STRIDE = .55
 LIFT = .30
 
@@ -52,69 +52,82 @@ def hair():
     return out
 
 
-# ------------------------------------------------------------------ the scoop: a frilled skirt, runs of every length below it, the cone tipped forward on top
-C, AX = V(0, .022, .640), tilt(3, -5)
-DRIPS = [(-38, 15, 24), (-6, 12, 13), (31, 16, 29), (68, 13, 16), (101, 17, 36), (139, 14, 20), (174, 18, 33), (212, 15, 24), (249, 16, 27), (287, 14, 18)]            # angle, half width, length (degrees)
+# ------------------------------------------------------------------ two scoops, straight from the ice-cream spoon: each one a ball with the torn collar the spoon leaves round it
+C, AX = V(0, .034, .748), tilt(3, -4)                                # the big one, pushed back a little so that the fringe stays free
+C2, AX2 = V(.036, .014, 1.016), tilt(-5, 12)                       # the small one, sliding to one side
+E1 = V(.294, .274, .214)
 
 
-def _edge():
-    """high and even between the drips; every drip ends in a half circle"""
-    g = np.arange(-60, 421).astype(float)
-    e = 66 + 5 * np.sin(np.radians(g * 2 + 40)) + 6 * (1 - np.cos(np.radians(g))) / 2
-    for c, w, l in DRIPS:
-        x = np.abs((g - c + 180) % 360 - 180) / w
-        e = e + l * np.sqrt(np.clip(1 - x ** 2.2, 0, 1))
-    k = np.hanning(13)[1:-1]
-    e = np.convolve(e, k / k.sum(), 'same')
-    return lambda a: np.interp(np.asarray(a) % 360, g, e)
+def torn(ph, seed):
+    """how far the collar sticks out all round: big and small tongues, never two alike (-1 .. 1)"""
+    return .30 * np.sin(ph * 4 + seed) + .36 * np.sin(ph * 9 + seed * 2.7 + .8 * np.sin(ph * 2)) + .34 * np.sin(ph * 14 + seed * 1.7 + np.sin(ph * 3))
 
 
-EDGE = _edge()
-lat_of = rim(EDGE)
-CO, CR = V(.022, .012, .900), tilt(-4, 13)
+def scraped(q, r, seed):
+    """shallow furrows where the spoon went round"""
+    w = q[:, 2] / r + .16 * np.sin(np.arctan2(q[:, 0], q[:, 1]) * 2 + seed)
+    return np.sin(w * 11 + seed) * smoothstep(.95, .55, np.abs(q[:, 2]) / r)
 
 
-def glaze(P):
-    a, th = polar(P, C, AX)
-    lat, deg = lat_of(a, th), np.degrees(th)
-    ph = np.radians(a)
-    t = .0230 + .0100 * np.exp(-((lat + .024) / .020) ** 2) + .014 * smoothstep(62, 30, deg)
-    d = pad(dome(P) + .004, lat, t + .004, .0170) * .90
-    # squeezed out all round when the cone came down
-    q = (P - CO) @ CR
+def mint(P):
+    q = (P - C) @ AX
+    a, b = np.linalg.norm(q / E1, axis=1), np.linalg.norm(q / E1 ** 2, axis=1)
+    ball_ = a * (a - 1) / np.maximum(b, 1e-6) - .0040 * scraped(q, E1[2], .6)
+    ball_ = smin(ball_, smax(dome(P) - .0170, -.050 - q[:, 2], .008), .014)                       # closes the gap between the ball and its collar, whatever hair is below
+    y = q[:, 1] / .930
+    ph, rho = np.arctan2(q[:, 0], y), np.hypot(q[:, 0], y)
+    k = torn(ph, 1.1)
+    ring_ = np.hypot(rho - .2900 - .0110 * k, (q[:, 2] + .040 - .0100 * np.sin(ph * 3 + 2) + .0120 * k) * .80) - .0330 - .0070 * k
+    return smin(ball_, ring_ * .85, .014)
+
+
+def berry(P):
+    q = (P - C2) @ AX2
     ph, r = np.arctan2(q[:, 0], q[:, 1]), np.hypot(q[:, 0], q[:, 1])
-    fr = np.hypot((r - .142 - .009 * np.cos(ph * 5 + 1) - .006 * np.cos(ph * 8)) / 1.15, dome(P) - .026 - .004 * np.cos(ph * 3)) - .030
-    return smin(d, fr, .022)
+    ball_ = np.linalg.norm(q / V(1.03, 1.03, .97), axis=1) - .1330 - .0026 * scraped(q, .133, 2.2)
+    k = torn(ph, 3.9)
+    ring_ = np.hypot(r - .1290 - .0085 * k, (mint(P) - .0120 - .0050 * np.sin(ph * 3) + .004 * k) * .85) - .0210 - .0050 * k          # its collar lies on the ball below
+    return smin(ball_, ring_ * .84, .008)
 
 
-def cone(u, t):
-    a = u * math.tau
-    r = .118 * (1 - t) + .020 * t + .006 * np.sin(np.pi * t)
-    d = np.stack([np.sin(a), -np.cos(a), a * 0], 1)
-    p = d * r[:, None]
-    p[:, 2] = t * .215
-    return p @ CR.T + CO, unit(d + V(0, 0, .45)) @ CR.T
+def wafer():
+    """a rolled wafer: the seam runs round it as a screw, the end shows the roll"""
+    d = unit(V(-.46, .20, .86))
+    o = V(-.080, .062, .970) - d * .055
+    B = basis(d, (0, 1, 0))
+    L, R, M, N = .260, .0240, 12, 13
+    out = []
+    for k in range(4):                                               # four bands, light and dark in turn; edges follow the screw
+        a = (np.arange(4) / 12 + k / 4) * math.tau
+        A, T = np.meshgrid(a, np.linspace(0, 1, N), indexing='ij')
+        w = A + T * math.tau * 1.45
+        nn = np.stack([np.cos(w), np.sin(w), w * 0], -1)
+        p = nn * R + np.stack([w * 0, w * 0, T * L], -1)
+        v, n = p.reshape(-1, 3), nn.reshape(-1, 3)
+        f = np.array([q for i in range(3) for j in range(N - 1) for q in ((i * N + j, (i + 1) * N + j, i * N + j + 1), ((i + 1) * N + j, (i + 1) * N + j + 1, i * N + j + 1))])
+        out.append((v, f, n, np.full(len(v), .85 * (k % 2))))
+    v, f, n, (_, row) = revolve(lambda a: [(0, -.020), (.0095, -.018), (.0125, .000), (.0165, .0035), (.0215, .0022), (R, -.001)], M)          # rolled rim and the hollow inside
+    out.append((v + V(0, 0, L), f, n, np.array([1, 1, .8, .2, .2, .3])[row]))
+    v, f, n, m = [np.concatenate(x) for x in zip(*[(v @ B.T + o, f + sum(len(q[0]) for q in out[:i]), n @ B.T, m) for i, (v, f, n, m) in enumerate(out)])]
+    return Part(f'hat_{K}_wafer', 'head', 'hat', K, 'cone', v, f, n, 'coneDark', m)
 
 
 def hat():
-    out = [sculpt('hat_' + K, 'head', 'hat', K, 'hat', glaze, (-.40, -.36, .44), (.40, .40, .98), 2350, h=.0032, weight=lambda P: .14 + .30 * smoothstep(-.060, -.020, lat_of(*polar(P, C, AX))), slot2='hatRim', soft=.006,
-                  cut=lambda P: ((dome(P) < .004) & (lat_of(*polar(P, C, AX)) < -.030)) | (np.linalg.norm(((P - CO) @ CR)[:, :2], axis=1) < .090) & (((P - CO) @ CR)[:, 2] > -.02),
-                  mix=lambda P, n: .70 * smoothstep(-.034, -.004, lat_of(*polar(P, C, AX))) + .30 * smoothstep(.86, .93, P[:, 2]))]
-    v, f, n, H = waffle(cone, 6, 3, .20, h=.0052)
-    out.append(Part(f'hat_{K}_cone', 'head', 'hat', K, 'cone', v, f, n, 'coneDark', H * .8))
-    v, f, n, _ = revolve(lambda a: curve([(.104, .034), (.119, .036), (.1285, .027), (.1310, .006), (.1290, -.022), (.120, -.034)], 7), 26, CO, CR)
-    out.append(Part(f'hat_{K}_lip', 'head', 'hat', K, 'cone', v, f, n))
-    v, f, n, _ = revolve(lambda a: curve([(0, .028), (.012, .0255), (.0215, .015), (.0265, 0), (.0285, -.014), (.022, -.020)], 7), 14, CO + CR @ V(0, 0, .213), CR)
-    out.append(Part(f'hat_{K}_tip', 'head', 'hat', K, 'cone', v, f, n))
+    out = [sculpt('hat_' + K, 'head', 'hat', K, 'hat', mint, (-.40, -.36, .58), (.40, .40, 1.02), 1850, h=.0032, slot2='hatRim', soft=.004,
+                  weight=lambda P: .20 + .30 * smoothstep(.020, -.010, ((P - C) @ AX)[:, 2]), cut=lambda P: (dome(P) < .002) | (berry(P) < -.006),
+                  mix=lambda P, n: .45 * smoothstep(.004, -.060, ((P - C) @ AX)[:, 2])),
+           sculpt(f'hat_{K}_second', 'head', 'hat', K, 'scoop', berry, (-.18, -.20, .86), (.24, .22, 1.20), 1050, h=.0026, slot2='scoopRim', soft=.003, cut=lambda P: mint(P) < -.004,
+                  weight=lambda P: .24 + .20 * smoothstep(.050, .020, mint(P)), mix=lambda P, n: .8 * smoothstep(.040, .010, mint(P))),
+           wafer()]
     # chocolate broken with a knife: every piece has its own corners
     rng, ch = np.random.default_rng(11), []
-    for a, th in ((-20, 57), (12, 50), (40, 62), (62, 52), (92, 66), (120, 56), (150, 70), (176, 52), (205, 64), (232, 54), (262, 68), (290, 54), (318, 66), (-2, 68), (72, 80), (268, 86), (172, 86)):
+    for a, th in ((-24, 58), (14, 66), (44, 52), (72, 68), (104, 56), (136, 70), (166, 54), (196, 68), (226, 56), (256, 70), (286, 54), (318, 70), (-6, 44), (150, 34), (262, 36)):
         a, th = math.radians(a + rng.uniform(-5, 5)), math.radians(th)
         d = AX @ V(math.sin(a) * math.sin(th), -math.cos(a) * math.sin(th), math.cos(th))
-        c, n = on_surface(glaze, C + d * .7, -d)
-        if lat_of(*polar(c[None], C, AX))[0] > -.024:
-            continue                                                     # would hang over the edge
-        m, turn, s = rng.integers(3, 6), rng.uniform(0, 6), rng.uniform(.0140, .0235)
+        c, n = on_surface(mint, C + d * .7, -d)
+        if berry(c[None])[0] < .016:
+            continue                                                     # under the second scoop
+        m, turn, s = rng.integers(3, 6), rng.uniform(0, 6), rng.uniform(.0150, .0240)
         w = np.sort(rng.uniform(.0, .5, m) + np.arange(m)) / m * math.tau + turn
         B = basis(unit(n + rng.normal(0, .16, 3)))
         ring_ = np.stack([np.cos(w) * s, np.sin(w) * s * .8, w * 0], 1)
