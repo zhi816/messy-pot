@@ -14,6 +14,7 @@ import { foodShape } from '../../../src/client/play/scene/food.ts';
 import { Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
 import { PlayView } from '../../../src/client/play/scene/play-view.ts';
 import type { Shape } from '../../../src/client/play/scene/shape.ts';
+import { isLonger, STRETCH } from '../../../src/client/play/scene/shop-stretch.ts';
 import { Stage } from '../../../src/client/play/scene/stage.ts';
 import {
   type ShopModel,
@@ -114,14 +115,34 @@ describe('第一間新店面（4-1）', () => {
     expect(theme.colorOf(16)).toBe(six[0]);
   });
 
+  it('廚房走道多一排時，店面跟著加長，前後都還貼著地圖', () => {
+    const insert = (at: number) => [...level.map.slice(0, at), '=.........=', ...level.map.slice(at)];
+    const grown = { ...level, map: insert(6) };
+    const longer = STRETCH['4-1']!;
+    expect(isLonger(plan.map, level.map, longer)).toBe(false);
+    expect(isLonger(plan.map, grown.map, longer)).toBe(true);
+    expect(isLonger(plan.map, insert(2), longer)).toBe(false);
+    const long = theme.build(grown, parseLevel(grown));
+    const depth = (m: ShopModel) => {
+      const z = m.walls.p.filter((_, i) => i % 3 === 2);
+      return [z.reduce((a, b) => Math.min(a, b)), z.reduce((a, b) => Math.max(a, b))] as const;
+    };
+    const [back, front] = depth(shop);
+    const [farther, nearer] = depth(long);
+    expect(farther).toBeCloseTo(back - 0.375, 2);
+    expect(nearer).toBeCloseTo(front + 0.375, 2);
+    // 只加長、沒有破洞：三角形不會比原來少
+    expect(triangles(long.still)).toBeGreaterThan(triangles(shop.still));
+  });
+
   it('客人的每個姿勢都站在地上、和主廚差不多高', () => {
     const color = theme.colorOf(1);
     for (let k = 0; k < WALK_FRAMES; k++) {
       const { low, high } = heights(theme.guest(color, k));
       expect(low).toBeGreaterThan(-0.05);
       expect(low).toBeLessThan(0.08);
-      expect(high).toBeGreaterThan(0.85);
-      expect(high).toBeLessThan(1.1);
+      expect(high / theme.people).toBeGreaterThan(0.85);
+      expect(high / theme.people).toBeLessThan(1.1);
     }
     const sit = heights(theme.guest(color, 'sit'));
     // 泡泡是照這個高度讓開的：座位的 0.08 + 頭頂 0.9 + tall

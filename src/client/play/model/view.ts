@@ -129,9 +129,28 @@ function frame(width: number, height: number, pad: Insets, pitch: number, corner
   return view;
 }
 
-/** 讓整間 w×h 的廚房（含檯面與整面後牆）剛好放進扣掉邊距的畫面 */
-export function fitView(width: number, height: number, pad: Insets, w: number, h: number): View {
-  return frame(width, height, pad, PITCH, room(w, h, wallShown(height)));
+/** 有新店面的關卡。店面本身四面有牆，鏡頭可以靠近一點，前面那道矮牆藏到食譜欄後面 */
+export const SHOP_LEVELS: ReadonlySet<string> = new Set(['4-1']);
+/** 讓整間 w×h 的廚房（含檯面與整面後牆）剛好放進扣掉邊距的畫面。snug：靠近一點，見 SHOP_LEVELS */
+export function fitView(
+  width: number,
+  height: number,
+  pad: Insets,
+  w: number,
+  h: number,
+  snug = false,
+): View {
+  const corners = room(w, h, wallShown(height));
+  // 前排只要檯面看得到，檯面以下（櫃門和前牆）可以被食譜欄蓋住
+  if (snug)
+    return frame(
+      width,
+      height,
+      pad,
+      PITCH,
+      corners.filter(({ at: [, y, z] }) => y > 0 || z < 0),
+    );
+  return frame(width, height, pad, PITCH, corners);
 }
 const room = (w: number, h: number, wall: number): Spot[] => {
   const [hx, hz] = [(w * TILE) / 2, (h * TILE) / 2];
@@ -167,9 +186,10 @@ export function fitKitchen(
   safe: Insets,
   [w, h]: readonly [number, number],
   stands: readonly { x: number; y: number }[] = [],
+  snug = false,
 ): View {
   const pad = kitchenPad(height, u, safe);
-  if (stands.length === 0) return fitView(width, height, pad, w, h);
+  if (stands.length === 0) return fitView(width, height, pad, w, h, snug);
   const left = stands.some((s) => s.x < 0);
   const right = stands.some((s) => s.x > w - 1 && s.y < 3);
   const view = (under: number, beside: number): View => {
@@ -327,7 +347,8 @@ export function fitScreen(
   mapSize: readonly [number, number],
   rect: ScreenRect,
   stands: readonly { x: number; y: number }[] = [],
+  snug = false,
 ): { local: View; world: View } {
-  const local = fitKitchen(width, height, u, safe, [rect[2], rect[3]], stands);
+  const local = fitKitchen(width, height, u, safe, [rect[2], rect[3]], stands, snug);
   return { local, world: shiftView(local, mapSize, rect) };
 }
