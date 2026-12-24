@@ -11,7 +11,7 @@ test.afterEach(closeAll);
 
 /** 只用來拍畫面：四個人玩一關後期關卡。第一位留在有客人的那區點餐，另外三位照常做菜 */
 test('拍後期關卡', async ({ browser, baseURL }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(560_000);
   const id = process.env.SHOT_LEVEL!;
   const level = levelById(id)!;
   const map = parseLevel(level);
@@ -116,13 +116,18 @@ test('拍後期關卡', async ({ browser, baseURL }) => {
     took.add(name);
     await shot(waiter, name);
   };
-  const limit = ((level.party?.[0]?.atSec ?? 60) + 60) * 1000;
+  const limit = ((level.party?.[0]?.atSec ?? 60) + 150) * 1000;
+  let said = 0;
   let tapped = 0;
   let full = 0;
   while (Date.now() - began < limit) {
     const list = orders();
     const p = party();
     const mine = list.filter((o) => o.party !== undefined);
+    if (Date.now() - said > 5000) {
+      said = Date.now();
+      console.log('tick', Math.round((said - began) / 1000), JSON.stringify(p ?? null), list.length, mine.length, mine.filter((o) => o.ask).length);
+    }
     if (level.party) {
       const size = level.party[0]!.size;
       await once('預告', !!p && p.in === 0);
