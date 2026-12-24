@@ -43,6 +43,8 @@ export class Chef {
   private walk = 0;
   private carry = 0;
   private hop = 0;
+  /** 踮高多少 0–1 */
+  private reach = 0;
   private phase = Math.random() * 6;
   private t = Math.random() * 10;
   private blinkIn = 2 + Math.random() * 3;
@@ -53,12 +55,15 @@ export class Chef {
     look: Look,
     /** 新一套公仔；沒有就照 look 用舊的零件拼 */
     private readonly doll?: Doll,
+    /** 整個人縮成幾倍 */
+    size = 1,
   ) {
     this.hand = stage.group();
     this.hand.position.set(0, 0.24, 0.27);
     this.bob = stage.group(this.hand);
     this.shadow = stage.mesh(disc(0.25, 0.006, '#000000', 0.002, 0.25, 20), stage.blob, false);
     this.root = stage.group(this.bob, this.shadow);
+    this.root.scale.setScalar(size);
     this.wear(look);
     if (doll) {
       const { lids, head } = doll.model;
@@ -131,7 +136,9 @@ export class Chef {
 
     this.root.position.set(p.x, 0, p.z);
     this.root.rotation.y = this.yaw;
-    this.bob.position.y = lift;
+    // 切菜時面向鏡頭，腳在檯面後面看不到：踮高一點，手才在檯面上
+    this.reach = damp(this.reach, this.doll && p.act === 'chop' && Math.cos(this.yaw) > 0.7 ? 1 : 0, 10, dt);
+    this.bob.position.y = lift + this.reach * 0.1;
     this.bob.rotation.set(w * 0.06, 0, w * step * 0.11);
     const breathe = 1 + idle * Math.sin(t * 2.2) * 0.012;
     this.bob.scale.set(1 / Math.sqrt(breathe), breathe, 1 / Math.sqrt(breathe));
@@ -147,8 +154,10 @@ export class Chef {
     let spreadL = 0.12 + idle * Math.sin(t * 2.2) * 0.03 - this.carry * 0.18;
     let spreadR = -spreadL;
     if (p.act === 'chop') {
-      right = -1.1 - Math.sin(t * 22) * 0.45;
-      left = -0.7;
+      // 新公仔手短：抬高一點才碰得到檯面
+      const up = this.reach * 0.75;
+      right = -1.1 - up - Math.sin(t * 22) * 0.45;
+      left = -0.7 - up;
       spreadL = 0.05;
     } else if (p.act === 'wash') {
       const k = Math.sin(t * 14);

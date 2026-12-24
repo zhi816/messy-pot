@@ -2,11 +2,12 @@ import type { LevelDef, LevelMap, Station, VenueId } from '../../../shared/level
 import { parsePart, splitMix } from '../../../shared/recipes.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing } from '../model/seats.ts';
-import { worldX, worldZ } from '../model/view.ts';
+import { TILE, worldX, worldZ } from '../model/view.ts';
 import { type ChefModel, LIMBS, type Limb } from './chef-model.ts';
 import { foodShape } from './food.ts';
 import { Kit, type Palette, type Part } from './kit.ts';
 import { EMPTY, fuse, keepFaces, keepNear, put, rgb, type Shape } from './shape.ts';
+import { STRETCH, stretched } from './shop-stretch.ts';
 
 /**
  * 新一套模型的上色和組裝。檔案怎麼來見 theme.ts，這裡只有計算，單元測試可以直接用。
@@ -179,7 +180,9 @@ export type GuestPose = 'sit' | 'blink' | number;
 /** 走一輪分成幾格。整個人合成一塊，每格先算好，畫一次就好 */
 export const WALK_FRAMES = 12;
 
-function posed(plan: GuestPlan, m: DollModel, pose: GuestPose): Shape {
+/** 客人的身體底部離腳底多高：縮小以後照樣坐在椅面上 */
+const BOTTOM = 0.05;
+function posed(plan: GuestPlan, m: DollModel, pose: GuestPose, size: number): Shape {
   const seated = typeof pose === 'string';
   const s = seated ? 0 : Math.sin((pose / WALK_FRAMES) * Math.PI * 2);
   const step = s * 0.75 * plan.stride;
@@ -210,8 +213,8 @@ function posed(plan: GuestPlan, m: DollModel, pose: GuestPose): Shape {
     ...limb(-1),
   );
   return seated
-    ? put(whole, { y: plan.sit.lift, z: plan.sit.fwd })
-    : put(whole, { y: Math.abs(s) * 0.035, rx: 0.05, rz: s * 0.1 });
+    ? put(whole, { y: plan.sit.lift + BOTTOM * (1 - size), z: plan.sit.fwd, s: size })
+    : put(whole, { y: Math.abs(s) * 0.035 * size, rx: 0.05, rz: s * 0.1, s: size });
 }
 
 /** 還沒有新模型的廚具（鍋、爐）換成和店面同一組顏色。舊廚具的燈光算法會壓暗，先補回來 */
@@ -329,8 +332,10 @@ const CAST = ['egg', 'mushroom', 'tomato', 'sprout', 'icecream'] as const;
 
 export class Theme {
   readonly kit: Kit;
-  /** 豆豆客人坐著時頭頂 1.06 公尺，舊客人 0.98 */
-  readonly tall = 0.08;
+  /** 玩家和客人整體縮成幾倍：走道看起來不擠，兩邊還是差不多大。桌椅和檯面不縮 */
+  readonly people = 0.9;
+  /** 豆豆客人坐著時頭頂 0.98 公尺，和舊客人一樣 */
+  readonly tall = 0;
   private readonly shop: Library;
   private readonly hall: Library;
   private readonly tools: Library;
@@ -393,7 +398,7 @@ export class Theme {
       model = jointed(mine, (p) => painted(p, pal, this.bean.gloss));
       this.crowd.set(color, model);
     }
-    return posed(this.bean, model, pose);
+    return posed(this.bean, model, pose, this.people);
   }
 
   /** 疊著的盤子比端在手上的小，水龍頭、水面和瀝水架才露得出來 */
@@ -428,14 +433,33 @@ export class Theme {
     }
   }
 
+  /** 店面的牆和櫃子。地圖比店面多一排時（見 shop-stretch.ts）加長，back：整間往後移多少才置中 */
+  private shell(rows: number): { shop: Library; floor: ShopPlan['floor']; back: number } {
+    const { plan, id, from } = this;
+    const longer = STRETCH[id];
+    if (rows === plan.map.length || !longer) return { shop: this.shop, floor: plan.floor, back: 0 };
+    const { cut, after } = longer;
+    const { parts, book } = from.shop;
+    const mine = parts.filter((p) => p.name.startsWith(`shop_${id}`));
+    const long = mine.map((p) => stretched(p, book.slots, cut));
+    const row = worldZ(plan.map.length, after);
+    const floor = plan.floor.flatMap(([name, x, z, yaw]) => {
+      const moved = [name, x, z > cut ? z + TILE : z, yaw] as const;
+      return Math.abs(z - row) < 0.01 ? [moved, [name, x, z, yaw] as const] : [moved];
+    });
+    return { shop: new Library({ parts: long, book }, plan.venue), floor, back: -TILE / 2 };
+  }
+
   build(level: LevelDef, map: LevelMap): ShopModel {
     const { w, h } = map.grid;
-    const { shop, hall, plan, id } = this;
+    const { hall, plan, id } = this;
+    const { shop, floor, back } = this.shell(h);
     const place = (shape: Shape, x: number, y: number, ry = 0) =>
       put(shape, { x: worldX(w, x), z: worldZ(h, y), ry });
-    const still = [shop.get(`shop_${id}`), shop.get(`shop_${id}_out`)];
-    for (const [name, x, z, yaw] of plan.floor)
-      still.push(put(hall.get(name), { x, z, ry: (yaw * Math.PI) / 180 }));
+    const wall = (name: string) => put(shop.get(`shop_${id}${name}`), { z: back });
+    const still = [wall(''), wall('_out')];
+    for (const [name, x, z, yaw] of floor)
+      still.push(put(hall.get(name), { x, z: z + back, ry: (yaw * Math.PI) / 180 }));
     const kindAt = new Map<number, string>();
     for (const t of level.tables ?? []) {
       const [tx, ty] = t.at;
@@ -456,10 +480,15 @@ export class Theme {
     const fade = shop.raw(`shop_${id}_shade`);
     return {
       still: fuse(...still),
-      walls: shop.get(`shop_${id}_walls`),
-      glass: shop.get(`shop_${id}_glass`),
+      walls: wall('_walls'),
+      glass: wall('_glass'),
       shade: fade
-        ? { p: fade.p, n: fade.n, i: fade.i, c: fade.p.map((_, k) => fade.tag?.[Math.floor(k / 3) * 4] ?? 1) }
+        ? {
+            p: fade.p.map((v, k) => (k % 3 === 2 ? v + back : v)),
+            n: fade.n,
+            i: fade.i,
+            c: fade.p.map((_, k) => fade.tag?.[Math.floor(k / 3) * 4] ?? 1),
+          }
         : EMPTY,
       door: {
         x: worldX(w, dx),

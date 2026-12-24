@@ -106,6 +106,8 @@ export interface OverlayFrame {
   rect?: ScreenRect;
   /** 坐著的客人比原本的高多少（公尺） */
   tall?: number;
+  /** 角色縮成幾倍；沒給就是原來的大小 */
+  size?: number;
   alerts?: readonly OffScreenAlert[];
 }
 
@@ -805,15 +807,16 @@ export class Overlay {
       ...this.badges(f),
     ];
     const mine = (p: Person) => Number(p.seat === f.me);
-    const body = (p: Person) => project(view, p.x, 0.5, p.z);
+    const { size = 1 } = f;
+    const body = (p: Person) => project(view, p.x, 0.5 * size, p.z);
     for (const p of [...f.people].sort((a, b) => mine(b) - mine(a))) {
       const label = p.on
         ? this.short(p.name, 11 * u, KITCHEN_NAME * u)
         : `${this.short(p.name, 11 * u, 50 * u)} 斷線`;
       this.c.font = `900 ${11 * u}px ${FONT}`;
       const w = this.c.measureText(label).width + 10 * u;
-      const foot = project(view, p.x, 0, p.z + 0.27);
-      const top = project(view, p.x, 1.02, p.z);
+      const foot = project(view, p.x, 0, p.z + 0.27 * size);
+      const top = project(view, p.x, 1.02 * size, p.z);
       const at = (x: number, y: number): Box => ({ x: x - w / 2, y, w, h: 15 * u });
       const boxes = [
         at(foot.x, foot.y),
@@ -852,7 +855,7 @@ export class Overlay {
 
   // ───────── 喊話 ─────────
   private shouts(f: OverlayFrame): void {
-    for (const p of f.people) this.shout(f.view, p, project(f.view, p.x, 1.02, p.z));
+    for (const p of f.people) this.shout(f.view, p, project(f.view, p.x, 1.02 * (f.size ?? 1), p.z));
     this.hush();
   }
   private shout(v: View, p: Person, at: Point): void {

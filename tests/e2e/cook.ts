@@ -6,7 +6,7 @@ import {
   resolveScreen,
 } from '../../src/client/play/model/screens.ts';
 import { standsIn, wholeMap } from '../../src/client/play/model/seats.ts';
-import { fitScreen, project, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
+import { fitScreen, project, SHOP_LEVELS, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
 import { TICK_HZ } from '../../src/shared/config.ts';
 import { applyPatch, type Json } from '../../src/shared/entities.ts';
 import { cellOf, cellX, cellY } from '../../src/shared/grid.ts';
@@ -125,7 +125,16 @@ export class Cook {
     const u = Math.min(1.8, Math.max(0.9, Math.min(size.width / 667, size.height / 375)));
     const safe = { top: 0, right: 0, bottom: 0, left: 0 };
     const stands = standsIn(level, rect);
-    const { world } = fitScreen(size.width, size.height, u, safe, [grid.w, grid.h], rect, stands);
+    const { world } = fitScreen(
+      size.width,
+      size.height,
+      u,
+      safe,
+      [grid.w, grid.h],
+      rect,
+      stands,
+      SHOP_LEVELS.has(level.id),
+    );
     const s = byId.get(id)!;
     return project(world, worldX(grid.w, s.x), TOP, worldZ(grid.h, s.y));
   }
@@ -152,7 +161,16 @@ export class Cook {
     const u = Math.min(1.8, Math.max(0.9, Math.min(size.width / 667, size.height / 375)));
     const safe = { top: 0, right: 0, bottom: 0, left: 0 };
     const stands = standsIn(level, rect);
-    const { world } = fitScreen(size.width, size.height, u, safe, [grid.w, grid.h], rect, stands);
+    const { world } = fitScreen(
+      size.width,
+      size.height,
+      u,
+      safe,
+      [grid.w, grid.h],
+      rect,
+      stands,
+      SHOP_LEVELS.has(level.id),
+    );
     const { x, y } = project(world, worldX(grid.w, cellX(grid, cell)), 0, worldZ(grid.h, cellY(grid, cell)));
     this.taps++;
     if (this.turned) await this.page.touchscreen.tap(this.page.viewportSize()!.width - y, x);

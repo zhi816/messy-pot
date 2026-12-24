@@ -440,7 +440,7 @@ export class PlayView {
       old.chef.wear(look);
       return;
     }
-    const chef = new Chef(this.stage, this.kit, look, this.theme?.doll(seat));
+    const chef = new Chef(this.stage, this.kit, look, this.theme?.doll(seat), this.theme?.people);
     this.root.add(chef.root);
     const mark = this.stage.mesh(
       put(ring(0.27, 0.02, seatColor(seat), 28), { y: 0.012 }),

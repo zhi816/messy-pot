@@ -28,6 +28,7 @@ import {
   type Point,
   pick,
   project,
+  SHOP_LEVELS,
   type View,
   worldX,
   worldZ,
@@ -41,9 +42,6 @@ import { shotOf } from './pictures.ts';
 import { PlayView, podium } from './play-view.ts';
 import { type Picture, Stage } from './stage.ts';
 import type { Theme } from './theme-model.ts';
-
-/** 有新店面的關卡。放在這裡不放在 theme.ts：其他關卡連那支程式都不用下載 */
-const THEMED: ReadonlySet<string> = new Set(['4-1']);
 
 /**
  * 決定 3D 畫面現在演哪一幕，並負責唯一的畫格迴圈。
@@ -193,7 +191,16 @@ export class Director {
       const rect = this.layout?.screens[this.screenIndex] ?? wholeMap(this.play.map);
       this.play.fit(h, rect);
       const stands = standsIn(s.level, rect);
-      const { local, world } = fitScreen(w, h, s.u, s.safe, [grid.w, grid.h], rect, stands);
+      const { local, world } = fitScreen(
+        w,
+        h,
+        s.u,
+        s.safe,
+        [grid.w, grid.h],
+        rect,
+        stands,
+        SHOP_LEVELS.has(s.level.id),
+      );
       this.localView = local;
       this.view = world;
       this.stage.look(world, Math.hypot(grid.w, grid.h) * 0.42);
@@ -250,7 +257,7 @@ export class Director {
   private dressUp(level: LevelDef, map: PlayView['map']): Theme | undefined {
     const ready = this.themes.get(level.id);
     if (ready !== undefined) return ready ?? undefined;
-    if (!THEMED.has(level.id) || this.fetching.has(level.id)) return undefined;
+    if (!SHOP_LEVELS.has(level.id) || this.fetching.has(level.id)) return undefined;
     this.fetching.add(level.id);
     import('./theme.ts')
       .then((m) => m.loadTheme(this.kit!, level))
@@ -486,6 +493,7 @@ export class Director {
       localView: this.localView ?? this.view,
       rect,
       tall: play.theme?.tall,
+      size: play.theme?.people,
       alerts,
       level: s.level,
       map: play.map,
