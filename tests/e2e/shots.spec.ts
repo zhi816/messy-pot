@@ -1,15 +1,16 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { createScreenLayout, nearestDoorMat, resolveScreen } from '../../src/client/play/model/screens.ts';
 import { cellOf } from '../../src/shared/grid.ts';
 import { levelById } from '../../src/shared/levels/index.ts';
 import { parseLevel } from '../../src/shared/levels/parse.ts';
 import type { OrderWire, PartyWire } from '../../src/shared/sim/types.ts';
-import { Cook, closeAll, gather, startLevel } from './cook.ts';
+import { Cook, closeAll, startLevel } from './cook.ts';
+import { NodeChef } from './node-chef.ts';
 
 test.afterEach(closeAll);
 
 /** 只用來拍畫面：四個人玩一關後期關卡。第一位留在有客人的那區點餐，另外三位照常做菜 */
-test('拍後期關卡', async ({ browser }) => {
+test('拍後期關卡', async ({ browser, baseURL }) => {
   test.setTimeout(420_000);
   const id = process.env.SHOT_LEVEL!;
   const level = levelById(id)!;
@@ -17,22 +18,30 @@ test('拍後期關卡', async ({ browser }) => {
   const { grid } = map;
   const layout = createScreenLayout(level, map);
   const front = level.service === 'counter' ? 1 : 0;
-  const small = { deviceScaleFactor: 0.3 };
   const cooks: Cook[] = [];
-  for (const [i, name] of ['小宇', '阿明', '小芳', '大頭'].entries()) {
-    const context = await browser.newContext(i === 0 || i === 2 ? {} : small);
-    // 沒有顯示卡，四頁一起全速畫會卡到斷線：要拍的兩頁一秒畫 5 次，另外兩頁一秒 1 次
-    await context.addInitScript(
-      (gap) => {
-        window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), gap);
-        window.cancelAnimationFrame = (n) => window.clearTimeout(n);
-      },
-      i === 0 || i === 2 ? 200 : 1000,
-    );
-    cooks.push(await Cook.open(context, name, i));
+  for (const [i, name] of ['小宇', '小芳'].entries()) {
+    const context = await browser.newContext();
+    // 沒有顯示卡，全速畫會卡到斷線：一秒只畫 5 次
+    await context.addInitScript(() => {
+      window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), 200);
+      window.cancelAnimationFrame = (n) => window.clearTimeout(n);
+    });
+    cooks.push(await Cook.open(context, name, i * 2));
   }
-  const [waiter, , chefView] = cooks as [Cook, Cook, Cook, Cook];
-  await gather(cooks, id);
+  const [waiter, chefView] = cooks as [Cook, Cook];
+  const origin = new URL(baseURL!).origin;
+  await waiter.page.goto('/');
+  await waiter.button('開房間').tap();
+  await waiter.phase('lobby');
+  const { code } = waiter.room!;
+  await chefView.page.goto(`/r/${code}`);
+  await chefView.phase('lobby');
+  const mates = [new NodeChef(code, '阿明', 1, origin), new NodeChef(code, '大頭', 3, origin)];
+  await expect.poll(() => waiter.room!.seats.length, { timeout: 20_000 }).toBe(4);
+  await waiter.button(new RegExp(`^${level.name}，`)).tap();
+  await expect.poll(() => waiter.room!.level, { timeout: 20_000 }).toBe(id);
+  for (const m of mates) m.net.ready(true);
+  await chefView.button('準備').tap();
   await startLevel(cooks);
   const began = Date.now();
   const all = () => (waiter as unknown as { entities: Map<string, unknown> }).entities;
@@ -41,6 +50,10 @@ test('拍後期關卡', async ({ browser }) => {
   const spot = (c: Cook, of = c.me) => {
     const w = c.entity(`c${of}`) as { x: number; y: number } | undefined;
     return w && { x: w.x / 256, y: w.y / 256 };
+  };
+  const zoneOf = (seat: number) => {
+    const at = spot(waiter, seat);
+    return at ? resolveScreen(layout, at, null) : front;
   };
   const screens = new Map<Cook, number>();
   const screenOf = (c: Cook) => {
@@ -86,13 +99,13 @@ test('拍後期關卡', async ({ browser }) => {
   await toFront();
 
   let done = false;
-  const work = cooks.slice(1).map((c) => c.cookUntil(() => done, 250));
+  const work = [chefView].map((c) => c.cookUntil(() => done, 250));
   // 廚房那區：四個人都散開做事的時候拍，最多三張
   const kitchen = (async () => {
     for (let n = 0; n < 3 && !done; ) {
       await chefView.page.waitForTimeout(700);
       if (Date.now() - began < 25_000 * (n + 1) || screenOf(chefView) === front) continue;
-      const near = cooks.filter((c) => screenOf(c) !== front).length;
+      const near = waiter.room!.seats.filter((x) => zoneOf(x.i) !== front).length;
       if (near < 2 && Date.now() - began < 25_000 * (n + 1) + 12_000) continue;
       await shot(chefView, `廚房${++n}`);
     }
@@ -121,7 +134,7 @@ test('拍後期關卡', async ({ browser }) => {
         if (full === 1) await waiter.page.waitForTimeout(500);
         if (full === 2) await shot(waiter, '坐滿2');
       }
-      if (took.has('坐滿還沒點') && full > 2 && mine.length < size) break;
+      if (full > 2 && mine.length < size) break;
     } else {
       const batch = list.some((o) => new Set(o.r).size === 1 && o.r.length >= 4);
       await once('一批1', batch && list.length >= 2);
@@ -142,5 +155,6 @@ test('拍後期關卡', async ({ browser }) => {
   await shot(waiter, '最後');
   done = true;
   await Promise.all([...work, kitchen]);
+  for (const m of mates) m.stop();
   console.log('errors', JSON.stringify(cooks.flatMap((c) => c.errors)).slice(0, 2000));
 });
