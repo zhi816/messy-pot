@@ -20,7 +20,7 @@
 ## 2. 一件工作的六個階段
 | 階段 | 要做到什麼才能往下 |
 |---|---|
-| 1. 認領 | 看過協作板和開著的 PR，沒有人在做、檔案不重疊；在協作 PR 留言認領，寫明工作、分支、會改的檔案 |
+| 1. 認領 | 看過協作板和開著的 PR，**協作板上那件寫的是自己的名字**，沒有人在做、檔案不重疊；在協作 PR 留言認領，寫明工作、分支、會改的檔案 |
 | 2. 動工 | 從協作板寫的起點開自己的分支，推第一個提交後就開**草稿 PR**，目標是起點那條分支 |
 | 3. 自查 | 工作的完成條件逐條做過；`npm run check` 通過（只改文件的話，檢查連結就好）；看過自己的 diff |
 | 4. 交接 | PR 說明填好交接單，全部推上去；在 PR 留言「可以審查」 |
@@ -51,6 +51,7 @@
 | 3D 角色、廚房模型與配色：`art/`、`assets/`、`src/client/play/scene/` 的模型、`src/client/play/styles.css` 開頭的顏色變數。**3D 建模只由 Claude Code 做，其他 AI 不做也不改 3D 模型和 Blender 檔（宇的固定要求）** | Claude Code |
 | 房間與連線：`src/server/room.ts`、`src/server/room/`、`src/client/net/`、`src/shared/protocol.ts` | Antigravity（12/23 起；一個改動一個小 PR，改前改後都跑情境測試） |
 | 遊戲規則：`src/shared/sim/` | Antigravity（12/23 起） |
+| 音效：`src/client/audio/`、`tests/unit/audio/`、`mockups/sounds/` | Gemini（12/24 起） |
 | 分數、星線、難度：`docs/design/scoring.v1.json`、`BENCHMARK.md` | Claude Duet 定案，其他 AI 提建議附理由 |
 | 介面和進遊戲流程：`src/client/play/ui/`、`screen.ts`、`styles.css`、`scene/overlay.ts` | Claude（12/23 起） |
 | 其他（關卡、測試、文件、工具） | 誰認領誰負責 |
@@ -104,6 +105,7 @@
 |---|---|---|
 | Claude Code | 讀 [`CLAUDE.md`](../CLAUDE.md)，裡面匯入 `AGENTS.md`（[文件](https://code.claude.com/docs/en/memory)） | 自動 |
 | Gemini CLI | 讀 [`GEMINI.md`](../GEMINI.md)，裡面匯入 `AGENTS.md`（[文件](https://geminicli.com/docs/cli/gemini-md)，2026-06-18） | 不會自動讀，直接打開檔案 |
+| Gemini 網頁或手機版 | **不會自動讀**，開場要叫它看協作板的「Gemini 從這裡開始」。不能推程式時只做清單，結果寫在 #6 | 不用 |
 | Antigravity | 直接讀 `AGENTS.md`（[文件](https://antigravity.google/docs/rules)，沒標日期） | 文件沒寫，直接打開檔案 |
 | Grok Build（電腦版） | 直接讀 `AGENTS.md`（[文件](https://docs.grok.com/build/features/project-rules)，2026-12-18） | 文件說相容 |
 | Grok Bot（手機用的） | **文件沒寫會自動讀**，開場白要叫它讀 `AGENTS.md` 和這頁（[文件](https://docs.grok.com/grok-bot/overview)，2026-12-17） | 直接打開檔案 |
