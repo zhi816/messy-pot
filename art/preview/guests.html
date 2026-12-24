@@ -1,0 +1,56 @@
+<!doctype html><meta charset="utf-8"><title>客人造型</title><style>html,body{margin:0;overflow:hidden;background:#efe3d2}canvas{display:block}#o{position:absolute;left:0;top:0;pointer-events:none}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<canvas id="c"></canvas><canvas id="o"></canvas><script type="module">
+// Still-image page for the guest samples: window.shot({...}) draws one frame. Driven by guest_shots.mjs
+import * as THREE from 'three';
+import { makeStage, loadChefs, loadFoods, loadKitchen, Chef } from './chefs.js';
+import { loadGuests, Guest } from './guests.js';
+const q = new URLSearchParams(location.search), A = '../../assets/glb/', json = async u => (await fetch(u)).json(), memo = {}, once = (k, f) => memo[k] ??= f(), rad = d => (d || 0) * Math.PI / 180;
+const base = q.get('glb') || A + 'guests/guests.glb', lib = l => once('g' + !!l, () => loadGuests(l ? base.replace('.glb', '-lite.glb') : base, base.replace('.glb', '.json')));
+const st = makeStage(document.getElementById('c'), Number(q.get('dpr')) || devicePixelRatio), set = new THREE.Group(); st.scene.add(set);
+const bc = document.createElement('canvas'); bc.width = bc.height = 256; const bx = bc.getContext('2d'), gr = bx.createRadialGradient(128, 128, 10, 128, 128, 127);
+gr.addColorStop(0, 'rgba(110,64,44,.46)'); gr.addColorStop(.45, 'rgba(110,64,44,.24)'); gr.addColorStop(1, 'rgba(110,64,44,0)'); bx.fillStyle = gr; bx.fillRect(0, 0, 256, 256);
+const blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false });
+const blob = (r, w) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * .9).rotateX(-Math.PI / 2), blobMat); m.position.y = .002; r.add(m); };
+const put = (m, o) => { m.position.set(o.x || 0, o.y || 0, o.z || 0); m.rotation.y = rad(o.yaw); set.add(m); return m; };
+// the game's own camera: pitch 50, fov 30, the whole w x h kitchen inside the margins (src/client/play/model/view.ts)
+const T = .75, fitCam = (cam, w, h, f) => {
+  const p = rad(50), focal = h / 2 / Math.tan(rad(15)), hx = f.w * T / 2, hz = f.h * T / 2, pts = [-hx, hx].flatMap(x => [[x, 0, hz], [x, .52, hz], [x, 0, -hz], [x, .62, -hz]]), pad = f.pad;
+  const box = d => { const q = pts.map(([x, y, z]) => { const dy = y - d * Math.sin(p), dz = z - d * Math.cos(p), k = -dy * Math.sin(p) - dz * Math.cos(p); return [focal * x / k, -focal * (dy * Math.cos(p) - dz * Math.sin(p)) / k]; }), X = q.map(a => a[0]), Y = q.map(a => a[1]); return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]; };
+  const fw = w - pad.left - pad.right, fh = h - pad.top - pad.bottom; let a = 5, b = 200; for (let i = 0; i < 40; i++) { const m = (a + b) / 2, q = box(m); if (q[1] - q[0] <= fw && q[3] - q[2] <= fh) b = m; else a = m; }
+  const q = box(b); cam.fov = 30; cam.position.set(0, b * Math.sin(p), b * Math.cos(p)); cam.rotation.set(-p, 0, 0); cam.setViewOffset(w, h, -(pad.left + fw / 2 - (q[0] + q[1]) / 2 - w / 2), -(pad.top + fh / 2 - (q[2] + q[3]) / 2 - h / 2), w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+};
+// order bubbles, drawn with the same sizes as the game's overlay (src/client/play/scene/overlay.ts)
+const oc = document.getElementById('o'), ox = oc.getContext('2d'), MOOD = { green: '#5bb35f', yellow: '#eda928', red: '#e4503c' };
+const picture = u => once('pic' + u, async () => { const i = new Image(); i.src = u; await i.decode(); return i; });
+const bubble = async (b, w) => {
+  const bw = 36, x = Math.min(w - bw / 2 - 4, Math.max(bw / 2 + 4, b.px)), y = Math.max(40, b.py - 26), tail = Math.max(8, b.py - (y + 17)), tx = Math.min(x + bw / 2 - 8, Math.max(x - bw / 2 + 8, b.px)), edge = MOOD[b.mood || 'green'];
+  ox.beginPath(); ox.roundRect(x - bw / 2, y - 17, bw, 34, 12); ox.moveTo(tx - 5, y + 16); ox.lineTo(b.px, y + 17 + tail); ox.lineTo(tx + 5, y + 16); ox.lineWidth = 3; ox.strokeStyle = edge; ox.stroke(); ox.fillStyle = '#fffaf1'; ox.fill();
+  if (b.pic) { ox.save(); ox.beginPath(); ox.roundRect(x - 15, y - 15, 30, 23, 8); ox.clip(); ox.drawImage(await picture(b.pic), x - 13, y - 17, 26, 26); ox.restore(); } else { ox.font = '800 21px sans-serif'; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillStyle = MOOD.red; ox.fillText('!', x, y - 3); }
+  ox.fillStyle = 'rgba(90,59,46,.18)'; ox.beginPath(); ox.roundRect(x - 12, y + 9, 24, 5, 2.5); ox.fill(); ox.fillStyle = edge; ox.beginPath(); ox.roundRect(x - 12, y + 9, 24 * (b.left ?? 1), 5, 2.5); ox.fill();
+};
+window.info = async () => (await lib(false)).meta;
+window.shot = async o => {
+  set.clear(); const half = o.half || 2.4; Object.assign(st.sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half }); st.sun.shadow.camera.updateProjectionMatrix(); st.sun.shadow.normalBias = .010; st.sun.shadow.bias = -.0003;
+  const tris = [];
+  for (const g of o.guests || []) { const e = new Guest(await lib(g.lite ?? o.lite), g.kind, g.palette); put(e.root, g); const t = g.tilt ?? o.tilt ?? 0; g.sit ? e.sit(t) : g.walk !== undefined ? e.walk(g.walk, 1, t) : e.stand(t); if (g.blink) e.blink(.1); if (!g.sit) blob(e.root, .56); tris.push(e.triangles); }
+  for (const c of o.chefs || []) {
+    const f = A + (c.lite ?? o.lite ? 'characters/dolls-lite.glb' : 'characters/dolls.glb'), parts = await once(f, () => loadChefs(f)), pals = await once('pal', () => json(A + 'characters/dolls.json')), k = c.wear, wear = { hat: k, hair: k, eyes: k, mouth: k, outfit: k, acc: k };
+    const e = new Chef(parts, wear, p => ({ ...pals.palettes[k], ...pals.palettes[p.var] }), p => pals.gloss[p.var], pals.stride, pals.lift); e.pose(c.walk === undefined ? 0 : 1, c.walk || 0, 0, c.tilt ?? o.tilt ?? 0); put(e.root, c); blob(e.root, .74); tris.push(e.triangles);
+  }
+  for (const f of o.dining || []) { const b = A + 'dining/dining' + (o.lite ? '-lite.glb' : '.glb'), meta = await once('dj', () => json(A + 'dining/dining.json')), v = f.venue || meta.items[f.name].venue, l = await once(b + v, () => loadFoods(b, { ...meta, palette: { ...meta.palette, ...meta.venues[v] } })); put(l[f.name].clone(), f); }
+  for (const f of o.foods || []) { const b = A + 'ingredients/foods' + (o.lite ? '-lite.glb' : '.glb'), l = await once(b, async () => loadFoods(b, await json(A + 'ingredients/foods.json'))); const m = put(l[f.name].clone(), f); m.scale.setScalar(f.s || 1); }
+  if (o.pieces) { const man = await once('man', () => json(A + 'manifest.json')), kit = man.files['kitchen/kitchen-kit.glb'], ven = o.venue || 'cosy', pal = { ...kit.venues[ven].pal, ...o.kpal }, l = await once('kit' + ven, () => loadKitchen(A + 'kitchen/kitchen-kit.glb', kit.slots, pal)); for (const p of o.pieces) if (l[p.name]) put(l[p.name].clone(), p); else console.error('no piece ' + p.name); }
+  if (o.base) { const m = new THREE.Mesh(new THREE.BoxGeometry(o.base.w * T + .16, .3, o.base.h * T + .16), new THREE.MeshStandardMaterial({ color: o.base.color, roughness: .7 })); m.position.y = -.2; m.receiveShadow = true; set.add(m); }
+  if (o.floor !== false) { const fl = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: '#6e402c', opacity: .22 })); fl.receiveShadow = true; set.add(fl); }
+  const w = o.w || 900, h = o.h || 900, cam = st.camera; st.renderer.setSize(w, h); cam.aspect = w / h; cam.fov = o.fov || 18; cam.clearViewOffset(); cam.updateProjectionMatrix(); st.scene.background = new THREE.Color(o.bg || '#efe3d2');
+  const t = new THREE.Vector3(...(o.at || [0, .35, 0])), az = rad(o.az), el = rad(o.el), d = o.d || 3; cam.position.set(t.x + d * Math.sin(az) * Math.cos(el), t.y + d * Math.sin(el), t.z + d * Math.cos(az) * Math.cos(el));
+  st.sun.position.set(-3.2, 7.5, 4.6); if (o.follow) st.sun.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), az);
+  if (o.fit) fitCam(cam, w, h, o.fit); else cam.lookAt(t); cam.updateMatrixWorld(); st.renderer.render(st.scene, cam);
+  const px = (p => { const v = new THREE.Vector3(...p).project(cam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; });
+  const dp = Number(q.get('dpr')) || devicePixelRatio; oc.width = w * dp; oc.height = h * dp; oc.style.width = w + 'px'; oc.style.height = h + 'px'; ox.setTransform(dp, 0, 0, dp, 0, 0);
+  for (const b of o.bubbles || []) { [b.px, b.py] = px([b.x, b.y ?? 1.16, b.z]); await bubble(b, w); }
+  return { tris, marks: (o.marks || []).map(px) };
+};
+window.ready = true;
+</script>
