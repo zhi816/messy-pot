@@ -102,7 +102,8 @@
     "booth": {"name": "沙發座", "sizes": [[1, 1]], "seats": [1, 2], "venues": ["corner-pizza"]},
     "round": {"name": "小圓桌", "sizes": [[1, 1]], "seats": [1, 2], "venues": ["alley-diner"]},
     "banquet": {"name": "大圓桌", "sizes": [[2, 2]], "seats": [3, 4], "venues": ["alley-diner", "bay-buffet"]},
-    "long": {"name": "長桌", "sizes": [[3, 1]], "seats": [3, 4], "venues": ["corner-pizza", "bay-buffet", "granny-buffet"]},
+    "long": {"name": "長桌", "sizes": [[3, 1], [5, 1]], "seats": [3, 6], "venues": ["corner-pizza", "bay-buffet", "granny-buffet"]},
+    "big-round": {"name": "六人大圓桌", "sizes": [[3, 2]], "seats": [4, 6], "venues": ["alley-diner", "bay-buffet"]},
     "bar": {"name": "靠窗吧檯", "sizes": [[5, 1]], "seats": [2, 3], "venues": ["corner-pizza", "bay-buffet"]},
     "cafe": {"name": "小木桌", "sizes": [[1, 1]], "seats": [1, 2], "venues": ["bay-buffet"]}
   },

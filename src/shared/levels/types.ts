@@ -45,7 +45,7 @@ export interface StationDef {
   late?: boolean;
 }
 
-export type TableKind = 'square' | 'booth' | 'bar' | 'long' | 'cafe' | 'round' | 'banquet';
+export type TableKind = 'square' | 'booth' | 'bar' | 'long' | 'cafe' | 'round' | 'banquet' | 'big-round';
 
 export interface TableDef {
   kind: TableKind;

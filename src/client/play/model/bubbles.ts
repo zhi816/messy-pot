@@ -37,8 +37,23 @@ const TAIL = 6;
 /** 放在下巴底下時貼著脖子：蓋到的是他自己的身體 */
 const CHIN_TAIL = -4;
 
-/** 等菜的泡泡：耐心圓餅加上每道菜 */
-export const orderWidth = (dishes: number): number => BUBBLE.one + (dishes - 1) * BUBBLE.more;
+/** 等菜的泡泡：耐心圓餅加上每一格（一格一道菜；一批一樣的東西合起來是圖加「×幾」，佔兩格） */
+export const orderWidth = (slots: number): number => BUBBLE.one + (slots - 1) * BUBBLE.more;
+
+/** 同樣的東西超過兩份就是一批（BENCHMARK §4.7），泡泡裡合起來畫 */
+const isBatch = (count: number): boolean => count > 2;
+
+/** 一張單在泡泡裡怎麼排：每一格是哪一道、在單子裡的第幾份。一批的放在一起 */
+export function groupDishes(dishes: readonly string[]): { id: string; at: number[] }[] {
+  return dishes.flatMap((id, i) => {
+    const all = dishes.flatMap((other, k) => (other === id ? [k] : []));
+    if (!isBatch(all.length)) return [{ id, at: [i] }];
+    return all[0] === i ? [{ id, at: all }] : [];
+  });
+}
+/** 一張單的泡泡佔幾格 */
+export const orderSlots = (dishes: readonly string[]): number =>
+  groupDishes(dishes).reduce((sum, g) => sum + (g.at.length > 1 ? 2 : 1), 0);
 /** 名字佔幾個中文字寬，最多算四個；更長的畫的時候用「…」 */
 const nameEms = (name: string): number =>
   Math.min(

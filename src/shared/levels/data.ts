@@ -26,6 +26,8 @@ import l51 from '../../../docs/levels/data/5-1.json' with { type: 'json' };
 import l52 from '../../../docs/levels/data/5-2.json' with { type: 'json' };
 import l53 from '../../../docs/levels/data/5-3.json' with { type: 'json' };
 import l54 from '../../../docs/levels/data/5-4.json' with { type: 'json' };
+import l55 from '../../../docs/levels/data/5-5.json' with { type: 'json' };
+import l56 from '../../../docs/levels/data/5-6.json' with { type: 'json' };
 import catalog from '../../../docs/levels/data/catalog.json' with { type: 'json' };
 import { type Container, recipeOf } from '../recipes.ts';
 import { RULES } from '../sim/rules.ts';
@@ -100,6 +102,8 @@ export const RAW_LEVELS = [
   l52,
   l53,
   l54,
+  l55,
+  l56,
   l11,
   l12,
   l13,

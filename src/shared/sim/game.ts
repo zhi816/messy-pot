@@ -1544,7 +1544,7 @@ export class Game {
       if (free.length < now.size || others > rules.othersMax(this.pace)) return;
       const q = this.queue;
       const half = this.kitchen.halved ? 1 : 0;
-      const menu = partyMenu(cycleOf(this.level, half), q.taken[half]).map((r) => [...r]);
+      const menu = partyMenu(cycleOf(this.level, half, this.pace), q.taken[half]).map((r) => [...r]);
       now.door = {
         k: this.tick,
         first: q.next,
@@ -1600,7 +1600,7 @@ export class Game {
     const q = this.queue;
     const half = this.kitchen.halved ? 1 : 0;
     const now = this.start === null ? 0 : this.tick - this.start;
-    const cycle = cycleOf(this.level, half);
+    const cycle = cycleOf(this.level, half, this.pace);
     const isBuffet = this.level.service === 'buffet';
     const raw = party ? party.r : [...cycle[q.taken[half]++ % cycle.length]!];
     const r = isBuffet ? this.resolveBuffetDishes(raw) : raw;
@@ -1725,9 +1725,9 @@ export class Game {
   /** 剩下的時間不夠做下一張單：不收新單了。照這張單算，免得出一張一定做不完的 */
   private tooLate(now: number): boolean {
     const half = this.kitchen.halved ? 1 : 0;
-    const cycle = cycleOf(this.level, half);
+    const cycle = cycleOf(this.level, half, this.pace);
     const next = orderWork(this.level, cycle[this.queue.taken[half] % cycle.length]!) * TICK_HZ;
-    return this.length - now < Math.max(lastCallTicks(this.level, half), next);
+    return this.length - now < Math.max(lastCallTicks(this.level, half, this.pace), next);
   }
 
   private stepClock(): void {

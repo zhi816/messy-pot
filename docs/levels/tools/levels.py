@@ -161,6 +161,10 @@ def work_recipe(m, r):
 def order_price(o): return sum(price(r) for r in o)
 def patience(w, stage): return min(PAT['maxSec'], max(PAT['minSec'], PAT['timesWork'] * w)) * stage['patienceFactor']
 
+def batch(o, n):
+    """一批一樣的東西在 n 人玩時留幾份，和 orders.ts 的 cycleOf 相同"""
+    most = CT['batch']['byCrew'][str(n)]; return [r for i, r in enumerate(o) if o[:i].count(r) < most]
+
 def party_size(full, n):
     """整桌客人在 n 人玩時來幾位，和 rules.ts 的 RULES.party.size 相同"""
     p = CT['party']; return min(full, max(p['minSize'], math.floor(full * p['sizeByCrew'][str(n)] + .5)))
@@ -177,7 +181,7 @@ def party_menu(cyc, k):
 def plan(m, n, extra=0):
     """預定名單 [(秒, 訂單, 耐心)]、平均 W、基本間隔"""
     lv = m.lv; sg = STAGE[lv['index']]; T = sg['levelSec']; ch = lv.get('change') or {}
-    cyc = [lv['orderCycle'], ch.get('orderCycle', lv['orderCycle'])]; at = ch.get('atSec', 1e9)
+    cyc = [[batch(o, n) for o in c] for c in (lv['orderCycle'], ch.get('orderCycle', lv['orderCycle']))]; at = ch.get('atSec', 1e9)
     wr = {r: work_recipe(m, r) for c in cyc for o in c for r in o}
     ow = lambda o: sum(wr[r] for r in o); Ws = [sum(map(ow, c)) / len(c) for c in cyc]
     load = sg['load'] * lv.get('loadAdjust', {}).get(str(n), 1); gap = [W / (EFF[n] * load) for W in Ws]; pa = lv.get('patienceAdjust', {}).get(str(n), 1)
@@ -328,7 +332,9 @@ def _tables_of(lv):
 
 def _bubble_width(lv):
     ch = lv.get('change') or {}
-    cyc = lv['orderCycle'] + ch.get('orderCycle', []); n = max(map(len, cyc))
+    cyc = lv['orderCycle'] + ch.get('orderCycle', [])
+    # 一批一樣的東西（3 份以上）在泡泡裡合成圖加「×幾」，佔兩格
+    n = max(sum(min(o.count(r), 2) for r in set(o)) for o in cyc)
     if lv['service'] == 'buffet': n = max([1] + [1 + sum(d in ('cola', 'ice-cream') for d in o) for o in cyc])
     return B_PIE + B_EDGE + B_ITEM * max(n, 2 if lv['index'] >= NC['fromLevelIndex'] else 1)
 
@@ -377,6 +383,10 @@ def check(lv):
     for c in ([lv['orderCycle']] + ([ch['orderCycle']] if ch.get('orderCycle') else [])):
         if len({r for o in c for r in o if not REC[r].get('dispense')}) > cap_dishes:
             e.append(f'同時超過 {cap_dishes} 種要做的菜')
+        for o in c:
+            big = max(map(o.count, o))
+            if big > 2 and lv['service'] != 'counter': e.append(f'一批訂單 {o} 只能用在櫃檯關')
+            if big > max(CT['batch']['byCrew'].values()): e.append(f'一批訂單 {o} 最多 {max(CT["batch"]["byCrew"].values())} 份')
     door = None; stand = []; seats = []; tables = []
     if lv['service'] in ('table', 'buffet'):
         doors = of('E')

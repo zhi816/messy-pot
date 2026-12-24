@@ -6,6 +6,7 @@ import {
   BUBBLE,
   framed,
   hudBoxes,
+  orderSlots,
   orderWidth,
   type Placed,
   payWidth,
@@ -50,9 +51,9 @@ function lying(view: View, x: number, z: number, y: number, r: number, deep: num
   return { x: (a.x + b.x) / 2 - w, y: a.y, w: w * 2, h: b.y - a.y };
 }
 
-/** 這一關最多一次點幾道菜：泡泡照最寬的留位子 */
-export const mostDishes = (level: LevelDef): number =>
-  Math.max(1, ...[...level.cycle, ...(level.change?.orderCycle ?? [])].map((o) => o.length));
+/** 這一關的訂單泡泡最多佔幾格：照最寬的留位子 */
+export const mostSlots = (level: LevelDef): number =>
+  Math.max(1, ...[...level.cycle, ...(level.change?.orderCycle ?? [])].map(orderSlots));
 
 export interface Scenery {
   /** 放菜的格子和出餐口，附上是哪一個，排不下時才說得出來 */
@@ -99,7 +100,7 @@ const guestsIn = ({ level, map, rect, tall = 0 }: Sight): Place[] =>
 export function asksOf(sight: Sight, places: readonly Place[] = guestsIn(sight)): Ask[] {
   const { view, u } = sight;
   const { level } = sight;
-  const w = Math.max(orderWidth(mostDishes(level)), level.service === 'counter' ? 0 : BUBBLE.ask) * u;
+  const w = Math.max(orderWidth(mostSlots(level)), level.service === 'counter' ? 0 : BUBBLE.ask) * u;
   return places.map((p) => ({ id: p.id, ...headOf(view, p), w, h: BUBBLE.h * u, toward: p.toward }));
 }
 

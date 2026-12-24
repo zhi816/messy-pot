@@ -18,9 +18,21 @@ export interface LevelPlan {
 /** 四捨五入到最接近的 5 */
 export const round5 = (x: number): number => Math.floor(x / RULES.roundTo + 0.5 + 1e-9) * RULES.roundTo;
 
-/** 半場前（0）或後（1）客人點的東西 */
-export const cycleOf = (level: LevelDef, half: 0 | 1): readonly (readonly string[])[] =>
-  (half === 1 && level.change?.orderCycle) || level.cycle;
+/** 半場前（0）或後（1）、crew 個人玩時客人點的東西。一批一樣的東西，人少時份數會減少 */
+export function cycleOf(level: LevelDef, half: 0 | 1, crew: number): readonly (readonly string[])[] {
+  const cycle = (half === 1 && level.change?.orderCycle) || level.cycle;
+  const most = RULES.batch(crew);
+  return cycle.map((order) => {
+    // 平常一張單同樣的東西最多兩份，不用減
+    if (order.length <= most) return order;
+    const count = new Map<string, number>();
+    return order.filter((dish) => {
+      const n = (count.get(dish) ?? 0) + 1;
+      count.set(dish, n);
+      return n <= most;
+    });
+  });
+}
 
 /** 一張單的 W：每一樣加起來（秒） */
 export function orderWork(level: LevelDef, dishes: readonly string[]): number {
@@ -31,14 +43,14 @@ export function orderWork(level: LevelDef, dishes: readonly string[]): number {
   }, 0);
 }
 
-export function averageWork(level: LevelDef, half: 0 | 1): number {
-  const cycle = cycleOf(level, half);
+export function averageWork(level: LevelDef, half: 0 | 1, crew: number): number {
+  const cycle = cycleOf(level, half, crew);
   return cycle.reduce((sum, o) => sum + orderWork(level, o), 0) / cycle.length;
 }
 
 /** 出單間隔秒數 = W平均 ÷ (人數效率 × 負載) */
 export const orderInterval = (level: LevelDef, crew: number, half: 0 | 1 = 0): number =>
-  averageWork(level, half) /
+  averageWork(level, half, crew) /
   (RULES.power(crew) * RULES.stage(level.index).load * (level.loadAdjust?.[String(crew)] ?? 1));
 
 /** 耐心秒數 = clamp(2.5 × W, 45, 150) × 這一關的耐心係數（趕時間的客人再乘一次；這關有寫 patienceAdjust 就再乘那個人數的倍數） */
@@ -73,8 +85,8 @@ export const starsFor = (score: number, marks: readonly number[]): number =>
   marks.filter((m) => score >= m).length;
 
 /** 剩下不到這麼久（tick）就不收新單 */
-export const lastCallTicks = (level: LevelDef, half: 0 | 1): number =>
-  Math.round(Math.max(RULES.lastOrderSec, averageWork(level, half)) * TICK_HZ);
+export const lastCallTicks = (level: LevelDef, half: 0 | 1, crew: number): number =>
+  Math.round(Math.max(RULES.lastOrderSec, averageWork(level, half, crew)) * TICK_HZ);
 
 /** 整桌客人點的菜：從現在輪到的那張單往後找幾種不同的，大家輪流點 */
 export function partyMenu(
@@ -105,7 +117,7 @@ export function planLevel(level: LevelDef, crew: number): LevelPlan {
   let group: (readonly string[])[] = [];
   const put = (t: number) => {
     const half = halfAt(t);
-    const cycle = cycleOf(level, half);
+    const cycle = cycleOf(level, half, crew);
     const party = parties[visit];
     if (group.length === 0 && party && t >= party.atSec) {
       visit++;
@@ -123,7 +135,7 @@ export function planLevel(level: LevelDef, crew: number): LevelPlan {
   for (let t = 0; ; ) {
     const rush = level.rush?.find((r) => t >= r.fromSec && t < r.toSec)?.gapFactor ?? 1;
     t += gap[halfAt(t)] * rush;
-    if (t > level.seconds - Math.max(RULES.lastOrderSec, averageWork(level, halfAt(t)))) break;
+    if (t > level.seconds - Math.max(RULES.lastOrderSec, averageWork(level, halfAt(t), crew))) break;
     put(t);
     last = t;
   }

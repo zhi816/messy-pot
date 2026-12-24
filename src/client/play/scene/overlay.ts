@@ -429,7 +429,9 @@ export class Overlay {
     for (const o of orders) {
       const at = placeId(o.table ?? undefined, o.stand);
       taken.add(at);
-      const w = o.asking ? BUBBLE.ask : orderWidth(o.dishes.length);
+      const w = o.asking
+        ? BUBBLE.ask
+        : orderWidth(o.dishes.reduce((n, d) => n + (d.more === undefined ? 1 : 2), 0));
       put(o.key, plan.orders.get(at), plan.places.get(at), w);
     }
     if (!call) return;
@@ -581,15 +583,20 @@ export class Overlay {
     if (o.asking) {
       this.text('點餐', b.x + 46 * u, y + 0.5 * u, 15 * u, INK);
     } else {
-      o.dishes.forEach((d, i) => {
-        const x = b.x + (43 + i * BUBBLE.more) * u;
+      let x = b.x + 43 * u;
+      for (const d of o.dishes) {
         this.c.globalAlpha = d.done ? 0.35 : 1;
         this.picture(d.id, x, y, 31 * u, 28 * u);
         this.c.globalAlpha = 1;
-        if (!d.done) return;
-        this.dot({ x, y }, 8 * u, MOOD.green, CREAM);
-        this.tickMark({ x, y }, 4 * u);
-      });
+        if (d.done) {
+          this.dot({ x, y }, 8 * u, MOOD.green, CREAM);
+          this.tickMark({ x, y }, 4 * u);
+        }
+        x += BUBBLE.more * u;
+        if (d.more === undefined) continue;
+        if (d.more > 0) this.text(`×${d.more}`, x, y + 0.5 * u, 17 * u, INK);
+        x += BUBBLE.more * u;
+      }
     }
     if (!o.hurry) return;
     const { c } = this;

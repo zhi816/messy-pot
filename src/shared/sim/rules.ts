@@ -97,6 +97,9 @@ export const RULES = {
     floorRatio: named.shrink.floorRatio,
   },
 
+  /** 一批訂單（BENCHMARK §4.7）：一張單裡同樣的東西，這個人數玩時最多幾份 */
+  batch: byNumber(scoring.customerTypes.batch.byCrew),
+
   /** 整桌客人一起到（BENCHMARK §4.6） */
   party: {
     holdTicks: sec(party.holdSec),

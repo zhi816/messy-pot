@@ -224,7 +224,7 @@ describe('收工', () => {
     expect(end).toBeGreaterThan(0);
     const length = b.board.len;
     expect(b.game.tick).toBeLessThan(length);
-    expect(length - b.game.tick).toBeLessThanOrEqual(lastCallTicks(b.game.level, 0));
+    expect(length - b.game.tick).toBeLessThanOrEqual(lastCallTicks(b.game.level, 0, b.game.crew));
     expect([...b.game.kitchen.state.values()].every((s) => !s.tip)).toBe(true);
   });
 
@@ -234,7 +234,7 @@ describe('收工', () => {
       b.run(b.board.len);
       const last = b.events.filter((e) => e.e === 'order').at(-1)!;
       const half = b.game.kitchen.halved ? 1 : 0;
-      expect(b.board.len - last.k).toBeGreaterThanOrEqual(lastCallTicks(b.game.level, half) - 1);
+      expect(b.board.len - last.k).toBeGreaterThanOrEqual(lastCallTicks(b.game.level, half, b.game.crew) - 1);
     }
   });
 });
