@@ -1,6 +1,6 @@
 """Mesh checks for the guest samples, run on the finished GLB in the same poses the page and the game use.
     python3 qa_guests.py out/guests.glb [out/dining.glb] [-v]       exits 1 when a check fails, -v prints every measurement
-winding, holes, floating parts and flicker come from qa.py (the chefs' checks). Added here: nodding, walking, sitting, shut eyes, and how deep a seated guest goes into each chair.
+winding, holes, floating parts and flicker come from qa.py (the chefs' checks). Added here: nodding, walking, sitting, shut eyes, how deep a seated guest goes into each chair, and whether the table or the next seat is in the way.
 """
 import json, math, sys
 from multiprocessing import Pool
@@ -32,7 +32,7 @@ def pose(parts, m, how, w=0.0, blink=False):
         R['armL'], R['armR'] = X(-s * .6, 0, .08), X(s * .6, 0, -.08)
     if how == 'sit':
         S = m['sit']
-        bob = np.array([0, S['lift'] + (w - .205 if w else 0), 0])
+        bob = np.array([0, S['lift'] + (w - .205 if w else 0), S.get('fwd', 0)])
         for k, s in (('L', 1), ('R', -1)):
             g = S['leg']
             R['leg' + k] = X(g[0], s * (g[3] if len(g) > 3 else 0), 0)
@@ -56,6 +56,15 @@ def seats():
     info = json.load(open(ARGS[1].replace('.glb', '.json').replace('-lite', '')))
     P = load(ARGS[1])
     return {k: ([dict(p, w=p['v'] + p['pivot']) for p in P if p['name'] == k or p['name'].startswith(k + '_') or p.get('var') == k], v['seat']) for k, v in info['items'].items() if v.get('seat')}
+
+
+def tables():
+    """table piece -> (its parts, [where its middle is, seen from each kind of seat; the guest faces -Y])"""
+    info = json.load(open(ARGS[1].replace('.glb', '.json').replace('-lite', '')))
+    P = load(ARGS[1])
+    at = {'banquet': [(s * .375, -1.125) for s in (1, -1)], 'long': [(s * .75, -.75) for s in (-1, 0, 1)], 'bar': [(s * .75, -.75) for s in (-2, 0, 2)]}
+    return {f'table_{k}': ([dict(p, w=p['v'] + p['pivot']) for p in P if p['name'] == f'table_{k}' or p['name'].startswith(f'table_{k}_') or p.get('var') == f'table_{k}'], at.get(k, [(0, -.75)]),
+                           sorted({info['items'][n]['seat'] for n in v.values()})) for k, v in info['seats'].items()}
 
 
 def job(j):
@@ -94,7 +103,7 @@ def job(j):
     elif check == 'blink':
         ps = P('stand', blink=True)
         w = holes([p for p in ps if p['group'] in ('head', 'lids')], 20, .008, 'front')[1]
-        near = [h for v in w.values() for h in v if abs(h[0][2] - m['pivots']['lids'][2]) < .05]
+        near = [h for v in w.values() for h in v if abs(h[0][2] - m['pivots']['lids'][2]) < .05 and h[0][1] < .05]        # the face only: marks on the back of the head belong to 'stand'
         t, own, *_ = tree(ps)
         seen = n = 0
         for p in ps:
@@ -121,17 +130,39 @@ def job(j):
                         zone = 'back' if h[0][2] > top + .02 else 'cushion'
                         if d > deep.get(zone, 0):
                             deep[zone], where[zone] = d, p['name'].split('_', 2)[2]
+            for p in ps:                                           # chair backs are thin: what counts is how far the guest is behind the front of the back, not the nearest face
+                for v in p['w']:
+                    if v[2] > top + .04 and abs(v[0]) < .13 and v[1] > 0:
+                        h = t.ray_cast(Vector((v[0], 0, v[2])), Vector((0, 1, 0)))[0]
+                        if h is not None and v[1] - h[1] > deep.get('back', 0):
+                            deep['back'], where['back'] = v[1] - h[1], p['name'].split('_', 2)[2]
             low = min(p['w'][:, 2].min() for p in ps if p['group'] == 'body')
             note += f'\n     {name}: ' + ', '.join(f'{z} {d * 1000:.0f}mm ({where[z]})' for z, d in deep.items()) + f', body {(low - top) * 1000:+.0f}mm from the cushion, feet reach {-min(p["w"][:, 1].min() for p in ps if p["group"][:3] == "leg"):.3f}, top {max(p["w"][:, 2].max() for p in ps):.3f}'
             bad += [f'{name}: {d * 1000:.0f} mm into the {z} ({where[z]})' for z, d in deep.items() if d > dict(cushion=.022, back=.012)[z]]
             if low > top + .002:
                 bad.append(f'{name}: hovers {(low - top) * 1000:.0f} mm above the cushion')
+    elif check == 'table':
+        for name, (S, at, tops) in tables().items():
+            for top in tops:
+                ps = P('sit', top)
+                q = np.vstack([p['w'] for p in ps])
+                wide = np.abs(q[:, 0]).max()
+                for x, y in at:
+                    t, own, fn, V, F = tree([dict(p, w=p['w'] + [x, y, 0]) for p in S])
+                    near = q[np.linalg.norm(q[:, :2] - [0, y / 2], axis=1) < .6]
+                    gap = min(((h := t.find_nearest(Vector(v)))[3] for v in near[::3]), default=9)
+                    hit = len(tree(ps)[0].overlap(t))
+                    note += f'\n     {name} {x:+.2f}: gap {gap * 1000:.0f}mm, half width {wide:.3f}'
+                    if hit:
+                        bad.append(f'{name}: runs into the table ({hit} faces)')
+                if wide > .365:
+                    bad.append(f'{name}: {wide * 2:.2f} m wide, touches the next seat')
     return check, k, bad, note
 
 
 if __name__ == '__main__':
     K = list(json.load(open(ARGS[0].replace('.glb', '.json').replace('-lite', '')))['guests'])
-    jobs = [(c, k) for c in ('stand', 'nod', 'sit', 'walk+', 'walk-', 'layers', 'touch', 'blink', 'winding') + (('chair',) if len(ARGS) > 1 else ()) for k in K]
+    jobs = [(c, k) for c in ('stand', 'nod', 'sit', 'walk+', 'walk-', 'layers', 'touch', 'blink', 'winding') + (('chair', 'table') if len(ARGS) > 1 else ()) for k in K]
     fails = []
     with Pool(4) as pool:
         for c, k, bad, note in pool.imap(job, jobs):

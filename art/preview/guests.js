@@ -29,9 +29,9 @@ export class Guest {
     this.bob.position.y = w * Math.abs(s) * .035; this.bob.rotation.set(w * .05, 0, w * s * .10); j.legL.rotation.x = w * L; j.legR.rotation.x = -w * L;
     j.legL.position.y += w * Math.max(0, -s) * .02; j.legR.position.y += w * Math.max(0, s) * .02; j.armL.rotation.set(-w * s * .6, 0, .08); j.armR.rotation.set(w * s * .6, 0, -.08);
   }
-  // seat = height of the cushion. leg/arm = [turn about x, up, forward] and [turn x, y, z] from the json
+  // seat = height of the cushion. fwd = how far the guest sits in front of the middle of the chair. leg/arm = [turn about x, up, forward] and [turn x, y, z] from the json
   sit(tilt = 0, seat = .205) {
-    this.stand(tilt); const { lift, leg, arm } = this.meta.sit; this.bob.position.y = lift + seat - .205;
+    this.stand(tilt); const { lift, leg, arm, fwd = 0 } = this.meta.sit; this.bob.position.set(0, lift + seat - .205, fwd);
     for (const [k, s] of [['L', 1], ['R', -1]]) { const g = this.j['leg' + k]; g.rotation.x = leg[0]; g.position.y += leg[1]; g.position.z -= leg[2]; g.rotation.y = s * (leg[3] || 0); this.j['arm' + k].rotation.set(arm[0], s * arm[1], s * arm[2]); }
   }
 }

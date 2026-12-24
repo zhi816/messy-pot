@@ -314,10 +314,10 @@ def dots(k, f, x, z, r, tall=1.25, mid=0.0, glint=0.0, shut=1.5, slot='eye', bul
         if bulge:
             e.append(bead(f, p, r, bulge, c=_behind(f, p), seg=(26, 10), tall=tall))
         else:
-            e.append(spot(f, p, oval(r, r * tall, (24, 12), turn=tilt * s), lift=.0014, c=_behind(f, p), rings=Q((.6, 1), (1,))))
+            e.append(spot(f, p, oval(r, r * tall, (24, 12), turn=tilt * s), lift=.0012, c=_behind(f, p), rings=Q((.6, 1), (1,))))
         if glint:
             q = ray(at(s, spark[0] * r * (s if spark[2] else 1), r * tall * spark[1]))
-            g.append(spot(f, q, oval(r * glint, r * glint * 1.1, (10, 6)), lift=(bulge * .92 if bulge else 0) + .0024, c=_behind(f, q)))
+            g.append(spot(f, q, oval(r * glint, r * glint * 1.1, (10, 6)), lift=(bulge * .92 if bulge else .0006) + .0014, c=_behind(f, q)))
         u = np.linspace(-1, 1, 7)
         pts = np.array([ray(at(s, a * r * shut, -r * .1 - r * .62 * (1 - a * a))) for a in u])
         h.append(_line(f, pts, line * np.sqrt(np.maximum(1 - u ** 4, .02)), .0016))

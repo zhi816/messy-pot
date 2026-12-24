@@ -3,12 +3,14 @@ The growth rings on the crown show through the paint, so it reads as wood from t
 from guest_kit import *
 
 K, NAME = 'peg', '木偶人'
-PALETTE = dict(wood='#dfc4a2', woodLow='#c4a27c', blush='#d6987d', soft='#d2b28b', hair='#857465', ring='#a8937e', coat='#8a959c', coatLow='#78848b', coatGrain='#7f8a91', cream='#ece1cc', pants='#94867a',
+PALETTE = dict(wood='#d6b48e', woodLow='#b8946d', blush='#d6987d', soft='#d2b28b', hair='#d3c3a3', ring='#a99572', coat='#8a959c', coatLow='#78848b', coatGrain='#7f8a91', cream='#ece1cc', pants='#94867a',
                shoe='#665850', eye='#43372f', lip='#a06a50')
 GLOSS = dict(wood=.16, woodLow=.14, soft=.16, hair=.50, ring=.40, coat=.52, coatLow=.50, coatGrain=.50, cream=.52, pants=.50, shoe=.62, eye=.55, lip=.4)
 SHADE = dict(wood=.72, cream=.75, hair=.8)
 NECK = V(0, 0, .338)
 PIVOTS = dict(body=(0, 0, 0), head=tuple(NECK), eyes=(0, -.15, .468), lids=(0, -.15, .468), armL=(.1235, 0, .283), armR=(-.1235, 0, .283), legL=(.051, 0, .128), legR=(-.051, 0, .128))
+SETTLE = dict(rings_mark=.0022)
+SIZE = (1.40, 1.58, .004)                             # body, head, lift of the head: about as big as a player on the phone
 SIT = dict(lift=.093, leg=[-1.46, .028, -.066], arm=[-.85, 0, .06])
 STRIDE, LIFT = .7, .20
 
@@ -69,11 +71,11 @@ def coat(name, group, slot, f, place, a, b, rows, cols, slot2='', mix=None, t=T_
     return part(K, name, group, slot, v, fa, nn.reshape(-1, 3), slot2, None if mix is None else mix(v))
 
 
-def grain(f, runs, lift, c=None, fine=.012, least=4):
+def grain(f, runs, lift, c=None, fine=.012, least=4, most=11):
     """thin tapering streaks: runs = [(points, half width)]"""
     o = []
     for p, w in runs:
-        n = max(Q(least, min(least, 9)), min(Q(48, 11), int(np.linalg.norm(np.diff(p, axis=0), axis=1).sum() / Q(fine, .034)) + 2))
+        n = max(Q(least, min(least, 9)), min(Q(48, most), int(np.linalg.norm(np.diff(p, axis=0), axis=1).sum() / Q(fine, .34 / (most - 1))) + 2))
         o.append(ribbon(f, p, np.array([.10, .8, 1, .9, 1, .75, .10]) * w * Q(1, 1.35), lift, (n, n), c))
     return lump(o)
 
@@ -134,8 +136,8 @@ def head():
         rr = r * (1 + .05 * np.cos(2 * a + .8) + .025 * np.cos(3 * a + 2 + i * .3))
         p = HC + V(.004, 0, 0) + (np.cos(a) * rr)[:, None] * X + (np.sin(a) * rr)[:, None] * Y + A * .3
         q = sdf.march(ball_f, p, np.repeat(-A[None], len(a), 0), .4)
-        on.append((q[np.r_[np.arange(120), 0]][::Q(3, 9)], Q((.0012, .0021)[i % 2], .0026)))
-    out_ = [h, hr, part(K, 'rings_mark', 'head', 'ring', *grain(ball_f, on, t + Q(.0007, .0018), tuple(HC), .009, 18))]
+        on.append((q[np.r_[np.arange(120), 0]][::Q(3, 4)], Q((.0012, .0021)[i % 2], .0026)))
+    out_ = [h, hr, part(K, 'rings_mark', 'head', 'ring', *grain(ball_f, on, t + Q(.0007, .0018), tuple(HC), .009, 18, 34))]
     if not LIGHT[0]:                                         # the same rings come out again below the hair, very faint, and stop short of the face
         low = []
         for i, r in enumerate((.146, .137, .126, .113)):
@@ -224,7 +226,7 @@ def limbs():
     lg = dowel('trouser_legL', 'legL', 'pants', Q([(0, -.0370), (.0150, -.0340), (.0290, -.0220), (.0350, -.006), (.0355, .030), (.0355, .0580), (.0345, .0600), (.0280, .0606)], [(0, -.0370), (.0270, -.0240), (.0355, .002), (.0355, .0590), (.0280, .0606)]), H, D, (22, 9))
     ak = dowel('ankle_legL', 'legL', 'wood', [(.0265, .0560), (.0265, .0900)], H, D, (18, 8))
     foot = lambda P: smax(sdf.ellipsoid(P, (H[0], -.014, .012), (.0400, .0540, .0340)), .010 - P[:, 2], .005)
-    sh = globe(K, 'shoe_legL', 'legL', 'shoe', foot, (H[0], -.014, .020), Q([0, 22, 40, 56, 70, 84, 97, 108, 118], [0, 34, 62, 88, 116]), Q(26, 11))
+    sh = globe(K, 'shoe_legL', 'legL', 'shoe', foot, (H[0], -.014, .020), Q([0, 22, 40, 56, 70, 84, 97, 108, 118], [0, 34, 62, 88, 106]), Q(26, 11))
     so = sole(K, stadium((H[0], -.032), (H[0], .006), .0395, .0385), (H[0], -.013, 0), z=(0, .0130), lip=.0022, n=(28, 12), slot='wood')
     return pair(sl) + pair(cu) + pair(hd) + [wa, mirror(wa, f'guest_{K}_pin_R', 'body')] + pair(lg, 'legL', 'legR') + pair(ak, 'legL', 'legR') + pair(sh, 'legL', 'legR') + pair(so, 'legL', 'legR')
 

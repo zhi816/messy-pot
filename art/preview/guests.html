@@ -33,10 +33,10 @@ window.info = async () => (await lib(false)).meta;
 window.shot = async o => {
   set.clear(); const half = o.half || 2.4; Object.assign(st.sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half }); st.sun.shadow.camera.updateProjectionMatrix(); st.sun.shadow.normalBias = .010; st.sun.shadow.bias = -.0003;
   const tris = [];
-  for (const g of o.guests || []) { const e = new Guest(await lib(g.lite ?? o.lite), g.kind, g.palette); put(e.root, g); const t = g.tilt ?? o.tilt ?? 0; g.sit ? e.sit(t) : g.walk !== undefined ? e.walk(g.walk, 1, t) : e.stand(t); if (g.blink) e.blink(.1); if (!g.sit) blob(e.root, .56); tris.push(e.triangles); }
+  for (const g of o.guests || []) { const e = new Guest(await lib(g.lite ?? o.lite), g.kind, g.palette); put(e.root, g); const t = g.tilt ?? o.tilt ?? 0; g.sit ? e.sit(t) : g.walk !== undefined ? e.walk(g.walk, 1, t) : e.stand(t); if (g.blink) e.blink(.1); if (!g.sit && o.blob !== false) blob(e.root, .56); tris.push(e.triangles); }
   for (const c of o.chefs || []) {
     const f = A + (c.lite ?? o.lite ? 'characters/dolls-lite.glb' : 'characters/dolls.glb'), parts = await once(f, () => loadChefs(f)), pals = await once('pal', () => json(A + 'characters/dolls.json')), k = c.wear, wear = { hat: k, hair: k, eyes: k, mouth: k, outfit: k, acc: k };
-    const e = new Chef(parts, wear, p => ({ ...pals.palettes[k], ...pals.palettes[p.var] }), p => pals.gloss[p.var], pals.stride, pals.lift); e.pose(c.walk === undefined ? 0 : 1, c.walk || 0, 0, c.tilt ?? o.tilt ?? 0); put(e.root, c); blob(e.root, .74); tris.push(e.triangles);
+    const e = new Chef(parts, wear, p => ({ ...pals.palettes[k], ...pals.palettes[p.var] }), p => pals.gloss[p.var], pals.stride, pals.lift); e.pose(c.walk === undefined ? 0 : 1, c.walk || 0, 0, c.tilt ?? o.tilt ?? 0); put(e.root, c); if (o.blob !== false) blob(e.root, .74); tris.push(e.triangles);
   }
   for (const f of o.dining || []) { const b = A + 'dining/dining' + (o.lite ? '-lite.glb' : '.glb'), meta = await once('dj', () => json(A + 'dining/dining.json')), v = f.venue || meta.items[f.name].venue, l = await once(b + v, () => loadFoods(b, { ...meta, palette: { ...meta.palette, ...meta.venues[v] } })); put(l[f.name].clone(), f); }
   for (const f of o.foods || []) { const b = A + 'ingredients/foods' + (o.lite ? '-lite.glb' : '.glb'), l = await once(b, async () => loadFoods(b, await json(A + 'ingredients/foods.json'))); const m = put(l[f.name].clone(), f); m.scale.setScalar(f.s || 1); }

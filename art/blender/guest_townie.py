@@ -2,12 +2,13 @@
 from guest_kit import *
 
 K, NAME = 'townie', '小鎮居民'
-PALETTE = dict(skin='#f3d5bc', blush='#e2a189', hair='#86715f', hairTip='#a38d78', eye='#463a33', lip='#a26f5a', glint='#fffaf0',
-               knit='#97a294', knitDark='#76826f', tee='#efe5d2', wood='#a58560', scarf='#c9b59d', scarfDark='#98826c', trousers='#857a70', trousersDark='#6a6058', shoe='#75604f', sole='#cfc0a6')
+PALETTE = dict(skin='#f3d5bc', blush='#e2a189', hair='#bba58b', hairTip='#d2bfa6', eye='#463a33', lip='#a26f5a', glint='#fffaf0',
+               knit='#97a294', knitDark='#76826f', tee='#efe5d2', wood='#a58560', scarf='#8f9fa8', scarfDark='#6c7c86', trousers='#857a70', trousersDark='#6a6058', shoe='#75604f', sole='#cfc0a6')
 GLOSS = dict(hair=.10, hairTip=.16, eye=.35, wood=.45, shoe=.45, sole=.15, knit=0, trousers=0)
 SHADE = dict(skin=.55, tee=.6, sole=.8, scarf=.95)
 NECK = V(0, .004, .362)
 PIVOTS = dict(body=(0, 0, 0), head=tuple(NECK), eyes=(0, -.15, .468), lids=(0, -.15, .468), armL=(.092, .004, .300), armR=(-.092, .004, .300), legL=(.054, .004, .130), legR=(-.054, .004, .130))
+SIZE = (1.22, 1.50, .008)                             # body, head, lift of the head: about as big as a player on the phone
 SIT = dict(lift=.092, leg=[-1.53, .031, -.058], arm=[-.72, 0, .10])
 STRIDE, LIFT = .75, .22
 

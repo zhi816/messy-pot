@@ -10,6 +10,9 @@ SHADE = dict(body=.80, limb=.85, scarf=.95)
 NECK = V(.012, -.004, .318)
 EYE = (-.006, .436)                                       # middle of the face
 PIVOTS = dict(body=(0, 0, 0), head=tuple(NECK), eyes=(EYE[0], -.13, EYE[1]), lids=(EYE[0], -.13, EYE[1]), armL=(.118, -.004, .252), armR=(-.108, -.004, .252), legL=(.058, .004, .070), legR=(-.058, .004, .070))
+SEAT = dict(fwd=.085)                              # sits forward, the round back needs room
+SETTLE = dict(specks_body_mark=.0016, specks_head_mark=.0016)
+SIZE = ((1.56, 1.38, 1.54), (1.56, 1.38, 1.54), 0)                             # body, head, lift of the head: about as big as a player on the phone
 SIT = dict(lift=.1785, leg=[-1.30, .012, -.096], arm=[-.80, 0, .16])
 STRIDE, LIFT = .8, .16
 
@@ -53,7 +56,7 @@ def specks():
         n = Q(12, 6)
         t = np.arange(n) / n * math.tau
         rr = s * (1 + .10 * np.cos(2 * t + g.uniform(0, 6)))
-        o['head' if hd else 'body'].append(spot(body, q, np.stack([np.cos(t) * rr * .86, np.sin(t) * rr * 1.12], 1), lift=Q(.0012, .0018), c=_behind(q), turn=g.uniform(-30, 30)))
+        o['head' if hd else 'body'].append(spot(body, q, np.stack([np.cos(t) * rr * .86, np.sin(t) * rr * 1.12], 1), lift=Q(.0011, .0008), c=_behind(q), turn=g.uniform(-30, 30)))
     return [part(K, 'specks_' + k + '_mark', k, 'speck', *lump(m)) for k, m in o.items()]
 
 

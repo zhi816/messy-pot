@@ -7,16 +7,16 @@ const shoot = async (dir, jobs, dpr = 2) => { const d = path.join(tmp, dir); awa
 const info = JSON.parse(await readFile(path.join(root, 'assets/glb/guests/guests.json'))).guests, K = ['townie', 'bean', 'peg', 'capy'], NO = { townie: 1, bean: 2, peg: 3, capy: 4 }, num = n => Math.round(n).toLocaleString('en-US');
 
 // ---------- one sheet per guest: front, side, back, seated
-const one = { w: 620, h: 620, half: .7, d: 3.1, fov: 16, at: [0, .365, 0], el: 7, follow: true };
+const one = { w: 620, h: 620, half: .9, d: 4, fov: 17, at: [0, .485, 0], el: 7, follow: true };
 const views = k => [{ ...one, name: k + '1', guests: [{ kind: k }] }, { ...one, name: k + '2', guests: [{ kind: k, yaw: -90 }] }, { ...one, name: k + '3', guests: [{ kind: k, yaw: 180 }] },
-  { ...one, name: k + '4', el: 14, at: [0, .43, 0], fov: 17.5, guests: [{ kind: k, sit: 1, yaw: -30 }], dining: [{ name: 'seat_round', yaw: -30 }] }];
+  { ...one, name: k + '4', el: 14, at: [0, .53, 0], fov: 18, guests: [{ kind: k, sit: 1, yaw: -30 }], dining: [{ name: 'seat_round', yaw: -30 }] }];
 
 // ---------- line-up with a player: front, back, from the game's angle
-const X = [-1.36, -.56, .06, .65, 1.24], line = (name, yaw, o) => ({ name, w: 1500, h: 560, half: 2, d: 7, fov: 10.4, at: [-.1, .42, 0], el: 7, ...o, chefs: [{ wear: 'egg', x: X[0], yaw }], guests: K.map((kind, i) => ({ kind, x: X[i + 1], yaw })), marks: X.map(x => [x, 0, .1]) });
-const rows = [line('front', 0, {}), line('back', 180, { h: 510, fov: 9.48, at: [-.1, .455, 0] }), line('game', 0, { h: 530, fov: 9.85, el: 50, tilt: 1, at: [-.1, .46, 0] })];
+const X = [-1.46, -.72, .01, .71, 1.37], line = (name, yaw, o) => ({ name, w: 1500, h: 560, half: 2.3, d: 7, fov: 11, at: [-.09, .43, 0], el: 7, ...o, chefs: [{ wear: 'egg', x: X[0], yaw }], guests: K.map((kind, i) => ({ kind, x: X[i + 1], yaw })), marks: X.map(x => [x, 0, .1]) });
+const rows = [line('front', 0, {}), line('back', 180, { h: 510, fov: 10.03, at: [-.09, .46, 0] }), line('game', 0, { h: 540, fov: 10.61, el: 50, tilt: 1, at: [-.09, .47, 0] })];
 
 // ---------- fine and light next to each other
-const pair = K.map(k => ({ ...one, name: k + 'L', w: 620, h: 560, fov: 16.6, el: 14, at: [0, .335, 0], guests: [{ kind: k, x: -.24, yaw: -22 }, { kind: k, x: .24, yaw: -22, lite: true }] }));
+const pair = K.map(k => ({ ...one, name: k + 'L', w: 620, h: 560, fov: 18.2, el: 14, at: [0, .47, 0], guests: [{ kind: k, x: -.36, yaw: -22 }, { kind: k, x: .36, yaw: -22, lite: true }] }));
 
 // ---------- the phone: level 1-3 (11 x 8) with the light models, the game's camera and the game's bubble size
 const shop = JSON.parse(await readFile(path.join(root, 'assets/glb/dining/dining.json'))), door = shop.doors['alley-diner'], floors = shop.floors['alley-diner'];
@@ -48,7 +48,7 @@ const T = P.log, L0 = L.log.front.tris;
 await Promise.all([
   ...K.map(k => save(`${NO[k]}_${k}.jpg`, 1264, `<header>${name(k)}<small>高 ${info[k].height.toFixed(2)} 公尺，精細版 ${num(T[k + 'L'].tris[0])} 面，遊戲用簡化版 ${num(T[k + 'L'].tris[1])} 面</small></header><div class="g" style="grid-template-columns:1fr 1fr">${['正面', '側面', '背面', '坐姿'].map((t, i) => fig(G.at(k + (i + 1)), t)).join('')}</div>`)),
   save('lineup.jpg', 1516, `<header>四款並排，最左邊是現有的主角<small>全部用同一個比例</small></header><div class="g">${rows.map((r, i) => fig(L.at(r.name), ['正面', '背面', '遊戲的俯視角度'][i], i ? '' : L.log.front.marks.map(([x, y], j) => `<div class="tag" style="left:${x}px;top:${y + 14}px">${j ? name(K[j - 1]) : '主角：荷包蛋'}<br><small>高 ${(j ? info[K[j - 1]].height : .95).toFixed(2)} 公尺</small></div>`).join(''))).join('')}</div>`),
-  save('light.jpg', 1264, `<header>精細版和遊戲用簡化版<small>每格左邊是精細版，右邊是簡化版</small></header><div class="g" style="grid-template-columns:1fr 1fr">${K.map(k => fig(P.at(k + 'L'), name(k), `<div class="tag" style="left:30%;bottom:10px">${num(T[k + 'L'].tris[0])} 面</div><div class="tag" style="left:70%;bottom:10px">${num(T[k + 'L'].tris[1])} 面</div>`)).join('')}</div>`),
+  save('light.jpg', 1264, `<header>精細版和遊戲用簡化版<small>每格左邊是精細版，右邊是簡化版</small></header><div class="g" style="grid-template-columns:1fr 1fr">${K.map(k => fig(P.at(k + 'L'), name(k), `<div class="tag" style="left:25%;bottom:10px">${num(T[k + 'L'].tris[0])} 面</div><div class="tag" style="left:76%;bottom:10px">${num(T[k + 'L'].tris[1])} 面</div>`)).join('')}</div>`),
   save('phone_actual.png', 667, `<img style="display:block;width:667px" src="${P1.at('mixed')}">`, { dpr: 1, type: 'png' }),
   save('phone_2x.png', 667, `<img style="display:block;width:667px" src="${P2.at('mixed')}">`, { dpr: 2, type: 'png' }),
   save('phone_each.png', 1338, `<div class="g" style="grid-template-columns:667px 667px;padding:0">${K.map(k => fig(P1.at(k), name(k))).join('')}</div>`, { dpr: 1, type: 'png', plain: 'figcaption{left:12px;top:auto;bottom:3px;font-size:16px}' }),

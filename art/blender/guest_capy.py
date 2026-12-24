@@ -3,14 +3,17 @@ Low round ears and a flat crown leave room for an order bubble; no tail, so it s
 from guest_kit import *
 
 K, NAME = 'capy', '小動物客人（水豚）'
-PALETTE = dict(fur='#ab9a88', muzzle='#9a8878', stroke='#8d7d6e', nose='#7a6759', nostril='#3a2b24', eye='#2f2621', glint='#fffaf0', lip='#58412f', ear='#786859', paw='#706156',
-               shirt='#dfd9cb', shirtLow='#bfb5a2', stripe='#9aa8ae', button='#a58a68', shorts='#848b7e', shortsLow='#6c7367')
+PALETTE = dict(fur='#c3ae95', muzzle='#ab957c', stroke='#9b8670', nose='#7a6759', nostril='#3a2b24', eye='#2f2621', glint='#fffaf0', lip='#58412f', ear='#8b7763', paw='#857160',
+               shirt='#a6b4ba', shirtLow='#84949c', stripe='#e0d9ca', button='#a58a68', shorts='#848b7e', shortsLow='#6c7367')
 GLOSS = dict(fur=.06, muzzle=.10, nose=.42, nostril=.35, eye=.90, button=.5, paw=.14)
 SHADE = dict(shirt=.70, stripe=.70, fur=.85)
 NECK = V(0, .010, .360)
 EZ = .5330
 PIVOTS = dict(body=(0, 0, 0), head=tuple(NECK), eyes=(0, -.11, EZ), lids=(0, -.11, EZ), armL=(.094, 0, .298), armR=(-.094, 0, .298), legL=(.055, .004, .116), legR=(-.055, .004, .116))
-SIT = dict(lift=.0965, leg=[-1.46, .036, -.076], arm=[-.70, 0, .10])
+SEAT = dict(fwd=.012)
+SETTLE = dict(fur_mark=.0026)
+SIZE = (1.50, 1.62, .002)                             # body, head, lift of the head: about as big as a player on the phone
+SIT = dict(lift=.0965, leg=[-1.50, .0385, -.076], arm=[-.70, 0, .10])
 STRIDE, LIFT = .7, .10
 
 
@@ -39,7 +42,7 @@ def head():
         q = P - N0
         lat = np.sqrt((q[:, 0] / 1.95) ** 2 + (q[:, 2] / .88) ** 2 + (q[:, 1] * .45) ** 2 + 1e-9) - .0215
         return smax(smax(d - .0044, lat, .009), -(d + .006), .004)
-    o.append(sculpt(K, 'nose', 'head', 'nose', nose_f, (-.07, -.25, .45), (.07, -.10, .57), (360, 70), h=.0022, slot2='muzzle', mix=lambda P, n: .75 * smoothstep(.0040, .0003, head_f(P)), cut=lambda P: head_f(P) < -.002, sym=True, soft=.003))
+    o.append(sculpt(K, 'nose', 'head', 'nose', nose_f, (-.07, -.25, .45), (.07, -.10, .57), (360, 84), h=.0022, slot2='muzzle', mix=lambda P, n: .75 * smoothstep(.0040, .0003, head_f(P)), cut=lambda P: head_f(P) < -Q(.002, .0052), sym=True, soft=.003))
     o.append(part(K, 'nostril_mark', 'head', 'nostril', *lump([spot(nose_f, (s * .0245, -.26, N0[2] - .0010), oval(.0056, .0098, (14, 8), turn=38 * s), lift=.0012, c=(s * .0245, -.10, N0[2] - .0030)) for s in (1, -1)])))
     o.append(part(K, 'philtrum_mark', 'head', 'lip', *_line(head_f, np.array([_front(head_f, V(0, -.4, z)) for z in (.4880, .4770, .4660, .4550)]), np.array([.5, 1, 1, .9]) * .0016, n=(8, 4))))
     o.append(mouth(K, head_f, [(-.0360, .4530), (-.0260, .4450), (-.0120, .4460), (0, .4550), (.0120, .4460), (.0260, .4450), (.0360, .4530)], .0021, n=(31, 11)))
@@ -57,12 +60,12 @@ def head():
     st = []
     for x, y, w_ in ((0, -.030, .034), (.012, -.012, .030), (-.013, -.010, .032), (.026, .012, .028), (-.024, .016, .026), (.003, .022, .034)):                 # combed back over the crown
         p = np.array([V(x, y, .62), V(x * 1.12, y + w_ * .5, .62), V(x * 1.3, y + w_, .62)])
-        st.append(ribbon(head_f, p, np.array([.15, 1, .8, .1]) * .0025, .0011, (6, 4), (0, .02, .40)))
+        st.append(ribbon(head_f, p, np.array([.15, 1, .8, .1]) * .0025, Q(.0011, .0007), (6, 4), (0, .02, .40)))
     for x, y, z, dx, dz in ((.118, -.030, .490, .006, -.026), (.128, -.012, .478, .006, -.028), (.132, .010, .490, .005, -.026), (.070, .165, .545, .004, -.030), (.052, .170, .530, .003, -.030), (.030, .175, .552, .002, -.028), (-.050, .170, .500, -.004, -.030), (-.070, .165, .512, -.004, -.028),
                             (.010, .175, .470, 0, -.028), (-.012, .178, .480, 0, -.030), (.105, .120, .500, .005, -.030), (.118, .100, .486, .005, -.028), (-.110, .115, .540, -.005, -.030), (-.122, .095, .526, -.005, -.030)):
         for s in ((1, -1) if y < .05 else (1,)):
             p = np.array([V(x * s, y, z), V((x + dx * .5) * s, y + .002, z + dz * .5), V((x + dx) * s, y, z + dz)])
-            st.append(ribbon(head_f, p - V(0, 0, .022), np.array([.15, 1, .8, .1]) * .0024, .0011, (6, 4), (0, .0, .470)))
+            st.append(ribbon(head_f, p - V(0, 0, .022), np.array([.15, 1, .8, .1]) * .0024, Q(.0011, .0007), (6, 4), (0, .0, .470)))
     o.append(part(K, 'fur_mark', 'head', 'stroke', *lump(st[::Q(1, 2)])))
     return o
 
