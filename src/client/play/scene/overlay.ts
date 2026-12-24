@@ -1,5 +1,5 @@
 import type { Json } from '../../../shared/entities.ts';
-import type { LevelDef, LevelMap, Station } from '../../../shared/levels/types.ts';
+import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
 import { cookTicks, heatState, workDone } from '../../../shared/sim/cooking.ts';
 import type { Process, StationWire } from '../../../shared/sim/types.ts';
@@ -20,8 +20,18 @@ import {
 import { type CallView, callView, EMOTES, moodOf, type OrderView, orderViews } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
 import { COIN, facePic } from '../model/pictures.ts';
-import { type Place, placeId, shifted } from '../model/seats.ts';
-import { type Insets, type Point, project, railHeight, type View, worldX, worldZ } from '../model/view.ts';
+import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
+import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
+import {
+  type Insets,
+  type Point,
+  project,
+  railHeight,
+  TILE,
+  type View,
+  worldX,
+  worldZ,
+} from '../model/view.ts';
 import { badgeHeight } from './kitchen.ts';
 
 /**
@@ -91,6 +101,10 @@ export interface OverlayFrame {
   /** 介面倍率和瀏海：泡泡跟著縮放，也要避開角落的分數和按鈕 */
   u: number;
   safe: Insets;
+  /** 雙畫面模式：泡泡用的局部鏡頭、目前畫面範圍、另一區的邊緣提示 */
+  localView?: View;
+  rect?: ScreenRect;
+  alerts?: readonly OffScreenAlert[];
 }
 
 /** 叫人結帳的泡泡在名單裡的代號，其他的是單號 */
@@ -114,6 +128,8 @@ export class Overlay {
   private readonly now = new Map<string, { head: Head; box: Placed }>();
   /** 「客人叫你收錢」那一條；叫到自己時才有 */
   private strip: Box | null = null;
+  /** 另一區邊緣提示的點擊熱區（最少 44×44 px） */
+  private alertBoxes: Box[] = [];
   /** 泡泡出現多久了：剛出現時彈一下 */
   private readonly ages = new Map<string, number>();
   private readonly spots = new Map<number, number>();
@@ -136,6 +152,10 @@ export class Overlay {
   emote(seat: number, id: number): void {
     this.bubbles.set(seat, { id, left: 2.4 });
   }
+  /** 點在畫布上的座標是否落在邊緣提示上 */
+  hitAlert(at: Point): boolean {
+    return this.alertBoxes.some((b) => at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h);
+  }
   clear(): void {
     this.floats = [];
     this.bubbles.clear();
@@ -145,24 +165,35 @@ export class Overlay {
     this.plan = NO_PLAN;
     this.key = '';
     this.strip = null;
+    this.alertBoxes = [];
     this.c.setTransform(1, 0, 0, 1, 0, 0);
     this.c.clearRect(0, 0, this.canvas.width, this.canvas.height);
   }
 
   draw(f: OverlayFrame): void {
     this.begin(f.view, f.dt);
+    this.alertBoxes = [];
     const { w, h } = f.map.grid;
+    const rect = f.rect ?? wholeMap(f.map);
+    const [ox, oy, rw, rh] = rect;
+    const inRect = (x: number, y: number, margin = 0) =>
+      x >= ox - margin && x <= ox + rw - 1 + margin && y >= oy - margin && y <= oy + rh - 1 + margin;
     const spot = (s: Station, y = badgeHeight(s)) => project(f.view, worldX(w, s.x), y, worldZ(h, s.y));
 
     for (const s of f.map.stations) {
+      if (!inRect(s.x, s.y)) continue;
       const wire = f.entities.get(s.id) as StationWire | undefined;
-      if (wire) this.station(s, wire, f.tick, spot(s));
+      if (wire) this.station(s, wire, f.tick, spot(s), f.u);
     }
     const orders = orderViews(f.entities, f.tick);
     const call = callView(f.entities, f.tick);
-    this.arrange(f, orders, call);
-    if (call?.seat === f.me) this.arrow(f);
-    this.tags(f);
+    this.arrange(f, orders, call, rect);
+    if (call?.seat === f.me && this.now.has(PAYER)) this.arrow(f);
+    const visiblePeople = f.people.filter((p) =>
+      inRect(p.x / TILE + (w - 1) / 2, p.z / TILE + (h - 1) / 2, 0.6),
+    );
+    const filteredFrame = { ...f, people: visiblePeople };
+    this.tags(filteredFrame);
     // 離客人遠的先畫，拉長的尖角才不會壓在別人的泡泡上
     const reach = (o: OrderView): number => {
       const at = this.now.get(o.key);
@@ -173,7 +204,8 @@ export class Overlay {
     if (call) this.bubble(f, PAYER, 'pay', (box) => this.pay(box, call, f), false);
     for (const id of this.ages.keys()) if (!this.now.has(id)) this.ages.delete(id);
     if (this.strip) this.called(this.strip, f);
-    this.shouts(f);
+    if (f.alerts && f.alerts.length > 0) this.drawAlerts(f, f.alerts);
+    this.shouts(filteredFrame);
     this.rise(f);
   }
 
@@ -304,7 +336,20 @@ export class Overlay {
   }
 
   // ───────── 工作站 ─────────
-  private station(s: Station, wire: StationWire, tick: number, at: Point): void {
+  private station(s: Station, wire: StationWire, tick: number, at: Point, u: number): void {
+    if (s.kind === 'buffet' && wire.buf) {
+      const { stock, cap } = wire.buf;
+      const empty = stock === 0;
+      const low = stock === 1;
+      const label = empty ? `! 0/${cap}` : `${stock}/${cap}`;
+      const pulse = empty ? 1 + Math.sin(this.t * 10) * 0.08 : 1;
+      const pw = (empty ? 46 : 38) * u * pulse;
+      const ph = 20 * u * pulse;
+      const py = at.y - 6 * u;
+      this.capsule(at.x, py, pw, ph, empty ? MOOD.red : low ? HEAT : CREAM, empty ? CREAM : INK);
+      this.text(label, at.x, py + 0.5 * u, 12 * u, empty ? CREAM : INK);
+      return;
+    }
     if (wire.fire) {
       const pulse = 1 + Math.sin(this.t * 10) * 0.12;
       this.dot({ x: at.x, y: at.y - 14 }, 12 * pulse, MOOD.red);
@@ -350,13 +395,22 @@ export class Overlay {
     return call.seat === null ? '誰都可以' : (f.people.find((p) => p.seat === call.seat)?.name ?? '');
   }
 
-  /** 泡泡的位置開關卡時算好，整局不動；畫面大小變了才重算 */
-  private arrange(f: OverlayFrame, orders: readonly OrderView[], call: CallView | null): void {
-    const { u, view, safe, waits } = f;
-    const key = `${f.level.id}${waits}`;
+  /** 泡泡的位置開關卡時算好，整局不動；畫面大小或區域變了才重算 */
+  private arrange(
+    f: OverlayFrame,
+    orders: readonly OrderView[],
+    call: CallView | null,
+    rect: ScreenRect,
+  ): void {
+    const { u, safe, waits } = f;
+    const view = f.localView ?? f.view;
+    const key = `${f.level.id}|${waits}|${rect.join(',')}`;
     if (key !== this.key || view !== this.planned) {
       [this.key, this.planned] = [key, view];
-      this.plan = planBubbles(f, waits ? [waitingBox(view.width, u, safe)] : []);
+      this.plan = planBubbles(
+        { level: f.level, map: f.map, view, u, safe, rect },
+        waits ? [waitingBox(view.width, u, safe)] : [],
+      );
       this.strip = null;
     }
     const { plan } = this;
@@ -645,15 +699,95 @@ export class Overlay {
     c.globalAlpha = 1;
   }
 
-  /** 正在顯示火候或進度的工作站，名牌不要蓋住 */
+  /** 另一區邊緣提示：畫在對應邊緣，點擊區最少 44×44 px */
+  private drawAlerts(f: OverlayFrame, alerts: readonly OffScreenAlert[]): void {
+    const { c } = this;
+    const { view, u, safe } = f;
+    const edge = alerts[0]!.edge;
+    const h = Math.max(26 * u, 28);
+    const gap = 6 * u;
+    const chev = 10 * u;
+    c.font = `900 ${12 * u}px ${FONT}`;
+    const widths = alerts.map((a) => c.measureText(a.label).width + chev + 22 * u);
+
+    const drawChevron = (cx: number, cy: number, dir: ScreenEdge, color: string) => {
+      c.save();
+      c.translate(cx, cy);
+      const r = 4 * u;
+      const rot =
+        dir === 'right' ? 0 : dir === 'left' ? Math.PI : dir === 'bottom' ? Math.PI / 2 : -Math.PI / 2;
+      c.rotate(rot);
+      c.beginPath();
+      c.moveTo(-r * 0.6, -r);
+      c.lineTo(r * 0.8, 0);
+      c.lineTo(-r * 0.6, r);
+      c.lineWidth = 2.4 * u;
+      c.strokeStyle = color;
+      c.stroke();
+      c.restore();
+    };
+
+    const drawOne = (a: OffScreenAlert, x: number, y: number, w: number) => {
+      const pulse = a.urgent || a.kind === 'burn' ? Math.sin(this.t * 10) * 1.4 : 0;
+      const bx = x + (edge === 'left' || edge === 'right' ? pulse : 0);
+      const by = y + (edge === 'top' || edge === 'bottom' ? pulse : 0);
+      const fill = a.urgent
+        ? deep(seatColor(f.me))
+        : a.kind === 'burn'
+          ? MOOD.red
+          : a.kind === 'call'
+            ? PAPER
+            : CREAM;
+      const ink = a.urgent || a.kind === 'burn' ? CREAM : INK;
+      const border = a.urgent ? CREAM : a.kind === 'burn' ? CREAM : INK;
+      this.capsule(bx + w / 2, by + h / 2, w, h, fill, border);
+      const onRight = edge === 'right';
+      const chevX = onRight ? bx + w - 12 * u : bx + 12 * u;
+      drawChevron(chevX, by + h / 2, edge, ink);
+      const textX = onRight ? bx + (w - chev - 8 * u) / 2 : bx + chev + 8 * u + (w - chev - 8 * u) / 2;
+      this.text(a.label, textX, by + h / 2 + 0.5 * u, 12 * u, ink);
+      const hitW = Math.max(44, w);
+      const hitH = Math.max(44, h);
+      this.alertBoxes.push({
+        x: x + w / 2 - hitW / 2,
+        y: y + h / 2 - hitH / 2,
+        w: hitW,
+        h: hitH,
+      });
+    };
+
+    if (edge === 'top' || edge === 'bottom') {
+      const totalW = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, alerts.length - 1);
+      let x = Math.max(safe.left + 8 * u, (view.width - totalW) / 2);
+      const y = edge === 'top' ? safe.top + 6 * u : view.height - safe.bottom - railHeight(u) - h - 8 * u;
+      alerts.forEach((a, i) => {
+        const w = widths[i]!;
+        drawOne(a, x, y, w);
+        x += w + gap;
+      });
+      return;
+    }
+
+    const totalH = alerts.length * h + gap * Math.max(0, alerts.length - 1);
+    const playH = view.height - safe.top - safe.bottom - railHeight(u);
+    let y = safe.top + Math.max(44 * u, (playH - totalH) / 2);
+    alerts.forEach((a, i) => {
+      const w = widths[i]!;
+      const x = edge === 'left' ? safe.left + 8 * u : view.width - safe.right - w - 8 * u;
+      drawOne(a, x, y, w);
+      y += h + gap;
+    });
+  }
+
+  /** 正在顯示火候、進度或餐檯存量的工作站，名牌不要蓋住 */
   private badges({ view, map, entities }: OverlayFrame): Box[] {
     const { w, h } = map.grid;
     const out: Box[] = [];
     for (const s of map.stations) {
       const wire = entities.get(s.id) as StationWire | undefined;
-      if (!wire?.cook) continue;
+      if (!wire?.cook && !(s.kind === 'buffet' && wire?.buf)) continue;
       const p = project(view, worldX(w, s.x), badgeHeight(s), worldZ(h, s.y));
-      out.push({ x: p.x - 13, y: p.y - 13, w: 26, h: 26 });
+      out.push({ x: p.x - 20, y: p.y - 14, w: 40, h: 28 });
     }
     return out;
   }

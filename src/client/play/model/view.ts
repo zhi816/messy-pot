@@ -1,4 +1,4 @@
-import type { LevelMap, Station } from '../../../shared/levels/types.ts';
+import type { LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 
 /**
  * 鏡頭與點擊的換算。都是純數學，不碰 three.js，所以單元測試可以直接驗證
@@ -289,4 +289,30 @@ export function pick(v: View, map: LevelMap, at: Point): Tap {
     }
   }
   return best;
+}
+
+/** 把局部畫面的鏡頭平移到整張地圖的世界座標，3D 模型與點擊共用同一套偏移 */
+export function shiftView(
+  view: View,
+  [mapW, mapH]: readonly [number, number],
+  [ox, oy, rw, rh]: ScreenRect,
+): View {
+  const dx = (ox + (rw - 1) / 2 - (mapW - 1) / 2) * TILE;
+  const dz = (oy + (rh - 1) / 2 - (mapH - 1) / 2) * TILE;
+  if (dx === 0 && dz === 0) return view;
+  return { ...view, eye: { x: view.eye.x + dx, y: view.eye.y, z: view.eye.z + dz } };
+}
+
+/** 計算分畫面所需的局部鏡頭（泡泡佈局用）與世界鏡頭（3D 繪製與點擊用） */
+export function fitScreen(
+  width: number,
+  height: number,
+  u: number,
+  safe: Insets,
+  mapSize: readonly [number, number],
+  rect: ScreenRect,
+  stands: readonly { x: number; y: number }[] = [],
+): { local: View; world: View } {
+  const local = fitKitchen(width, height, u, safe, [rect[2], rect[3]], stands);
+  return { local, world: shiftView(local, mapSize, rect) };
 }
