@@ -4,19 +4,24 @@ import {
   billSpots,
   cellPixels,
   fitChefs,
+  fitKitchen,
   fitScreen,
   fitView,
+  kitchenPad,
   ledgePad,
   lineOrder,
   pick,
   project,
   railHeight,
+  SHOP_LEVELS,
+  TILE,
   TOP,
   unproject,
+  wallShown,
   worldX,
   worldZ,
 } from '../../../src/client/play/model/view.ts';
-import { LEVELS } from '../../../src/shared/levels/index.ts';
+import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
 
 const pad = { top: 44, right: 6, bottom: 6, left: 6 };
@@ -39,7 +44,16 @@ describe.each(SCREENS)('鏡頭：$name', ({ w, h, u, cell }) => {
     };
     for (const rect of level.screens ?? [wholeMap(map)]) {
       const [ox, oy, sw, sh] = rect;
-      const { local, world } = fitScreen(w, h, u, none, [grid.w, grid.h], rect, standsIn(level, rect));
+      const { local, world } = fitScreen(
+        w,
+        h,
+        u,
+        none,
+        [grid.w, grid.h],
+        rect,
+        standsIn(level, rect),
+        SHOP_LEVELS.has(level.id),
+      );
       expect(cellPixels(local)).toBeGreaterThanOrEqual(cell);
       for (const s of map.stations) {
         if (s.x < ox || s.x >= ox + sw || s.y < oy || s.y >= oy + sh) continue;
@@ -77,6 +91,25 @@ describe('鏡頭的數學', () => {
       expect(back.y).toBeCloseTo(at.y, 6);
     }
   });
+  it('有新店面的關卡靠近一點：前排檯面仍在食譜欄上面，後牆還看得到', () => {
+    const level = levelById('4-1')!;
+    const seats = standsIn(level, wholeMap(parseLevel(level)));
+    const pad = kitchenPad(375, 1, none);
+    for (const [w, h] of [
+      [11, 8],
+      [11, 9],
+    ] as const) {
+      const near = fitKitchen(667, 375, 1, none, [w, h], seats, true);
+      const far = fitKitchen(667, 375, 1, none, [w, h], seats);
+      // 9 排深的廚房一律靠近，不管有沒有新店面
+      if (h > 8) expect(cellPixels(far)).toBe(cellPixels(near));
+      else expect(cellPixels(near)).toBeGreaterThan(cellPixels(far));
+      expect(cellPixels(near)).toBeGreaterThanOrEqual(40);
+      expect(project(near, 0, TOP, (h / 2) * TILE).y).toBeLessThanOrEqual(375 - pad.bottom + 0.5);
+      expect(project(near, 0, wallShown(375), (-h / 2) * TILE).y).toBeGreaterThanOrEqual(0);
+    }
+  });
+
   it('一到四個角色都站得進左半邊', () => {
     for (const n of [1, 2, 3, 4]) {
       const view = fitChefs(667, 375, { top: 60, right: 380, bottom: 50, left: 12 }, n);

@@ -1,4 +1,4 @@
-import type { Insets } from './view.ts';
+import type { Insets, Point } from './view.ts';
 
 /**
  * 客人頭上泡泡的大小和排法。純計算，不碰畫布。
@@ -219,11 +219,27 @@ export function within(slot: Placed, w: number, headX: number): Placed {
   return { ...slot, x: slot.x + x, w };
 }
 
-/** 幾個備選位置裡最空的一個。was：上次選第幾個，差不多就不換，名牌才不會跳來跳去 */
-export function freest(spots: readonly Box[], avoid: readonly Box[], was = -1): number {
+/** 名牌跑到別人旁邊，等於蓋住這麼多面積（平方像素） */
+const STRAY = 260;
+/**
+ * 幾個備選位置裡最空的一個。was：上次選第幾個，差不多就不換，名牌才不會跳來跳去。
+ * mine、others：自己和別人的身體中心；靠別人比靠自己近的位置盡量不選，名牌才不會看起來是別人的
+ */
+export function freest(
+  spots: readonly Box[],
+  avoid: readonly Box[],
+  was = -1,
+  mine?: Point,
+  others: readonly Point[] = [],
+): number {
+  const strays = (s: Box): number => {
+    if (!mine) return 0;
+    const far = (p: Point) => Math.hypot(s.x + s.w / 2 - p.x, s.y + s.h / 2 - p.y);
+    return others.some((o) => far(o) < far(mine)) ? STRAY : 0;
+  };
   let [best, least] = [0, Number.POSITIVE_INFINITY];
   spots.forEach((s, k) => {
-    const cost = avoid.reduce((sum, b) => sum + cover(s, b), 0) + k * 4 - (k === was ? 60 : 0);
+    const cost = avoid.reduce((sum, b) => sum + cover(s, b), 0) + strays(s) + k * 4 - (k === was ? 60 : 0);
     if (cost < least) [best, least] = [k, cost];
   });
   return best;

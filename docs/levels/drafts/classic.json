@@ -34,10 +34,10 @@
   },
   "levels": [
     {"id": "4-1", "venue": "corner-pizza", "index": 1, "name": "開幕第一爐", "service": "table",
-     "grid": ["#####E#####", "#,,,,,,,,,#", "#hth,,,hth#", "#,,,ht,,,,#", "T.===.===.W", "1.........=", "2.........D", "#3=C=C=OO=#"],
+     "grid": ["#####E#####", "#,,,,,,,,,#", "#hth,,,hth#", "#,,,ht,,,,#", "T.===.===.W", "1.........=", "=.........=", "2.........D", "#3=C=C=OO=#"],
      "tables": [{"kind": "booth", "at": [2, 2], "size": [1, 1]}, {"kind": "square", "at": [5, 3], "size": [1, 1]}, {"kind": "square", "at": [8, 2], "size": [1, 1]}],
      "crates": {"1": "dough", "2": "tomato", "3": "mozzarella"},
-     "spawns": [[2, 5], [4, 5], [6, 5], [8, 5]], "features": {"wash": true, "fire": false},
+     "spawns": [[2, 6], [4, 6], [6, 6], [8, 6]], "features": {"wash": true, "fire": false},
      "orderCycle": [["margherita"]],
      "teaches": "切、組合、烤、裝盤、上桌：一種披薩做到熟", "tutorial": true},
     {"id": "4-2", "venue": "corner-pizza", "index": 2, "name": "街角兩排座", "service": "table",
