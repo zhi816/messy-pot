@@ -8,6 +8,7 @@ import manifest from '../../../assets/glb/manifest.json' with { type: 'json' };
 import shops from '../../../assets/glb/shops/shops.json' with { type: 'json' };
 import { GUEST } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
+import { foodShape } from '../../../src/client/play/scene/food.ts';
 import { Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
 import type { Shape } from '../../../src/client/play/scene/shape.ts';
 import {
@@ -39,7 +40,7 @@ describe('第一間新店面（4-1）', () => {
   let kit: Kit;
   let shop: ShopModel;
   beforeAll(async () => {
-    const [kitchen, items, chef, s, d, f, c, g] = await Promise.all(
+    const [kitchen, items, chef, s, d, f, c, g, x] = await Promise.all(
       [
         'kitchen/kitchen-kit.glb',
         'ingredients/items.glb',
@@ -49,11 +50,13 @@ describe('第一間新店面（4-1）', () => {
         'ingredients/foods-lite.glb',
         'characters/dolls-lite.glb',
         'guests/guests-lite.glb',
+        'shops/fillers.glb',
       ].map(read),
     );
     kit = new Kit([kitchen!, items!, chef!, manifest as unknown as Manifest]);
     theme = new Theme(kit, level.id, plan, {
       shop: { parts: s!, book: shops },
+      fillers: { parts: x!, book: shops },
       dining: { parts: d!, book: dining },
       foods: { parts: f!, book: foods },
       dolls: { parts: c!, book: dolls },
@@ -124,5 +127,28 @@ describe('第一間新店面（4-1）', () => {
       expect(triangles(made)).toBeGreaterThan(0);
     }
     expect(theme.kit.item('item_burnt')).toEqual(kit.item('item_burnt'));
+  });
+  it('披薩從麵團到烤好，每一步都看得出不一樣，放得進盤子', () => {
+    const steps = [
+      'dough',
+      'mozzarella',
+      'mozzarella+',
+      'dough&tomato+',
+      'dough&mozzarella+',
+      'dough&mozzarella+&tomato+',
+      'bake(dough&mozzarella+&tomato+)',
+    ].map((part) => foodShape(theme.kit, part));
+    const look = new Set(steps.map((s) => `${s.i.length}/${s.c.slice(0, 60).join()}`));
+    expect(look.size).toBe(steps.length);
+    for (const s of steps) {
+      expect(s.i.length).toBeGreaterThan(0);
+      for (const axis of [0, 2]) {
+        const v = s.p.filter((_, i) => i % 3 === axis);
+        const [low, high] = [v.reduce((a, b) => Math.min(a, b)), v.reduce((a, b) => Math.max(a, b))];
+        expect(high).toBeLessThan(0.18);
+        expect(Math.abs(high + low)).toBeLessThan(0.05);
+      }
+      expect(heights(s).low).toBeGreaterThan(-0.01);
+    }
   });
 });

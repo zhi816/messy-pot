@@ -1,4 +1,5 @@
 import type { VenueId } from '../../../shared/levels/types.ts';
+import type { Part as Parts } from '../../../shared/sim/types.ts';
 import { EMPTY, rgb, type Shape } from './shape.ts';
 
 /**
@@ -107,6 +108,11 @@ export class Kit {
     const part = this.kitchen.get(name);
     if (!part) return EMPTY;
     return tint(part, this.manifest.files['kitchen/kitchen-kit.glb'].slots, this.palette(venue).pal, swap);
+  }
+
+  /** 這份料有沒有自己的樣子；沒有就用 food.ts 的 */
+  food(_part: Parts): Shape | null {
+    return null;
   }
 
   item(name: string): Shape {

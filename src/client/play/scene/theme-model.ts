@@ -1,11 +1,13 @@
 import type { LevelDef, LevelMap, Station, VenueId } from '../../../shared/levels/types.ts';
+import { parsePart, splitMix } from '../../../shared/recipes.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing } from '../model/seats.ts';
 import { TOP, worldX, worldZ } from '../model/view.ts';
 import { type ChefModel, LIMBS, type Limb } from './chef-model.ts';
+import { foodShape } from './food.ts';
 import { Kit, type Palette, type Part } from './kit.ts';
 import { crate } from './kitchen.ts';
-import { box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
+import { box, EMPTY, fuse, keepFaces, keepNear, put, rgb, type Shape } from './shape.ts';
 
 /**
  * 新一套模型的上色和組裝。檔案怎麼來見 theme.ts，這裡只有計算，單元測試可以直接用。
@@ -66,6 +68,8 @@ interface Source<B> {
 }
 export interface Sources {
   shop: Source<Book>;
+  /** 店面那邊做來擺著看的披薩、麵團、起司；正式的食材做好前先用 */
+  fillers: Source<Book>;
   dining: Source<Book>;
   foods: Source<Book>;
   dolls: Source<DollBook>;
@@ -240,11 +244,20 @@ const lit = (hex: string): string =>
     })
     .join('')}`;
 
+/** 披薩的半徑本來是 0.2 公尺，縮到盤子和窯都放得下 */
+const PIZZA = 0.85;
+/** 三片排成一圈的第 k 片 */
+const spot = (k: number, far: number, y: number) => {
+  const t = (k / 3) * Math.PI * 2 + 0.5;
+  return { x: Math.cos(t) * far, y, z: Math.sin(t) * far };
+};
+
 /** 這一關用的素材：有新模型的用新的，其他照舊 */
 class ThemeKit extends Kit {
   constructor(
     base: Kit,
     private readonly foods: Library,
+    private readonly fillers: Library,
   ) {
     super(base.made);
   }
@@ -252,6 +265,29 @@ class ThemeKit extends Kit {
     const { pal, light } = super.palette(venue);
     const tools = Object.fromEntries(Object.entries(TOOLS).map(([k, hex]) => [k, lit(hex)]));
     return { pal: { ...pal, ...tools }, bg: '#8f9f76', light };
+  }
+  /** 披薩相關的料。整箱那幾塊裡挑一塊出來當單顆 */
+  override food(part: string): Shape | null {
+    const { process, item } = parsePart(part);
+    const [base, ...toppings] = splitMix(item);
+    if (base === 'mozzarella') return this.one('fill_cheese', 0.95);
+    if (base === 'mozzarella+') {
+      const slice = put(this.one('fill_cheese', 0.95), { s: [0.72, 0.3, 0.72] });
+      return fuse(...[0, 1, 2].map((k) => put(slice, spot(k, 0.052, k * 0.008))));
+    }
+    if (base !== 'dough') return null;
+    if (toppings.length > 1 || process)
+      return put(this.fillers.get(process ? 'fill_pizza' : 'fill_pizza_raw'), { s: PIZZA });
+    const dough = this.one('fill_dough', 1);
+    if (toppings.length === 0) return dough;
+    // 還沒放齊：壓平的麵團，上面是放好的那樣料
+    return fuse(put(dough, { s: [2.1, 0.3, 2.1] }), put(foodShape(this, toppings[0]!), { y: 0.028 }));
+  }
+  /** 那一箱左前方的那一塊，移到正中間 */
+  private one(name: string, spread: number): Shape {
+    const [x, z] = [-0.1 * spread, 0.09 * spread];
+    const near = keepNear(this.fillers.get(name), x, z, 0.0745);
+    return put(near, { x: -x, z: -z });
   }
   override item(name: string): Shape {
     return this.foods.has(name) ? this.foods.get(name) : super.item(name);
@@ -294,7 +330,7 @@ export class Theme {
     private readonly plan: ShopPlan,
     private readonly from: Sources,
   ) {
-    this.kit = new ThemeKit(base, new Library(from.foods));
+    this.kit = new ThemeKit(base, new Library(from.foods), new Library(from.fillers, plan.venue));
     this.shop = new Library(from.shop, plan.venue);
     this.hall = new Library(from.dining, plan.venue);
     this.bean = from.guests.book.guests.bean!;

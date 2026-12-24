@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -98,6 +99,14 @@ export class Stage {
   });
   /** 門開著時看到的外面：不受光 */
   readonly outside = new MeshBasicMaterial({ vertexColors: true });
+  /** 門口灑進來的光：加亮底下的顏色，黑的地方就是沒有光 */
+  readonly shine = new MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.55,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
   /** 不受光的標記：落點、亮框 */
   readonly glow = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 });
   /** 角色腳下的柔和暗影 */

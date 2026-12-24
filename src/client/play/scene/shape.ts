@@ -265,13 +265,21 @@ export function grounded(shape: Shape, height: number, dark = 0.6): Shape {
 }
 
 /** 只留符合條件的三角形，用不到的頂點一起拿掉。test 收到三個角的高度 */
-export function keepFaces(s: Shape, test: (low: number, high: number) => boolean): Shape {
+export const keepFaces = (s: Shape, test: (low: number, high: number) => boolean): Shape =>
+  pickFaces(s, (tri) => {
+    const ys = tri.map((v) => s.p[v * 3 + 1]!);
+    return test(Math.min(...ys), Math.max(...ys));
+  });
+/** 只留下離 (x, z) 這根柱子 r 以內的面 */
+export const keepNear = (s: Shape, x: number, z: number, r: number): Shape =>
+  pickFaces(s, (tri) => tri.every((v) => Math.hypot(s.p[v * 3]! - x, s.p[v * 3 + 2]! - z) < r));
+
+function pickFaces(s: Shape, test: (tri: readonly number[]) => boolean): Shape {
   const at = new Map<number, number>();
   const i: number[] = [];
   for (let k = 0; k < s.i.length; k += 3) {
     const tri = [s.i[k]!, s.i[k + 1]!, s.i[k + 2]!];
-    const ys = tri.map((v) => s.p[v * 3 + 1]!);
-    if (!test(Math.min(...ys), Math.max(...ys))) continue;
+    if (!test(tri)) continue;
     for (const v of tri) {
       if (!at.has(v)) at.set(v, at.size);
       i.push(at.get(v)!);
