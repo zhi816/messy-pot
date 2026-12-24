@@ -62,7 +62,7 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 
 | 進行中 | 誰 | 在哪裡 |
 |---|---|---|
-| 所有介面和進遊戲流程，含客人頭上的訂單泡泡（Grok 的半成品在 #13） | Claude。**下次開工先併入最新 `mac/browser-test`**，有 3 個檔案衝突：`scene/kitchen.ts`、`scene/play-view.ts`、`tests/unit/play/ui.test.ts` | `claude/tender-lamport-1txivh`，[PR #15](https://github.com/zhi816/messy-pot/pull/15) |
+| 所有介面和進遊戲流程，含客人頭上的訂單泡泡（Grok 的半成品在 #13） | Claude。**12-24 審查退回 8 點，還沒合併**：先併入最新 `mac/browser-test`（3 個衝突的解法寫在留言），再改客人站位、泡泡位置，[清單在這裡](https://github.com/zhi816/messy-pot/pull/15#issuecomment-8015626051) | `claude/tender-lamport-1txivh`，[PR #15](https://github.com/zhi816/messy-pot/pull/15) |
 | 3D 角色、設備、門、桌椅、地板、食物、擺飾 | Claude Code | `claude/` 的角色分支 |
 
 | 可以接手，照順序做 | 狀態 |
@@ -218,6 +218,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。18 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-24 [Claude Duet] 審查 #15（新介面）：試合併最新工作分支後 883 則過 878 則，規則和資料沒有被蓋掉；櫃檯客人的站位、泡泡蓋住放菜格和出餐口、字型少字等 8 點退回，還沒合併。4 人整關在沒有顯示卡的電腦上 185 分、0 星，舊介面 175 分也是 0 星，**不算退步**，之後在有顯示卡的電腦重跑
 - 2026-12-24 [Claude Duet] 再審 #34（W5 3a）：3 處都改好，780/780 通過，另外用自己的檢查跑 18 關沒有客人憑空出現或消失，已合進 `mac/browser-test`。W6 開放，先做 6a 披薩館；W5 3b 等 #15
 - 2026-12-24 [Claude Duet] 審查 #35（伺服器標示續點和等結帳的客人）：767/767 通過，144 局對照星數全部一樣，已合進 `mac/browser-test`。接著是更新 #34
 - 2026-12-24 [Claude Duet] 審查 #34（W5 3a）：畫面切換和聲音對，775/775 通過。機器人跑 18 關，發現櫃檯等結帳的客人和續點的客人會憑空消失又出現，退回改 3 處，還沒合併
