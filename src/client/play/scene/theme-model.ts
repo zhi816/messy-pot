@@ -2,7 +2,7 @@ import type { LevelDef, LevelMap, Station, VenueId } from '../../../shared/level
 import { parsePart, splitMix } from '../../../shared/recipes.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing } from '../model/seats.ts';
-import { TILE, worldX, worldZ } from '../model/view.ts';
+import { PEOPLE, TILE, worldX, worldZ } from '../model/view.ts';
 import { type ChefModel, LIMBS, type Limb } from './chef-model.ts';
 import { foodShape } from './food.ts';
 import { Kit, type Palette, type Part } from './kit.ts';
@@ -332,8 +332,7 @@ const CAST = ['egg', 'mushroom', 'tomato', 'sprout', 'icecream'] as const;
 
 export class Theme {
   readonly kit: Kit;
-  /** 玩家和客人整體縮成幾倍：走道看起來不擠，兩邊還是差不多大。桌椅和檯面不縮 */
-  readonly people = 0.9;
+  readonly people = PEOPLE;
   /** 豆豆客人坐著時頭頂 0.98 公尺，和舊客人一樣 */
   readonly tall = 0;
   private readonly shop: Library;

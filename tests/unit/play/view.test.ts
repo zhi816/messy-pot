@@ -101,7 +101,9 @@ describe('鏡頭的數學', () => {
     ] as const) {
       const near = fitKitchen(667, 375, 1, none, [w, h], seats, true);
       const far = fitKitchen(667, 375, 1, none, [w, h], seats);
-      expect(cellPixels(near)).toBeGreaterThan(cellPixels(far));
+      // 9 排深的廚房一律靠近，不管有沒有新店面
+      if (h > 8) expect(cellPixels(far)).toBe(cellPixels(near));
+      else expect(cellPixels(near)).toBeGreaterThan(cellPixels(far));
       expect(cellPixels(near)).toBeGreaterThanOrEqual(40);
       expect(project(near, 0, TOP, (h / 2) * TILE).y).toBeLessThanOrEqual(375 - pad.bottom + 0.5);
       expect(project(near, 0, wallShown(375), (-h / 2) * TILE).y).toBeGreaterThanOrEqual(0);

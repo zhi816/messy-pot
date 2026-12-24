@@ -29,7 +29,7 @@ import {
   standsIn,
   wholeMap,
 } from '../model/seats.ts';
-import { TILE, WALL_TALL, wallFor, worldX, worldZ } from '../model/view.ts';
+import { PEOPLE, TILE, WALL_TALL, wallFor, worldX, worldZ } from '../model/view.ts';
 import { type Act, Chef } from './chef.ts';
 import { guestShape } from './chef-model.ts';
 import { dirtyShape, dishShape, foodShape, itemShape, stackShape, type Ware } from './food.ts';
@@ -145,7 +145,7 @@ class Guest {
       const bob = theme ? 0 : Math.abs(Math.sin(time * 10 + face)) * 0.035;
       slot.mesh.position.set(at.x, at.y + bob, at.z);
       slot.mesh.rotation.set(0, at.ry + (theme ? 0 : Math.sin(time * 10 + face) * 0.08), 0);
-      slot.size = 1;
+      slot.size = theme ? 1 : PEOPLE;
       if (slot.shown) slot.tick(dt);
       return;
     }
@@ -167,7 +167,7 @@ class Guest {
     // 新客人坐在椅面上的高度已經算在姿勢裡
     slot.mesh.position.set(at.x + dx, (theme ? 0 : at.y) + bounce, at.z + dz);
     slot.mesh.rotation.set(0, at.ry + Math.sin(time * 1.4 + at.x) * 0.08, 0);
-    slot.size = Math.max(0.001, this.here);
+    slot.size = Math.max(0.001, this.here * (theme ? 1 : PEOPLE));
     if (slot.shown) slot.tick(dt);
   }
 }
@@ -440,7 +440,7 @@ export class PlayView {
       old.chef.wear(look);
       return;
     }
-    const chef = new Chef(this.stage, this.kit, look, this.theme?.doll(seat), this.theme?.people);
+    const chef = new Chef(this.stage, this.kit, look, this.theme?.doll(seat), PEOPLE);
     this.root.add(chef.root);
     const mark = this.stage.mesh(
       put(ring(0.27, 0.02, seatColor(seat), 28), { y: 0.012 }),
