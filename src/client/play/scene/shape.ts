@@ -95,6 +95,46 @@ export function disc(r: number, h: number, hex: string, bevel = 0.012, top = r, 
   );
 }
 
+/** 鼓鼓的五角星，正面朝 +z。r 外角半徑、h 中間多厚 */
+export function star(r: number, h: number, hex: string): Shape {
+  const [turns, rings] = [100, 10];
+  // 尖角磨圓：每個方向取附近幾個方向的平均
+  const sharp = (t: number) => {
+    const a = Math.abs((((t / Math.PI) * 5) % 2) - 1);
+    return r * (0.56 + 0.44 * a);
+  };
+  const edge = (t: number) => {
+    let sum = 0;
+    for (let k = -3; k <= 3; k++) sum += sharp(t + 10 * Math.PI + k * 0.045);
+    return sum / 7;
+  };
+  const at = (j: number, k: number): [number, number, number] => {
+    const t = (j / turns) * Math.PI * 2;
+    const q = k / rings;
+    const d = edge(t) * q;
+    return [Math.sin(t) * d, Math.cos(t) * d, h * Math.sqrt(1 - q ** 3)];
+  };
+  const p: number[] = [];
+  const n: number[] = [];
+  const idx: number[] = [];
+  for (let k = 0; k <= rings; k++) {
+    for (let j = 0; j <= turns; j++) {
+      p.push(...at(j, k));
+      const [a, b] = [at(j - 0.5, Math.max(0.5, k)), at(j + 0.5, Math.max(0.5, k))];
+      const [c, d] = [at(j, Math.max(0, k - 0.5)), at(j, Math.min(rings, k + 0.5))];
+      const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const [vx, vy, vz] = [d[0] - c[0], d[1] - c[1], d[2] - c[2]];
+      const m = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+      const len = Math.hypot(...m) || 1;
+      n.push(m[0]! / len, m[1]! / len, m[2]! / len);
+      if (k === rings || j === turns) continue;
+      const v = k * (turns + 1) + j;
+      idx.push(v, v + 1, v + turns + 1, v + 1, v + turns + 2, v + turns + 1);
+    }
+  }
+  return painted(p, n, idx, hex);
+}
+
 /** 躺在 y=0 平面上的圓環：R 大半徑、q 粗細 */
 export const ring = (R: number, q: number, hex: string, sides = 18): Shape =>
   lathe(arc(R, 0, q, -180, 180, 8), hex, sides);

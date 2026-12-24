@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { Cook, gather, startLevel } from './cook.ts';
+import { Cook, closeAll, gather, startLevel } from './cook.ts';
+
+test.afterEach(closeAll);
 
 test('第一次來的人：開房、朋友從邀請連結進來、玩完一關、看星星、回選關、再開一局', async ({ browser }) => {
   const [a, b] = [await browser.newContext(), await browser.newContext()];
@@ -35,8 +37,12 @@ test('第一次來的人：開房、朋友從邀請連結進來、玩完一關�
   await host.page.waitForTimeout(1200);
   await host.shot('04-lobby');
 
-  await startLevel([host, guest]);
-  await host.page.waitForTimeout(800);
+  await host.button(/^開始/).tap();
+  // 今日菜單：朋友先看好了，房主等時間到自己開始
+  await guest.button(/^看好了/).tap();
+  await expect(host.page.getByRole('heading', { name: '今日菜單' })).toBeVisible();
+  await host.shot('05-menu');
+  for (const c of [host, guest]) await c.phase('playing', 40_000);
   await host.shot('05-start');
   const cooking = Promise.all([host.cookUntil(), guest.cookUntil()]);
   await host.page.waitForTimeout(45_000);

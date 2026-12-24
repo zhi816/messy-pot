@@ -1,10 +1,14 @@
+import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { normalizeRoomCode } from '../../../shared/codes.ts';
 import { ROOM } from '../../../shared/config.ts';
 import { parseName } from '../../../shared/name.ts';
+import type { Session } from '../../contract.ts';
+import type { Box } from '../model/bubbles.ts';
 import { MAX_STARS, totalStars } from '../model/hud.ts';
+import { starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
-import { Button, Star } from './parts.tsx';
+import { Button, Pic } from './parts.tsx';
 
 /** 暱稱輸入框：打完就存，沒打也能玩（用預設的名字） */
 export function NameField({ store }: { store: Store }) {
@@ -38,6 +42,20 @@ export function NameField({ store }: { store: Store }) {
   );
 }
 
+/** 首頁、邀請連結、進房中共用：上面一塊招牌，下面一張單子 */
+function Counter({ children }: { children: ComponentChildren }) {
+  return (
+    <section class="side">
+      <h1 class="logo signboard" aria-label="一鍋亂">
+        <b>一</b>
+        <b>鍋</b>
+        <b>亂</b>
+      </h1>
+      <div class="ticket">{children}</div>
+    </section>
+  );
+}
+
 export function Home({ store }: { store: Store }) {
   const [invited, setInvited] = useState(() => store.platform.invite.roomFromUrl());
   const [text, setText] = useState('');
@@ -48,16 +66,23 @@ export function Home({ store }: { store: Store }) {
   return (
     <main class="home">
       <div class="corner">
+        <Button store={store} class="account" onClick={() => (store.sheet.value = 'login')}>
+          <Pic store={store} id={starPic(true)} />
+          <b>
+            {stars}
+            <small>/{MAX_STARS}</small>
+          </b>
+          <span>{login.value ?? '取個 ID 保存紀錄'}</span>
+        </Button>
+        <Button store={store} icon="sound" label="聲音" onClick={() => (store.sheet.value = 'sound')} />
+      </div>
+      <div class="corner low">
         <Button store={store} icon="shirt" onClick={() => (store.sheet.value = 'look')}>
           換造型
         </Button>
       </div>
-      <section class="side">
-        <h1 class="logo">
-          <b>一</b>
-          <b>鍋</b>
-          <b>亂</b>
-        </h1>
+      <Counter>
+        {invited && <h2>朋友找你一起煮</h2>}
         <NameField store={store} />
         {invited ? (
           <>
@@ -81,6 +106,7 @@ export function Home({ store }: { store: Store }) {
             <Button store={store} kind="main" disabled={store.busy.value} onClick={() => void store.open()}>
               {store.busy.value ? '開房中…' : '開房間'}
             </Button>
+            <p class="or">或加入朋友的房間</p>
             <form
               class="join"
               onSubmit={(e) => {
@@ -90,7 +116,7 @@ export function Home({ store }: { store: Store }) {
             >
               <input
                 value={text}
-                placeholder="朋友的房間代碼"
+                placeholder="4 碼房號"
                 aria-label="房間代碼"
                 maxLength={8}
                 autocomplete="off"
@@ -105,21 +131,73 @@ export function Home({ store }: { store: Store }) {
             </form>
           </>
         )}
-        <div class="row foot">
-          <Button store={store} kind="quiet" onClick={() => (store.sheet.value = 'login')}>
-            <Star on />
-            {stars}／{MAX_STARS}
-            <span class="id">{login.value ?? '取個 ID 保存紀錄'}</span>
-          </Button>
-          <Button
-            store={store}
-            kind="quiet"
-            icon="sound"
-            label="聲音"
-            onClick={() => (store.sheet.value = 'sound')}
-          />
-        </div>
-      </section>
+      </Counter>
+      {store.retrying.value && (
+        <p class="lost" role="status">
+          連不上線，正在重試…
+        </p>
+      )}
     </main>
+  );
+}
+
+/** 按了加入、還沒進到房間。連不上時留在這裡，網路回來自動進去 */
+export function Enter({ store, session }: { store: Store; session: Session }) {
+  const offline = session.error.value === 'offline';
+  const shaky = session.link.value === 'reconnecting';
+  return (
+    <main class="home">
+      <Counter>
+        <div class="entering" role="status">
+          <h2>
+            進入房間 <b>{store.code.value}</b>
+          </h2>
+          <p class={offline ? 'bad' : ''}>
+            {offline
+              ? '連不上線，網路好了會自動進去'
+              : shaky
+                ? '連線不太穩，再試一次…'
+                : '廚房門開了，馬上進去'}
+          </p>
+          <span class="dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+        <Button store={store} back onClick={() => store.leave()}>
+          回首頁
+        </Button>
+      </Counter>
+    </main>
+  );
+}
+
+/** 角色還沒載好：先放一個剪影和進度，按鈕照樣可以按。at 是大廳裡放角色的窗口 */
+export function Dressing({ store, at }: { store: Store; at: Box | null }) {
+  const spot = at
+    ? { left: `${at.x}px`, top: `${at.y}px`, width: `${at.w}px`, height: `${at.h}px` }
+    : undefined;
+  return (
+    <div class={at ? 'boot small' : 'boot'} style={spot}>
+      <svg viewBox="0 0 100 146" aria-hidden="true">
+        <path d="M24 46C4 44 7 17 28 19 34 2 66 2 72 19c21-2 24 25 4 27z" />
+        <ellipse cx="50" cy="66" rx="38" ry="33" />
+        <path d="M36 92h28l7 32q-21 9-42 0zM33 97q-14 8-17 21 7 6 11-1l9-10zM67 97q14 8 17 21-7 6-11-1l-9-10zM34 122h14v19H30zM52 122h14l4 19H52z" />
+      </svg>
+      {store.director.state.value === 'loading' ? (
+        <p role="status">
+          換衣服中…
+          <progress value={store.director.progress.value} aria-label="載入進度" />
+        </p>
+      ) : (
+        <p class="bad" role="alert">
+          畫面沒載完
+          <Button store={store} kind="main" onClick={() => void store.director.load()}>
+            再試一次
+          </Button>
+        </p>
+      )}
+    </div>
   );
 }

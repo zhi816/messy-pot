@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { recipeOf } from '../../../shared/recipes.ts';
 import { partName, partSteps, wareName } from '../model/hud.ts';
+import { rawPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 
 /** 到處都用得到的小零件 */
@@ -33,6 +34,11 @@ const PATHS = {
   down: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   lock: 'M7 11V8a5 5 0 0110 0v3M5.5 11h13v9h-13z',
   dice: 'M5 5h14v14H5zM9 9v.1M15 9v.1M12 12v.1M9 15v.1M15 15v.1',
+  left: 'M14.5 6l-6 6 6 6',
+  right: 'M9.5 6l6 6-6 6',
+  plus: 'M12 5v14M5 12h14',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  none: 'M12 4a8 8 0 100 16 8 8 0 000-16M6.5 6.5l11 11',
   door: 'M13 4h6v16h-6M4 12h10M10.5 8L14.5 12l-4 4',
 } as const;
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => (
@@ -72,11 +78,11 @@ export function Button(p: {
   );
 }
 
-/** 餐點或料的小圖：直接用遊戲裡的模型拍的，還沒拍好時留空位 */
+/** 小圖：直接用遊戲裡的模型拍的，還沒拍好時留空位。名字見 model/pictures.ts */
 export function Pic({ store, id, class: name = '' }: { store: Store; id: string; class?: string }) {
   useEffect(() => store.director.want([id]), [store, id]);
-  const url = store.director.icons.value.get(id);
-  return <span class={`pic ${name}`}>{url && <img src={url} alt="" draggable={false} />}</span>;
+  const picture = store.director.icons.value.get(id);
+  return <span class={`pic ${name}`}>{picture && <img src={picture.url} alt="" draggable={false} />}</span>;
 }
 
 /** 一道菜的做法：番茄 切→煮，裝盤子 */
@@ -94,7 +100,7 @@ export function Recipe({ store, id }: { store: Store; id: string }) {
         <div class="how">
           {partSteps(id).map((p, i) => (
             <span class="part" key={`${p.item}${i}`} title={partName(p.item)}>
-              <Pic store={store} id={p.item} />
+              <Pic store={store} id={rawPic(p.item)} />
               {p.name}
               {p.steps.map((s) => (
                 <em key={s}>{s}</em>

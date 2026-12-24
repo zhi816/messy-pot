@@ -1,11 +1,28 @@
 import type { Json } from '../../../shared/entities.ts';
-import type { LevelMap, Station } from '../../../shared/levels/types.ts';
+import type { LevelDef, LevelMap, Station } from '../../../shared/levels/types.ts';
+import type { Look } from '../../../shared/look.ts';
 import { cookTicks, heatState, workDone } from '../../../shared/sim/cooking.ts';
-import type { CallWire, Process, StationWire } from '../../../shared/sim/types.ts';
-import { callView, EMOTES, orderViews } from '../model/hud.ts';
+import type { Process, StationWire } from '../../../shared/sim/types.ts';
+import { headOf, type Plan, planBubbles } from '../model/bubble-plan.ts';
+import {
+  type Box,
+  BUBBLE,
+  cover,
+  framed,
+  freest,
+  hudBoxes,
+  orderWidth,
+  type Placed,
+  payWidth,
+  waitingBox,
+  within,
+} from '../model/bubbles.ts';
+import { type CallView, callView, EMOTES, moodOf, type OrderView, orderViews } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
-import { type Point, project, type View, worldX, worldZ } from '../model/view.ts';
-import { badgeHeight, seatOf } from './kitchen.ts';
+import { COIN, facePic } from '../model/pictures.ts';
+import { type Place, placeId, shifted } from '../model/seats.ts';
+import { type Insets, type Point, project, railHeight, type View, worldX, worldZ } from '../model/view.ts';
+import { badgeHeight } from './kitchen.ts';
 
 /**
  * 疊在 3D 上面的 2D 畫布：進度環、客人的泡泡、名牌、飄字。
@@ -13,12 +30,35 @@ import { badgeHeight, seatOf } from './kitchen.ts';
  * 狀態一律同時用形狀（勾、驚嘆號、火）和顏色表示，不只靠顏色。
  */
 
-const INK = '#5a3b2e';
-const CREAM = '#fffaf1';
-export const MOOD = { green: '#5bb35f', yellow: '#eda928', red: '#e4503c' } as const;
+/** 顏色和字型都讀介面的變數（theme.css），換配色時畫布跟著換 */
+let INK = '';
+let CREAM = '';
+let WATER = '';
+let HEAT = '';
+let PAPER = '';
+let DIM = '';
+let FONT = '';
+const MOOD = { green: '', yellow: '', red: '' };
+function readTheme(): void {
+  const css = getComputedStyle(document.documentElement);
+  const pick = (name: string): string => css.getPropertyValue(name).trim();
+  INK = pick('--ink');
+  CREAM = pick('--enamel');
+  WATER = pick('--mist-deep');
+  HEAT = pick('--yolk');
+  PAPER = pick('--pay');
+  DIM = pick('--cream-edge');
+  FONT = pick('--font');
+  Object.assign(MOOD, { green: pick('--scallion'), yellow: pick('--soon'), red: pick('--tomato') });
+}
+/** 座位顏色加深，白字放在上面、或當字的顏色才看得清楚 */
+const deep = (hex: string): string => {
+  const part = (at: number, dark: number) =>
+    Math.round(Number.parseInt(hex.slice(at, at + 2), 16) * 0.78 + dark * 0.22);
+  return `rgb(${part(1, 27)} ${part(3, 18)} ${part(5, 10)})`;
+};
 /** 廚房裡名牌最寬多少：約兩格，走近時才不會疊成一團 */
 const KITCHEN_NAME = 88;
-const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
 
 export interface Person {
   seat: number;
@@ -26,6 +66,7 @@ export interface Person {
   x: number;
   z: number;
   on: boolean;
+  look?: Look;
 }
 interface Float {
   text: string;
@@ -40,13 +81,24 @@ export interface OverlayFrame {
   dt: number;
   tick: number;
   view: View;
+  level: LevelDef;
   map: LevelMap;
   entities: ReadonlyMap<string, Json>;
   people: readonly Person[];
   me: number;
+  /** 自己中途才來，在等下一關 */
+  waits: boolean;
+  /** 介面倍率和瀏海：泡泡跟著縮放，也要避開角落的分數和按鈕 */
+  u: number;
+  safe: Insets;
 }
 
-/** 圖示：餐點 id 或料 → 去背小圖 */
+/** 叫人結帳的泡泡在名單裡的代號，其他的是單號 */
+const PAYER = 'pay';
+type Head = Point & { chin: number };
+const NO_PLAN: Plan = { places: new Map(), orders: new Map(), pays: new Map(), spares: new Map() };
+
+/** 小圖：名字見 model/pictures.ts */
 export type Icons = ReadonlyMap<string, HTMLImageElement>;
 
 export class Overlay {
@@ -54,12 +106,26 @@ export class Overlay {
   private floats: Float[] = [];
   private readonly bubbles = new Map<number, { id: number; left: number }>();
   private readonly shorts = new Map<string, string>();
+  /** 每個位置的泡泡放哪裡，和它是替哪一關、哪個畫面大小算的 */
+  private plan: Plan = NO_PLAN;
+  private key = '';
+  private planned: View | null = null;
+  /** 現在有哪些泡泡 */
+  private readonly now = new Map<string, { head: Head; box: Placed }>();
+  /** 「客人叫你收錢」那一條；叫到自己時才有 */
+  private strip: Box | null = null;
+  /** 泡泡出現多久了：剛出現時彈一下 */
+  private readonly ages = new Map<string, number>();
+  private readonly spots = new Map<number, number>();
   private t = 0;
   private step = 0;
   icons: Icons = new Map();
 
   constructor(private readonly canvas: HTMLCanvasElement) {
+    readTheme();
     this.c = canvas.getContext('2d')!;
+    // 字型晚一點才載好：量過的寬度要重算
+    document.fonts?.addEventListener('loadingdone', () => this.shorts.clear());
   }
 
   float(text: string, good: boolean, x: number, y: number, z: number): void {
@@ -73,6 +139,12 @@ export class Overlay {
   clear(): void {
     this.floats = [];
     this.bubbles.clear();
+    this.ages.clear();
+    this.spots.clear();
+    this.now.clear();
+    this.plan = NO_PLAN;
+    this.key = '';
+    this.strip = null;
     this.c.setTransform(1, 0, 0, 1, 0, 0);
     this.c.clearRect(0, 0, this.canvas.width, this.canvas.height);
   }
@@ -86,16 +158,22 @@ export class Overlay {
       const wire = f.entities.get(s.id) as StationWire | undefined;
       if (wire) this.station(s, wire, f.tick, spot(s));
     }
-    for (const o of orderViews(f.entities, f.tick)) {
-      const s = o.table ? f.map.byId.get(o.table) : undefined;
-      if (!s) continue;
-      // 客人坐在桌子外側，泡泡要對準人，不能對準桌心
-      const seat = seatOf(f.map, s);
-      const at = project(f.view, worldX(w, s.x) + seat.x, 1.08 + seat.y, worldZ(h, s.y) + seat.z);
-      this.order(at, o, f.view);
-    }
-    this.call(f, spot);
-    this.names(f.view, f.people, f.me, KITCHEN_NAME);
+    const orders = orderViews(f.entities, f.tick);
+    const call = callView(f.entities, f.tick);
+    this.arrange(f, orders, call);
+    if (call?.seat === f.me) this.arrow(f);
+    this.tags(f);
+    // 離客人遠的先畫，拉長的尖角才不會壓在別人的泡泡上
+    const reach = (o: OrderView): number => {
+      const at = this.now.get(o.key);
+      return at ? Math.hypot(at.box.x + at.box.w / 2 - at.head.x, at.box.y - at.head.y) : 0;
+    };
+    for (const o of [...orders].sort((a, b) => reach(b) - reach(a)))
+      this.bubble(f, o.key, o.mood, (box) => this.order(box, o, f.u), o.left < 0.2);
+    if (call) this.bubble(f, PAYER, 'pay', (box) => this.pay(box, call, f), false);
+    for (const id of this.ages.keys()) if (!this.now.has(id)) this.ages.delete(id);
+    if (this.strip) this.called(this.strip, f);
+    this.shouts(f);
     this.rise(f);
   }
 
@@ -117,7 +195,7 @@ export class Overlay {
     const key = `${size}|${Math.round(max)}|${name}`;
     const known = this.shorts.get(key);
     if (known !== undefined) return known;
-    this.c.font = `800 ${size}px ${FONT}`;
+    this.c.font = `900 ${size}px ${FONT}`;
     const chars = [...name];
     let n = chars.length;
     const text = () => (n < chars.length ? `${chars.slice(0, n).join('')}…` : name);
@@ -160,7 +238,7 @@ export class Overlay {
     c.beginPath();
     c.arc(at.x, at.y, r, 0, Math.PI * 2);
     c.lineWidth = 5;
-    c.strokeStyle = 'rgba(255,250,241,.92)';
+    c.strokeStyle = 'rgba(255,253,247,.92)';
     c.stroke();
     if (part <= 0) return;
     c.beginPath();
@@ -197,7 +275,7 @@ export class Overlay {
   }
   private text(s: string, x: number, y: number, size: number, fill: string, edge?: string): void {
     const { c } = this;
-    c.font = `800 ${size}px ${FONT}`;
+    c.font = `900 ${size}px ${FONT}`;
     if (edge) {
       c.lineWidth = Math.max(3, size * 0.24);
       c.strokeStyle = edge;
@@ -205,6 +283,14 @@ export class Overlay {
     }
     c.fillStyle = fill;
     c.fillText(s, x, y);
+  }
+  /** 小圖放進 w×h 的框裡，中心在 (x, y)，不變形 */
+  private picture(key: string, x: number, y: number, w: number, h: number): void {
+    const icon = this.icons.get(key);
+    if (!icon?.complete || icon.naturalWidth === 0) return;
+    const s = Math.min(w / icon.naturalWidth, h / icon.naturalHeight);
+    const [iw, ih] = [icon.naturalWidth * s, icon.naturalHeight * s];
+    this.c.drawImage(icon, x - iw / 2, y - ih / 2, iw, ih);
   }
   private tickMark(at: Point, size: number): void {
     const { c } = this;
@@ -223,19 +309,19 @@ export class Overlay {
       const pulse = 1 + Math.sin(this.t * 10) * 0.12;
       this.dot({ x: at.x, y: at.y - 14 }, 12 * pulse, MOOD.red);
       this.text('!', at.x, at.y - 13, 17, CREAM);
-      if (wire.w) this.pie({ x: at.x, y: at.y - 14 }, 17, workDone(wire.w, tick) / wire.w.n, '#4aa3df');
+      if (wire.w) this.pie({ x: at.x, y: at.y - 14 }, 17, workDone(wire.w, tick) / wire.w.n, WATER);
       return;
     }
     if (wire.w) {
       const done = workDone(wire.w, tick) / wire.w.n;
-      if (done > 0) this.pie(at, 13, done, s.kind === 'sink' ? '#4aa3df' : MOOD.green);
+      if (done > 0) this.pie(at, 13, done, s.kind === 'sink' ? WATER : MOOD.green);
       return;
     }
     if (!wire.cook || !s.item) return;
     const process = s.item as Process;
     const state = heatState(process, wire.cook, tick);
     if (state === 'cooking') {
-      this.pie(at, 14, (tick - (wire.cook.k ?? tick)) / cookTicks(process), '#f29a2e');
+      this.pie(at, 14, (tick - (wire.cook.k ?? tick)) / cookTicks(process), MOOD.yellow);
     } else if (state === 'done') {
       this.dot({ x: at.x + 12, y: at.y - 8 }, 9, MOOD.green, CREAM);
       this.tickMark({ x: at.x + 12, y: at.y - 8 }, 4.5);
@@ -249,7 +335,7 @@ export class Overlay {
         c.lineTo(p.x + 14, p.y + 11);
         c.lineTo(p.x - 14, p.y + 11);
         c.closePath();
-        c.fillStyle = '#ffd34d';
+        c.fillStyle = HEAT;
         c.fill();
         c.strokeStyle = INK;
         c.lineWidth = 2.5;
@@ -260,127 +346,389 @@ export class Overlay {
   }
 
   // ───────── 客人 ─────────
-  private order(at: Point, o: ReturnType<typeof orderViews>[number], v: View): void {
-    const size = 24;
-    const items = o.asking ? 1 : o.dishes.length;
-    const w = items * size + 12;
-    // 靠邊的桌子泡泡往內推，不要超出畫面
-    const x = Math.min(v.width - w / 2 - 4, Math.max(w / 2 + 4, at.x));
-    const y = Math.max(40, at.y - 26);
-    const tail = Math.max(8, at.y - (y + 17));
-    this.capsule(x, y, w, 34, CREAM, MOOD[o.mood], tail, at.x);
+  private callee(f: OverlayFrame, call: CallView): string {
+    return call.seat === null ? '誰都可以' : (f.people.find((p) => p.seat === call.seat)?.name ?? '');
+  }
+
+  /** 泡泡的位置開關卡時算好，整局不動；畫面大小變了才重算 */
+  private arrange(f: OverlayFrame, orders: readonly OrderView[], call: CallView | null): void {
+    const { u, view, safe, waits } = f;
+    const key = `${f.level.id}${waits}`;
+    if (key !== this.key || view !== this.planned) {
+      [this.key, this.planned] = [key, view];
+      this.plan = planBubbles(f, waits ? [waitingBox(view.width, u, safe)] : []);
+      this.strip = null;
+    }
+    const { plan } = this;
+    this.now.clear();
+    const put = (id: string, slot: Placed | undefined, place: Place | undefined, w: number) => {
+      if (!slot || !place) return;
+      const head = headOf(view, place);
+      this.now.set(id, { head, box: within(slot, w * u, head.x) });
+    };
+    const taken = new Set<string>();
+    for (const o of orders) {
+      const at = placeId(o.table ?? undefined, o.stand);
+      taken.add(at);
+      const w = o.asking ? BUBBLE.ask : orderWidth(o.dishes.length);
+      put(o.key, plan.orders.get(at), plan.places.get(at), w);
+    }
+    if (!call) return;
+    const at = placeId(call.at, call.stand);
+    const place = plan.places.get(at);
+    const both = taken.has(at) && place !== undefined;
+    const slot = (both ? plan.spares : plan.pays).get(at);
+    put(PAYER, slot, both ? shifted(place) : place, payWidth(this.callee(f, call)));
+    if (call.seat !== f.me) this.strip = null;
+    else this.strip ??= this.stripAt(f);
+  }
+
+  /** 「客人叫你收錢」那一條放哪裡：上緣或食譜欄上面，挑沒蓋到客人、泡泡和爐火的地方，盡量靠上面中間 */
+  private stripAt({ view, map, u, safe }: OverlayFrame): Box {
+    const { w, h } = map.grid;
+    const size = { w: 134 * u, h: 27 * u };
+    const rings = map.stations
+      .filter((s) => s.kind === 'stove')
+      .map((s) => project(view, worldX(w, s.x), badgeHeight(s), worldZ(h, s.y)))
+      .map((p) => ({ x: p.x - 16, y: p.y - 16, w: 32, h: 32 }));
+    const avoid = [...rings];
+    for (const { box, head } of this.now.values())
+      avoid.push(framed(box, BUBBLE.edge * u), {
+        x: head.x - 12 * u,
+        y: head.y,
+        w: 24 * u,
+        h: head.chin - head.y,
+      });
+    const top = safe.top + 5 * u;
+    const low = view.height - safe.bottom - railHeight(u) - size.h - 10 * u;
+    const [from, to] = [safe.left + 104 * u, view.width - safe.right - 98 * u - size.w];
+    let [best, least]: [Box, number] = [{ ...size, x: from, y: top }, Number.POSITIVE_INFINITY];
+    for (const y of [top, low]) {
+      for (let x = from; x <= to; x += 6 * u) {
+        const box = { ...size, x, y };
+        const middle = Math.abs(x + size.w / 2 - view.width / 2) * 0.1;
+        const cost = avoid.reduce((sum, b) => sum + cover(box, b), 0) + middle + (y === top ? 0 : 60);
+        if (cost < least) [best, least] = [box, cost];
+      }
+    }
+    return best;
+  }
+
+  /** 一個泡泡：畫外框和尖角，內容由 inside 畫 */
+  private bubble(
+    f: OverlayFrame,
+    id: string,
+    tone: keyof typeof MOOD | 'pay',
+    inside: (box: Box) => void,
+    late: boolean,
+  ): void {
+    const now = this.now.get(id);
+    if (!now) return;
+    const { box, head } = now;
+    const age = (this.ages.get(id) ?? 0) + this.step;
+    this.ages.set(id, age);
+
+    const { c } = this;
+    const { u } = f;
+    const call = tone === 'pay' ? callView(f.entities, f.tick) : null;
+    const edge = tone !== 'pay' ? MOOD[tone] : call?.seat == null ? INK : deep(seatColor(call.seat));
+    c.save();
+    // 剛出現時彈一下；快要走人時左右晃，趕時間不只靠顏色
+    const pop = Math.min(1, age / 0.18);
+    const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
+    c.translate(cx + (late ? Math.sin(this.t * 24) * 1.6 : 0), cy);
+    c.scale(0.7 + 0.3 * pop, 0.7 + 0.3 * pop);
+    c.translate(-cx, -cy);
+    this.shell(box, box.side, head, edge, tone === 'pay' ? PAPER : CREAM, u);
+    inside(box);
+    c.restore();
+  }
+
+  private shell(
+    b: Box,
+    side: Placed['side'],
+    head: Point & { chin: number },
+    edge: string,
+    fill: string,
+    u: number,
+  ) {
+    const { c } = this;
+    const [t, k] = [7 * u, 14 * u];
+    c.beginPath();
+    c.roundRect(b.x, b.y, b.w, b.h, b.h / 2);
+    // 尖角要和外框同一個方向（順時針），疊到的地方才不會被挖空
+    const spike = (from: Point, tip: Point, to: Point) => {
+      c.moveTo(from.x, from.y);
+      c.lineTo(tip.x, tip.y);
+      c.lineTo(to.x, to.y);
+    };
+    if (side === 'above' || side === 'below') {
+      const x = Math.min(b.x + b.w - k, Math.max(b.x + k, head.x));
+      // 泡泡離得遠時尖角拉長到客人旁邊，才知道是誰的
+      const long = Math.max(t, (side === 'above' ? head.y - b.y - b.h : b.y - head.chin) - 3 * u);
+      const tip = Math.min(x + long, Math.max(x - long, head.x));
+      const [l, r] = [x - t, x + t];
+      if (side === 'above') {
+        const y = b.y + b.h - 1;
+        spike({ x: r, y }, { x: tip, y: y + 1 + long }, { x: l, y });
+      } else spike({ x: l, y: b.y + 1 }, { x: tip, y: b.y - long }, { x: r, y: b.y + 1 });
+    } else {
+      const y = b.y + b.h / 2;
+      if (side === 'right') {
+        const x = b.x + 4 * u;
+        const long = Math.max(t, b.x - head.x - 14 * u);
+        spike({ x, y: y + t }, { x: b.x - long, y }, { x, y: y - t });
+      } else {
+        const x = b.x + b.w - 4 * u;
+        const long = Math.max(t, head.x - b.x - b.w - 14 * u);
+        spike({ x, y: y - t }, { x: b.x + b.w + long, y }, { x, y: y + t });
+      }
+    }
+    c.save();
+    c.shadowColor = 'rgba(69,49,31,.45)';
+    c.shadowBlur = 5 * u;
+    c.shadowOffsetY = 2 * u;
+    c.lineWidth = 5 * u;
+    c.strokeStyle = edge;
+    c.stroke();
+    c.restore();
+    c.fillStyle = fill;
+    c.fill();
+  }
+
+  /** 耐心圓餅：剩多少就剩多大一塊 */
+  private patience(x: number, y: number, r: number, left: number, color: string): void {
+    const { c } = this;
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fillStyle = DIM;
+    c.fill();
+    c.strokeStyle = 'rgba(69,49,31,.35)';
+    c.lineWidth = 1.5;
+    c.stroke();
+    if (left <= 0) return;
+    c.beginPath();
+    c.moveTo(x, y);
+    // 從 12 點鐘方向順時針吃掉
+    c.arc(x, y, r, -Math.PI / 2 + Math.PI * 2 * (1 - left), Math.PI * 1.5);
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+  }
+
+  private order(b: Box, o: OrderView, u: number): void {
+    const y = b.y + b.h / 2;
+    this.patience(b.x + 16 * u, y, 10 * u, o.left, MOOD[o.mood]);
     if (o.asking) {
-      this.text('!', x, y - 2 + Math.sin(this.t * 6) * 1.5, 21, MOOD.red);
+      this.text('點餐', b.x + 46 * u, y + 0.5 * u, 15 * u, INK);
     } else {
       o.dishes.forEach((d, i) => {
-        const cx = x - w / 2 + 6 + size * (i + 0.5);
-        const icon = this.icons.get(d.id);
+        const x = b.x + (43 + i * BUBBLE.more) * u;
         this.c.globalAlpha = d.done ? 0.35 : 1;
-        if (icon?.complete && icon.naturalWidth > 0) this.c.drawImage(icon, cx - 13, y - 17, 26, 26);
+        this.picture(d.id, x, y, 31 * u, 28 * u);
         this.c.globalAlpha = 1;
-        if (d.done) {
-          this.dot({ x: cx, y: y - 4 }, 7, MOOD.green, CREAM);
-          this.tickMark({ x: cx, y: y - 4 }, 3.5);
-        }
+        if (!d.done) return;
+        this.dot({ x, y }, 8 * u, MOOD.green, CREAM);
+        this.tickMark({ x, y }, 4 * u);
       });
     }
-    // 耐心條
+    if (!o.hurry) return;
     const { c } = this;
-    c.fillStyle = 'rgba(90,59,46,.18)';
     c.beginPath();
-    c.roundRect(x - w / 2 + 6, y + 9, w - 12, 5, 2.5);
+    c.roundRect(b.x + b.w - 18 * u, b.y + b.h - 13 * u, 16 * u, 13 * u, 6 * u);
+    c.fillStyle = MOOD.red;
     c.fill();
-    c.fillStyle = MOOD[o.mood];
-    c.beginPath();
-    c.roundRect(x - w / 2 + 6, y + 9, Math.max(3, (w - 12) * o.left), 5, 2.5);
-    c.fill();
-    if (o.hurry) this.text('急', x + w / 2 - 1, y - 16, 12, CREAM, MOOD.red);
+    this.text('急', b.x + b.w - 10 * u, b.y + b.h - 6 * u, 11 * u, CREAM);
   }
 
-  private call(f: OverlayFrame, spot: (s: Station, y?: number) => Point): void {
-    const n = callView(f.entities, f.tick);
-    const s = n && f.map.byId.get((f.entities.get('n') as unknown as CallWire).at);
-    if (!n || !s) return;
-    const at = spot(s, 1.1);
-    const mine = n.seat === f.me || n.seat === null;
-    const name = n.seat === null ? '誰都可以' : (f.people.find((p) => p.seat === n.seat)?.name ?? '');
-    const label = `${mine && n.seat !== null ? '你' : name}來結帳 $${n.money}`;
-    this.c.font = `800 13px ${FONT}`;
-    const w = this.c.measureText(label).width + 20;
-    const x = Math.min(f.view.width - w / 2 - 6, Math.max(w / 2 + 6, at.x));
-    const y = Math.max(40, at.y - 24 + (mine ? Math.sin(this.t * 8) * 3 : 0));
-    const color = n.seat === null ? INK : seatColor(n.seat);
-    const tail = Math.max(6, at.y - (y + 13));
-    this.capsule(x, y, w, 26, color, CREAM, tail, at.x);
-    this.text(label, x, y + 1, 13, CREAM);
-    this.c.fillStyle = CREAM;
-    this.c.fillRect(x - w / 2 + 10, y + 9, (w - 20) * n.left, 2.5);
-    if (n.seat === f.me) this.arrow(f, at);
+  /** 只有結帳才指名：寫出叫的是誰，等太久變成誰都可以 */
+  private pay(b: Box, call: CallView, f: OverlayFrame): void {
+    const { c } = this;
+    const { u } = f;
+    const y = b.y + b.h / 2;
+    this.patience(b.x + 16 * u, y, 10 * u, call.left, MOOD[moodOf(call.left)]);
+    const who = f.people.find((p) => p.seat === call.seat);
+    const [x, r] = [b.x + 43 * u, 12 * u];
+    if (who?.look) {
+      c.save();
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.lineWidth = 3.5 * u;
+      c.strokeStyle = deep(seatColor(who.seat));
+      c.stroke();
+      c.fillStyle = CREAM;
+      c.fill();
+      c.clip();
+      this.picture(facePic(who.look), x, y, r * 2, r * 2);
+      c.restore();
+      this.picture(COIN, x + 11 * u, y - 10 * u, 14 * u, 14 * u);
+    } else this.picture(COIN, x, y, 24 * u, 24 * u);
+    const room = b.x + b.w - (x + r + 4 * u) - 6 * u;
+    c.textAlign = 'left';
+    const color = who ? deep(seatColor(who.seat)) : INK;
+    this.text(this.short(this.callee(f, call), 13 * u, room), x + r + 5 * u, y + 0.5 * u, 13 * u, color);
+    c.textAlign = 'center';
   }
 
-  /** 從自己指向叫你的客人 */
-  private arrow(f: OverlayFrame, to: Point): void {
+  /** 叫到自己時，上緣多一條提示 */
+  private called({ x, y: top, w, h }: Box, f: OverlayFrame): void {
+    const { c } = this;
+    const { u } = f;
+    const y = top + Math.sin(this.t * 6) * 1.2;
+    c.beginPath();
+    c.roundRect(x, y, w, h, 13 * u);
+    c.lineWidth = 4 * u;
+    c.strokeStyle = CREAM;
+    c.stroke();
+    c.fillStyle = deep(seatColor(f.me));
+    c.fill();
+    this.picture(COIN, x + 20 * u, y + h / 2, 19 * u, 19 * u);
+    this.text('客人叫你收錢', x + 80 * u, y + h / 2 + 0.5 * u, 15 * u, CREAM);
+  }
+
+  /** 從自己指向叫你的客人。走近了就不用指 */
+  private arrow(f: OverlayFrame): void {
     const me = f.people.find((p) => p.seat === f.me);
-    if (!me) return;
-    const from = project(f.view, me.x, 0.4, me.z);
+    const to = this.now.get(PAYER)?.head;
+    if (!me || !to) return;
+    const { u } = f;
+    const from = project(f.view, me.x, 0.3, me.z);
     const [dx, dy] = [to.x - from.x, to.y - from.y];
-    const len = Math.hypot(dx, dy);
-    if (len < 70) return;
+    if (Math.hypot(dx, dy) < 80 * u) return;
     const { c } = this;
     const a = Math.atan2(dy, dx);
+    const near = {
+      x: from.x + Math.cos(a) * 50 * u - 24 * u,
+      y: from.y + Math.sin(a) * 50 * u - 24 * u,
+      w: 48 * u,
+      h: 48 * u,
+    };
+    // 被泡泡蓋住一半的箭頭看不懂；這時候已經在客人旁邊了
+    if ([...this.now.values()].some((b) => cover(b.box, near) > 0)) return;
     for (let i = 0; i < 3; i++) {
-      const d = 40 + i * 13 + ((this.t * 26) % 13);
+      const d = (32 + i * 12 + ((this.t * 24) % 12)) * u;
       c.save();
       c.translate(from.x + Math.cos(a) * d, from.y + Math.sin(a) * d);
       c.rotate(a);
       c.beginPath();
-      c.moveTo(-4, -7);
-      c.lineTo(5, 0);
-      c.lineTo(-4, 7);
-      c.lineWidth = 7;
+      c.moveTo(-4 * u, -7 * u);
+      c.lineTo(5 * u, 0);
+      c.lineTo(-4 * u, 7 * u);
+      c.lineWidth = 7 * u;
       c.strokeStyle = CREAM;
       c.stroke();
-      c.lineWidth = 4;
-      c.strokeStyle = seatColor(f.me);
+      c.lineWidth = 4 * u;
+      c.strokeStyle = deep(seatColor(f.me));
       c.stroke();
       c.restore();
     }
   }
 
   // ───────── 人 ─────────
-  private names(v: View, people: readonly Person[], me: number, max: number, y = 1.02): void {
-    // 自己的名牌先占位置；和已經畫的疊到就往上移，不蓋住彼此
-    const taken: { x: number; y: number; half: number }[] = [];
-    for (const p of [...people].sort((a, b) => Number(b.seat === me) - Number(a.seat === me))) {
-      const at = project(v, p.x, y, p.z);
-      const size = p.seat === me ? 13 : 12;
-      // 斷線是另一行小字，名字才不會更擠
-      const label = this.short(p.name, size, max);
-      this.c.font = `800 ${size}px ${FONT}`;
-      const half = this.c.measureText(label).width / 2 + 4;
-      const nameX = Math.min(v.width - half, Math.max(half, at.x));
-      const tall = p.on ? 14 : 27;
-      const hit = () =>
-        taken.find((t) => Math.abs(t.x - nameX) < t.half + half - 4 && t.y > at.y - tall && t.y < at.y + 14);
-      for (let t = hit(), n = 0; t && n < 4; t = hit(), n++) at.y = t.y - 14;
-      taken.push({ x: nameX, y: at.y, half });
-      if (!p.on) taken.push({ x: nameX, y: at.y - 13, half: 14 });
-      this.c.globalAlpha = p.on ? 1 : 0.65;
-      this.text(label, nameX, at.y - 8, size, seatColor(p.seat), CREAM);
-      if (!p.on) this.text('斷線', nameX, at.y - 22, 11, INK, CREAM);
-      this.c.globalAlpha = 1;
-      const b = this.bubbles.get(p.seat);
-      const e = b && EMOTES[b.id];
-      if (!b || !e) continue;
-      const label2 = `${e.icon} ${e.text}`;
-      this.c.font = `800 14px ${FONT}`;
-      const w = this.c.measureText(label2).width + 22;
-      const x = Math.min(v.width - w / 2 - 6, Math.max(w / 2 + 6, at.x));
-      const top = Math.max(40, at.y - 34);
-      const tail = Math.max(6, at.y - (top + 14));
-      this.capsule(x, top, w, 28, CREAM, seatColor(p.seat), tail, at.x);
-      this.text(label2, x, top + 1, 14, INK);
+  /** 一塊名牌。自己的是深底白字，別人是淺底，底下一條座位顏色 */
+  private tag(x: number, y: number, label: string, w: number, p: Person, me: boolean, u: number): void {
+    const { c } = this;
+    const h = 15 * u;
+    c.globalAlpha = p.on ? 1 : 0.75;
+    c.beginPath();
+    c.roundRect(x - w / 2, y, w, h, 7 * u);
+    c.fillStyle = me ? deep(seatColor(p.seat)) : 'rgba(255,253,247,.94)';
+    c.fill();
+    if (!me) {
+      c.save();
+      c.clip();
+      c.fillStyle = seatColor(p.seat);
+      c.fillRect(x - w / 2, y + h - 2.4 * u, w, 2.4 * u);
+      c.restore();
     }
+    this.text(label, x, y + 7 * u, 11 * u, me ? CREAM : INK);
+    c.globalAlpha = 1;
+  }
+
+  /** 正在顯示火候或進度的工作站，名牌不要蓋住 */
+  private badges({ view, map, entities }: OverlayFrame): Box[] {
+    const { w, h } = map.grid;
+    const out: Box[] = [];
+    for (const s of map.stations) {
+      const wire = entities.get(s.id) as StationWire | undefined;
+      if (!wire?.cook) continue;
+      const p = project(view, worldX(w, s.x), badgeHeight(s), worldZ(h, s.y));
+      out.push({ x: p.x - 13, y: p.y - 13, w: 26, h: 26 });
+    }
+    return out;
+  }
+
+  /** 廚房裡的名牌：平常在腳下，被泡泡或別人擋到就換到頭上或旁邊 */
+  private tags(f: OverlayFrame): void {
+    const { u, view } = f;
+    const taken: Box[] = [
+      ...[...this.now.values()].map((b) => framed(b.box, BUBBLE.edge * u)),
+      ...(this.strip ? [this.strip] : []),
+      ...hudBoxes(view.width, u, f.safe),
+      ...this.badges(f),
+    ];
+    const mine = (p: Person) => Number(p.seat === f.me);
+    for (const p of [...f.people].sort((a, b) => mine(b) - mine(a))) {
+      const label = p.on
+        ? this.short(p.name, 11 * u, KITCHEN_NAME * u)
+        : `${this.short(p.name, 11 * u, 50 * u)} 斷線`;
+      this.c.font = `900 ${11 * u}px ${FONT}`;
+      const w = this.c.measureText(label).width + 10 * u;
+      const foot = project(view, p.x, 0, p.z + 0.27);
+      const top = project(view, p.x, 1.02, p.z);
+      const at = (x: number, y: number): Box => ({ x: x - w / 2, y, w, h: 15 * u });
+      const boxes = [
+        at(foot.x, foot.y),
+        at(top.x, top.y - 13 * u),
+        at(foot.x - 32 * u, foot.y - 12 * u),
+        at(foot.x + 32 * u, foot.y - 12 * u),
+        at(foot.x - 48 * u, foot.y),
+        at(foot.x + 48 * u, foot.y),
+      ];
+      const k = freest(boxes, taken, this.spots.get(p.seat));
+      this.spots.set(p.seat, k);
+      const box = boxes[k]!;
+      box.x = Math.min(view.width - w - 2, Math.max(2, box.x));
+      box.y = Math.min(view.height - f.safe.bottom - railHeight(u) - box.h - 2, box.y);
+      taken.push(box);
+      this.tag(box.x + w / 2, box.y, label, w, p, p.seat === f.me, u);
+    }
+  }
+
+  /** 大廳和結算：站成一排，名牌在頭上 */
+  private names(v: View, people: readonly Person[], me: number, max: number, y: number): void {
+    const u = Math.max(1, v.height / 375);
+    for (const p of people) {
+      const at = project(v, p.x, y, p.z);
+      const label = this.short(p.name, 11 * u, max - 10 * u);
+      this.c.font = `900 ${11 * u}px ${FONT}`;
+      const w = this.c.measureText(label).width + 10 * u;
+      const x = Math.min(v.width - w / 2 - 2, Math.max(w / 2 + 2, at.x));
+      this.tag(x, at.y - 16 * u, label, w, p, p.seat === me, u);
+      if (!p.on) this.text('斷線', x, at.y - 24 * u, 11 * u, INK, CREAM);
+      this.shout(v, p, { x: at.x, y: at.y - 14 * u });
+    }
+    this.hush();
+  }
+
+  // ───────── 喊話 ─────────
+  private shouts(f: OverlayFrame): void {
+    for (const p of f.people) this.shout(f.view, p, project(f.view, p.x, 1.02, p.z));
+    this.hush();
+  }
+  private shout(v: View, p: Person, at: Point): void {
+    const b = this.bubbles.get(p.seat);
+    const e = b && EMOTES[b.id];
+    if (!b || !e) return;
+    const label = `${e.icon} ${e.text}`;
+    this.c.font = `900 14px ${FONT}`;
+    const w = this.c.measureText(label).width + 22;
+    const x = Math.min(v.width - w / 2 - 6, Math.max(w / 2 + 6, at.x));
+    const y = Math.max(20, at.y - 28);
+    this.capsule(x, y, w, 28, CREAM, seatColor(p.seat), Math.max(6, at.y - (y + 14)), at.x);
+    this.text(label, x, y + 1, 14, INK);
+  }
+  private hush(): void {
     for (const [seat, b] of this.bubbles) {
       b.left -= this.step;
       if (b.left <= 0) this.bubbles.delete(seat);
@@ -394,7 +742,7 @@ export class Overlay {
       const at = project(f.view, x.x, x.y + x.age * 0.35, x.z);
       this.c.globalAlpha = Math.min(1, (1.5 - x.age) * 2.5);
       const pop = x.age < 0.15 ? 0.7 + x.age * 3 : 1.15 - Math.min(0.15, x.age - 0.15);
-      this.text(x.text, at.x, at.y, 20 * pop, x.good ? '#f7b52c' : MOOD.red, x.good ? INK : CREAM);
+      this.text(x.text, at.x, at.y, 20 * pop, x.good ? HEAT : MOOD.red, x.good ? INK : CREAM);
       this.c.globalAlpha = 1;
     }
   }

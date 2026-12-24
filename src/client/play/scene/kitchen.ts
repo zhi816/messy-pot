@@ -1,4 +1,5 @@
-import type { LevelDef, LevelMap, Station } from '../../../shared/levels/types.ts';
+import type { LevelDef, LevelMap, Station, VenueId } from '../../../shared/levels/types.ts';
+import { facing, standsIn, wholeMap } from '../model/seats.ts';
 import { TILE, TOP, worldX, worldZ } from '../model/view.ts';
 import { foodShape, stackShape, type Ware } from './food.ts';
 import type { Kit } from './kit.ts';
@@ -18,20 +19,12 @@ export function topHeight(s: Station): number {
   return TOP;
 }
 
+/** 椅面高度 */
+export const CHAIR = 0.2;
+
 /** 進度環、提示要浮在多高 */
 export const badgeHeight = (s: Station): number =>
   s.kind === 'table' || s.kind === 'chair' ? 1.0 : topHeight(s) + 0.28;
-
-/** 設備正面朝哪裡：轉向站得到人的那一側，靠鏡頭的優先 */
-function facing(map: LevelMap, x: number, y: number): number {
-  const { w, h, walk } = map.grid;
-  const open = (cx: number, cy: number) => cx >= 0 && cy >= 0 && cx < w && cy < h && walk[cy * w + cx] === 1;
-  if (open(x, y + 1)) return 0;
-  if (open(x + 1, y)) return Math.PI / 2;
-  if (open(x - 1, y)) return -Math.PI / 2;
-  if (open(x, y - 1)) return Math.PI;
-  return 0;
-}
 
 const METAL = '#b9c4c8';
 const DARK = '#4a4340';
@@ -81,6 +74,57 @@ const drinks = (): Shape =>
     put(box(0.34, 0.02, 0.26, 0.008, METAL), { y: 0.53, z: 0.14 }),
   );
 
+/** 砧板和刀。工作站上的刀太小、板子和檯面同色，縮成小圖看不出來，所以另外做一塊 */
+const boardAndKnife = (): Shape =>
+  fuse(
+    put(box(0.62, 0.07, 0.42, 0.035, '#c98a52'), { y: 0.035 }),
+    put(
+      fuse(
+        put(box(0.44, 0.035, 0.17, 0.016, '#e4ebee'), { x: 0.06, y: 0.1 }),
+        put(box(0.26, 0.055, 0.075, 0.025, '#4f7185'), { x: -0.28, y: 0.105, z: -0.045 }),
+      ),
+      { ry: 0.55, x: 0.02, y: 0.01 },
+    ),
+  );
+
+/** 只留 y 以上的面，並移到原點正上方：從整座爐子拿出上面的鍋子 */
+function above(s: Shape, y: number): Shape {
+  const i: number[] = [];
+  const [lo, hi] = [
+    [9, 9, 9],
+    [-9, -9, -9],
+  ];
+  for (let k = 0; k < s.i.length; k += 3) {
+    const tri = [s.i[k]!, s.i[k + 1]!, s.i[k + 2]!];
+    if (tri.some((v) => s.p[v * 3 + 1]! < y)) continue;
+    i.push(...tri);
+    for (const v of tri)
+      for (let a = 0; a < 3; a++) {
+        lo[a] = Math.min(lo[a]!, s.p[v * 3 + a]!);
+        hi[a] = Math.max(hi[a]!, s.p[v * 3 + a]!);
+      }
+  }
+  const to = new Map([...new Set(i)].map((v, k) => [v, k]));
+  const pick = (a: Float32Array) =>
+    Float32Array.from([...to.keys()].flatMap((v) => [a[v * 3]!, a[v * 3 + 1]!, a[v * 3 + 2]!]));
+  const cut = { p: pick(s.p), n: pick(s.n), c: pick(s.c), i: Uint32Array.from(i, (v) => to.get(v)!) };
+  return put(cut, { x: -(lo[0]! + hi[0]!) / 2, y: -lo[1]!, z: -(lo[2]! + hi[2]!) / 2 });
+}
+
+/** 一個步驟在哪種設備上做：整台，關卡縮圖用 */
+export const machineShape = (kit: Kit, step: string, venue: VenueId): Shape => {
+  if (step === '煮') return kit.piece('stove_pot', venue);
+  const machine = { 炒: wok, 煎: griddle, 炸: fryer, 裝: drinks, 烤: griddle }[step];
+  return machine ? fuse(kit.piece('counter', venue), machine()) : kit.piece('board', venue);
+};
+
+/** 食譜欄的廚具小圖：每個步驟用哪一樣，和廚房裡的是同一個模型 */
+export const toolShape = (kit: Kit, step: string): Shape => {
+  if (step === '煮') return above(kit.piece('stove_pot', 'alley-diner'), 0.53);
+  const machine = { 炒: wok, 煎: griddle, 炸: fryer, 裝: drinks, 烤: griddle }[step];
+  return machine ? above(machine(), 0.5) : boardAndKnife();
+};
+
 /** 木箱，裡面堆著看得到的食材 */
 function crate(kit: Kit, item: string): Shape {
   const food = foodShape(kit, item);
@@ -105,34 +149,13 @@ function crate(kit: Kit, item: string): Shape {
 }
 
 /** 客人的桌子：圓桌、桌布、椅子。客人坐在遠離走道的一側（seatOf） */
-const table = (cloth: string): Shape =>
+export const tableShape = (cloth: string): Shape =>
   fuse(
     disc(0.17, 0.03, '#8e5f36', 0.012, 0.13),
     put(disc(0.05, 0.33, '#a9743f', 0.012), { y: 0.02 }),
     put(disc(0.34, 0.05, '#dba66b', 0.02, 0.34, 26), { y: 0.33 }),
     put(disc(0.3, 0.022, cloth, 0.009, 0.29, 26), { y: 0.375 }),
   );
-
-export interface Seat {
-  x: number;
-  y: number;
-  z: number;
-  ry: number;
-}
-/** 客人相對桌子的位置：坐在走道的對面，臉朝桌子 */
-export function seatOf(map: LevelMap, s: Station): Seat {
-  if (s.kind === 'chair') {
-    const tx = s.tableCell !== undefined ? s.tableCell % map.grid.w : s.x;
-    const ty = s.tableCell !== undefined ? Math.floor(s.tableCell / map.grid.w) : s.y + 1;
-    return { x: 0, y: 0.08, z: 0, ry: Math.atan2(tx - s.x, ty - s.y) };
-  }
-  const face = facing(map, s.x, s.y);
-  const back = face + Math.PI;
-  // 坐在靠鏡頭這一側的客人放低一點、坐遠一點，頭才不會擋住桌上的菜
-  const near = Math.abs(Math.abs(face) - Math.PI) < 0.1;
-  const far = near ? 0.47 : 0.36;
-  return { x: Math.sin(back) * far, y: near ? -0.24 : 0.08, z: Math.cos(back) * far, ry: face };
-}
 
 const DIR = [Math.PI, Math.PI / 2, 0, -Math.PI / 2] as const;
 /** 輸送帶：前進方向畫箭頭，讓人一眼知道往哪送 */
@@ -170,6 +193,8 @@ function block(hex: string, plant: boolean): Shape {
 export interface KitchenModel {
   /** 不動的部分 */
   still: Shape;
+  /** 後牆：照畫面高度沉到檯面後面（model/view.ts wallFor） */
+  wall: Shape;
   /** 會移動的流理台：群組名稱 → 模型（位置以原位為準） */
   movers: ReadonlyMap<string, Shape>;
 }
@@ -205,9 +230,9 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
       case 'trash':
         return piece('bin');
       case 'table':
-        return table(kit.palette(venue).pal.awning ?? '#ef6a52');
+        return tableShape(kit.palette(venue).pal.awning ?? '#ef6a52');
       case 'chair':
-        return put(box(0.42, 0.2, 0.42, 0.04, '#b9763f'), { y: 0.1 });
+        return put(box(0.42, CHAIR, 0.42, 0.04, '#b9763f'), { y: CHAIR / 2 });
       case 'entrance':
         return put(box(0.72, 0.08, 0.72, 0.02, '#8e5f36'), { y: 0.04 });
       case 'belt':
@@ -219,6 +244,25 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
     }
   })();
   return s.kind === 'belt' || s.kind === 'table' ? own : put(own, { ry: turn });
+}
+
+/** 人行道的一塊磚（之後由外場地板的模型取代） */
+const paving = (odd: boolean): Shape =>
+  put(box(TILE, 0.06, TILE, 0.012, odd ? '#cfc9ba' : '#d9d3c5'), { y: -0.03 });
+/** 客人站的那幾排外面，兩邊多鋪幾格 */
+function pavement(level: LevelDef, map: LevelMap): { x: number; y: number }[] {
+  const { w, h } = map.grid;
+  const stands = standsIn(level, wholeMap(map));
+  const out: { x: number; y: number }[] = [];
+  const more = 6;
+  const add = (from: number, to: number, at: (k: number) => { x: number; y: number }) => {
+    for (let k = from; k <= to; k++) out.push(at(k));
+  };
+  if (stands.some((s) => s.y < 0)) for (const y of [-1, -2]) add(-more, w + more, (x) => ({ x, y }));
+  if (stands.some((s) => s.y > h - 1)) for (const y of [h, h + 1]) add(-more, w + more, (x) => ({ x, y }));
+  if (stands.some((s) => s.x < 0)) for (const x of [-1, -2]) add(0, h + 1, (y) => ({ x, y }));
+  if (stands.some((s) => s.x > w - 1)) for (const x of [w, w + 1]) add(0, h - 1, (y) => ({ x, y }));
+  return out;
 }
 
 export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenModel {
@@ -246,11 +290,14 @@ export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenM
     }
   }
   // 後牆在最上排設備的後面，不佔格子
-  for (let x = 0; x < w; x++) still.push(place(walls[(x * 3 + level.index) % 4]!, x, 0));
+  const wall = Array.from({ length: w }, (_, x) => place(walls[(x * 3 + level.index) % 4]!, x, 0));
+  // 櫃檯關的客人站在外面：腳下鋪一條人行道，一直鋪到畫面外
+  for (const { x, y } of pavement(level, map)) still.push(place(paving((x + y) % 2 !== 0), x, y));
   // 地基：整間廚房像放在桌上的模型
   still.push(grounded(put(box(w * TILE + 0.16, 0.3, h * TILE + 0.16, 0.06, wood), { y: -0.2 }), 0.01, 0.8));
   return {
     still: fuse(...still),
+    wall: fuse(...wall),
     movers: new Map([...movers].map(([name, list]) => [name, fuse(...list)])),
   };
 }
