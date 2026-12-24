@@ -207,6 +207,7 @@
    "beltDark": "#7f3839",
    "pants": "#66736a",
    "pantsDark": "#47524b",
+   "turnup": "#7b8878",
    "sock": "#fbf6ea",
    "sockDark": "#dccfb8",
    "straw": "#d6b67c",
@@ -243,6 +244,7 @@
    "tip": "#d9765a",
    "pants": "#4d5a70",
    "pantsDark": "#3a4457",
+   "turnup": "#5b6f92",
    "sock": "#fbf5ea",
    "shoe": "#d9765a",
    "sole": "#f6eedd"
@@ -594,6 +596,8 @@
   "outfit_onigiri_overalls": 414,
   "outfit_onigiri_trouser_legL": 408,
   "outfit_onigiri_trouser_legR": 408,
+  "outfit_onigiri_turnup_legL": 240,
+  "outfit_onigiri_turnup_legR": 240,
   "outfit_onigiri_coat": 640,
   "outfit_onigiri_neck": 286,
   "outfit_onigiri_lapelR": 160,
@@ -636,6 +640,8 @@
   "outfit_shrimp_overalls": 414,
   "outfit_shrimp_trouser_legL": 408,
   "outfit_shrimp_trouser_legR": 408,
+  "outfit_shrimp_turnup_legL": 240,
+  "outfit_shrimp_turnup_legR": 240,
   "outfit_shrimp_hoodie": 672,
   "outfit_shrimp_neck": 196,
   "outfit_shrimp_hood": 700,
@@ -662,8 +668,8 @@
   "sprout": 16990,
   "icecream": 17558,
   "chili": 15964,
-  "onigiri": 16478,
-  "shrimp": 16725
+  "onigiri": 16958,
+  "shrimp": 17205
  },
  "pivots": {
   "body": [
@@ -713,7 +719,7 @@
   "tomato": 0.3,
   "sprout": 0.3,
   "icecream": 0.3,
-  "chili": 0.3,
+  "chili": 0.42,
   "onigiri": 0.3,
   "shrimp": 0.31
  },
@@ -724,8 +730,8 @@
   "sprout": 0.5,
   "icecream": 0.55,
   "chili": 0.5,
-  "onigiri": 0.5,
-  "shrimp": 0.54
+  "onigiri": 0.42,
+  "shrimp": 0.42
  },
  "sets": {
   "mushroom": {

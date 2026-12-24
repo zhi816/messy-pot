@@ -8,9 +8,9 @@ from chef_body import normals
 K = 'onigiri'
 PALETTE = dict(skin='#fbdcc4', blush='#eda18c', white='#fffdf8', light='#ffffff', eyeShade='#d8bba4', iris='#4c5680', irisDark='#1f2233', lash='#2b2a33', brow='#3e4a42', lip='#9a5548',
                hair='#56635a', hairTip='#8d9c84', hat='#fbf7ec', hatRim='#e6dcc6', nori='#37423a', noriLight='#5d6b56', roe='#e2703a', roeLight='#f6a764',
-               outfit='#d3c5aa', outfitDark='#a99a7e', trim='#46524a', trimDark='#2f3933', belt='#a94f4b', beltDark='#7f3839', pants='#66736a', pantsDark='#47524b', sock='#fbf6ea', sockDark='#dccfb8', straw='#d6b67c', strawDark='#a98548')
+               outfit='#d3c5aa', outfitDark='#a99a7e', trim='#46524a', trimDark='#2f3933', belt='#a94f4b', beltDark='#7f3839', pants='#66736a', pantsDark='#47524b', turnup='#7b8878', sock='#fbf6ea', sockDark='#dccfb8', straw='#d6b67c', strawDark='#a98548')
 GLOSS = dict(hair=.05, iris=.55, irisDark=.55, white=.35, hat=.16, hatRim=.10, nori=.30, noriLight=.25, roe=.85, roeLight=.85, straw=.05)
-STRIDE = .50
+STRIDE = .42
 LIFT = .30
 
 
@@ -173,9 +173,8 @@ HEM = .172
 
 
 def outfit():
-    ov = dungarees(K, tee, [(0, .258), (45, .258), (90, .258), (135, .259), (180, .260)], hem=.096, slot='pants', slot2='pantsDark')
+    ov = dungarees(K, tee, [(0, .258), (45, .258), (90, .258), (135, .259), (180, .260)], hem=.080, cuff='turnup', slot='pants', slot2='pantsDark')
     out = ov.parts
-    flat_hem(ov.parts, .101)
     coat = lambda P: pear(P, (.150, .190, .225, .250, .290, .345, .392), (.1450, .1390, .1310, .1245, .1140, .1000, .0800))          # falls straight from the belt
     opening = lambda P: (P[:, 1] < 0) & (P[:, 2] > .312 + .058 * np.minimum(np.abs(P[:, 0] - .002) / .058, 1.6))                     # what the lapels leave free
     out.append(sculpt(f'outfit_{K}_coat', 'body', 'outfit', K, 'outfit', lambda P: smax(smax(coat(P), P[:, 2] - .380, .012), HEM - P[:, 2], .007), (-.19, -.18, .14), (.19, .18, .41), 640, h=.0032,

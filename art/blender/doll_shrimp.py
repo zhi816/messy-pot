@@ -8,9 +8,9 @@ from chef_body import normals
 K = 'shrimp'
 PALETTE = dict(skin='#f3caa6', blush='#e9967a', white='#fffdf8', light='#ffffff', eyeShade='#d3b5a0', iris='#8379b0', irisDark='#4b4478', lash='#2f3040', brow='#414f66', lip='#8a3f38', freckle='#c98a63',
                hair='#4d5e78', hairTip='#8096ad', tie='#d9765a', hat='#dc9c48', hatRim='#f3cd8a', fin='#d4603f', finDark='#a8412c', paper='#f8f1e2', paperDark='#e0d3ba', line='#5b7086', lemon='#f0cf62', lemonDark='#f8e7a4',
-               outfit='#93a7b4', outfitDark='#70858f', trim='#f4ebda', cord='#f4ebda', tip='#d9765a', pants='#4d5a70', pantsDark='#3a4457', sock='#fbf5ea', shoe='#d9765a', sole='#f6eedd')
+               outfit='#93a7b4', outfitDark='#70858f', trim='#f4ebda', cord='#f4ebda', tip='#d9765a', pants='#4d5a70', pantsDark='#3a4457', turnup='#5b6f92', sock='#fbf5ea', shoe='#d9765a', sole='#f6eedd')
 GLOSS = dict(hair=.05, iris=.40, irisDark=.40, white=.35, hat=.22, hatRim=.18, fin=.55, finDark=.5, paper=.05, lemon=.4, lemonDark=.4, shoe=.35, tie=.3)
-STRIDE = .54
+STRIDE = .42
 LIFT = .31
 
 
@@ -226,9 +226,8 @@ HEM = .178
 
 
 def outfit():
-    ov = dungarees(K, tee, [(0, .258), (45, .258), (90, .258), (135, .259), (180, .260)], hem=.096, slot='pants', slot2='pantsDark')
+    ov = dungarees(K, tee, [(0, .258), (45, .258), (90, .258), (135, .259), (180, .260)], hem=.080, cuff='turnup', slot='pants', slot2='pantsDark')
     out = ov.parts
-    flat_hem(ov.parts, .101)
     rows = [(.110, .1860), (.1290, .1735), (.1360, .1770), (.1370, .1880), (.1360, .1990), (.1362, .1996), (.1440, .2100), (.1455, .2260), (.1390, .2550), (.1235, .2950), (.1070, .3450), (.0900, .3800), (.0600, .3900)]          # full above a tight ribbed hem
     v, f, n, (_, row) = revolve(lambda a: rows, 28, squash=SQ)
     out.append(Part(f'outfit_{K}_hoodie', 'body', 'outfit', K, 'outfit', v, f, normals(v, f, weld=True), 'outfitDark', np.where(row < 5, .85, 0)))

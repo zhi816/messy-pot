@@ -233,13 +233,6 @@ def leg(k, prof, slot, slot2='', name='leg', seg=18, mix=None, squash=1.0):
     return pair(Part(f'outfit_{k}_{name}_legL', 'legL', 'outfit', k, slot, v, f, n, slot2, None if mix is None else mix(v)), 'legL', 'legR')
 
 
-def flat_hem(parts, z):
-    """for trousers without a turn-up: closes the leg level, so nothing hangs out below the hem"""
-    for p in parts:
-        if '_trouser_' in p.name:
-            p.v[np.arange(24) * 9, 2] = z
-
-
 def tuck(parts, cover, low):
     """leaves out what a jacket hides: faces of the trousers' seat well under `cover` and above the height `low`"""
     p = next(q for q in parts if '_overalls' in q.name)

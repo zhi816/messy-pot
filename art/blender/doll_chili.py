@@ -11,7 +11,7 @@ PALETTE = dict(skin='#ecbd98', blush='#e2805f', white='#fffdf8', light='#ffffff'
                outfit='#575b62', outfitDark='#43474e', trim='#f3e8d2', trimDark='#d9c6a4', button='#c9402f', scarf='#b8372e', scarfDark='#8c2822', pants='#a39c92', pantsDark='#7f786f', shoe='#4c4344', sole='#f1e4c9')
 GLOSS = dict(hair=.05, iris=.35, irisDark=.35, white=.35, hat=.72, hatRim=.68, leaf=.25, leafDark=.2, shoe=.62, button=.8, outfit=.06)
 STRIDE = .50
-LIFT = .30
+LIFT = .42             # low lids: he tips his head further back, or the hair hides his eyes from the game's camera
 
 
 def star_poly(n, r0, r1, turn=0.0):
@@ -39,7 +39,7 @@ def face():
     line = next(q for q in e if q.name.endswith('_lash') and q.group == 'eyes')
     line.v = line.v + line.n * .0005                                            # a straight lid spans the eye in few steps: lift it clear of the iris
     for q in e + [bar, wing]:
-        q.pivot = (0, -.200, .504)                                          # his lids are low: from above nothing of the white may show while he blinks
+        q.pivot = (0, -.200, .509)                                          # his lids are low: from above nothing of the white may show while he blinks
     b = [front_line('b', 'eyes', K, 'brow', face_form, pts, [.0080, .0098, .0076, .0026], t=.0028, n=10, lift=.0004)
          for pts in ([(.058, .5640), (.080, .5790), (.108, .5870), (.140, .5770)], [(-.054, .5430), (-.080, .5530), (-.110, .5620), (-.146, .5600)])]
     return [p, m] + e[:-1] + [bar, wing, e[-1], merge(f'eyes_{K}_brow', b)]
@@ -67,13 +67,13 @@ GROOVES = [Overlap([(19, .640), (12, .70), (-6, .77), (-34, .83)], -1, .018, .08
 
 
 def hair():
-    glow = lambda P, n: np.clip(.85 * smoothstep(.052, .098, dome(P)) * smoothstep(.535, .600, P[:, 2]) * smoothstep(.76, .70, P[:, 2]) + .45 * smoothstep(.600, .545, P[:, 2]) * smoothstep(-.02, -.12, P[:, 1]) + .85 * smoothstep(.880, 1.01, P[:, 2]), 0, 1)          # ember only where a flame ends
+    glow = lambda P, n: np.clip(.85 * smoothstep(.052, .098, dome(P)) * smoothstep(.535, .600, P[:, 2]) * smoothstep(.76, .70, P[:, 2]) + .45 * smoothstep(.600, .545, P[:, 2]) * smoothstep(-.02, -.12, P[:, 1]) * smoothstep(.235, .275, np.abs(P[:, 0])) + .85 * smoothstep(.880, 1.01, P[:, 2]), 0, 1)          # ember only where a flame ends
     return hair_parts(K, hair_form(_h, GROOVES, FLIPS, edge=.030), tris=3500, mix=glow, focus=[q.tip for q in FLIPS], extra=1300, top=.18, bare=hair_form(_h, GROOVES, FLIPS + TOP, edge=.030))
 
 
 # ------------------------------------------------------------------ the chili, bent over his head from ear to ear
 Y0 = .034
-SPINE = sdf.bezier([V(-.176, Y0, .782), V(-.085, Y0, .816), V(.020, Y0, .826), V(.120, Y0, .806), V(.212, Y0 - .004, .766), V(.288, Y0 - .010, .742), V(.346, Y0 - .016, .768), V(.366, Y0 - .020, .836), V(.340, Y0 - .022, .902), V(.306, Y0 - .022, .930)], 40)
+SPINE = sdf.bezier([V(-.176, Y0, .782), V(-.085, Y0, .816), V(.020, Y0, .826), V(.120, Y0, .806), V(.212, Y0 - .004, .766), V(.288, Y0 - .010, .742), V(.341, Y0 - .016, .768), V(.358, Y0 - .020, .836), V(.340, Y0 - .022, .902), V(.306, Y0 - .022, .930)], 40)
 GIRTH = np.interp(np.linspace(0, 1, 40), [0, .10, .22, .36, .50, .64, .78, .90, 1], [.138, .150, .152, .136, .108, .078, .053, .030, .008])
 WIDE = lambda x: 1.06 + .34 * np.exp(-((x - .01) / .155) ** 4)                # deeper than it is high where it crosses the crown, or hair would be missing behind it
 STALK = unit(V(-.76, -.16, .62))

@@ -3736,7 +3736,7 @@
    "preview": "art/preview/chefs.js assembles, dresses and animates them"
   },
   "characters/dolls.glb": {
-   "bytes": 1146364,
+   "bytes": 1154288,
    "note": "Fourth look (samples, not in the game yet). Same rules as chefs.glb, plus cat hairbare = the full hairdo for a bare head; hair = the one worn under headwear.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -6667,7 +6667,7 @@
      "name": "eyes_chili_white",
      "pivot": [
       0,
-      0.504,
+      0.509,
       0.2
      ],
      "rotation": null,
@@ -6683,7 +6683,7 @@
      "name": "eyes_chili_iris",
      "pivot": [
       0,
-      0.504,
+      0.509,
       0.2
      ],
      "rotation": null,
@@ -6699,7 +6699,7 @@
      "name": "eyes_chili_lash",
      "pivot": [
       0,
-      0.504,
+      0.509,
       0.2
      ],
      "rotation": null,
@@ -6714,7 +6714,7 @@
      "name": "eyes_chili_light",
      "pivot": [
       0,
-      0.504,
+      0.509,
       0.2
      ],
      "rotation": null,
@@ -6729,7 +6729,7 @@
      "name": "eyes_chili_wing",
      "pivot": [
       0,
-      0.504,
+      0.509,
       0.2
      ],
      "rotation": null,
@@ -6744,7 +6744,7 @@
      "name": "eyes_chili_shut_lash",
      "pivot": [
       0,
-      0.504,
+      0.509,
       0.2
      ],
      "rotation": null,
@@ -7458,6 +7458,36 @@
      }
     },
     {
+     "name": "outfit_onigiri_turnup_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "turnup"
+     }
+    },
+    {
+     "name": "outfit_onigiri_turnup_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "turnup"
+     }
+    },
+    {
      "name": "outfit_onigiri_coat",
      "pivot": [
       0,
@@ -8104,6 +8134,36 @@
      }
     },
     {
+     "name": "outfit_shrimp_turnup_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "turnup"
+     }
+    },
+    {
+     "name": "outfit_shrimp_turnup_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "turnup"
+     }
+    },
+    {
      "name": "outfit_shrimp_hoodie",
      "pivot": [
       0,
@@ -8396,14 +8456,14 @@
     "sprout": 16990,
     "icecream": 17558,
     "chili": 15964,
-    "onigiri": 16478,
-    "shrimp": 16725
+    "onigiri": 16958,
+    "shrimp": 17205
    },
    "colour": "COLOR_0 = (occlusion, mix from slot to slot2, 0); palettes and gloss per look are in characters/dolls.json",
    "preview": "art/preview/dolls.html"
   },
   "characters/dolls-lite.glb": {
-   "bytes": 548484,
+   "bytes": 551776,
    "note": "dolls.glb with about a third of the triangles, for the game; same nodes, same dolls.json.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -11334,7 +11394,7 @@
      "name": "eyes_chili_white",
      "pivot": [
       0,
-      0.504,
+      0.509,
       0.2
      ],
      "rotation": null,
@@ -11350,7 +11410,7 @@
      "name": "eyes_chili_iris",
      "pivot": [
       0,
-      0.504,
+      0.509,
       0.2
      ],
      "rotation": null,
@@ -11366,7 +11426,7 @@
      "name": "eyes_chili_lash",
      "pivot": [
       0,
-      0.504,
+      0.509,
       0.2
      ],
      "rotation": null,
@@ -11381,7 +11441,7 @@
      "name": "eyes_chili_light",
      "pivot": [
       0,
-      0.504,
+      0.509,
       0.2
      ],
      "rotation": null,
@@ -11396,7 +11456,7 @@
      "name": "eyes_chili_wing",
      "pivot": [
       0,
-      0.504,
+      0.509,
       0.2
      ],
      "rotation": null,
@@ -11411,7 +11471,7 @@
      "name": "eyes_chili_shut_lash",
      "pivot": [
       0,
-      0.504,
+      0.509,
       0.2
      ],
      "rotation": null,
@@ -12109,6 +12169,36 @@
      }
     },
     {
+     "name": "outfit_onigiri_turnup_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "turnup"
+     }
+    },
+    {
+     "name": "outfit_onigiri_turnup_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "turnup"
+     }
+    },
+    {
      "name": "outfit_onigiri_coat",
      "pivot": [
       0,
@@ -12755,6 +12845,36 @@
      }
     },
     {
+     "name": "outfit_shrimp_turnup_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "turnup"
+     }
+    },
+    {
+     "name": "outfit_shrimp_turnup_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "turnup"
+     }
+    },
+    {
      "name": "outfit_shrimp_hoodie",
      "pivot": [
       0,
@@ -13220,7 +13340,7 @@
     "outfit_icecream_sock_legR": 99,
     "face_chili": 609,
     "mouth_chili": 40,
-    "eyes_chili_white": 158,
+    "eyes_chili_white": 157,
     "eyes_chili_iris": 202,
     "eyes_chili_lash": 58,
     "eyes_chili_light": 24,
@@ -13261,15 +13381,17 @@
     "eyes_onigiri_lash": 42,
     "eyes_onigiri_shut_lash": 24,
     "eyes_onigiri_brow": 46,
-    "hair_onigiri": 910,
+    "hair_onigiri": 859,
     "hairbare_onigiri": 1249,
-    "hat_onigiri": 449,
-    "hat_onigiri_nori": 130,
+    "hat_onigiri": 423,
+    "hat_onigiri_nori": 116,
     "hat_onigiri_grains": 230,
-    "hat_onigiri_roe": 176,
-    "outfit_onigiri_overalls": 148,
-    "outfit_onigiri_trouser_legL": 154,
-    "outfit_onigiri_trouser_legR": 155,
+    "hat_onigiri_roe": 156,
+    "outfit_onigiri_overalls": 149,
+    "outfit_onigiri_trouser_legL": 139,
+    "outfit_onigiri_trouser_legR": 139,
+    "outfit_onigiri_turnup_legL": 77,
+    "outfit_onigiri_turnup_legR": 77,
     "outfit_onigiri_coat": 192,
     "outfit_onigiri_neck": 51,
     "outfit_onigiri_lapelR": 54,
@@ -13293,26 +13415,28 @@
     "face_shrimp": 609,
     "mouth_shrimp": 40,
     "mouth_shrimp_tooth": 3,
-    "eyes_shrimp_white": 132,
+    "eyes_shrimp_white": 118,
     "eyes_shrimp_iris": 151,
     "eyes_shrimp_lash": 39,
     "eyes_shrimp_shut_lash": 24,
     "eyes_shrimp_light": 20,
     "eyes_shrimp_brow": 46,
     "eyes_shrimp_freckles": 24,
-    "hair_shrimp": 830,
+    "hair_shrimp": 774,
     "hairbare_shrimp": 1249,
     "hair_shrimp_tie": 52,
     "hairbare_shrimp_tie": 52,
-    "hat_shrimp": 449,
+    "hat_shrimp": 440,
     "hat_shrimp_crumbs": 39,
     "hat_shrimp_tail": 96,
-    "hat_shrimp_paper": 200,
+    "hat_shrimp_paper": 179,
     "hat_shrimp_line": 112,
-    "outfit_shrimp_overalls": 149,
-    "outfit_shrimp_trouser_legL": 171,
-    "outfit_shrimp_trouser_legR": 170,
-    "outfit_shrimp_hoodie": 202,
+    "outfit_shrimp_overalls": 148,
+    "outfit_shrimp_trouser_legL": 139,
+    "outfit_shrimp_trouser_legR": 139,
+    "outfit_shrimp_turnup_legL": 77,
+    "outfit_shrimp_turnup_legR": 76,
+    "outfit_shrimp_hoodie": 201,
     "outfit_shrimp_neck": 29,
     "outfit_shrimp_hood": 175,
     "outfit_shrimp_pocket": 90,
@@ -13325,7 +13449,7 @@
     "outfit_shrimp_shoe_legL": 94,
     "outfit_shrimp_shoe_legR": 94,
     "outfit_shrimp_sole_legL": 71,
-    "outfit_shrimp_sole_legR": 72,
+    "outfit_shrimp_sole_legR": 71,
     "outfit_shrimp_laces_legL": 28,
     "outfit_shrimp_laces_legR": 28,
     "outfit_shrimp_sock_legL": 35,
