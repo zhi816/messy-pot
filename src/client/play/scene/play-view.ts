@@ -1,7 +1,7 @@
 import type { Group, Mesh } from 'three';
 import type { Json } from '../../../shared/entities.ts';
 import type { Terrain } from '../../../shared/levels/terrain.ts';
-import type { LevelDef, LevelMap, Station } from '../../../shared/levels/types.ts';
+import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import { cookedPart, recipeOf } from '../../../shared/recipes.ts';
 import { heatState } from '../../../shared/sim/cooking.ts';
 import { RULES } from '../../../shared/sim/rules.ts';
@@ -15,9 +15,10 @@ import {
 } from '../../../shared/sim/types.ts';
 import type { ChefPose } from '../../contract.ts';
 import { stepAside } from '../model/crowd.ts';
-import { GuestTracker } from '../model/guests.ts';
+import { GuestTracker, nudgeGuestsFromChefs } from '../model/guests.ts';
 import { seatColor } from '../model/looks.ts';
 import {
+  facing,
   isStand,
   type Place,
   placeId,
@@ -90,11 +91,12 @@ class Slot {
   }
 }
 
-/** 一位客人：來和離開時滑進滑出，吃東西會輕輕晃 */
+/** 一位客人：走進門與走出門照路線走，坐下或站好時微微晃 */
 class Guest {
   readonly slot: Slot;
   /** 出現的程度 0–1 */
   here = 0;
+  private wasMoving = false;
   constructor(
     shelf: Shelf,
     stage: Stage,
@@ -112,9 +114,27 @@ class Guest {
     face: number,
     stands: boolean,
     eating: boolean,
+    moving: boolean,
   ) {
     const { slot } = this;
     const seed = face % 24;
+    if (moving && present) {
+      this.wasMoving = true;
+      this.here = 1;
+      slot.show(`guest${seed}true`, () => guestShape(this.kit, seed * 977 + 13, true));
+      const bob = Math.abs(Math.sin(time * 10 + face)) * 0.035;
+      slot.mesh.position.set(at.x, at.y + bob, at.z);
+      slot.mesh.rotation.set(0, at.ry + Math.sin(time * 10 + face) * 0.08, 0);
+      slot.size = 1;
+      if (slot.shown) slot.tick(dt);
+      return;
+    }
+    if (!present && this.wasMoving) {
+      this.here = 0;
+      slot.hide();
+      return;
+    }
+    this.wasMoving = false;
     if (present) slot.show(`guest${seed}${stands}`, () => guestShape(this.kit, seed * 977 + 13, stands));
     this.here += ((present ? 1 : 0) - this.here) * Math.min(1, dt * 6);
     if (!present && this.here < 0.03) slot.hide();
@@ -201,6 +221,7 @@ export interface Frame {
   entities: ReadonlyMap<string, Json>;
   terrain: Terrain | null;
   me: number;
+  countdownProgress?: number;
 }
 
 /** 一關的 3D 畫面：每個畫格把伺服器的狀態擺到位 */
@@ -211,7 +232,10 @@ export class PlayView {
   private readonly movers = new Map<string, Group>();
   private readonly places: ReadonlyMap<string, Place>;
   private readonly tracker: GuestTracker;
-  private readonly guests = new Map<string, { guest: Guest; at: Place; face: number; eating: boolean }>();
+  private readonly guests = new Map<
+    string,
+    { guest: Guest; at: Seat; face: number; stands: boolean; eating: boolean; moving: boolean }
+  >();
   /** ax、ay：和別人站在一起時，畫面上往旁邊讓了多少（格） */
   private readonly chefs = new Map<
     number,
@@ -219,6 +243,9 @@ export class PlayView {
   >();
   private readonly tapMark: Mesh;
   private readonly aimMark: Mesh;
+  private readonly doorLeaf: Group | null = null;
+  private readonly doorGlow: Mesh | null = null;
+  private doorOpen = 0;
   private readonly wall: Mesh;
   private readonly ware: Ware;
   private tapLeft = 0;
@@ -246,6 +273,29 @@ export class PlayView {
     this.aimMark = stage.mesh(frameOf('#ffe08a'), stage.glow, false);
     this.tapMark.visible = this.aimMark.visible = false;
     this.root.add(this.tapMark, this.aimMark);
+    const { w, h } = map.grid;
+    if (map.entrance) {
+      const e = map.entrance;
+      const pivot = stage.group();
+      pivot.position.set(worldX(w, e.x), 0, worldZ(h, e.y));
+      pivot.rotation.y = facing(map, e.x, e.y);
+      const leaf = stage.group(
+        stage.mesh(put(box(0.56, 0.86, 0.06, 0.015, '#c98a52'), { x: 0.28, y: 0.45 })),
+      );
+      leaf.position.set(-0.28, 0, 0);
+      pivot.add(leaf);
+      this.doorLeaf = leaf;
+      this.doorGlow = stage.mesh(put(frameOf('#ffe08a'), { y: 0.05 }), stage.glow, false);
+      this.doorGlow.position.set(worldX(w, e.x), 0, worldZ(h, e.y));
+      this.doorGlow.visible = false;
+      this.root.add(pivot, this.doorGlow);
+    } else if (level.lane?.[0]) {
+      const [lx, ly] = level.lane[0];
+      this.doorGlow = stage.mesh(put(ring(0.28, 0.04, '#ffe08a', 24), { y: 0.04 }), stage.glow, false);
+      this.doorGlow.position.set(worldX(w, lx), 0, worldZ(h, ly));
+      this.doorGlow.visible = false;
+      this.root.add(this.doorGlow);
+    }
     stage.scene.add(this.root);
     const { bg, light } = kit.palette(level.venue);
     stage.mood(bg, light);
@@ -284,11 +334,20 @@ export class PlayView {
     return spot;
   }
 
-  /** 畫面變高變矮時，後牆露出多少跟著變 */
-  fit(height: number): void {
-    const shown = wallFor(height, this.map.grid.h, standsIn(this.level, wholeMap(this.map)));
+  /** 畫面變高變矮時，後牆露出多少跟著變；下半區不畫後牆 */
+  fit(height: number, rect: ScreenRect = wholeMap(this.map)): void {
+    if (rect[1] > 0) {
+      this.wall.visible = false;
+      return;
+    }
+    const shown = wallFor(height, rect[3], standsIn(this.level, rect));
     this.wall.visible = shown > 0;
     this.wall.position.y = shown - WALL_TALL;
+  }
+
+  /** 有客人進門時打開門片並閃一下門框 */
+  openDoor(): void {
+    this.doorOpen = 1;
   }
 
   /** 點下去的回饋：地板上一圈波紋 */
@@ -376,26 +435,46 @@ export class PlayView {
     this.marks(f);
   }
 
-  /** 客人照伺服器給的位置坐好、站好。從門走進來的動畫之後再接（W5 3b），現在人到了才出現 */
+  /** 客人照伺服器路線從門走進來、坐好或站好、離開走同一扇門 */
   private seat(f: Frame): void {
+    const { w, h } = this.map.grid;
     const here = new Set<string>();
     const taken = new Set<string>();
-    for (const p of this.tracker.update(f.entities, f.tick)) {
-      if (p.moving) continue;
-      const id = placeId(p.at, p.stand);
-      const place = this.places.get(id);
-      if (!place) continue;
-      // 單子在前、等結帳的在後：站在同一處時，等結帳的往旁邊讓
-      const at = taken.has(id) ? shifted(place) : place;
-      taken.add(id);
+    const opts = f.countdownProgress !== undefined ? { countdownProgress: f.countdownProgress } : undefined;
+    const poses = nudgeGuestsFromChefs(this.tracker.update(f.entities, f.tick, opts), f.chefs, this.map.grid);
+    for (const p of poses) {
       here.add(p.key);
       const old = this.guests.get(p.key);
       const guest = old?.guest ?? new Guest(this.shelf, this.stage, this.root, this.kit);
-      this.guests.set(p.key, { guest, at, face: p.seed, eating: p.phase === 'eating' });
+      if (p.moving) {
+        if (this.map.entrance && Math.hypot(p.x - this.map.entrance.x, p.y - this.map.entrance.y) < 1.1) {
+          this.doorOpen = Math.max(this.doorOpen, 0.85);
+        }
+        const at: Seat = { x: worldX(w, p.x), y: 0, z: worldZ(h, p.y), ry: p.yaw };
+        this.guests.set(p.key, { guest, at, face: p.seed, stands: true, eating: false, moving: true });
+        continue;
+      }
+      const id = placeId(p.at, p.stand);
+      const place = this.places.get(id);
+      if (!place) {
+        here.delete(p.key);
+        continue;
+      }
+      // 單子在前、等結帳的在後：站在同一處時，等結帳的往旁邊讓
+      const at = taken.has(id) ? shifted(place) : place;
+      taken.add(id);
+      this.guests.set(p.key, {
+        guest,
+        at,
+        face: p.seed,
+        stands: isStand(at.id),
+        eating: p.phase === 'eating',
+        moving: false,
+      });
     }
-    for (const [key, { guest, at, face, eating }] of this.guests) {
+    for (const [key, { guest, at, face, stands, eating, moving }] of this.guests) {
       const present = here.has(key);
-      guest.update(f.dt, this.time, at, present, face, isStand(at.id), eating);
+      guest.update(f.dt, this.time, at, present, face, stands, eating, moving);
       if (present || guest.slot.shown) continue;
       guest.slot.mesh.removeFromParent();
       this.guests.delete(key);
@@ -406,6 +485,12 @@ export class PlayView {
     this.tapLeft = Math.max(0, this.tapLeft - f.dt * 2.2);
     this.tapMark.visible = this.tapLeft > 0;
     this.tapMark.scale.setScalar(1.35 - this.tapLeft * 0.6);
+    if (this.doorOpen > 0) this.doorOpen = Math.max(0, this.doorOpen - f.dt * 1.4);
+    if (this.doorLeaf) this.doorLeaf.rotation.y = Math.sin(this.doorOpen * Math.PI * 0.5) * 1.25;
+    if (this.doorGlow) {
+      this.doorGlow.visible = this.doorOpen > 0.05;
+      if (this.doorGlow.visible) this.doorGlow.scale.setScalar(1 + Math.sin(this.time * 16) * 0.06);
+    }
     const goal = (f.entities.get(`c${f.me}`) as ChefWire | undefined)?.g;
     const spot = goal ? this.spots.find((s) => s.station.id === goal) : undefined;
     this.aimMark.visible = spot !== undefined;
@@ -477,23 +562,37 @@ export class PlayView {
     spot.extra.mesh.position.x = tip ? spot.plate.x : 0;
     spot.extra.mesh.position.z = tip ? spot.plate.z : 0;
 
-    const on = wire.on ?? [];
-    spot.dishes.forEach((slot, i) => {
-      const id = on[i];
-      if (id === undefined) slot.hide();
-      else {
-        const r = recipeOf(id);
-        slot.show(`dish:${id}`, () => dishShape(this.kit, r.container, r.parts));
-        const a = (i / Math.max(1, on.length)) * Math.PI * 2;
-        const far = on.length > 1 ? 0.14 : 0;
-        slot.mesh.position.set(
-          spot.plate.x + Math.sin(a) * far,
-          topHeight(s),
-          spot.plate.z + Math.cos(a) * far,
-        );
-        slot.size = on.length > 1 ? 0.72 : 0.95;
+    if (s.kind === 'buffet') {
+      const buf = wire.buf;
+      if (buf && buf.stock > 0) {
+        const r = recipeOf(buf.dish);
+        spot.dishes[0]!.show(`dish:${buf.dish}`, () => dishShape(this.kit, r.container, r.parts));
+        spot.dishes[0]!.mesh.position.set(0, topHeight(s), 0);
+        spot.dishes[0]!.size = 0.95;
+      } else {
+        spot.dishes[0]!.hide();
       }
-    });
+      spot.dishes[1]!.hide();
+      spot.dishes[2]!.hide();
+    } else {
+      const on = wire.on ?? [];
+      spot.dishes.forEach((slot, i) => {
+        const id = on[i];
+        if (id === undefined) slot.hide();
+        else {
+          const r = recipeOf(id);
+          slot.show(`dish:${id}`, () => dishShape(this.kit, r.container, r.parts));
+          const a = (i / Math.max(1, on.length)) * Math.PI * 2;
+          const far = on.length > 1 ? 0.14 : 0;
+          slot.mesh.position.set(
+            spot.plate.x + Math.sin(a) * far,
+            topHeight(s),
+            spot.plate.z + Math.cos(a) * far,
+          );
+          slot.size = on.length > 1 ? 0.72 : 0.95;
+        }
+      });
+    }
 
     for (const slot of [spot.item, spot.cook, spot.clean, spot.dirty, spot.extra, ...spot.dishes]) {
       if (slot.shown) slot.tick(f.dt);
@@ -510,6 +609,10 @@ export class PlayView {
     for (const child of [this.root, ...this.movers.values()]) {
       for (const c of child.children) if ('geometry' in c) (c as Mesh).geometry.dispose();
     }
+    for (const c of this.doorLeaf?.children ?? []) {
+      if ('geometry' in c) (c as Mesh).geometry.dispose();
+    }
+    this.doorGlow?.geometry.dispose();
   }
 }
 

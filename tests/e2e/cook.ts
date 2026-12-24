@@ -1,8 +1,15 @@
 import { type Browser, type BrowserContext, expect, type Page } from '@playwright/test';
+import {
+  createScreenLayout,
+  isStationInScreen,
+  nearestDoorMat,
+  resolveScreen,
+} from '../../src/client/play/model/screens.ts';
 import { standsIn, wholeMap } from '../../src/client/play/model/seats.ts';
-import { fitKitchen, project, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
+import { fitScreen, project, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
 import { TICK_HZ } from '../../src/shared/config.ts';
 import { applyPatch, type Json } from '../../src/shared/entities.ts';
+import { cellOf, cellX, cellY } from '../../src/shared/grid.ts';
 import { levelById } from '../../src/shared/levels/index.ts';
 import { Terrain } from '../../src/shared/levels/terrain.ts';
 import { DEFAULT_LOOK } from '../../src/shared/look.ts';
@@ -26,6 +33,7 @@ export class Cook {
   taps = 0;
   /** 手機直著拿、按了「直接橫著玩」：畫面順時針轉了 90° */
   turned = false;
+  private lastScreen = 0;
   private readonly entities = new Map<string, Json>();
   private clock: ClockInfo = { k: 0, at: 0, run: false };
   private last = { k: 0, at: 0 };
@@ -105,17 +113,50 @@ export class Cook {
     await expect.poll(() => this.room?.phase, { timeout }).toBe(want);
   }
 
-  /** 工作站在螢幕上的位置，和遊戲用同一套鏡頭公式 */
+  /** 工作站在螢幕上的位置，和遊戲用同一套鏡頭公式（含雙畫面偏移） */
   async spot(id: string): Promise<{ x: number; y: number }> {
     const v = this.page.viewportSize()!;
     const size = this.turned ? { width: v.height, height: v.width } : v;
     const { grid, byId } = this.terrain!.map;
+    const level = levelById(this.room!.level)!;
+    const layout = createScreenLayout(level, this.terrain!.map);
+    const screenIndex = this.currentScreen(layout);
+    const rect = layout.screens[screenIndex] ?? wholeMap(this.terrain!.map);
     const u = Math.min(1.8, Math.max(0.9, Math.min(size.width / 667, size.height / 375)));
     const safe = { top: 0, right: 0, bottom: 0, left: 0 };
-    const stands = standsIn(levelById(this.room!.level)!, wholeMap(this.terrain!.map));
-    const view = fitKitchen(size.width, size.height, u, safe, [grid.w, grid.h], stands);
+    const stands = standsIn(level, rect);
+    const { world } = fitScreen(size.width, size.height, u, safe, [grid.w, grid.h], rect, stands);
     const s = byId.get(id)!;
-    return project(view, worldX(grid.w, s.x), TOP, worldZ(grid.h, s.y));
+    return project(world, worldX(grid.w, s.x), TOP, worldZ(grid.h, s.y));
+  }
+
+  private currentScreen(layout: ReturnType<typeof createScreenLayout>): number {
+    if (!layout.split) {
+      this.lastScreen = 0;
+      return 0;
+    }
+    const wire = this.entities.get(`c${this.me}`) as { x?: number; y?: number } | undefined;
+    if (wire?.x === undefined || wire.y === undefined) return this.lastScreen;
+    this.lastScreen = resolveScreen(layout, { x: wire.x / 256, y: wire.y / 256 }, this.lastScreen);
+    return this.lastScreen;
+  }
+
+  async tapCell(cell: number): Promise<void> {
+    const v = this.page.viewportSize()!;
+    const size = this.turned ? { width: v.height, height: v.width } : v;
+    const { grid } = this.terrain!.map;
+    const level = levelById(this.room!.level)!;
+    const layout = createScreenLayout(level, this.terrain!.map);
+    const screenIndex = this.currentScreen(layout);
+    const rect = layout.screens[screenIndex] ?? wholeMap(this.terrain!.map);
+    const u = Math.min(1.8, Math.max(0.9, Math.min(size.width / 667, size.height / 375)));
+    const safe = { top: 0, right: 0, bottom: 0, left: 0 };
+    const stands = standsIn(level, rect);
+    const { world } = fitScreen(size.width, size.height, u, safe, [grid.w, grid.h], rect, stands);
+    const { x, y } = project(world, worldX(grid.w, cellX(grid, cell)), 0, worldZ(grid.h, cellY(grid, cell)));
+    this.taps++;
+    if (this.turned) await this.page.touchscreen.tap(this.page.viewportSize()!.width - y, x);
+    else await this.page.touchscreen.tap(x, y);
   }
 
   async tap(id: string): Promise<void> {
@@ -139,6 +180,21 @@ export class Cook {
           `[${this.me}] ${this.tick} 點 ${id}`,
           JSON.stringify({ x, y, h, g, at: this.entities.get(id) }),
         );
+      }
+      const layout = createScreenLayout(level, this.terrain.map);
+      const screenIndex = this.currentScreen(layout);
+      const target = this.terrain.map.byId.get(id);
+      if (layout.split && target && !isStationInScreen(layout, screenIndex, target)) {
+        const wire = this.entities.get(`c${this.me}`) as { x?: number; y?: number } | undefined;
+        const from =
+          wire?.x !== undefined && wire.y !== undefined
+            ? cellOf(this.terrain.map.grid, Math.round(wire.x / 256), Math.round(wire.y / 256))
+            : target.cell;
+        const mat = nearestDoorMat(layout, from);
+        if (mat !== null) {
+          await this.tapCell(mat);
+          return id;
+        }
       }
       await this.tap(id);
     }

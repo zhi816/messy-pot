@@ -1,4 +1,5 @@
-import type { LevelDef, LevelMap, Station, VenueId } from '../../../shared/levels/types.ts';
+import type { LevelDef, LevelMap, Station, TableDef, VenueId } from '../../../shared/levels/types.ts';
+import { seatFacingYaw } from '../model/guests.ts';
 import { facing, standsIn, wholeMap } from '../model/seats.ts';
 import { TILE, TOP, worldX, worldZ } from '../model/view.ts';
 import { foodShape, stackShape, type Ware } from './food.ts';
@@ -148,6 +149,51 @@ function crate(kit: Kit, item: string): Shape {
   );
 }
 
+/** 外場地板：溫木色棋盤格，和內場磁磚一眼分得出來（頂面 y = 0） */
+const diningFloor = (odd: boolean): Shape =>
+  put(box(TILE, 0.04, TILE, 0.008, odd ? '#d8c2a0' : '#c9b08a'), { y: -0.02 });
+
+/** 雙畫面之間的門墊 */
+const doorMat = (): Shape => put(box(0.62, 0.018, 0.62, 0.008, '#d9a877'), { y: 0.01 });
+
+/** 椅子：低座墊加矮靠背，背朝桌子對面才看得出面向 */
+const chairShape = (): Shape =>
+  fuse(
+    put(box(0.42, CHAIR, 0.42, 0.04, '#b9763f'), { y: CHAIR / 2 }),
+    put(box(0.42, 0.24, 0.07, 0.02, '#9e6030'), { y: CHAIR + 0.11, z: -0.18 }),
+  );
+
+/** 入口門框（門片和亮光動畫在 play-view.ts） */
+const doorFrame = (): Shape =>
+  fuse(
+    put(box(0.72, 0.08, 0.72, 0.02, '#8e5f36'), { y: 0.04 }),
+    put(box(0.08, 0.95, 0.08, 0.02, '#6b452a'), { x: -0.32, y: 0.475 }),
+    put(box(0.08, 0.95, 0.08, 0.02, '#6b452a'), { x: 0.32, y: 0.475 }),
+    put(box(0.72, 0.08, 0.1, 0.02, '#6b452a'), { y: 0.95 }),
+  );
+
+/** 多格桌子暫時造型：大圓桌／小圓桌用圓面，長桌／方桌／吧檯／沙發座用矩形桌面（頂高 0.40） */
+function multiTableShape(table: TableDef, cloth: string): Shape {
+  const [tw, th] = table.size;
+  const round = table.kind === 'round' || table.kind === 'banquet';
+  if (round) {
+    const r = Math.min(tw, th) * TILE * 0.45;
+    return fuse(
+      disc(Math.min(0.24, r * 0.48), 0.03, '#8e5f36', 0.012, Math.min(0.2, r * 0.4)),
+      put(disc(Math.min(0.11, r * 0.22), 0.33, '#a9743f', 0.012), { y: 0.02 }),
+      put(disc(r, 0.05, '#dba66b', 0.02, r, 28), { y: 0.33 }),
+      put(disc(Math.max(0.08, r - 0.05), 0.022, cloth, 0.009, Math.max(0.07, r - 0.06), 28), { y: 0.378 }),
+    );
+  }
+  const bw = tw * TILE - 0.08;
+  const bd = th * TILE - 0.08;
+  return fuse(
+    put(box(Math.max(0.24, bw - 0.22), 0.34, Math.max(0.24, bd - 0.22), 0.03, '#8e5f36'), { y: 0.17 }),
+    put(box(bw, 0.06, bd, 0.02, '#dba66b'), { y: 0.37 }),
+    put(box(Math.max(0.18, bw - 0.12), 0.018, Math.max(0.18, bd - 0.12), 0.008, cloth), { y: 0.391 }),
+  );
+}
+
 /** 客人的桌子：圓桌、桌布、椅子。客人坐在遠離走道的一側（seatOf） */
 export const tableShape = (cloth: string): Shape =>
   fuse(
@@ -232,9 +278,9 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
       case 'table':
         return tableShape(kit.palette(venue).pal.awning ?? '#ef6a52');
       case 'chair':
-        return put(box(0.42, CHAIR, 0.42, 0.04, '#b9763f'), { y: CHAIR / 2 });
+        return chairShape();
       case 'entrance':
-        return put(box(0.72, 0.08, 0.72, 0.02, '#8e5f36'), { y: 0.04 });
+        return doorFrame();
       case 'belt':
         return belt(s.dir ?? 1);
       case 'door':
@@ -276,17 +322,41 @@ export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenM
   const walls = ['wall', 'wall_window', 'wall', 'wall_shelf'].map((name) => kit.piece(name, venue));
   const wood = kit.palette(venue).pal.woodDark ?? '#b9763f';
 
+  const tableCells = new Set<number>();
+  for (const t of level.tables ?? []) {
+    for (let dy = 0; dy < t.size[1]; dy++) {
+      for (let dx = 0; dx < t.size[0]; dx++) {
+        tableCells.add((t.at[1] + dy) * w + (t.at[0] + dx));
+      }
+    }
+  }
+  const cloth = kit.palette(venue).pal.awning ?? '#ef6a52';
+
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      still.push(place(floors[(x + y) % 2]!, x, y));
-      const station = map.byCell.get(y * w + x);
+      const idx = y * w + x;
+      const odd = (x + y) % 2 !== 0;
+      still.push(place(map.floor[idx] === 1 ? diningFloor(odd) : floors[(x + y) % 2]!, x, y));
+      const station = map.byCell.get(idx);
       if (station) {
-        const shape = place(equipment(kit, level, station, facing(map, x, y)), x, y);
+        if (station.kind === 'table' && tableCells.has(idx)) continue;
+        const turn = station.kind === 'chair' ? seatFacingYaw(map, station) : facing(map, x, y);
+        const shape = place(equipment(kit, level, station, turn), x, y);
         if (station.mover) movers.set(station.mover, [...(movers.get(station.mover) ?? []), shape]);
         else still.push(shape);
-      } else if (map.grid.walk[y * w + x] === 0) {
+      } else if (map.grid.walk[idx] === 0) {
         still.push(place(block(wood, roll() < 0.6), x, y));
       }
+    }
+  }
+  for (const t of level.tables ?? []) {
+    const cx = t.at[0] + (t.size[0] - 1) / 2;
+    const cy = t.at[1] + (t.size[1] - 1) / 2;
+    still.push(place(multiTableShape(t, cloth), cx, cy));
+  }
+  if (level.screens && level.screens.length >= 2 && level.doors) {
+    for (const [dx, dy] of level.doors) {
+      still.push(place(doorMat(), dx, dy));
     }
   }
   // 後牆在最上排設備的後面，不佔格子

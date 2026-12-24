@@ -226,24 +226,30 @@ describe('遊戲中版面', () => {
   });
 
   it('底欄的小圖：放得下、三道菜以內不縮小，圖還沒拍好也排得出來', async () => {
-    const { iconSize } = await import('../../../src/client/play/ui/recipe-bar.tsx');
+    const { iconSize, recipeBarOverflows } = await import('../../../src/client/play/ui/recipe-bar.tsx');
     expect(iconSize(66.7, [1, 1], [1, 1.2, 1.1, 1, 1.2, 1.1])).toBe(3);
-    // 5 道菜、24–27 張圖在 667 px 會低於 16 px（W5 3b 處理），其他關維持 >= 16 px
-    const TOO_CROWDED_UNTIL_W5_3B = new Set(['4-5', '4-6']);
+    // 披薩館最後兩關有 5 道菜，小圖不再縮，改成可以左右滑
+    const SCROLLS = new Set(['4-5', '4-6']);
     for (const level of LEVELS) {
-      if (TOO_CROWDED_UNTIL_W5_3B.has(level.id)) continue;
       const groups = [...new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat())].map(
         partSteps,
       );
       const ratios = groups.flat().flatMap((p) => [1.2, ...p.steps.map(() => 1.2)]);
-      const size = iconSize(
-        66.7,
-        groups.map((g) => g.length),
-        ratios,
-      );
+      const dishes = groups.map((g) => g.length);
+      const size = iconSize(66.7, dishes, ratios);
       // 每張都當成偏寬的，最擠的 1-6（18 張）也不低於 16 px
       expect(size, level.id).toBeGreaterThanOrEqual(1.6);
+      expect(recipeBarOverflows(66.7, dishes, ratios), level.id).toBe(SCROLLS.has(level.id));
     }
+    // 5 道菜、24–27 張圖：小圖維持 >= 16 px 並改用橫向捲動
+    const five24 = [2, 2, 2, 2, 1];
+    const r24 = Array.from({ length: 24 }, () => 1.2);
+    expect(iconSize(66.7, five24, r24)).toBe(1.6);
+    expect(recipeBarOverflows(66.7, five24, r24)).toBe(true);
+    const five27 = [3, 2, 2, 2, 1];
+    const r27 = Array.from({ length: 27 }, () => 1.2);
+    expect(iconSize(66.7, five27, r27)).toBe(1.6);
+    expect(recipeBarOverflows(66.7, five27, r27)).toBe(true);
   });
 
   it('食譜欄：每道菜的成品、食材、廚具都用模型拍的圖，點菜會回報且不會把點擊傳出去', async () => {

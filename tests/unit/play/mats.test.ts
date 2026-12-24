@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createScreenLayout,
+  crossViaNearestMat,
+  isStationInScreen,
+  nearestDoorMat,
+  resolveScreen,
+  resolveTapCell,
+} from '../../../src/client/play/model/screens.ts';
+import { standsIn } from '../../../src/client/play/model/seats.ts';
+import {
+  fitScreen,
+  type Point,
+  pick,
+  project,
+  railHeight,
+  TOP,
+  type View,
+  worldX,
+  worldZ,
+} from '../../../src/client/play/model/view.ts';
+import type { Json } from '../../../src/shared/entities.ts';
+import { cellOf, cellX, cellY } from '../../../src/shared/grid.ts';
+import { LEVELS } from '../../../src/shared/levels/index.ts';
+import type { LevelDef } from '../../../src/shared/levels/types.ts';
+import { Game } from '../../../src/shared/sim/game.ts';
+import { Bot } from '../../helpers/bot.ts';
+
+// 大場地分兩個畫面，要點門墊才走得到另一區。門墊點不到就整關卡住，所以這裡照手指點的位置一格一格量
+const none = { top: 0, right: 0, bottom: 0, left: 0 };
+const PHONES = [
+  [667, 375],
+  [852, 393],
+] as const;
+const twoScreens = LEVELS.filter((l) => (l.screens?.length ?? 0) > 1);
+
+function open(level: LevelDef, crew: number, w: number, h: number) {
+  const game = new Game(level, crew);
+  const layout = createScreenLayout(level, game.map);
+  const { grid } = game.map;
+  const u = Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
+  const views = layout.screens.map(
+    (r) => fitScreen(w, h, u, none, [grid.w, grid.h], r, standsIn(level, r)).world,
+  );
+  const shown = (p: Point) => p.x > 0 && p.x < w && p.y > 0 && p.y < h - railHeight(u);
+  return { game, layout, grid, views, shown };
+}
+
+/** 一格裡平均取 20×20 個點，有多少比例點下去符合 ok */
+function share(
+  v: View,
+  x: (col: number) => number,
+  z: (row: number) => number,
+  y: number,
+  at: [number, number],
+  ok: (p: Point) => boolean,
+) {
+  let hit = 0;
+  for (let i = 0; i < 20; i++)
+    for (let j = 0; j < 20; j++)
+      if (ok(project(v, x(at[0] + (i - 9.5) / 20), y, z(at[1] + (j - 9.5) / 20)))) hit++;
+  return hit / 400;
+}
+
+describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
+  it.each(twoScreens.map((l) => [l.id, l] as const))('%s：門墊和旁邊的檯面都有六成以上點得到', (_, level) => {
+    const { game, layout, grid, views, shown } = open(level, 2, w, h);
+    const { map } = game;
+    const x = (c: number) => worldX(grid.w, c);
+    const z = (r: number) => worldZ(grid.h, r);
+    views.forEach((v, screen) => {
+      for (const mat of layout.mats) {
+        const at: [number, number] = [cellX(grid, mat), cellY(grid, mat)];
+        const crosses = (p: Point) => {
+          const hit = pick(v, map, p, layout.matSet);
+          if (!shown(p) || hit?.do !== 'move') return false;
+          const dest = resolveTapCell(layout, hit.cell, screen);
+          return dest !== null && dest !== hit.cell;
+        };
+        expect(share(v, x, z, 0, at, crosses), `門墊 ${at} 畫面 ${screen}`).toBeGreaterThanOrEqual(0.6);
+        // 門墊後面是牆的話，點在牆腳也算點門墊
+        const behind = mat - grid.w;
+        if (!grid.walk[behind] && !map.byCell.has(behind))
+          expect(crosses(project(v, x(at[0]), 0, z(at[1] - 0.7))), `門墊 ${at} 後面的牆`).toBe(true);
+        for (const s of map.stations) {
+          if (Math.max(Math.abs(s.x - at[0]), Math.abs(s.y - at[1])) > 1) continue;
+          if (s.kind === 'door' || !isStationInScreen(layout, screen, s)) continue;
+          const uses = (p: Point) => {
+            const hit = pick(v, map, p, layout.matSet);
+            return hit?.do === 'use' && hit.station === s;
+          };
+          expect(share(v, x, z, TOP, [s.x, s.y], uses), `${s.kind} ${s.x},${s.y}`).toBeGreaterThanOrEqual(
+            0.6,
+          );
+          expect(uses(project(v, x(s.x), TOP, z(s.y))), `${s.kind} 正中央`).toBe(true);
+        }
+      }
+    });
+  });
+
+  it.each(twoScreens.flatMap((l) => [1, 2, 4].map((crew) => [l.id, crew, l] as const)))(
+    '%s %i 人：只靠點畫面，整關玩得完、有星星',
+    (_, crew, level) => {
+      const { game, layout, grid, views, shown } = open(level, crew, w, h);
+      const { map } = game;
+      const seen: (number | null)[] = Array.from({ length: crew }, () => null);
+      const bots = Array.from({ length: crew }, (_v, s) => {
+        game.addChef(s);
+        return { bot: new Bot(s, level), ready: s * 3 };
+      });
+      const missed: string[] = [];
+      let crossed = 0;
+      while (!game.over && game.tick < 20_000) {
+        for (const b of bots) {
+          const s = b.bot.seat;
+          const entities = new Map<string, Json>(Object.entries(game.entities()));
+          const me = entities.get(`c${s}`) as { x: number; y: number };
+          const pos = { x: me.x / 256, y: me.y / 256 };
+          const screen = resolveScreen(layout, pos, seen[s]!);
+          seen[s] = screen;
+          const chef = game.chefs.get(s)!;
+          if (chef.goal || chef.job) b.ready = game.tick + 6;
+          if (game.tick < b.ready) continue;
+          const id = b.bot.think({ level, map, tick: game.tick, entities });
+          if (!id) continue;
+          const station = map.byId.get(id)!;
+          const v = views[screen]!;
+          if (isStationInScreen(layout, screen, station)) {
+            const p = project(v, worldX(grid.w, station.x), TOP, worldZ(grid.h, station.y));
+            const hit = pick(v, map, p, layout.matSet);
+            if (shown(p) && hit?.do === 'use' && hit.station === station) game.interact(s, id, game.tick);
+            else missed.push(id);
+            continue;
+          }
+          const from = cellOf(grid, Math.round(pos.x), Math.round(pos.y));
+          const mat = nearestDoorMat(layout, from)!;
+          const p = project(v, worldX(grid.w, cellX(grid, mat)), 0, worldZ(grid.h, cellY(grid, mat)));
+          const hit = pick(v, map, p, layout.matSet);
+          const dest = hit?.do === 'move' ? resolveTapCell(layout, hit.cell, screen) : null;
+          if (!shown(p) || dest === null || dest !== crossViaNearestMat(layout, from, screen)) {
+            missed.push(`門墊 ${mat}`);
+          } else if (game.move(s, dest, game.tick)) crossed++;
+          b.ready = game.tick + 14;
+        }
+        game.step();
+        game.takeEvents();
+      }
+      expect(missed).toEqual([]);
+      if (crew === 1) expect(crossed).toBeGreaterThan(0);
+      expect((game.summary() as { stars: number }).stars).toBeGreaterThanOrEqual(1);
+    },
+    60_000,
+  );
+});

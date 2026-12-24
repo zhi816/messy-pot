@@ -55,6 +55,7 @@ export class Store {
   /** 開房間時連不上，正在自己重試 */
   readonly retrying = signal(false);
   private opening = 0;
+  private joinSeq = 0;
   /** 大廳裡自己的角色站在畫面上的哪一塊，由大廳量好放進來 */
   readonly mirror = signal<Box | null>(null);
   private toasts = 0;
@@ -101,12 +102,15 @@ export class Store {
     // 模型和地圖都好了，再看一下今日菜單，才告訴伺服器可以開始
     const reading = computed(() => {
       const s = this.session.value;
-      return s?.room.value?.phase === 'loading' && this.kitchen.value ? s : null;
+      const room = s?.room.value;
+      return room?.phase === 'loading' && this.kitchen.value ? `${this.joinSeq}:${room.level}` : null;
     });
     effect(() => {
-      const s = reading.value;
-      if (!s) return;
-      const played = this.platform.saves.records.peek().has(s.room.peek()!.level);
+      if (!reading.value) return;
+      const s = this.session.peek();
+      const room = s?.room.peek();
+      if (!s || !room) return;
+      const played = this.platform.saves.records.peek().has(room.level);
       const ms = played ? READ_AGAIN_MS : READ_MS;
       this.readBy = performance.now() + ms;
       const timer = setTimeout(() => s.loaded(), ms);
@@ -159,6 +163,7 @@ export class Store {
   join(code: string, open: boolean): void {
     this.giveUp();
     this.drop();
+    this.joinSeq++;
     tryLandscape();
     const session = this.connect({ code, open, profile: this.platform.identity.profile.peek() });
     this.code.value = code;

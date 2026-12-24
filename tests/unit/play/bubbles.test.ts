@@ -120,31 +120,26 @@ describe('泡泡放哪裡', () => {
 
 /**
  * 每一關客人坐滿、站滿，每個人都點最多道菜：泡泡要排得下（ENTRANCE.md §2.4）。
- * 大場地分兩個畫面，各查一次；在切換鏡頭做好以前（W5 3b）整張地圖塞在一個畫面，也要查
+ * 大場地分兩個畫面，各查一次
  */
 const SCREENS = [
   { name: '667×375', width: 667, height: 375, notch: 0, cell: 40 },
   { name: '667×325', width: 667, height: 325, notch: 0, cell: 36 },
   { name: '852×393 有瀏海', width: 852, height: 393, notch: 59, cell: 40 },
 ] as const;
-/** 現在就知道排不下的：整張地圖塞一個畫面時，一格只剩 24 px。W5 3b 切換畫面後拿掉 */
+/** 現在就知道排不下的。4-4 換成定案的新地圖時一起拿掉（docs/levels/drafts/SHOPS.md） */
 const KNOWN: Readonly<Record<string, readonly string[]>> = {
-  '667×325 1-6 整張': ['s35 蓋到門'],
   '667×375 4-4 整張': ['s28 蓋到 s26 的臉'],
-  '667×375 4-6 整張': ['s50 蓋到按鈕'],
   '667×325 4-4 整張': ['s28 蓋到 s26 的臉', 's31 蓋到 s33 的臉'],
   '852×393 有瀏海 4-4 整張': ['s28 蓋到 s26 的臉'],
 };
 const cases = LEVELS.flatMap((level) => {
   const map = parseLevel(level);
-  const whole = { name: '整張', level, map, rect: wholeMap(map), split: false };
-  const parts = (level.screens ?? []).map((rect: ScreenRect, i) => ({
-    ...whole,
-    name: `畫面 ${i + 1}`,
-    rect,
-    split: true,
-  }));
-  return [whole, ...parts].map((c) => [`${level.id} ${c.name}`, c] as const);
+  const parts: readonly ScreenRect[] = level.screens ?? [wholeMap(map)];
+  return parts.map((rect, i) => {
+    const name = level.screens ? `畫面 ${i + 1}` : '整張';
+    return [`${level.id} ${name}`, { level, map, rect }] as const;
+  });
 });
 
 describe.each(SCREENS)('$name 客人坐滿', ({ name, width, height, notch, cell }) => {
@@ -154,7 +149,7 @@ describe.each(SCREENS)('$name 客人坐滿', ({ name, width, height, notch, cell
     const { level, map, rect } = c;
     const view = fitKitchen(width, height, u, safe, [rect[2], rect[3]], standsIn(level, rect));
     const sight: Sight = { level, map, view, u, safe, rect };
-    if (c.split || !level.screens) expect(cellPixels(view)).toBeGreaterThanOrEqual(cell);
+    expect(cellPixels(view)).toBeGreaterThanOrEqual(cell);
 
     const asks = asksOf(sight);
     const plan = planBubbles(sight);

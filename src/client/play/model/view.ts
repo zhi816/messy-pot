@@ -1,4 +1,5 @@
-import type { LevelMap, Station } from '../../../shared/levels/types.ts';
+import { cellX, cellY } from '../../../shared/grid.ts';
+import type { LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 
 /**
  * 鏡頭與點擊的換算。都是純數學，不碰 three.js，所以單元測試可以直接驗證
@@ -255,14 +256,20 @@ export const cellPixels = (v: View): number =>
   project(v, TILE / 2, TOP, 0).x - project(v, -TILE / 2, TOP, 0).x;
 
 // ───────── 點擊 ─────────
+const NO_MATS: ReadonlySet<number> = new Set();
+/** 檯面中心往後超過這麼多格的那一段讓給門墊：兩邊都還有六成以上點得到 */
+const MAT_SHARE = 0.16;
 export type Tap = { do: 'move'; cell: number } | { do: 'use'; station: Station } | null;
 
 /**
  * 點在畫面上的一點 → 要走過去的地板，或要使用的工作站。
  * 視線先穿過檯面的高度、再碰到地板，所以先看檯面那格；都不是就找最近的可用格子，
  * 讓點在牆上或邊界外一點點也算數（手指比游標粗）。
+ *
+ * mats 是大場地換區用的門墊。門墊前面有檯面時會被擋住大半，所以檯面靠後那一段讓給門墊，
+ * 不然只剩幾個像素點得到，會過不去另一區；檯面中間和靠前那段照舊。
  */
-export function pick(v: View, map: LevelMap, at: Point): Tap {
+export function pick(v: View, map: LevelMap, at: Point, mats: ReadonlySet<number> = NO_MATS): Tap {
   const { grid } = map;
   const spot = (y: number) => {
     const p = unproject(v, at, y);
@@ -275,12 +282,20 @@ export function pick(v: View, map: LevelMap, at: Point): Tap {
   const top = spot(TOP);
   const floor = spot(0);
   const station = map.byCell.get(cell(top)) ?? map.byCell.get(cell(floor));
-  if (station) return { do: 'use', station };
   const ground = cell(floor);
+  if (station && !(mats.has(ground) && station.y - top.row > MAT_SHARE)) return { do: 'use', station };
   if (ground >= 0 && grid.walk[ground]) return { do: 'move', cell: ground };
 
   let best: Tap = null;
   let nearest = 0.95;
+  for (const m of mats) {
+    const d = Math.max(Math.abs(cellX(grid, m) - floor.col), Math.abs(cellY(grid, m) - floor.row));
+    if (d < nearest) {
+      nearest = d;
+      best = { do: 'move', cell: m };
+    }
+  }
+  if (best) return best;
   for (const s of map.stations) {
     const d = Math.max(Math.abs(s.x - top.col), Math.abs(s.y - top.row));
     if (s.kind !== 'door' && d < nearest) {
@@ -289,4 +304,30 @@ export function pick(v: View, map: LevelMap, at: Point): Tap {
     }
   }
   return best;
+}
+
+/** 把局部畫面的鏡頭平移到整張地圖的世界座標，3D 模型與點擊共用同一套偏移 */
+export function shiftView(
+  view: View,
+  [mapW, mapH]: readonly [number, number],
+  [ox, oy, rw, rh]: ScreenRect,
+): View {
+  const dx = (ox + (rw - 1) / 2 - (mapW - 1) / 2) * TILE;
+  const dz = (oy + (rh - 1) / 2 - (mapH - 1) / 2) * TILE;
+  if (dx === 0 && dz === 0) return view;
+  return { ...view, eye: { x: view.eye.x + dx, y: view.eye.y, z: view.eye.z + dz } };
+}
+
+/** 計算分畫面所需的局部鏡頭（泡泡佈局用）與世界鏡頭（3D 繪製與點擊用） */
+export function fitScreen(
+  width: number,
+  height: number,
+  u: number,
+  safe: Insets,
+  mapSize: readonly [number, number],
+  rect: ScreenRect,
+  stands: readonly { x: number; y: number }[] = [],
+): { local: View; world: View } {
+  const local = fitKitchen(width, height, u, safe, [rect[2], rect[3]], stands);
+  return { local, world: shiftView(local, mapSize, rect) };
 }
