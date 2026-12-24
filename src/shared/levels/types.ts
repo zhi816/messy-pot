@@ -101,6 +101,16 @@ export interface ChangeDef {
   text?: string;
 }
 
+/** 一次整桌的客人：幾位、坐哪一桌、什麼時候開門（docs/design/BENCHMARK.md §4.6） */
+export interface PartyDef {
+  /** tables 的第幾張桌子 */
+  table: number;
+  /** 4 人局來幾位；人少時照 scoring.v1.json 的比例減少 */
+  size: number;
+  /** 開始計時後第幾秒開門；預告會更早出現 */
+  atSec: number;
+}
+
 export interface LevelDef {
   /** 例如 '1-4' */
   id: string;
@@ -143,6 +153,8 @@ export interface LevelDef {
   secondRoundEvery?: number;
   /** 同一張單要一起上，不然沒有小費 */
   serveTogether?: boolean;
+  /** 整桌客人一起到，依時間排好；沒寫就沒有這種客人 */
+  party?: readonly PartyDef[];
   /** 人數 → 負載微調 */
   loadAdjust?: Readonly<Record<string, number>>;
   /** 人數 → 耐心倍數，沒寫是 1。自助餐等空盤的時間不受影響 */

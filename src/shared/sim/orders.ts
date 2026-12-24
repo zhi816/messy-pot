@@ -76,6 +76,19 @@ export const starsFor = (score: number, marks: readonly number[]): number =>
 export const lastCallTicks = (level: LevelDef, half: 0 | 1): number =>
   Math.round(Math.max(RULES.lastOrderSec, averageWork(level, half)) * TICK_HZ);
 
+/** 整桌客人點的菜：從現在輪到的那張單往後找幾種不同的，大家輪流點 */
+export function partyMenu(
+  cycle: readonly (readonly string[])[],
+  from: number,
+): readonly (readonly string[])[] {
+  const kinds: (readonly string[])[] = [];
+  for (let i = 0; i < cycle.length && kinds.length < RULES.party.dishKinds; i++) {
+    const order = cycle[(from + i) % cycle.length]!;
+    if (!kinds.some((k) => k.join() === order.join())) kinds.push(order);
+  }
+  return kinds;
+}
+
 /** 名單用完後再準備這麼多張；做得再快也用不完 */
 const SPARE_ORDERS = 120;
 
@@ -86,10 +99,22 @@ export function planLevel(level: LevelDef, crew: number): LevelPlan {
   const at: number[] = [];
   const taken: [number, number] = [0, 0];
   let max = 0;
+  // 整桌客人用掉接下來的名額，總人數和時間表不變，只有點的菜不同
+  const parties = level.party ?? [];
+  let visit = 0;
+  let group: (readonly string[])[] = [];
   const put = (t: number) => {
     const half = halfAt(t);
     const cycle = cycleOf(level, half);
-    const price = priceOfOrder(cycle[taken[half]++ % cycle.length]!);
+    const party = parties[visit];
+    if (group.length === 0 && party && t >= party.atSec) {
+      visit++;
+      const kinds = partyMenu(cycle, taken[half]);
+      const size = RULES.party.size(party.size, crew);
+      group = Array.from({ length: size }, (_, k) => kinds[k % kinds.length]!);
+      taken[half] += kinds.length;
+    }
+    const price = priceOfOrder(group.shift() ?? cycle[taken[half]++ % cycle.length]!);
     max += price + tipFor(price, 1).tip;
     at.push(t);
   };
@@ -104,5 +129,6 @@ export function planLevel(level: LevelDef, crew: number): LevelPlan {
   }
   const planned = at.length;
   for (let i = 1; i <= SPARE_ORDERS; i++) at.push(last + gap[halfAt(last)] * i);
-  return { at: at.map((t) => Math.round(t * TICK_HZ)), planned, max, plates: RULES.limit(crew) + 1 };
+  const seated = Math.max(RULES.limit(crew), ...parties.map((p) => RULES.party.size(p.size, crew)));
+  return { at: at.map((t) => Math.round(t * TICK_HZ)), planned, max, plates: seated + 1 };
 }

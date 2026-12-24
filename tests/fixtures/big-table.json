@@ -1,0 +1,164 @@
+[
+  {
+    "id": "1-6",
+    "venue": "alley-diner",
+    "index": 6,
+    "name": "巷口辦桌",
+    "service": "table",
+    "grid": [
+      "########E####",
+      "#,,,,,,,,,,,#",
+      "#,,h,h,,hth,6",
+      "#,httt,,,,,,D",
+      "#,,ttth,,,,,D",
+      "#,,h,h,,,,,,=",
+      "=,,,,,,,,,,,=",
+      "#.=W======..#",
+      "=...........D",
+      "1...........=",
+      "1...........T",
+      "C...S...K...4",
+      "3...S...K...C",
+      "#...S...=...#",
+      "#2C3#5C4#=C=#"
+    ],
+    "crates": { "1": "noodle", "2": "beef", "3": "scallion", "4": "greens", "5": "pork", "6": "rice" },
+    "spawns": [[3, 6], [9, 6], [3, 9], [9, 9]],
+    "doors": [[1, 7], [10, 7], [11, 7]],
+    "zones": [{ "name": "宴席", "cell": [6, 1] }, { "name": "廚房", "cell": [6, 8] }],
+    "orderCycle": [["plain-noodles"], ["stir-fried-greens"], ["braised-pork-rice"]],
+    "secondRoundEvery": 4,
+    "serveTogether": true,
+    "rush": [
+      { "fromSec": 70, "toSec": 100, "gapFactor": 0.65 },
+      { "fromSec": 170, "toSec": 200, "gapFactor": 0.65 }
+    ],
+    "change": {
+      "atSec": 120,
+      "orderCycle": [["beef-noodles"], ["stir-fried-greens", "braised-pork-rice"], ["braised-pork-rice"]]
+    },
+    "features": { "wash": true, "fire": true },
+    "screens": [[0, 0, 13, 8], [0, 7, 13, 8]],
+    "size": [13, 15],
+    "tables": [
+      { "kind": "round", "at": [9, 2], "size": [1, 1] },
+      { "kind": "big-round", "at": [3, 3], "size": [3, 2] }
+    ],
+    "teaches": "草稿",
+    "loadAdjust": {},
+    "starTune": {
+      "1": [0.063, 0.254, 0.603],
+      "2": [0.157, 0.343, 0.716],
+      "3": [0.23, 0.422, 0.852],
+      "4": [0.296, 0.547, 0.899]
+    },
+    "generated": {
+      "rulesVersion": 5,
+      "levelSec": 240,
+      "players": {
+        "1": { "intervalSec": 39.5, "orders": 5, "fullScore": 240, "stars": [15, 60, 145] },
+        "2": { "intervalSec": 22.0, "orders": 9, "fullScore": 435, "stars": [70, 150, 310] },
+        "3": { "intervalSec": 16.5, "orders": 12, "fullScore": 555, "stars": [130, 235, 475] },
+        "4": { "intervalSec": 14.1, "orders": 15, "fullScore": 675, "stars": [200, 370, 605] }
+      },
+      "workSec": {
+        "plain-noodles": 42.23,
+        "stir-fried-greens": 38.935,
+        "braised-pork-rice": 46.944,
+        "beef-noodles": 53.677
+      },
+      "patienceSec": [84.5, 77.9, 93.9]
+    },
+    "party": [{ "table": 1, "size": 6, "atSec": 70 }]
+  },
+  {
+    "id": "5-6",
+    "venue": "bay-buffet",
+    "index": 6,
+    "name": "渡輪大餐",
+    "service": "buffet",
+    "grid": [
+      "########E##L#",
+      "#,,,,,,,,,,,L",
+      "#,,h,h,,,hth#",
+      "#,httth,,,,,I",
+      "#,,ttt,,abcd#",
+      "#=,h,h,=....=",
+      "D...........D",
+      "#..=======..#",
+      "W...........T",
+      "=...........=",
+      "1...........Y",
+      "C...G...F...3",
+      "=...G...F...3",
+      "#...=...F...#",
+      "#=C1#2C4#5CY#"
+    ],
+    "crates": { "1": "tomato", "2": "potato", "3": "drumstick", "4": "greens", "5": "shrimp" },
+    "buffet": {
+      "a": { "dish": "grilled-tomato", "cap": 4, "start": 1 },
+      "b": { "dish": "fries", "cap": 5, "start": 1 },
+      "c": { "dish": "fried-drumstick", "cap": 3, "start": 1 },
+      "d": { "dish": "sauteed-greens", "cap": 3, "start": 1 }
+    },
+    "spawns": [[3, 6], [9, 6], [3, 9], [9, 9]],
+    "doors": [[1, 7], [2, 7], [10, 7], [11, 7]],
+    "zones": [{ "name": "船艙客席", "cell": [6, 1] }, { "name": "廚房", "cell": [6, 8] }],
+    "orderCycle": [
+      ["fries", "cola"],
+      ["grilled-tomato", "ice-cream"],
+      ["fried-drumstick", "sauteed-greens"],
+      ["grilled-tomato", "fries"]
+    ],
+    "rush": [
+      { "fromSec": 70, "toSec": 100, "gapFactor": 0.65 },
+      { "fromSec": 170, "toSec": 200, "gapFactor": 0.65 }
+    ],
+    "change": {
+      "atSec": 120,
+      "buffet": { "b": { "dish": "fried-shrimp", "cap": 3 } },
+      "orderCycle": [
+        ["grilled-tomato", "fried-shrimp"],
+        ["fried-drumstick", "cola"],
+        ["sauteed-greens", "grilled-tomato"],
+        ["fried-shrimp", "ice-cream"]
+      ]
+    },
+    "features": { "wash": true, "fire": true },
+    "screens": [[0, 0, 13, 8], [0, 7, 13, 8]],
+    "size": [13, 15],
+    "tables": [
+      { "kind": "cafe", "at": [10, 2], "size": [1, 1] },
+      { "kind": "big-round", "at": [3, 3], "size": [3, 2] }
+    ],
+    "teaches": "草稿",
+    "loadAdjust": { "1": 0.6 },
+    "starTune": {
+      "1": [0.414, 0.897, 1.724],
+      "2": [0.345, 0.563, 1.034],
+      "3": [0.375, 0.731, 1.125],
+      "4": [0.331, 0.647, 0.992]
+    },
+    "generated": {
+      "rulesVersion": 5,
+      "levelSec": 240,
+      "players": {
+        "1": { "intervalSec": 87.8, "orders": 3, "fullScore": 160, "stars": [65, 145, 275] },
+        "2": { "intervalSec": 29.3, "orders": 8, "fullScore": 410, "stars": [140, 230, 425] },
+        "3": { "intervalSec": 21.9, "orders": 10, "fullScore": 520, "stars": [195, 380, 585] },
+        "4": { "intervalSec": 18.8, "orders": 13, "fullScore": 670, "stars": [220, 435, 665] }
+      },
+      "workSec": {
+        "fries": 37.276,
+        "cola": 5.39,
+        "grilled-tomato": 36.49,
+        "ice-cream": 6.438,
+        "fried-drumstick": 33.49,
+        "sauteed-greens": 34.724,
+        "fried-shrimp": 38.662
+      },
+      "patienceSec": [85.3, 85.9, 120.0, 120.0]
+    },
+    "party": [{ "table": 1, "size": 6, "atSec": 70 }]
+  }
+]
