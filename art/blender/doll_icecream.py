@@ -47,7 +47,9 @@ def drops(P, d):
 
 
 def hair():
-    return hair_parts(K, hair_form(_h, GROOVES, (), edge=.040, extra=drops), tris=3800, extra=1200, top=.18, mix=lambda P, n: .95 * smoothstep(.50, .30, P[:, 2]) + .5 * smoothstep(.62, .55, P[:, 2]) * smoothstep(-.10, -.20, P[:, 1]))
+    out = hair_parts(K, hair_form(_h, GROOVES, (), edge=.040, extra=drops), tris=3800, extra=1200, top=.18, mix=lambda P, n: .95 * smoothstep(.50, .30, P[:, 2]) + .5 * smoothstep(.62, .55, P[:, 2]) * smoothstep(-.10, -.20, P[:, 1]))
+    out[0].ao_soft = .6                                                # the runs would leave their shade behind when another hat is worn
+    return out
 
 
 # ------------------------------------------------------------------ the scoop: a frilled skirt, runs of every length below it, the cone tipped forward on top

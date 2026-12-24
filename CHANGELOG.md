@@ -12,6 +12,7 @@
 - 第四版炒青菜的葉緣不再發黑；滷肉飯的飯粒鋪滿整碗，一路到滷汁邊和碗的前緣
 
 ### Fixed
+- 第四版角色的眼白外框起點和終點重疊，斜看時會少一小塊
 - 廚房零件的明暗烘焙：先前所有零件疊在一起互相擋光，整間廚房都用最暗的亮度在畫
 - 只重建一種素材時，`manifest.json` 不再遺失其他素材的資料
 
@@ -19,6 +20,7 @@
 - `pixijs`、`pixijs-sound` skills（改用 3D Three.js）
 
 ### Added
+- 第四版角色加三位：番茄女孩、小芽男孩、冰淇淋女孩，和原本兩位的頭飾、頭髮、臉、衣服都能互換；試玩頁可以切換五位；圖見 `docs/art/redesign-v4/`
 - 第四版角色樣品（荷包蛋男孩、香菇女孩）`assets/glb/characters/dolls.glb` 與三樣食材 `assets/glb/ingredients/foods.glb`，還沒放進遊戲；試玩頁 `art/preview/dolls.html`；圖與規則見 `docs/art/redesign-v4/`
 - 第四版滷肉飯、番茄湯、炒青菜和飯碗、湯碗、盤子，收在 `foods.glb`
 - 第四版每個模型多一份遊戲用的簡化版：`dolls-lite.glb`、`foods-lite.glb`，由 `art/blender/lite.mjs` 產生
