@@ -70,6 +70,11 @@ if (q.has('full')) {
     entities.set(`o${40 + k}`, { r: [...r], got: 0, b: 0, d: (snap?.tick ?? now0) + Math.round(900 * left), n: 900, ...seat } as unknown as Json);
     if (!isStand(p.id) && q.has('tip')) entities.set(p.id, { tip: { pay: 10, d: 9e6 } });
   });
+  // &shut=2：最後兩張椅子沒開放（人少的時候）
+  for (const p of placesOf(level, map).filter((x) => !isStand(x.id)).slice(-Number(q.get('shut') ?? 0) || 99)) {
+    entities.delete(`o${40 + placesOf(level, map).findIndex((x) => x.id === p.id)}`);
+    entities.set(p.id, { off: 1 });
+  }
   map.spawns.forEach((c, k) => {
     if (k < crew && !entities.has(`c${k}`)) entities.set(`c${k}`, { x: (c % w) * 256, y: Math.floor(c / w) * 256, f: 0 } as unknown as Json);
   });

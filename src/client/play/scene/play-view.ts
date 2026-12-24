@@ -33,7 +33,7 @@ import { type Act, Chef } from './chef.ts';
 import { guestShape } from './chef-model.ts';
 import { dirtyShape, dishShape, foodShape, itemShape, stackShape, type Ware } from './food.ts';
 import type { Kit } from './kit.ts';
-import { buildKitchen, topHeight } from './kitchen.ts';
+import { buildKitchen, CHAIR, topHeight } from './kitchen.ts';
 import { box, disc, EMPTY, fuse, lathe, put, ring, type Shape } from './shape.ts';
 import { geometryOf, type Stage } from './stage.ts';
 
@@ -161,12 +161,14 @@ const fire = (): Shape =>
 
 /** 還沒開放：蓋著布，上面有一塊牌子 */
 const cover = (s: Station): Shape => {
-  const top = topHeight(s);
-  return fuse(
-    put(box(0.72, 0.05, 0.72, 0.02, '#d9cdb8'), { y: top + 0.03 }),
-    put(box(0.36, 0.2, 0.04, 0.03, '#fffaf1'), { y: top + 0.19, z: 0.1, rx: -0.3 }),
-    put(box(0.2, 0.035, 0.05, 0.01, '#ef5a45'), { y: top + 0.19, z: 0.115, rx: -0.3 }),
+  // 椅子只立一塊小牌子在椅面上；桌子和設備蓋一整塊布
+  const chair = s.kind === 'chair';
+  const top = chair ? CHAIR : topHeight(s) + 0.05;
+  const sign = fuse(
+    put(box(0.36, 0.2, 0.04, 0.03, '#fffaf1'), { y: top + 0.14, z: 0.1, rx: -0.3 }),
+    put(box(0.2, 0.035, 0.05, 0.01, '#ef5a45'), { y: top + 0.14, z: 0.115, rx: -0.3 }),
   );
+  return chair ? sign : fuse(put(box(0.72, 0.05, 0.72, 0.02, '#d9cdb8'), { y: top - 0.02 }), sign);
 };
 
 const frameOf = (hex: string): Shape => {

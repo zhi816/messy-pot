@@ -19,6 +19,9 @@ export function topHeight(s: Station): number {
   return TOP;
 }
 
+/** 椅面高度 */
+export const CHAIR = 0.2;
+
 /** 進度環、提示要浮在多高 */
 export const badgeHeight = (s: Station): number =>
   s.kind === 'table' || s.kind === 'chair' ? 1.0 : topHeight(s) + 0.28;
@@ -229,7 +232,7 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
       case 'table':
         return tableShape(kit.palette(venue).pal.awning ?? '#ef6a52');
       case 'chair':
-        return put(box(0.42, 0.2, 0.42, 0.04, '#b9763f'), { y: 0.1 });
+        return put(box(0.42, CHAIR, 0.42, 0.04, '#b9763f'), { y: CHAIR / 2 });
       case 'entrance':
         return put(box(0.72, 0.08, 0.72, 0.02, '#8e5f36'), { y: 0.04 });
       case 'belt':
