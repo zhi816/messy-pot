@@ -1,0 +1,41 @@
+{
+  "id": "5-4",
+  "venue": "bay-buffet",
+  "index": 4,
+  "name": "燈籠夜席",
+  "service": "buffet",
+  "grid": [
+    "##=1C2=3YT=##",
+    "#F.........G#",
+    "##F.......G##",
+    "E,,,.....,,,=",
+    "=,h,CabcD,h,=",
+    "=,t,,,,,,,t,=",
+    "#,h,,hth,,h,#",
+    "###==###W=###"
+  ],
+  "tables": [{"kind": "cafe", "at": [2, 5], "size": [1, 1]}, {"kind": "cafe", "at": [10, 5], "size": [1, 1]}, {"kind": "cafe", "at": [6, 6], "size": [1, 1]}],
+  "crates": {"1": "meatball", "2": "greens", "3": "drumstick"},
+  "buffet": {"a": {"dish": "seared-meatballs", "cap": 4, "start": 1}, "b": {"dish": "sauteed-greens", "cap": 3, "start": 1}, "c": {"dish": "fried-drumstick", "cap": 3, "start": 1}},
+  "spawns": [[3, 1], [9, 1], [5, 3], [7, 3]],
+  "loadAdjust": {"1": 0.6},
+  "features": {"wash": true, "fire": true},
+  "doors": [[3, 2], [9, 2], [4, 3], [8, 3]],
+  "zones": [{"name": "廚房", "cell": [6, 2]}, {"name": "外場", "cell": [6, 5]}],
+  "orderCycle": [["seared-meatballs", "sauteed-greens"], ["fried-drumstick"], ["seared-meatballs", "fried-drumstick"]],
+  "teaches": "第一次分區，開始有指名結帳：外場送盤收錢，廚房補菜",
+  "size": [13, 8],
+  "starTune": {"1": [0.414, 0.897, 1.724], "2": [0.345, 0.563, 1.034], "3": [0.375, 0.731, 1.125], "4": [0.331, 0.647, 0.992]},
+  "generated": {
+    "rulesVersion": 5,
+    "levelSec": 240,
+    "players": {
+      "1": {"intervalSec": 80.5, "orders": 3, "fullScore": 145, "stars": [60, 130, 250]},
+      "2": {"intervalSec": 26.8, "orders": 9, "fullScore": 435, "stars": [150, 245, 450]},
+      "3": {"intervalSec": 20.1, "orders": 11, "fullScore": 520, "stars": [195, 380, 585]},
+      "4": {"intervalSec": 17.3, "orders": 14, "fullScore": 665, "stars": [220, 430, 660]}
+    },
+    "workSec": {"seared-meatballs": 27.062, "sauteed-greens": 23.2, "fried-drumstick": 25.11},
+    "patienceSec": [119.4, 59.6, 123.9]
+  }
+}

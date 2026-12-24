@@ -27,7 +27,7 @@
   "teaches": "總驗收：一張單三樣。半場多開右邊窗口，主餐換成漢堡",
   "starTune": {"1": [0.049, 0.194, 0.495], "2": [0.14, 0.253, 0.591], "3": [0.222, 0.325, 0.766], "4": [0.272, 0.388, 0.816]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 34.2, "orders": 8, "fullScore": 515, "stars": [25, 100, 255]},

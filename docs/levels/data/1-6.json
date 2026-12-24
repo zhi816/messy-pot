@@ -34,7 +34,7 @@
   "teaches": "總驗收：三區接力。半場右邊大圓桌多開三個位子，麵換成牛肉麵",
   "starTune": {"1": [0.063, 0.254, 0.603], "2": [0.157, 0.343, 0.716], "3": [0.23, 0.422, 0.852], "4": [0.296, 0.547, 0.899]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 36.0, "orders": 6, "fullScore": 315, "stars": [20, 80, 190]},

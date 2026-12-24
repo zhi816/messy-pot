@@ -30,7 +30,7 @@
   "teaches": "第一次分區：廚房在下、露台在上，兩個畫面，走過門墊就切換；多一種培根",
   "size": [12, 13],
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 58.2, "orders": 4, "fullScore": 275, "stars": [25, 95, 240]},

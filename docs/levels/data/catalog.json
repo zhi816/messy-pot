@@ -92,9 +92,10 @@
   },
   "venues": [
     { "id": "corner-pizza", "order": 1, "name": "轉角披薩館", "signature": "現烤披薩：切料、組合、進烤箱，還有可樂和外帶盒" },
-    { "id": "alley-diner", "order": 2, "name": "巷口小館", "signature": "桌邊服務：點餐、上桌、收盤子" },
-    { "id": "breakfast-shop", "order": 3, "name": "早安早餐店", "signature": "套餐：一張單有主餐加飲料，兩樣都送到才算完成" },
-    { "id": "granny-buffet", "order": 4, "name": "阿嬤自助餐", "signature": "大鍋菜：煮一次出兩份，補滿餐檯" }
+    { "id": "bay-buffet", "order": 2, "name": "海灣自助餐", "signature": "自助餐檯：送空盤、補餐檯，客人自己夾菜結帳" },
+    { "id": "alley-diner", "order": 3, "name": "巷口小館", "signature": "桌邊服務：點餐、上桌、收盤子" },
+    { "id": "breakfast-shop", "order": 4, "name": "早安早餐店", "signature": "套餐：一張單有主餐加飲料，兩樣都送到才算完成" },
+    { "id": "granny-buffet", "order": 5, "name": "阿嬤自助餐", "signature": "大鍋菜：煮一次出兩份，補滿餐檯" }
   ],
   "tableKinds": {
     "square": {"name": "小方桌", "sizes": [[1, 1]], "seats": [1, 2], "venues": ["corner-pizza"]},

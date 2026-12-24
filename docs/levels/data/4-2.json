@@ -23,7 +23,7 @@
   "teaches": "飲料機點一下就拿到；一張單有餐加飲料；兩排座位要分頭送",
   "size": [12, 8],
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 180,
     "players": {
       "1": {"intervalSec": 67.9, "orders": 2, "fullScore": 155, "stars": [10, 80, 200]},

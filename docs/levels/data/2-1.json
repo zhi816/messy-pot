@@ -21,7 +21,7 @@
   "teaches": "煎台會燒焦：翻面的時機。外帶用紙袋，不必洗",
   "starTune": {"1": [0.227, 0.545, 1.0], "2": [0.341, 0.659, 1.034], "3": [0.345, 0.682, 1.055], "4": [0.386, 0.758, 1.167]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 180,
     "players": {
       "1": {"intervalSec": 19.2, "orders": 8, "fullScore": 220, "stars": [50, 120, 220]},

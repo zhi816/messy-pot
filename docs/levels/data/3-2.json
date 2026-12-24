@@ -21,7 +21,7 @@
   "teaches": "多一道要切再煎的菜，砧板開始要排隊",
   "starTune": {"1": [0.139, 0.306, 0.75], "2": [0.272, 0.43, 0.825], "3": [0.29, 0.506, 0.87], "4": [0.294, 0.564, 0.882]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 180,
     "players": {
       "1": {"intervalSec": 13.1, "orders": 12, "fullScore": 360, "stars": [50, 110, 270]},

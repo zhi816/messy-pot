@@ -23,7 +23,7 @@
   "teaches": "煎台夾在店裡和騎樓中間，兩邊都碰得到：裡面下鍋，外面起鍋",
   "starTune": {"1": [0.087, 0.3, 0.762], "2": [0.262, 0.389, 0.906], "3": [0.317, 0.503, 0.963], "4": [0.336, 0.568, 1.009]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 28.2, "orders": 8, "fullScore": 400, "stars": [35, 120, 305]},

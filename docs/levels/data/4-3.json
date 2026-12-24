@@ -22,7 +22,7 @@
   "teaches": "沙拉：同樣的番茄和起司，不進烤箱就能上桌，趁披薩在烤時做",
   "size": [12, 8],
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 43.9, "orders": 5, "fullScore": 290, "stars": [80, 140, 250]},

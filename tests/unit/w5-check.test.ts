@@ -50,13 +50,13 @@ function dish(id: string): Item {
 }
 
 describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）', () => {
-  it('現有 24 關全部通過 levels.py check', () => {
+  it('現有 28 關全部通過 levels.py check', () => {
     const ids = fs
       .readdirSync(DATA)
       .filter((f) => /^\d+-\d+\.json$/.test(f))
       .sort()
       .map((f) => f.replace('.json', ''));
-    expect(ids).toHaveLength(24);
+    expect(ids).toHaveLength(28);
     const results = pyCheck(ids.map(readRaw));
     ids.forEach((id, i) => {
       expect(results[i], `${id} 不該有錯`).toEqual([]);

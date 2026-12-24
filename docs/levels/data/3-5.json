@@ -25,7 +25,7 @@
   "teaches": "樓上炒菜，放上送菜電梯就會自己下樓，樓下裝盤補菜",
   "starTune": {"1": [0.074, 0.234, 0.596], "2": [0.182, 0.294, 0.635], "3": [0.228, 0.39, 0.684], "4": [0.237, 0.45, 0.712]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 24.6, "orders": 10, "fullScore": 470, "stars": [35, 110, 280]},

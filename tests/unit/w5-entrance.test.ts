@@ -38,10 +38,10 @@ const ordersOf = (g: Game): [string, OrderWire][] =>
   Object.entries(g.entities()).filter(([k]) => /^o\d+$/.test(k)) as unknown as [string, OrderWire][];
 
 describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
-  it('18 關所有椅子與櫃檯站位都有合法路徑，走路時間在 1～50 tick（上限 2.5 秒）之間', () => {
+  it('28 關所有椅子與櫃檯站位都有合法路徑，走路時間在 1～50 tick（上限 2.5 秒）之間', () => {
     for (const lv of LEVELS) {
       const map = parseLevel(lv);
-      if (lv.service === 'table') {
+      if (lv.service === 'table' || lv.service === 'buffet') {
         expect(map.entrance, `${lv.id} 應有門 E`).toBeDefined();
         const chairs = map.stations.filter((s) => s.kind === 'chair');
         expect(chairs.length).toBeGreaterThan(0);

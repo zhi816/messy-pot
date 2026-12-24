@@ -28,7 +28,7 @@
   "size": [12, 8],
   "container": "box",
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 47.2, "orders": 5, "fullScore": 350, "stars": [55, 125, 290]},

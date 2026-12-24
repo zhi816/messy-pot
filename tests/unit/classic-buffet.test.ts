@@ -7,6 +7,7 @@ import { priceOf, recipeOf } from '../../src/shared/recipes.ts';
 import { Game } from '../../src/shared/sim/game.ts';
 import { RULES } from '../../src/shared/sim/rules.ts';
 import type { OrderWire, StationWire } from '../../src/shared/sim/types.ts';
+import { plateCount } from '../helpers/count.ts';
 import { Bench } from '../helpers/kitchen.ts';
 import { play } from '../helpers/play.ts';
 
@@ -224,8 +225,8 @@ describe('經典菜單第二批（W4）：價錢與資料定義', () => {
     expect(toastOf({ k: 1, e: 'nope', seat: 0, x: { why: 'full' } }, 0, () => '')).toBe('餐檯已經滿了');
   });
 
-  it('現有 24 關與阿嬤自助餐（3-1～3-6）規則未變', () => {
-    expect(LEVELS).toHaveLength(24);
+  it('現有 28 關與阿嬤自助餐（3-1～3-6）規則未變', () => {
+    expect(LEVELS).toHaveLength(28);
     for (const v of ['alley-diner', 'breakfast-shop', 'granny-buffet'] as const) {
       expect(LEVELS.filter((l) => l.venue === v)).toHaveLength(6);
     }
@@ -831,6 +832,93 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
       expect(summary.served).toBeGreaterThan(0);
       expect(summary.score).toBeGreaterThan(0);
       expect(countPlates(game)).toBe(initPlates);
+    }
+  });
+});
+
+describe('W26：開店存量 start 與耐心倍數 patienceAdjust', () => {
+  const START: LevelDef = {
+    ...BUFFET_LEVEL,
+    id: 't-w26-start',
+    buffet: { ...BUFFET_LEVEL.buffet, a: { dish: 'fries', cap: 2, start: 2 } },
+  };
+
+  it('開店時餐檯就有 start 份，再補會說滿了；沒寫的那格照舊從 0 開始', () => {
+    const b = makeBench(START);
+    const slotA = stationOf(b, 'a').id;
+    expect(bufWire(b, slotA)).toEqual({ dish: 'fries', stock: 2, cap: 2 });
+    expect(bufWire(b, stationOf(b, 'b').id)?.stock).toBe(0);
+    cookDish(b, 'fries');
+    expect(why(b.use(slotA))).toEqual(['full']);
+  });
+
+  it('存檔還原後用存檔裡的份數，不會又補回 start', () => {
+    const b = makeBench(START);
+    const slotA = stationOf(b, 'a').id;
+    b.game.kitchen.at(slotA).buf!.stock = 1;
+    const back = Game.load(START, JSON.parse(JSON.stringify(b.game.save())));
+    expect(back.entities()).toEqual(b.game.entities());
+    expect(back.kitchen.at(slotA).buf!.stock).toBe(1);
+  });
+
+  it('半場換上來的菜從 0 開始，不套用 start', () => {
+    const level: LevelDef = {
+      ...BUFFET_SWAP,
+      id: 't-w26-swap',
+      change: { ...BUFFET_SWAP.change!, buffet: { a: { dish: 'fried-shrimp', cap: 3, start: 3 } } },
+    };
+    const b = makeBench(level);
+    b.run(41 * TICK_HZ);
+    expect(bufWire(b, stationOf(b, 'a').id)).toEqual({ dish: 'fried-shrimp', stock: 0, cap: 3 });
+  });
+
+  it('耐心照人數乘上倍數；沒寫到的人數不變，等空盤的 30 秒也不變', () => {
+    const level: LevelDef = { ...W4_COUNTER, id: 't-w26-patience', patienceAdjust: { '1': 1.3 } };
+    const first = (l: LevelDef, crew: number) => ordersOf(makeBench(l, crew))[0]![1].n;
+    expect(first(level, 1) / first(W4_COUNTER, 1)).toBeCloseTo(1.3, 2);
+    expect(first(level, 2)).toBe(first(W4_COUNTER, 2));
+    const buffet: LevelDef = { ...BUFFET_LEVEL, id: 't-w26-plate', patienceAdjust: { '1': 1.3 } };
+    expect(first(buffet, 1)).toBe(first(BUFFET_LEVEL, 1));
+  });
+
+  it('自助餐送了空盤卻沒菜可夾時，重算的耐心也照倍數', () => {
+    const waited = (level: LevelDef) => {
+      const b = makeBench(level);
+      const [key, order] = ordersOf(b).find(([, o]) => o.buf?.s === 'plate')!;
+      b.use(b.id('plates'));
+      b.use(order.at!);
+      b.run(3 * TICK_HZ);
+      const now = b.game.entities()[key] as unknown as OrderWire;
+      expect(now.buf?.s).toBe('wait');
+      return now.n;
+    };
+    const plain: LevelDef = { ...BUFFET_LEVEL, id: 't-w26-wait', cycle: [['fries']] };
+    expect(waited({ ...plain, patienceAdjust: { '1': 1.5 } }) / waited(plain)).toBeCloseTo(1.5, 2);
+  });
+});
+
+describe('W26：海灣自助餐 5-1 到 5-4', () => {
+  const BAY = LEVELS.filter((l) => l.venue === 'bay-buffet');
+
+  it('先開前四關，5-3、5-4 每道菜開店就有 1 份', () => {
+    expect(BAY.map((l) => l.id)).toEqual(['5-1', '5-2', '5-3', '5-4']);
+    const starts = BAY.map((l) => Object.values(l.buffet!).map((s) => s.start ?? 0));
+    expect(starts).toEqual([
+      [0, 0],
+      [0, 0, 0],
+      [1, 1, 1],
+      [1, 1, 1],
+    ]);
+  });
+
+  it('機器人 1 到 4 人每關都玩得完，有出餐，盤子一個不少', () => {
+    for (const level of BAY) {
+      for (const crew of [1, 2, 3, 4]) {
+        const before = plateCount(new Game(level, crew));
+        const { game, summary } = play(level, crew);
+        expect(summary.served, `${level.id} ${crew} 人`).toBeGreaterThan(0);
+        expect(plateCount(game), `${level.id} ${crew} 人的盤子`).toBe(before);
+      }
     }
   });
 });

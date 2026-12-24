@@ -23,7 +23,7 @@
   "teaches": "桌邊服務：先點餐，做好端上桌，再收盤子來洗",
   "starTune": {"1": [0.222, 0.467, 1.044], "2": [0.344, 0.578, 1.044], "3": [0.368, 0.728, 1.114], "4": [0.43, 0.837, 1.289]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 36.8, "orders": 6, "fullScore": 225, "stars": [50, 105, 235]},

@@ -20,7 +20,7 @@
   "teaches": "飲料機自己會裝，趁空檔去做別的",
   "starTune": {"1": [0.101, 0.319, 0.783], "2": [0.282, 0.444, 0.944], "3": [0.317, 0.553, 0.963], "4": [0.347, 0.653, 1.047]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 180,
     "players": {
       "1": {"intervalSec": 18.3, "orders": 9, "fullScore": 345, "stars": [35, 110, 270]},

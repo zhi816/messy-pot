@@ -1,6 +1,6 @@
 {
   "_說明": "計分、時間、難度的 v1 設定，說明見 BENCHMARK.md §4–§6。全部是我們自訂的起始值，靠試玩調整。改數字就要改 rulesVersion。",
-  "rulesVersion": 4,
+  "rulesVersion": 5,
   "maxPlayers": 4,
   "price": { "perIngredient": 10, "perStep": 5 },
   "tip": [

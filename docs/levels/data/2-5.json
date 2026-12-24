@@ -26,7 +26,7 @@
   "teaches": "轉角店面：前後只有一條走道，兩波上學人潮，靠檯面遞東西",
   "starTune": {"1": [0.096, 0.223, 0.553], "2": [0.161, 0.282, 0.626], "3": [0.259, 0.391, 0.777], "4": [0.277, 0.473, 0.838]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 29.9, "orders": 9, "fullScore": 470, "stars": [45, 105, 260]},
