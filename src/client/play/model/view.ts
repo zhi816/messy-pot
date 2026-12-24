@@ -160,6 +160,8 @@ const room = (w: number, h: number, wall: number): Spot[] => {
   ]);
 };
 
+/** 玩家和客人整體縮成幾倍，每一關都一樣：走道看起來不擠，兩邊還是差不多大。桌椅和檯面不縮 */
+export const PEOPLE = 0.9;
 /** 站在地圖外的客人：頭頂和下巴多高、左右各留多寬（公尺） */
 export const GUEST = { head: 0.9, chin: 0.42, half: 0.32 } as const;
 /**
@@ -189,7 +191,8 @@ export function fitKitchen(
   snug = false,
 ): View {
   const pad = kitchenPad(height, u, safe);
-  if (stands.length === 0) return fitView(width, height, pad, w, h, snug);
+  // 9 排深的廚房也要靠近一點，不然小手機上一格不到 40 px
+  if (stands.length === 0) return fitView(width, height, pad, w, h, snug || h > 8);
   const left = stands.some((s) => s.x < 0);
   const right = stands.some((s) => s.x > w - 1 && s.y < 3);
   const view = (under: number, beside: number): View => {

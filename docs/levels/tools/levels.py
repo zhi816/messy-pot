@@ -331,7 +331,7 @@ def check(lv):
         if at[p] != '#': e.append(f'角落要是牆 {p}')
     if e: return e
     views = _screens_of(lv); inside = lambda p, s: s[0] <= p[0] < s[0] + s[2] and s[1] <= p[1] < s[1] + s[3]
-    e += [f'畫面 {s} 超過 13×8' for s in views if s[2] > 13 or s[3] > 8]
+    e += [f'畫面 {s} 超過 13×9' for s in views if s[2] > 13 or s[3] > 9]
     if len(views) == 2:
         both = {p for p in at if all(inside(p, s) for s in views)}; mats = {tuple(p) for p in lv.get('doors', [])}
         if {p for p in at if not any(inside(p, s) for s in views)}: e.append('有格子不在任何畫面裡')
