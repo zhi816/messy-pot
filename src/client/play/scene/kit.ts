@@ -78,6 +78,8 @@ export class Kit {
   private readonly items: ReadonlyMap<string, Part>;
   private readonly itemShapes = new Map<string, Shape>();
   readonly chef: readonly Part[];
+  /** 盤子模型放大幾倍 */
+  readonly plate: number = 1.35;
   private readonly manifest: Manifest;
 
   constructor(

@@ -389,7 +389,7 @@ export function wareShape(kit: Kit, ware: Ware, parts: readonly Part[]): Shape {
   return memo(kit, `${ware}[${parts.join()}]`, () => {
     if (ware === 'plate') {
       if (inBowl(parts)) return bowl(kit, parts);
-      return fuse(put(kit.item('ware_plate'), { s: 1.35 }), spread(kit, parts, 0.034, 0.062, 0.75));
+      return fuse(put(kit.item('ware_plate'), { s: kit.plate }), spread(kit, parts, 0.034, 0.062, 0.75));
     }
     if (ware === 'bag' || ware === 'box') {
       // 攤開的防油紙，俯看才看得到裡面包了什麼

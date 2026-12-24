@@ -7,6 +7,7 @@ import guests from '../../../assets/glb/guests/guests.json' with { type: 'json' 
 import foods from '../../../assets/glb/ingredients/foods.json' with { type: 'json' };
 import manifest from '../../../assets/glb/manifest.json' with { type: 'json' };
 import shops from '../../../assets/glb/shops/shops.json' with { type: 'json' };
+import tools from '../../../assets/glb/shops/tools.json' with { type: 'json' };
 import { GUEST } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import { foodShape } from '../../../src/client/play/scene/food.ts';
@@ -35,6 +36,9 @@ const heights = (s: Shape) => {
 };
 const triangles = (...shapes: Shape[]) => shapes.reduce((sum, s) => sum + s.i.length / 3, 0);
 
+/** 盤子模型的半徑 */
+const foodsPlate = 0.169;
+
 const level = levelById('4-1')!;
 const plan = (shops.shops as unknown as Record<string, ShopPlan>)['4-1']!;
 
@@ -43,7 +47,7 @@ describe('第一間新店面（4-1）', () => {
   let kit: Kit;
   let shop: ShopModel;
   beforeAll(async () => {
-    const [kitchen, items, chef, s, d, f, c, g, x] = await Promise.all(
+    const [kitchen, items, chef, s, d, f, c, g, x, t] = await Promise.all(
       [
         'kitchen/kitchen-kit.glb',
         'ingredients/items.glb',
@@ -54,12 +58,14 @@ describe('第一間新店面（4-1）', () => {
         'characters/dolls-lite.glb',
         'guests/guests-lite.glb',
         'shops/fillers.glb',
+        'shops/tools.glb',
       ].map(read),
     );
     kit = new Kit([kitchen!, items!, chef!, manifest as unknown as Manifest]);
     theme = new Theme(kit, level.id, plan, {
       shop: { parts: s!, book: shops },
       fillers: { parts: x!, book: shops },
+      tools: { parts: t!, book: tools },
       dining: { parts: d!, book: dining },
       foods: { parts: f!, book: foods },
       dolls: { parts: c!, book: dolls },
@@ -154,6 +160,32 @@ describe('第一間新店面（4-1）', () => {
       expect(heights(s).low).toBeGreaterThan(-0.01);
     }
   });
+  it('麵團和起司的顏色、高矮都差很多，一眼分得出來', () => {
+    const look = (part: string) => {
+      const s = foodShape(theme.kit, part);
+      const mean = [0, 1, 2].map(
+        (k) => s.c.filter((_, i) => i % 3 === k).reduce((a, b) => a + b, 0) / (s.c.length / 3),
+      );
+      const wide = s.p.filter((_, i) => i % 3 === 0).reduce((a, b) => Math.max(a, b)) * 2;
+      return { blue: mean[2]! / mean[0]!, slim: heights(s).high / wide };
+    };
+    const [dough, cheese] = [look('dough'), look('mozzarella')];
+    // 麵團偏麥色（藍少），起司偏白
+    expect(dough.blue).toBeLessThan(0.45);
+    expect(cheese.blue).toBeGreaterThan(0.7);
+    expect(cheese.slim / dough.slim).toBeGreaterThan(1.5);
+  });
+
+  it('水槽有水龍頭，疊著的盤子放得進水槽和瀝水架', () => {
+    const map = parseLevel(level);
+    const sink = map.stations.find((s) => s.kind === 'sink')!;
+    const plate = foodsPlate * theme.kit.plate;
+    expect(plate).toBeGreaterThan(0.17);
+    // 瀝水架寬 0.2 公尺多一點，水面半徑 0.21
+    expect(plate * theme.stack(sink, false)).toBeLessThan(0.12);
+    expect(plate * theme.stack(sink, true)).toBeLessThan(0.14);
+  });
+
   it('場上擺的也是新店面那套料，不是只有小圖換', () => {
     // 沒有畫布的舞台：只要能把形狀變成網格就好
     const paint = new MeshBasicMaterial();

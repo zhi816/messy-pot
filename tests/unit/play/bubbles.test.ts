@@ -116,6 +116,13 @@ describe('泡泡放哪裡', () => {
     expect(freest([at(0), at(100)], [at(0)])).toBe(1);
     expect(freest([at(0), at(100)], [], 1)).toBe(1);
   });
+  it('名牌不放在離別人比離自己近的地方', () => {
+    const at = (x: number): Box => ({ x, y: 0, w: 40, h: 15 });
+    // 自己在中間偏右，有人站在左邊那個位置上
+    const me = { x: 70, y: 0 };
+    expect(freest([at(0), at(100)], [], -1, me, [{ x: 20, y: 0 }])).toBe(1);
+    expect(freest([at(0), at(100)], [], -1, me)).toBe(0);
+  });
 });
 
 /**
