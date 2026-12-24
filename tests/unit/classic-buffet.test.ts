@@ -442,7 +442,7 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
     expect(waiting.buf?.to).toBe(slotA);
     expect(waiting.d).not.toBeNull();
     const expectedStep2N = Math.round(
-      Math.min(Math.max(2.5 * level.work.fries!, 45), 110) * RULES.stage(1).patienceFactor * TICK_HZ,
+      Math.min(Math.max(2.5 * level.work.fries!, 45), 150) * RULES.stage(1).patienceFactor * TICK_HZ,
     );
     expect(waiting.n).toBe(expectedStep2N);
 

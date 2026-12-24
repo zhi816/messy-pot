@@ -41,7 +41,7 @@ export const orderInterval = (level: LevelDef, crew: number, half: 0 | 1 = 0): n
   averageWork(level, half) /
   (RULES.power(crew) * RULES.stage(level.index).load * (level.loadAdjust?.[String(crew)] ?? 1));
 
-/** 耐心秒數 = clamp(2.5 × W, 45, 110) × 這一關的耐心係數（趕時間的客人再乘一次） */
+/** 耐心秒數 = clamp(2.5 × W, 45, 150) × 這一關的耐心係數（趕時間的客人再乘一次） */
 export function patienceSeconds(work: number, level: LevelDef, hurry = false): number {
   const { timesWork, minSec, maxSec } = RULES.patience;
   const base = Math.min(Math.max(timesWork * work, minSec), maxSec);

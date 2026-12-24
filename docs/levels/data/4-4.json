@@ -33,13 +33,13 @@
     "rulesVersion": 4,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 58.2, "orders": 4, "fullScore": 275, "stars": [25, 90, 225]},
-      "2": {"intervalSec": 32.3, "orders": 7, "fullScore": 480, "stars": [100, 215, 425]},
-      "3": {"intervalSec": 24.2, "orders": 9, "fullScore": 615, "stars": [195, 330, 595]},
-      "4": {"intervalSec": 20.8, "orders": 12, "fullScore": 820, "stars": [260, 410, 780]}
+      "1": {"intervalSec": 58.2, "orders": 4, "fullScore": 275, "stars": [25, 95, 240]},
+      "2": {"intervalSec": 32.3, "orders": 7, "fullScore": 480, "stars": [95, 180, 450]},
+      "3": {"intervalSec": 24.2, "orders": 9, "fullScore": 615, "stars": [215, 315, 655]},
+      "4": {"intervalSec": 20.8, "orders": 12, "fullScore": 820, "stars": [270, 440, 815]}
     },
     "workSec": {"margherita": 52.41, "bacon-cheese-salad": 39.248, "bacon-pizza": 61.924},
-    "patienceSec": [104.5, 93.2, 104.5]
+    "patienceSec": [124.5, 93.2, 142.5]
   },
-  "starTune": {"1": [0.091, 0.327, 0.818], "2": [0.208, 0.448, 0.885], "3": [0.317, 0.537, 0.967], "4": [0.317, 0.5, 0.951]}
+  "starTune": {"1": [0.091, 0.345, 0.873], "2": [0.198, 0.375, 0.938], "3": [0.35, 0.512, 1.065], "4": [0.329, 0.537, 0.994]}
 }

@@ -16,6 +16,7 @@
   ],
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella", "4": "mushroom", "5": "bacon"},
   "spawns": [[2, 2], [7, 2], [3, 5], [8, 5]],
+  "loadAdjust": {"1": 0.7},
   "features": {"wash": false, "fire": true},
   "doors": [[2, 4], [6, 4], [10, 4]],
   "zones": [{"name": "廚房", "cell": [2, 2]}, {"name": "櫃檯", "cell": [3, 5]}],
@@ -30,13 +31,13 @@
     "rulesVersion": 4,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 33.0, "orders": 7, "fullScore": 470, "stars": [25, 110, 270]},
-      "2": {"intervalSec": 18.3, "orders": 14, "fullScore": 1015, "stars": [125, 330, 560]},
-      "3": {"intervalSec": 13.8, "orders": 18, "fullScore": 1295, "stars": [295, 480, 885]},
-      "4": {"intervalSec": 11.8, "orders": 22, "fullScore": 1575, "stars": [375, 630, 1130]}
+      "1": {"intervalSec": 47.2, "orders": 5, "fullScore": 350, "stars": [55, 125, 290]},
+      "2": {"intervalSec": 18.3, "orders": 14, "fullScore": 1015, "stars": [175, 330, 560]},
+      "3": {"intervalSec": 13.8, "orders": 18, "fullScore": 1295, "stars": [295, 490, 885]},
+      "4": {"intervalSec": 11.8, "orders": 22, "fullScore": 1575, "stars": [375, 640, 1125]}
     },
     "workSec": {"margherita": 34.962, "mushroom-pizza": 43.952, "cola": 2.248, "ice-cream": 4.867, "bacon-pizza": 43.429},
-    "patienceSec": [78.7, 99.0, 40.5, 97.7]
+    "patienceSec": [78.7, 104.0, 40.5, 97.7]
   },
-  "starTune": {"1": [0.053, 0.234, 0.574], "2": [0.123, 0.325, 0.552], "3": [0.228, 0.371, 0.683], "4": [0.238, 0.4, 0.717]}
+  "starTune": {"1": [0.157, 0.357, 0.829], "2": [0.172, 0.325, 0.552], "3": [0.228, 0.378, 0.683], "4": [0.238, 0.406, 0.714]}
 }
