@@ -138,6 +138,8 @@ export interface Around {
   area: Box;
   /** 不能蓋：分數、按鈕、時間、門、放菜的格子、出餐口 */
   keep: readonly Box[];
+  /** 有別的地方就不蓋：餐檯上還剩幾份的牌子 */
+  marks?: readonly Box[];
   /** 盡量不蓋：其他工作站 */
   tops: readonly Box[];
   u: number;
@@ -147,6 +149,8 @@ export interface Around {
 
 /** 蓋到不能蓋的東西就貴到不會被選，除非真的沒有別的地方 */
 const NEVER = 1e4;
+/** 蓋到數字的代價：寧可放遠一點，但不能因此蓋到臉或門 */
+const MARKED = 600;
 /** 最多試幾種擺法 */
 const TRIES = 40_000;
 
@@ -161,7 +165,7 @@ export const faceOf = (a: Pick<Ask, 'x' | 'y' | 'chin'>, u: number): Box => ({
 type Priced = readonly [at: Placed, box: Box, cost: number];
 
 /** 這位客人所有放得進畫面的位置，便宜的在前 */
-function price(a: Ask, all: readonly Ask[], { area, keep, tops, u, near }: Around): Priced[] {
+function price(a: Ask, all: readonly Ask[], { area, keep, marks = [], tops, u, near }: Around): Priced[] {
   const faces = all.filter((b) => b.id !== a.id).map((b) => faceOf(b, u));
   return options(a, u)
     .flatMap(([b, base]): Priced[] => {
@@ -177,6 +181,7 @@ function price(a: Ask, all: readonly Ask[], { area, keep, tops, u, near }: Aroun
         else if (cover(line, k) > 0) cost += 80;
       }
       for (const f of faces) if (cover(box, f) + cover(line, f) > 0) cost += NEVER + cover(box, f);
+      for (const m of marks) if (cover(box, m) > 0) cost += MARKED + cover(box, m);
       for (const t of tops) cost += (45 * cover(box, t)) / (t.w * t.h);
       if (near) cost += Math.hypot(b.x + b.w / 2 - near.x - near.w / 2, b.y - near.y) * 0.6;
       return [[b, box, cost]];

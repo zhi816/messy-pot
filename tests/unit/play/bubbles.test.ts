@@ -17,7 +17,7 @@ import {
   placeOne,
   within,
 } from '../../../src/client/play/model/bubbles.ts';
-import { isStand, standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
+import { guestsBelow, isStand, standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
 import { cellPixels, fitKitchen, railHeight } from '../../../src/client/play/model/view.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
@@ -158,7 +158,7 @@ describe.each(SCREENS)('$name 客人坐滿', ({ width, height, notch, cell }) =>
 
     const asks = asksOf(sight);
     const plan = planBubbles(sight);
-    const { plates, door } = sceneryOf(sight);
+    const { plates, door, stocks } = sceneryOf(sight);
     const hud = hudBoxes(width, u, safe);
     expect(plan.orders.size).toBe(asks.length);
     for (const a of asks) {
@@ -176,6 +176,9 @@ describe.each(SCREENS)('$name 客人坐滿', ({ width, height, notch, cell }) =>
       for (const a of asks)
         if (a.id !== b.id && cover(box, faceOf(a, u)) > 0) wrong.push(`${mine} 蓋到 ${a.id} 的臉`);
       if (door && cover(box, door) > 0) wrong.push(`${mine} 蓋到門`);
+      // 最常見的手機大小一定看得到；更窄的畫面排不下時，先保住臉和門
+      if (cell === 40 && !notch && stocks.some((k) => cover(box, k) > 0))
+        wrong.push(`${mine} 蓋到餐檯還剩幾份`);
       if (hud.some((k) => cover(box, k) > 0)) wrong.push(`${mine} 蓋到按鈕`);
       if (box.x < safe.left || box.x + box.w > width - safe.right || box.y < 0) wrong.push(`${mine} 出界`);
       if (box.y + box.h > height - safe.bottom - railHeight(u)) wrong.push(`${mine} 進食譜欄`);
@@ -196,5 +199,18 @@ describe.each(SCREENS)('$name 客人坐滿', ({ width, height, notch, cell }) =>
       expect(touching([spare, ...plan.orders.values()], u)).toBe(0);
     }
     expect(wrong).toEqual([]);
+  });
+});
+
+describe('換菜單、有人斷線的提示（styles.css 的 .news）', () => {
+  it.each(cases)('%s 不蓋到客人的訂單', (_id, { level, map, rect }) => {
+    const safe = { top: 0, right: 0, bottom: 0, left: 0 };
+    const view = fitKitchen(667, 375, 1, safe, [rect[2], rect[3]], standsIn(level, rect));
+    const [one, two] = level.screens ?? [];
+    const stacked = one && two && one[1] !== two[1];
+    const y = guestsBelow(level) ? 37 : 375 - 48 - (stacked ? 46 : 18) - 27;
+    const news = { x: 208, y, w: 250, h: 27 };
+    const { orders } = planBubbles({ level, map, view, u: 1, safe, rect });
+    expect([...orders.values()].filter((b) => cover(b, news) > 0).map((b) => b.id)).toEqual([]);
   });
 });

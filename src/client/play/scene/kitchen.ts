@@ -1,4 +1,5 @@
 import type { LevelDef, LevelMap, Station, TableDef, VenueId } from '../../../shared/levels/types.ts';
+import { BADGE_LIFT } from '../model/bubble-plan.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing, standsIn, wholeMap } from '../model/seats.ts';
 import { TILE, TOP, worldX, worldZ } from '../model/view.ts';
@@ -25,7 +26,7 @@ export const CHAIR = 0.2;
 
 /** 進度環、提示要浮在多高 */
 export const badgeHeight = (s: Station): number =>
-  s.kind === 'table' || s.kind === 'chair' ? 1.0 : topHeight(s) + 0.28;
+  s.kind === 'table' || s.kind === 'chair' ? 1.0 : topHeight(s) + BADGE_LIFT;
 
 const METAL = '#b9c4c8';
 const DARK = '#4a4340';

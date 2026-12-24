@@ -6,6 +6,7 @@ import type { ChefWire } from '../../../shared/sim/types.ts';
 import type { Session } from '../../contract.ts';
 import { boardView, callView, clock, coachLine, EMOTES, itemName, menuOf } from '../model/hud.ts';
 import { COIN, facePic, heldPic, starPic } from '../model/pictures.ts';
+import { guestsBelow } from '../model/seats.ts';
 import type { Store } from '../store.ts';
 import { Shout } from './intro.tsx';
 import { Button, Dialog, Icon, Pic, Recipe, useBeat } from './parts.tsx';
@@ -95,7 +96,7 @@ export function Hud({ store, session, room }: Props) {
   const stacked = one && two && one[1] !== two[1];
 
   return (
-    <div class={stacked ? 'hud stacked' : 'hud'}>
+    <div class={`hud${stacked ? ' stacked' : ''}${guestsBelow(level) ? ' below' : ''}`}>
       {board && (
         <div class="score">
           <Pic store={store} id={COIN} />
