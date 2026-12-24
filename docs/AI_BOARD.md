@@ -75,19 +75,19 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 
 **審查退回的修改**永遠最先做。
 
-**Antigravity 現在暫停接新工作**（2026-12-24）。手上的工作由 Claude 接手：#45 門墊修正、#37 披薩館 6 關（字型、併最新程式）都已合併；#40（W6b 自助餐）改由 Gemini 在自己的分支接著做（W26），原本寫好的部分全部保留，#40 的分支不要再推。Antigravity 回來時**先不要接著改這幾件**，先在 #6 說一聲，等這張表寫上你的名字再開工。
+**Antigravity 現在暫停接新工作**（2026-12-24）。手上的工作由 Claude 接手：#45 門墊修正、#37 披薩館 6 關（字型、併最新程式）都已合併；#40（W6b 自助餐）改由 Claude 在自己的分支接著做（W26），原本寫好的部分全部保留，#40 的分支不要再推。Antigravity 回來時**先不要接著改這幾件**，先在 #6 說一聲，等這張表寫上你的名字再開工。
 
 | 誰 | 順序 | 工作 | 會改的檔案 | 現在能做？ |
 |---|---|---|---|---|
 | **Claude** | 1 | **W29** 把披薩館第 1 關（4-1）整關組好：定案地圖、新店面、新角色、豆豆人客人、桌椅、門、食物，再拍實際遊戲畫面 | `src/client/play/scene/`、`docs/levels/data/4-1.json`、`assets/glb/` | 進行中，分支 `claude/assemble-4-1`，其他人先不要改這些 |
-| **Gemini** | 1 | **W26** 自助餐 5-1 到 5-4 放進遊戲，從 #40 的進度接著做，地圖用 [classic.json](levels/drafts/classic.json) | 分支 `gemini/w26-buffet`。做法見下面的「W26」。5-5、5-6 先不放，`src/client/` 不再加新的改動 | **可以** |
-| **Gemini** | 2 | **W27** 1-5、1-6、3-6、4-5、4-6、5-5、5-6 七關重排的提案 | 分支 `gemini/w27-late-maps`，只新增 `docs/levels/drafts/LATE_MAPS.md` | W26 交出後 |
-| **Gemini** | 3 | **W28** 整桌客人一起到的規則 | 分支 `gemini/w28-big-table`，`src/shared/` 和測試。沒有這個設定的關卡，結果要和現在完全一樣 | W27 交出後 |
-| **Gemini** | 4 | **W17b** 要接到畫面程式的聲音：烤爐／炸鍋／平底鍋分開、客人快離開、付完錢出門的關門聲、走路、進房／離開／準備 | `src/client/audio/`、`src/client/play/` 的幾行 | **還不行**，等 W29 合併 |
+| **Claude** | 2 | **W26** 自助餐 5-1 到 5-4 放進遊戲，從 #40 的進度接著做，地圖用 [classic.json](levels/drafts/classic.json) | 分支 `claude/w26-buffet`。做法見下面的「W26」。5-5、5-6 先不放，`src/client/` 不再加新的改動 | W29 等看圖時開工 |
+| **Claude** | 3 | **W27** 1-5、1-6、3-6、4-5、4-6、5-5、5-6 七關重排的提案 | 分支 `claude/w27-late-maps`，只新增 `docs/levels/drafts/LATE_MAPS.md` | W26 交出後 |
+| **Claude** | 4 | **W28** 整桌客人一起到的規則 | 分支 `claude/w28-big-table`，`src/shared/` 和測試。沒有這個設定的關卡，結果要和現在完全一樣 | W27 交出後 |
+| **Gemini** | 1 | **W17b** 要接到畫面程式的聲音：烤爐／炸鍋／平底鍋分開、客人快離開、付完錢出門的關門聲、走路、進房／離開／準備 | `src/client/audio/`、`src/client/play/` 的幾行 | **還不行**，等 W29 合併 |
 | 未定 | | **W23** 其餘披薩館關卡換成定案的地圖 | `docs/levels/data/4-*.json`、會用到的測試 | 等 W29、W27 |
 | 未定 | | **W21** 模擬玩家也會從水槽拿洗好的盤子，回報分數差多少 | `tests/helpers/bot.ts`、`tests/unit/` | 暫停 |
 
-W25 分工玩法提案（#48）已採用：披薩館＝中間共用配料台；海灣自助餐＝2-A；巷口小館＝3-A；早餐店＝4-B 雙面煎台；阿嬤自助餐＝5-A，再加一整批相同的便當。每關只有一種容器，所以同一關不要盤子和盒子混用。Gemini 的 PR 照順序交，一件一個草稿 PR 到 `mac/browser-test`，交了就接下一件，審查會晚一點。
+W25 分工玩法提案（#48）已採用：披薩館＝中間共用配料台；海灣自助餐＝2-A；巷口小館＝3-A；早餐店＝4-B 雙面煎台；阿嬤自助餐＝5-A，再加一整批相同的便當。每關只有一種容器，所以同一關不要盤子和盒子混用。**W26、W27、W28 從 12/25 起改由 Claude 做**：Gemini 的檔案工具（MCP）目前連不上，沒有開始這三件，遠端也沒有它的這三條分支。
 
 **W29 做到哪、下一步**：見 `claude/assemble-4-1` 最新的提交和它的 `docs/art/ASSEMBLY_4-1.md`。
 
@@ -127,7 +127,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 
 **開工前必讀 [REQUIREMENTS.md](REQUIREMENTS.md)**：宇要的是什麼。和其他文件不同時，以它為準。讀完先用自己的話寫出理解的需求（10 行以內，放在 PR 說明），再動手。
 
-你負責**音效**，和表格裡寫你名字的**關卡、規則和企劃文件**（現在是 W26、W27、W28，一次一件）。這一節看完就能開始。
+你負責**音效**，和表格裡寫你名字的**關卡、規則和企劃文件**（W26、W27、W28 已改由 Claude 做，不用領）。這一節看完就能開始。
 
 **0. 先確認你是誰**
 - 你是**宇的 Mac 上的 Gemini App**，透過宇接好的檔案工具（MCP）讀寫電腦裡的檔案。你和 Antigravity 是兩個不同的程式，也是兩個人，整個對話都只用 Gemini 這個名字
@@ -154,7 +154,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **2. 順序：一次交一件，不要三件一起做**
 1. W15、W16、W17a 和音效 skill 都已合併
 2. W25 已採用
-3. **W26** → **W27** → **W28**，交出一件就接下一件
+3. W26、W27、W28 已改由 Claude 做，**不要領**
 4. **W17b** 等 4-1 整關組好（W29 合併）、表格寫「可以」再做
 5. 都交出去、或表格裡沒有寫你名字的工作時，**停下來**，在 #6 留言「[Gemini] 目前沒有工作」。不要自己找事做
 
@@ -253,7 +253,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 程式和測試**不要寫死**地圖大小、座位數、門的位置、餐檯在哪一排。店裡面可以有牆格 `#`，檢查不能假設店是長方形
 - 完成：檢查全過；機器人 1 到 4 人每關都玩得完；兩個畫面的關用 `screens.ts` 檢查過；附每關每種人數的星星比例表
 
-**W26（原本的 W6b）自助餐：換地圖和兩個難度欄位**（Gemini，從 #40 的進度開 `gemini/w26-buffet`，保留原本寫好的部分。**這次只做 5-1 到 5-4**，下面寫到 5-5、5-6 的先不做）
+**W26（原本的 W6b）自助餐：換地圖和兩個難度欄位**（Claude，從 #40 的進度開 `claude/w26-buffet`，保留原本寫好的部分。**這次只做 5-1 到 5-4**，下面寫到 5-5、5-6 的先不做）
 - 先把最新的 `mac/browser-test` 併進來解衝突。#40 疊在 #37 上，#37 還沒合併也能先做
 - **地圖、訂單、座位、減量**：`5-1` 到 `5-6` 整關換成 [classic.json](levels/drafts/classic.json) 的內容，拿 `claude/multi-ai-handoff` 上的版本。`swap_map.py` 會保留舊的訂單和 `loadAdjust`，所以這兩樣要自己換。文字說明在 [SHOPS.md](levels/drafts/SHOPS.md)，每組桌椅佔哪幾格在 [SEATING.md](levels/drafts/SEATING.md)
 - **星線**：直接用 [classic-stars.json](levels/drafts/classic-stars.json)，`starTune` 從星線反推，再跑 `levels.py write`。不要跑 `tune`，會蓋掉
@@ -395,7 +395,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 | Claude Code（分成三個對話，見 [MODELLING_TEAM.md](art/MODELLING_TEAM.md)） | 3D 角色、客人、店面、設備、門、桌椅、地板、食物、擺飾；廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/` 的模型（`chef`、`food`、`kitchen`、`shape`）、`styles.css` 的顏色變數 |
 | Claude | 介面和進遊戲流程 | `src/client/play/ui/`、`screen.ts`、`styles.css`、`scene/overlay.ts` |
 | Antigravity | 規則、關卡資料、連線、測試、整合、文件 | 認領的那件工作列的檔案 |
-| Gemini（宇的 Mac 上的 Gemini App） | 音效：清單、試聽頁、補音效；W26、W27、W28。W15、W16、W17a、W25 已合併，W17b 等 W29 | `src/client/audio/`、`tests/unit/audio/`、`docs/design/SOUND_LIST.md`、`mockups/sounds/` |
+| Gemini（宇的 Mac 上的 Gemini App） | 音效：清單、試聽頁、補音效。W15、W16、W17a、W25 已合併，W17b 等 W29 | `src/client/audio/`、`tests/unit/audio/`、`docs/design/SOUND_LIST.md`、`mockups/sounds/` |
 | Claude Duet | 審查、難度定案、規格、這份板子 | `docs/AI_*.md`、`AGENTS.md`、`scoring.v1.json`、`BENCHMARK.md` |
 | Grok | 收尾中，不接新工作 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5，參考資料，由宇處理） |
 
@@ -406,6 +406,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 ## 做完的
 - 2026-12-24 [Claude Duet] 審查 #45（客人走進門）：程式、資料、檢查都過。模擬只點看得到的位置玩整局，1-5、1-6 沒問題，3-6 上面的門墊被輸送帶蓋住、只有 25–30% 點得到，會卡關，退回這一處
 - 2026-12-24 [Claude Duet] 審查 #46（新舊介面比較）和 #47（檢查地圖的工具）：都通過，已合進 `mac/browser-test`。合在一起 966 則測試全過。新增 W24
+- 2026-12-25 [Claude Duet] W26、W27、W28 從 Gemini 改由 Claude 做（Gemini 連不上它的檔案工具，還沒開始）。W29 正在試拍兩種空間比較大的版本：角色和客人縮成九成，廚房走道 2 格深和 3 格深各一種，選定前不合併
 - 2026-12-24 [Claude Duet] 接手 Antigravity 的 #45、#37 並合進 `mac/browser-test`（1142 項測試通過）；W25（#48）已採用並合併。W26 到 W28 交給 Gemini，Claude 只做 W29 組 4-1
 - 2026-12-24 [Claude Duet] 經典 12 關的地圖和星線全部定案：[SHOPS.md](levels/drafts/SHOPS.md)、[classic.json](levels/drafts/classic.json)、[classic-stars.json](levels/drafts/classic-stars.json)。可用格數 4-1 到 4-6 是 70、79、80、90、121、145，5-1 到 5-6 是 64、74、83、83、137、138，後一關都不比前一關小。開放 W6b，新增 W23
 - 2026-12-24 [Claude Duet] 複審 #37（披薩館 6 關）：1112 則過 1111 則，衝突都解對了，24 關資料檢查通過。唯一沒過的是字型少 11 個字，由 Claude 補
