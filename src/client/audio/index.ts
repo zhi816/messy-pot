@@ -185,7 +185,7 @@ function createGraph(): Graph | null {
 }
 
 /** 切菜、洗盤、滋滋聲：一直開著的濾波雜訊，用音量控制有沒有聲音 */
-function createLoops(ctx: AudioContext, out: AudioNode): (a: Ambience) => void {
+export function createLoops(ctx: AudioContext, out: AudioNode): (a: Ambience) => void {
   const bed = (freq: number, q: number, type: BiquadFilterType): GainNode => {
     const src = ctx.createBufferSource();
     const filter = ctx.createBiquadFilter();
@@ -222,7 +222,7 @@ function createLoops(ctx: AudioContext, out: AudioNode): (a: Ambience) => void {
   };
 }
 
-function createPlayer(ctx: AudioContext, out: AudioNode) {
+export function createPlayer(ctx: AudioContext, out: AudioNode) {
   let song: Song | null = null;
   let rush = false;
   let audible = false;

@@ -16,8 +16,8 @@ export interface SoundMeta {
 
 export const SOUND_GROUPS: readonly SoundGroupDef[] = [
   { id: 'guest', title: '客人', desc: '客人進門、講話、點單與離開' },
-  { id: 'kitchen', title: '廚房', desc: '拿放、切菜、裝盤、洗碗與動作回饋' },
-  { id: 'station', title: '設備', desc: '烹煮、煮好、快燒焦、燒焦與著火滅火' },
+  { id: 'kitchen', title: '廚房', desc: '拿放、切菜、沾粉、裝盤、洗碗與動作回饋' },
+  { id: 'station', title: '設備', desc: '烹煮、煮好、快燒焦、飲料機、冰淇淋櫃與自助餐檯' },
   { id: 'checkout', title: '結帳', desc: '點餐、出餐、小費、指名與收錢' },
   { id: 'level', title: '關卡', desc: '倒數、開工、半場、最後 30 秒與結算' },
   { id: 'menu', title: '選單', desc: '按鈕、進出房、準備與表情' },
@@ -28,14 +28,16 @@ export const SOUND_LABELS: Record<SfxName, SoundMeta> = {
   door: { group: 'guest', label: '推門進來', when: '門打開、新客人開始走進來' },
   chatter: { group: 'guest', label: '客人講話', when: '門聲後 0.18 秒的嘰哩咕嚕聲（可下方換客人）' },
   order: { group: 'guest', label: '亮出訂單', when: '客人入座或到櫃檯顯示訂單' },
+  pick: { group: 'guest', label: '客人夾菜', when: '自助餐客人自己從餐檯夾菜（保持很小聲）' },
   miss: { group: 'guest', label: '客人氣走', when: '等不到而離開並扣分' },
   leave: { group: 'guest', label: '隊友斷線離開', when: '隊友斷線，多出的客人不扣分離開' },
 
   // 廚房
-  take: { group: 'kitchen', label: '拿起', when: '拿起食材、器具、飲料或冰淇淋' },
+  take: { group: 'kitchen', label: '拿起', when: '拿起食材或器具' },
   put: { group: 'kitchen', label: '放下', when: '把物品放到檯面或桌面' },
   chop: { group: 'kitchen', label: '切菜（單下）', when: '切菜進行中重複觸發的一下音效' },
   cut: { group: 'kitchen', label: '切好', when: '一份食材切完' },
+  bread: { group: 'kitchen', label: '沾粉', when: '雞腿／蝦子在沾粉碗沾粉完成' },
   plate: { group: 'kitchen', label: '裝盤', when: '把部分食材放進容器' },
   dish: { group: 'kitchen', label: '湊成一道菜', when: '食材剛好湊成完整一道菜' },
   washed: { group: 'kitchen', label: '洗好盤子', when: '髒盤子洗乾淨' },
@@ -49,6 +51,9 @@ export const SOUND_LABELS: Record<SfxName, SoundMeta> = {
   burnt: { group: 'station', label: '燒焦', when: '食物燒焦並扣分' },
   fire: { group: 'station', label: '著火', when: '爐子起火' },
   out: { group: 'station', label: '滅火', when: '火焰被滅掉' },
+  drink: { group: 'station', label: '飲料機', when: '從飲料機取得可樂等飲料' },
+  iceCream: { group: 'station', label: '冰淇淋櫃', when: '從冰淇淋櫃取得冰淇淋' },
+  stock: { group: 'station', label: '自助餐補菜', when: '把做好的菜補上自助餐檯' },
 
   // 結帳
   ask: { group: 'checkout', label: '桌邊點餐', when: '走到桌邊幫客人點好餐' },
