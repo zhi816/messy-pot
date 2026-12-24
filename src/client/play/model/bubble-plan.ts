@@ -34,6 +34,8 @@ export interface Sight {
   u: number;
   safe: Insets;
   rect?: ScreenRect;
+  /** 坐著的客人比原本的高多少公尺（新客人頭比較大），泡泡才不會蓋到頭 */
+  tall?: number;
 }
 
 export const headOf = (view: View, g: { x: number; y: number; z: number }) => {
@@ -90,11 +92,11 @@ export function sceneryOf({ level, map, view, rect = wholeMap(map) }: Sight): Sc
   return { plates, door, tops };
 }
 
+const guestsIn = ({ level, map, rect, tall = 0 }: Sight): Place[] =>
+  placesOf(level, map, rect).map((p) => (isStand(p.id) ? p : { ...p, y: p.y + tall }));
+
 /** 每位客人的泡泡要多大、頭在哪裡 */
-export function asksOf(
-  sight: Sight,
-  places: readonly Place[] = placesOf(sight.level, sight.map, sight.rect),
-): Ask[] {
+export function asksOf(sight: Sight, places: readonly Place[] = guestsIn(sight)): Ask[] {
   const { view, u } = sight;
   const { level } = sight;
   const w = Math.max(orderWidth(mostDishes(level)), level.service === 'counter' ? 0 : BUBBLE.ask) * u;
@@ -142,8 +144,8 @@ const PAY_WIDTHS = ['誰都可以', '三個字', '兩字'].map(payWidth);
 const NEAR = 48;
 
 export function planBubbles(sight: Sight, more: readonly Box[] = []): Plan {
-  const { level, map, rect, view, u, safe } = sight;
-  const places = placesOf(level, map, rect);
+  const { view, u, safe } = sight;
+  const places = guestsIn(sight);
   const asks = asksOf(sight, places);
   const around = aroundOf(sight, more);
   const orders = new Map(placeBubbles(asks, around).map((b) => [b.id, b]));

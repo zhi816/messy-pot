@@ -4,6 +4,7 @@ import {
   Matrix3,
   type Matrix4,
   Mesh,
+  type Object3D,
   Vector3,
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -33,16 +34,13 @@ function tags(attribute: Attribute | undefined): Float32Array | undefined {
   for (let i = 0; i < attribute.count; i++) {
     out[i * 4] = attribute.getX(i);
     out[i * 4 + 1] = attribute.getY(i);
+    out[i * 4 + 2] = attribute.getZ(i);
   }
   return out;
 }
 
 /** 每個帶資料的節點是一個零件，底下掛一個網格；網格自己的縮放是解壓縮用的 */
-async function readParts(url: string, loader: GLTFLoader, step: (part: number) => void): Promise<Part[]> {
-  const { scene } = await loader.loadAsync(url, (e) => {
-    if (e.lengthComputable) step(e.loaded / e.total);
-  });
-  step(1);
+export function partsOf(scene: Object3D): Part[] {
   const parts: Part[] = [];
   scene.traverse((node) => {
     if (node instanceof Mesh || Object.keys(node.userData).length === 0) return;
@@ -66,10 +64,24 @@ async function readParts(url: string, loader: GLTFLoader, step: (part: number) =
   return parts;
 }
 
+export async function readParts(
+  url: string,
+  loader: GLTFLoader,
+  step: (part: number) => void = () => {},
+): Promise<Part[]> {
+  const { scene } = await loader.loadAsync(url, (e) => {
+    if (e.lengthComputable) step(e.loaded / e.total);
+  });
+  step(1);
+  return partsOf(scene);
+}
+
+export const glbLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+
 /** progress：載了多少，0–1 */
 export async function loadKit(progress: (part: number) => void = () => {}): Promise<Kit> {
   const parts = [0, 0, 0];
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const loader = glbLoader();
   const [kitchen, items, chef] = await Promise.all(
     [kitchenUrl, itemsUrl, chefUrl].map((url, i, all) =>
       readParts(url, loader, (part) => {
@@ -78,5 +90,5 @@ export async function loadKit(progress: (part: number) => void = () => {}): Prom
       }),
     ),
   );
-  return new Kit(kitchen!, items!, chef!.map(fixFace), manifest as unknown as Manifest);
+  return new Kit([kitchen!, items!, chef!.map(fixFace), manifest as unknown as Manifest]);
 }

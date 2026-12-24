@@ -188,7 +188,7 @@ describe('遊戲中版面', () => {
   ] as const;
   const uiScale = (w: number, h: number) => Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
 
-  /** 櫃檯關要讓出客人站的地方。只有最矮的畫面（工具列還在的小手機）這幾關放不到 40，是 36–37.5 */
+  /** 櫃檯關要讓出客人站的地方。只有最矮的畫面（工具列還在的小手機）這幾關和 9 排深的關卡放不到 40，是 36–38 */
   const SMALLER = ['2-5', '2-6', '3-3', '3-5', '3-6', '4-5'];
   it.each(SCREENS)('$name 每一關一格夠大（40 px），牆頂和底排都看得到', ({ name, w, h, safe }) => {
     const u = uiScale(w, h);
@@ -199,14 +199,17 @@ describe('遊戲中版面', () => {
         const [, , cols, rows] = rect;
         const stands = standsIn(level, rect);
         const view = fitKitchen(w, h, u, safe, [cols, rows], stands);
-        const least = name === '667×325' && stands.length > 0 && SMALLER.includes(level.id) ? 36 : 40;
+        const small = rows > 8 || (stands.length > 0 && SMALLER.includes(level.id));
+        const least = name === '667×325' && small ? 36 : 40;
         expect(cellPixels(view), level.id).toBeGreaterThanOrEqual(least);
         const [back, front] = [(-rows / 2) * TILE, (rows / 2) * TILE];
         const wall = wallFor(h, rows, stands);
         // 沒有放牆的關卡，看後排檯面
         const top = wall > 0 ? project(view, 0, wall, back - 0.29) : project(view, 0, TOP, back);
         expect(top.y).toBeGreaterThanOrEqual(safe.top);
-        expect(project(view, 0, 0, front).y).toBeLessThanOrEqual(h - safe.bottom - railHeight(u));
+        // 9 排深的廚房靠近一點：前排檯面看得到，檯面以下的櫃門可以被食譜欄蓋住
+        const low = rows > 8 ? TOP : 0;
+        expect(project(view, 0, low, front).y).toBeLessThanOrEqual(h - safe.bottom - railHeight(u) + 0.5);
       }
     }
   });

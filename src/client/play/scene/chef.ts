@@ -5,6 +5,7 @@ import { chefModel, LIMBS, type Limb } from './chef-model.ts';
 import type { Kit } from './kit.ts';
 import { disc } from './shape.ts';
 import { geometryOf, type Stage } from './stage.ts';
+import type { Doll } from './theme-model.ts';
 
 export type Act = 'chop' | 'wash' | 'wave' | 'cheer' | null;
 
@@ -34,12 +35,16 @@ export class Chef {
   private readonly meshes = {} as Record<Limb, Mesh>;
   private readonly shadow: Mesh;
   private readonly rest = {} as Record<Limb, readonly [number, number, number]>;
+  /** 閉著的眼睛（新公仔才有）；舊的是把眼睛壓扁 */
+  private readonly lids: Mesh | null = null;
   private lookKey = '';
   private blinks = false;
   private yaw = 0;
   private walk = 0;
   private carry = 0;
   private hop = 0;
+  /** 踮高多少 0–1 */
+  private reach = 0;
   private phase = Math.random() * 6;
   private t = Math.random() * 10;
   private blinkIn = 2 + Math.random() * 3;
@@ -48,21 +53,40 @@ export class Chef {
     private readonly stage: Stage,
     private readonly kit: Kit,
     look: Look,
+    /** 新一套公仔；沒有就照 look 用舊的零件拼 */
+    private readonly doll?: Doll,
+    /** 整個人縮成幾倍 */
+    size = 1,
   ) {
     this.hand = stage.group();
     this.hand.position.set(0, 0.24, 0.27);
     this.bob = stage.group(this.hand);
     this.shadow = stage.mesh(disc(0.25, 0.006, '#000000', 0.002, 0.25, 20), stage.blob, false);
     this.root = stage.group(this.bob, this.shadow);
+    this.root.scale.setScalar(size);
     this.wear(look);
+    if (doll) {
+      const { lids, head } = doll.model;
+      this.lids = stage.mesh(lids.shape, stage.glaze);
+      this.lids.receiveShadow = false;
+      this.lids.position.set(
+        lids.pivot[0] - head.pivot[0],
+        lids.pivot[1] - head.pivot[1],
+        lids.pivot[2] - head.pivot[2],
+      );
+      this.lids.visible = false;
+      this.joints.head.add(this.lids);
+    }
   }
 
   wear(look: Look): void {
     const key = JSON.stringify(look);
     if (key === this.lookKey) return;
     this.lookKey = key;
-    this.blinks = blinks(look);
-    const model = chefModel(this.kit, look);
+    // 新公仔還沒有換裝，造型改了也是同一個
+    if (this.doll && this.meshes.body) return;
+    this.blinks = this.doll ? true : blinks(look);
+    const model = this.doll?.model ?? chefModel(this.kit, look);
     for (const limb of LIMBS) {
       const { shape, pivot } = model[limb];
       const geometry = geometryOf(shape);
@@ -72,7 +96,7 @@ export class Chef {
         old.geometry = geometry;
         continue;
       }
-      const mesh = this.stage.mesh(shape, this.stage.skin);
+      const mesh = this.stage.mesh(shape, this.doll ? this.stage.glaze : this.stage.skin);
       geometry.dispose();
       mesh.receiveShadow = false;
       const joint = this.stage.group(mesh);
@@ -112,23 +136,28 @@ export class Chef {
 
     this.root.position.set(p.x, 0, p.z);
     this.root.rotation.y = this.yaw;
-    this.bob.position.y = lift;
+    // 切菜時面向鏡頭，腳在檯面後面看不到：踮高一點，手才在檯面上
+    this.reach = damp(this.reach, this.doll && p.act === 'chop' && Math.cos(this.yaw) > 0.7 ? 1 : 0, 10, dt);
+    this.bob.position.y = lift + this.reach * 0.1;
     this.bob.rotation.set(w * 0.06, 0, w * step * 0.11);
     const breathe = 1 + idle * Math.sin(t * 2.2) * 0.012;
     this.bob.scale.set(1 / Math.sqrt(breathe), breathe, 1 / Math.sqrt(breathe));
 
-    j.legL.rotation.x = w * step * 0.75;
-    j.legR.rotation.x = -w * step * 0.75;
-    j.legL.position.y = rest.legL[1] + w * Math.max(0, -step) * 0.03;
-    j.legR.position.y = rest.legR[1] + w * Math.max(0, step) * 0.03;
+    const stride = this.doll?.stride ?? 1;
+    j.legL.rotation.x = w * step * 0.75 * stride;
+    j.legR.rotation.x = -w * step * 0.75 * stride;
+    j.legL.position.y = rest.legL[1] + w * Math.max(0, -step) * 0.03 * stride;
+    j.legR.position.y = rest.legR[1] + w * Math.max(0, step) * 0.03 * stride;
 
     const swing = w * step * 0.7 * (1 - this.carry);
     let [left, right] = [-swing - this.carry * 1.25, swing - this.carry * 1.25];
     let spreadL = 0.12 + idle * Math.sin(t * 2.2) * 0.03 - this.carry * 0.18;
     let spreadR = -spreadL;
     if (p.act === 'chop') {
-      right = -1.1 - Math.sin(t * 22) * 0.45;
-      left = -0.7;
+      // 新公仔手短：抬高一點才碰得到檯面
+      const up = this.reach * 0.75;
+      right = -1.1 - up - Math.sin(t * 22) * 0.45;
+      left = -0.7 - up;
       spreadL = 0.05;
     } else if (p.act === 'wash') {
       const k = Math.sin(t * 14);
@@ -146,7 +175,7 @@ export class Chef {
     const busy = p.act === 'chop' || p.act === 'wash';
     // 頭稍微抬起來，從上面看也看得到臉
     j.head.rotation.set(
-      (busy ? 0.12 : -0.12) + idle * Math.sin(t * 0.9) * 0.03,
+      (busy ? 0.12 : -(this.doll?.lift ?? 0.12)) + idle * Math.sin(t * 0.9) * 0.03,
       idle * Math.sin(t * 0.7) * 0.12,
       -this.bob.rotation.z * 0.6 + idle * Math.sin(t * 1.3) * 0.05,
     );
@@ -156,6 +185,10 @@ export class Chef {
     if (this.blinkIn < 0.12) open = (Math.abs(this.blinkIn - 0.06) / 0.06) * 0.9 + 0.1;
     if (this.blinkIn <= 0) this.blinkIn = 2 + Math.random() * 3.5;
     j.eyes.scale.y = this.blinks ? Math.min(1, open) : 1;
+    if (this.lids) {
+      this.lids.visible = open < 0.5;
+      j.eyes.visible = !this.lids.visible;
+    }
     const small = 1 - lift * 1.6;
     this.shadow.scale.set(small, 1, small * 0.9);
   }
@@ -163,6 +196,7 @@ export class Chef {
   dispose(): void {
     this.root.removeFromParent();
     for (const limb of LIMBS) this.meshes[limb].geometry.dispose();
+    this.lids?.geometry.dispose();
     this.shadow.geometry.dispose();
   }
 }

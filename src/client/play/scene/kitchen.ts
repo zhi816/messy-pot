@@ -4,7 +4,7 @@ import { facing, standsIn, wholeMap } from '../model/seats.ts';
 import { TILE, TOP, worldX, worldZ } from '../model/view.ts';
 import { foodShape, stackShape, type Ware } from './food.ts';
 import type { Kit } from './kit.ts';
-import { ball, box, dice, disc, fuse, grounded, pill, put, ring, type Shape } from './shape.ts';
+import { ball, box, dice, disc, fuse, grounded, keepFaces, pill, put, ring, type Shape } from './shape.ts';
 
 /**
  * 一關的廚房：地板、牆、設備合成一塊不動的模型，畫一次就好。
@@ -90,25 +90,15 @@ const boardAndKnife = (): Shape =>
 
 /** 只留 y 以上的面，並移到原點正上方：從整座爐子拿出上面的鍋子 */
 function above(s: Shape, y: number): Shape {
-  const i: number[] = [];
+  const cut = keepFaces(s, (low) => low >= y);
   const [lo, hi] = [
     [9, 9, 9],
     [-9, -9, -9],
   ];
-  for (let k = 0; k < s.i.length; k += 3) {
-    const tri = [s.i[k]!, s.i[k + 1]!, s.i[k + 2]!];
-    if (tri.some((v) => s.p[v * 3 + 1]! < y)) continue;
-    i.push(...tri);
-    for (const v of tri)
-      for (let a = 0; a < 3; a++) {
-        lo[a] = Math.min(lo[a]!, s.p[v * 3 + a]!);
-        hi[a] = Math.max(hi[a]!, s.p[v * 3 + a]!);
-      }
+  for (let k = 0; k < cut.p.length; k++) {
+    lo[k % 3] = Math.min(lo[k % 3]!, cut.p[k]!);
+    hi[k % 3] = Math.max(hi[k % 3]!, cut.p[k]!);
   }
-  const to = new Map([...new Set(i)].map((v, k) => [v, k]));
-  const pick = (a: Float32Array) =>
-    Float32Array.from([...to.keys()].flatMap((v) => [a[v * 3]!, a[v * 3 + 1]!, a[v * 3 + 2]!]));
-  const cut = { p: pick(s.p), n: pick(s.n), c: pick(s.c), i: Uint32Array.from(i, (v) => to.get(v)!) };
   return put(cut, { x: -(lo[0]! + hi[0]!) / 2, y: -lo[1]!, z: -(lo[2]! + hi[2]!) / 2 });
 }
 
@@ -127,7 +117,7 @@ export const toolShape = (kit: Kit, step: string): Shape => {
 };
 
 /** 木箱，裡面堆著看得到的食材 */
-function crate(kit: Kit, item: string): Shape {
+export function crate(kit: Kit, item: string): Shape {
   const food = foodShape(kit, item);
   const wood = '#c98f55';
   const spots: [number, number, number][] = [

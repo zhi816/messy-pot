@@ -63,12 +63,12 @@ describe('關卡資料', () => {
     const has = (kind: StationKind, item?: string) =>
       map.stations.filter((s) => s.kind === kind && (!item || s.item === item));
 
-    it('地圖大小和關卡檔一致，每個畫面不超過 13×8，時間是 3 或 4 分鐘', () => {
+    it('地圖大小和關卡檔一致，每個畫面不超過 13×9，時間是 3 或 4 分鐘', () => {
       expect([map.grid.w, map.grid.h]).toEqual(raw.size);
       const screens = level.screens ?? [[0, 0, map.grid.w, map.grid.h]];
       for (const [, , sw, sh] of screens) {
         expect(sw).toBeLessThanOrEqual(13);
-        expect(sh).toBeLessThanOrEqual(8);
+        expect(sh).toBeLessThanOrEqual(9);
       }
       expect([180, 240]).toContain(level.seconds);
       expect(map.spawns).toHaveLength(4);

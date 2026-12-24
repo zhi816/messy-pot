@@ -9,31 +9,32 @@
     "#,,,,,,,,,#",
     "#hth,,,hth#",
     "#,,,ht,,,,#",
-    "W.===.===.D",
+    "T.===.===.W",
     "1.........=",
-    "2.........=",
-    "#3=CC=OO=T#"
+    "=.........=",
+    "2.........D",
+    "#3=C=C=OO=#"
   ],
   "tables": [{"kind": "booth", "at": [2, 2], "size": [1, 1]}, {"kind": "square", "at": [5, 3], "size": [1, 1]}, {"kind": "square", "at": [8, 2], "size": [1, 1]}],
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella"},
-  "spawns": [[2, 5], [4, 5], [6, 5], [8, 5]],
+  "spawns": [[2, 6], [4, 6], [6, 6], [8, 6]],
   "loadAdjust": {"1": 0.9},
   "features": {"wash": true, "fire": false},
   "orderCycle": [["margherita"]],
   "teaches": "切、組合、烤、裝盤、上桌：一種披薩做到熟",
   "tutorial": true,
-  "size": [11, 8],
+  "size": [11, 9],
   "generated": {
     "rulesVersion": 5,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 59.1, "orders": 3, "fullScore": 210, "stars": [55, 120, 240]},
-      "2": {"intervalSec": 29.5, "orders": 6, "fullScore": 420, "stars": [160, 290, 485]},
-      "3": {"intervalSec": 22.2, "orders": 8, "fullScore": 560, "stars": [205, 405, 625]},
-      "4": {"intervalSec": 19.0, "orders": 10, "fullScore": 700, "stars": [290, 565, 870]}
+      "1": {"intervalSec": 68.2, "orders": 3, "fullScore": 210, "stars": [55, 130, 235]},
+      "2": {"intervalSec": 34.1, "orders": 6, "fullScore": 420, "stars": [160, 305, 490]},
+      "3": {"intervalSec": 25.6, "orders": 7, "fullScore": 490, "stars": [205, 405, 625]},
+      "4": {"intervalSec": 21.9, "orders": 9, "fullScore": 630, "stars": [275, 545, 835]}
     },
-    "workSec": {"margherita": 37.219},
-    "patienceSec": [111.7]
+    "workSec": {"margherita": 42.981},
+    "patienceSec": [128.9]
   },
-  "starTune": {"1": [0.262, 0.571, 1.143], "2": [0.381, 0.69, 1.155], "3": [0.366, 0.723, 1.116], "4": [0.414, 0.807, 1.243]}
+  "starTune": {"1": [0.262, 0.619, 1.119], "2": [0.381, 0.726, 1.167], "3": [0.418, 0.827, 1.276], "4": [0.437, 0.865, 1.325]}
 }
