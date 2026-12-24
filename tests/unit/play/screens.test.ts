@@ -24,12 +24,13 @@ import type { CallWire, GuestWalkWire, OrderWire, StationWire } from '../../../s
 const setEnt = <T>(m: Map<string, Json>, key: string, value: T) => m.set(key, value as unknown as Json);
 
 describe('雙畫面模型（model/screens.ts）', () => {
-  it('24 關全部可初始化：1-5、1-6、3-6、4-4、4-6 為雙畫面且門墊與 doors 一致，其餘 19 關為單畫面', () => {
-    const twoScreen = new Set(['1-5', '1-6', '3-6', '4-4', '4-6']);
+  it('24 關全部可初始化：雙畫面關卡（共 5 關）的門墊與 doors 一致，其餘 19 關為單畫面', () => {
+    let twoCount = 0;
     for (const lv of LEVELS) {
       const map = parseLevel(lv);
       const layout = createScreenLayout(lv, map);
-      if (twoScreen.has(lv.id)) {
+      if ((lv.screens?.length ?? 0) === 2) {
+        twoCount += 1;
         expect(layout.split, lv.id).not.toBeNull();
         expect(layout.screens).toHaveLength(2);
         expect(layout.mats.length, lv.id).toBeGreaterThanOrEqual(2);
@@ -44,6 +45,7 @@ describe('雙畫面模型（model/screens.ts）', () => {
         expect(resolveScreen(layout, { x: 2, y: 2 }, 0)).toBe(0);
       }
     }
+    expect(twoCount).toBe(5);
   });
 
   it('1-5 與 1-6（上下兩區）：走過門墊自己的畫面切換、隊友跨區不影響自己、站共用排不閃動', () => {

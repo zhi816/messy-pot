@@ -20,6 +20,12 @@ const SFX = {
     mallet(v, 84, 0.2, 0.45);
     mallet({ ...v, t: v.t + 0.06 }, 88, 0.25, 0.45);
   },
+  bread: (v: Voice) => {
+    // 沾粉：輕輕拍粉兩下，高頻氣音為主、避開人聲中頻
+    noise(v, { freq: 4800, to: 3600, len: 0.09, gain: 0.24, filter: 'bandpass', q: 0.9 });
+    tone(v, { freq: 175, to: 115, len: 0.06, gain: 0.22 });
+    noise(v, { freq: 5200, to: 3900, len: 0.07, gain: 0.18, filter: 'bandpass', q: 1.0, delay: 0.075 });
+  },
   washed: (v: Voice) => {
     noise(v, { freq: 1800, to: 5200, len: 0.18, gain: 0.25 });
     mallet({ ...v, t: v.t + 0.1 }, 91, 0.3, 0.4);
@@ -57,6 +63,26 @@ const SFX = {
   trash: (v: Voice) => {
     noise(v, { freq: 1100, len: 0.09, gain: 0.35 });
     tone(v, { freq: 150, to: 80, len: 0.16, gain: 0.5, delay: 0.04 });
+  },
+  drink: (v: Voice) => {
+    // 飲料機：短氣泡嘶嘶聲＋上升小音
+    noise(v, { freq: 4600, to: 7400, len: 0.2, gain: 0.22, filter: 'highpass', attack: 0.01 });
+    tone(v, { freq: 360, to: 680, len: 0.1, gain: 0.18, delay: 0.05 });
+  },
+  iceCream: (v: Voice) => {
+    // 冰淇淋櫃：輕脆挖取＋偏高冷色小叮聲
+    noise(v, { freq: 5600, to: 3200, len: 0.08, gain: 0.14, filter: 'highpass' });
+    mallet({ ...v, t: v.t + 0.03 }, 96, 0.22, 0.28);
+  },
+  stock: (v: Voice) => {
+    // 自助餐補菜：餐盤落位低音＋輕微確認叮聲
+    tone(v, { freq: 200, to: 120, len: 0.1, gain: 0.38 });
+    mallet({ ...v, t: v.t + 0.05 }, 84, 0.16, 0.26);
+  },
+  pick: (v: Voice) => {
+    // 自助餐客人夾菜：客人動作，保持很小聲
+    noise(v, { freq: 4200, len: 0.045, gain: 0.07, filter: 'highpass' });
+    tone(v, { freq: 280, to: 390, len: 0.07, gain: 0.1, delay: 0.015 });
   },
   door: (v: Voice) => {
     noise(v, { freq: 3600, len: 0.05, gain: 0.08, filter: 'highpass' });
@@ -229,6 +255,12 @@ export function sfxFor(e: GameEvent): SfxName | null {
   switch (name) {
     case 'guest':
       return 'door';
+    case 'take': {
+      const p = (e.x as EventMap['take'] | undefined)?.p;
+      if (p === 'cola') return 'drink';
+      if (p === 'ice-cream') return 'iceCream';
+      return 'take';
+    }
     case 'plate':
       return (e.x as EventMap['plate'] | undefined)?.dish ? 'dish' : 'plate';
     case 'serve': {
@@ -247,11 +279,15 @@ const PERSONAL: ReadonlySet<SfxName> = new Set([
   'put',
   'plate',
   'cut',
+  'bread',
   'washed',
   'trash',
   'nope',
   'ask',
   'cook',
+  'stock',
+  'drink',
+  'iceCream',
 ]);
 
 export function loudness(name: SfxName, mine: boolean): number {

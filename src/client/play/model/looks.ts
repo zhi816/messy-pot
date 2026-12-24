@@ -66,6 +66,10 @@ const swatches = (title: string, colors: readonly string[]) =>
   colors.map((swatch, i) => ({ label: `${title} ${i + 1}`, swatch }));
 const names = (list: readonly { name: string }[]) => list.map((v) => ({ label: v.name }));
 
+export const hatName = (look: Look): string => HATS[look.hat]!.name;
+/** 不戴帽沒有東西可以拍 */
+export const hasHat = (hat: number): boolean => HATS[hat]!.part !== null;
+
 export const LOOK_ROWS: readonly LookRow[] = [
   { key: 'hat', title: '帽子', options: names(HATS) },
   { key: 'hatColor', title: '帽子顏色', options: swatches('帽子顏色', HAT) },

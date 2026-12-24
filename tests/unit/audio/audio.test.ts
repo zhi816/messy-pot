@@ -23,6 +23,49 @@ describe('音效', () => {
     expect(sfxFor({ k: 0, e: 'constructor' })).toBeNull();
   }, 60_000);
 
+  it('W17a 新增音效（bread / stock / pick / drink / iceCream）對應正確且隊友音量合理', () => {
+    for (const name of ['bread', 'stock', 'pick', 'drink', 'iceCream'] as const) {
+      expect(SFX_NAMES).toContain(name);
+    }
+    expect(sfxFor({ k: 10, e: 'bread', x: { p: 'drumstick' } })).toBe('bread');
+    expect(sfxFor({ k: 11, e: 'stock', x: { r: 'fries', n: 1, cap: 5 } })).toBe('stock');
+    expect(sfxFor({ k: 12, e: 'pick', x: { r: 'fries' } })).toBe('pick');
+    expect(sfxFor({ k: 13, e: 'take', x: { p: 'cola' } })).toBe('drink');
+    expect(sfxFor({ k: 14, e: 'take', x: { p: 'ice-cream' } })).toBe('iceCream');
+    expect(sfxFor({ k: 15, e: 'take', x: { p: 'tomato' } })).toBe('take');
+
+    for (const name of ['bread', 'stock', 'drink', 'iceCream'] as const) {
+      expect(loudness(name, true)).toBe(1);
+      expect(loudness(name, false)).toBeLessThan(0.5);
+    }
+    // pick 是客人動作，所有人都以一致的低音量規格播放
+    expect(loudness('pick', true)).toBe(1);
+    expect(loudness('pick', false)).toBe(1);
+  });
+
+  it('W17a 新增音效：事件發生響一次、同一事件不重複響、重連或過期 tick 不補播', () => {
+    const cases: Array<{ e: GameEvent; expectSfx: string }> = [
+      { e: { k: 100, e: 'bread', seat: 0, id: 'b1', x: { p: 'drumstick' } }, expectSfx: 'bread' },
+      { e: { k: 101, e: 'stock', seat: 0, id: 's1', x: { r: 'fries', n: 1, cap: 5 } }, expectSfx: 'stock' },
+      { e: { k: 102, e: 'pick', id: 's1', x: { r: 'fries' } }, expectSfx: 'pick' },
+      { e: { k: 103, e: 'take', seat: 0, id: 'd1', x: { p: 'cola' } }, expectSfx: 'drink' },
+      { e: { k: 104, e: 'take', seat: 0, id: 'i1', x: { p: 'ice-cream' } }, expectSfx: 'iceCream' },
+    ];
+
+    for (const { e, expectSfx } of cases) {
+      const gate = new EntranceAudioGate();
+      // 第一次發生響一次
+      expect(gate.decide(e, 10.0).map((c) => c.name)).toEqual([expectSfx]);
+      // 同一事件重複送達不重複響
+      expect(gate.decide(e, 10.1)).toEqual([]);
+      // 重連壓制期間不補播
+      gate.suppressEntrance(20.0);
+      expect(gate.decide({ ...e, k: e.k + 1 }, 19.5)).toEqual([]);
+      // 壓制結束後但 tick 過期（重連補發）不補播
+      expect(gate.decide({ ...e, k: e.k - 20 }, 21.0)).toEqual([]);
+    }
+  });
+
   it('隊友的小動作放小聲，做不到的提示只有自己聽到', () => {
     expect(loudness('take', true)).toBe(1);
     expect(loudness('take', false)).toBeLessThan(0.5);

@@ -1,17 +1,15 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { type Look, randomLook } from '../../../shared/look.ts';
-import { LOOK_ROWS } from '../model/looks.ts';
+import { hasHat, LOOK_ROWS } from '../model/looks.ts';
+import { hatPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { NameField } from './home.tsx';
-import { Button } from './parts.tsx';
+import { Button, Icon, Pic } from './parts.tsx';
 
-/** 換造型：左邊是自己的 3D 角色（手指左右撥可以轉），右邊是選項 */
-export function LookEditor({ store }: { store: Store }) {
+/** 在房間裡換的造型也要讓朋友看到；停手一下才送，不要每點一次就送一次 */
+export function useShareLook(store: Store): void {
   const { identity } = store.platform;
-  const { look, name } = identity.profile.value;
-  const set = (next: Look) => identity.update({ look: next });
-
-  // 在房間裡換的也要讓朋友看到；停手一下才送，不要每點一次就送一次
+  const { look, name } = identity.profile.peek();
   const session = store.session.value;
   const sent = useRef({ name, look });
   useEffect(() => {
@@ -34,6 +32,15 @@ export function LookEditor({ store }: { store: Store }) {
       send();
     };
   }, [session, identity]);
+}
+
+/** 換造型：左邊是自己的 3D 角色（手指左右撥可以轉），右邊是選項 */
+export function LookEditor({ store }: { store: Store }) {
+  const { identity } = store.platform;
+  const { look } = identity.profile.value;
+  const set = (next: Look) => identity.update({ look: next });
+
+  useShareLook(store);
 
   const close = () => {
     store.sheet.value = null;
@@ -56,7 +63,7 @@ export function LookEditor({ store }: { store: Store }) {
                 <button
                   type="button"
                   key={o.label}
-                  class={`${o.swatch ? 'swatch' : 'chip'} ${look[row.key] === i ? 'on' : ''}`}
+                  class={`${o.swatch ? 'swatch' : row.key === 'hat' ? 'chip cap' : 'chip'} ${look[row.key] === i ? 'on' : ''}`}
                   style={o.swatch ? { background: o.swatch } : undefined}
                   aria-label={o.label}
                   aria-pressed={look[row.key] === i}
@@ -65,7 +72,15 @@ export function LookEditor({ store }: { store: Store }) {
                     set({ ...look, [row.key]: i });
                   }}
                 >
-                  {!o.swatch && o.label}
+                  {row.key === 'hat' ? (
+                    hasHat(i) ? (
+                      <Pic store={store} id={hatPic(look, i)} />
+                    ) : (
+                      <Icon name="none" />
+                    )
+                  ) : (
+                    !o.swatch && o.label
+                  )}
                 </button>
               ))}
             </div>

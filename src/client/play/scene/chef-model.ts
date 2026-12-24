@@ -1,7 +1,7 @@
 import { DEFAULT_LOOK, type Look, randomLook } from '../../../shared/look.ts';
 import { type Paint, paintOf, wearsPart } from '../model/looks.ts';
 import type { Kit, Part } from './kit.ts';
-import { EMPTY, fuse, put, recolor, rgb, type Shape } from './shape.ts';
+import { EMPTY, fuse, type Pose, put, recolor, rgb, type Shape } from './shape.ts';
 import { tuck } from './tuck.ts';
 
 /** 頭的中心高度（char.py 的 HC） */
@@ -52,10 +52,31 @@ export const chefModel = (kit: Kit, look: Look): ChefModel =>
     (slot) => paintOf(slot, look),
   );
 
+const placed = (model: ChefModel, limb: Limb, turn: Partial<Pose> = {}): Shape => {
+  const { shape, pivot } = model[limb];
+  return put(shape, { x: pivot[0], y: pivot[1], z: pivot[2], ...turn });
+};
+
+/** 站著揮手的整個人，併成一塊，拍照用 */
+export function wholeChef(kit: Kit, look: Look): Shape {
+  const model = chefModel(kit, look);
+  return fuse(...LIMBS.map((l) => placed(model, l, l === 'armR' ? { rx: -2.6, rz: -0.4 } : {})));
+}
+
+/** 只有帽子（和搭在上面的小花）；不戴帽的是空的 */
+export function hatShape(kit: Kit, look: Look): Shape {
+  const model = assemble(
+    kit,
+    (cat, part) => (cat === 'hat' || cat === 'acc') && wearsPart({ ...look, extra: 0 }, cat, part),
+    (slot) => paintOf(slot, look),
+  );
+  return model.head.shape;
+}
+
 const SHIRTS = ['#8fc7e8', '#f7c95b', '#f2a0a0', '#a8d5a2', '#c9b3ea', '#f6b27a'];
 
-/** 坐著的客人：不戴廚師帽、不穿圍裙。整個人併成一塊，因為他們只會輕輕晃 */
-export function guestShape(kit: Kit, seed: number): Shape {
+/** 客人：不戴廚師帽、不穿圍裙。整個人併成一塊，因為他們只會輕輕晃。stands：站著，有腳；坐著的看不到腳 */
+export function guestShape(kit: Kit, seed: number, stands = false): Shape {
   const look: Look = {
     ...DEFAULT_LOOK,
     ...randomLook(() => {
@@ -74,9 +95,9 @@ export function guestShape(kit: Kit, seed: number): Shape {
         : paintOf(slot, hair),
   );
   return fuse(
-    ...LIMBS.filter((l) => !l.startsWith('leg')).map((limb) => {
+    ...LIMBS.filter((l) => stands || !l.startsWith('leg')).map((limb) => {
       const { shape, pivot } = model[limb];
-      const reach = limb === 'armL' || limb === 'armR' ? -0.9 : 0;
+      const reach = limb === 'armL' || limb === 'armR' ? (stands ? -0.35 : -0.9) : 0;
       return put(shape, { x: pivot[0], y: pivot[1], z: pivot[2], rx: reach });
     }),
   );

@@ -117,21 +117,6 @@ export const wareName = (recipe: string, override?: Container): string | null =>
   return WARE[override ?? container];
 };
 
-/** 湯湯水水和飯麵畫成碗，和其他用盤子的菜分開（和 3D 成品同一條規則） */
-const inBowl = (parts: readonly string[]) =>
-  parts.some((p) => p === 'boil(tomato+)' || p === 'boil(noodle)' || p === 'rice');
-
-/** 底欄用的器皿圖：盤、碗、杯、紙袋、鐵盤。飲料的杯子本身就是容器 */
-export const wareIcon = (recipe: string, override?: Container): '盤' | '碗' | '杯' | '袋' | '鐵盤' | null => {
-  const { container, parts } = recipeOf(recipe);
-  if (container === null) return '杯';
-  const eff = override ?? container;
-  if (eff === 'bag' || eff === 'box') return '袋';
-  if (eff === 'pan') return '鐵盤';
-  if (eff === 'plate') return inBowl(parts) ? '碗' : '盤';
-  return null;
-};
-
 /** 這一關會出現的所有餐點，照第一次出現的順序 */
 export const menuOf = (level: LevelDef): string[] => [
   ...new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat()),
@@ -197,10 +182,11 @@ export interface OrderView {
   /** 還沒有人去點餐：不知道要什麼 */
   asking: boolean;
   hurry: boolean;
-  named: boolean;
   again: boolean;
-  /** 在哪張桌子，櫃檯模式是 null */
+  /** 坐哪張椅子，櫃檯模式是 null */
   table: string | null;
+  /** 櫃檯模式：站在第幾個站位 */
+  stand: number | undefined;
 }
 
 export function orderViews(entities: Entities, tick: number): OrderView[] {
@@ -218,9 +204,9 @@ export function orderViews(entities: Entities, tick: number): OrderView[] {
         mood: moodOf(left),
         asking: o.ask === 1,
         hurry: o.hurry === 1,
-        named: o.named === 1,
         again: o.again === 1,
         table: o.at ?? null,
+        stand: o.stand,
       },
     });
   }
@@ -236,14 +222,21 @@ export interface BoardView {
   stars: number;
   /** 下一顆星要幾分；已經三星是 null */
   next: number | null;
-  /** 分數條 0–1，滿格 = 三星 */
+  /** 分數條 0–1：三顆星平均排開，每一段各自往上爬，門檻靠得再近也不會疊在一起 */
   fill: number;
-  /** 前兩顆星在分數條的位置 0–1 */
-  notches: [number, number];
   rush: boolean;
   easy: boolean;
   /** 半場變化還有幾秒；不在預告時間內是 null */
   half: number | null;
+}
+
+function climb(score: number, marks: readonly number[]): number {
+  let from = 0;
+  for (const [k, to] of marks.entries()) {
+    if (score < to) return (k + Math.max(0, score - from) / Math.max(1, to - from)) / marks.length;
+    from = to;
+  }
+  return 1;
 }
 
 export function boardView(entities: Entities, tick: number, level?: LevelDef): BoardView | null {
@@ -259,13 +252,29 @@ export function boardView(entities: Entities, tick: number, level?: LevelDef): B
     seconds: left === null ? null : Math.ceil(left / TICK_HZ),
     stars,
     next: (g.marks as readonly number[])[stars] ?? null,
-    fill: Math.min(1, g.score / Math.max(1, three)),
-    notches: [one / Math.max(1, three), two / Math.max(1, three)],
+    fill: climb(g.score, g.marks),
     rush: left !== null && left <= RULES.rushTicks,
     easy: g.easy === 1,
     half: toHalf !== null && toHalf > 0 && toHalf <= warn ? Math.ceil(toHalf) : null,
   };
 }
+
+/** 這一局的三條星線；廚房的狀態還沒到就是 null */
+export const marksOf = (entities: Entities): readonly number[] | null =>
+  read<BoardWire>(entities, 'g')?.marks ?? null;
+
+/** 這一關怎麼做生意，一句話。單數位置（第 2、4…段）是要加粗的動作 */
+export const howTo = (level: LevelDef): string[] =>
+  level.service === 'table'
+    ? ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子']
+    : ['看客人', '頭上的單', '，做好', '端到出餐口'];
+
+/** 載入時看的提示，挑一句 */
+export const tipsFor = (level: LevelDef): string[] => [
+  howTo(level).join(''),
+  '泡泡上的圓圈是客人的耐心，變紅的先做',
+  '鍋子裡的東西煮好要趕快拿，放太久會燒焦',
+];
 
 export const clock = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -273,6 +282,8 @@ export const clock = (seconds: number): string =>
 /** 指名結帳：誰被叫到、還剩多少時間可以全拿 */
 export interface CallView {
   at: string;
+  /** 櫃檯模式：站在第幾個站位 */
+  stand: number | undefined;
   seat: number | null;
   /** 全額拿的剩餘時間 0–1 */
   left: number;
@@ -284,6 +295,7 @@ export function callView(entities: Entities, tick: number): CallView | null {
   if (!n) return null;
   return {
     at: n.at,
+    stand: n.stand,
     seat: n.seat,
     left: Math.min(1, Math.max(0, 1 - (tick - n.k) / Math.max(1, n.g))),
     money: n.pay + n.tip,
@@ -362,6 +374,10 @@ export interface LevelView {
 }
 
 /** unlocked：房間裡大家解鎖的聯集（伺服器算的）；星數只看自己的最佳紀錄 */
+/** 關卡卡片上的難度。每個場地第幾關決定忙碌程度（scoring.v1.json 的 stages） */
+const HARD = ['入門', '簡單', '普通', '普通', '困難', '困難'] as const;
+export const hardOf = (level: LevelDef): string => HARD[Math.min(level.index, HARD.length) - 1]!;
+
 export function levelViews(
   venue: VenueDef['id'],
   unlocked: ReadonlySet<string> | null,

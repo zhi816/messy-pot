@@ -13,7 +13,6 @@ import {
   praise,
   resultLines,
   toastOf,
-  wareIcon,
   wareName,
 } from '../../../src/client/play/model/hud.ts';
 import { LOOK_ROWS, missingLooks } from '../../../src/client/play/model/looks.ts';
@@ -57,6 +56,11 @@ describe('分數與時間', () => {
     expect(at(0, 0)).toMatchObject({ stars: 0, next: 50, seconds: 180, rush: false });
     expect(at(100, 3100)).toMatchObject({ stars: 2, next: 150, seconds: 25, rush: true });
     expect(at(400, 3600)).toMatchObject({ stars: 3, next: null, fill: 1, seconds: 0 });
+    // 門檻 50／100／150：三顆星在 1/3、2/3、1，每一段照自己的進度爬
+    expect(at(25, 0).fill).toBeCloseTo(1 / 6);
+    expect(at(50, 0).fill).toBeCloseTo(1 / 3);
+    expect(at(125, 0).fill).toBeCloseTo(2.5 / 3);
+    expect(at(-20, 0).fill).toBe(0);
     expect(boardView(world({ g: board }), 50)!.seconds).toBeNull();
     expect([clock(180), clock(65), clock(5)]).toEqual(['3:00', '1:05', '0:05']);
   });
@@ -80,12 +84,6 @@ describe('做法與菜單', () => {
     }
     expect(partSteps('tomato-soup')[0]!.steps).toEqual(['切', '煮']);
     expect(wareName('tomato-soup')).toBe('盤子');
-    expect(wareIcon('tomato-soup')).toBe('碗');
-    expect(wareIcon('beef-noodles')).toBe('碗');
-    expect(wareIcon('cucumber-salad')).toBe('盤');
-    expect(wareIcon('milk-tea')).toBe('杯');
-    expect(wareIcon('grilled-toast')).toBe('袋');
-    expect(wareIcon('tray-egg')).toBe('鐵盤');
   });
   it('手上東西的名字', () => {
     expect(itemName({ t: 'food', p: 'tomato+' })).toMatch(/^切好的/);

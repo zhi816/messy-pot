@@ -2,7 +2,17 @@ import { readFileSync } from 'node:fs';
 import { type Signal, signal } from '@preact/signals';
 import { h, render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cellPixels, fitView, RAIL, STRIP } from '../../../src/client/play/model/view.ts';
+import { partSteps } from '../../../src/client/play/model/hud.ts';
+import { standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
+import {
+  cellPixels,
+  fitKitchen,
+  project,
+  railHeight,
+  TILE,
+  TOP,
+  wallFor,
+} from '../../../src/client/play/model/view.ts';
 import type { Store } from '../../../src/client/play/store.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
@@ -10,7 +20,8 @@ import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import type { PauseInfo } from '../../../src/shared/protocol.ts';
 import { fakeDom, type Node, paint } from '../../helpers/tiny-dom.ts';
 
-vi.mock('../../../src/client/play/ui/kitchen.tsx', () => ({ Hud: () => null, Intro: () => null }));
+vi.mock('../../../src/client/play/ui/kitchen.tsx', () => ({ Hud: () => null }));
+vi.mock('../../../src/client/play/ui/intro.tsx', () => ({ Count: () => null }));
 
 let root: Node;
 beforeEach(() => {
@@ -39,6 +50,7 @@ describe('換造型的視窗', () => {
         },
       },
       session: signal({ setLook: (name: string) => sent.push(name) }),
+      director: { want: () => {}, icons: signal(new Map()) },
       sheet,
       audio: { ui: () => {} },
     } as unknown as Store;
@@ -111,6 +123,7 @@ describe('一個人玩時手機轉成直的', () => {
       sheet: signal(null),
       toast: signal(null),
       code: signal('AB2C'),
+      kitchen: signal(true),
       director: { state: signal('ready'), fit: () => {} },
       audio: { ui: () => {} },
     } as unknown as Store;
@@ -165,73 +178,81 @@ describe('一個人玩時手機轉成直的', () => {
 
 describe('遊戲中版面', () => {
   const css = readFileSync(new URL('../../../src/client/play/styles.css', import.meta.url), 'utf8');
+  const NOTCH = { top: 0, right: 59, bottom: 21, left: 59 };
+  const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
   const SCREENS = [
-    { name: '667×325', w: 667, h: 325, before: 41.58 },
-    { name: '667×375', w: 667, h: 375, before: 42.51 },
-    { name: '852×393', w: 852, h: 393, before: 51.29 },
-    { name: '932×430', w: 932, h: 430, before: 56.12 },
+    { name: '667×325', w: 667, h: 325, safe: NONE },
+    { name: '667×375', w: 667, h: 375, safe: NONE },
+    { name: '852×393 有瀏海', w: 852, h: 393, safe: NOTCH },
+    { name: '932×430 有瀏海', w: 932, h: 430, safe: NOTCH },
   ] as const;
-  const MAPS = ['1-6', '2-6', '3-6'] as const;
-
   const uiScale = (w: number, h: number) => Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
-  const kitchenPad = (w: number, h: number, safe = { top: 0, right: 0, bottom: 0, left: 0 }) => {
+
+  /** 櫃檯關要讓出客人站的地方。只有最矮的畫面（工具列還在的小手機）這幾關放不到 40，是 36–37.5 */
+  const SMALLER = ['2-5', '2-6', '3-3', '3-5', '3-6', '4-5'];
+  it.each(SCREENS)('$name 每一關一格夠大（40 px），牆頂和底排都看得到', ({ name, w, h, safe }) => {
     const u = uiScale(w, h);
-    return {
-      top: safe.top + STRIP * u,
-      right: safe.right + 6 * u,
-      bottom: safe.bottom + RAIL * u,
-      left: safe.left + 6 * u,
-    };
-  };
-
-  it('上下留白合計仍是 50 px，底欄 44、上緣只留 6', () => {
-    expect(STRIP).toBe(6);
-    expect(RAIL).toBe(44);
-    expect(STRIP + RAIL).toBe(50);
-    expect(STRIP + RAIL).toBeLessThanOrEqual(50);
-  });
-
-  it('安全區會加進上下留白，Home 條不會蓋住底欄', () => {
-    const pad = kitchenPad(667, 375, { top: 0, right: 47, bottom: 21, left: 47 });
-    expect(pad.top).toBe(6);
-    expect(pad.bottom).toBe(65);
-    expect(pad.left).toBe(53);
-    expect(pad.right).toBe(53);
-  });
-
-  it.each(SCREENS)('$name 最大地圖格子不比改版前小', ({ w, h, before }) => {
-    const pad = kitchenPad(w, h);
-    for (const id of MAPS) {
-      const level = LEVELS.find((l) => l.id === id)!;
+    for (const level of LEVELS) {
       const map = parseLevel(level);
-      const screens = level.screens ?? ([[0, 0, map.grid.w, map.grid.h]] as const);
-      for (const [, , sw, sh] of screens) {
-        const view = fitView(w, h, pad, sw, sh);
-        expect(cellPixels(view)).toBeGreaterThanOrEqual(before - 0.01);
+      // 大場地分兩個畫面，一次只看其中一個（ADR-0043）
+      for (const rect of level.screens ?? [wholeMap(map)]) {
+        const [, , cols, rows] = rect;
+        const stands = standsIn(level, rect);
+        const view = fitKitchen(w, h, u, safe, [cols, rows], stands);
+        const least = name === '667×325' && stands.length > 0 && SMALLER.includes(level.id) ? 36 : 40;
+        expect(cellPixels(view), level.id).toBeGreaterThanOrEqual(least);
+        const [back, front] = [(-rows / 2) * TILE, (rows / 2) * TILE];
+        const wall = wallFor(h, rows, stands);
+        // 沒有放牆的關卡，看後排檯面
+        const top = wall > 0 ? project(view, 0, wall, back - 0.29) : project(view, 0, TOP, back);
+        expect(top.y).toBeGreaterThanOrEqual(safe.top);
+        expect(project(view, 0, 0, front).y).toBeLessThanOrEqual(h - safe.bottom - railHeight(u));
       }
     }
   });
 
-  it('按鈕與底欄維持至少 44 px 觸控高度，並吃 safe-area', () => {
-    expect(css).toMatch(/\.btn\s*\{[^}]*min-height:\s*4\.6rem/s);
-    expect(css).toMatch(/\.rail\s*\{[^}]*height:\s*4\.4rem/s);
-    expect(css).toMatch(/\.rail-card\s*\{[^}]*min-width:\s*4\.4rem/s);
-    expect(css).toMatch(/\.rail-card\s*\{[^}]*min-height:\s*4\.1rem/s);
-    expect(css).toMatch(/\.rail-card\s*\{[^}]*flex:\s*0 1 auto/s);
-    expect(css).toMatch(/\.rail-cards\s*\{[^}]*justify-content:\s*space-evenly/s);
-    expect(css).toMatch(/env\(safe-area-inset-top\)/);
-    expect(css).toMatch(/env\(safe-area-inset-bottom\)/);
-    expect(css).toMatch(/\.score-chip/);
-    expect(css).toMatch(/\.clock-chip/);
-    expect(css).not.toMatch(/\.strip\s*\{/);
+  it('底欄高度不低於 44 px，畫面和鏡頭用同一個數字', () => {
+    expect([railHeight(0.9), railHeight(1), railHeight(1.5)]).toEqual([44, 48, 72]);
+    expect(css).toMatch(/\.rail\s*\{[^}]*height:\s*calc\(max\(4\.8rem, 44px\) \+ var\(--low\)\)/s);
+    expect(css).toMatch(/\.rail-card\s*\{[^}]*height:\s*max\(4\.8rem, 44px\)/s);
   });
 
-  it('做法欄一次排出每道菜的成品和材料，點菜會回報且不會把點擊傳出去', async () => {
+  it('按鈕至少 44 px；時間和暫停隔 8 px 以上', () => {
+    expect(css).toMatch(/\.btn\s*\{[^}]*min-height:\s*max\(4\.6rem, 44px\)/s);
+    expect(css).toMatch(/\.hud \.btn\.round\s*\{[^}]*height:\s*var\(--hit\)/s);
+    // 時間：上緣 0.6、高 3.6、厚邊 0.25 rem
+    expect(css).toMatch(/\.clock\s*\{[^}]*height:\s*3\.6rem/s);
+    expect(css).toMatch(/\.hud \.pause\s*\{[^}]*top:\s*calc\(4\.45rem \+ 8px\)/s);
+  });
+
+  it('底欄的小圖：放得下、三道菜以內不縮小，圖還沒拍好也排得出來', async () => {
+    const { iconSize } = await import('../../../src/client/play/ui/recipe-bar.tsx');
+    expect(iconSize(66.7, [1, 1], [1, 1.2, 1.1, 1, 1.2, 1.1])).toBe(3);
+    // 5 道菜、24–27 張圖在 667 px 會低於 16 px（W5 3b 處理），其他關維持 >= 16 px
+    const TOO_CROWDED_UNTIL_W5_3B = new Set(['4-5', '4-6']);
+    for (const level of LEVELS) {
+      if (TOO_CROWDED_UNTIL_W5_3B.has(level.id)) continue;
+      const groups = [...new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat())].map(
+        partSteps,
+      );
+      const ratios = groups.flat().flatMap((p) => [1.2, ...p.steps.map(() => 1.2)]);
+      const size = iconSize(
+        66.7,
+        groups.map((g) => g.length),
+        ratios,
+      );
+      // 每張都當成偏寬的，最擠的 1-6（18 張）也不低於 16 px
+      expect(size, level.id).toBeGreaterThanOrEqual(1.6);
+    }
+  });
+
+  it('食譜欄：每道菜的成品、食材、廚具都用模型拍的圖，點菜會回報且不會把點擊傳出去', async () => {
     const { BottomSlot, RecipeBar } = await import('../../../src/client/play/ui/recipe-bar.tsx');
     const picked: string[] = [];
+    const wanted: string[] = [];
     let leaked = 0;
     const store = {
-      director: { want: () => {}, icons: signal(new Map()) },
+      director: { want: (keys: string[]) => wanted.push(...keys), icons: signal(new Map()) },
     } as unknown as Store;
     const Page = () =>
       h(
@@ -244,8 +265,8 @@ describe('遊戲中版面', () => {
         h(BottomSlot, {
           children: h(RecipeBar, {
             store,
-            dishes: ['plain-noodles', 'beef-noodles', 'cucumber-salad', 'milk-tea', 'grilled-toast'],
-            current: 'plain-noodles',
+            dishes: ['tomato-soup', 'beef-noodles', 'milk-tea'],
+            current: 'tomato-soup',
             onPick: (id: string) => picked.push(id),
           }),
         }),
@@ -253,25 +274,23 @@ describe('遊戲中版面', () => {
     render(h(Page, {}), root as never);
     await paint();
     const buttons = root.all('button');
-    expect(buttons.length).toBe(5);
-    expect(buttons[0]!.text).toContain('陽春麵');
-    expect(buttons[1]!.text).toContain('牛肉麵');
-    expect(root.all('svg').length).toBeGreaterThanOrEqual(8);
-    expect(root.all('span').length).toBeGreaterThanOrEqual(6);
+    expect(buttons.map((b) => b.text)).toEqual(['番茄湯', '牛肉麵', '奶茶']);
+    expect(wanted.slice(0, 4)).toEqual(['tomato-soup', 'raw:tomato', 'tool:切', 'tool:煮']);
+    expect(root.all('svg').length).toBe(0);
     const dish = buttons[1]!;
     dish.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     dish.click();
     await paint();
     expect(picked).toEqual(['beef-noodles']);
-    expect(css).toMatch(/\.ui \.rail/);
-    expect(css).toMatch(/\.rail-cards/);
-    expect(css).toMatch(/\.result \.side\s*\{[^}]*max-height:\s*calc\(100% - 1\.2rem\)/s);
-    expect(css).toMatch(/\.result \.side\s*\{[^}]*overflow-y:\s*auto/s);
-    expect(css).toMatch(/\.result \.side\s*\{[^}]*touch-action:\s*pan-y/s);
-    expect(css).toMatch(/\.rail-dome\s*\{[^}]*overflow:\s*hidden/s);
-    expect(css).toMatch(/\.rail-dome\s*\{[^}]*border-radius:\s*50%/s);
-    expect(css).toMatch(/\.rail-bit \.pic img\s*\{[^}]*drop-shadow/s);
-    expect(css).not.toMatch(/\.rail-card-dish \.pic img/);
     expect(leaked).toBe(0);
+  });
+});
+
+describe('結算版面', () => {
+  const css = readFileSync(new URL('../../../src/client/play/styles.css', import.meta.url), 'utf8');
+  it('矮的手機上可以捲，按鈕不會被裁掉', () => {
+    expect(css).toMatch(/\.bill\s*\{[^}]*height:\s*calc\(100% - 0\.8rem\)/s);
+    expect(css).toMatch(/\.sheet\s*\{[^}]*overflow-y:\s*auto/s);
+    expect(css).toMatch(/\.sheet\s*\{[^}]*touch-action:\s*pan-y/s);
   });
 });

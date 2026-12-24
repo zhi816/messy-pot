@@ -1,12 +1,14 @@
-import { effect, signal } from '@preact/signals';
+import { computed, effect, signal } from '@preact/signals';
+import { ROOM } from '../../shared/config.ts';
 import { levelById } from '../../shared/levels/index.ts';
-import type { ErrorCode, GameEvent } from '../../shared/protocol.ts';
+import type { ErrorCode, GameEvent, Phase } from '../../shared/protocol.ts';
 import { createAudio, type GameAudio } from '../audio/index.ts';
 import type { Platform, Session } from '../contract.ts';
 import { createSession } from '../net/session.ts';
 import { createWebPlatform } from '../platform/web.ts';
+import type { Box } from './model/bubbles.ts';
 import { toastOf } from './model/hud.ts';
-import { type Insets, RAIL, STRIP } from './model/view.ts';
+import { billSpots, type Insets, ledgePad, lineOrder } from './model/view.ts';
 import { type Actor, Director, type Scene } from './scene/director.ts';
 import { keepAwake, screen, tryLandscape } from './screen.ts';
 
@@ -27,6 +29,19 @@ const GONE: Record<ErrorCode | 'offline', string> = {
 /** 重新整理就能回到同一個房間：網址和座位憑證都留著 */
 const COME_BACK: ReadonlySet<ErrorCode> = new Set(['full', 'version', 'auth']);
 
+/** 今日菜單留多久。第一次玩這關給多一點時間；都可以按「看好了」提早 */
+const READ_MS = 6000;
+const READ_AGAIN_MS = 3000;
+
+/** 開房間時連不上：隔多久再試、最多試幾次 */
+const OPEN_AGAIN_MS = 3000;
+const OPEN_TRIES = 10;
+
+const secondsTo = (at: number | null): number | null => {
+  const left = at === null ? 0 : Math.ceil((at - performance.now()) / 1000);
+  return left > 0 ? left : null;
+};
+
 export type Sheet = 'login' | 'look' | 'sound';
 
 /** 整個客戶端的狀態。畫面（ui/）只讀這裡的 signal、呼叫這裡的方法 */
@@ -35,9 +50,21 @@ export class Store {
   readonly code = signal<string | null>(null);
   readonly sheet = signal<Sheet | null>(null);
   readonly toast = signal<{ n: number; text: string } | null>(null);
+  /** 正在開房間 */
   readonly busy = signal(false);
+  /** 開房間時連不上，正在自己重試 */
+  readonly retrying = signal(false);
+  private opening = 0;
+  /** 大廳裡自己的角色站在畫面上的哪一塊，由大廳量好放進來 */
+  readonly mirror = signal<Box | null>(null);
   private toasts = 0;
   private stop: (() => void)[] = [];
+  /** 模型和地圖都好了，廚房可以給人看 */
+  readonly kitchen = computed(() => !!this.session.value?.map.value && this.director.state.value === 'ready');
+  /** 今日菜單看到什麼時候、朋友最多等到什麼時候（performance.now）；不知道就是 null */
+  private readBy: number | null = null;
+  private loadBy: number | null = null;
+  private lastPhase: Phase | undefined;
   /** 上一次看到的房間是不是正在玩（含載入、倒數） */
   private inLevel = false;
 
@@ -62,15 +89,38 @@ export class Store {
       // 房主開始了：換造型、聲音的視窗還開著的話會擋住廚房。斷線的人回來時可能已經在倒數或開始玩了
       if (inLevel && !this.inLevel && this.sheet.peek() !== 'login') this.sheet.value = null;
       this.inLevel = inLevel;
+      if (phase !== this.lastPhase) {
+        // 載入到一半才進來的人不知道已經等了多久，就不寫秒數
+        const seen = this.lastPhase === 'lobby' || this.lastPhase === 'result';
+        this.loadBy = phase === 'loading' && seen ? performance.now() + ROOM.loadTimeoutMs : null;
+        this.lastPhase = phase;
+      }
       if (phase !== 'playing' && phase !== 'countdown') this.audio.scene('lobby');
       else this.audio.scene('kitchen');
     });
-    // 模型和地圖都好了，才告訴伺服器可以開始
-    effect(() => {
+    // 模型和地圖都好了，再看一下今日菜單，才告訴伺服器可以開始
+    const reading = computed(() => {
       const s = this.session.value;
-      if (s?.room.value?.phase === 'loading' && s.map.value && this.director.state.value === 'ready')
-        s.loaded();
+      return s?.room.value?.phase === 'loading' && this.kitchen.value ? s : null;
     });
+    effect(() => {
+      const s = reading.value;
+      if (!s) return;
+      const played = this.platform.saves.records.peek().has(s.room.peek()!.level);
+      const ms = played ? READ_AGAIN_MS : READ_MS;
+      this.readBy = performance.now() + ms;
+      const timer = setTimeout(() => s.loaded(), ms);
+      return () => clearTimeout(timer);
+    });
+  }
+
+  /** 今日菜單還有幾秒自動開始 */
+  readLeft(): number | null {
+    return secondsTo(this.readBy);
+  }
+  /** 還會等朋友幾秒 */
+  loadLeft(): number | null {
+    return secondsTo(this.loadBy);
   }
 
   say(text: string): void {
@@ -82,14 +132,32 @@ export class Store {
     if (this.busy.value) return;
     tryLandscape();
     this.busy.value = true;
-    const r = await this.platform.rooms.create();
+    const mine = ++this.opening;
+    for (let left = OPEN_TRIES; ; left--) {
+      const r = await this.platform.rooms.create();
+      // 等的時候改去朋友的房間了
+      if (mine !== this.opening) return;
+      if (r.ok) return this.join(r.code, true);
+      if (r.why !== 'offline' || left <= 1) {
+        this.giveUp();
+        return this.say(r.why === 'offline' ? GONE.offline : GONE['rate-limit']);
+      }
+      this.retrying.value = true;
+      await new Promise((done) => setTimeout(done, OPEN_AGAIN_MS));
+      if (mine !== this.opening) return;
+    }
+  }
+
+  /** 不再試著開房間 */
+  private giveUp(): void {
+    this.opening++;
     this.busy.value = false;
-    if (r.ok) this.join(r.code, true);
-    else this.say(r.why === 'offline' ? GONE.offline : GONE['rate-limit']);
+    this.retrying.value = false;
   }
 
   /** open：剛開的房間或邀請連結，過期了就重新打開；自己打的代碼不會，免得打錯字變成新房間 */
   join(code: string, open: boolean): void {
+    this.giveUp();
     this.drop();
     tryLandscape();
     const session = this.connect({ code, open, profile: this.platform.identity.profile.peek() });
@@ -185,13 +253,7 @@ export class Store {
 
   // ───────── 現在該演哪一幕 ─────────
   private scene(): Scene {
-    const { w, safe, u } = screen.value;
-    const pad = (p: Insets): Insets => ({
-      top: safe.top + p.top * u,
-      right: safe.right + p.right * u,
-      bottom: safe.bottom + p.bottom * u,
-      left: safe.left + p.left * u,
-    });
+    const { w, h, safe, u } = screen.value;
     /** 左邊站人、右邊放面板：part 是面板佔的寬度 */
     const beside = (part: number, top = 24, bottom = 16): Insets => ({
       top: safe.top + top * u,
@@ -204,28 +266,33 @@ export class Store {
     const me = session?.me.value ?? -1;
     if (!session || !room || me < 0 || this.sheet.value === 'look') {
       const { name, look } = this.platform.identity.profile.value;
-      // 換造型時左上角有兩個按鈕，名牌要在它們下面
-      const pad = this.sheet.value === 'look' ? beside(0.6, 74) : beside(0.54);
+      // 左上角有按鈕，角色和名牌要在它們下面
+      const pad = this.sheet.value === 'look' ? beside(0.6, 74) : beside(0.54, 58);
       const actor: Actor = { seat: 0, name: this.sheet.value === 'look' ? name : '', look, on: true };
-      return { kind: 'chefs', actors: [actor], me: 0, pad };
+      return { kind: 'chefs', actors: [actor], me: 0, pad, shop: true };
     }
-    const actors: Actor[] = room.seats.map((s) => ({
-      seat: s.i,
-      name: s.name,
-      look: s.look,
-      on: s.on,
-      ready: s.ready && s.i !== room.host,
-    }));
-    if (room.phase === 'result') {
-      const mood = (room.result?.stars ?? 0) > 0 ? 'cheer' : undefined;
-      return { kind: 'chefs', actors, me, pad: beside(0.58, 60, 24), ...(mood && { mood }) };
+    if (room.phase === 'result' && room.result) {
+      const { stats, stars } = room.result;
+      const team = lineOrder(room.seats, me).filter((s) => stats[s.i]);
+      const actors: Actor[] = team.map((s) => ({ seat: s.i, name: '', look: s.look, on: s.on }));
+      const { at: spots, wide } = billSpots(w, u, safe, team.length);
+      const mood = stars > 0 ? 'cheer' : undefined;
+      return { kind: 'chefs', actors, me, pad: ledgePad(h, u, wide), spots, ...(mood && { mood }) };
     }
     const level = levelById(room.level);
     const map = session.map.value;
-    if (room.phase === 'lobby' || !map || !level) {
-      return { kind: 'chefs', actors, me, pad: beside(0.58, 74, 58) };
+    if (room.phase === 'lobby') {
+      // 大廳只站自己，朋友在下面的格子裡。用手上最新的造型，不等伺服器傳回來
+      const { look } = this.platform.identity.profile.value;
+      const box = this.mirror.value;
+      const pad = box
+        ? { top: box.y, left: box.x, right: w - box.x - box.w, bottom: h - box.y - box.h }
+        : beside(0.8, 80, 180);
+      return { kind: 'chefs', actors: [{ seat: me, name: '', look, on: true }], me, pad, small: true };
     }
-    return { kind: 'kitchen', session, level, pad: pad({ top: STRIP, right: 6, bottom: RAIL, left: 6 }) };
+    // 還在載入：畫面上只有提示卡
+    if (!map || !level) return { kind: 'chefs', actors: [], me, pad: beside(0.58) };
+    return { kind: 'kitchen', session, level, u, safe };
   }
 }
 

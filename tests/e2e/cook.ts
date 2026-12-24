@@ -1,8 +1,9 @@
-import { type BrowserContext, expect, type Page } from '@playwright/test';
-import { fitView, project, RAIL, STRIP, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
+import { type Browser, type BrowserContext, expect, type Page } from '@playwright/test';
+import { standsIn, wholeMap } from '../../src/client/play/model/seats.ts';
+import { fitKitchen, project, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
 import { TICK_HZ } from '../../src/shared/config.ts';
 import { applyPatch, type Json } from '../../src/shared/entities.ts';
-import { levelById, VENUES } from '../../src/shared/levels/index.ts';
+import { levelById } from '../../src/shared/levels/index.ts';
 import { Terrain } from '../../src/shared/levels/terrain.ts';
 import { DEFAULT_LOOK } from '../../src/shared/look.ts';
 import type { ClockInfo, ErrorCode, GameEvent, RoomState, ServerMsg } from '../../src/shared/protocol.ts';
@@ -110,8 +111,9 @@ export class Cook {
     const size = this.turned ? { width: v.height, height: v.width } : v;
     const { grid, byId } = this.terrain!.map;
     const u = Math.min(1.8, Math.max(0.9, Math.min(size.width / 667, size.height / 375)));
-    const pad = { top: STRIP * u, right: 6 * u, bottom: RAIL * u, left: 6 * u };
-    const view = fitView(size.width, size.height, pad, grid.w, grid.h);
+    const safe = { top: 0, right: 0, bottom: 0, left: 0 };
+    const stands = standsIn(levelById(this.room!.level)!, wholeMap(this.terrain!.map));
+    const view = fitKitchen(size.width, size.height, u, safe, [grid.w, grid.h], stands);
     const s = byId.get(id)!;
     return project(view, worldX(grid.w, s.x), TOP, worldZ(grid.h, s.y));
   }
@@ -158,6 +160,11 @@ export class Cook {
   }
 }
 
+/** 關掉這個測試開過的頁面。留著會在背景繼續畫廚房，拖慢後面的測試 */
+export const closeAll = async ({ browser }: { browser: Browser }): Promise<void> => {
+  for (const context of browser.contexts()) await context.close();
+};
+
 /** 第一位開房、選關，其他人用邀請連結進來 */
 export async function gather(cooks: Cook[], level: string): Promise<string> {
   const [host, ...guests] = cooks as [Cook, ...Cook[]];
@@ -169,11 +176,6 @@ export async function gather(cooks: Cook[], level: string): Promise<string> {
   for (const g of guests) await g.phase('lobby');
   await expect.poll(() => host.room!.seats.length).toBe(cooks.length);
   const def = levelById(level)!;
-  await host.page
-    .getByRole('navigation', { name: '場地' })
-    .getByRole('button')
-    .nth(VENUES.findIndex((v) => v.id === def.venue))
-    .tap();
   await host.button(new RegExp(`^${def.name}，`)).tap();
   await expect.poll(() => host.room!.level).toBe(level);
   for (const g of guests) await g.button('準備').tap();

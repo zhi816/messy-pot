@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
-import { Cook, cut, gather, startLevel } from './cook.ts';
+import { Cook, closeAll, cut, gather, startLevel } from './cook.ts';
+
+test.afterEach(closeAll);
 
 /** 不順利的時候：斷線、轉手機、瀏覽器不支援、名字很長。每一條都是實際重現過的問題 */
 
@@ -74,8 +76,8 @@ test('手機直著開連結：進不去的原因要看得到', async ({ browser 
   const code = await gather([host], '1-1');
   await page.goto(`/r/${code}`);
   await expect.poll(() => host.room!.seats.length).toBe(2);
-  await host.button('請人離開').tap();
-  await host.button('小宇').last().tap();
+  await host.button(/小宇.*請人離開/).tap();
+  await host.button('確定').tap();
   const toast = page.getByText('房主請你離開了房間');
   await expect(toast).toBeVisible();
   const covered = await toast.evaluate((el) => {
@@ -160,9 +162,7 @@ test('四個人、名字都很長：玩完一關，名牌和結算都看得清�
   await cooks[0]!.shot('r7-result');
   const r = cooks[0]!.room!.result!;
   console.log(`四人 1-3 ${r.score}分 ${r.stars}★ 送出${r.served} 走掉${r.missed}`);
-  const over = await cooks[0]!.page
-    .locator('.result .side')
-    .evaluate((el) => el.scrollHeight - el.clientHeight);
+  const over = await cooks[0]!.page.locator('.sheet').evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(over).toBeLessThanOrEqual(1);
   expect(r.stars).toBeGreaterThanOrEqual(1);
   expect(cooks.flatMap((c) => c.errors)).toEqual([]);
