@@ -13,7 +13,7 @@ export const CHATTER_DEDUPE_SEC = 0.5;
 export const WARN_DUCK_SEC = 1.1;
 /** 門聲之後一小拍開始說話 */
 export const CHATTER_DELAY_SEC = 0.18;
-/** 比已見最新 tick 落後這麼多的進門事件視為重連補發，不補播 */
+/** 比已見最新 tick 落後這麼多的事件視為重連補發，不補播 */
 export const STALE_EVENT_TICKS = 10;
 
 export interface AudioCue {
@@ -23,6 +23,7 @@ export interface AudioCue {
 }
 
 const WARNING_EVENTS: ReadonlySet<string> = new Set(['call', 'fire', 'warn']);
+const DEDUPED_SFX: ReadonlySet<SfxName> = new Set(['bread', 'stock', 'pick', 'drink', 'iceCream']);
 
 function guestIdOf(e: GameEvent): number {
   if (typeof e.x === 'object' && e.x !== null && !Array.isArray(e.x)) {
@@ -38,6 +39,7 @@ export class EntranceAudioGate {
   private duckUntilSec = Number.NEGATIVE_INFINITY;
   private suppressUntilSec = Number.NEGATIVE_INFINITY;
   private latestTick = -1;
+  private seenKeys = new Set<string>();
 
   reset(): void {
     this.lastDoorSec = Number.NEGATIVE_INFINITY;
@@ -45,9 +47,10 @@ export class EntranceAudioGate {
     this.duckUntilSec = Number.NEGATIVE_INFINITY;
     this.suppressUntilSec = Number.NEGATIVE_INFINITY;
     this.latestTick = -1;
+    this.seenKeys.clear();
   }
 
-  /** 重連或切回前景時，在此時間之前不補播進門與說話聲 */
+  /** 重連或切回前景時，在此時間之前不補播進門與受控音效 */
   suppressEntrance(untilSec: number): void {
     this.suppressUntilSec = Math.max(this.suppressUntilSec, untilSec);
   }
@@ -77,8 +80,23 @@ export class EntranceAudioGate {
       return cues;
     }
 
-    if (e.k > this.latestTick) this.latestTick = e.k;
     const name = sfxFor(e);
+    if (name && DEDUPED_SFX.has(name)) {
+      const stale = this.latestTick >= 0 && this.latestTick - e.k > STALE_EVENT_TICKS;
+      if (e.k > this.latestTick) this.latestTick = e.k;
+      if (stale || nowSec < this.suppressUntilSec) return [];
+
+      const key = `${e.k}:${name}:${e.seat ?? ''}:${e.id ?? ''}`;
+      if (this.seenKeys.has(key)) return [];
+      this.seenKeys.add(key);
+      if (this.seenKeys.size > 128) {
+        const first = this.seenKeys.values().next().value;
+        if (first !== undefined) this.seenKeys.delete(first);
+      }
+      return [{ name, delay: 0 }];
+    }
+
+    if (e.k > this.latestTick) this.latestTick = e.k;
     return name ? [{ name, delay: 0 }] : [];
   }
 }
