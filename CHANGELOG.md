@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 ### Changed
+- 經典 12 關的新地圖、訂單、星線全部定案（`docs/levels/drafts/SHOPS.md`、`classic-stars.json`，還沒進遊戲）；多兩個難度欄位的規格：餐檯開店份數 `start`、各人數的耐心倍數 `patienceAdjust`
 - 經典關 4-4 和 4-5 對調（4-4 外帶專賣、4-5 露台晚餐），4-3 加大：同一家店的場地越後面越大（地圖草案，還沒進遊戲）
 - 需求總整理加上：場地看難度擴增、冰淇淋只換頭飾
 - 4-1 到 4-5、5-1、5-2、5-4 換成新的地圖（`docs/levels/drafts/SHOPS.md`，還沒進遊戲）；30 關的空檯面和盤子路線列在 `docs/levels/drafts/COUNTERS.md`

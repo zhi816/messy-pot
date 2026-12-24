@@ -66,19 +66,18 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | 進行中 | 誰 | 在哪裡 |
 |---|---|---|
 | 3D 角色、門、地板、食物；店面空間；客人造型 | Claude Code，三個對話同時做，分工見 [MODELLING_TEAM.md](art/MODELLING_TEAM.md) | `claude/festive-ritchie-eru18e` 和從它開出的分支 |
-| 經典 12 關的店面外形：每關一間不同的店 | Claude Duet | `claude/multi-ai-handoff` 的 `docs/levels/drafts/` |
+| 披薩館 6 關（#37） | Claude Duet | 審完了，程式和資料都過，只差字型少 11 個字。字型由 Claude 處理，好了就合併，Antigravity 不用再改 |
+| 審查 #45（W5 3b）、#46（W22）、#47（W20） | Claude Duet | 都交件了，等審查 |
 
 **可以領的工作：每件只寫一個名字。做完自己的一件，直接接自己的下一件，不用等審查**
 
-**審查退回的修改**永遠最先做。#15 已經合併，Antigravity 的順序是 #37 → W5 3b → W22 → W20 → W21。
+**審查退回的修改**永遠最先做。#37、W5 3b、W22、W20 都交件了，Antigravity 的順序是 W21 → **W6b** → W23。
 
 | 誰 | 順序 | 工作 | 會改的檔案 | 現在能做？ |
 |---|---|---|---|---|
-| **Antigravity** | 1 | **#37** 併最新 `mac/browser-test`、解衝突、CI 變綠。衝突和 7 則測試的改法在 #37 我 12/24 的留言 | 見 #37 的留言 | **可以，最先做** |
-| **Antigravity** | 2 | **W5 3b** 客人走進門、椅子、門聲接到畫面，另有四個小項目，見工作說明 | `src/client/play/scene/`、`ui/recipe-bar.tsx`、`store.ts` 的一處 | 可以，#37 交出就能開始 |
-| **Antigravity** | 3 | **W22** 在有顯示卡的電腦上比較新舊介面的 4 人整關 | 新增 `docs/playtest/gpu-compare.md` | 可以。電腦空著時跑，不能和別的測試同時跑 |
-| **Antigravity** | 4 | **W20** 檢查工具：每關空檯面、盤子路線、`#` 的位置，放進測試 | 新增 `docs/levels/tools/audit.py`、一個測試檔 | 可以 |
-| **Antigravity** | 5 | **W21** 模擬玩家也會從水槽拿洗好的盤子，回報分數差多少 | `tests/helpers/bot.ts`、`tests/unit/` | W20 以後，從 #40 的分支開 |
+| **Antigravity** | 1 | **W21** 模擬玩家也會從水槽拿洗好的盤子，回報分數差多少 | `tests/helpers/bot.ts`、`tests/unit/` | 進行中 |
+| **Antigravity** | 2 | **W6b** 自助餐 6 關（#40）：併最新程式、換成定案的地圖、加兩個難度欄位 | 見下面的 W6b | **可以，W21 交出就接，不用等 #37 合併** |
+| **Antigravity** | 3 | **W23** 披薩館 6 關換成定案的地圖 | `docs/levels/data/4-*.json`、會用到的測試 | 等 #37、#40 都合併 |
 | **Gemini** | 1 | **W17b** 要接到畫面程式的：烤爐／炸鍋／平底鍋分開、客人快離開、付完錢出門的關門聲、走路、進房／離開／準備 | `src/client/audio/`、`src/client/play/` 的幾行 | 還不行，等 W5 3b 合併。現在沒有 Gemini 的工作，先停 |
 
 - 一件工作一條分支、一個草稿 PR。兩邊的檔案不重疊，可以同時做
@@ -87,7 +86,7 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 
 Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客人頭上的訂單泡泡，1-4 最上排和 2-6 的防重疊測試還沒過。**由介面那邊評估沿用，Antigravity 不要領**。
 
-**4. W5 門口、座位、內外場**（只剩 3b，現在可以做）
+**4. W5 門口、座位、內外場**（最後的 3b 是 #45，審查中）
 - 為什麼：現在客人直接在座位上長出來，沒有門；座位太擠，泡泡會疊在一起；桌子只有一種；廚房和用餐區的地板一樣
 - 先看：規格 [ENTRANCE.md](design/ENTRANCE.md)，桌椅佔哪幾格 [SEATING.md](levels/drafts/SEATING.md)，地圖 [classic.json](levels/drafts/classic.json) 的 `rework`、`lanes`、`tableKinds`，俯視圖 [maps/](levels/maps/)，星線 [stars.json](levels/drafts/stars.json)，兩個畫面 [ADR-0043](decisions/0043-two-screens.md)，檢查規則 [check.py](levels/drafts/check.py)
 - 分三個小 PR，一個接一個：資料和檢查 → 伺服器 → 畫面和聲音
@@ -213,7 +212,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 門、桌椅、地板、客人的造型由 Claude Code 做，先用方塊和兩種純色代替
 - 和 W2、W4 都會改 `levels.py`、`catalog.json`、`src/shared/levels/`、`src/shared/sim/`，每個小 PR 都從最新的 `mac/browser-test` 開
 
-**W5 3b 客人走進門接到畫面**（Antigravity，#15 已合併，可以開始）
+**W5 3b 客人走進門接到畫面**（Antigravity，#45，審查中）
 - 客人從門走進來、走到座位、離開走同一扇門；門打開的動作、門聲和講話聲接上。計算都在 #34，畫面還沒有人用
 - 椅子和大小桌先用方塊，等 Claude Code 的模型
 - 鏡頭切換和另一區的邊緣提示：`model/screens.ts` 算好了，畫面還沒接
@@ -222,7 +221,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - **順便修一個小錯**：`store.ts` 的 `reading` 只在值改變時重跑。載入中斷線的人，如果剛好在下一關載入時回來，值沒有變，就不會回報「載入好了」，其他人要白等 20 秒。把地圖編號放進那個值裡，再補一則會先失敗的測試
 - 完成：ENTRANCE.md §6；`npm run check` 通過；弱網路情境改前改後都跑
 
-**W22 在有顯示卡的電腦上比較新舊介面**（Antigravity；只回報，不改程式）
+**W22 在有顯示卡的電腦上比較新舊介面**（Antigravity，#46，審查中；只回報，不改程式）
 - 為什麼：4 人玩、其中一人網路差時，新介面平均 113 分、舊介面 151 分。連線、伺服器和規則的程式一行都沒變，那台測試機沒有顯示卡，一秒只有一兩格，一個動作要等 9 到 10 秒，這時差 1 秒就差 30 多分。所以分不出是新介面比較重，還是運氣
 - 做法：舊的用 `503f788`，新的用最新的 `mac/browser-test`，同一台電腦、同一個 Chrome、沒有別的測試在跑。跑 `situations.spec.ts` 的混合房間（1-1）和 `rough.spec.ts` 的四人長名字，**新舊輪流各跑 5 次**
 - 每次記：分數、星數、每秒幾格、點了幾次、一個動作平均幾秒。先確認 Chrome 真的用到顯示卡（`chrome://gpu` 或 WebGL 的 renderer 名稱），沒用到就寫明，不算數
@@ -232,17 +231,31 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **W6 經典 12 關**（6a 是 #37，6b 是 #40）
 - 完整規格：[classic.md](levels/drafts/classic.md)。前兩個場地是轉角披薩館（`4-1` 到 `4-6`）和海灣自助餐（`5-1` 到 `5-6`），12 張地圖和訂單在 [classic.json](levels/drafts/classic.json)
 - 現有的台灣主題 18 關保留在後面，編號和紀錄不變
-- 星線：讓 `tests/helpers/human.ts` 認得新工作站，再用 [STARS.md](levels/drafts/STARS.md) 同一套做法算（`star-sim.ts`、`stars.py`）。4-4、4-6、5-5、5-6 分兩個畫面
+- 星線：讓 `tests/helpers/human.ts` 認得新工作站，再用 [STARS.md](levels/drafts/STARS.md) 同一套做法算（`star-sim.ts`、`stars.py`）。4-5、4-6、5-5、5-6 分兩個畫面
 - 分兩個小 PR，一個接一個：**6a 轉角披薩館 `4-1` 到 `4-6`**，合併後再做 **6b 海灣自助餐 `5-1` 到 `5-6`**。每個 PR 的關卡都要帶著算好的星線
 - 會改：`docs/levels/data/`、`src/shared/levels/`、`levels.py`、解鎖規則（classic.md §1）、`tests/`。**不要改 `src/client/`**，唯一例外是 `scene/kit.ts` 的 `VENUE_LOOK` 加一行 `'corner-pizza': { base: 'seaside' }` 當暫時配色（型別需要，#15 沒動這個檔）；選單縮圖、場地外觀、教學從 `1-1` 移到 `4-1` 都等 #15 合併。少了縮圖或外觀時畫面要能照常開，不行就寫在交接單，不要自己改介面
 - 朋友已有的紀錄不能動，已經有紀錄的關一律開著，要有測試
 - 星線目標和 18 關相同（STARS.md 的規則）。算出來達不到就寫明是哪一關、哪種人數，不要自己改難度數值，由 Claude 決定
-- **地圖還會換（宇 12/24 的新要求）**：每一關都要像一間真的店，大小、格局、形狀都不同，不要四四方方。12 關都由 Claude 重畫，`4-1`、`4-2`、`4-3`、`5-1`、`5-2` 已定案（[SHOPS.md](levels/drafts/SHOPS.md)），換上去時是新的小 PR。所以 6b 這樣做：
-  - 先用 `classic.json` 現有的地圖把規則、資料格式、`levels.py` 檢查、解鎖、兩個畫面和測試做完
-  - 程式和測試**不要寫死**地圖大小、座位數、門的位置、餐檯在哪一排。測試從關卡資料讀，換掉一張地圖只改 JSON 就要過
-  - 店裡面可以有牆格 `#`（缺角、柱子、凸出來的窗），走不到的 `#` 就是店外。檢查不能假設店是長方形
-  - 星線：用同一套做法算一次能跑就好，不用調，換地圖後會重算
-- 完成：檢查全過；機器人 1 到 4 人每關都玩得完；兩個畫面的 4-4、4-6 用 `screens.ts` 檢查過；附每關每種人數的星星比例表
+- 12 關的新地圖 12/24 全部定案。自助餐在 W6b 換，披薩館在 W23 換
+- 程式和測試**不要寫死**地圖大小、座位數、門的位置、餐檯在哪一排。店裡面可以有牆格 `#`，檢查不能假設店是長方形
+- 完成：檢查全過；機器人 1 到 4 人每關都玩得完；兩個畫面的關用 `screens.ts` 檢查過；附每關每種人數的星星比例表
+
+**W6b 自助餐 6 關：換地圖和兩個難度欄位**（Antigravity，在 #40 的分支上做）
+- 先把最新的 `mac/browser-test` 併進來解衝突。#40 疊在 #37 上，#37 還沒合併也能先做
+- **地圖、訂單、座位、減量**：`5-1` 到 `5-6` 整關換成 [classic.json](levels/drafts/classic.json) 的內容，拿 `claude/multi-ai-handoff` 上的版本。`swap_map.py` 會保留舊的訂單和 `loadAdjust`，所以這兩樣要自己換。文字說明在 [SHOPS.md](levels/drafts/SHOPS.md)，每組桌椅佔哪幾格在 [SEATING.md](levels/drafts/SEATING.md)
+- **星線**：直接用 [classic-stars.json](levels/drafts/classic-stars.json)，`starTune` 從星線反推，再跑 `levels.py write`。不要跑 `tune`，會蓋掉
+- **新欄位一，`buffet` 每格的 `start`**：開店時餐檯先放幾份，沒寫是 0，不能超過 `cap`。改 `types.ts` 的 `BuffetSlotDef` 和 `sim/kitchen.ts` 的起始存量。半場換上來的菜不套用，照舊從 0 開始
+- **新欄位二，`patienceAdjust`**：人數 → 耐心倍數，寫法和 `loadAdjust` 一樣，沒寫是 1。改 `types.ts` 的 `LevelDef`、`levels/data.ts` 的讀取，和 `sim/game.ts` 裡三處 `patienceSeconds(...)`（客人入座的訂單、自助餐夾不到菜時重算的兩處）。等空盤的 30 秒不套用
+- 兩個欄位都要讓 `levels.py check` 認得，也要寫進關卡格式說明。`rulesVersion` 照規矩加一。這一批只有 4-6 用到 `patienceAdjust`，W23 才換，先用測試裡的假關卡測
+- 靠窗吧檯多一種 3 格的大小（5-5）：桌型的大小清單加 `[3, 1]`，畫面先用方塊
+- **不能退步**：沒寫這兩個欄位的關，同一組亂數跑出來的分數要和改之前一模一樣，附對照
+- 完成：餐檯起始存量、斷線重連後存量還在、耐心倍數、不寫欄位等於沒改，各有測試；機器人 1 到 4 人每關玩得完；新手和練過的各跑 100 場，三條星線的比例和 [SHOPS.md](levels/drafts/SHOPS.md) 的目標差很多就寫出來，不要自己調；`npm run check` 通過；弱網路情境改前改後都跑
+
+**W23 披薩館 6 關換地圖**（Antigravity；#37、#40 都合併後）
+- `4-1` 到 `4-6` 換成 [classic.json](levels/drafts/classic.json) 的地圖，星線用 [classic-stars.json](levels/drafts/classic-stars.json)，做法和 W6b 相同
+- **4-4 和 4-5 對調**：4-4 是外帶專賣，4-5 是露台晚餐（兩個畫面）。關卡還沒上線，沒有舊紀錄要搬；縮圖、解鎖、測試裡寫到這兩關的地方一起換
+- 4-6 單人用 `patienceAdjust` 1.3，訂單和半場換菜也換了，整關照 `classic.json`
+- 完成：和 W6b 相同
 
 **W7 弱網路沒測到的情境**（已完成，#25 已合併）
 - 已經有：`tests/unit/net/`、`tests/server/room.test.ts`、`tests/e2e/situations.spec.ts`。對照 `docs/tech/NETWORK.md` §11.3，只補沒測到的
@@ -325,7 +338,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 對照 `docs/tech/NETWORK.md` §11.3、§11.6 和 `docs/HANDOFF.md` §5，不要漏，也不要重複造一份規格
 - 用給朋友看的白話，不用程式名詞。不收集個人資料
 
-**W20 檢查工具**（Antigravity）
+**W20 檢查工具**（Antigravity，#47，審查中）
 - 目的：宇要求看起來是檯面的格子都能放、盤子有地方放。以後改地圖要自動看得到，不用人去數
 - 從 `mac/browser-test` 開分支。起點是 `claude/multi-ai-handoff` 的 [docs/levels/drafts/audit.py](levels/drafts/audit.py)，30 關的結果在 [COUNTERS.md](levels/drafts/COUNTERS.md)。整理成 `docs/levels/tools/audit.py`，只用 Python 標準函式庫，讀 `docs/levels/data/`
 - 每關列出：空檯面的格子（備料旁、裝盤旁、水槽旁各幾格）、盤架 `D`、桌子到水槽 `W` 的步數、洗好放哪一格、每個 `#` 的位置（店外、店內、緊鄰廚房）、1 格寬的走道
@@ -340,7 +353,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - **只回報差多少，不改星線**，由 Claude 決定要不要重算
 - 完成：對照表寫在 PR；洗好的盤子不會被重複算；`npm run check` 通過
 
-**換地圖時要注意**（W18 的工具）：`swap_map.py` 會保留原本的 `loadAdjust` 和訂單，新地圖檔裡沒寫到的排版欄位會拿掉。4-2、5-2 的單人減量和 5-2 的新訂單、手調的單人星線要另外換，數字在 SHOPS.md。地圖由 Claude 換，不用領
+**換地圖時要注意**（W18 的工具）：`swap_map.py` 會保留原本的 `loadAdjust` 和訂單，新地圖檔裡沒寫到的排版欄位會拿掉。減量、訂單、星線都要另外換，數字在 `classic.json` 和 `classic-stars.json`
 
 **之後再做**：夜市等台灣主題的新場地（`docs/levels/extensions.md`）、珍珠奶茶等新飲料。
 
@@ -370,6 +383,8 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。18 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-24 [Claude Duet] 經典 12 關的地圖和星線全部定案：[SHOPS.md](levels/drafts/SHOPS.md)、[classic.json](levels/drafts/classic.json)、[classic-stars.json](levels/drafts/classic-stars.json)。可用格數 4-1 到 4-6 是 70、79、80、90、121、145，5-1 到 5-6 是 64、74、83、83、137、138，後一關都不比前一關小。開放 W6b，新增 W23
+- 2026-12-24 [Claude Duet] 複審 #37（披薩館 6 關）：1112 則過 1111 則，衝突都解對了，24 關資料檢查通過。唯一沒過的是字型少 11 個字，由 Claude 補
 - 2026-12-24 [Claude Duet] 複審 #15（新介面）：961/961 通過，連線、伺服器、規則都沒動，已合進 `mac/browser-test`。4 人弱網路分數變低的原因在沒有顯示卡的機器上分不出來，開 W22。做店面時要補回：3-1、3-2、3-3 的後牆；667×325 時 2-5、2-6、3-3、3-5、3-6 一格不到 40 px；1-6 座位 `s35` 的泡泡碰到門
 - 2026-12-24 [Claude Duet] 4-3（加大）、4-4 外帶專賣、4-5 露台晚餐、5-4 的新地圖定案。**4-4 和 4-5 對調**：場地要越後面越大。4-6、5-3、5-5、5-6 修改中
 - 2026-12-24 [Claude Duet] 複審 #38、#39、#43、#44（音效）：都通過，已合進 `mac/browser-test`
