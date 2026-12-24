@@ -99,8 +99,8 @@
   "bean": {
    "name": "豆豆人",
    "tris": {
-    "fine": 10340,
-    "light": 2036
+    "fine": 10544,
+    "light": 2172
    },
    "height": 0.911,
    "width": 0.659,
@@ -157,7 +157,8 @@
     "blush": "#dfa98b",
     "scarf": "#f3e8d2",
     "scarfDark": "#d0b993",
-    "eye": "#3f3a30",
+    "eye": "#3a312b",
+    "eyeLow": "#8a6248",
     "glint": "#fffaf0"
    },
    "gloss": {
@@ -167,7 +168,8 @@
     "speck": 0.34,
     "hilum": 0.3,
     "limb": 0.32,
-    "eye": 0.85
+    "eye": 0.85,
+    "eyeLow": 0.55
    },
    "sit": {
     "lift": 0.1642,

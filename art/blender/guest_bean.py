@@ -1,6 +1,7 @@
-"""Bean guest: one smooth bean with a bean's bend and the little scar on its back, short limbs, two dot eyes, a small scarf.
+"""Bean guest: one smooth bean with a bean's bend and the little scar on its back, short limbs, big round eyes, a small scarf.
 The scarf hides the joint where the upper half nods."""
 from guest_kit import *
+from guest_kit import _front, _line
 
 K, NAME = 'bean', '豆豆人'
 # one model, many colours: the game picks one per guest. Clean milky tones, lighter than the wooden floor and calmer than the players; the low side keeps the hue instead of going grey
@@ -11,11 +12,12 @@ COLOURS = dict(
     taro=('芋頭紫', dict(body='#b5abd4', bodyLow='#b9acec', limb='#aba1cd', speck='#9184b3', hilum='#f8f1e4', hilumRim='#877ba8', lip='#625a7b', blush='#d9a8ac', scarf='#efccab', scarfDark='#cfa27c')),
     cream=('米豆白', dict(body='#f1e8d6', bodyLow='#fdeccb', limb='#ece0ca', speck='#ceb090', hilum='#7a5a49', hilumRim='#ab8a70', lip='#8a6856', blush='#eab196', scarf='#9dbb9f', scarfDark='#779a7b')),
     mint=('薄荷綠', dict(body='#abd3c5', bodyLow='#a2e3cb', limb='#a0cbbc', speck='#82b2a1', hilum='#f8f1e2', hilumRim='#79a695', lip='#4d7468', blush='#e3ae98', scarf='#dfa67f', scarfDark='#bb815a')))
-PALETTE = dict(COLOURS['pea'][1], eye='#3f3a30', glint='#fffaf0')
-GLOSS = dict(body=.34, bodyLow=.06, blush=.3, speck=.34, hilum=.30, limb=.32, eye=.85)
+PALETTE = dict(COLOURS['pea'][1], eye='#3a312b', eyeLow='#8a6248', glint='#fffaf0')
+GLOSS = dict(body=.34, bodyLow=.06, blush=.3, speck=.34, hilum=.30, limb=.32, eye=.85, eyeLow=.55)
 SHADE = dict(body=.28, limb=.35, scarf=.65)
 NECK = V(.012, -.004, .318)
 EYE = (-.006, .436)                                       # middle of the face
+LOOK = (.0640, .4215, .0236, 1.10, .0088)
 PIVOTS = dict(body=(0, 0, 0), head=tuple(NECK), eyes=(EYE[0], -.13, EYE[1]), lids=(EYE[0], -.13, EYE[1]), armL=(.118, -.004, .252), armR=(-.108, -.004, .252), legL=(.058, .004, .070), legR=(-.058, .004, .070))
 SEAT = dict(fwd=.085)                              # sits forward, the round back needs room
 SETTLE = dict(specks_body_mark=.0016, specks_head_mark=.0016)
@@ -71,9 +73,39 @@ def _behind(q):
     return q - unit(sdf.grad(body, q[None], .004))[0] * .05
 
 
+def eyes(x, z, r, tall, h, big=.32, small=.15, shut=1.05):
+    """big round glossy eyes, set low and wide apart: a warm glow along the bottom, one large and one small highlight that lie on the curve"""
+    e, g, lid = [], [], []
+    for s in (1, -1):
+        p = _front(body, V(EYE[0] + x * s, -.4, z))
+        q0, n0 = cast(body, p, _behind(p))
+        B = basis(n0[0], (0, 0, 1))
+
+        def disc(c, a, b, seg, rings, up):
+            t = np.arange(seg) / seg * math.tau
+            w = np.vstack([[c]] + [np.stack([c[0] + np.cos(t) * a * k, c[1] + np.sin(t) * b * k], 1) for k in rings])          # in eye radii
+            q = sdf.march(body, q0[0] + (w * [r, r * tall]) @ B[:, :2].T + n0[0] * .06, np.repeat(-n0[:1], len(w), 0), .16)
+            nn = unit(sdf.grad(body, q, .004))
+            f = [(0, 1 + i, 1 + (i + 1) % seg) for i in range(seg)]
+            for k in range(len(rings) - 1):
+                i0, i1 = 1 + k * seg, 1 + (k + 1) * seg
+                f += [u for i in range(seg) for j in ((i + 1) % seg,) for u in ((i0 + i, i1 + i, i1 + j), (i0 + i, i1 + j, i0 + j))]
+            v = q + nn * (h * np.sqrt(np.maximum(1 - (w ** 2).sum(1), 0)) + up)[:, None]
+            f = out(v, f, nn)
+            return (v, f, normals(v, f)), w
+        m, w = disc((0, 0), 1, 1, Q(30, 18), Q((.3, .55, .75, .9, 1), (.5, .84, 1)), -.0012)
+        e.append((m, .85 * smoothstep(-.25, -.95, w[:, 1]) * smoothstep(1.05, .80, np.hypot(w[:, 0], w[:, 1]))))
+        g.append(disc((-.30, .36), big, big * 1.12, Q(14, 8), (1,), .0004)[0])
+        g.append(disc((.36, -.34), small, small, Q(10, 6), (1,), .0004)[0])
+        u = np.linspace(-1, 1, 7)
+        pts = np.array([_front(body, V(EYE[0] + (x + a * r * shut) * s, -.4, z - r * .1 - r * .55 * (1 - a * a))) for a in u])
+        lid.append(_line(body, pts, .0032 * np.sqrt(np.maximum(1 - u ** 4, .02)), .0016))
+    return [part(K, 'eyes', 'eyes', 'eye', *lump([a for a, _ in e]), 'eyeLow', np.concatenate([b for _, b in e])), part(K, 'eyes_light', 'eyes', 'glint', *lump(g)), part(K, 'lids_mark', 'lids', 'eye', *lump(lid))]
+
+
 def face():
     x, z = EYE
-    return dots(K, body, .0560, z, .0128, tall=1.24, mid=x, bulge=.0060, glint=.30, shut=1.35) + [mouth(K, body, [(x - .0120, .4100), (x - .006, .4070), (x, .4062), (x + .006, .4070), (x + .0120, .4100)], .0021)]
+    return eyes(*LOOK) + [mouth(K, body, [(x - .0120, .4100), (x - .006, .4070), (x, .4062), (x + .006, .4070), (x + .0120, .4100)], .0021)]
 
 
 def limbs():
