@@ -105,7 +105,8 @@
 |---|---|---|
 | Claude Code | 讀 [`CLAUDE.md`](../CLAUDE.md)，裡面匯入 `AGENTS.md`（[文件](https://code.claude.com/docs/en/memory)） | 自動 |
 | Gemini CLI | 讀 [`GEMINI.md`](../GEMINI.md)，裡面匯入 `AGENTS.md`（[文件](https://geminicli.com/docs/cli/gemini-md)，2026-06-18） | 不會自動讀，直接打開檔案 |
-| Gemini 網頁或手機版 | **不會自動讀**，開場要叫它看協作板的「Gemini 從這裡開始」。不能推程式時只做清單，結果寫在 #6 | 不用 |
+| Gemini（在 Antigravity 裡另開的對話） | 直接讀 `AGENTS.md`。和原本的 Antigravity 對話算兩個人，名字、分支、資料夾、連接埠都分開（見協作板「Gemini 從這裡開始」） | 直接打開檔案 |
+| Gemini 網頁或手機版 | **不會自動讀**，只能讀 GitHub、不能推。開場叫它看協作板的「Gemini 從這裡開始」，只做清單 | 不用 |
 | Antigravity | 直接讀 `AGENTS.md`（[文件](https://antigravity.google/docs/rules)，沒標日期） | 文件沒寫，直接打開檔案 |
 | Grok Build（電腦版） | 直接讀 `AGENTS.md`（[文件](https://docs.grok.com/build/features/project-rules)，2026-12-18） | 文件說相容 |
 | Grok Bot（手機用的） | **文件沒寫會自動讀**，開場白要叫它讀 `AGENTS.md` 和這頁（[文件](https://docs.grok.com/grok-bot/overview)，2026-12-17） | 直接打開檔案 |

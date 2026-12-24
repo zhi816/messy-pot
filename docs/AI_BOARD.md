@@ -119,6 +119,20 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 
 你負責**音效**。這一節看完就能開始。
 
+**0. 先確認你是誰**
+- 「Gemini」很可能是同一台 Mac 上、Antigravity 裡另開的第二個對話。**它和原本的 Antigravity 對話是兩個人**。開場的人叫你 Gemini，你就是 Gemini，這整個對話都只用這個名字
+- 兩邊要分開的東西：
+
+| | 原本的 Antigravity | Gemini |
+|---|---|---|
+| 留言和 PR 標題開頭 | `[Antigravity]` | `[Gemini]` |
+| 分支 | `antigravity/*` | `gemini/*` |
+| 資料夾（各自 clone，不共用） | 它原本自己 clone 的那一個 | 自己新 clone 一個，例如 `Documents/gemini-messy-pot` |
+| 預覽的連接埠 | `PORT=8797 WEB_PORT=5174`、`E2E_PORT=8798` | `PORT=8817 WEB_PORT=5184`、`E2E_PORT=8818` |
+| 認領 | 只領表格寫 Antigravity 的 | 只領表格寫 Gemini 的 |
+
+- 不在對方的資料夾裡開工、不切換對方的分支、不關對方開的程式。看到 `[Antigravity]` 的認領就是別人的，不是你自己之前說的
+
 **1. 怎麼不撞到別人**
 - 只做上面表格裡「誰」寫 **Gemini** 的工作。Antigravity 的不要領，它也不會領你的
 - 開工前在 [#6](https://github.com/zhi816/messy-pot/pull/6) 留言認領，例如：`[Gemini] 認領 W15，分支 gemini/w15-sound-list，會改 docs/design/SOUND_LIST.md`。**會改的檔案和別人進行中的工作重疊，就不能做**，先在 #6 說
@@ -131,7 +145,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 3. **W17 補音效**等 W15 審過再做，才不會補錯。每個聲音的來源和授權都要寫
 4. 三件都交出去、或表格裡沒有寫你名字的工作時，**停下來**，在 #6 留言「[Gemini] 目前沒有工作」。不要自己找事做
 
-**不能推程式的話**（例如用網頁或手機版）：只做 W15，把結果直接寫成 #6 的留言，一列一個事件；連留言都不行，就把結果整段給宇，並說明沒辦法留言。W16、W17 不要做。這時文件看網頁版：[這份協作板](https://github.com/zhi816/messy-pot/blob/claude/multi-ai-handoff/docs/AI_BOARD.md)、[需求](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/REQUIREMENTS.md)
+**不能推程式的話**（Gemini 網頁或手機版只能讀 GitHub，不能推）：只做 W15，把結果直接寫成 #6 的留言，一列一個事件；連留言都不行，就把結果整段給宇，並說明沒辦法留言。W16、W17 不要做。這時文件看網頁版：[這份協作板](https://github.com/zhi816/messy-pot/blob/claude/multi-ai-handoff/docs/AI_BOARD.md)、[需求](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/REQUIREMENTS.md)
 
 **3. 怎麼跑**
 - 和 Antigravity 第一節的「2. 怎麼跑、怎麼測」相同。每個 PR 都要 `npm run check` 通過
