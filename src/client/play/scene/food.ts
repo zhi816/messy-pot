@@ -313,6 +313,8 @@ export const hasFood = (part: Part): boolean => part === BURNT || part in FOOD;
 export function foodShape(kit: Kit, part: Part): Shape {
   return memo(kit, part, () => {
     if (part === BURNT) return put(kit.item('item_burnt'), { s: 1.15 });
+    const own = kit.food(part);
+    if (own) return own;
     const build = FOOD[part];
     if (build) return build(kit);
     // 新食材還沒有模型：先用同一種食材的生料或一顆球頂著，不讓畫面壞掉

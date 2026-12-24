@@ -330,7 +330,7 @@ export class PlayView {
       }
       this.doorView = stage.mesh(door.view, stage.outside, false);
       this.doorView.visible = false;
-      this.doorGlow = stage.mesh(door.glow, stage.glow, false);
+      this.doorGlow = stage.mesh(door.glow, stage.shine, false);
       this.doorGlow.visible = false;
       at.add(this.doorView, this.doorGlow);
       this.extra.push(this.doorView);

@@ -8,7 +8,7 @@ import type { StationWire } from '../../../shared/sim/types.ts';
 import type { GameAudio } from '../../audio/index.ts';
 import type { LinkState, Session } from '../../contract.ts';
 import { floatOf } from '../model/hud.ts';
-import { layOut, levelPics, photoSize } from '../model/pictures.ts';
+import { COIN, layOut, levelPics, photoSize } from '../model/pictures.ts';
 import {
   createScreenLayout,
   crossViaNearestMat,
@@ -115,6 +115,8 @@ export class Director {
   private prevLink: LinkState | null = null;
   private readonly pictures = new Map<string, HTMLImageElement>();
   private queue: string[] = [];
+  /** 用新模型拍的小圖；換到別的關要用舊的重拍 */
+  private themedPics = new Set<string>();
   private asked = new Set<string>();
   private unlisten: (() => void)[] = [];
   private last = 0;
@@ -267,6 +269,18 @@ export class Director {
     old.dispose();
     for (const seat of this.playing?.session.room.peek()?.seats ?? []) this.play.dress(seat.i, seat.look);
     this.fit();
+    this.retake(old.level);
+  }
+  /** 食物和工具的小圖要和場上的模型一樣，換了一套就重拍 */
+  private retake(level: LevelDef): void {
+    const themed = this.play?.theme !== undefined;
+    for (const key of levelPics(level, [])) {
+      if (key === COIN || key.startsWith('star:') || themed === this.themedPics.has(key)) continue;
+      if (themed) this.themedPics.add(key);
+      else this.themedPics.delete(key);
+      this.asked.add(key);
+      if (!this.queue.includes(key)) this.queue.push(key);
+    }
   }
 
   private lineUp(s: Extract<Scene, { kind: 'chefs' }>): void {
@@ -352,6 +366,7 @@ export class Director {
     }
     const seats = s.session.room.peek()?.seats ?? [];
     for (const seat of seats) this.play.dress(seat.i, seat.look);
+    this.retake(s.level);
     this.want(
       levelPics(
         s.level,
@@ -506,13 +521,15 @@ export class Director {
     const sizes = queue.slice(0, PER_FRAME).map(photoSize);
     const { w, h } = stage.room(sizes[0]![0], sizes[0]![1]);
     const taken: string[] = [];
+    const themed = this.themedPics;
+    const own = this.play?.theme?.kit ?? kit;
     const started = performance.now();
     const jobs = function* () {
       for (const box of layOut(sizes, w, h)) {
         if (taken.length > 0 && performance.now() - started > PHOTO_MS) return;
         const key = queue.shift()!;
         taken.push(key);
-        yield { shot: shotOf(kit, key), box };
+        yield { shot: shotOf(themed.has(key) ? own : kit, key), box };
       }
     };
     const icons = new Map(this.icons.peek());
