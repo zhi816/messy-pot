@@ -435,6 +435,10 @@ def life_ring(R=.130, r=.036):
 def porthole(r=.150):
     """flat: a round window with a white ring. The opening is made by the wall (a Hole with rise = half its height)"""
     out = [solid('trim', disc(r, Q(40, 14)), Q([(-.034, 0, 1, 0), (-.032, .018, .8, .6), (-.020, .028, .2, 1), (-.006, .024, -.6, .8), (.004, .010, -1, .2), (.004, -.160, -1, 0)], [(-.034, 0, 1, .1), (-.022, .026, .2, 1), (.004, .012, -.8, .6), (.004, -.160, -1, 0)]))]
+    e = r + .004                                                              # the opening is square below its middle: close the two corners the ring leaves open
+    for q in (1, -1):
+        a = np.linspace(-math.pi / 2, 0, Q(10, 4) + 1)
+        out.append(cap('grout', np.vstack([[(q * e, -e, .0005)], np.stack([q * np.cos(a) * r, np.sin(a) * r, a * 0 + .0005], 1)])))
     for i in range(Q(8, 0)):
         a = i * math.tau / 8 + .2
         out.append(blob('metal', (math.cos(a) * (r + .020), math.sin(a) * (r + .020), .026), (.007, .007, .006), 8, 3, low=0.0, mix=0))

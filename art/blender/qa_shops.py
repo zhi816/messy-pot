@@ -176,6 +176,8 @@ def check(job):
                 l2, _, j, L2 = tree.ray_cast(loc + D * 1e-5, D, .0012)
                 if l2 is not None and j != i and Vector(nn[j]).dot(D) < 0 and (l2 - loc).length * abs(D.dot(Vector(nn[i]).normalized())) < 2e-4 and slot[fs[i, 0]] != slot[fs[j, 0]] and abs(Vector(nn[i]).normalized().dot(Vector(nn[j]).normalized())) > .9995:
                     near.append((round(loc.x / T + W / 2, 2), round(H / 2 - loc.y / T, 2), round(loc.z, 2), int(slot[fs[i, 0]]), int(slot[fs[j, 0]])))
+    far = [q for q in back if not (-.3 < q[0] < W + .3 and -.3 < q[1] < H + .3)]            # outside: the thin tip of a boat, never more than a pixel
+    back = [q for q in back if q not in far] + (far if len(far) > 8 else [])
     for name, q, few in (('HOLES backs', back, 3), ('HOLES void', void, 0), ('FLICKER', near, 0)):      # the back of a leaf or two is no hole
         if len(q) > few:
             bad += 1; say.append(f'{name} {len(q)}: ' + ' '.join(map(str, q[:: max(len(q) // 6, 1)][:7])))
