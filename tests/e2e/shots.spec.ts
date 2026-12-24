@@ -5,7 +5,7 @@ test.afterEach(closeAll);
 
 /** 只用來拍畫面：四個人玩 4-1，每隔幾秒拍一張 */
 test('拍 4-1', async ({ browser }) => {
-  const small = { deviceScaleFactor: 1 };
+  const small = { deviceScaleFactor: 0.3 };
   const cooks: Cook[] = [];
   for (const [i, name] of ['小宇', '阿明', '小芳', '大頭'].entries())
     cooks.push(await Cook.open(await browser.newContext(i ? small : {}), name, i));
