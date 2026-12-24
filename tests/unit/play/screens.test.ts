@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  COUNTER_NEW_ORDER_TICKS,
   createScreenLayout,
   crossViaNearestMat,
   edgeToOtherScreen,
@@ -200,15 +201,20 @@ describe('雙畫面模型（model/screens.ts）', () => {
       },
     ]);
 
-    // 3-6 櫃檯關：從左側備料區（0）看右側（1）的 stand 客人
+    // 3-6 櫃檯關：從左側備料區（0）看右側（1）的 stand 客人；新點餐只亮入座後 3 秒（60 ticks）
     const l36 = levelById('3-6')!;
     const layout36 = createScreenLayout(l36, parseLevel(l36));
     const ent36 = new Map<string, Json>();
     setEnt<OrderWire>(ent36, 'o1', { r: ['tray-egg'], got: 0, b: 0, d: 500, n: 500, stand: 2 });
     setEnt<GuestWalkWire>(ent36, 'w2', { id: 2, stand: 4, k0: 0, k1: 20 });
-    expect(offScreenAlerts(layout36, ent36, 5, 0, 0).map((a) => [a.kind, a.edge])).toEqual([
+    expect(
+      offScreenAlerts(layout36, ent36, COUNTER_NEW_ORDER_TICKS - 1, 0, 0).map((a) => [a.kind, a.edge]),
+    ).toEqual([
       ['order', 'right'],
       ['guest', 'right'],
     ]);
+    expect(
+      offScreenAlerts(layout36, ent36, COUNTER_NEW_ORDER_TICKS, 0, 0).map((a) => [a.kind, a.edge]),
+    ).toEqual([['guest', 'right']]);
   });
 });

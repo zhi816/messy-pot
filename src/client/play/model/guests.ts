@@ -8,11 +8,17 @@ import {
   pathDistance,
 } from '../../../shared/levels/guest-path.ts';
 import type { LevelDef, LevelMap, Station } from '../../../shared/levels/types.ts';
-import type { CallWire, GuestWalkWire, OrderWire, StationWire } from '../../../shared/sim/types.ts';
+import type {
+  CallWire,
+  GuestWalkWire,
+  OrderWire,
+  PendingCallWire,
+  StationWire,
+} from '../../../shared/sim/types.ts';
 
 /**
  * 客人位置與方向的客戶端追蹤模型（ENTRANCE.md §1–§3）。
- * 只讀取伺服器的 w、o、n、s 實體與目前 tick，絕不自己猜入座時間或耐心。
+ * 只讀取伺服器的 w、o、p、n、s 實體與目前 tick，絕不自己猜入座時間或耐心。
  */
 
 export type GuestPhase = 'entering' | 'seated' | 'eating' | 'leaving' | 'turning-back';
@@ -155,14 +161,23 @@ interface ActiveWalk {
   path: readonly Point2[];
 }
 
-interface Occupant {
+interface TableOccupant {
   seed: number;
   path: readonly Point2[];
   x: number;
   y: number;
   faceYaw: number;
-  at?: string;
-  stand?: number;
+  at: string;
+}
+
+interface CounterOccupant {
+  id: number;
+  seed: number;
+  stand: number;
+  path: readonly Point2[];
+  x: number;
+  y: number;
+  faceYaw: number;
 }
 
 interface ExitWalk {
@@ -176,12 +191,13 @@ interface ExitWalk {
   stand?: number;
 }
 
-/** 追蹤整場每位客人的進門、入座、吃飯／結帳、離開與半路取消折返 */
+/** 追蹤整場每位客人的進門、入座、吃飯／續點／等結帳、離開與半路取消折返 */
 export class GuestTracker {
   private readonly chairPaths = new Map<string, readonly Point2[]>();
   private readonly standPaths = new Map<number, readonly Point2[]>();
   private readonly activeWalks = new Map<number, ActiveWalk>();
-  private readonly occupants = new Map<string, Occupant>();
+  private readonly tableOccupants = new Map<string, TableOccupant>();
+  private readonly counterOccupants = new Map<number, CounterOccupant>();
   private readonly exits: ExitWalk[] = [];
   private prevTick: number | null = null;
   private exitSeq = 0;
@@ -204,7 +220,8 @@ export class GuestTracker {
 
   reset(): void {
     this.activeWalks.clear();
-    this.occupants.clear();
+    this.tableOccupants.clear();
+    this.counterOccupants.clear();
     this.exits.length = 0;
     this.prevTick = null;
   }
@@ -240,6 +257,18 @@ export class GuestTracker {
     return 0;
   }
 
+  private isSeatStation(id: string): boolean {
+    const kind = this.map.byId.get(id)?.kind;
+    return kind === 'chair' || kind === 'table';
+  }
+
+  private prevCounterIdAtStand(stand: number): number | undefined {
+    for (const occ of this.counterOccupants.values()) {
+      if (occ.stand === stand) return occ.id;
+    }
+    return undefined;
+  }
+
   private pushExit(
     seed: number,
     phase: 'leaving' | 'turning-back',
@@ -272,94 +301,110 @@ export class GuestTracker {
       this.prevTick !== null && (tick < this.prevTick || tick - this.prevTick > RECONNECT_JUMP_TICKS);
     if (jumped) {
       this.activeWalks.clear();
-      this.occupants.clear();
+      this.tableOccupants.clear();
+      this.counterOccupants.clear();
       this.exits.length = 0;
     }
 
     const walksNow = new Map<number, ActiveWalk>();
-    const seatedOrders = new Map<string, { id: number; at?: string; stand?: number }>();
-    const orderIds = new Set<number>();
+    const tableOrders = new Map<string, number>();
+    const counterNow = new Map<number, { stand: number; hasOrder: boolean }>();
+    const seatedOrderIds = new Set<number>();
     const eatingSeats = new Set<string>();
+    const againSeats = new Set<string>();
+
     const call = entities.get('n') as unknown as CallWire | undefined;
+    const pending = entities.get('p') as unknown as PendingCallWire | undefined;
 
     for (const [key, value] of entities) {
       const tag = key[0];
       if (tag === 'w') {
         const w = value as unknown as GuestWalkWire;
-        const path = this.pathFor(w.at, w.stand);
         walksNow.set(w.id, {
           id: w.id,
           ...(w.at !== undefined ? { at: w.at } : {}),
           ...(w.stand !== undefined ? { stand: w.stand } : {}),
           k0: w.k0,
           k1: w.k1,
-          path,
+          path: this.pathFor(w.at, w.stand),
         });
       } else if (tag === 'o') {
         const id = Number(key.slice(1));
-        orderIds.add(id);
+        seatedOrderIds.add(id);
         const o = value as unknown as OrderWire;
-        if (o.at) seatedOrders.set(o.at, { id, at: o.at });
-        else if (o.stand !== undefined) seatedOrders.set(`stand:${o.stand}`, { id, stand: o.stand });
+        if (o.at && this.isSeatStation(o.at)) tableOrders.set(o.at, id);
+        else if (o.stand !== undefined) counterNow.set(id, { stand: o.stand, hasOrder: true });
       } else if (tag === 's') {
         const wire = value as unknown as StationWire;
-        if (wire.eat !== undefined) eatingSeats.add(key);
+        if (wire.eat !== undefined && this.isSeatStation(key)) eatingSeats.add(key);
+        if (wire.again === 1 && this.isSeatStation(key)) againSeats.add(key);
       }
     }
 
-    // 1. 走到一半被取消的客人（w<id> 消失且沒有對應的 o<id>）：轉身走回門口
+    // 櫃檯客人拿到餐後、還沒開始點名結帳前的 2 秒（實體 p）
+    if (pending) counterNow.set(pending.id, { stand: pending.stand, hasOrder: false });
+
+    // 叫人中的櫃檯客人（n.stand !== undefined），絕對不在出餐口冒出假客人
+    if (call && call.stand !== undefined) {
+      const id = call.id ?? this.prevCounterIdAtStand(call.stand) ?? hashKey(`n:${call.stand}`);
+      counterNow.set(id, { stand: call.stand, hasOrder: false });
+    }
+
+    // 桌邊佔位集合：訂單、吃飯中、續點等待中（again === 1）、桌邊點名結帳
+    const presentChairs = new Set<string>([...tableOrders.keys(), ...eatingSeats, ...againSeats]);
+    if (call && call.stand === undefined && this.isSeatStation(call.at)) {
+      presentChairs.add(call.at);
+    }
+
+    // 1. 走到一半被取消的客人（w<id> 消失且沒有出現在桌邊訂單或櫃檯佔位）
     if (!jumped && this.prevTick !== null) {
       for (const [id, prev] of this.activeWalks) {
-        if (!walksNow.has(id) && !orderIds.has(id)) {
+        if (!walksNow.has(id) && !seatedOrderIds.has(id) && !counterNow.has(id)) {
           const rev = reversePartialPath(prev.path, prev.k0, prev.k1, this.prevTick);
           this.pushExit(id, 'turning-back', rev, tick, prev.at, prev.stand);
         }
       }
     }
 
-    // 2. 更新座位／站位佔用，辨識吃飯、點名結帳、續點與離開
-    const presentKeys = new Set<string>([...seatedOrders.keys(), ...eatingSeats]);
-    if (call) presentKeys.add(call.at);
-
+    // 2. 桌邊離開判斷
     if (!jumped && this.prevTick !== null) {
-      for (const [slotKey, occ] of this.occupants) {
-        if (!presentKeys.has(slotKey)) {
-          const rev = [...occ.path].reverse();
-          this.pushExit(occ.seed, 'leaving', rev, tick, occ.at, occ.stand);
+      for (const [chairId, occ] of this.tableOccupants) {
+        if (!presentChairs.has(chairId)) {
+          this.pushExit(occ.seed, 'leaving', [...occ.path].reverse(), tick, occ.at, undefined);
         }
       }
     }
 
-    const nextOccupants = new Map<string, Occupant>();
-    const out: GuestPose[] = [];
+    // 3. 櫃檯離開判斷（依客人 id 追蹤，共站時也不互相覆蓋）
+    if (!jumped && this.prevTick !== null) {
+      for (const [id, occ] of this.counterOccupants) {
+        if (!counterNow.has(id)) {
+          this.pushExit(occ.seed, 'leaving', [...occ.path].reverse(), tick, undefined, occ.stand);
+        }
+      }
+    }
 
-    for (const slotKey of presentKeys) {
-      const prev = this.occupants.get(slotKey);
-      const order = seatedOrders.get(slotKey);
-      const at = order?.at ?? (slotKey.startsWith('stand:') ? undefined : slotKey);
-      const stand = order?.stand ?? (slotKey.startsWith('stand:') ? Number(slotKey.slice(6)) : undefined);
-      const path = prev?.path ?? this.pathFor(at, stand);
+    const nextTableOccupants = new Map<string, TableOccupant>();
+    const nextCounterOccupants = new Map<number, CounterOccupant>();
+    const out: GuestPose[] = [];
+    const cd = opts?.countdownProgress;
+
+    // 輸出桌邊客人
+    for (const chairId of presentChairs) {
+      const prev = this.tableOccupants.get(chairId);
+      const orderId = tableOrders.get(chairId);
+      const path = prev?.path ?? this.pathFor(chairId, undefined);
       const end = path[path.length - 1];
       const x = end ? end[0] : (prev?.x ?? 0);
       const y = end ? end[1] : (prev?.y ?? 0);
-      const faceYaw = prev?.faceYaw ?? this.faceFor(at, stand);
+      const faceYaw = prev?.faceYaw ?? this.faceFor(chairId, undefined);
+      const callId = call && call.stand === undefined && call.at === chairId ? call.id : undefined;
       // 續點、吃飯、結帳沿用同一位客人的外觀種子
-      const seed = prev?.seed ?? order?.id ?? hashKey(slotKey);
+      const seed = prev?.seed ?? orderId ?? callId ?? hashKey(chairId);
 
-      const occ: Occupant = {
-        seed,
-        path,
-        x,
-        y,
-        faceYaw,
-        ...(at !== undefined ? { at } : {}),
-        ...(stand !== undefined ? { stand } : {}),
-      };
-      nextOccupants.set(slotKey, occ);
+      nextTableOccupants.set(chairId, { seed, path, x, y, faceYaw, at: chairId });
 
-      // 開局 3、2、1 倒數時，讓開場客人從門走進來，「開工」時（progress = 1）剛好坐好
-      const cd = opts?.countdownProgress;
-      if (cd !== undefined && cd < 1 && tick === 0 && order && path.length >= 2) {
+      if (cd !== undefined && cd < 1 && tick === 0 && orderId !== undefined && path.length >= 2) {
         const pose = guestPoseOnPath(path, 0, 1, Math.max(0, cd));
         out.push({
           key: `g${seed}`,
@@ -369,11 +414,11 @@ export class GuestTracker {
           yaw: pose.yaw,
           phase: 'entering',
           moving: true,
-          ...(at !== undefined ? { at } : {}),
-          ...(stand !== undefined ? { stand } : {}),
+          at: chairId,
         });
       } else {
-        const phase: GuestPose['phase'] = !order && eatingSeats.has(slotKey) ? 'eating' : 'seated';
+        const phase: GuestPose['phase'] =
+          orderId === undefined && eatingSeats.has(chairId) ? 'eating' : 'seated';
         out.push({
           key: `g${seed}`,
           seed,
@@ -382,13 +427,50 @@ export class GuestTracker {
           yaw: faceYaw,
           phase,
           moving: false,
-          ...(at !== undefined ? { at } : {}),
-          ...(stand !== undefined ? { stand } : {}),
+          at: chairId,
         });
       }
     }
 
-    // 3. 正在走進門的客人（w<id>）
+    // 輸出櫃檯客人
+    for (const [id, info] of counterNow) {
+      const prev = this.counterOccupants.get(id);
+      const path = prev?.stand === info.stand ? prev.path : this.pathFor(undefined, info.stand);
+      const end = path[path.length - 1];
+      const x = end ? end[0] : (prev?.x ?? 0);
+      const y = end ? end[1] : (prev?.y ?? 0);
+      const faceYaw = prev?.stand === info.stand ? prev.faceYaw : this.faceFor(undefined, info.stand);
+      const seed = prev?.seed ?? id;
+
+      nextCounterOccupants.set(id, { id, seed, stand: info.stand, path, x, y, faceYaw });
+
+      if (cd !== undefined && cd < 1 && tick === 0 && info.hasOrder && path.length >= 2) {
+        const pose = guestPoseOnPath(path, 0, 1, Math.max(0, cd));
+        out.push({
+          key: `g${seed}`,
+          seed,
+          x: pose.x,
+          y: pose.y,
+          yaw: pose.yaw,
+          phase: 'entering',
+          moving: true,
+          stand: info.stand,
+        });
+      } else {
+        out.push({
+          key: `g${seed}`,
+          seed,
+          x,
+          y,
+          yaw: faceYaw,
+          phase: 'seated',
+          moving: false,
+          stand: info.stand,
+        });
+      }
+    }
+
+    // 4. 正在走進門的客人（w<id>）
     for (const w of walksNow.values()) {
       const pose = guestPoseOnPath(w.path, w.k0, w.k1, tick);
       out.push({
@@ -404,7 +486,7 @@ export class GuestTracker {
       });
     }
 
-    // 4. 離開與折返走出去的客人
+    // 5. 離開與折返走出去的客人
     for (let i = this.exits.length - 1; i >= 0; i--) {
       const ex = this.exits[i]!;
       if (tick >= ex.k1) {
@@ -427,8 +509,10 @@ export class GuestTracker {
 
     this.activeWalks.clear();
     for (const [id, w] of walksNow) this.activeWalks.set(id, w);
-    this.occupants.clear();
-    for (const [k, o] of nextOccupants) this.occupants.set(k, o);
+    this.tableOccupants.clear();
+    for (const [k, o] of nextTableOccupants) this.tableOccupants.set(k, o);
+    this.counterOccupants.clear();
+    for (const [id, o] of nextCounterOccupants) this.counterOccupants.set(id, o);
     this.prevTick = tick;
 
     return out;

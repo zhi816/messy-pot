@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type GuestPose,
   GuestTracker,
   guestPoseOnPath,
   nudgeGuestsFromChefs,
@@ -14,7 +15,15 @@ import {
 } from '../../../src/shared/levels/guest-path.ts';
 import { levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
-import type { CallWire, GuestWalkWire, OrderWire, StationWire } from '../../../src/shared/sim/types.ts';
+import { Game } from '../../../src/shared/sim/game.ts';
+import type {
+  CallWire,
+  GuestWalkWire,
+  OrderWire,
+  PendingCallWire,
+  StationWire,
+} from '../../../src/shared/sim/types.ts';
+import { Bot } from '../../helpers/bot.ts';
 
 const setEnt = <T>(m: Map<string, Json>, key: string, value: T) => m.set(key, value as unknown as Json);
 
@@ -177,5 +186,185 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
     // 靠近廚師時客人往旁微讓
     const nudged = nudgeGuestsFromChefs(leave36, [{ x: leave36[0]!.x, y: leave36[0]!.y }], map36.grid);
     expect(Math.hypot(nudged[0]!.x - leave36[0]!.x, nudged[0]!.y - leave36[0]!.y)).toBeGreaterThan(0.2);
+  });
+
+  it('桌邊續點空檔（again: 1）與櫃檯指名結帳（o → p → n）：全程同外觀、不出假客人', () => {
+    // 1. 桌邊 again: 1 空檔維持原位與原 seed，第二單到也不離開
+    const l16 = levelById('1-6')!;
+    const map16 = parseLevel(l16);
+    const chair = map16.stations.find((s) => s.kind === 'chair')!;
+    const t16 = new GuestTracker(l16, map16);
+
+    const e1 = new Map<string, Json>();
+    setEnt<OrderWire>(e1, 'o5', { r: ['plain-noodles'], got: 0, b: 0, d: 500, n: 500, at: chair.id });
+    expect(t16.update(e1, 10)[0]).toMatchObject({ seed: 5, phase: 'seated', at: chair.id });
+
+    const e2 = new Map<string, Json>();
+    setEnt<StationWire>(e2, chair.id, { eat: 50, again: 1 });
+    expect(t16.update(e2, 20)[0]).toMatchObject({ seed: 5, phase: 'eating', at: chair.id });
+
+    // eat 結束但第二張單還沒來，只剩 again: 1：必須繼續坐著
+    const e3 = new Map<string, Json>();
+    setEnt<StationWire>(e3, chair.id, { again: 1 });
+    const gap = t16.update(e3, 51);
+    expect(gap).toHaveLength(1);
+    expect(gap[0]).toMatchObject({ seed: 5, phase: 'seated', moving: false, at: chair.id });
+
+    const e4 = new Map<string, Json>();
+    setEnt<OrderWire>(e4, 'o8', { r: ['beef-noodles'], got: 0, b: 55, d: 555, n: 500, at: chair.id });
+    const second = t16.update(e4, 55);
+    expect(second).toHaveLength(1);
+    expect(second[0]).toMatchObject({ seed: 5, phase: 'seated', at: chair.id });
+
+    // 2. 櫃檯 o → p → n（n.at 為出餐口）→ 清空：全程留在 stand，出餐口不長假客人
+    const l24 = levelById('2-4')!;
+    const map24 = parseLevel(l24);
+    const serve = map24.stations.find((s) => s.kind === 'serve')!;
+    const t24 = new GuestTracker(l24, map24);
+    const [sx, sy] = l24.stand![3]!;
+
+    const c1 = new Map<string, Json>();
+    setEnt<OrderWire>(c1, 'o12', { r: ['milk-tea'], got: 0, b: 0, d: 500, n: 500, stand: 3, named: 1 });
+    expect(t24.update(c1, 10)[0]).toMatchObject({ seed: 12, phase: 'seated', stand: 3, x: sx, y: sy });
+
+    const c2 = new Map<string, Json>();
+    setEnt<PendingCallWire>(c2, 'p', { id: 12, stand: 3 });
+    const pendingPose = t24.update(c2, 20);
+    expect(pendingPose).toHaveLength(1);
+    expect(pendingPose[0]).toMatchObject({ seed: 12, phase: 'seated', stand: 3, x: sx, y: sy });
+
+    const c3 = new Map<string, Json>();
+    setEnt<CallWire>(c3, 'n', { id: 12, at: serve.id, stand: 3, seat: 0, k: 60, g: 100, pay: 40, tip: 10 });
+    const callPose = t24.update(c3, 60);
+    expect(callPose).toHaveLength(1);
+    expect(callPose[0]).toMatchObject({ seed: 12, phase: 'seated', stand: 3, x: sx, y: sy });
+
+    // 收完錢後才從站位 3 沿 lane 走出門
+    const leaving = t24.update(new Map(), 70);
+    expect(leaving).toHaveLength(1);
+    expect(leaving[0]).toMatchObject({ seed: 12, phase: 'leaving', stand: 3, x: sx, y: sy });
+  });
+
+  it('機器人實戰逐 tick 檢查（1-6、2-4、3-6，含 3-6 兩人斷線與 2-tick 步進）：無憑空出現消失、瞬移、重複 seed 或站位重疊', () => {
+    const checkRun = (
+      id: string,
+      crew: number,
+      opts: { pause: number; stepEvery: number; disconnectAt?: number; reconnectAt?: number },
+    ) => {
+      const lv = levelById(id)!;
+      const game = new Game(lv, crew);
+      const bots = Array.from({ length: crew }, (_, seat) => {
+        game.addChef(seat);
+        return { bot: new Bot(seat, lv), ready: seat * 3 };
+      });
+      const tracker = new GuestTracker(lv, game.map);
+      const door =
+        lv.service === 'counter'
+          ? { x: lv.lane![0]![0], y: lv.lane![0]![1] }
+          : { x: game.map.entrance!.x, y: game.map.entrance!.y };
+      const standCount = lv.stand?.length ?? 0;
+      const spawnTol = opts.stepEvery === 1 ? 0.5 : 0.85;
+      const exitTol = opts.stepEvery === 1 ? 0.65 : 1.05;
+
+      const ent0 = new Map<string, Json>(Object.entries(game.entities()));
+      let prev = new Map<string, GuestPose>(tracker.update(ent0, 0).map((g) => [g.key, g]));
+
+      for (let n = 0; n < 12_000 && !game.over; n++) {
+        if (opts.disconnectAt !== undefined && game.tick === opts.disconnectAt) {
+          game.halt(2);
+          game.halt(3);
+        }
+        if (opts.reconnectAt !== undefined && game.tick === opts.reconnectAt) {
+          game.resume(2);
+          game.resume(3);
+        }
+        const view = {
+          level: lv,
+          map: game.map,
+          tick: game.tick,
+          entities: new Map<string, Json>(Object.entries(game.entities())),
+        };
+        for (const b of bots) {
+          const chef = game.chefs.get(b.bot.seat)!;
+          if (chef.off !== null) continue;
+          if (chef.goal || chef.job) b.ready = game.tick + opts.pause;
+          if (game.tick < b.ready) continue;
+          const act = b.bot.think(view);
+          if (!act) continue;
+          game.interact(b.bot.seat, act, game.tick);
+          view.entities = new Map<string, Json>(Object.entries(game.entities()));
+        }
+        game.step();
+        if (game.over || game.tick % opts.stepEvery !== 0) continue;
+
+        const nowList = tracker.update(new Map<string, Json>(Object.entries(game.entities())), game.tick);
+        const now = new Map<string, GuestPose>();
+        const seeds = new Set<number>();
+        const standingStands = new Map<number, number>();
+        let standingTotal = 0;
+
+        for (const g of nowList) {
+          expect(seeds.has(g.seed), `${id} ${crew}P t=${game.tick} 重複 seed ${g.seed}`).toBe(false);
+          seeds.add(g.seed);
+          now.set(g.key, g);
+
+          if (!g.moving && g.stand !== undefined) {
+            standingTotal++;
+            standingStands.set(g.stand, (standingStands.get(g.stand) ?? 0) + 1);
+          }
+
+          const old = prev.get(g.key);
+          if (!old) {
+            if (g.phase === 'entering') {
+              const dist = Math.hypot(g.x - door.x, g.y - door.y);
+              expect(
+                dist,
+                `${id} ${crew}P t=${game.tick} ${g.key} 憑空出現在 (${g.x},${g.y})`,
+              ).toBeLessThanOrEqual(spawnTol);
+            } else if (g.phase === 'leaving' || g.phase === 'turning-back') {
+              const sameSeed = [...prev.values()].some((p) => p.seed === g.seed);
+              expect(sameSeed, `${id} ${crew}P t=${game.tick} 退出客人無前身 seed=${g.seed}`).toBe(true);
+            } else {
+              throw new Error(`${id} ${crew}P t=${game.tick} 客人憑空坐下 ${JSON.stringify(g)}`);
+            }
+          } else {
+            const moved = Math.hypot(g.x - old.x, g.y - old.y);
+            expect(
+              moved,
+              `${id} ${crew}P t=${game.tick} ${g.key} 瞬移 ${moved.toFixed(2)} 格`,
+            ).toBeLessThanOrEqual(1);
+          }
+        }
+
+        for (const [k, old] of prev) {
+          if (now.has(k)) continue;
+          const becameExit = nowList.some(
+            (g) => g.seed === old.seed && (g.phase === 'leaving' || g.phase === 'turning-back'),
+          );
+          if (!becameExit) {
+            const dist = Math.hypot(old.x - door.x, old.y - door.y);
+            expect(
+              dist,
+              `${id} ${crew}P t=${game.tick} ${k} 在 (${old.x},${old.y}) 憑空消失`,
+            ).toBeLessThanOrEqual(exitTol);
+          }
+        }
+
+        if (standCount > 0 && standingTotal <= standCount) {
+          for (const [stIdx, count] of standingStands) {
+            expect(count, `${id} ${crew}P t=${game.tick} 站位 ${stIdx} 重疊 ${count} 人`).toBe(1);
+          }
+        }
+
+        prev = now;
+      }
+    };
+
+    checkRun('1-6', 2, { pause: 6, stepEvery: 1 });
+    checkRun('1-6', 4, { pause: 6, stepEvery: 2 });
+    checkRun('2-4', 2, { pause: 6, stepEvery: 1 });
+    checkRun('2-4', 4, { pause: 6, stepEvery: 1 });
+    checkRun('3-6', 2, { pause: 6, stepEvery: 1 });
+    checkRun('3-6', 4, { pause: 6, stepEvery: 1, disconnectAt: 800, reconnectAt: 1200 });
   });
 });

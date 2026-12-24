@@ -47,6 +47,8 @@ export interface OffScreenAlert {
 }
 
 const SEAM_HALF = 0.45;
+/** 櫃檯關卡「新點餐」邊緣提示只亮入座後 3 秒（60 ticks），避免一直掛在邊緣 */
+export const COUNTER_NEW_ORDER_TICKS = 60;
 const ALERT_ORDER: Readonly<Record<AlertKind, number>> = {
   burn: 0,
   call: 1,
@@ -337,8 +339,10 @@ export function offScreenAlerts(
           if (st && isStrictlyOther(st.x, st.y)) counts.order++;
         }
       } else if (o.stand !== undefined && level.stand?.[o.stand]) {
-        const [sx, sy] = level.stand[o.stand]!;
-        if (isStrictlyOther(sx, sy)) counts.order++;
+        if (tick - o.b >= 0 && tick - o.b < COUNTER_NEW_ORDER_TICKS) {
+          const [sx, sy] = level.stand[o.stand]!;
+          if (isStrictlyOther(sx, sy)) counts.order++;
+        }
       }
     } else if (tag === 'w') {
       const w = value as unknown as GuestWalkWire;
