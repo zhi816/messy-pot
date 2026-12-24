@@ -1,30 +1,23 @@
-import { MUSIC_ON, playNote } from '../../src/client/audio/index.ts';
+import { type Ambience, createLoops, createPlayer, MUSIC_ON, type MusicScene } from '../../src/client/audio/index.ts';
 import { playChatter, playSfx, SFX_NAMES, type SfxName } from '../../src/client/audio/sfx.ts';
-import { KITCHEN, LOBBY, notesAt, type Song, swingOffset } from '../../src/client/audio/song.ts';
-import { noiseBuffer, type Voice } from '../../src/client/audio/voices.ts';
+import type { Voice } from '../../src/client/audio/voices.ts';
 import { SOUND_GROUPS, SOUND_LABELS, type SoundGroupId } from './labels.ts';
 
 type LoopKey = 'chop' | 'water' | 'sizzle' | 'flame';
 type MusicKey = 'lobby' | 'kitchen' | 'rush';
 
-const LOOKAHEAD = 0.25;
 const SEQ_GAP_MS = 780;
 
 class SoundPreviewEngine {
   private ctx: AudioContext | null = null;
   private sfxGain: GainNode | null = null;
   private musicGain: GainNode | null = null;
-  private musicBus: GainNode | null = null;
+  private loops: ((a: Ambience) => void) | null = null;
+  private player: ReturnType<typeof createPlayer> | null = null;
+  private chopTimer: number | null = null;
   private sfxVol = 0.6;
   private musicVol = MUSIC_ON;
-
-  private readonly beds = new Map<'water' | 'sizzle' | 'flame', GainNode>();
-  private chopTimer: number | null = null;
-  private musicTimer: number | null = null;
-  private activeSong: Song | null = null;
-  private activeRush = false;
-  private songStep = 0;
-  private songNext = 0;
+  private loopOn: Record<LoopKey, boolean> = { chop: false, water: false, sizzle: false, flame: false };
 
   ensure(): AudioContext {
     if (!this.ctx) {
@@ -38,36 +31,16 @@ class SoundPreviewEngine {
 
       const sfxGain = ctx.createGain();
       const musicGain = ctx.createGain();
-      const musicBus = ctx.createGain();
       sfxGain.connect(limiter);
-      musicBus.connect(musicGain);
       musicGain.connect(limiter);
 
       this.ctx = ctx;
       this.sfxGain = sfxGain;
       this.musicGain = musicGain;
-      this.musicBus = musicBus;
+      // 直接共用遊戲的 createLoops 與 createPlayer（W17a）
+      this.loops = createLoops(ctx, sfxGain);
+      this.player = createPlayer(ctx, musicGain);
       this.applyVolumes();
-
-      const makeBed = (freq: number, q: number, type: BiquadFilterType): GainNode => {
-        const src = ctx.createBufferSource();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-        src.buffer = noiseBuffer(ctx);
-        src.loop = true;
-        filter.type = type;
-        filter.frequency.value = freq;
-        filter.Q.value = q;
-        gain.gain.value = 0;
-        src.connect(filter).connect(gain).connect(sfxGain);
-        src.start();
-        return gain;
-      };
-      this.beds.set('sizzle', makeBed(6200, 0.6, 'highpass'));
-      this.beds.set('water', makeBed(1500, 0.8, 'bandpass'));
-      this.beds.set('flame', makeBed(420, 0.5, 'bandpass'));
-
-      this.musicTimer = window.setInterval(() => this.scheduleMusic(), 80);
     }
     if (this.ctx.state !== 'running') {
       void this.ctx.resume().catch(() => {});
@@ -79,6 +52,16 @@ class SoundPreviewEngine {
     if (!this.ctx || !this.sfxGain || !this.musicGain) return;
     this.sfxGain.gain.setTargetAtTime(this.sfxVol ** 2 * 0.9, this.ctx.currentTime, 0.02);
     this.musicGain.gain.setTargetAtTime(this.musicVol ** 2 * 0.55, this.ctx.currentTime, 0.04);
+    this.player?.hear(this.musicVol > 0);
+  }
+
+  private pushAmbience(): void {
+    this.loops?.({
+      chopping: this.loopOn.chop ? 1 : 0,
+      washing: this.loopOn.water ? 1 : 0,
+      cooking: this.loopOn.sizzle ? 1 : 0,
+      fire: this.loopOn.flame ? 1 : 0,
+    });
   }
 
   setSfxVolume(v: number): void {
@@ -106,58 +89,27 @@ class SoundPreviewEngine {
   }
 
   setLoop(key: LoopKey, on: boolean): void {
-    const ctx = this.ensure();
+    this.ensure();
+    this.loopOn[key] = on;
     if (key === 'chop') {
       if (this.chopTimer !== null) {
         window.clearInterval(this.chopTimer);
         this.chopTimer = null;
       }
-      if (on && this.sfxGain) {
-        const hit = () => {
-          if (!this.ctx || !this.sfxGain) return;
-          playSfx('chop', { ctx: this.ctx, out: this.sfxGain, t: this.ctx.currentTime + 0.005, gain: 0.6 });
-        };
-        hit();
-        this.chopTimer = window.setInterval(hit, 260);
+      if (on) {
+        this.pushAmbience();
+        this.chopTimer = window.setInterval(() => this.pushAmbience(), 120);
+        return;
       }
-      return;
     }
-    const bed = this.beds.get(key);
-    if (!bed) return;
-    const level = key === 'sizzle' ? 0.02 : key === 'water' ? 0.07 : 0.22;
-    bed.gain.setTargetAtTime(on ? level : 0, ctx.currentTime, 0.12);
+    this.pushAmbience();
   }
 
   setMusic(key: MusicKey | null): void {
-    const ctx = this.ensure();
-    const want = key === null ? null : key === 'lobby' ? LOBBY : KITCHEN;
-    this.activeRush = key === 'rush';
-    if (want !== this.activeSong) {
-      this.activeSong = want;
-      this.songStep = 0;
-      this.songNext = ctx.currentTime + 0.08;
-    }
-    if (this.musicBus) {
-      this.musicBus.gain.cancelScheduledValues(ctx.currentTime);
-      this.musicBus.gain.setTargetAtTime(want ? 1 : 0, ctx.currentTime, 0.08);
-    }
-    if (want) this.scheduleMusic();
-  }
-
-  private scheduleMusic(): void {
-    const ctx = this.ctx;
-    const song = this.activeSong;
-    if (!ctx || !song || !this.musicBus || ctx.state !== 'running' || this.musicVol <= 0) return;
-    if (this.songNext < ctx.currentTime) this.songNext = ctx.currentTime + 0.05;
-    while (this.songNext < ctx.currentTime + LOOKAHEAD) {
-      const len = 60 / (song.bpm * (this.activeRush ? 1.24 : 1)) / 4;
-      const t = this.songNext + swingOffset(song, this.songStep) * len;
-      for (const note of notesAt(song, this.songStep, this.activeRush)) {
-        playNote({ ctx, out: this.musicBus, t, gain: note.vel }, note, len);
-      }
-      this.songNext += len;
-      this.songStep++;
-    }
+    this.ensure();
+    const scene: MusicScene = key ?? 'none';
+    this.player?.hear(this.musicVol > 0 && scene !== 'none');
+    this.player?.play(scene);
   }
 
   stopAll(): void {
@@ -170,10 +122,7 @@ class SoundPreviewEngine {
 
   dispose(): void {
     this.stopAll();
-    if (this.musicTimer !== null) {
-      window.clearInterval(this.musicTimer);
-      this.musicTimer = null;
-    }
+    this.player?.stop();
   }
 }
 
@@ -240,7 +189,6 @@ const syncToggleUi = () => {
   }
 };
 
-// 初始化音量滑桿
 sfxVolInput.value = '0.6';
 sfxVolVal.textContent = '60%';
 musicVolInput.value = String(MUSIC_ON);
@@ -258,7 +206,6 @@ musicVolInput.addEventListener('input', () => {
   engine.setMusicVolume(v);
 });
 
-// 初始化客人編號選單
 for (let i = 1; i <= 12; i++) {
   const opt = document.createElement('option');
   opt.value = String(i);
@@ -281,7 +228,6 @@ guestRandomBtn.addEventListener('click', () => {
   setStatus(`播放：客人 #${next} 講話聲`);
 });
 
-// 持續聲音與兩首音樂開關
 const loopDefs: Array<{ id: LoopKey; label: string }> = [
   { id: 'chop', label: '切菜持續聲' },
   { id: 'water', label: '洗盤水流聲' },
@@ -328,7 +274,6 @@ for (const def of musicDefs) {
   toggleButtons.set(`music:${def.id}`, btn);
 }
 
-// 依 SFX_NAMES 動態產生六組按鈕
 const byGroup = new Map<SoundGroupId, SfxName[]>();
 for (const g of SOUND_GROUPS) byGroup.set(g.id, []);
 for (const name of SFX_NAMES) {
