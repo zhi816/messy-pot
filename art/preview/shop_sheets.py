@@ -67,8 +67,10 @@ for end, keys in SETS.items():
     plans = [(plan(k), NAMES[k]) for k in keys]
     save(sheet([[(p, f'{n}　髒盤走到水槽：{"、".join(map(str, st))} 步') for (p, st), n in plans]], '盤子放哪裡：綠＝乾淨盤架，紅線＝髒盤走到水槽，藍＝洗好先放這，黃＝其他空檯面', 950 * len(keys)), 'plates' + end)
     save(sheet([[(load(k + '_tablet'), NAMES[k]) for k in keys]], '平板 4:3：看得到後牆的完整高度', 900 * len(keys)), 'tablet' + end)
-A = [load(k + '_phone').resize((852, 393), Image.LANCZOS) for k in SETS['_2']]                    # one dot of the picture = one point of the phone
-S = Image.new('RGB', (852, 393 * len(A) + 12 * (len(A) - 1)), BG); [S.paste(a, (0, 405 * i)) for i, a in enumerate(A)]; save(S, 'actual_size')
+def actual(keys, name):                                                      # one dot of the picture = one point of the phone
+    A = [load(k + '_phone').resize((852, 393), Image.LANCZOS) for k in keys]
+    S = Image.new('RGB', (852, 393 * len(A) + 12 * (len(A) - 1)), BG); [S.paste(a, (0, 405 * i)) for i, a in enumerate(A)]; save(S, name)
+actual(SETS['_2'], 'actual_size'); actual(['4-1'], '4-1_actual_size')
 save(sheet([[(load(k + '_empty'), NAMES[k]) for k in q] for q in (('4-1', '4-2', '4-3'), ('5-1', '5-2'))], '五間店放在一起：外形、顏色、窗外都不同', 2100), 'overview')
 if REF:
     for key, f, names, crop, t in (('4-1', 'yt_italian_3p_gameplay_hud.jpg', [(712, 288, 800, 314)], (12, 0, 1268, 720), '披薩店'), ('5-1', 'yt_buffet_3p_gameplay.jpg', [(856, 296, 944, 324)], (12, 0, 1268, 720), '自助餐'),
