@@ -119,6 +119,15 @@ test('拍後期關卡', async ({ browser, baseURL }) => {
     took.add(name);
     await shot(waiter, name);
   };
+  // 自助餐的客人拿到菜就走，整桌同時在的時間很短：另外盯著，最後一位進門就連拍
+  const crowd = (async () => {
+    if (level.service !== 'buffet' || !level.party) return;
+    while (!done && !party()?.in) await waiter.page.waitForTimeout(60);
+    for (let n = 1; n <= 6 && !done; n++) {
+      if (n === 1) while (orders().filter((o) => o.party !== undefined).length < level.party[0]!.size - 1 && !done) await waiter.page.waitForTimeout(60);
+      await shot(waiter, `整桌${n}`);
+    }
+  })();
   const limit = ((level.party?.[0]?.atSec ?? 60) + 150) * 1000;
   let said = 0;
   let tapped = 0;
@@ -162,7 +171,7 @@ test('拍後期關卡', async ({ browser, baseURL }) => {
   }
   await shot(waiter, '最後');
   done = true;
-  await Promise.all([...work, kitchen]);
+  await Promise.all([...work, kitchen, crowd]);
   for (const m of mates) m.stop();
   console.log('errors', JSON.stringify(cooks.flatMap((c) => c.errors)).slice(0, 2000));
 });
