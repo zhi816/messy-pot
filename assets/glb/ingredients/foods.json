@@ -54,7 +54,11 @@
   "juice",
   "garlic",
   "garlicBrown",
-  "chilli"
+  "chilli",
+  "wood",
+  "woodDark",
+  "stain",
+  "stainPale"
  ],
  "palette": {
   "tomato": "#e6402e",
@@ -111,7 +115,11 @@
   "juice": "#cfa76a",
   "garlic": "#fbeac6",
   "garlicBrown": "#d79a4c",
-  "chilli": "#d93a28"
+  "chilli": "#d93a28",
+  "wood": "#c79c6d",
+  "woodDark": "#93694a",
+  "stain": "#7d431f",
+  "stainPale": "#b97b45"
  },
  "blend": {
   "tomato": "tomatoTop",
@@ -133,7 +141,9 @@
   "herb": "herbPale",
   "soup": "soupThin",
   "greens": "greensPale",
-  "garlic": "garlicBrown"
+  "garlic": "garlicBrown",
+  "wood": "woodDark",
+  "stain": "stainPale"
  },
  "gloss": {
   "tomato": 0.88,
@@ -179,7 +189,11 @@
   "juice": 1.0,
   "garlic": 0.5,
   "garlicBrown": 0.55,
-  "chilli": 0.9
+  "chilli": 0.9,
+  "wood": 0.3,
+  "woodDark": 0.22,
+  "stain": 0.45,
+  "stainPale": 0.4
  },
  "items": {
   "item_tomato_raw": {
@@ -287,6 +301,74 @@
     0.338,
     0.338,
     0.032
+   ],
+   "floor": 0.0
+  },
+  "ware_plates_2": {
+   "tris": 3136,
+   "size": [
+    0.34,
+    0.34,
+    0.051
+   ],
+   "floor": 0.0
+  },
+  "ware_plates_4": {
+   "tris": 5376,
+   "size": [
+    0.344,
+    0.343,
+    0.09
+   ],
+   "floor": 0.0
+  },
+  "ware_plates_dirty": {
+   "tris": 8408,
+   "size": [
+    0.392,
+    0.373,
+    0.106
+   ],
+   "floor": 0.0
+  },
+  "ware_rack": {
+   "tris": 1950,
+   "size": [
+    0.4,
+    0.353,
+    0.168
+   ],
+   "floor": 0.0,
+   "hold": [
+    [
+     0.0,
+     0.1743,
+     0.0454
+    ],
+    [
+     0.0,
+     0.1743,
+     -0.0106
+    ],
+    [
+     0.0,
+     0.1743,
+     -0.0666
+    ],
+    [
+     0.0,
+     0.1743,
+     -0.1226
+    ]
+   ],
+   "tilt": 66.0
+  },
+  "ware_rack_full": {
+   "tris": 10014,
+   "size": [
+    0.4,
+    0.353,
+    0.341
    ],
    "floor": 0.0
   }

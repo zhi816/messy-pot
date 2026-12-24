@@ -13,12 +13,12 @@ button small{display:block;font-size:12px;color:var(--ink2);margin-bottom:2px}bu
 <canvas id="c" aria-label="廚房，點地板讓角色走過去"></canvas>
 <div id="tip">載入中…</div><div id="top"><button id="who">換另一位</button><button id="near">拉近看</button></div><div id="bar"></div>
 <script type="module">
-// Fourth-look dolls and ingredients: tap the floor to walk, mix the two sets, pull the camera in and drag to turn. Not game code.
+// Fourth-look dolls and ingredients: tap the floor to walk, mix the sets, pull the camera in and drag to turn. Not game code.
 import * as THREE from 'three';
 import { makeStage, loadChefs, loadKitchen, loadFoods, Chef } from './chefs.js';
 import L from './layout.js';
 const A = '../../assets/glb/', $ = i => document.getElementById(i), json = async u => (await fetch(u)).json();
-const NAME = { mushroom: '香菇', egg: '荷包蛋' }, SETS = Object.keys(NAME), T = L.T, ROWS = L.layout.length, COLS = L.layout[0].length;
+const NAME = { mushroom: '香菇', egg: '荷包蛋', tomato: '番茄', sprout: '小芽', icecream: '冰淇淋' }, SETS = Object.keys(NAME), T = L.T, ROWS = L.layout.length, COLS = L.layout[0].length;
 const st = makeStage($('c')), [parts, look, foods, room] = await Promise.all([loadChefs(A + 'characters/dolls-lite.glb'), json(A + 'characters/dolls.json'), json(A + 'ingredients/foods.json').then(m => loadFoods(A + 'ingredients/foods-lite.glb', m)),
   loadKitchen(A + 'kitchen/kitchen-sample.glb', L.slots, L.venues.cosy.pal)]);
 st.scene.add(...Object.values(room)); Object.assign(st.sun.shadow.camera, { left: -4.6, right: 4.6, top: 4, bottom: -4 }); st.sun.shadow.camera.updateProjectionMatrix();
@@ -38,9 +38,10 @@ function route(a, b) {
   return null;
 }
 const palOf = w => p => ({ ...look.palettes[w.hair], ...look.palettes[p.cat === 'base' ? w.eyes : p.var] });
+const START = [[3, 4], [5, 4], [1, 4], [7, 4], [4, 5]];
 const chefs = SETS.map((k, i) => {
   const wear = { hat: k, hair: k, eyes: k, mouth: k, outfit: k, acc: k }, ch = new Chef(parts, wear, palOf(wear), p => look.gloss[p.var], look.stride, look.lift);
-  ch.look = wear; ch.path = []; ch.root.position.copy(at(3 + 2 * i, 4)); st.scene.add(ch.root); return ch;
+  ch.look = wear; ch.path = []; ch.root.position.copy(at(...START[i])); st.scene.add(ch.root); return ch;
 });
 let me = 0, near = false, turn = 0, view = 0, fine = null;
 // light models in the kitchen, the fine one for whoever is looked at up close (fetched after the kitchen shows)
@@ -58,7 +59,7 @@ function bar() {
   }));
 }
 bar(); $('tip').textContent = '點地板走路，下面換裝';
-$('who').onclick = () => { me = 1 - me; turn = 0; dress(); bar(); };
+$('who').onclick = () => { me = (me + 1) % chefs.length; turn = 0; dress(); bar(); };
 $('near').onclick = () => { near = !near; turn = 0; dress(); $('near').classList.toggle('on', near); $('near').textContent = near ? '回廚房' : '拉近看'; $('tip').textContent = near ? '左右拖曳可以轉身' : '點地板走路，下面換裝'; };
 const cam = st.camera, ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); let down = null;
 $('c').onpointerdown = e => { down = [e.clientX, turn]; };
