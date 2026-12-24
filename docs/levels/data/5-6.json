@@ -30,21 +30,21 @@
   "zones": [{"name": "船艙客席", "cell": [6, 1]}, {"name": "廚房", "cell": [6, 8]}],
   "features": {"wash": true, "fire": true},
   "orderCycle": [["fries", "cola"], ["grilled-tomato", "ice-cream"], ["fried-drumstick", "sauteed-greens"], ["grilled-tomato", "fries"]],
-  "rush": [{"fromSec": 70, "toSec": 100, "gapFactor": 0.65}, {"fromSec": 185, "toSec": 210, "gapFactor": 0.65}],
-  "party": [{"table": 1, "size": 6, "atSec": 130}],
+  "rush": [{"fromSec": 155, "toSec": 195, "gapFactor": 0.65}],
+  "party": [{"table": 1, "size": 6, "atSec": 75}],
   "change": {"atSec": 120, "warnSec": 10, "buffet": {"b": {"dish": "fried-shrimp", "cap": 3}}, "orderCycle": [["grilled-tomato", "fried-shrimp"], ["fried-drumstick", "cola"], ["sauteed-greens", "grilled-tomato"], ["fried-shrimp", "ice-cream"]], "opens": [], "text": "換菜：薯條收掉，換成炸蝦"},
-  "teaches": "總驗收：6 位的大圓桌整桌一起到，兩波人潮，半場薯條換成炸蝦",
+  "teaches": "總驗收：6 位的大圓桌先整桌一起到，半場薯條換成炸蝦，最後一波人潮",
   "size": [13, 15],
   "loadAdjust": {"1": 0.6},
-  "starTune": {"1": [0.281, 0.75, 1.281], "2": [0.22, 0.5, 0.854], "3": [0.317, 0.519, 0.952], "4": [0.285, 0.474, 0.869]},
+  "starTune": {"1": [0.276, 0.655, 1.172], "2": [0.169, 0.468, 0.883], "3": [0.303, 0.495, 0.939], "4": [0.268, 0.521, 0.81]},
   "generated": {
     "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 87.8, "orders": 3, "fullScore": 160, "stars": [45, 120, 205]},
-      "2": {"intervalSec": 29.3, "orders": 8, "fullScore": 410, "stars": [90, 205, 350]},
-      "3": {"intervalSec": 21.9, "orders": 10, "fullScore": 520, "stars": [165, 270, 495]},
-      "4": {"intervalSec": 18.8, "orders": 13, "fullScore": 685, "stars": [195, 325, 595]}
+      "1": {"intervalSec": 87.8, "orders": 3, "fullScore": 145, "stars": [40, 95, 170]},
+      "2": {"intervalSec": 29.3, "orders": 8, "fullScore": 385, "stars": [65, 180, 340]},
+      "3": {"intervalSec": 21.9, "orders": 10, "fullScore": 495, "stars": [150, 245, 465]},
+      "4": {"intervalSec": 18.8, "orders": 13, "fullScore": 710, "stars": [190, 370, 575]}
     },
     "workSec": {"fries": 37.276, "cola": 5.39, "grilled-tomato": 36.49, "ice-cream": 6.438, "fried-drumstick": 33.49, "sauteed-greens": 34.724, "fried-shrimp": 38.662},
     "patienceSec": [85.3, 85.9, 120.0, 120.0]

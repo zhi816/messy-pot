@@ -31,20 +31,20 @@
   "orderCycle": [["plain-noodles"], ["stir-fried-greens"], ["braised-pork-rice"]],
   "secondRoundEvery": 4,
   "serveTogether": true,
-  "rush": [{"fromSec": 110, "toSec": 140, "gapFactor": 0.65}],
-  "party": [{"table": 1, "size": 6, "atSec": 60}, {"table": 1, "size": 6, "atSec": 160}],
+  "rush": [{"fromSec": 100, "toSec": 130, "gapFactor": 0.65}],
+  "party": [{"table": 1, "size": 6, "atSec": 60}, {"table": 1, "size": 6, "atSec": 145}],
   "change": {"atSec": 120, "warnSec": 10, "orderCycle": [["beef-noodles"], ["stir-fried-greens", "braised-pork-rice"], ["braised-pork-rice"]], "opens": [], "text": "換菜單：陽春麵收掉，換成牛肉麵"},
   "teaches": "總驗收：6 位的辦桌整桌一起到，半場麵換成牛肉麵",
   "size": [13, 15],
-  "starTune": {"1": [0.062, 0.312, 0.583], "2": [0.167, 0.359, 0.872], "3": [0.204, 0.463, 0.917], "4": [0.333, 0.568, 1.008]},
+  "starTune": {"1": [0.042, 0.25, 0.646], "2": [0.086, 0.344, 0.72], "3": [0.204, 0.472, 0.778], "4": [0.311, 0.576, 0.932]},
   "generated": {
     "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 39.5, "orders": 5, "fullScore": 240, "stars": [15, 75, 140]},
-      "2": {"intervalSec": 22.0, "orders": 9, "fullScore": 390, "stars": [65, 140, 340]},
-      "3": {"intervalSec": 16.5, "orders": 12, "fullScore": 540, "stars": [110, 250, 495]},
-      "4": {"intervalSec": 14.1, "orders": 15, "fullScore": 660, "stars": [220, 375, 665]}
+      "1": {"intervalSec": 39.5, "orders": 5, "fullScore": 240, "stars": [10, 60, 155]},
+      "2": {"intervalSec": 22.0, "orders": 10, "fullScore": 465, "stars": [40, 160, 335]},
+      "3": {"intervalSec": 16.5, "orders": 12, "fullScore": 540, "stars": [110, 255, 420]},
+      "4": {"intervalSec": 14.1, "orders": 15, "fullScore": 660, "stars": [205, 380, 615]}
     },
     "workSec": {"plain-noodles": 42.23, "stir-fried-greens": 38.935, "braised-pork-rice": 46.944, "beef-noodles": 53.677},
     "patienceSec": [84.5, 77.9, 93.9]

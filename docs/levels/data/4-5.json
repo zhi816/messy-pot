@@ -33,16 +33,14 @@
   "party": [{"table": 0, "size": 4, "atSec": 100}],
   "teaches": "第一次兩個畫面：廚房在下、露台在上，走過門墊就切換；中間那排是共用配料台，第一次有 4 位客人整桌一起到",
   "size": [12, 15],
-  "loadAdjust": {"1": 0.8},
-  "patienceAdjust": {"1": 1.15},
-  "starTune": {"1": [0.045, 0.455, 0.955], "2": [0.092, 0.35, 0.65], "3": [0.25, 0.436, 0.807], "4": [0.263, 0.432, 0.795]},
+  "starTune": {"1": [0.103, 0.345, 0.603], "2": [0.092, 0.35, 0.65], "3": [0.25, 0.443, 0.807], "4": [0.263, 0.432, 0.795]},
   "generated": {
     "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 68.1, "orders": 3, "fullScore": 220, "stars": [10, 100, 210]},
+      "1": {"intervalSec": 54.5, "orders": 4, "fullScore": 290, "stars": [30, 100, 175]},
       "2": {"intervalSec": 30.3, "orders": 8, "fullScore": 600, "stars": [55, 210, 390]},
-      "3": {"intervalSec": 22.7, "orders": 10, "fullScore": 700, "stars": [175, 305, 565]},
+      "3": {"intervalSec": 22.7, "orders": 10, "fullScore": 700, "stars": [175, 310, 565]},
       "4": {"intervalSec": 19.5, "orders": 13, "fullScore": 950, "stars": [250, 410, 755]}
     },
     "workSec": {"margherita": 49.79, "bacon-cheese-salad": 39.248, "cola": 10.257, "bacon-pizza": 60.876},
