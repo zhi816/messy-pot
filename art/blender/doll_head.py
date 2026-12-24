@@ -30,13 +30,14 @@ def face_form(P):
     return smin(bun(P), sdf.ellipsoid(P, (0, -.1850, .4640), (.0160, .0085, .0120)), .022)                 # a hint of a nose
 
 
-def face_part(var, blush=None, ear_at=(.207, .012, .486), ear_size=.90, tris=None):
-    """rows and columns instead of loose triangles, so the outline is a clean curve from every side"""
+def face_part(var, blush=None, ear_at=(.207, .012, .486), ear_size=.90, high=()):
+    """rows and columns instead of loose triangles, so the outline is a clean curve from every side.
+    high = more rows (degrees from the chin) for a hairdo that opens far up the forehead"""
     from chef_face import ear
     spots = blush or [(.158, .4330, .046, .027, .88), (0, .4640, .030, .017, .50), (0, .5600, .100, .030, .26)]
     h = np.array([2.2, 4.6, 8, 13.5, 20, 27, 34, 41, 48, 55, 62, 70, 80])                                          # finer where the face shows
     front = np.radians(np.r_[-h[::-1], 0, h, np.arange(96, 270, 21)])
-    th = np.radians([0, 13, 26, 38, 48, 56, 62, 67, 71, 74.5, 78, 81.5, 85, 90, 97, 105, 114, 126])
+    th = np.radians([0, 13, 26, 38, 48, 56, 62, 67, 71, 74.5, 78, 81.5, 85, 90, 97, 105, 114, 126, *high])
     d = np.stack([np.stack([np.sin(front) * math.sin(t), -np.cos(front) * math.sin(t), front * 0 - math.cos(t)], 1) for t in th], 1)
     v, f, _ = grid(d, True)
     _, first, ids = np.unique(np.round(v, 6), axis=0, return_index=True, return_inverse=True)

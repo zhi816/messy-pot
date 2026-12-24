@@ -3736,7 +3736,7 @@
    "preview": "art/preview/chefs.js assembles, dresses and animates them"
   },
   "characters/dolls.glb": {
-   "bytes": 714048,
+   "bytes": 1146364,
    "note": "Fourth look (samples, not in the game yet). Same rules as chefs.glb, plus cat hairbare = the full hairdo for a bare head; hair = the one worn under headwear.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -6631,6 +6631,1752 @@
       "slot": "sock",
       "slot2": "outfitDark"
      }
+    },
+    {
+     "name": "face_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "mouth_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "chili",
+      "slot": "lip"
+     }
+    },
+    {
+     "name": "eyes_chili_white",
+     "pivot": [
+      0,
+      0.504,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "white",
+      "slot2": "eyeShade"
+     }
+    },
+    {
+     "name": "eyes_chili_iris",
+     "pivot": [
+      0,
+      0.504,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "iris",
+      "slot2": "irisDark"
+     }
+    },
+    {
+     "name": "eyes_chili_lash",
+     "pivot": [
+      0,
+      0.504,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_chili_light",
+     "pivot": [
+      0,
+      0.504,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "light"
+     }
+    },
+    {
+     "name": "eyes_chili_wing",
+     "pivot": [
+      0,
+      0.504,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_chili_shut_lash",
+     "pivot": [
+      0,
+      0.504,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "lids",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_chili_brow",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "brow"
+     }
+    },
+    {
+     "name": "hair_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "chili",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hairbare_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hairbare",
+      "var": "chili",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hat_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "chili",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_chili_leaf",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "chili",
+      "slot": "leaf",
+      "slot2": "leafDark"
+     }
+    },
+    {
+     "name": "hat_chili_stem",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "chili",
+      "slot": "leaf",
+      "slot2": "leafDark"
+     }
+    },
+    {
+     "name": "outfit_chili_overalls",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_chili_trouser_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_chili_trouser_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_chili_turnup_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_turnup_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_coat",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_chili_panel",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_chili_buttons",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "button"
+     }
+    },
+    {
+     "name": "outfit_chili_neck",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "skin"
+     }
+    },
+    {
+     "name": "outfit_chili_scarf",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "scarf",
+      "slot2": "scarfDark"
+     }
+    },
+    {
+     "name": "outfit_chili_apron",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim",
+      "slot2": "scarf"
+     }
+    },
+    {
+     "name": "outfit_chili_band",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_bow",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_sleeve_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_chili_sleeve_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_chili_cuff_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_cuff_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_shoe_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "shoe"
+     }
+    },
+    {
+     "name": "outfit_chili_shoe_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "shoe"
+     }
+    },
+    {
+     "name": "outfit_chili_sole_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "sole"
+     }
+    },
+    {
+     "name": "outfit_chili_sole_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "sole"
+     }
+    },
+    {
+     "name": "face_onigiri",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "mouth_onigiri",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "onigiri",
+      "slot": "lip"
+     }
+    },
+    {
+     "name": "eyes_onigiri_white",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "white",
+      "slot2": "eyeShade"
+     }
+    },
+    {
+     "name": "eyes_onigiri_iris",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "iris",
+      "slot2": "irisDark"
+     }
+    },
+    {
+     "name": "eyes_onigiri_light",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "light"
+     }
+    },
+    {
+     "name": "eyes_onigiri_lash",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_onigiri_shut_lash",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "lids",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_onigiri_brow",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "brow"
+     }
+    },
+    {
+     "name": "hair_onigiri",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "onigiri",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hairbare_onigiri",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hairbare",
+      "var": "onigiri",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hat_onigiri",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "onigiri",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_onigiri_nori",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "onigiri",
+      "slot": "nori",
+      "slot2": "noriLight"
+     }
+    },
+    {
+     "name": "hat_onigiri_grains",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "onigiri",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_onigiri_grains_more",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "onigiri",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_onigiri_roe",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "onigiri",
+      "slot": "roe",
+      "slot2": "roeLight"
+     }
+    },
+    {
+     "name": "outfit_onigiri_overalls",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_trouser_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_trouser_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_coat",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_neck",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "skin"
+     }
+    },
+    {
+     "name": "outfit_onigiri_lapelR",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_onigiri_lapelL",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_onigiri_band",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "belt"
+     }
+    },
+    {
+     "name": "outfit_onigiri_knot",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "belt",
+      "slot2": "beltDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_crest",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_onigiri_crest_nori",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_onigiri_sleeve_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_sleeve_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_cuff_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_onigiri_cuff_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_onigiri_shoe_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_onigiri_shoe_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_onigiri_sole_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "straw"
+     }
+    },
+    {
+     "name": "outfit_onigiri_sole_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "straw"
+     }
+    },
+    {
+     "name": "outfit_onigiri_thong0_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "belt"
+     }
+    },
+    {
+     "name": "outfit_onigiri_thong0_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "belt"
+     }
+    },
+    {
+     "name": "outfit_onigiri_thong1_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "belt"
+     }
+    },
+    {
+     "name": "outfit_onigiri_thong1_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "belt"
+     }
+    },
+    {
+     "name": "face_shrimp",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "mouth_shrimp",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "shrimp",
+      "slot": "lip"
+     }
+    },
+    {
+     "name": "mouth_shrimp_tooth",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "shrimp",
+      "slot": "white"
+     }
+    },
+    {
+     "name": "eyes_shrimp_white",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "white",
+      "slot2": "eyeShade"
+     }
+    },
+    {
+     "name": "eyes_shrimp_iris",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "iris",
+      "slot2": "irisDark"
+     }
+    },
+    {
+     "name": "eyes_shrimp_lash",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_shrimp_shut_lash",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "lids",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_shrimp_light",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "light"
+     }
+    },
+    {
+     "name": "eyes_shrimp_brow",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "brow"
+     }
+    },
+    {
+     "name": "eyes_shrimp_freckles",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "freckle"
+     }
+    },
+    {
+     "name": "hair_shrimp",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "shrimp",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hairbare_shrimp",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hairbare",
+      "var": "shrimp",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hair_shrimp_tie",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "shrimp",
+      "slot": "tie"
+     }
+    },
+    {
+     "name": "hairbare_shrimp_tie",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hairbare",
+      "var": "shrimp",
+      "slot": "tie"
+     }
+    },
+    {
+     "name": "hat_shrimp",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "shrimp",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_shrimp_crumbs",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "shrimp",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_shrimp_tail",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "shrimp",
+      "slot": "fin",
+      "slot2": "finDark"
+     }
+    },
+    {
+     "name": "hat_shrimp_paper",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "shrimp",
+      "slot": "paper",
+      "slot2": "paperDark"
+     }
+    },
+    {
+     "name": "hat_shrimp_line",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "shrimp",
+      "slot": "line"
+     }
+    },
+    {
+     "name": "outfit_shrimp_overalls",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_trouser_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_trouser_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_hoodie",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_neck",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "skin"
+     }
+    },
+    {
+     "name": "outfit_shrimp_hood",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_pocket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_cords",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "cord"
+     }
+    },
+    {
+     "name": "outfit_shrimp_tips",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "tip"
+     }
+    },
+    {
+     "name": "outfit_shrimp_sleeve_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_sleeve_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_cuff_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_cuff_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_shoe_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "shoe"
+     }
+    },
+    {
+     "name": "outfit_shrimp_shoe_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "shoe"
+     }
+    },
+    {
+     "name": "outfit_shrimp_sole_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "sole"
+     }
+    },
+    {
+     "name": "outfit_shrimp_sole_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "sole"
+     }
+    },
+    {
+     "name": "outfit_shrimp_laces_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "cord"
+     }
+    },
+    {
+     "name": "outfit_shrimp_laces_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "cord"
+     }
+    },
+    {
+     "name": "outfit_shrimp_sock_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_shrimp_sock_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "sock"
+     }
     }
    ],
    "looks": [
@@ -6638,20 +8384,26 @@
     "egg",
     "tomato",
     "sprout",
-    "icecream"
+    "icecream",
+    "chili",
+    "onigiri",
+    "shrimp"
    ],
    "triangles_dressed": {
     "mushroom": 15186,
     "egg": 14597,
     "tomato": 17365,
     "sprout": 16990,
-    "icecream": 17558
+    "icecream": 17558,
+    "chili": 15964,
+    "onigiri": 16478,
+    "shrimp": 16725
    },
    "colour": "COLOR_0 = (occlusion, mix from slot to slot2, 0); palettes and gloss per look are in characters/dolls.json",
    "preview": "art/preview/dolls.html"
   },
   "characters/dolls-lite.glb": {
-   "bytes": 347904,
+   "bytes": 548484,
    "note": "dolls.glb with about a third of the triangles, for the game; same nodes, same dolls.json.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -9546,6 +11298,1736 @@
       "slot": "sock",
       "slot2": "outfitDark"
      }
+    },
+    {
+     "name": "face_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "mouth_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "chili",
+      "slot": "lip"
+     }
+    },
+    {
+     "name": "eyes_chili_white",
+     "pivot": [
+      0,
+      0.504,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "white",
+      "slot2": "eyeShade"
+     }
+    },
+    {
+     "name": "eyes_chili_iris",
+     "pivot": [
+      0,
+      0.504,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "iris",
+      "slot2": "irisDark"
+     }
+    },
+    {
+     "name": "eyes_chili_lash",
+     "pivot": [
+      0,
+      0.504,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_chili_light",
+     "pivot": [
+      0,
+      0.504,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "light"
+     }
+    },
+    {
+     "name": "eyes_chili_wing",
+     "pivot": [
+      0,
+      0.504,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_chili_shut_lash",
+     "pivot": [
+      0,
+      0.504,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "lids",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_chili_brow",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "chili",
+      "slot": "brow"
+     }
+    },
+    {
+     "name": "hair_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "chili",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hairbare_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hairbare",
+      "var": "chili",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hat_chili",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "chili",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_chili_leaf",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "chili",
+      "slot": "leaf",
+      "slot2": "leafDark"
+     }
+    },
+    {
+     "name": "hat_chili_stem",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "chili",
+      "slot": "leaf",
+      "slot2": "leafDark"
+     }
+    },
+    {
+     "name": "outfit_chili_overalls",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_chili_trouser_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_chili_trouser_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_chili_turnup_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_turnup_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_coat",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_chili_panel",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_chili_buttons",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "button"
+     }
+    },
+    {
+     "name": "outfit_chili_neck",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "skin"
+     }
+    },
+    {
+     "name": "outfit_chili_scarf",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "scarf",
+      "slot2": "scarfDark"
+     }
+    },
+    {
+     "name": "outfit_chili_apron",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim",
+      "slot2": "scarf"
+     }
+    },
+    {
+     "name": "outfit_chili_band",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_bow",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_sleeve_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_chili_sleeve_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_chili_cuff_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_cuff_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_chili_shoe_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "shoe"
+     }
+    },
+    {
+     "name": "outfit_chili_shoe_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "shoe"
+     }
+    },
+    {
+     "name": "outfit_chili_sole_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "sole"
+     }
+    },
+    {
+     "name": "outfit_chili_sole_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "chili",
+      "slot": "sole"
+     }
+    },
+    {
+     "name": "face_onigiri",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "mouth_onigiri",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "onigiri",
+      "slot": "lip"
+     }
+    },
+    {
+     "name": "eyes_onigiri_white",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "white",
+      "slot2": "eyeShade"
+     }
+    },
+    {
+     "name": "eyes_onigiri_iris",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "iris",
+      "slot2": "irisDark"
+     }
+    },
+    {
+     "name": "eyes_onigiri_light",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "light"
+     }
+    },
+    {
+     "name": "eyes_onigiri_lash",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_onigiri_shut_lash",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "lids",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_onigiri_brow",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "onigiri",
+      "slot": "brow"
+     }
+    },
+    {
+     "name": "hair_onigiri",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "onigiri",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hairbare_onigiri",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hairbare",
+      "var": "onigiri",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hat_onigiri",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "onigiri",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_onigiri_nori",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "onigiri",
+      "slot": "nori",
+      "slot2": "noriLight"
+     }
+    },
+    {
+     "name": "hat_onigiri_grains",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "onigiri",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_onigiri_roe",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "onigiri",
+      "slot": "roe",
+      "slot2": "roeLight"
+     }
+    },
+    {
+     "name": "outfit_onigiri_overalls",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_trouser_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_trouser_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_coat",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_neck",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "skin"
+     }
+    },
+    {
+     "name": "outfit_onigiri_lapelR",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_onigiri_lapelL",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_onigiri_band",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "belt"
+     }
+    },
+    {
+     "name": "outfit_onigiri_knot",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "belt",
+      "slot2": "beltDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_crest",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_onigiri_crest_nori",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_onigiri_sleeve_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_sleeve_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_onigiri_cuff_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_onigiri_cuff_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "trim"
+     }
+    },
+    {
+     "name": "outfit_onigiri_shoe_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_onigiri_shoe_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_onigiri_sole_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "straw"
+     }
+    },
+    {
+     "name": "outfit_onigiri_sole_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "straw"
+     }
+    },
+    {
+     "name": "outfit_onigiri_thong0_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "belt"
+     }
+    },
+    {
+     "name": "outfit_onigiri_thong0_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "belt"
+     }
+    },
+    {
+     "name": "outfit_onigiri_thong1_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "belt"
+     }
+    },
+    {
+     "name": "outfit_onigiri_thong1_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "onigiri",
+      "slot": "belt"
+     }
+    },
+    {
+     "name": "face_shrimp",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "skin",
+      "slot2": "blush"
+     }
+    },
+    {
+     "name": "mouth_shrimp",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "shrimp",
+      "slot": "lip"
+     }
+    },
+    {
+     "name": "mouth_shrimp_tooth",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "mouth",
+      "var": "shrimp",
+      "slot": "white"
+     }
+    },
+    {
+     "name": "eyes_shrimp_white",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "white",
+      "slot2": "eyeShade"
+     }
+    },
+    {
+     "name": "eyes_shrimp_iris",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "iris",
+      "slot2": "irisDark"
+     }
+    },
+    {
+     "name": "eyes_shrimp_lash",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_shrimp_shut_lash",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "lids",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "lash"
+     }
+    },
+    {
+     "name": "eyes_shrimp_light",
+     "pivot": [
+      0,
+      0.492,
+      0.2
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "eyes",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "light"
+     }
+    },
+    {
+     "name": "eyes_shrimp_brow",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "brow"
+     }
+    },
+    {
+     "name": "eyes_shrimp_freckles",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "eyes",
+      "var": "shrimp",
+      "slot": "freckle"
+     }
+    },
+    {
+     "name": "hair_shrimp",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "shrimp",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hairbare_shrimp",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hairbare",
+      "var": "shrimp",
+      "slot": "hair",
+      "slot2": "hairTip"
+     }
+    },
+    {
+     "name": "hair_shrimp_tie",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hair",
+      "var": "shrimp",
+      "slot": "tie"
+     }
+    },
+    {
+     "name": "hairbare_shrimp_tie",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hairbare",
+      "var": "shrimp",
+      "slot": "tie"
+     }
+    },
+    {
+     "name": "hat_shrimp",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "shrimp",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_shrimp_crumbs",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "shrimp",
+      "slot": "hat",
+      "slot2": "hatRim"
+     }
+    },
+    {
+     "name": "hat_shrimp_tail",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "shrimp",
+      "slot": "fin",
+      "slot2": "finDark"
+     }
+    },
+    {
+     "name": "hat_shrimp_paper",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "shrimp",
+      "slot": "paper",
+      "slot2": "paperDark"
+     }
+    },
+    {
+     "name": "hat_shrimp_line",
+     "pivot": [
+      0,
+      0.36,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "head",
+      "cat": "hat",
+      "var": "shrimp",
+      "slot": "line"
+     }
+    },
+    {
+     "name": "outfit_shrimp_overalls",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_trouser_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_trouser_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "pants",
+      "slot2": "pantsDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_hoodie",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_neck",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "skin"
+     }
+    },
+    {
+     "name": "outfit_shrimp_hood",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_pocket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_cords",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "cord"
+     }
+    },
+    {
+     "name": "outfit_shrimp_tips",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "body",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "tip"
+     }
+    },
+    {
+     "name": "outfit_shrimp_sleeve_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_sleeve_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfit",
+      "slot2": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_cuff_armL",
+     "pivot": [
+      0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_cuff_armR",
+     "pivot": [
+      -0.104,
+      0.326,
+      -0.004
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "armR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "outfitDark"
+     }
+    },
+    {
+     "name": "outfit_shrimp_shoe_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "shoe"
+     }
+    },
+    {
+     "name": "outfit_shrimp_shoe_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "shoe"
+     }
+    },
+    {
+     "name": "outfit_shrimp_sole_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "sole"
+     }
+    },
+    {
+     "name": "outfit_shrimp_sole_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "sole"
+     }
+    },
+    {
+     "name": "outfit_shrimp_laces_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "cord"
+     }
+    },
+    {
+     "name": "outfit_shrimp_laces_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "cord"
+     }
+    },
+    {
+     "name": "outfit_shrimp_sock_legL",
+     "pivot": [
+      0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legL",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "sock"
+     }
+    },
+    {
+     "name": "outfit_shrimp_sock_legR",
+     "pivot": [
+      -0.06,
+      0.118,
+      -0.002
+     ],
+     "rotation": null,
+     "extras": {
+      "group": "legR",
+      "cat": "outfit",
+      "var": "shrimp",
+      "slot": "sock"
+     }
     }
    ],
    "triangles": {
@@ -9735,7 +13217,119 @@
     "outfit_icecream_rim_legL": 40,
     "outfit_icecream_rim_legR": 40,
     "outfit_icecream_sock_legL": 99,
-    "outfit_icecream_sock_legR": 99
+    "outfit_icecream_sock_legR": 99,
+    "face_chili": 609,
+    "mouth_chili": 40,
+    "eyes_chili_white": 158,
+    "eyes_chili_iris": 202,
+    "eyes_chili_lash": 58,
+    "eyes_chili_light": 24,
+    "eyes_chili_wing": 24,
+    "eyes_chili_shut_lash": 24,
+    "eyes_chili_brow": 46,
+    "hair_chili": 860,
+    "hairbare_chili": 1250,
+    "hat_chili": 372,
+    "hat_chili_leaf": 190,
+    "hat_chili_stem": 44,
+    "outfit_chili_overalls": 168,
+    "outfit_chili_trouser_legL": 139,
+    "outfit_chili_trouser_legR": 139,
+    "outfit_chili_turnup_legL": 82,
+    "outfit_chili_turnup_legR": 82,
+    "outfit_chili_coat": 211,
+    "outfit_chili_panel": 87,
+    "outfit_chili_buttons": 72,
+    "outfit_chili_neck": 33,
+    "outfit_chili_scarf": 133,
+    "outfit_chili_apron": 136,
+    "outfit_chili_band": 89,
+    "outfit_chili_bow": 64,
+    "outfit_chili_sleeve_armL": 82,
+    "outfit_chili_sleeve_armR": 82,
+    "outfit_chili_cuff_armL": 80,
+    "outfit_chili_cuff_armR": 80,
+    "outfit_chili_shoe_legL": 95,
+    "outfit_chili_shoe_legR": 95,
+    "outfit_chili_sole_legL": 71,
+    "outfit_chili_sole_legR": 71,
+    "face_onigiri": 609,
+    "mouth_onigiri": 40,
+    "eyes_onigiri_white": 131,
+    "eyes_onigiri_iris": 151,
+    "eyes_onigiri_light": 24,
+    "eyes_onigiri_lash": 42,
+    "eyes_onigiri_shut_lash": 24,
+    "eyes_onigiri_brow": 46,
+    "hair_onigiri": 910,
+    "hairbare_onigiri": 1249,
+    "hat_onigiri": 449,
+    "hat_onigiri_nori": 130,
+    "hat_onigiri_grains": 230,
+    "hat_onigiri_roe": 176,
+    "outfit_onigiri_overalls": 148,
+    "outfit_onigiri_trouser_legL": 154,
+    "outfit_onigiri_trouser_legR": 155,
+    "outfit_onigiri_coat": 192,
+    "outfit_onigiri_neck": 51,
+    "outfit_onigiri_lapelR": 54,
+    "outfit_onigiri_lapelL": 64,
+    "outfit_onigiri_band": 90,
+    "outfit_onigiri_knot": 70,
+    "outfit_onigiri_crest": 30,
+    "outfit_onigiri_crest_nori": 20,
+    "outfit_onigiri_sleeve_armL": 82,
+    "outfit_onigiri_sleeve_armR": 82,
+    "outfit_onigiri_cuff_armL": 80,
+    "outfit_onigiri_cuff_armR": 80,
+    "outfit_onigiri_shoe_legL": 95,
+    "outfit_onigiri_shoe_legR": 95,
+    "outfit_onigiri_sole_legL": 71,
+    "outfit_onigiri_sole_legR": 71,
+    "outfit_onigiri_thong0_legL": 26,
+    "outfit_onigiri_thong0_legR": 25,
+    "outfit_onigiri_thong1_legL": 25,
+    "outfit_onigiri_thong1_legR": 25,
+    "face_shrimp": 609,
+    "mouth_shrimp": 40,
+    "mouth_shrimp_tooth": 3,
+    "eyes_shrimp_white": 132,
+    "eyes_shrimp_iris": 151,
+    "eyes_shrimp_lash": 39,
+    "eyes_shrimp_shut_lash": 24,
+    "eyes_shrimp_light": 20,
+    "eyes_shrimp_brow": 46,
+    "eyes_shrimp_freckles": 24,
+    "hair_shrimp": 830,
+    "hairbare_shrimp": 1249,
+    "hair_shrimp_tie": 52,
+    "hairbare_shrimp_tie": 52,
+    "hat_shrimp": 449,
+    "hat_shrimp_crumbs": 39,
+    "hat_shrimp_tail": 96,
+    "hat_shrimp_paper": 200,
+    "hat_shrimp_line": 112,
+    "outfit_shrimp_overalls": 149,
+    "outfit_shrimp_trouser_legL": 171,
+    "outfit_shrimp_trouser_legR": 170,
+    "outfit_shrimp_hoodie": 202,
+    "outfit_shrimp_neck": 29,
+    "outfit_shrimp_hood": 175,
+    "outfit_shrimp_pocket": 90,
+    "outfit_shrimp_cords": 40,
+    "outfit_shrimp_tips": 36,
+    "outfit_shrimp_sleeve_armL": 100,
+    "outfit_shrimp_sleeve_armR": 100,
+    "outfit_shrimp_cuff_armL": 80,
+    "outfit_shrimp_cuff_armR": 80,
+    "outfit_shrimp_shoe_legL": 94,
+    "outfit_shrimp_shoe_legR": 94,
+    "outfit_shrimp_sole_legL": 71,
+    "outfit_shrimp_sole_legR": 72,
+    "outfit_shrimp_laces_legL": 28,
+    "outfit_shrimp_laces_legR": 28,
+    "outfit_shrimp_sock_legL": 35,
+    "outfit_shrimp_sock_legR": 35
    }
   },
   "kitchen/kitchen-kit.glb": {

@@ -43,8 +43,8 @@ def hands():
     return pair(p)
 
 
-def sleeve(k, prof, slot='outfit', slot2='', cuff=None, cuff_slot='trim', seg=16, folds=(6, .0012), mix=None):
-    """prof = (radius, distance down the arm)...; cuff = (distance, radius, half width, half thickness)"""
+def sleeve(k, prof, slot='outfit', slot2='', cuff=None, cuff_slot='trim', seg=16, folds=(6, .0012), mix=None, cuff_seg=14):
+    """prof = (radius, distance down the arm)...; cuff = (distance, radius, half width, half thickness); cuff_seg = seg: the cloth enters the cuff in one clean line"""
     Rs, S = arm_frame(), V(*SHOULDER)
 
     def pr(a):
@@ -55,7 +55,7 @@ def sleeve(k, prof, slot='outfit', slot2='', cuff=None, cuff_slot='trim', seg=16
     out = pair(Part(f'outfit_{k}_sleeve_armL', 'armL', 'outfit', k, slot, v, f, n, slot2, None if mix is None else mix((v - S) @ ARM)))
     if cuff:
         d, r, w, t = cuff
-        v, f, n = ring(S + ARM * d, Rs, r, w, 14, 5, flat=t / w)
+        v, f, n = ring(S + ARM * d, Rs, r, w, cuff_seg, 5, flat=t / w)
         out += pair(Part(f'outfit_{k}_cuff_armL', 'armL', 'outfit', k, cuff_slot, v, f, n))
     return out
 
@@ -231,6 +231,71 @@ def leg(k, prof, slot, slot2='', name='leg', seg=18, mix=None, squash=1.0):
     """anything round the leg: profile (radius, height)... from the top down"""
     v, f, n, (_, row) = revolve(lambda a: np.asarray(prof, float), seg, (HIP[0], HIP[1], 0), squash=squash)
     return pair(Part(f'outfit_{k}_{name}_legL', 'legL', 'outfit', k, slot, v, f, n, slot2, None if mix is None else mix(v)), 'legL', 'legR')
+
+
+def flat_hem(parts, z):
+    """for trousers without a turn-up: closes the leg level, so nothing hangs out below the hem"""
+    for p in parts:
+        if '_trouser_' in p.name:
+            p.v[np.arange(24) * 9, 2] = z
+
+
+def tuck(parts, cover, low):
+    """leaves out what a jacket hides: faces of the trousers' seat well under `cover` and above the height `low`"""
+    p = next(q for q in parts if '_overalls' in q.name)
+    hid = (cover(p.v) < -.0035) & (p.v[:, 2] > low)
+    f = p.f[~hid[p.f].all(1)]
+    used = np.unique(f)
+    new = np.full(len(p.v), -1); new[used] = np.arange(len(used))
+    src = new[p.ao_from[used]]
+    p.v, p.n, p.mix, p.f, p.ao_from = p.v[used], p.n[used], p.mix[used], new[f], np.where(src < 0, np.arange(len(used)), src)
+
+
+def strip(k, name, slot, f, pts, w, t, n=22, slot2='', mix=None):
+    """a flat tape sewn along any path on the body; pts = (degrees round the body, height)"""
+    c = sdf.bezier(np.asarray(pts, float), n)
+    a = np.radians(c[:, 0])
+    d = np.stack([np.sin(a), -np.cos(a), a * 0], 1)
+    p = sdf.march(f, d * .5 + c[:, 1:] * V(0, 0, 1), -d, .5)
+    nn = unit(sdf.grad(f, p, .005))
+    v, fa, m = sweep(p, nn, w, t, 4, span=100)
+    return Part(f'outfit_{k}_{name}', 'body', 'outfit', k, slot, v, fa, m, slot2, None if mix is None else mix(v))
+
+
+def sheet(f, z0, z1, w0, w1, t=.005, stripes=(), M=22, rows=5, hang=.004, sink=.002):
+    """a flat piece of cloth hung in front of any body: an apron, a towel. It follows the body only sideways, so it falls straight.
+    z0, z1 = lower and upper edge, w0, w1 = half width there (metres along the body), stripes = (from, to) heights woven in the second colour, crisp"""
+    zs = sorted({z0, z0 + .004, *np.linspace(z0 + .012, z1, rows), *(z + e for s in stripes for z in s for e in (-.0004, .0004))})
+    inside = lambda z: float(any(a < z < b for a, b in stripes))
+    x = np.linspace(-1, 1, M)
+    r0 = np.array([np.interp(z, (z0, z1), (w0, w1)) for z in zs]) - np.array([.004 * (z < z0 + .002) for z in zs])
+    ang = x[None] * r0[:, None] / .118
+    d = np.stack([np.sin(ang), -np.cos(ang), ang * 0], -1)
+    P = np.stack([sdf.march(f, d[i] * .4 + V(0, 0, z), -d[i], .4) for i, z in enumerate(zs)])
+    R = np.linalg.norm(P[..., :2], axis=-1)
+    R = np.maximum.accumulate(R[::-1], 0)[::-1] if hang is None else np.maximum(R, np.maximum.accumulate(R[::-1], 0)[::-1] - .5 * hang)          # never falls back in under the belly
+    n = unit(d + V(0, 0, .10))
+    top = d * (R + t)[..., None] + np.array(zs)[:, None, None] * V(0, 0, 1)
+    low = d * (R - sink)[..., None] + np.array(zs)[:, None, None] * V(0, 0, 1)
+    roll = np.full(P.shape[:2], 0.0); roll[0] = 1; roll[:, 0] = 1; roll[:, -1] = 1
+    top -= d * (t * .30 * roll)[..., None]
+    side = np.zeros_like(P); side[0] += V(0, 0, -1); side[:, 0] -= np.stack([np.cos(ang[:, 0]), np.sin(ang[:, 0]), ang[:, 0] * 0], -1); side[:, -1] += np.stack([np.cos(ang[:, -1]), np.sin(ang[:, -1]), ang[:, -1] * 0], -1)
+    A, B = P.shape[:2]
+    F, N_, V_ = [], [n + side * .8], [top]
+    F += [q for i in range(A - 1) for j in range(B - 1) for q in ((i * B + j, i * B + j + 1, (i + 1) * B + j + 1), (i * B + j, (i + 1) * B + j + 1, (i + 1) * B + j))]
+    edge = [(i, 0) for i in range(A - 1, 0, -1)] + [(0, j) for j in range(B)] + [(i, B - 1) for i in range(1, A)]                                        # down one side, along the hem, up the other
+    E = np.array(edge)
+    a = np.concatenate([top[E[:, 0], E[:, 1]], low[E[:, 0], E[:, 1]]])
+    m_ = np.concatenate([np.array([[inside(z)] * B for z in zs]).ravel(), np.tile([inside(zs[i]) for i in E[:, 0]], 2)])
+    k, b = len(E), A * B
+    F += [q for i in range(k - 1) for q in ((b + i, b + k + i, b + k + i + 1), (b + i, b + k + i + 1, b + i + 1))]
+    # its back, as far up as somebody can look in from behind
+    h = min(int(np.searchsorted(zs, z0 + .055)), A - 1)
+    c = b + 2 * k
+    F += [q for j in range(B - 1) for q in ((c + j, c + j + 1, c + B + j + 1), (c + j, c + B + j + 1, c + B + j))]
+    v = np.vstack([top.reshape(-1, 3), a, low[0], low[h]])
+    nn = unit(np.vstack([(n + side * .8).reshape(-1, 3), np.tile(unit(side[E[:, 0], E[:, 1]] + n[E[:, 0], E[:, 1]] * .3), (2, 1)), -n[0], -n[h]]))
+    return v, dungarees._out(v, np.array(F), nn), nn, np.r_[m_, np.zeros(2 * B)]
 
 
 def bow_back(k, slot, f, z, size=1.0, tris=230):

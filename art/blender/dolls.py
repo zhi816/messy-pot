@@ -6,7 +6,7 @@ import doll                                       # noqa: F401  sets the pivots 
 import chef_common
 from chef_common import cached, bake_ao, write_glb, PIVOTS
 
-SETS = os.environ.get('DOLL_SETS', 'mushroom,egg,tomato,sprout,icecream').split(',')
+SETS = os.environ.get('DOLL_SETS', 'mushroom,egg,tomato,sprout,icecream,chili,onigiri,shrimp').split(',')
 chef_common.RES = 1.7 if os.environ.get('QUICK') else 1.0
 mod = lambda k: importlib.import_module('doll_' + k)
 # painted marks and thin lines take shade but cast none, or they would smear on the big triangles under them
