@@ -19,8 +19,18 @@ test('拍後期關卡', async ({ browser }) => {
   const front = level.service === 'counter' ? 1 : 0;
   const small = { deviceScaleFactor: 0.3 };
   const cooks: Cook[] = [];
-  for (const [i, name] of ['小宇', '阿明', '小芳', '大頭'].entries())
-    cooks.push(await Cook.open(await browser.newContext(i === 0 || i === 2 ? {} : small), name, i));
+  for (const [i, name] of ['小宇', '阿明', '小芳', '大頭'].entries()) {
+    const context = await browser.newContext(i === 0 || i === 2 ? {} : small);
+    // 沒有顯示卡，四頁一起全速畫會卡到斷線：要拍的兩頁一秒畫 5 次，另外兩頁一秒 1 次
+    await context.addInitScript(
+      (gap) => {
+        window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), gap);
+        window.cancelAnimationFrame = (n) => window.clearTimeout(n);
+      },
+      i === 0 || i === 2 ? 200 : 1000,
+    );
+    cooks.push(await Cook.open(context, name, i));
+  }
   const [waiter, , chefView] = cooks as [Cook, Cook, Cook, Cook];
   await gather(cooks, id);
   await startLevel(cooks);
@@ -43,6 +53,7 @@ test('拍後期關卡', async ({ browser }) => {
     const text = data.toString('base64');
     for (let at = 0; at < text.length; at += 6000)
       console.log(`IMG ${id}_${name} ${text.slice(at, at + 6000)}`);
+    const on = waiter.room!.seats.filter((x) => x.on).length;
     const o = orders().map((w) => `${w.party ?? '-'}:${w.ask ? '!' : JSON.stringify(w.r ?? '')}`);
     console.log(
       'state',
@@ -50,6 +61,7 @@ test('拍後期關卡', async ({ browser }) => {
       Math.round((Date.now() - began) / 1000),
       o.join(' '),
       JSON.stringify(party() ?? null),
+      `在線${on}`,
     );
   };
   const goto = async (c: Cook, x: number, y: number) => {
