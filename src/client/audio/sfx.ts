@@ -58,6 +58,12 @@ const SFX = {
     noise(v, { freq: 1100, len: 0.09, gain: 0.35 });
     tone(v, { freq: 150, to: 80, len: 0.16, gain: 0.5, delay: 0.04 });
   },
+  door: (v: Voice) => {
+    noise(v, { freq: 3600, len: 0.05, gain: 0.08, filter: 'highpass' });
+    mallet(v, 81, 0.22, 0.36);
+    mallet({ ...v, t: v.t + 0.14 }, 76, 0.34, 0.32);
+  },
+  chatter: (v: Voice) => playChatter(v, 0),
   order: (v: Voice) => {
     pluck(v, 76, 0.18, 0.5);
     pluck({ ...v, t: v.t + 0.09 }, 81, 0.25, 0.5);
@@ -98,7 +104,10 @@ const SFX = {
     tone(v, { freq: 330, to: 294, type: 'triangle', len: 0.22, gain: 0.45 });
     tone(v, { freq: 262, to: 208, type: 'triangle', len: 0.38, gain: 0.45, delay: 0.18 });
   },
-  leave: (v: Voice) => pluck(v, 69, 0.25, 0.35),
+  leave: (v: Voice) => {
+    tone(v, { freq: 145, to: 78, len: 0.14, gain: 0.13 });
+    noise(v, { freq: 260, len: 0.06, gain: 0.06, filter: 'lowpass' });
+  },
   nope: (v: Voice) => {
     tone(v, { freq: 170, type: 'triangle', len: 0.07, gain: 0.45 });
     tone(v, { freq: 150, type: 'triangle', len: 0.09, gain: 0.45, delay: 0.09 });
@@ -153,12 +162,73 @@ function coins(v: Voice, count: number): void {
 export type SfxName = keyof typeof SFX;
 export const SFX_NAMES = Object.keys(SFX) as SfxName[];
 
+export interface ChatterSyllable {
+  delay: number;
+  len: number;
+  freq: number;
+  to: number;
+  gain: number;
+}
+
+export interface ChatterSpec {
+  syllables: readonly ChatterSyllable[];
+  /** 總長（秒），固定落在 0.6–1.2 秒之間 */
+  duration: number;
+}
+
+/** 門聲主音的基準音量；說話聲必須嚴格低於它的一半 */
+export const DOOR_GAIN = 0.36;
+
+/**
+ * 依客人編號產生 3–6 個短音節的嘰哩咕嚕規格（純函式）。
+ * 頻率落在 170–280 Hz 避開通話人聲主要頻帶（300–3000 Hz），音量不到門聲的一半。
+ */
+export function chatterSpec(guestId: number): ChatterSpec {
+  let seed = (Math.imul(guestId | 0, 2654435761) ^ 0x9e3779b9) >>> 0;
+  const next = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const count = 3 + Math.floor(next() * 4);
+  const baseFreq = 170 + next() * 90;
+  const targetDuration = 0.65 + next() * 0.45;
+  const slot = targetDuration / count;
+  const syllables: ChatterSyllable[] = [];
+  for (let i = 0; i < count; i++) {
+    const len = Math.max(0.06, slot * (0.55 + next() * 0.2));
+    const start = i === count - 1 ? Math.max(i * slot, targetDuration - len) : i * slot + next() * slot * 0.1;
+    const freq = baseFreq * (0.9 + next() * 0.24);
+    const to = Math.max(150, Math.min(295, freq * (0.88 + next() * 0.24)));
+    const gain = 0.09 + next() * 0.04;
+    syllables.push({ delay: start, len, freq, to, gain });
+  }
+  const last = syllables[syllables.length - 1]!;
+  return { syllables, duration: last.delay + last.len };
+}
+
+/** 播放隨客人編號變化的柔和嘰哩咕嚕聲 */
+export function playChatter(v: Voice, guestId: number): void {
+  for (const s of chatterSpec(guestId).syllables) {
+    tone(v, {
+      freq: s.freq,
+      to: s.to,
+      type: 'sine',
+      attack: 0.014,
+      len: s.len,
+      gain: s.gain,
+      delay: s.delay,
+    });
+  }
+}
+
 export const playSfx = (name: SfxName, v: Voice): void => SFX[name](v);
 
 /** 遊戲事件 → 音效；null 表示這個事件不出聲 */
 export function sfxFor(e: GameEvent): SfxName | null {
   const name = e.e as keyof EventMap;
   switch (name) {
+    case 'guest':
+      return 'door';
     case 'plate':
       return (e.x as EventMap['plate'] | undefined)?.dish ? 'dish' : 'plate';
     case 'serve': {

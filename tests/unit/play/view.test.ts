@@ -27,6 +27,21 @@ describe.each(SCREENS)('鏡頭：$name', ({ w, h, cell }) => {
   it.each(LEVELS.map((l) => [l.id, l] as const))('%s 整間看得到、每格夠大、點得準', (_, level) => {
     const map = parseLevel(level);
     const { grid } = map;
+    if (level.screens) {
+      for (const [ox, oy, sw, sh] of level.screens) {
+        const view = fitView(w, h, pad, sw, sh);
+        expect(cellPixels(view)).toBeGreaterThanOrEqual(cell);
+        for (const s of map.stations) {
+          if (s.x < ox || s.x >= ox + sw || s.y < oy || s.y >= oy + sh) continue;
+          const at = project(view, worldX(sw, s.x - ox), TOP, worldZ(sh, s.y - oy));
+          expect(at.x).toBeGreaterThan(pad.left);
+          expect(at.x).toBeLessThan(w - pad.right);
+          expect(at.y).toBeGreaterThan(pad.top);
+          expect(at.y).toBeLessThan(h - pad.bottom);
+        }
+      }
+      return;
+    }
     const view = fitView(w, h, pad, grid.w, grid.h);
     expect(cellPixels(view)).toBeGreaterThanOrEqual(cell);
 

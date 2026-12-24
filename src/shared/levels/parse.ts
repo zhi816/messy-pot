@@ -1,4 +1,5 @@
-import { cellOf, type Grid, standCells } from '../grid.ts';
+import { type Cell, cellOf, type Grid, standCells } from '../grid.ts';
+import { type Motion, planInteractCells } from '../motion.ts';
 import { findPath } from '../path.ts';
 import { recipeById } from '../recipes.ts';
 import type { LevelDef, LevelMap, Station, StationDef } from './types.ts';
@@ -14,11 +15,15 @@ const TILES: Readonly<Record<string, StationDef>> = {
   M: { kind: 'stove', item: 'pour' },
   O: { kind: 'stove', item: 'bake' },
   L: { kind: 'dispenser' },
+  I: { kind: 'dispenser' },
+  Y: { kind: 'breading' },
   W: { kind: 'sink' },
   D: { kind: 'plates' },
   P: { kind: 'serve' },
   T: { kind: 'trash' },
   t: { kind: 'table' },
+  h: { kind: 'chair' },
+  E: { kind: 'entrance' },
   '^': { kind: 'belt', dir: 0 },
   '>': { kind: 'belt', dir: 1 },
   v: { kind: 'belt', dir: 2 },
@@ -31,8 +36,10 @@ function stationAt(def: LevelDef, ch: string): StationDef | null {
   if (ch === '#') return null;
   const crate = def.crates[ch];
   if (crate) return { kind: 'box', item: crate };
-  // 桌邊服務的關卡沒有出餐口，那一格當檯面用
-  if (ch === 'P' && def.service === 'table') return { kind: 'counter' };
+  const buffet = def.buffet?.[ch];
+  if (buffet) return { kind: 'buffet', slot: ch, item: buffet.dish, cap: buffet.cap };
+  // 桌邊與自助餐服務的關卡沒有出餐口，那一格當檯面用
+  if (ch === 'P' && (def.service === 'table' || def.service === 'buffet')) return { kind: 'counter' };
   const tile = TILES[ch];
   if (!tile) throw new Error(`關卡 ${def.id}：地圖字元「${ch}」沒有定義`);
   if (tile.kind === 'dispenser') {
@@ -53,8 +60,10 @@ export function parseLevel(def: LevelDef): LevelMap {
   const h = def.map.length;
   const w = Math.max(...def.map.map((r) => r.length));
   const grid: Grid = { w, h, walk: new Uint8Array(w * h) };
+  const floor = new Uint8Array(w * h);
   const stations: Station[] = [];
   const late = new Set((def.change?.opens ?? []).map(([x, y]) => cellOf(grid, x, y)));
+  let entrance: Station | undefined;
 
   def.map.forEach((row, y) => {
     for (let x = 0; x < w; x++) {
@@ -64,11 +73,67 @@ export function parseLevel(def: LevelDef): LevelMap {
         grid.walk[cell] = 1;
         continue;
       }
+      if (ch === ',') {
+        grid.walk[cell] = 1;
+        floor[cell] = 1;
+        continue;
+      }
+      if (ch === 'E' || ch === 'h' || ch === 't') floor[cell] = 1;
       const spec = stationAt(def, ch);
-      if (spec)
-        stations.push({ ...spec, ...(late.has(cell) ? { late: true } : {}), id: `s${cell}`, cell, x, y });
+      if (spec) {
+        const st: Station = {
+          ...spec,
+          ...(late.has(cell) ? { late: true } : {}),
+          id: `s${cell}`,
+          cell,
+          x,
+          y,
+        };
+        stations.push(st);
+        if (st.kind === 'entrance') entrance = st;
+      }
     }
   });
+
+  // 把桌子格子與相鄰的椅子綁到 LevelDef.tables 的同一組
+  const byCell = new Map(stations.map((s) => [s.cell, s]));
+  if (def.tables?.length) {
+    const owner = new Map<Cell, number>();
+    def.tables.forEach((t, idx) => {
+      const [tx, ty] = t.at;
+      const [tw, th] = t.size;
+      for (let dy = 0; dy < th; dy++) {
+        for (let dx = 0; dx < tw; dx++) {
+          const c = cellOf(grid, tx + dx, ty + dy);
+          owner.set(c, idx);
+          const st = byCell.get(c);
+          if (st?.kind === 'table') st.table = idx;
+        }
+      }
+    });
+    for (const s of stations) {
+      if (s.kind !== 'chair') continue;
+      const adj: { x: number; y: number; cell: Cell; table: number }[] = [];
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const nx = s.x + dx;
+        const ny = s.y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const c = cellOf(grid, nx, ny);
+        const tIdx = owner.get(c);
+        if (tIdx !== undefined) adj.push({ x: nx, y: ny, cell: c, table: tIdx });
+      }
+      adj.sort((a, b) => a.x - b.x || a.y - b.y);
+      if (adj[0]) {
+        s.table = adj[0].table;
+        s.tableCell = adj[0].cell;
+      }
+    }
+  }
 
   const spawns = def.spawns.map(([x, y]) => cellOf(grid, x, y));
   if (spawns.length !== 4 || spawns.some((c) => !grid.walk[c])) {
@@ -76,15 +141,37 @@ export function parseLevel(def: LevelDef): LevelMap {
   }
   return {
     grid,
+    floor,
     stations,
     byId: new Map(stations.map((s) => [s.id, s])),
-    byCell: new Map(stations.map((s) => [s.cell, s])),
+    byCell,
     spawns,
+    ...(entrance ? { entrance } : {}),
   };
 }
 
+/** 互動時可站到旁邊的目標格：椅子同時接受椅子本身和前面那格桌子 */
+export const stationTargets = (station: Station): Cell[] =>
+  station.tableCell !== undefined ? [station.cell, station.tableCell] : [station.cell];
+
+/** 規劃走到工作站互動的路線（伺服器與客戶端預測共用） */
+export const planToStation = (
+  grid: Grid,
+  m: Motion,
+  station: Station,
+  tick: number,
+): { m: Motion; arrive: number } | null => planInteractCells(grid, m, stationTargets(station), tick);
+
+/** 目前是否已站在工作站可互動的鄰格（伺服器與客戶端預測共用） */
+export const atStation = (grid: Grid, cell: Cell, station: Station): boolean =>
+  stationTargets(station).some((t) => standCells(grid, t).some((s) => s.cell === cell));
+
 /** 從某格出發，能不能走到某工作站旁邊 */
 export function canReach(map: LevelMap, from: number, station: Station): boolean {
-  const goals = standCells(map.grid, station.cell).map((s) => s.cell);
+  const seen = new Set<Cell>();
+  for (const target of stationTargets(station)) {
+    for (const s of standCells(map.grid, target)) seen.add(s.cell);
+  }
+  const goals = [...seen];
   return goals.length > 0 && findPath(map.grid, [{ cell: from, cost: 0 }], goals) !== null;
 }

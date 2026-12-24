@@ -89,6 +89,14 @@ export class Cook {
     return Math.floor(this.last.k + since);
   }
 
+  entity(id: string): Json | undefined {
+    return this.entities.get(id);
+  }
+
+  stationOf(kind: string): string | undefined {
+    return this.terrain?.map.stations.find((s) => s.kind === kind)?.id;
+  }
+
   async phase(want: RoomState['phase'], timeout = 20_000): Promise<void> {
     await expect.poll(() => this.room?.phase, { timeout }).toBe(want);
   }

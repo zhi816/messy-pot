@@ -41,11 +41,16 @@ function fulfil(b: Bench, o: OrderWire): void {
 }
 
 /** 一直送餐到有人被叫；idle 裡的人都不動，只有 0 號在做事 */
-function untilCalled(b: Bench): NonNullable<Bench['call']> {
+function untilCalled(b: Bench, away = false): NonNullable<Bench['call']> {
   for (let i = 0; i < 600 && !b.call && !b.game.over; i++) {
     const o = b.orders.find((x) => !b.call || x.at !== b.call.at);
-    if (o) fulfil(b, o);
-    else b.run(10);
+    if (o) {
+      fulfil(b, o);
+      if (away && o.at) b.use(b.id('box'));
+    } else {
+      for (const s of b.game.kitchen.state.values()) s.dirty = 0;
+      b.run(10);
+    }
   }
   expect(b.call).toBeTruthy();
   return b.call!;
@@ -100,7 +105,7 @@ describe('指名結帳的細節（BENCHMARK §4.5）', () => {
 
   it('期限包含走路的時間；過了才開始少收，每一小段少一點', () => {
     const b = new Bench(calm('1-4'), 2);
-    const call = untilCalled(b);
+    const call = untilCalled(b, true);
     expect(call.g).toBeGreaterThan(RULES.named.graceTicks);
     expect(call.tip).toBeGreaterThan(0);
     const paidAfter = (wait: number) => {

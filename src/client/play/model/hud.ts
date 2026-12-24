@@ -7,6 +7,7 @@ import {
   type Container,
   INGREDIENTS,
   ingredientOf,
+  isBreaded,
   isCut,
   parsePart,
   recipeOf,
@@ -35,22 +36,23 @@ const read = <T>(entities: Entities, key: string): T | undefined =>
 // ───────── 食物的名字 ─────────
 const COOKED = { boil: '煮好的', stirfry: '炒好的', grill: '煎好的', fry: '炸好的', bake: '烤好的' } as const;
 
+const pieceName = (p: Part): string => {
+  const name = INGREDIENTS[ingredientOf(p)] ?? p;
+  if (isBreaded(p)) return `裹粉的${isCut(p) ? '切好的' : ''}${name}`;
+  return isCut(p) ? `切好的${name}` : name;
+};
+
 export function partName(part: Part): string {
   if (part === BURNT) return '燒焦了';
   const { process, item } = parsePart(part);
   if (item.includes('&')) {
-    const names = splitMix(item)
-      .map((p) => {
-        const n = INGREDIENTS[ingredientOf(p)] ?? p;
-        return isCut(p) ? `切好的${n}` : n;
-      })
-      .join('＋');
+    const names = splitMix(item).map(pieceName).join('＋');
     return process && process !== 'pour' ? `${COOKED[process]}${names}` : names;
   }
   const name = INGREDIENTS[ingredientOf(item)] ?? item;
   if (process === 'pour') return '奶茶';
   if (process) return COOKED[process] + name;
-  return isCut(item) ? `切好的${name}` : name;
+  return isBreaded(item) || isCut(item) ? pieceName(item) : name;
 }
 
 export const itemName = (item: Item): string => {
@@ -99,7 +101,11 @@ export const partSteps = (recipe: string): PartStep[] => {
     return {
       item: raw,
       name: INGREDIENTS[raw] ?? raw,
-      steps: [...(isCut(item) ? ['切'] : []), ...(process ? [STEPS[process]] : [])],
+      steps: [
+        ...(isCut(item) ? ['切'] : []),
+        ...(isBreaded(item) ? ['沾粉'] : []),
+        ...(process ? [STEPS[process]] : []),
+      ],
     };
   });
 };
@@ -302,6 +308,7 @@ const NOPE: Readonly<Record<EventMap['nope']['why'], string>> = {
   call: '客人叫的是別人',
   wait: '先等前面的客人結帳',
   incomplete: '料還沒組齊，組好再進烤箱',
+  full: '餐檯已經滿了',
 };
 
 const detail = (e: GameEvent): Record<string, unknown> =>

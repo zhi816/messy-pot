@@ -12,14 +12,15 @@ import { ball, box, dice, disc, fuse, grounded, pill, put, ring, type Shape } fr
 /** 每種設備上，東西放在多高 */
 export function topHeight(s: Station): number {
   if (s.kind === 'board') return 0.575;
-  if (s.kind === 'table') return 0.4;
+  if (s.kind === 'table' || s.kind === 'chair') return 0.4;
   if (s.kind === 'belt') return 0.5;
   if (s.kind === 'stove') return s.item === 'boil' ? 0.7 : s.item === 'pour' ? 0.55 : 0.57;
   return TOP;
 }
 
 /** 進度環、提示要浮在多高 */
-export const badgeHeight = (s: Station): number => (s.kind === 'table' ? 1.0 : topHeight(s) + 0.28);
+export const badgeHeight = (s: Station): number =>
+  s.kind === 'table' || s.kind === 'chair' ? 1.0 : topHeight(s) + 0.28;
 
 /** 設備正面朝哪裡：轉向站得到人的那一側，靠鏡頭的優先 */
 function facing(map: LevelMap, x: number, y: number): number {
@@ -171,6 +172,11 @@ export interface Seat {
 }
 /** 客人相對桌子的位置：坐在走道的對面，臉朝桌子 */
 export function seatOf(map: LevelMap, s: Station): Seat {
+  if (s.kind === 'chair') {
+    const tx = s.tableCell !== undefined ? s.tableCell % map.grid.w : s.x;
+    const ty = s.tableCell !== undefined ? Math.floor(s.tableCell / map.grid.w) : s.y + 1;
+    return { x: 0, y: 0.08, z: 0, ry: Math.atan2(tx - s.x, ty - s.y) };
+  }
   const face = facing(map, s.x, s.y);
   const back = face + Math.PI;
   // 坐在靠鏡頭這一側的客人放低一點、坐遠一點，頭才不會擋住桌上的菜
@@ -239,6 +245,9 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
       }
       case 'dispenser':
         return fuse(piece('counter'), drinks());
+      case 'breading':
+      case 'buffet':
+        return piece('counter');
       case 'plates':
         // 盤架上的數量會變，由 play-view 疊上去；這裡只放墊子
         return fuse(piece('counter'), put(box(0.46, 0.014, 0.4, 0.006, '#8bc79b'), { y: TOP + 0.004 }));
@@ -250,6 +259,10 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
         return piece('bin');
       case 'table':
         return tableShape(kit.palette(venue).pal.awning ?? '#ef6a52');
+      case 'chair':
+        return put(box(0.42, 0.2, 0.42, 0.04, '#b9763f'), { y: 0.1 });
+      case 'entrance':
+        return put(box(0.72, 0.08, 0.72, 0.02, '#8e5f36'), { y: 0.04 });
       case 'belt':
         return belt(s.dir ?? 1);
       case 'door':

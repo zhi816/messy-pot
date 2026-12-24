@@ -86,7 +86,7 @@ npx wrangler tail
 | 拿 1★ 或失敗 2 次就解鎖下一關；早餐店要先過 1-2，自助餐要先過 2-2；同房有一人解鎖就都能玩 | 不讓任何人卡關 | `isUnlocked`（`src/shared/levels/index.ts`） |
 | 桌上的小費要走過去收，20 秒後消失 | 跑堂的人有事做 | `docs/design/scoring.v1.json` 的 `table` |
 | 星線每關、每種人數各一組 | 同一條線套不到每張地圖 | 關卡檔的 `starTune` |
-| 遊戲畫面從前上方斜看，整個廚房一個畫面放完 | 一眼看到全場，不用捲動 | [ADR-0028](decisions/0028-play-client.md)、`src/client/play/model/view.ts` |
+| 遊戲畫面從前上方斜看，小場地一個畫面，大場地兩個（ADR-0043；暫時：1-5、1-6、3-6 雙畫面鏡頭於 W5 3/3 接上，目前 667×375 一格約 28–31 px） | 一眼看到全場，不用捲動 | [ADR-0028](decisions/0028-play-client.md)、[ADR-0043](decisions/0043-two-screens.md)、`src/client/play/model/view.ts` |
 | 手機鎖直向時，可以按「直接橫著玩」把整個遊戲轉 90 度 | iPhone 的網頁不能強制轉向 | 同上、`src/client/play/screen.ts` |
 | 取過名字的人點邀請連結直接進房；第一次來的人先填暱稱，再按一下 | 進房要快，但名字只問一次 | `src/client/play/main.tsx` |
 | 房主選關、按開始；其他人按準備，不等人也能開始 | 不會因為一個人沒按就卡住 | `src/client/play/ui/lobby.tsx` |

@@ -233,6 +233,7 @@ export class PlayView {
   private readonly aimMark: Mesh;
   private readonly wall: Mesh;
   private readonly ware: Ware;
+  private readonly hasChairs: boolean;
   private tapLeft = 0;
   private time = 0;
 
@@ -244,6 +245,7 @@ export class PlayView {
   ) {
     this.ware = (level.container ?? 'plate') as Ware;
     this.queue = new Queue(map);
+    this.hasChairs = map.stations.some((s) => s.kind === 'chair');
     const model = buildKitchen(kit, level, map);
     this.wall = stage.mesh(model.wall);
     this.root = stage.group(stage.mesh(model.still), this.wall);
@@ -541,7 +543,7 @@ export class PlayView {
       }
     });
 
-    if (s.kind === 'table') {
+    if (s.kind === 'chair' || (s.kind === 'table' && !this.hasChairs)) {
       const present = guest !== undefined || wire.eat !== undefined;
       spot.guest.update(f.dt, this.time, spot.seat, present, guest, wire.eat !== undefined);
     }

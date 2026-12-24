@@ -17,7 +17,7 @@
 0. ✅ 合併 `mac/browser-test`（`b210cf0`），PR #15 改成對著它
 1. ✅ 顏色變數（`src/client/play/theme.css`，樣張也讀這一份）、字型、共用按鈕：[修改前後](steps/1-colors.jpg)
 2. ✅ 遊戲中：分數、時間、暫停、底欄、整面後牆：[修改前後](steps/2-play.jpg)
-3. ✅ 客人泡泡、結帳泡泡、櫃檯客人排隊、名牌：[修改前後](steps/3-bubbles.jpg)，[ADR-0043](../../decisions/0043-guest-bubbles.md)
+3. ✅ 客人泡泡、結帳泡泡、櫃檯客人排隊、名牌：[修改前後](steps/3-bubbles.jpg)，[ADR-0044](../../decisions/0044-guest-bubbles.md)
 4. ✅ 大廳：[修改前後](steps/4-lobby.jpg)。縮圖由 `scene/diorama.ts` 用現有模型照關卡資料擺，正式的縮圖場景到了再換
 5. ✅ 提示卡 → 今日菜單 → 倒數 → 開工（`ui/intro.tsx`）：[修改前後](steps/5-start.jpg)
 6. ✅ 結算（`ui/result.tsx`）：[修改前後](steps/6-result.jpg)

@@ -192,11 +192,14 @@ describe('遊戲中版面', () => {
     const pad = kitchenPad(h, u, safe);
     for (const level of LEVELS) {
       const { grid } = parseLevel(level);
-      const view = fitView(w, h, pad, grid.w, grid.h);
-      expect(cellPixels(view)).toBeGreaterThanOrEqual(40);
-      const [back, front] = [(-grid.h / 2) * TILE, (grid.h / 2) * TILE];
-      expect(project(view, 0, wallShown(h), back - 0.29).y).toBeGreaterThanOrEqual(safe.top);
-      expect(project(view, 0, 0, front).y).toBeLessThanOrEqual(h - safe.bottom - railHeight(u));
+      // 大場地分兩個畫面，一次只看其中一個（ADR-0043）
+      for (const [, , cols, rows] of level.screens ?? [[0, 0, grid.w, grid.h] as const]) {
+        const view = fitView(w, h, pad, cols, rows);
+        expect(cellPixels(view)).toBeGreaterThanOrEqual(40);
+        const [back, front] = [(-rows / 2) * TILE, (rows / 2) * TILE];
+        expect(project(view, 0, wallShown(h), back - 0.29).y).toBeGreaterThanOrEqual(safe.top);
+        expect(project(view, 0, 0, front).y).toBeLessThanOrEqual(h - safe.bottom - railHeight(u));
+      }
     }
   });
 
