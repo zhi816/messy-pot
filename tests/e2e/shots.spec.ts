@@ -1,0 +1,134 @@
+import { test } from '@playwright/test';
+import { createScreenLayout, nearestDoorMat, resolveScreen } from '../../src/client/play/model/screens.ts';
+import { cellOf } from '../../src/shared/grid.ts';
+import { levelById } from '../../src/shared/levels/index.ts';
+import { parseLevel } from '../../src/shared/levels/parse.ts';
+import type { OrderWire, PartyWire } from '../../src/shared/sim/types.ts';
+import { Cook, closeAll, gather, startLevel } from './cook.ts';
+
+test.afterEach(closeAll);
+
+/** 只用來拍畫面：四個人玩一關後期關卡。第一位留在有客人的那區點餐，另外三位照常做菜 */
+test('拍後期關卡', async ({ browser }) => {
+  test.setTimeout(420_000);
+  const id = process.env.SHOT_LEVEL!;
+  const level = levelById(id)!;
+  const map = parseLevel(level);
+  const { grid } = map;
+  const layout = createScreenLayout(level, map);
+  const front = level.service === 'counter' ? 1 : 0;
+  const small = { deviceScaleFactor: 0.3 };
+  const cooks: Cook[] = [];
+  for (const [i, name] of ['小宇', '阿明', '小芳', '大頭'].entries())
+    cooks.push(await Cook.open(await browser.newContext(i === 0 || i === 2 ? {} : small), name, i));
+  const [waiter, , chefView] = cooks as [Cook, Cook, Cook, Cook];
+  await gather(cooks, id);
+  await startLevel(cooks);
+  const began = Date.now();
+  const all = () => (waiter as unknown as { entities: Map<string, unknown> }).entities;
+  const orders = () => [...all()].filter(([k]) => /^o\d/.test(k)).map(([, v]) => v as OrderWire);
+  const party = () => [...all()].find(([k]) => /^t\d/.test(k))?.[1] as PartyWire | undefined;
+  const spot = (c: Cook, of = c.me) => {
+    const w = c.entity(`c${of}`) as { x: number; y: number } | undefined;
+    return w && { x: w.x / 256, y: w.y / 256 };
+  };
+  const screens = new Map<Cook, number>();
+  const screenOf = (c: Cook) => {
+    const at = spot(c);
+    if (at) screens.set(c, resolveScreen(layout, at, screens.get(c)));
+    return screens.get(c) ?? 0;
+  };
+  const shot = async (c: Cook, name: string) => {
+    const data = await c.page.screenshot({ type: 'jpeg', quality: 82 });
+    const text = data.toString('base64');
+    for (let at = 0; at < text.length; at += 6000)
+      console.log(`IMG ${id}_${name} ${text.slice(at, at + 6000)}`);
+    const o = orders().map((w) => `${w.party ?? '-'}:${w.ask ? '!' : JSON.stringify(w.r ?? '')}`);
+    console.log(
+      'state',
+      name,
+      Math.round((Date.now() - began) / 1000),
+      o.join(' '),
+      JSON.stringify(party() ?? null),
+    );
+  };
+  const goto = async (c: Cook, x: number, y: number) => {
+    await c.tapCell(y * grid.w + x);
+    for (let t = 0; t < 5000; t += 150) {
+      const p = spot(c);
+      if (p && Math.abs(p.x - x) + Math.abs(p.y - y) < 0.2) return;
+      await c.page.waitForTimeout(150);
+    }
+  };
+  const home = level.zones![front]!.cell;
+  const toFront = async () => {
+    for (let k = 0; k < 6 && screenOf(waiter) !== front; k++) {
+      const p = spot(waiter)!;
+      const mat = nearestDoorMat(layout, cellOf(grid, Math.round(p.x), Math.round(p.y)));
+      if (mat !== null) await waiter.tapCell(mat);
+      await waiter.page.waitForTimeout(1200);
+    }
+    await goto(waiter, home[0], home[1]);
+  };
+  await waiter.page.waitForTimeout(1500);
+  await toFront();
+
+  let done = false;
+  const work = cooks.slice(1).map((c) => c.cookUntil(() => done, 250));
+  // 廚房那區：四個人都散開做事的時候拍，最多三張
+  const kitchen = (async () => {
+    for (let n = 0; n < 3 && !done; ) {
+      await chefView.page.waitForTimeout(700);
+      if (Date.now() - began < 25_000 * (n + 1) || screenOf(chefView) === front) continue;
+      const near = cooks.filter((c) => screenOf(c) !== front).length;
+      if (near < 2 && Date.now() - began < 25_000 * (n + 1) + 12_000) continue;
+      await shot(chefView, `廚房${++n}`);
+    }
+  })();
+  const took = new Set<string>();
+  const once = async (name: string, ok: boolean) => {
+    if (!ok || took.has(name)) return;
+    took.add(name);
+    await shot(waiter, name);
+  };
+  const limit = ((level.party?.[0]?.atSec ?? 60) + 60) * 1000;
+  let tapped = 0;
+  let full = 0;
+  while (Date.now() - began < limit) {
+    const list = orders();
+    const p = party();
+    const mine = list.filter((o) => o.party !== undefined);
+    if (level.party) {
+      const size = level.party[0]!.size;
+      await once('預告', !!p && p.in === 0);
+      await once('進門', !!p && p.in >= Math.ceil(size / 2));
+      await once('坐滿還沒點', mine.length >= size && mine.every((o) => o.ask));
+      if (mine.length >= size && mine.every((o) => !o.ask)) {
+        full++;
+        if (full === 1) await shot(waiter, '坐滿1');
+        if (full === 1) await waiter.page.waitForTimeout(500);
+        if (full === 2) await shot(waiter, '坐滿2');
+      }
+      if (took.has('坐滿還沒點') && full > 2 && mine.length < size) break;
+    } else {
+      const batch = list.some((o) => new Set(o.r).size === 1 && o.r.length >= 4);
+      await once('一批1', batch && list.length >= 2);
+      await once('一批2', batch && list.length >= 4);
+      await once('排滿', list.length >= 5);
+      if (took.size >= 3) break;
+    }
+    const wait = list.find((o) => o.ask && o.at);
+    // 整桌都坐下前先不點他們，才拍得到整桌的「!」
+    const seated = mine.length >= (level.party?.[0]?.size ?? 0);
+    if (wait && (wait.party === undefined || seated) && Date.now() - tapped > 1300) {
+      tapped = Date.now();
+      await waiter.tap(wait.at!);
+    }
+    if (screenOf(waiter) !== front) await toFront();
+    await waiter.page.waitForTimeout(120);
+  }
+  await shot(waiter, '最後');
+  done = true;
+  await Promise.all([...work, kitchen]);
+  console.log('errors', JSON.stringify(cooks.flatMap((c) => c.errors)).slice(0, 2000));
+});
