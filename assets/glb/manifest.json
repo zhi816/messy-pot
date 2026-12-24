@@ -7919,7 +7919,7 @@
    }
   },
   "ingredients/foods.glb": {
-   "bytes": 326348,
+   "bytes": 355196,
    "note": "Fourth look (samples, not in the game yet): same node names, sizes and slot decoding as items.glb, plus COLOR_0.b = blend and gloss per slot. Also three finished dishes (dish_*) and their empty bowls and plate (ware_*).",
    "extensions": [
     "KHR_mesh_quantization",
@@ -8128,7 +8128,7 @@
      "floor": 0.0005
     },
     "dish_braised_pork_rice": {
-     "tris": 16332,
+     "tris": 21032,
      "size": [
       0.267,
       0.267,
@@ -8184,7 +8184,7 @@
    }
   },
   "ingredients/foods-lite.glb": {
-   "bytes": 70100,
+   "bytes": 72808,
    "note": "foods.glb for the game: about 490 triangles per ingredient, 1100-1400 per dish, nothing underneath (the camera looks down); same nodes, same foods.json.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -8343,9 +8343,9 @@
     "item_mushroom_cut": 489,
     "item_egg_raw": 489,
     "item_egg_cooked": 490,
-    "dish_braised_pork_rice": 1400,
+    "dish_braised_pork_rice": 1397,
     "dish_tomato_soup": 1100,
-    "dish_stir_fried_greens": 1092,
+    "dish_stir_fried_greens": 1097,
     "ware_ricebowl": 440,
     "ware_soupbowl": 482,
     "ware_plate": 312

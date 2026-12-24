@@ -354,6 +354,8 @@ def main():
         for p in ps:
             if p.slot == 'rice':                                    # steamed rice glows: light passes between the grains
                 p.ao = 1 - (1 - p.ao) * .5
+            if p.slot == 'greens':                                  # thin leaves let light through
+                p.ao = 1 - (1 - p.ao) * .70
             v.append(p.v); n.append(p.n); f.append(p.f + b); b += len(p.v)
             col.append(np.stack([p.ao, np.full(len(p.v), SLOTS.index(p.slot) / 63), p.mix, np.full(len(p.v), p.name != 'keep')], 1))      # alpha 0 = keep as it is
         return np.vstack(v), np.vstack(f), np.vstack(n), np.vstack(col)

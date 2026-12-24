@@ -161,9 +161,9 @@ def rice_top(P):
 def braised_pork_rice():
     out = ricebowl()
     rng = np.random.default_rng(11)
-    heap = solid('rice', np.array([(r, rice_top(np.array([[r, 0, 0]]))[0]) for r in np.linspace(0, .1225, 9)] + [(.116, .085)]), 40, mix=lambda v, r: np.full(len(v), .15))
+    heap = solid('rice', np.array([(r, rice_top(np.array([[r, 0, 0]]))[0]) for r in np.r_[np.linspace(0, .108, 8), .112, .1150, .1180, .1205, .1235]] + [(.116, .085)]), 40, mix=lambda v, r: np.full(len(v), .75))
     if LIGHT[0]:                                                    # as round as the bowl around it, or the blue inside shows through at the corners
-        heap = keep([solid('rice', np.array([(r, rice_top(np.array([[r, 0, 0]]))[0]) for r in (0, .045, .080, .108, .1250)]), 24, mix=lambda v, r: np.full(len(v), .15))])[0]
+        heap = keep([solid('rice', np.array([(r, rice_top(np.array([[r, 0, 0]]))[0]) for r in (0, .045, .080, .108, .1165, .1250)]), 24, mix=lambda v, r: np.full(len(v), .75))])[0]
     out.append(heap)
     # the meat sits a little to the front right and runs down over the edge of the rice
     C = V(.014, -.016, 0)
@@ -178,19 +178,28 @@ def braised_pork_rice():
         t = .0085 + .0050 * np.exp(-((l + .012) / .010) ** 2) + .010 * smoothstep(-.02, -.07, l)
         return pad(P[:, 2] - rice_top(P), l, t, .0050) * .85
     out.append(sculpt('sauce', 'body', 'food', 'food', 'sauce', sauce, (-.10, -.13, .088), (.13, .09, .183), 950, h=.0022, cut=lambda P: P[:, 2] - rice_top(P) < .0010, slot2='sauceThin', mix=lambda P, n: smoothstep(-.014, .001, lat(P))))
-    g = np.arange(96 if LIGHT[0] else 400)
-    for i in g:                                                     # single grains wherever the rice shows
-        a, r = i * 2.39996, .1215 * math.sqrt((i + .5) / len(g))
-        p = V(math.sin(a) * r, -math.cos(a) * r, 0) + V(*rng.uniform(-.003, .003, 2), 0)
-        if lat(p[None])[0] < .004 or np.hypot(p[0], p[1]) > .1205:
+    # single grains wherever the rice shows, thrown until no gap is left for another one
+    C2 = rng.uniform(-.122, .122, (9000, 2))
+    C2 = C2[np.hypot(*C2.T) < .1222]
+    C2 = C2[sauce(np.c_[C2, rice_top(C2) + .0015]) > .0012]         # right up to the edge of the sauce
+    got = np.zeros((0, 2))
+    for q in C2:
+        if not len(got) or np.hypot(*(got - q).T).min() > (.0112 if LIGHT[0] else .0071):
+            got = np.vstack([got, q])
+    for q in got:
+        p = V(*q, 0)
+        p[2] = rice_top(p[None])[0] + .0010
+        n = unit(V(*[(rice_top(p[None] - q) - rice_top(p[None] + q))[0] / .004 for q in np.eye(3)[:2] * .002], 1))
+        if LIGHT[0]:                                                # two triangles a grain, lying on the rice
+            B = basis(unit(n + rng.normal(size=3) * .10), unit(rng.normal(size=3)))
+            v = np.array([(0, -.0110, 0), (.0054, .0012, .0), (0, .0110, 0), (-.0054, -.0012, .0)]) + V(0, 0, .0016)
+            out += keep([P_('rice', v @ B.T + p, np.array([(0, 1, 2), (0, 2, 3)]), unit(np.tile(n, (4, 1)) + (v * [60, 30, 0]) @ B.T), np.full(4, rng.uniform(0, .22)))])
             continue
-        p[2] = rice_top(p[None])[0]
-        n = unit(V(p[0] * 2.2, p[1] * 2.2, .10))
-        B = basis(unit(n + rng.normal(size=3) * .22), unit(rng.normal(size=3)))
-        v, f, n = ball((0, 0, 0), (.0068, .0150, .0042), 4, 2) if LIGHT[0] else ball((0, 0, 0), (.0049, .0100, .0042), 6, 5)
+        B = basis(unit(n + rng.normal(size=3) * .16), unit(rng.normal(size=3)))
+        v, f, n = ball((0, 0, 0), (.0046, .0098, .0040), 6, 5)
         up = v[f].mean(1)[:, 2] > -.0012
         ids, f = np.unique(f[up], return_inverse=True)
-        out += (keep if LIGHT[0] else list)([P_('rice', v[ids] @ B.T + p, f.reshape(-1, 3), n[ids] @ B.T, np.full(len(ids), rng.uniform(0, .22)))])
+        out.append(P_('rice', v[ids] @ B.T + p, f.reshape(-1, 3), n[ids] @ B.T, np.full(len(ids), rng.uniform(0, .22))))
     top = lambda x, y: sdf.march(lambda P: np.minimum(sauce(P), P[:, 2] - rice_top(P)), V(x, y, .25)[None], V(0, 0, -1)[None], .3)[0, 2]
     spots = [(.000, .62, 0), (.95, .66, 0), (1.95, .64, 0), (2.95, .60, 0), (3.95, .62, 0), (5.05, .60, 0), (.45, .36, .002), (1.60, .33, .003), (2.80, .34, .002), (4.00, .33, .003), (5.30, .34, .002),
              (.05, .05, .012), (.52, .90, -.003), (5.70, .92, -.003), (1.45, .93, -.002), (3.50, .16, .014)]
@@ -265,7 +274,10 @@ def leaf(pts, nrm, W=.026, stem=.0085, split=.42, ruffle=1.0, seed=0, rows=17, l
     S = np.r_[0, s, 1][row]
     rib = np.isin(col, (4, 10)) * (.85 - .70 * S)
     vein = .13 * (row % 2) * np.isin(col, (2, 6)) * (S > .1)
-    return P_('greens', v, f, n, np.maximum(1 - smoothstep(split + .01, split + .13, U), np.maximum(rib, vein + light)))
+    edge = np.isin(col, (0, 8)) | (row >= len(u))                   # the rim catches the light like the leaf itself, and is a touch paler
+    up = np.vstack([N[:1], N, N[-1:]])[row]
+    n = np.where(edge[:, None], unit(n * .25 + up), n)
+    return P_('greens', v, f, n, np.maximum(1 - smoothstep(split + .01, split + .13, U), np.maximum(rib, vein + light + .10 * edge)))
 
 
 def stir_fried_greens():
