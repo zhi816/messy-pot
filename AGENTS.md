@@ -2,6 +2,12 @@
 
 > **開工前必讀 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)**：宇要的是什麼。和其他文件不同時，以它為準。
 >
+> **開工三步**：讀完需求 → 用自己的話寫出理解的需求（寫在 PR 說明或自己那塊的 README，10 行以內）→ 再動手。
+>
+> **做 3D 建模的**：接著讀 [docs/art/MODELLING_TEAM.md](docs/art/MODELLING_TEAM.md)，看自己做哪一塊、哪些檔案不能同時改。3D 只由 Claude Code 做。
+>
+> **其他工作**：誰在做什麼、有哪些可以領，看 `git show origin/claude/multi-ai-handoff:docs/AI_BOARD.md`。
+>
 > 給 AI 助手與開發者的入口。先讀這頁，需要細節時再依下表打開對應文件，不要一次全讀。
 
 ## 專案一句話
@@ -55,6 +61,7 @@
 | [docs/levels/README.md](docs/levels/README.md) | 要設計或實作關卡時（之後的場地在 `extensions.md`） |
 | [docs/art/ART_BIBLE.md](docs/art/ART_BIBLE.md) | 要做任何角色、場景、食材、介面素材時 |
 | [docs/design/UI_LAYOUT.md](docs/design/UI_LAYOUT.md) | 要做任何畫面版面、按鈕、觸控時（手機橫向最優先） |
+| [docs/art/MODELLING_TEAM.md](docs/art/MODELLING_TEAM.md) | 要做 3D 建模時（分工、開工流程、共用檔案） |
 | [docs/tech/ASSETS.md](docs/tech/ASSETS.md) | 要建模、匯出、載入 3D 素材，或檢查檔案大小時 |
 | [docs/tech/ARCHITECTURE.md](docs/tech/ARCHITECTURE.md) | 要寫前端、伺服器、通訊協定或資料庫時 |
 | [docs/tech/NETWORK.md](docs/tech/NETWORK.md) | 要寫連線、同步、預測、重連，或測試弱網路時 |
