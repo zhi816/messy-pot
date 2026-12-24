@@ -389,6 +389,8 @@ export function toastOf(e: GameEvent, me: number, nameOf: (seat: number) => stri
       return '著火了！走過去滅火';
     case 'rush':
       return '最後 30 秒！';
+    case 'party':
+      return `一桌 ${Number(x.size)} 位客人快到了，先把大桌收好`;
     case 'collect': {
       const late = Number(x.late ?? 0);
       return mine && late > 0 ? `來晚了，少收 $${late}` : null;
