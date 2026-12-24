@@ -183,8 +183,10 @@ export interface OrderView {
   asking: boolean;
   hurry: boolean;
   again: boolean;
-  /** 在哪張桌子，櫃檯模式是 null */
+  /** 坐哪張椅子，櫃檯模式是 null */
   table: string | null;
+  /** 櫃檯模式：站在第幾個站位 */
+  stand: number | undefined;
 }
 
 export function orderViews(entities: Entities, tick: number): OrderView[] {
@@ -204,6 +206,7 @@ export function orderViews(entities: Entities, tick: number): OrderView[] {
         hurry: o.hurry === 1,
         again: o.again === 1,
         table: o.at ?? null,
+        stand: o.stand,
       },
     });
   }
@@ -279,6 +282,8 @@ export const clock = (seconds: number): string =>
 /** 指名結帳：誰被叫到、還剩多少時間可以全拿 */
 export interface CallView {
   at: string;
+  /** 櫃檯模式：站在第幾個站位 */
+  stand: number | undefined;
   seat: number | null;
   /** 全額拿的剩餘時間 0–1 */
   left: number;
@@ -290,6 +295,7 @@ export function callView(entities: Entities, tick: number): CallView | null {
   if (!n) return null;
   return {
     at: n.at,
+    stand: n.stand,
     seat: n.seat,
     left: Math.min(1, Math.max(0, 1 - (tick - n.k) / Math.max(1, n.g))),
     money: n.pay + n.tip,

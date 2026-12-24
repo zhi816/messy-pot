@@ -1,4 +1,5 @@
 import type { LevelDef, LevelMap, Station, VenueId } from '../../../shared/levels/types.ts';
+import { facing, standsIn, wholeMap } from '../model/seats.ts';
 import { TILE, TOP, worldX, worldZ } from '../model/view.ts';
 import { foodShape, stackShape, type Ware } from './food.ts';
 import type { Kit } from './kit.ts';
@@ -21,17 +22,6 @@ export function topHeight(s: Station): number {
 /** 進度環、提示要浮在多高 */
 export const badgeHeight = (s: Station): number =>
   s.kind === 'table' || s.kind === 'chair' ? 1.0 : topHeight(s) + 0.28;
-
-/** 設備正面朝哪裡：轉向站得到人的那一側，靠鏡頭的優先 */
-function facing(map: LevelMap, x: number, y: number): number {
-  const { w, h, walk } = map.grid;
-  const open = (cx: number, cy: number) => cx >= 0 && cy >= 0 && cx < w && cy < h && walk[cy * w + cx] === 1;
-  if (open(x, y + 1)) return 0;
-  if (open(x + 1, y)) return Math.PI / 2;
-  if (open(x - 1, y)) return -Math.PI / 2;
-  if (open(x, y - 1)) return Math.PI;
-  return 0;
-}
 
 const METAL = '#b9c4c8';
 const DARK = '#4a4340';
@@ -164,27 +154,6 @@ export const tableShape = (cloth: string): Shape =>
     put(disc(0.3, 0.022, cloth, 0.009, 0.29, 26), { y: 0.375 }),
   );
 
-export interface Seat {
-  x: number;
-  y: number;
-  z: number;
-  ry: number;
-}
-/** 客人相對桌子的位置：坐在走道的對面，臉朝桌子 */
-export function seatOf(map: LevelMap, s: Station): Seat {
-  if (s.kind === 'chair') {
-    const tx = s.tableCell !== undefined ? s.tableCell % map.grid.w : s.x;
-    const ty = s.tableCell !== undefined ? Math.floor(s.tableCell / map.grid.w) : s.y + 1;
-    return { x: 0, y: 0.08, z: 0, ry: Math.atan2(tx - s.x, ty - s.y) };
-  }
-  const face = facing(map, s.x, s.y);
-  const back = face + Math.PI;
-  // 坐在靠鏡頭這一側的客人放低一點、坐遠一點，頭才不會擋住桌上的菜
-  const near = Math.abs(Math.abs(face) - Math.PI) < 0.1;
-  const far = near ? 0.47 : 0.36;
-  return { x: Math.sin(back) * far, y: near ? -0.24 : 0.08, z: Math.cos(back) * far, ry: face };
-}
-
 const DIR = [Math.PI, Math.PI / 2, 0, -Math.PI / 2] as const;
 /** 輸送帶：前進方向畫箭頭，讓人一眼知道往哪送 */
 const belt = (dir: 0 | 1 | 2 | 3): Shape =>
@@ -221,7 +190,7 @@ function block(hex: string, plant: boolean): Shape {
 export interface KitchenModel {
   /** 不動的部分 */
   still: Shape;
-  /** 後牆：照畫面高度沉到檯面後面（model/view.ts wallSink） */
+  /** 後牆：照畫面高度沉到檯面後面（model/view.ts wallFor） */
   wall: Shape;
   /** 會移動的流理台：群組名稱 → 模型（位置以原位為準） */
   movers: ReadonlyMap<string, Shape>;
@@ -274,6 +243,25 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
   return s.kind === 'belt' || s.kind === 'table' ? own : put(own, { ry: turn });
 }
 
+/** 人行道的一塊磚（之後由外場地板的模型取代） */
+const paving = (odd: boolean): Shape =>
+  put(box(TILE, 0.06, TILE, 0.012, odd ? '#cfc9ba' : '#d9d3c5'), { y: -0.03 });
+/** 客人站的那幾排外面，兩邊多鋪幾格 */
+function pavement(level: LevelDef, map: LevelMap): { x: number; y: number }[] {
+  const { w, h } = map.grid;
+  const stands = standsIn(level, wholeMap(map));
+  const out: { x: number; y: number }[] = [];
+  const more = 6;
+  const add = (from: number, to: number, at: (k: number) => { x: number; y: number }) => {
+    for (let k = from; k <= to; k++) out.push(at(k));
+  };
+  if (stands.some((s) => s.y < 0)) for (const y of [-1, -2]) add(-more, w + more, (x) => ({ x, y }));
+  if (stands.some((s) => s.y > h - 1)) for (const y of [h, h + 1]) add(-more, w + more, (x) => ({ x, y }));
+  if (stands.some((s) => s.x < 0)) for (const x of [-1, -2]) add(0, h + 1, (y) => ({ x, y }));
+  if (stands.some((s) => s.x > w - 1)) for (const x of [w, w + 1]) add(0, h - 1, (y) => ({ x, y }));
+  return out;
+}
+
 export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenModel {
   const { w, h } = map.grid;
   const venue = level.venue;
@@ -300,6 +288,8 @@ export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenM
   }
   // 後牆在最上排設備的後面，不佔格子
   const wall = Array.from({ length: w }, (_, x) => place(walls[(x * 3 + level.index) % 4]!, x, 0));
+  // 櫃檯關的客人站在外面：腳下鋪一條人行道，一直鋪到畫面外
+  for (const { x, y } of pavement(level, map)) still.push(place(paving((x + y) % 2 !== 0), x, y));
   // 地基：整間廚房像放在桌上的模型
   still.push(grounded(put(box(w * TILE + 0.16, 0.3, h * TILE + 0.16, 0.06, wood), { y: -0.2 }), 0.01, 0.8));
   return {

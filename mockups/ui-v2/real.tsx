@@ -1,4 +1,5 @@
 /** @jsxImportSource preact */
+import { isStand, placesOf } from '../../src/client/play/model/seats.ts';
 import { effect, signal } from '@preact/signals';
 import { render } from 'preact';
 import { createAudio } from '../../src/client/audio/index.ts';
@@ -41,6 +42,8 @@ const result = await results['./state/result-1-4.json']?.();
 if (result && q.has('bad')) Object.assign(result, { score: 215, stars: 0, lines: { dishes: 260, tips: 15, left: 35, burnt: 10, late: 15 }, missed: 7, served: 11 });
 const phase = ({ lobby: 'lobby', loading: 'loading', tip: 'loading', count: 'countdown', result: 'result' }[show] ?? 'playing') as Phase;
 const now = 1_000_000;
+/** 沒有 state/ 的關卡：當成開工一陣子了，「開工！」已經收起來 */
+const now0 = 200;
 const level = levelById(id)!;
 const terrain = new Terrain(level);
 const entities = new Map(Object.entries(snap?.entities ?? {}));
@@ -48,6 +51,29 @@ if (q.has('tense')) {
   const low = [...entities].filter(([k, v]) => k.startsWith('o') && !(v as { ask?: number }).ask).map(([k]) => k)[0];
   const o = low && (entities.get(low) as unknown as { d: number; n: number } | undefined);
   if (o) o.d = Math.round((snap?.tick ?? 0) + o.n * 0.2);
+}
+
+// ?full：客人坐滿、站滿，每個人都點最多道菜。&pay=stand2 讓那一位叫人結帳，&eat=2 讓前兩位正在吃
+if (q.has('full')) {
+  const { map } = terrain;
+  const { w } = map.grid;
+  for (const k of [...entities.keys()]) if (/^[osnp]/.test(k)) entities.delete(k);
+  const most = Math.max(...level.cycle.map((o) => o.length));
+  const menu = level.cycle.filter((o) => o.length === most);
+  const eat = Number(q.get('eat') ?? 0);
+  placesOf(level, map).forEach((p, k) => {
+    const seat = isStand(p.id) ? { stand: Number(p.id.slice(5)) } : { at: p.id };
+    if (p.id === q.get('pay')) return void entities.set('n', { id: 40 + k, at: p.id, ...seat, seat: Number(q.get('who') ?? 2), k: now0, g: 200, pay: 80, tip: 20 } as unknown as Json);
+    const r = menu[k % menu.length]!;
+    if (!isStand(p.id) && k < eat) return void entities.set(p.id, { on: [...r], eat: 9e6 });
+    const left = [0.9, 0.6, 0.4, 0.75, 0.15, 1, 0.5, 0.8][k % 8]!;
+    entities.set(`o${40 + k}`, { r: [...r], got: 0, b: 0, d: (snap?.tick ?? now0) + Math.round(900 * left), n: 900, ...seat } as unknown as Json);
+    if (!isStand(p.id) && q.has('tip')) entities.set(p.id, { tip: { pay: 10, d: 9e6 } });
+  });
+  map.spawns.forEach((c, k) => {
+    if (k < crew && !entities.has(`c${k}`)) entities.set(`c${k}`, { x: (c % w) * 256, y: Math.floor(c / w) * 256, f: 0 } as unknown as Json);
+  });
+  if (!entities.has('g')) entities.set('g', { score: 120, end: 3000, len: 3600, marks: [100, 200, 300], served: 3, missed: 0 } as unknown as Json);
 }
 
 // 中途才來的人不在廚房裡，客人也不會叫他
@@ -70,7 +96,7 @@ const room = signal<RoomState>({
 });
 const poses: ChefPose[] = [...entities].filter(([k]) => /^c\d$/.test(k)).map(([k, v]) => {
   const c = v as { x: number; y: number; f: number; w?: Motion['w'] };
-  const at = poseAt({ x: c.x, y: c.y, f: c.f, w: c.w ?? null } as Motion, snap!.tick);
+  const at = poseAt({ x: c.x, y: c.y, f: c.f, w: c.w ?? null } as Motion, snap?.tick ?? now0);
   return { seat: Number(k[1]), ...at, x: at.x / 256, y: at.y / 256 };
 });
 const nothing = () => {};
@@ -81,7 +107,7 @@ const session: Session = {
   room: show === 'enter' ? signal(null) : room, me: signal(show === 'enter' ? -1 : me),
   error: signal(show === 'enter' && q.has('off') ? 'offline' : null),
   map: signal(phase === 'lobby' || show === 'tip' ? null : terrain.map), terrain: signal(phase === 'lobby' ? null : terrain),
-  serverNow: () => now, tick: () => (show === 'go' || show === 'count' ? 5 : (snap?.tick ?? 0)), chefs: () => poses, entities,
+  serverNow: () => now, tick: () => (show === 'go' || show === 'count' ? 5 : (snap?.tick ?? now0)), chefs: () => poses, entities,
   onEvent: () => nothing, onEmote: () => nothing,
   moveTo: nothing, interact: nothing, act: nothing, drop: nothing, setLook: nothing, ready: nothing, pick: nothing, start: nothing,
   loaded: nothing, pause: nothing, skipWait: nothing, quitLevel: nothing, again: nothing, kick: nothing, emote: nothing, leave: nothing,

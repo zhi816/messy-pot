@@ -7,9 +7,10 @@ import type { GameAudio } from '../../audio/index.ts';
 import type { Session } from '../../contract.ts';
 import { floatOf } from '../model/hud.ts';
 import { levelPics } from '../model/pictures.ts';
+import { standsIn, wholeMap } from '../model/seats.ts';
 import {
   fitChefs,
-  fitView,
+  fitKitchen,
   type Insets,
   LINE_UP,
   type Point,
@@ -56,7 +57,7 @@ export type Scene =
       shop?: true;
       spots?: readonly number[];
     }
-  | { kind: 'kitchen'; session: Session; level: LevelDef; pad: Insets; u: number; safe: Insets };
+  | { kind: 'kitchen'; session: Session; level: LevelDef; u: number; safe: Insets };
 
 /** 中途才來，正在等下一關 */
 const waits = (s: Session): boolean => s.room.peek()?.seats.find((x) => x.i === s.me.peek())?.wait === true;
@@ -163,7 +164,8 @@ export class Director {
     } else if (s.kind === 'kitchen' && this.play) {
       const { grid } = this.play.map;
       this.play.fit(h);
-      this.view = fitView(w, h, s.pad, grid.w, grid.h);
+      const stands = standsIn(s.level, wholeMap(this.play.map));
+      this.view = fitKitchen(w, h, s.u, s.safe, [grid.w, grid.h], stands);
       this.stage.look(this.view, Math.hypot(grid.w, grid.h) * 0.42);
     }
   }
@@ -329,10 +331,10 @@ export class Director {
       dt,
       tick,
       view: this.view,
+      level: s.level,
       map: play.map,
       entities,
       people,
-      guests: play.guests(entities),
       me,
       waits: waits(session),
       u: s.u,

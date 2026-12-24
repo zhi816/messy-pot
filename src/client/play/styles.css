@@ -1830,7 +1830,8 @@ main.today {
   clip-path: inset(50%);
 }
 
-/* 食譜欄：一整條木檯，鋪滿到螢幕邊緣和 Home 條。高度和 model/view.ts 的 railHeight 一致 */
+/* 食譜欄：一整條木檯，鋪滿到螢幕邊緣和 Home 條。高度和 model/view.ts 的 railHeight 一致；
+   盤子和菜名凸出上緣不超過 model/bubble-plan.ts 的 LIP，不然會蓋到站在前面的客人 */
 .rail {
   position: absolute;
   bottom: calc(-1 * var(--low));
@@ -1876,9 +1877,9 @@ main.today {
   display: grid;
   place-items: center;
   flex: none;
-  width: 5.8rem;
-  height: 5.8rem;
-  margin: -1.3rem -1.4rem 0 0;
+  width: 5.1rem;
+  height: 5.1rem;
+  margin: -0.75rem -1.3rem 0 0;
   border-radius: 50%;
   background: radial-gradient(circle at 34% 26%, #fff 0, var(--enamel) 42%, var(--cream-2) 100%);
   box-shadow:
@@ -1887,8 +1888,8 @@ main.today {
     0 0.45rem 0.6rem rgb(69 49 31 / 0.45);
 }
 .dome .pic {
-  width: 4.7rem;
-  height: 4.3rem;
+  width: 4.2rem;
+  height: 3.8rem;
 }
 .rail-card.on .dome {
   box-shadow:
@@ -1912,8 +1913,8 @@ main.today {
 }
 .tray > b {
   position: absolute;
-  top: -1.25rem;
-  left: 2rem;
+  top: -1.15rem;
+  left: 1.9rem;
   padding: 0 0.7rem;
   border-radius: 0.7rem;
   background: var(--enamel);

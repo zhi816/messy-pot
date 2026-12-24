@@ -75,8 +75,8 @@ export function hatShape(kit: Kit, look: Look): Shape {
 
 const SHIRTS = ['#8fc7e8', '#f7c95b', '#f2a0a0', '#a8d5a2', '#c9b3ea', '#f6b27a'];
 
-/** 坐著的客人：不戴廚師帽、不穿圍裙。整個人併成一塊，因為他們只會輕輕晃 */
-export function guestShape(kit: Kit, seed: number): Shape {
+/** 客人：不戴廚師帽、不穿圍裙。整個人併成一塊，因為他們只會輕輕晃。stands：站著，有腳；坐著的看不到腳 */
+export function guestShape(kit: Kit, seed: number, stands = false): Shape {
   const look: Look = {
     ...DEFAULT_LOOK,
     ...randomLook(() => {
@@ -95,9 +95,9 @@ export function guestShape(kit: Kit, seed: number): Shape {
         : paintOf(slot, hair),
   );
   return fuse(
-    ...LIMBS.filter((l) => !l.startsWith('leg')).map((limb) => {
+    ...LIMBS.filter((l) => stands || !l.startsWith('leg')).map((limb) => {
       const { shape, pivot } = model[limb];
-      const reach = limb === 'armL' || limb === 'armR' ? -0.9 : 0;
+      const reach = limb === 'armL' || limb === 'armR' ? (stands ? -0.35 : -0.9) : 0;
       return put(shape, { x: pivot[0], y: pivot[1], z: pivot[2], rx: reach });
     }),
   );

@@ -10,13 +10,12 @@ export const TILE = 0.75;
 /** 檯面高度：東西放在這裡 */
 export const TOP = 0.52;
 /** 後牆模型多高、裝在第一排格子後緣再往後多少 */
-const WALL_TALL = 1.55;
+export const WALL_TALL = 1.55;
 const WALL_BACK = 0.29;
 /** 很矮的畫面（瀏覽器工具列還在的小手機）：牆和留白都省一點，把位置讓給格子 */
 const isLow = (height: number): boolean => height < 350;
-/** 後牆露出多高；其餘的沉到檯面後面 */
+/** 後牆露出多高；其餘的沉到檯面後面。有客人站在外面的關卡看 wallFor */
 export const wallShown = (height: number): number => (isLow(height) ? 0.62 : 0.95);
-export const wallSink = (height: number): number => WALL_TALL - wallShown(height);
 export const FOV = 30;
 /** 俯角 50°：看得到臉，一格的高度仍有寬度的 0.77 倍 */
 export const PITCH = (50 * Math.PI) / 180;
@@ -81,7 +80,13 @@ export function unproject(v: View, at: Point, y: number): { x: number; z: number
   return { x: v.eye.x + right * t, z: v.eye.z + dz * t };
 }
 
-type Spot = readonly [number, number, number];
+/** 一個要放進畫面的點，和它外面還要留多少 px */
+interface Spot {
+  at: readonly [number, number, number];
+  up?: number;
+  down?: number;
+}
+const spots = (...all: Spot['at'][]): Spot[] => all.map((at) => ({ at }));
 
 /** 讓這些點剛好放進扣掉邊距的畫面，置中 */
 function frame(width: number, height: number, pad: Insets, pitch: number, corners: readonly Spot[]): View {
@@ -99,12 +104,15 @@ function frame(width: number, height: number, pad: Insets, pitch: number, corner
     shift: { x: 0, y: 0 },
   });
   const box = (v: View) => {
-    const pts = corners.map((c) => project(v, ...c));
-    const xs = pts.map((p) => p.x);
-    const ys = pts.map((p) => p.y);
-    return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
+    const all = corners.map((c) => ({ ...project(v, ...c.at), ...c }));
+    return {
+      l: Math.min(...all.map((p) => p.x)),
+      r: Math.max(...all.map((p) => p.x)),
+      t: Math.min(...all.map((p) => p.y - (p.up ?? 0))),
+      b: Math.max(...all.map((p) => p.y + (p.down ?? 0))),
+    };
   };
-  let [near, far] = [Math.max(...corners.map((c) => Math.hypot(...c))) + 0.5, 200];
+  let [near, far] = [Math.max(...corners.map((c) => Math.hypot(...c.at))) + 0.5, 200];
   for (let i = 0; i < 40; i++) {
     const mid = (near + far) / 2;
     const b = box(at(mid));
@@ -122,14 +130,72 @@ function frame(width: number, height: number, pad: Insets, pitch: number, corner
 
 /** 讓整間 w×h 的廚房（含檯面與整面後牆）剛好放進扣掉邊距的畫面 */
 export function fitView(width: number, height: number, pad: Insets, w: number, h: number): View {
+  return frame(width, height, pad, PITCH, room(w, h, wallShown(height)));
+}
+const room = (w: number, h: number, wall: number): Spot[] => {
   const [hx, hz] = [(w * TILE) / 2, (h * TILE) / 2];
-  const corners = [-hx, hx].flatMap((x): Spot[] => [
-    [x, 0, hz],
-    [x, TOP, hz],
-    [x, 0, -hz],
-    [x, wallShown(height), -hz - WALL_BACK],
+  return [-hx, hx].flatMap((x) => [
+    ...spots([x, 0, hz], [x, TOP, hz], [x, 0, -hz], [x, TOP, -hz]),
+    ...(wall > 0 ? spots([x, wall, -hz - WALL_BACK]) : []),
   ]);
-  return frame(width, height, pad, PITCH, corners);
+};
+
+/** 站在地圖外的客人：頭頂和下巴多高、左右各留多寬（公尺） */
+export const GUEST = { head: 0.9, chin: 0.42, half: 0.32 } as const;
+/**
+ * 客人站在地圖外時，那一側多留多少給他的泡泡（ENTRANCE.md §2.6）。
+ * under：站在下緣時頭上就是出餐口，泡泡放在下巴底下；寬的場地上下有空，多留一層。
+ * beside：左右至少留 56，有空位時留多一點，泡泡才不會被左邊的按鈕擠進廚房。
+ * 後面的數字只在格子幾乎不會變小時才用
+ */
+const ROOM = { over: 40, under: [34, 72], beside: [56, 80, 104, 132] } as const;
+
+/** 後牆露出多高。客人站在上面時不放牆，不然會被擋住；下面多站一排客人的大場地矮一點，很矮的畫面就不放 */
+export function wallFor(height: number, rows: number, stands: readonly { y: number }[]): number {
+  if (stands.some((s) => s.y < 0)) return 0;
+  if (stands.length === 0) return wallShown(height);
+  if (isLow(height)) return rows > 6 ? 0 : wallShown(height);
+  return rows > 7 ? 0.42 : wallShown(height);
+}
+
+/** 整間廚房連同站在外面的客人一起放進畫面。stands：站位，以畫面左上角那一格為 0,0 */
+export function fitKitchen(
+  width: number,
+  height: number,
+  u: number,
+  safe: Insets,
+  [w, h]: readonly [number, number],
+  stands: readonly { x: number; y: number }[] = [],
+): View {
+  const pad = kitchenPad(height, u, safe);
+  if (stands.length === 0) return fitView(width, height, pad, w, h);
+  const left = stands.some((s) => s.x < 0);
+  const right = stands.some((s) => s.x > w - 1 && s.y < 3);
+  const view = (under: number, beside: number): View => {
+    const corners = room(w, h, wallFor(height, h, stands));
+    for (const { x, y } of stands) {
+      const [cx, z] = [worldX(w, x), worldZ(h, y)];
+      const down = y > h - 1 ? under * u + (isLow(height) ? 1.5 : 0) : 0;
+      for (const s of [-GUEST.half, GUEST.half]) {
+        corners.push({ at: [cx + s, GUEST.head, z], up: y < 0 ? ROOM.over * u : 0 });
+        corners.push({ at: [cx + s, GUEST.chin, z], down });
+      }
+    }
+    const sides = {
+      left: left ? safe.left + beside * u : pad.left,
+      right: right ? safe.right + beside * u : pad.right,
+    };
+    return frame(width, height, { ...pad, ...sides }, PITCH, corners);
+  };
+  let best = view(ROOM.under[0], ROOM.beside[0]);
+  // 格子本來就大的關卡，縮一點點沒關係
+  const cell = Math.min(cellPixels(best), Math.max(48, cellPixels(best) * 0.96));
+  for (const under of ROOM.under)
+    for (const beside of ROOM.beside) {
+      const next = view(under, beside);
+      if (cellPixels(next) > cell - 0.01) best = next;
+    }
+  return best;
 }
 
 /** 大廳裡角色之間的距離 */
@@ -137,11 +203,13 @@ export const LINE_UP = 0.82;
 /** 平視一排角色：首頁、大廳、換造型用 */
 export function fitChefs(width: number, height: number, pad: Insets, count: number): View {
   const half = ((count - 1) * LINE_UP) / 2 + 0.42;
-  const corners = [-half, half].flatMap((x): Spot[] => [
-    [x, 0, 0.3],
-    [x, 1.12, 0],
-  ]);
-  return frame(width, height, pad, 0.2, corners);
+  return frame(
+    width,
+    height,
+    pad,
+    0.2,
+    [-half, half].flatMap((x) => spots([x, 0, 0.3], [x, 1.12, 0])),
+  );
 }
 
 /** 結帳單的寬度、和旁邊的人隔多遠（rem 的十倍，和 styles.css 的 .bill 對齊） */

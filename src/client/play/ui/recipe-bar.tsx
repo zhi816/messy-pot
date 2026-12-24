@@ -32,7 +32,7 @@ const TALLEST = 3;
 export function iconSize(room: number, dishes: readonly number[], ratios: readonly number[]): number {
   const tight = dishes.length > 3;
   // 和 styles.css 的 .rail 對齊：成品盤加左右留白、組與組的間距、料與料之間的分隔線
-  const [frame, apart, cut] = tight ? [5.7, 0.5, 0.65] : [6.9, 1, 0.95];
+  const [frame, apart, cut] = tight ? [5.7, 0.5, 0.65] : [6.3, 1, 0.95];
   const parts = dishes.reduce((sum, n) => sum + n, 0);
   const fixed =
     1.6 +

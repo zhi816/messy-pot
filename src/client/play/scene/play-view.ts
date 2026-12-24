@@ -7,25 +7,33 @@ import { heatState } from '../../../shared/sim/cooking.ts';
 import { RULES } from '../../../shared/sim/rules.ts';
 import {
   BURNT,
-  type CallWire,
   type ChefWire,
   type Item,
-  type OrderWire,
   type Process,
   type StationWire,
   type TerrainWire,
 } from '../../../shared/sim/types.ts';
 import type { ChefPose } from '../../contract.ts';
-import type { Side } from '../model/bubbles.ts';
 import { stepAside } from '../model/crowd.ts';
+import { GuestTracker } from '../model/guests.ts';
 import { seatColor } from '../model/looks.ts';
-import { PAYER, Queue, type Stand } from '../model/queue.ts';
-import { TILE, wallSink, worldX, worldZ } from '../model/view.ts';
+import {
+  isStand,
+  type Place,
+  placeId,
+  placesOf,
+  plateOf,
+  type Seat,
+  shifted,
+  standsIn,
+  wholeMap,
+} from '../model/seats.ts';
+import { TILE, WALL_TALL, wallFor, worldX, worldZ } from '../model/view.ts';
 import { type Act, Chef } from './chef.ts';
 import { guestShape } from './chef-model.ts';
 import { dirtyShape, dishShape, foodShape, itemShape, stackShape, type Ware } from './food.ts';
 import type { Kit } from './kit.ts';
-import { buildKitchen, type Seat, seatOf, topHeight } from './kitchen.ts';
+import { buildKitchen, topHeight } from './kitchen.ts';
 import { box, disc, EMPTY, fuse, lathe, put, ring, type Shape } from './shape.ts';
 import { geometryOf, type Stage } from './stage.ts';
 
@@ -82,21 +90,6 @@ class Slot {
   }
 }
 
-/** 客人現在在哪裡，給頭上的泡泡用（公尺） */
-export interface GuestAt {
-  /** 單號；叫人結帳的是 PAYER；正在吃的是桌子的 id */
-  id: string;
-  x: number;
-  /** 比站在地上高多少 */
-  y: number;
-  z: number;
-  /** 桌子或窗口在他的哪一邊 */
-  toward: Side;
-}
-
-/** 站在窗口外的客人比坐著的高 */
-const STANDING = 0.2;
-
 /** 一位客人：來和離開時滑進滑出，吃東西會輕輕晃 */
 class Guest {
   readonly slot: Slot;
@@ -110,20 +103,19 @@ class Guest {
   ) {
     this.slot = new Slot(shelf, stage, parent);
   }
-  /** face：長相，沒給就維持原本的 */
+  /** face：長相。同一位客人從頭到尾都一樣，續點、吃飯、結帳也不換 */
   update(
     dt: number,
     time: number,
     at: Seat,
     present: boolean,
-    face: number | undefined,
-    eating = false,
-  ): void {
+    face: number,
+    stands: boolean,
+    eating: boolean,
+  ) {
     const { slot } = this;
-    if (face !== undefined && this.here < 0.05) {
-      const seed = face % 24;
-      slot.show(`guest${seed}`, () => guestShape(this.kit, seed * 977 + 13));
-    } else if (present && !slot.shown) slot.show('guest0', () => guestShape(this.kit, 13));
+    const seed = face % 24;
+    if (present) slot.show(`guest${seed}${stands}`, () => guestShape(this.kit, seed * 977 + 13, stands));
     this.here += ((present ? 1 : 0) - this.here) * Math.min(1, dt * 6);
     if (!present && this.here < 0.03) slot.hide();
     const away = 1 - this.here;
@@ -187,12 +179,6 @@ const frameOf = (hex: string): Shape => {
   );
 };
 
-const hash = (s: string): number => {
-  let h = 7;
-  for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 2147483647;
-  return h || 1;
-};
-
 interface Spot {
   station: Station;
   group: Group;
@@ -202,8 +188,8 @@ interface Spot {
   dirty: Slot;
   extra: Slot;
   dishes: Slot[];
-  guest: Guest;
-  seat: Seat;
+  /** 菜、髒盤子和小費放在哪裡：坐椅子的客人，東西放在他面前的桌上 */
+  plate: { x: number; z: number };
 }
 
 export interface Frame {
@@ -221,9 +207,9 @@ export class PlayView {
   private readonly shelf = new Shelf();
   private readonly spots: Spot[] = [];
   private readonly movers = new Map<string, Group>();
-  private readonly queue: Queue;
-  private stands: ReadonlyMap<string, Stand> = new Map();
-  private readonly line = new Map<string, { guest: Guest; at: Seat }>();
+  private readonly places: ReadonlyMap<string, Place>;
+  private readonly tracker: GuestTracker;
+  private readonly guests = new Map<string, { guest: Guest; at: Place; face: number; eating: boolean }>();
   /** ax、ay：和別人站在一起時，畫面上往旁邊讓了多少（格） */
   private readonly chefs = new Map<
     number,
@@ -233,19 +219,18 @@ export class PlayView {
   private readonly aimMark: Mesh;
   private readonly wall: Mesh;
   private readonly ware: Ware;
-  private readonly hasChairs: boolean;
   private tapLeft = 0;
   private time = 0;
 
   constructor(
     private readonly stage: Stage,
     private readonly kit: Kit,
-    level: LevelDef,
+    private readonly level: LevelDef,
     readonly map: LevelMap,
   ) {
     this.ware = (level.container ?? 'plate') as Ware;
-    this.queue = new Queue(map);
-    this.hasChairs = map.stations.some((s) => s.kind === 'chair');
+    this.places = new Map(placesOf(level, map).map((p) => [p.id, p]));
+    this.tracker = new GuestTracker(level, map);
     const model = buildKitchen(kit, level, map);
     this.wall = stage.mesh(model.wall);
     this.root = stage.group(stage.mesh(model.still), this.wall);
@@ -279,8 +264,7 @@ export class PlayView {
       dirty: slot(),
       extra: slot(),
       dishes: [slot(), slot(), slot()],
-      guest: new Guest(this.shelf, this.stage, group, this.kit),
-      seat: seatOf(this.map, station),
+      plate: plateOf(this.map, station),
     };
     const top = topHeight(station);
     spot.item.mesh.position.y = top;
@@ -293,12 +277,16 @@ export class PlayView {
     spot.clean.mesh.position.set(sink ? 0.2 : 0, sink ? 0.6 : top, sink ? -0.12 : 0);
     spot.dirty.mesh.position.set(sink ? -0.1 : 0, sink ? 0.46 : top, sink ? 0.08 : 0);
     spot.extra.mesh.position.y = top;
+    spot.dirty.mesh.position.x += spot.plate.x;
+    spot.dirty.mesh.position.z += spot.plate.z;
     return spot;
   }
 
   /** 畫面變高變矮時，後牆露出多少跟著變 */
   fit(height: number): void {
-    this.wall.position.y = -wallSink(height);
+    const shown = wallFor(height, this.map.grid.h, standsIn(this.level, wholeMap(this.map)));
+    this.wall.visible = shown > 0;
+    this.wall.position.y = shown - WALL_TALL;
   }
 
   /** 點下去的回饋：地板上一圈波紋 */
@@ -351,18 +339,8 @@ export class PlayView {
       group.position.set(o.x * TILE, 0, o.y * TILE);
     }
 
-    const guests = new Map<string, number>();
-    const line: string[] = [];
-    for (const [key, value] of f.entities) {
-      if (key[0] !== 'o') continue;
-      const o = value as unknown as OrderWire;
-      if (o.at) guests.set(o.at, hash(o.at + key));
-      else line.push(key);
-    }
-    this.lineUp(line, f);
-    const call = f.entities.get('n') as CallWire | undefined;
-    if (call && !guests.has(call.at)) guests.set(call.at, hash(call.at));
-    for (const spot of this.spots) this.place(spot, f, guests.get(spot.station.id));
+    this.seat(f);
+    for (const spot of this.spots) this.place(spot, f);
 
     const seen = new Set<number>();
     const aside = stepAside(f.chefs, f.me, this.map.grid);
@@ -396,65 +374,30 @@ export class PlayView {
     this.marks(f);
   }
 
-  /** 櫃檯關的客人：站在窗口外，換位子時走過去 */
-  private lineUp(orders: string[], f: Frame): void {
-    orders.sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
-    const call = f.entities.get('n') as CallWire | undefined;
-    this.stands = this.queue.update(
-      orders,
-      (s) => (f.entities.get(s.id) as StationWire | undefined)?.off === 1,
-      call?.at,
-    );
-    for (const [key, stand] of this.stands) {
-      const to = this.standAt(stand);
-      const old = this.line.get(key);
-      if (!old) {
-        this.line.set(key, { guest: new Guest(this.shelf, this.stage, this.root, this.kit), at: to });
-        continue;
-      }
-      const step = Math.min(1, f.dt * 5);
-      old.at = { ...to, x: old.at.x + (to.x - old.at.x) * step, z: old.at.z + (to.z - old.at.z) * step };
+  /** 客人照伺服器給的位置坐好、站好。從門走進來的動畫之後再接（W5 3b），現在人到了才出現 */
+  private seat(f: Frame): void {
+    const here = new Set<string>();
+    const taken = new Set<string>();
+    for (const p of this.tracker.update(f.entities, f.tick)) {
+      if (p.moving) continue;
+      const id = placeId(p.at, p.stand);
+      const place = this.places.get(id);
+      if (!place) continue;
+      // 單子在前、等結帳的在後：站在同一處時，等結帳的往旁邊讓
+      const at = taken.has(id) ? shifted(place) : place;
+      taken.add(id);
+      here.add(p.key);
+      const old = this.guests.get(p.key);
+      const guest = old?.guest ?? new Guest(this.shelf, this.stage, this.root, this.kit);
+      this.guests.set(p.key, { guest, at, face: p.seed, eating: p.phase === 'eating' });
     }
-    for (const [key, { guest, at }] of this.line) {
-      const present = this.stands.has(key);
-      const face = key === PAYER && call ? `${call.at}${call.k}` : key;
-      guest.update(f.dt, this.time, at, present, present ? hash(face) : undefined);
+    for (const [key, { guest, at, face, eating }] of this.guests) {
+      const present = here.has(key);
+      guest.update(f.dt, this.time, at, present, face, isStand(at.id), eating);
       if (present || guest.slot.shown) continue;
       guest.slot.mesh.removeFromParent();
-      this.line.delete(key);
+      this.guests.delete(key);
     }
-  }
-  private standAt({ x, y, window }: Stand): Seat {
-    const { w, h } = this.map.grid;
-    const seat = seatOf(this.map, window);
-    return { x: worldX(w, x) + seat.x, y: seat.y + STANDING, z: worldZ(h, y) + seat.z, ry: seat.ry };
-  }
-
-  /** 場上每位客人的位置：等點餐、等菜、叫人結帳、正在吃 */
-  guests(entities: Frame['entities']): GuestAt[] {
-    const out: GuestAt[] = [];
-    const add = (id: string, at: Seat) => {
-      const [dx, dz] = [Math.sin(at.ry), Math.cos(at.ry)];
-      const toward: Side =
-        Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'right' : 'left') : dz > 0 ? 'below' : 'above';
-      out.push({ id, x: at.x, y: at.y, z: at.z, toward });
-    };
-    const { w, h } = this.map.grid;
-    const table = (id: string, key: string) => {
-      const s = this.map.byId.get(id);
-      if (!s) return;
-      const seat = seatOf(this.map, s);
-      add(key, { ...seat, x: worldX(w, s.x) + seat.x, z: worldZ(h, s.y) + seat.z });
-    };
-    for (const [key, value] of entities) {
-      const { at } = value as unknown as OrderWire;
-      if (key[0] === 'o' && at) table(at, key);
-      if (key[0] === 's' && (value as unknown as StationWire).eat !== undefined) table(key, key);
-    }
-    for (const [key, stand] of this.stands) add(key, this.standAt(stand));
-    const call = entities.get('n') as CallWire | undefined;
-    if (call && !this.stands.has(PAYER)) table(call.at, PAYER);
-    return out;
   }
 
   private marks(f: Frame): void {
@@ -478,7 +421,7 @@ export class PlayView {
     return item.t === 'food' ? item.p : `${this.ware}${item.d ?? ''}:${item.c.join('/')}`;
   }
 
-  private place(spot: Spot, f: Frame, guest: number | undefined): void {
+  private place(spot: Spot, f: Frame): void {
     const { station: s } = spot;
     const wire = (f.entities.get(s.id) ?? {}) as StationWire;
 
@@ -528,6 +471,9 @@ export class PlayView {
     } else if (wire.off) spot.extra.show(`cover${s.kind}`, () => put(cover(s), { y: -topHeight(s) }));
     else if (wire.tip && !wire.eat) spot.extra.show('tip', coins);
     else spot.extra.hide();
+    const tip = wire.tip !== undefined && !wire.off && !wire.fire;
+    spot.extra.mesh.position.x = tip ? spot.plate.x : 0;
+    spot.extra.mesh.position.z = tip ? spot.plate.z : 0;
 
     const on = wire.on ?? [];
     spot.dishes.forEach((slot, i) => {
@@ -538,15 +484,15 @@ export class PlayView {
         slot.show(`dish:${id}`, () => dishShape(this.kit, r.container, r.parts));
         const a = (i / Math.max(1, on.length)) * Math.PI * 2;
         const far = on.length > 1 ? 0.14 : 0;
-        slot.mesh.position.set(Math.sin(a) * far, topHeight(s), Math.cos(a) * far);
+        slot.mesh.position.set(
+          spot.plate.x + Math.sin(a) * far,
+          topHeight(s),
+          spot.plate.z + Math.cos(a) * far,
+        );
         slot.size = on.length > 1 ? 0.72 : 0.95;
       }
     });
 
-    if (s.kind === 'chair' || (s.kind === 'table' && !this.hasChairs)) {
-      const present = guest !== undefined || wire.eat !== undefined;
-      spot.guest.update(f.dt, this.time, spot.seat, present, guest, wire.eat !== undefined);
-    }
     for (const slot of [spot.item, spot.cook, spot.clean, spot.dirty, spot.extra, ...spot.dishes]) {
       if (slot.shown) slot.tick(f.dt);
     }

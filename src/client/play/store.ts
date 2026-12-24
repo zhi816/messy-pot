@@ -8,7 +8,7 @@ import { createSession } from '../net/session.ts';
 import { createWebPlatform } from '../platform/web.ts';
 import type { Box } from './model/bubbles.ts';
 import { toastOf } from './model/hud.ts';
-import { billSpots, type Insets, kitchenPad, ledgePad, lineOrder } from './model/view.ts';
+import { billSpots, type Insets, ledgePad, lineOrder } from './model/view.ts';
 import { type Actor, Director, type Scene } from './scene/director.ts';
 import { keepAwake, screen, tryLandscape } from './screen.ts';
 
@@ -292,7 +292,7 @@ export class Store {
     }
     // 還在載入：畫面上只有提示卡
     if (!map || !level) return { kind: 'chefs', actors: [], me, pad: beside(0.58) };
-    return { kind: 'kitchen', session, level, pad: kitchenPad(h, u, safe), u, safe };
+    return { kind: 'kitchen', session, level, u, safe };
   }
 }
 

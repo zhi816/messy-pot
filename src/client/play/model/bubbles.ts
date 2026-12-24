@@ -21,10 +21,8 @@ export interface Ask {
   chin: number;
   w: number;
   h: number;
-  /** 桌子或窗口在客人的哪一邊 */
-  toward: Side;
-  /** 剩餘耐心 0–1，越少越先排 */
-  left: number;
+  /** 桌子或出餐口在他的哪一邊：別的地方放得下就不放這邊 */
+  toward?: Side;
 }
 export interface Placed extends Box {
   id: string;
@@ -36,7 +34,8 @@ export interface Placed extends Box {
 export const BUBBLE = { h: 32, ask: 66, one: 62, more: 31, edge: 3 } as const;
 /** 泡泡和頭之間留給尖角的距離 */
 const TAIL = 6;
-const GAP = 3;
+/** 放在下巴底下時貼著脖子：蓋到的是他自己的身體 */
+const CHIN_TAIL = -4;
 
 /** 等菜的泡泡：耐心圓餅加上每道菜 */
 export const orderWidth = (dishes: number): number => BUBBLE.one + (dishes - 1) * BUBBLE.more;
@@ -81,100 +80,143 @@ export function waitingBox(width: number, u: number, safe: Insets): Box {
   return { x: (safe.left + width - safe.right - w) / 2, y: safe.top + 6 * u, w, h: 46 * u };
 }
 
-/** 一個泡泡可以放的所有位置，和它離最好的位置差多少 */
-function options(a: Ask): [Placed, number][] {
+/** 尖角離泡泡兩端至少多遠，才不會畫到圓角上 */
+const TIP = 14;
+
+/** 一個泡泡可以放的所有位置，和它比頭正上方差多少：先放頭上，再左右挪、抬高，最後放旁邊和下面 */
+function options(a: Ask, u: number): [Placed, number][] {
   const out: [Placed, number][] = [];
   const add = (x: number, y: number, side: Side, cost: number) =>
-    out.push([{ id: a.id, w: a.w, h: a.h, x, y, side }, cost + (side === a.toward ? 0 : 45)]);
-  for (const slide of [0, -0.1, 0.1, -0.2, 0.2, -0.3, 0.3, -0.42, 0.42]) {
-    const x = a.x - a.w / 2 + slide * a.w;
-    const off = Math.abs(slide) * 60;
-    // 位子靠太近時，後面的單往外疊一層
-    for (const lift of [0, 6, 14, 24, a.h + 9, a.h * 2 + 18])
-      add(x, a.y - TAIL - a.h - lift, 'above', off + lift * 2);
-    for (const drop of [0, 6, a.h + 9]) add(x, a.chin + TAIL + drop, 'below', off + drop * 2);
+    out.push([{ id: a.id, w: a.w, h: a.h, x, y, side }, cost + (side === a.toward ? 40 : 0)]);
+  const slide = a.w / 2 - TIP * u;
+  for (let k = -8; k <= 8; k++) {
+    const x = a.x - a.w / 2 + (k / 8) * slide;
+    const off = Math.abs(k / 8) * slide;
+    for (const lift of [0, 6, 14, 24, 38]) add(x, a.y - (TAIL + lift) * u - a.h, 'above', off + lift * 2);
+    for (const drop of [0, 5, 10, 18, 28, 38])
+      add(x, a.chin + (CHIN_TAIL + drop) * u, 'below', 30 + off + drop * 2);
   }
   const mid = (a.y + a.chin) / 2 - a.h / 2;
-  for (const drop of [0, 6, -6, 13, -13, 20]) {
-    for (const far of [0, a.w * 0.5, a.w + 6]) {
-      const cost = Math.abs(drop) * 2 + far * 2;
-      add(a.x + 19 + far, mid + drop, 'right', cost);
-      add(a.x - 19 - a.w - far, mid + drop, 'left', cost);
+  for (const far of [0, 8, 16, 32, 48, 64]) {
+    for (const dy of [0, -8, 8, -16, 16, -24, 24]) {
+      const cost = 40 + far + Math.abs(dy);
+      add(a.x + (19 + far) * u, mid + dy * u, 'right', cost);
+      add(a.x - (19 + far) * u - a.w, mid + dy * u, 'left', cost);
     }
   }
   return out;
 }
 
 /** 尖角到自己客人之間的那一段：裡面有別的客人的話，看起來會像是他的泡泡 */
-function between(a: Ask, b: Placed): Box {
-  if (b.side === 'above') return { x: a.x - 7, y: b.y + b.h, w: 14, h: Math.max(0, a.y - b.y - b.h) };
-  if (b.side === 'below') return { x: a.x - 7, y: a.chin, w: 14, h: Math.max(0, b.y - a.chin) };
-  const y = (a.y + a.chin) / 2 - 7;
-  if (b.side === 'right') return { x: a.x + 12, y, w: Math.max(0, b.x - a.x - 12), h: 14 };
-  return { x: b.x + b.w, y, w: Math.max(0, a.x - 12 - b.x - b.w), h: 14 };
+function between(a: Ask, b: Placed, u: number): Box {
+  if (b.side === 'above') return { x: a.x - 7 * u, y: b.y + b.h, w: 14 * u, h: Math.max(0, a.y - b.y - b.h) };
+  if (b.side === 'below') return { x: a.x - 7 * u, y: a.chin, w: 14 * u, h: Math.max(0, b.y - a.chin) };
+  const y = (a.y + a.chin) / 2 - 7 * u;
+  if (b.side === 'right') return { x: a.x + 12 * u, y, w: Math.max(0, b.x - a.x - 12 * u), h: 14 * u };
+  return { x: b.x + b.w, y, w: Math.max(0, a.x - 12 * u - b.x - b.w), h: 14 * u };
 }
 
 export interface Around {
   /** 泡泡要留在這個範圍裡 */
   area: Box;
-  /** 不能蓋住的介面 */
-  hud: readonly Box[];
-  /** 盡量不要蓋住的臉 */
-  faces: readonly Box[];
-  /** 剛才放在哪裡：差不多好的話就不要搬 */
-  before?: ReadonlyMap<string, Placed>;
+  /** 不能蓋：分數、按鈕、時間、門、放菜的格子、出餐口 */
+  keep: readonly Box[];
+  /** 盡量不蓋：其他工作站 */
+  tops: readonly Box[];
+  u: number;
+  /** 差不多好的話，放在離這裡近的位置 */
+  near?: Box;
 }
 
-export function placeBubbles(asks: readonly Ask[], { area, hud, faces, before }: Around): Placed[] {
-  const queue = [...asks].sort((p, q) => p.left - q.left);
-  const tries = new Map(
-    queue.map((a) => {
-      const old = before?.get(a.id);
-      const priced = options(a).map(([b, base]): [Placed, number] => {
-        const out =
-          Math.max(0, area.x - b.x) +
-          Math.max(0, b.x + b.w - area.x - area.w) +
-          Math.max(0, area.y - b.y) +
-          Math.max(0, b.y + b.h - area.y - area.h);
-        let cost = base + out * 400;
-        for (const h of hud) cost += cover(b, h, GAP) * 20;
-        for (const f of faces) cost += cover(b, f) * 1.5 + cover(between(a, b), f) * 8;
-        if (old && Math.abs(old.x - b.x) < 1 && Math.abs(old.y - b.y) < 1) cost -= 60;
-        return [b, cost];
-      });
-      return [a.id, priced];
-    }),
-  );
-  /** 照一種順序放：先放的先挑，再重放兩輪，先放的也有機會讓一點位子出來 */
-  const settle = (order: readonly Ask[]) => {
-    const at = new Map<string, Placed>();
-    let total = 0;
-    for (let round = 0; round < 3; round++) {
-      total = 0;
-      for (const a of order) {
-        const others = [...at.values()].filter((b) => b.id !== a.id).map((b) => framed(b));
-        let least = Number.POSITIVE_INFINITY;
-        for (const [b, price] of tries.get(a.id)!) {
-          if (price >= least) continue;
-          const box = framed(b);
-          const cost = others.reduce((sum, o) => sum + cover(box, o) * 20, price);
-          if (cost < least) {
-            least = cost;
-            at.set(a.id, b);
-          }
-        }
-        total += least;
+/** 蓋到不能蓋的東西就貴到不會被選，除非真的沒有別的地方 */
+const NEVER = 1e4;
+/** 最多試幾種擺法 */
+const TRIES = 40_000;
+
+/** 客人的臉（到嘴巴底下）。別人的泡泡不能蓋 */
+export const faceOf = (a: Pick<Ask, 'x' | 'y' | 'chin'>, u: number): Box => ({
+  x: a.x - 12 * u,
+  y: a.y,
+  w: 24 * u,
+  h: a.chin - a.y - 3 * u,
+});
+
+type Priced = readonly [at: Placed, box: Box, cost: number];
+
+/** 這位客人所有放得進畫面的位置，便宜的在前 */
+function price(a: Ask, all: readonly Ask[], { area, keep, tops, u, near }: Around): Priced[] {
+  const faces = all.filter((b) => b.id !== a.id).map((b) => faceOf(b, u));
+  return options(a, u)
+    .flatMap(([b, base]): Priced[] => {
+      const inside =
+        b.x >= area.x && b.y >= area.y && b.x + b.w <= area.x + area.w && b.y + b.h <= area.y + area.h;
+      if (!inside) return [];
+      const box = framed(b, BUBBLE.edge * u);
+      const line = between(a, b, u);
+      let cost = base;
+      for (const k of keep) {
+        if (cover(box, k) > 0) cost += NEVER + cover(box, k);
+        // 尖角跨過出餐口或別人的菜，看起來像是在說那個東西
+        else if (cover(line, k) > 0) cost += 80;
       }
+      for (const f of faces) if (cover(box, f) + cover(line, f) > 0) cost += NEVER + cover(box, f);
+      for (const t of tops) cost += (45 * cover(box, t)) / (t.w * t.h);
+      if (near) cost += Math.hypot(b.x + b.w / 2 - near.x - near.w / 2, b.y - near.y) * 0.6;
+      return [[b, box, cost]];
+    })
+    .sort((p, q) => p[2] - q[2]);
+}
+
+/** 只放一個，一定不蓋到不能蓋的東西；放不下是 null */
+export function placeOne(a: Ask, all: readonly Ask[], around: Around): Placed | null {
+  const [best] = price(a, all, around);
+  return best && best[2] < NEVER ? best[0] : null;
+}
+
+/**
+ * 全部客人同時有泡泡時，每個人的固定位置。整局只算一次，誰來誰走都不搬。
+ * 互不重疊；真的排不下時才會蓋到別的東西，tests/unit/play/bubbles.test.ts 會抓出是哪一關哪一位
+ */
+export function placeBubbles(asks: readonly Ask[], around: Around): Placed[] {
+  const priced = asks.map((a) => price(a, asks, around));
+  const order = asks.map((_, i) => i).sort((i, j) => roomy(priced[i]!) - roomy(priced[j]!));
+  // 後面的人最少還要花多少，用來早點放棄比較差的擺法
+  const rest = order.map((_, k) => order.slice(k).reduce((sum, i) => sum + (priced[i]![0]?.[2] ?? 0), 0));
+  let [tries, least] = [0, Number.POSITIVE_INFINITY];
+  let best: Placed[] = [];
+  const now: { at: Placed; box: Box }[] = [];
+  const go = (k: number, cost: number): void => {
+    if (k === order.length) {
+      least = cost;
+      best = now.map((n) => n.at);
+      return;
     }
-    return { at, total };
+    for (const [at, box, price] of priced[order[k]!]!) {
+      if (tries > TRIES || cost + price + (rest[k + 1] ?? 0) >= least) return;
+      tries++;
+      if (now.some((n) => cover(n.box, box) > 0)) continue;
+      now.push({ at, box });
+      go(k + 1, cost + price);
+      now.pop();
+    }
   };
-  // 最急的先挑；換別人先挑明顯比較不擠時才換
-  let best = settle(queue);
-  for (let k = 1; k < queue.length; k++) {
-    const other = settle([...queue.slice(k), ...queue.slice(0, k)]);
-    if (other.total < best.total - 60) best = other;
-  }
-  return [...best.at.values()];
+  go(0, 0);
+  // 畫面小到一定會疊在一起：各自放在自己最好的位置
+  return best.length > 0 ? best : priced.flatMap((all) => (all[0] ? [all[0][0]] : []));
+}
+const roomy = (all: readonly Priced[]): number => all.filter((o) => o[2] < NEVER).length;
+
+/** 泡泡比留的位子窄時：靠近自己的客人，尖角才短 */
+export function within(slot: Placed, w: number, headX: number): Placed {
+  if (w >= slot.w) return slot;
+  const free = slot.w - w;
+  const x = {
+    above: Math.min(free, Math.max(0, headX - w / 2 - slot.x)),
+    below: Math.min(free, Math.max(0, headX - w / 2 - slot.x)),
+    left: free,
+    right: 0,
+  }[slot.side];
+  return { ...slot, x: slot.x + x, w };
 }
 
 /** 幾個備選位置裡最空的一個。was：上次選第幾個，差不多就不換，名牌才不會跳來跳去 */

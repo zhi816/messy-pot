@@ -3,14 +3,15 @@ import { type Signal, signal } from '@preact/signals';
 import { h, render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { partSteps } from '../../../src/client/play/model/hud.ts';
+import { standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
 import {
   cellPixels,
-  fitView,
-  kitchenPad,
+  fitKitchen,
   project,
   railHeight,
   TILE,
-  wallShown,
+  TOP,
+  wallFor,
 } from '../../../src/client/play/model/view.ts';
 import type { Store } from '../../../src/client/play/store.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
@@ -187,17 +188,24 @@ describe('遊戲中版面', () => {
   ] as const;
   const uiScale = (w: number, h: number) => Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
 
-  it.each(SCREENS)('$name 每一關一格至少 40 px，牆頂和底排都看得到', ({ w, h, safe }) => {
+  /** 櫃檯關要讓出客人站的地方。只有最矮的畫面（工具列還在的小手機）這五關放不到 40，是 36–37.5 */
+  const SMALLER = ['2-5', '2-6', '3-3', '3-5', '3-6'];
+  it.each(SCREENS)('$name 每一關一格夠大（40 px），牆頂和底排都看得到', ({ name, w, h, safe }) => {
     const u = uiScale(w, h);
-    const pad = kitchenPad(h, u, safe);
     for (const level of LEVELS) {
-      const { grid } = parseLevel(level);
+      const map = parseLevel(level);
       // 大場地分兩個畫面，一次只看其中一個（ADR-0043）
-      for (const [, , cols, rows] of level.screens ?? [[0, 0, grid.w, grid.h] as const]) {
-        const view = fitView(w, h, pad, cols, rows);
-        expect(cellPixels(view)).toBeGreaterThanOrEqual(40);
+      for (const rect of level.screens ?? [wholeMap(map)]) {
+        const [, , cols, rows] = rect;
+        const stands = standsIn(level, rect);
+        const view = fitKitchen(w, h, u, safe, [cols, rows], stands);
+        const least = name === '667×325' && stands.length > 0 && SMALLER.includes(level.id) ? 36 : 40;
+        expect(cellPixels(view), level.id).toBeGreaterThanOrEqual(least);
         const [back, front] = [(-rows / 2) * TILE, (rows / 2) * TILE];
-        expect(project(view, 0, wallShown(h), back - 0.29).y).toBeGreaterThanOrEqual(safe.top);
+        const wall = wallFor(h, rows, stands);
+        // 沒有放牆的關卡，看後排檯面
+        const top = wall > 0 ? project(view, 0, wall, back - 0.29) : project(view, 0, TOP, back);
+        expect(top.y).toBeGreaterThanOrEqual(safe.top);
         expect(project(view, 0, 0, front).y).toBeLessThanOrEqual(h - safe.bottom - railHeight(u));
       }
     }
