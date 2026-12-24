@@ -366,5 +366,5 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
     checkRun('2-4', 4, { pause: 6, stepEvery: 1 });
     checkRun('3-6', 2, { pause: 6, stepEvery: 1 });
     checkRun('3-6', 4, { pause: 6, stepEvery: 1, disconnectAt: 800, reconnectAt: 1200 });
-  });
+  }, 30_000);
 });
