@@ -24,7 +24,7 @@
   "lane": [[9, -1], [0, -1]],
   "stand": [[0, -1], [2, -1], [4, -1], [6, -1], [8, -1]],
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 19.9, "orders": 11, "fullScore": 435, "stars": [100, 190, 355]},

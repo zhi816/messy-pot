@@ -687,7 +687,7 @@ export class Game {
     }
     if (order?.ask) {
       delete order.ask;
-      this.emit('ask', { r: order.r }, at);
+      this.emit('ask', { r: [...order.r] }, at);
       did = true;
     }
     const dish = this.kitchen.dishIn(chef.hold);
@@ -858,7 +858,8 @@ export class Game {
       if (!counter) {
         // 任何情況都不能沒夾到菜就算完成（classic.md §4）
         const n = Math.round(
-          patienceSeconds(orderWork(this.level, [wanted]), this.level, Boolean(order.hurry)) * TICK_HZ,
+          patienceSeconds(orderWork(this.level, [wanted]), this.level, Boolean(order.hurry), this.crew) *
+            TICK_HZ,
         );
         order.n = n;
         order.b = this.tick;
@@ -959,7 +960,8 @@ export class Game {
         const alt = this.buffetStationFor(wanted);
         if (alt) bf.target = alt.id;
         const n = Math.round(
-          patienceSeconds(orderWork(this.level, [wanted]), this.level, Boolean(order.hurry)) * TICK_HZ,
+          patienceSeconds(orderWork(this.level, [wanted]), this.level, Boolean(order.hurry), this.crew) *
+            TICK_HZ,
         );
         order.n = n;
         order.b = this.tick;
@@ -1463,7 +1465,7 @@ export class Game {
     const n = Math.round(
       (isBuffet && hasBuffet
         ? BUFFET_PLATE_SEC * RULES.stage(this.level.index).patienceFactor * (hurry ? RULES.hurryFactor : 1)
-        : patienceSeconds(orderWork(this.level, r), this.level, hurry)) * TICK_HZ,
+        : patienceSeconds(orderWork(this.level, r), this.level, hurry, this.crew)) * TICK_HZ,
     );
     const named = this.start !== null && this.callsNext(now);
     const seat = at ? this.map.byId.get(at) : undefined;
@@ -1487,7 +1489,7 @@ export class Game {
       ...(seat && !second && isEvery(id, this.level.secondRoundEvery) ? { again: true as const } : {}),
       ...(named ? { named: true as const } : {}),
     });
-    this.emit('order', { r }, seat ? { id: seat.id } : {});
+    this.emit('order', { r: [...r] }, seat ? { id: seat.id } : {});
   }
 
   /** 到時間就開門或入座；滿了就延後，不跳過；場上太空就提早來 */

@@ -95,7 +95,7 @@
 |---|---|
 | `venue`、`index` | 場地、場地裡的第幾關。`index` 對應 `scoring.v1.json` 的 `stages` |
 | `grid`、`crates`、`spawns` | 地圖、食材箱內容、4 個出生點 `[x, y]` |
-| `service` | `counter` 送到出餐口，`table` 送到桌邊 |
+| `service` | `counter` 送到出餐口，`table` 送到桌邊，`buffet` 客人自己到餐檯夾菜（先送空盤，再補餐檯） |
 | `features.wash`、`features.fire` | 盤子要不要洗、燒焦後會不會著火 |
 | `orderCycle` | 訂單順序，照順序循環。一張單可以有 1–3 樣；每樣送到就入帳，小費要整張單送完才給 |
 | `tutorial` | 有新東西：送出第一道菜才開始計時，最多等 60 秒 |
@@ -106,6 +106,8 @@
 | `secondRoundEvery` | 每幾桌有一桌吃完不走，再點一輪（用名單上的下一張單） |
 | `serveTogether` | 同一張單的菜要在 12 秒內上齊，不然沒有小費 |
 | `loadAdjust` | 這關個別調整出單快慢，依人數 |
+| `patienceAdjust` | 這關個別調整耐心，依人數，寫法同 `loadAdjust`，例如 `{"1": 1.3}` 是單人耐心多三成。自助餐等空盤的 30 秒不受影響 |
+| `buffet` | 自助餐檯每一格的菜 `dish`、最多放幾份 `cap`、開店時先放幾份 `start`（沒寫是 0，不能超過 `cap`；半場換上來的菜一律從 0 開始） |
 | `starTune` | 這關的星線比例，依人數。由模擬算出 |
 | `generated` | 工具算好的結果，遊戲直接讀，不要手改 |
 

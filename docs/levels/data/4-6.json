@@ -34,7 +34,7 @@
   "teaches": "總驗收：半場換菜單，兩波人潮",
   "size": [13, 14],
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 105.0, "orders": 2, "fullScore": 175, "stars": [10, 125, 225]},

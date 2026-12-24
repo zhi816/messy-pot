@@ -25,7 +25,7 @@
   "tutorial": true,
   "size": [11, 9],
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 180,
     "players": {
       "1": {"intervalSec": 68.2, "orders": 3, "fullScore": 210, "stars": [55, 130, 235]},

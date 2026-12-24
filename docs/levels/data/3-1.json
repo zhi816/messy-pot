@@ -21,7 +21,7 @@
   "teaches": "一鍋出兩份，先盛一份，下一份留著用",
   "starTune": {"1": [0.288, 0.561, 1.045], "2": [0.371, 0.707, 1.129], "3": [0.344, 0.682, 1.045], "4": [0.363, 0.709, 1.093]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 180,
     "players": {
       "1": {"intervalSec": 13.6, "orders": 12, "fullScore": 330, "stars": [95, 185, 345]},

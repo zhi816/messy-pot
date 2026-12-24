@@ -22,6 +22,10 @@ import l43 from '../../../docs/levels/data/4-3.json' with { type: 'json' };
 import l44 from '../../../docs/levels/data/4-4.json' with { type: 'json' };
 import l45 from '../../../docs/levels/data/4-5.json' with { type: 'json' };
 import l46 from '../../../docs/levels/data/4-6.json' with { type: 'json' };
+import l51 from '../../../docs/levels/data/5-1.json' with { type: 'json' };
+import l52 from '../../../docs/levels/data/5-2.json' with { type: 'json' };
+import l53 from '../../../docs/levels/data/5-3.json' with { type: 'json' };
+import l54 from '../../../docs/levels/data/5-4.json' with { type: 'json' };
 import catalog from '../../../docs/levels/data/catalog.json' with { type: 'json' };
 import { type Container, recipeOf } from '../recipes.ts';
 import { RULES } from '../sim/rules.ts';
@@ -72,6 +76,7 @@ export interface RawLevel {
   secondRoundEvery?: number;
   serveTogether?: boolean;
   loadAdjust?: Record<string, number>;
+  patienceAdjust?: Record<string, number>;
   teaches: string;
   generated: {
     rulesVersion: number;
@@ -89,6 +94,10 @@ export const RAW_LEVELS = [
   l44,
   l45,
   l46,
+  l51,
+  l52,
+  l53,
+  l54,
   l11,
   l12,
   l13,
@@ -152,6 +161,7 @@ export function toLevel(raw: RawLevel): LevelDef {
     ...(raw.secondRoundEvery ? { secondRoundEvery: raw.secondRoundEvery } : {}),
     ...(raw.serveTogether ? { serveTogether: true } : {}),
     ...(raw.loadAdjust ? { loadAdjust: raw.loadAdjust } : {}),
+    ...(raw.patienceAdjust ? { patienceAdjust: raw.patienceAdjust } : {}),
     ...(raw.zones ? { zones: raw.zones as { name: string; cell: Spot }[] } : {}),
     ...(raw.tables ? { tables: raw.tables } : {}),
     ...(raw.screens ? { screens: raw.screens } : {}),

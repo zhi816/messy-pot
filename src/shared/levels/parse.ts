@@ -37,7 +37,10 @@ function stationAt(def: LevelDef, ch: string): StationDef | null {
   const crate = def.crates[ch];
   if (crate) return { kind: 'box', item: crate };
   const buffet = def.buffet?.[ch];
-  if (buffet) return { kind: 'buffet', slot: ch, item: buffet.dish, cap: buffet.cap };
+  if (buffet) {
+    const { dish, cap, start } = buffet;
+    return { kind: 'buffet', slot: ch, item: dish, cap, ...(start ? { start } : {}) };
+  }
   // 桌邊與自助餐服務的關卡沒有出餐口，那一格當檯面用
   if (ch === 'P' && (def.service === 'table' || def.service === 'buffet')) return { kind: 'counter' };
   const tile = TILES[ch];

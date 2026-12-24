@@ -41,11 +41,12 @@ export const orderInterval = (level: LevelDef, crew: number, half: 0 | 1 = 0): n
   averageWork(level, half) /
   (RULES.power(crew) * RULES.stage(level.index).load * (level.loadAdjust?.[String(crew)] ?? 1));
 
-/** 耐心秒數 = clamp(2.5 × W, 45, 150) × 這一關的耐心係數（趕時間的客人再乘一次） */
-export function patienceSeconds(work: number, level: LevelDef, hurry = false): number {
+/** 耐心秒數 = clamp(2.5 × W, 45, 150) × 這一關的耐心係數（趕時間的客人再乘一次；這關有寫 patienceAdjust 就再乘那個人數的倍數） */
+export function patienceSeconds(work: number, level: LevelDef, hurry = false, crew = 0): number {
   const { timesWork, minSec, maxSec } = RULES.patience;
   const base = Math.min(Math.max(timesWork * work, minSec), maxSec);
-  return base * RULES.stage(level.index).patienceFactor * (hurry ? RULES.hurryFactor : 1);
+  const adjust = level.patienceAdjust?.[String(crew)] ?? 1;
+  return base * RULES.stage(level.index).patienceFactor * (hurry ? RULES.hurryFactor : 1) * adjust;
 }
 
 /** 每隔幾位輪到一次特別的客人：第 every、2×every… 位 */

@@ -31,6 +31,8 @@ export interface StationDef {
   /** 自助餐檯的地圖符號（'a'–'f'）與存量上限 */
   slot?: string;
   cap?: number;
+  /** 自助餐檯開店時的份數 */
+  start?: number;
   /** 輸送帶方向：0 上、1 右、2 下、3 左 */
   dir?: 0 | 1 | 2 | 3;
   /** 屬於哪一組移動流理台，對應 LevelDef.movers */
@@ -62,7 +64,7 @@ export interface MoverDef {
   travel: number;
 }
 
-export type VenueId = 'corner-pizza' | 'alley-diner' | 'breakfast-shop' | 'granny-buffet';
+export type VenueId = 'corner-pizza' | 'bay-buffet' | 'alley-diner' | 'breakfast-shop' | 'granny-buffet';
 
 /** 場地：一組共用主題和上菜方式的關卡 */
 export interface VenueDef {
@@ -81,6 +83,8 @@ export interface RushDef {
 export interface BuffetSlotDef {
   dish: string;
   cap: number;
+  /** 開店時先放幾份，沒寫是 0。半場換上來的菜一律從 0 開始 */
+  start?: number;
 }
 
 export interface ChangeDef {
@@ -141,6 +145,8 @@ export interface LevelDef {
   serveTogether?: boolean;
   /** 人數 → 負載微調 */
   loadAdjust?: Readonly<Record<string, number>>;
+  /** 人數 → 耐心倍數，沒寫是 1。自助餐等空盤的時間不受影響 */
+  patienceAdjust?: Readonly<Record<string, number>>;
   /** 分區名稱，畫面標示用 */
   zones?: readonly { name: string; cell: readonly [number, number] }[];
   /** 桌型清單（桌邊模式） */

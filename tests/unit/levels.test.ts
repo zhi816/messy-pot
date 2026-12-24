@@ -12,18 +12,28 @@ const CREWS = [1, 2, 3, 4];
 const dishesOf = (l: LevelDef) => [...new Set([...l.cycle, ...(l.change?.orderCycle ?? [])].flat())];
 
 describe('關卡資料', () => {
-  it('四個場地各六關，編號維持既定場地編號', () => {
-    expect(LEVELS).toHaveLength(24);
+  it('五個場地各六關（海灣自助餐先開前四關），編號維持既定場地編號', () => {
+    expect(LEVELS).toHaveLength(28);
     expect(VENUES.map((v) => v.id)).toEqual([
       'corner-pizza',
+      'bay-buffet',
       'alley-diner',
       'breakfast-shop',
       'granny-buffet',
     ]);
-    const prefix = { 'corner-pizza': 4, 'alley-diner': 1, 'breakfast-shop': 2, 'granny-buffet': 3 } as const;
+    const prefix = {
+      'corner-pizza': 4,
+      'bay-buffet': 5,
+      'alley-diner': 1,
+      'breakfast-shop': 2,
+      'granny-buffet': 3,
+    } as const;
     for (const v of VENUES) {
       const levels = levelsOf(v.id);
-      expect(levels.map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6].map((i) => `${prefix[v.id]}-${i}`));
+      const count = v.id === 'bay-buffet' ? 4 : 6;
+      expect(levels.map((l) => l.id)).toEqual(
+        [1, 2, 3, 4, 5, 6].slice(0, count).map((i) => `${prefix[v.id]}-${i}`),
+      );
       levels.forEach((l, i) => {
         expect(levelById(l.id)).toBe(l);
         expect(l.index).toBe(i + 1);
@@ -39,7 +49,8 @@ describe('關卡資料', () => {
     expect(open({ '4-1': 1 })).toEqual(['4-1', '4-2']);
     expect(open({}, { '4-1': 1 })).toEqual(['4-1']);
     expect(open({}, { '4-1': 2 })).toEqual(['4-1', '4-2']);
-    expect(open({ '4-1': 1, '4-2': 1 })).toEqual(['4-1', '4-2', '4-3', '1-1']);
+    expect(open({ '4-1': 1, '4-2': 1 })).toEqual(['4-1', '4-2', '4-3', '5-1']);
+    expect(open({ '5-2': 1 })).toContain('1-1');
     expect(open({ '1-2': 1 })).toContain('2-1');
     expect(open({ '2-2': 1 })).toContain('3-1');
     // 老玩家已過關的關卡不能被鎖住；未過關只在朋友房間失敗 1 次也不會提前解鎖
@@ -65,7 +76,7 @@ describe('關卡資料', () => {
 
     it('每道菜需要的食材、工作站都有', () => {
       for (const kind of ['trash', 'counter', 'plates'] as const) expect(has(kind).length).toBeGreaterThan(0);
-      if (level.service === 'table') {
+      if (level.service === 'table' || level.service === 'buffet') {
         expect(has('table').length).toBeGreaterThan(0);
         expect(has('chair').length).toBeGreaterThan(0);
         expect(map.entrance).toBeDefined();
@@ -73,6 +84,16 @@ describe('關卡資料', () => {
         expect(has('serve').length).toBeGreaterThan(0);
         expect(level.lane?.length ?? 0).toBeGreaterThanOrEqual(2);
         expect(level.stand?.length).toBe(5);
+      }
+      if (level.service === 'buffet') {
+        const offered = new Set([
+          ...Object.values(level.buffet ?? {}).map((b) => b.dish),
+          ...Object.values(level.change?.buffet ?? {}).map((b) => b.dish),
+        ]);
+        for (const r of dishesOf(level)) {
+          if (recipeOf(r).dispense) continue;
+          expect(offered.has(r), `${r} 要有 buffet 餐檯`).toBe(true);
+        }
       }
       // 要洗的關卡要有水槽
       if (level.wash) expect(has('sink').length).toBeGreaterThan(0);
