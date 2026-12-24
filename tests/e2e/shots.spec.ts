@@ -24,15 +24,17 @@ test('拍 4-1', async ({ browser }) => {
   const has = (test: RegExp) =>
     [...(host as unknown as { entities: Map<string, unknown> }).entities.keys()].filter((id) => test.test(id))
       .length;
-  const counts = { full: 0, call: 0, door: 0, busy: 0 };
+  const counts = { full: 0, pay: 0, door: 0, busy: 0 };
   let guests = 0;
+  let paid = 0;
   let last = Date.now();
   while (host.room?.phase === 'playing') {
     await host.page.waitForTimeout(150);
     const came = host.events.filter((e) => e.e === 'guest').length;
+    const pays = host.events.filter((e) => e.e === 'serve').length;
     const kind =
-      has(/^n$/) && counts.call < 4
-        ? 'call'
+      pays > paid && counts.pay < 6
+        ? 'pay'
         : has(/^o\d/) >= 5 && counts.full < 2
           ? 'full'
           : came > guests && counts.door < 5
@@ -42,6 +44,7 @@ test('拍 4-1', async ({ browser }) => {
               : null;
     if (!kind) continue;
     guests = came;
+    paid = pays;
     last = Date.now();
     counts[kind]++;
     await shot(`${kind}-${counts[kind]}`);
