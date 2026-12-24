@@ -544,6 +544,7 @@ describe('斷線（ADR-0008）', () => {
     expect(await inside(code, (r) => r.data!.phase)).toBe('playing');
     // 回來還是停著，自己按繼續才開始
     const back = await Client.join(code, a.player, a.seat);
+    await until(() => back.room?.pause?.why === 'user', '維持手動暫停');
     expect(back.room?.pause).toMatchObject({ why: 'user' });
     expect(back.room?.pause?.resumeAt).toBeUndefined();
     await back.close();

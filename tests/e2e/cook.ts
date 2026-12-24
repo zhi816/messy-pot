@@ -5,7 +5,7 @@ import { applyPatch, type Json } from '../../src/shared/entities.ts';
 import { levelById } from '../../src/shared/levels/index.ts';
 import { Terrain } from '../../src/shared/levels/terrain.ts';
 import { DEFAULT_LOOK } from '../../src/shared/look.ts';
-import type { ClockInfo, GameEvent, RoomState, ServerMsg } from '../../src/shared/protocol.ts';
+import type { ClockInfo, ErrorCode, GameEvent, RoomState, ServerMsg } from '../../src/shared/protocol.ts';
 import type { TerrainWire } from '../../src/shared/sim/types.ts';
 import { Bot } from '../helpers/bot.ts';
 import { PLAYERS } from './players.mjs';
@@ -20,6 +20,8 @@ export class Cook {
   readonly events: GameEvent[] = [];
   /** 頁面丟出的錯誤與 console.error */
   readonly errors: string[] = [];
+  /** 伺服器送來的錯誤碼（不隨 UI 提示淡出而消失） */
+  readonly serverErrors: ErrorCode[] = [];
   taps = 0;
   /** 手機直著拿、按了「直接橫著玩」：畫面順時針轉了 90° */
   turned = false;
@@ -66,6 +68,7 @@ export class Cook {
       applyPatch(this.entities, m.d ?? {}, m.f === 1);
       this.events.push(...(m.e ?? []));
     }
+    if (m.t === 'err') this.serverErrors.push(m.code);
   }
 
   private enter(room: RoomState): void {
