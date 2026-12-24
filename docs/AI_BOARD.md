@@ -76,10 +76,11 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | **Antigravity** | 2 | **W18** 換地圖的工具：地圖一換，資料、檢查、星線一次算好 | 新增 `docs/levels/tools/swap_map.py`，不改 `levels.py` | 6b 交出來以後 |
 | **Antigravity** | 3 | **W19** 真人試玩表：手機實測和朋友試玩要看什麼、怎麼記 | 只新增 `docs/playtest/FRIENDS_TEST.md` | 可以 |
 | **Antigravity** | 插隊 | **#37** 併最新 `mac/browser-test`、解衝突、CI 變綠 | 見 #37 的留言 | 等 #15 合併 |
-| **Antigravity** | 插隊 | **W5 3b** 客人走進門、椅子、門聲接到畫面，4-5、4-6 有 4 到 5 道菜的食譜欄（小圖不低於 16 px） | `src/client/play/scene/`、`ui/recipe-bar.tsx` | 等 #15 合併 |
-| **Gemini** | 1 | **W15** 音效清單：對照原作，每個遊戲事件有沒有聲音、有沒有畫面提示 | 只新增 `docs/design/SOUND_LIST.md` | 可以，等 Gemini 認領 |
-| **Gemini** | 2 | **W16** 試聽頁：每個聲音一個按鈕，宇用手機聽 | 只新增 `mockups/sounds/` | W15 交出來以後 |
-| **Gemini** | 3 | **W17** 補齊缺的音效，寫清楚授權 | `src/client/audio/`、`tests/unit/audio/`、`ASSET_REGISTER.md` | W15 審過以後 |
+| **Antigravity** | 插隊 | **W5 3b** 客人走進門、椅子、門聲接到畫面，4-5、4-6 有 4 到 5 道菜的食譜欄（小圖不低於 16 px） | `src/client/play/scene/`、`ui/recipe-bar.tsx` | 等 #15 合併。**另外要做**：門打開的動作、鏡頭切換和另一區的邊緣提示（`model/screens.ts` 算好了，畫面還沒有人用）、餐檯剩幾份。這幾個是門聲、警告聲、補菜聲關掉時唯一的提示 |
+| **Gemini** | 1 | **W15** 音效清單，#38：**對程式的部分核對過了**，有 5 個小地方要改。**和原作對照：未完成**（影片的聲音沒有人聽過，不算過） | 只改 `docs/design/SOUND_LIST.md` | 可以，照 #38 的留言改 |
+| **Gemini** | 2 | **W16** 試聽頁，#39：40 個按鈕、4 個持續聲、2 首音樂都有接到遊戲的程式，檢查全過。README 有一句要改 | 只改 `mockups/sounds/` | 可以，照 #39 的留言改 |
+| **Gemini** | 3 | **W17a** 只動音效檔就能補的：沾粉、補菜、夾菜、飲料、冰淇淋、披薩盒 | `src/client/audio/`、`tests/unit/audio/`、`ASSET_REGISTER.md`、`mockups/sounds/` | 可以，改完上面兩件就開始 |
+| **Gemini** | 4 | **W17b** 要接到畫面程式的：烤爐／炸鍋／平底鍋分開、客人快離開、付完錢出門的關門聲、走路、進房／離開／準備 | `src/client/audio/`、`src/client/play/` 的幾行 | 等 #15 和 W5 3b 合併 |
 
 - 一件工作一條分支、一個草稿 PR。兩邊的檔案不重疊，可以同時做
 - 每件要做到什麼和完成條件，在下面「工作說明」
@@ -120,14 +121,16 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 你負責**音效**。這一節看完就能開始。
 
 **0. 先確認你是誰**
-- 「Gemini」很可能是同一台 Mac 上、Antigravity 裡另開的第二個對話。**它和原本的 Antigravity 對話是兩個人**。開場的人叫你 Gemini，你就是 Gemini，這整個對話都只用這個名字
+- 你是**宇的 Mac 上的 Gemini App**，透過宇接好的檔案工具（MCP）讀寫電腦裡的檔案。你和 Antigravity 是兩個不同的程式，也是兩個人，整個對話都只用 Gemini 這個名字
+- **沒有工具會自動替你讀 `AGENTS.md`**，每次開新對話都要自己打開 `AGENTS.md`、這一節和 REQUIREMENTS.md
+- 工具能讀寫檔案，不代表能跑每一種指令。跑不了、逾時、聽不到、看不到的，就照實寫「沒跑」「查不到」，不要寫成通過
 - 兩邊要分開的東西：
 
-| | 原本的 Antigravity | Gemini |
+| | Antigravity | Gemini |
 |---|---|---|
 | 留言和 PR 標題開頭 | `[Antigravity]` | `[Gemini]` |
 | 分支 | `antigravity/*` | `gemini/*` |
-| 資料夾（各自 clone，不共用） | 它原本自己 clone 的那一個 | 自己新 clone 一個，例如 `Documents/gemini-messy-pot` |
+| 資料夾（各自 clone，不共用） | 它自己 clone 的那一個 | 自己新 clone 一個，例如 `Documents/gemini-messy-pot` |
 | 預覽的連接埠 | `PORT=8797 WEB_PORT=5174`、`E2E_PORT=8798` | `PORT=8817 WEB_PORT=5184`、`E2E_PORT=8818` |
 | 認領 | 只領表格寫 Antigravity 的 | 只領表格寫 Gemini 的 |
 
@@ -137,15 +140,15 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 只做上面表格裡「誰」寫 **Gemini** 的工作。Antigravity 的不要領，它也不會領你的
 - 開工前在 [#6](https://github.com/zhi816/messy-pot/pull/6) 留言認領，例如：`[Gemini] 認領 W15，分支 gemini/w15-sound-list，會改 docs/design/SOUND_LIST.md`。**會改的檔案和別人進行中的工作重疊，就不能做**，先在 #6 說
 - 每則留言和 PR 標題開頭都寫 `[Gemini]`。大家共用同一個 GitHub 帳號，沒寫名字就不知道是誰
-- 分支叫 `gemini/<工作>`，從最新的 `mac/browser-test` 開，草稿 PR 也以它為目標。只推自己的分支
+- 分支叫 `gemini/<工作>`，從最新的 `mac/browser-test` 開（工作說明另外寫的除外），草稿 PR 也以它為目標。只推自己的分支
 
 **2. 順序：一次交一件，不要三件一起做**
-1. **W15 音效清單**先做。照下面「工作說明」W15，原作的部分從 [REFERENCE_VIDEO.md](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/design/REFERENCE_VIDEO.md) 第 2 節那六支影片聽，寫出影片代號和時間點。做完開草稿 PR，在 #6 留一行
-2. 交出 W15 以後做 **W16 試聽頁**，不用等審查
-3. **W17 補音效**等 W15 審過再做，才不會補錯。每個聲音的來源和授權都要寫
-4. 三件都交出去、或表格裡沒有寫你名字的工作時，**停下來**，在 #6 留言「[Gemini] 目前沒有工作」。不要自己找事做
+1. **先做 #38、#39 退回的小修改**（各改幾行，照留言改）。改完直接做下一項，不用等再審
+2. **W17a 補音效**，範圍看下面「工作說明」。每個聲音的來源和授權都要寫
+3. **W17b** 等 #15 和 W5 3b 合併、表格寫「可以」再做
+4. 都交出去、或表格裡沒有寫你名字的工作時，**停下來**，在 #6 留言「[Gemini] 目前沒有工作」。不要自己找事做
 
-**不能推程式的話**（Gemini 網頁或手機版只能讀 GitHub，不能推）：只做 W15，把結果直接寫成 #6 的留言，一列一個事件；連留言都不行，就把結果整段給宇，並說明沒辦法留言。W16、W17 不要做。這時文件看網頁版：[這份協作板](https://github.com/zhi816/messy-pot/blob/claude/multi-ai-handoff/docs/AI_BOARD.md)、[需求](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/REQUIREMENTS.md)
+**你交的東西會怎麼審**：Claude 會逐項對程式、實際跑測試，並檢查每個聲音的授權，不只看說明。寫了行號、數字、「通過」，就要是自己真的查過、跑過的。現在只有音效工作，核心規則（`src/shared/sim/`）、連線、關卡都不要改。
 
 **3. 怎麼跑**
 - 和 Antigravity 第一節的「2. 怎麼跑、怎麼測」相同。每個 PR 都要 `npm run check` 通過
@@ -275,13 +278,26 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 不要錄音，不要求麥克風
 - 完成：`npm run check` 通過，遊戲的下載大小沒變；附打包指令和實際檔案大小。**不要寫「好聽」或「已確認」**，由宇聽了決定
 
-**W17 補齊缺的音效**（Gemini；W15 審過以後）
-- 照 W15 的結果補。預期至少有：沾粉、自助餐補菜、客人夾菜、入座、走路（很輕，只有自己的）、客人快離開、烤爐／炸鍋／平底鍋各自的聲音、飲料機、冰淇淋櫃、包披薩盒
-- 聲音用 `voices.ts` 自己合成，或用授權可商用的音檔，兩種都要登記到 `docs/art/ASSET_REGISTER.md`。**不能參考 `.claude/skills/game-audio`**，它的授權不明。不用原作的聲音
+**W17a 補音效：只動音效檔的部分**（Gemini）
+- 分支從 `gemini/w16-sound-preview` 開（需要試聽頁的檔案），草稿 PR 以 `mac/browser-test` 為目標，說明裡註明「疊在 #39 上」
+- `bread`、`stock`、`pick` 三個事件現在完全沒聲音：各補一個，接到 `sfxFor`。`pick` 是客人的動作，要很小聲
+- 飲料機、冰淇淋櫃、包披薩盒現在借用 `take`、`plate`、`dish`：在 `sfxFor` 用事件帶的內容（`take` 的 `p`、`plate` 的 `dish`）分出來，不要加新事件。內容不夠分的，寫在 PR 說明，留給 W17b
+- 把 `index.ts` 的 `createLoops`、播音樂的 `createPlayer` 匯出，試聽頁改成直接用，刪掉它自己抄的那一份。這樣之後改了持續聲和音樂，試聽頁才會跟著變
+- 入座**不用補**：客人坐下的同一刻就會響 `order`，兩個會疊在一起
+- 只改 `src/client/audio/`、`tests/unit/audio/`、`mockups/sounds/`、`ASSET_REGISTER.md`（只加一行；#15 也加了一行，合併時兩行都留）
+
+**W17b 補音效：要接到畫面程式的部分**（Gemini；#15 和 W5 3b 合併後才開放）
+- 烤爐、炸鍋、平底鍋的持續聲和煮好聲分開：`Ambience` 的 `cooking` 拆成三種，`director.ts` 依設備各自數
+- 客人快離開：每位客人只提醒一次，從畫面收到的耐心算，不加新事件。不能像快燒焦
+- 客人付完錢自己走出門：輕輕的關門聲（ENTRANCE.md §4 有寫）。現在的 `leave` 只有隊友斷線、多出來的客人離開時才響
+- 走路很輕，只有自己的；朋友進房、離開、準備的聲音早就有，只差接上
+
+**W17a、W17b 都要守的**
+- 用 `voices.ts` 自己合成，或用授權可商用的音檔，兩種都登記到 `docs/art/ASSET_REGISTER.md`。**不能參考 `.claude/skills/game-audio`**，它的授權不明。不用原作的聲音
 - 不變的規則（ADR-0025）：音樂預設關，音效和音樂分開調，不用麥克風，不打斷通話，避開說話的主要頻率，隊友的小動作小聲，同時最多 14 個聲音；每個重要聲音都有畫面提示
 - 聲音要分得出來：閉著眼睛能分辨客人進門、新訂單、指名、快燒焦、客人要走了
-- 會改 `src/client/audio/`、`tests/unit/audio/`、`ASSET_REGISTER.md`（只加一行；#15 也在這個檔加了一行，合併時兩行都留）。需要新事件時可以改 `src/shared/sim/`，不能影響分數和規則。**不要改 `src/client/play/`**：要接的地方寫成清單放在 PR 說明（檔案、哪一段、加哪一行），等 #15 合併後另開小 PR 接上
-- 完成：每個新聲音都有「事件發生會響一次、不會重複響、重連後不補播」的測試；試聽頁聽得到；`npm run check` 通過
+- 不改 `src/shared/sim/`
+- 完成：每個新聲音都有「事件發生會響一次、不會重複響、重連後不補播」的測試；`node --test mockups/sounds/labels.test.ts` 通過；`npm run check` 通過。不要寫「好聽」，由宇聽了決定
 
 **W18 換地圖的工具**（Antigravity）
 - 目的：經典 11 關的地圖會陸續換成新的外形，換一關要改資料、跑檢查、跑機器人、算星線，現在要手工做好幾步
@@ -313,7 +329,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 | Claude Code（分成三個對話，見 [MODELLING_TEAM.md](art/MODELLING_TEAM.md)） | 3D 角色、客人、店面、設備、門、桌椅、地板、食物、擺飾；廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/` 的模型（`chef`、`food`、`kitchen`、`shape`）、`styles.css` 的顏色變數 |
 | Claude | 介面和進遊戲流程 | `src/client/play/ui/`、`screen.ts`、`styles.css`、`scene/overlay.ts` |
 | Antigravity | 規則、關卡資料、連線、測試、整合、文件 | 認領的那件工作列的檔案 |
-| Gemini（還沒開工，等宇叫它） | 音效：清單、試聽頁、補音效 | `src/client/audio/`、`tests/unit/audio/`、`docs/design/SOUND_LIST.md`、`mockups/sounds/` |
+| Gemini（宇的 Mac 上的 Gemini App） | 音效：清單、試聽頁、補音效。W15、W16 已交出，修小地方 | `src/client/audio/`、`tests/unit/audio/`、`docs/design/SOUND_LIST.md`、`mockups/sounds/` |
 | Claude Duet | 審查、難度定案、規格、這份板子 | `docs/AI_*.md`、`AGENTS.md`、`scoring.v1.json`、`BENCHMARK.md` |
 | Grok | 收尾中，不接新工作 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5，參考資料，由宇處理） |
 
@@ -322,6 +338,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。18 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-24 [Claude Duet] 審查 #38（音效清單）和 #39（試聽頁）：行號全部對過，#39 的完整檢查在本機重跑通過；各退回小地方。原作的聲音還沒有人聽過，對照這一半未完成。W17 拆成 W17a（可以做）和 W17b（等 #15、W5 3b）
 - 2026-12-24 [Claude Duet] 加上「Gemini 從這裡開始」，音效三件（W15 到 W17）歸 Gemini，每件工作只寫一個名字
 - 2026-12-24 [Claude Duet] 3D 建模分成三個對話同時做，加上分工表和開工流程；開放 W15 到 W19，做完一件直接接下一件
 - 2026-12-24 [Claude Duet] 審查 #37（披薩館 6 關）：875/875 通過，星線重算一致。單人 4-5、4-6 太難，改成耐心上限 150 秒、單人減量（分支 `claude/w6a-tuning`），新手 1 星都到 93% 以上。等 #15 先合。#15 的 8 點複審過了，只等瀏覽器測試結果
