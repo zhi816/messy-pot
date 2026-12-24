@@ -29,6 +29,7 @@ import type {
   BuffetSlotDef,
   ChangeDef,
   LevelDef,
+  PartyDef,
   RushDef,
   ScreenRect,
   TableDef,
@@ -71,6 +72,7 @@ export interface RawLevel {
   hurryEvery?: number;
   secondRoundEvery?: number;
   serveTogether?: boolean;
+  party?: PartyDef[];
   loadAdjust?: Record<string, number>;
   teaches: string;
   generated: {
@@ -151,6 +153,7 @@ export function toLevel(raw: RawLevel): LevelDef {
     ...(raw.hurryEvery ? { hurryEvery: raw.hurryEvery } : {}),
     ...(raw.secondRoundEvery ? { secondRoundEvery: raw.secondRoundEvery } : {}),
     ...(raw.serveTogether ? { serveTogether: true } : {}),
+    ...(raw.party ? { party: raw.party } : {}),
     ...(raw.loadAdjust ? { loadAdjust: raw.loadAdjust } : {}),
     ...(raw.zones ? { zones: raw.zones as { name: string; cell: Spot }[] } : {}),
     ...(raw.tables ? { tables: raw.tables } : {}),

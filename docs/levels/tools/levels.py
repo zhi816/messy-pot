@@ -161,6 +161,19 @@ def work_recipe(m, r):
 def order_price(o): return sum(price(r) for r in o)
 def patience(w, stage): return min(PAT['maxSec'], max(PAT['minSec'], PAT['timesWork'] * w)) * stage['patienceFactor']
 
+def party_size(full, n):
+    """整桌客人在 n 人玩時來幾位，和 rules.ts 的 RULES.party.size 相同"""
+    p = CT['party']; return min(full, max(p['minSize'], math.floor(full * p['sizeByCrew'][str(n)] + .5)))
+
+def party_menu(cyc, k):
+    """整桌客人點的幾種菜，和 orders.ts 的 partyMenu 相同"""
+    out = []
+    for i in range(len(cyc)):
+        o = cyc[(k + i) % len(cyc)]
+        if o not in out: out.append(o)
+        if len(out) == CT['party']['dishKinds']: break
+    return out
+
 def plan(m, n, extra=0):
     """預定名單 [(秒, 訂單, 耐心)]、平均 W、基本間隔"""
     lv = m.lv; sg = STAGE[lv['index']]; T = sg['levelSec']; ch = lv.get('change') or {}
@@ -168,9 +181,14 @@ def plan(m, n, extra=0):
     wr = {r: work_recipe(m, r) for c in cyc for o in c for r in o}
     ow = lambda o: sum(wr[r] for r in o); Ws = [sum(map(ow, c)) / len(c) for c in cyc]
     load = sg['load'] * lv.get('loadAdjust', {}).get(str(n), 1); gap = [W / (EFF[n] * load) for W in Ws]
-    out = []; k = [0, 0]
+    out = []; k = [0, 0]; visits = list(lv.get('party', [])); group = []
     def put(t):
-        h = t >= at; o = cyc[h][k[h] % len(cyc[h])]; k[h] += 1; he = lv.get('hurryEvery'); out.append((t, o, patience(ow(o), sg) * (CT['hurry']['patienceFactor'] if he and len(out) % he == he - 1 else 1)))
+        h = t >= at
+        if not group and visits and t >= visits[0]['atSec']:
+            kinds = party_menu(cyc[h], k[h]); k[h] += len(kinds)
+            group.extend(kinds[i % len(kinds)] for i in range(party_size(visits.pop(0)['size'], n)))
+        if group: o = group.pop(0); out.append((t, o, patience(ow(o), sg))); return
+        o = cyc[h][k[h] % len(cyc[h])]; k[h] += 1; he = lv.get('hurryEvery'); out.append((t, o, patience(ow(o), sg) * (CT['hurry']['patienceFactor'] if he and len(out) % he == he - 1 else 1)))
     for _ in range(INIT[n]): put(0.0)
     t = 0.0
     while True:
@@ -411,6 +429,17 @@ def check(lv):
             e.append('櫃檯關卡缺少 lane 或 stand')
         for q in map(tuple, ch.get('opens', [])):
             if m.st.get(q, ('',))[0] not in ('table', 'hatch'): e.append(f'opens {q} 不是桌子或出餐口')
+    parties = lv.get('party', [])
+    if parties and not tables: e.append('整桌客人（party）只能用在有 tables 的關卡')
+    elif parties:
+        P = CT['party']; last = STAGE[lv['index']]['levelSec'] - P['lastEntrySec']; opens = {tuple(p) for p in ch.get('opens', [])}
+        for i, v in enumerate(parties):
+            if set(v) != {'table', 'size', 'atSec'}: e.append(f'party 第 {i + 1} 筆要剛好有 table、size、atSec'); continue
+            if not 0 <= v['table'] < len(tables): e.append(f'party 第 {i + 1} 筆沒有第 {v["table"]} 張桌子'); continue
+            here = [c for c in tables[v['table']][2] if c not in opens or v['atSec'] >= ch['atSec']]
+            if not P['minSize'] <= v['size'] <= len(here): e.append(f'party 第 {i + 1} 筆來 {v["size"]} 位，那一桌有 {len(here)} 張椅子')
+            if not P['holdSec'] <= v['atSec'] <= last: e.append(f'party 第 {i + 1} 筆在 {v["atSec"]} 秒，要在 {P["holdSec"]} 到 {last} 秒之間')
+            if i and v['atSec'] - parties[i - 1]['atSec'] < P['giveUpSec']: e.append(f'party 第 {i + 1} 筆離上一桌不到 {P["giveUpSec"]} 秒')
     for r in used:
         rc = REC.get(r)
         if not rc: e.append(f'沒有食譜 {r}'); continue
