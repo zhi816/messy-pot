@@ -7,7 +7,8 @@ Four nodes per shop, origin = middle of the level's map on the floor (the game's
     shop_<id>_out      what lies outside: street or harbour
     shop_<id>_glass    window panes, draw see-through
     shop_<id>_shade    soft shadow on the floor along walls and counters, draw see-through (first number of COLOR_0 = how far it has faded, 0 = darkest)
-COLOR_0 = (occlusion, palette slot / 63, blend), read like dining.glb: shops.json has `palette`, then `venues[<venue>]` on top.
+COLOR_0 = (occlusion, palette slot / 63, blend), read like dining.glb: shops.json has `palette`, then `venues[<venue>]`, then `shops[<id>].palette` on top.
+shops[<id>].door.yaw = which way the door looks (degrees, 0 = into the room from the back wall, -90 = from the right wall).
 
 The map itself is never touched: everything solid stays in cells a guest or cook cannot enter. qa_shops.py checks that, and that nothing hides them.
 """
@@ -22,6 +23,8 @@ from sdf import V, unit, smoothstep
 from chef_common import Part, bake_ao, write_glb
 from dining import LIGHT, P_, Q, T, cap, disc, move, post, rect, rope, skin, slab, solid, turn
 from shopkit import Arc, Hole, TH, TOP, Line, hang, lid, run
+from shops_2 import shop_4_2, shop_4_3, shop_5_2
+from shop_base import HIGH, LOW, Shop, footprint, ground, lawn, paving, slabs, strip, tiles_under
 
 PAL = dict(wall='#e7e6d6', wallDeep='#c9c7b0', wain='#9aab93', wainDeep='#7b8d75', wainB='#a7b69f', trim='#f1e8d6', trimDeep='#cfc4ad', reveal='#efe5d0', cap='#a08a6c', capDeep='#76634a', tile='#eef0e6', tileB='#dfe5d8', grout='#b9bfae',
            brick='#bd8465', brickB='#ab7457', brickDeep='#8d5c45', mortar='#d9c6ac', kick='#5f5147', cab='#a3b39c', cabDeep='#80917a', cabDoor='#afbea8', top='#99704f', topDeep='#6f4d35', knob='#d2ac62', glass='#cfe3e6', glassDeep='#a9c9d1', shine='#ffffff',
@@ -39,230 +42,6 @@ VENUES = {'corner-pizza': {},
                              kick='#525c61', cab='#81a3b4', cabDeep='#5c7f91', cabDoor='#8fb0c0', top='#bd9f7b', topDeep='#947656', wood='#b9a182', woodDark='#8c765d', woodPale='#cdb590', pot='#cfc8ba', potDeep='#9d9688', slate='#435e6a', rope='#cfb98e',
                              lamp='#cda876', lampDeep='#977546', pave='#b7a282', paveB='#a99371', paveDeep='#7c674b', petalA='#e8b98a', cloth='#6f91a6', leaf='#7fa37c', leafDark='#4f7558', leafB='#97b289', crisp='#bb7a3c', water='#86b7bf', waterDeep='#5b95a4', foam='#cfe3e2', red='#b85f4d')}
 DRY = ('glass', 'shine', 'shade', 'bulb', 'ember', 'line')         # no occlusion painted on these
-
-
-HIGH, LOW = 2.30, .34                                                # walls: left, back and right to their full height, the front one low enough to look over
-
-
-# ------------------------------------------------------------------ a shop under construction
-class Shop:
-    def __init__(s, key, venue, rows, pts, top, door, places):
-        s.key, s.venue, s.rows, s.top, s.places = key, venue, rows, top, places
-        s.H, s.W = len(rows), len(rows[0])
-        s.solid, s.out, s.glass, s.shade = [], [], [], []
-        s.prims, who = K.outline([(*s.xy(x, z), r * T) for x, z, r in pts], closed=False)
-        s.seg = {k: p for k, p in zip(who, s.prims)}
-        s.door = door
-        s.place, s.floor = [], []
-
-    def xy(s, cx, cz):
-        return np.array([(cx - s.W / 2) * T, (s.H / 2 - cz) * T])
-
-    def cell(s, p):
-        p = np.asarray(p)
-        return p[..., 0] / T + s.W / 2, s.H / 2 - p[..., 1] / T
-
-    def put(s, parts, cx, cz, h=0.0, yaw=0.0, to='solid'):
-        x, y = s.xy(cx, cz)
-        getattr(s, to).extend(move(parts, turn(math.radians(yaw)), (x, y, h)))
-
-    def u(s, prim, cx, cz):
-        """how far along a stretch of wall a spot on the map lies"""
-        q = s.xy(cx, cz)
-        if isinstance(prim, Arc):
-            d = q - prim.c
-            return ((prim.a0 - math.atan2(d[1], d[0])) * prim.side % math.tau) * prim.r
-        return float((q - prim.a) @ prim.t)
-
-    def high(s, prim, back=0.0):
-        """top of the wall as a function of u"""
-        return lambda u: s.top(*s.cell(prim.at(np.asarray(u, float), 0.0)))
-
-    def steps(s, prim, h=None):
-        h = h or s.high(prim)
-        k = np.linspace(0, prim.L, 40)
-        if np.ptp(h(k)) < .002:
-            return prim.steps(.75 if isinstance(prim, Arc) else 1.2)
-        us = np.unique(np.r_[0, prim.L, prim.steps(Q(.07, .17))])
-        z = h(us)
-        keep = np.r_[True, np.abs(z[2:] - 2 * z[1:-1] + z[:-2]) + np.abs(z[2:] - z[:-2]) > 1e-4, True]        # flat stretches need no points
-        return us[keep]
-
-    def wall(s, prim, low=('board', .42), high='wall', holes=(), tile=None, rail=True, base=True, outer='wall', coping='cap', seed=1, tall=None, close=()):
-        """one stretch, finished: panelling up to `low`, plaster above, tiles = (kind, from, to), windows; the back of it; the cut top"""
-        q = sorted(holes, key=lambda h: h.u)
-        assert all(b.u - b.w / 2 - a.u - a.w / 2 > .06 for a, b in zip(q, q[1:])), 'windows too close together'
-        H = (lambda u: np.full(np.shape(u), float(tall))) if tall else s.high(prim)
-        us, bend = s.steps(prim, H), isinstance(prim, Arc)
-        kind, h0 = low if low else (None, 0)
-        topmost = lambda u: H(u) + .004
-        if kind:
-            cut = lambda u: np.minimum(H(u), h0)
-            s.solid += K.sheet(prim, us, -.012, cut, 'wainDeep' if kind == 'board' else 'mortar' if kind == 'brick' else 'grout', bend=bend) if kind != 'lap' else []
-            if kind == 'lap':
-                s.solid += K.shiplap(prim, us, 0, h0, 4)
-            else:
-                s.solid += K.tiles(prim, 0.0, h0, kind, top=cut, seed=seed)
-        s.solid += K.sheet(prim, us, h0 or -.012, topmost, high if tile is None or tile[2] < 9 else 'mortar' if tile[0] == 'brick' else 'grout', holes, rows=[r for r in (tile[1:] if tile and tile[2] < 9 else [h0 + .30] if tall is None else [])], bend=bend)       # the extra row keeps the soft shadow of the floor low on the wall
-        if tile:
-            z1 = min(tile[2], float(H(us).max()))
-            if tile[2] < 9:
-                s.solid += K.sheet(prim, us, tile[1], lambda u: np.minimum(H(u), z1), 'grout', holes, d=.002, bend=bend)
-            s.solid += K.tiles(prim, tile[1], z1, tile[0], holes, H, seed)
-        if rail and kind:                                                     # moulding on top of the panelling
-            ok = us[H(us) > h0 + .05]
-            if len(ok) > 1:
-                s.solid.append(run(prim, ok, Q([(.004, -.004, 1, -.2), (.030, .004, 1, -.1), (.034, .016, 1, .3), (.026, .026, .3, 1), (.0, .028, 0, 1)], [(.016, -.004, 1, -.2), (.034, .012, 1, .3), (.026, .026, .3, 1), (.0, .028, 0, 1)]), rail if isinstance(rail, str) else 'trim', h0))
-        if base:
-            s.solid.append(run(prim, us, Q([(.030, 0, 1, 0), (.030, .062, 1, 0), (.024, .074, .5, 1), (.012, .078, 0, 1)], [(.030, 0, 1, 0), (.030, .066, 1, .2), (.012, .078, .2, 1)]), 'trim' if base is True else base, 0, mix=.35))
-        for sd in close:                                                      # -1 = where it starts, 1 = where it ends: the panelling stops here, so its cut end shows
-            u, n = us[0] if sd < 0 else us[-1], 4
-            if kind == 'lap':
-                s.solid.append(K.end(prim, u, [(-.004, 0)] + [(d, h0 * (i + q) / n) for i in range(n) for d, q in ((.021, .04), (.012, .96))] + [(-.004, h0)], 'wainDeep', side=sd))
-            if rail and kind:
-                s.solid.append(K.end(prim, u, [(.0, -.004), (.030, -.004), (.034, .016), (.026, .026), (.0, .028)], rail if isinstance(rail, str) else 'trim', h0, sd))
-            if base:
-                s.solid.append(K.end(prim, u, [(0, 0), (.030, 0), (.030, .066), (.012, .078), (0, .078)], 'trim' if base is True else base, 0, sd, .3))
-        s.solid.append(K.coping(prim, us, H, coping))
-        for h in holes:
-            a, g = K.window(h, bend) if h.glass else ([], [])
-            s.solid += hang(prim, a, h.u); s.glass += hang(prim, g, h.u)
-        s.solid += K.sheet_back(prim, us, topmost, outer, holes, bend)
-        s.shade.append(K.shade(prim.at(us, .012), prim.dirs(us)[1][:, :2], .20))
-
-    def band(s, prims, z, slot='wood', prof=None):
-        """a beam or rail along whole stretches of wall, high up"""
-        prof = prof or Q([(0, 0, 0, -1), (.040, 0, .3, -1), (.046, .006, 1, 0), (.046, .064, 1, .1), (.040, .070, .2, 1), (0, .070, 0, 1)], [(0, 0, 0, -1), (.044, 0, 1, -.3), (.044, .070, 1, .3), (0, .070, 0, 1)])
-        for p in prims:
-            h = s.high(p); us = s.steps(p); us = us[h(us) > z + .10]
-            if len(us) > 1:
-                s.solid.append(run(p, us, prof, slot, z, mix=.15))
-                s.solid += [K.end(p, u, [(d, h_) for d, h_, *_ in prof], slot, z, sd, .3) for u, sd in ((us[0], -1), (us[-1], 1))]
-
-    def lintel(s, z0, slot='wall'):
-        """the wall above the door"""
-        a, b = s.prims[-1], s.prims[0]
-        p, q = a.at(np.array(a.L)), b.at(np.array(0.))
-        k, us = Line(p, q), np.array([0., np.linalg.norm(q - p)])
-        s.solid += K.sheet(k, us, z0, lambda u: np.full(np.shape(u), HIGH + .004), slot, (), rows=[], bend=False)
-        for w, u, sd in ((a, a.L, 1), (b, 0., -1)):                           # the thickness of the wall beside the door
-            s.solid.append(K.end(w, u, [(0, 0), (-TH, 0), (-TH, z0 + .02), (0, z0 + .02)], slot, side=sd))
-        s.solid.append(K.coping(Line(p, q), np.array([0., np.linalg.norm(q - p)]), lambda u: np.full(np.shape(u), HIGH), 'cap'))
-
-    def sun(s, prim, h, to=(.62, .34)):
-        """the light a window throws on the floor: `to` = metres (into the room, along the wall) for every metre of height"""
-        t, n = prim.dirs(np.array(h.u)); o = prim.at(np.array(h.u), 0.)
-        for i in range(h.bars[0]):
-            a, b = -h.w / 2 + h.w * i / h.bars[0] + .022, -h.w / 2 + h.w * (i + 1) / h.bars[0] - .022
-            for j in range(h.bars[1]):
-                z, w = h.z0 + (h.z1 - h.z0) * j / h.bars[1] + .02, h.z0 + (h.z1 - h.z0) * (j + 1) / h.bars[1] - .02
-                q = [(a, z), (b, z), (b, min(w, float(h.top(b)))), (a, min(w, float(h.top(a))))]
-                s.glass.append(S.quad('bulb', [(*(o + t[:2] * (x + y * to[1]) + n[:2] * (y * to[0])), .0032) for x, y in q], (0, 0, 1), .0))
-
-    def counter(s, pts, r=.022, doors=(), O=None, step=.35, joints=(), **k):
-        """pts in cells, any direction"""
-        if O is None:
-            p = [(*s.xy(x, z), rr * T) for x, z, rr in pts]
-            a = sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in range(len(p)))
-            O = K.plan(p if a > 0 else p[::-1], Q(.25, step))
-        s.solid += K.counter(O, [(*s.xy(x, z), yaw, w) for x, z, yaw, w in doors], **k)
-        for a, b in joints:                                                   # the joints between the boards of the top, in cells
-            a, b = s.xy(*a), s.xy(*b); d = unit((b - a)[None])[0]; n = np.array([-d[1], d[0]]) * Q(.0022, .003)
-            s.solid.append(S.quad('topDeep', [(*(a + n), TOP + .0009), (*(a - n), TOP + .0009), (*(b - n), TOP + .0009), (*(b + n), TOP + .0009)], (0, 0, 1), .15))
-        p, m = O(.070)
-        s.shade.append(K.shade(np.vstack([p, p[:1]]), np.vstack([m, m[:1]]), .20, .0026))
-        return O
-
-
-def sheet_back(prim, us, top, slot, holes, bend):
-    """the outside of the wall"""
-    out = K.sheet(prim, us, -.012, top, slot, holes, rows=(), d=-TH, mix=lambda v: .5 * smoothstep(.12, 0, v[:, 2]), bend=bend)
-    for p in out:
-        p.f, p.n = p.f[:, ::-1], -p.n
-    return out
-
-
-K.sheet_back = sheet_back
-
-
-def tiles_under(s, kitchen, dining_, edge, kit_rows):
-    """which floor piece lies on which cell: [(node, x, z, yaw)], glTF metres. Cells wholly outside the walls get none"""
-    poly = np.vstack([p.at(p.steps(9))[:-1] if isinstance(p, Arc) else p.at(np.array([0.])) for p in s.prims] + [s.prims[-1].at(np.array([s.prims[-1].L]))])
-
-    def inside(q):
-        a, b = poly, np.roll(poly, -1, 0)
-        c = (a[:, 1] > q[1]) != (b[:, 1] > q[1])
-        return (c & (q[0] < (b[:, 0] - a[:, 0]) * (q[1] - a[:, 1]) / np.where(c, b[:, 1] - a[:, 1], 1) + a[:, 0])).sum() % 2 == 1
-    out = []
-    for z in range(s.H):
-        for x in range(s.W):
-            if (x, z) not in ((0, s.H - 1), (s.W - 1, s.H - 1)) and any(inside(s.xy(x + i / 6, z + j / 6)) for i in range(7) for j in range(7)):
-                c = s.xy(x + .5, z + .5)
-                out.append([kitchen if z >= kit_rows else dining_, round(float(c[0]), 4), round(float(-c[1]), 4), 0])
-                if z == kit_rows - 1:
-                    out.append([edge, round(float(c[0]), 4), round(float(-c[1]), 4), 0])
-    s.floor = out
-    s.out.append(lid('grout', poly, -.0075))
-
-
-# ------------------------------------------------------------------ outside
-def ground(s, slot, pts, z, hole=None, mix=None):
-    """a flat piece of land, corners in cells; hole = leave out what the building covers"""
-    from mathutils import Vector
-    from mathutils.geometry import tessellate_polygon
-    p = np.array([s.xy(x, y) for x, y in pts])
-    loops = [np.c_[p, np.full(len(p), z)]]
-    if hole is not None:
-        loops.append(np.c_[hole, np.full(len(hole), z)])
-    v = np.vstack(loops)
-    f = np.array(tessellate_polygon([[Vector(q) for q in l] for l in loops]))
-    c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])[:, 2]
-    f = np.where((c < 0)[:, None], f[:, ::-1], f)[np.abs(c) > 1e-9]
-    return P_(slot, v, f, np.repeat(V(0, 0, 1)[None], len(v), 0), mix(v) if callable(mix) else mix)
-
-
-def footprint(s, d=-TH + .03):
-    """outline of the walls, d into the room, all the way round"""
-    p = [q.at(q.steps(9))[:-1] if False else q.at(np.r_[0, q.steps(9)[1:-1]] if isinstance(q, Arc) else np.array([0.]), d) for q in s.prims]
-    return np.vstack(p + [s.prims[-1].at(np.array([s.prims[-1].L]), d)])
-
-
-def strip(s, slot, pts, w, z, closed=False, mix=None, off=0.0):
-    """a band along a polyline (cells), w metres wide to the left of travel, starting `off` away"""
-    p = np.array([s.xy(x, y) for x, y in pts])
-    t = unit(np.diff(np.vstack([p, p[:1]]) if closed else p, axis=0))
-    n = np.stack([-t[:, 1], t[:, 0]], 1)
-    m = []
-    for i in range(len(p)):
-        a = n[(i - 1) % len(n)] if closed or i else n[0]
-        b = n[i] if i < len(n) else n[-1]
-        m.append((a + b) / max(1 + a @ b, .3))
-    m = np.array(m)
-    a, b = p + m * off, p + m * (off + w)
-    return skin(slot, [np.c_[a, np.full(len(p), z)], np.c_[b, np.full(len(p), z)]], np.tile(V(0, 0, 1), (2, len(p), 1)), mix, closed), (a, b)
-
-
-def slabs(s, pts, w, z, size=.46, off=0.0, slots=('pave', 'paveB'), seed=0, gap=.012, closed=False):
-    """paving stones laid along a polyline, one course, w wide"""
-    rng = np.random.default_rng(seed)
-    _, (a, b) = strip(s, slots[0], pts, w, z, closed, off=off)
-    if closed:
-        a, b = np.vstack([a, a[:1]]), np.vstack([b, b[:1]])
-    out = []
-    for i in range(len(a) - 1):
-        L = np.linalg.norm(a[i + 1] - a[i] + b[i + 1] - b[i]) / 2
-        n = max(int(round(L / size)), 1)
-        k = gap / 2 / (L / n)
-        for j in range(n):
-            t0, t1 = (j + k) / n, (j + 1 - k) / n
-            q = [a[i] + (a[i + 1] - a[i]) * t0, a[i] + (a[i + 1] - a[i]) * t1, b[i] + (b[i + 1] - b[i]) * t1, b[i] + (b[i + 1] - b[i]) * t0]
-            c = [q[0] + (q[3] - q[0]) * gap / 2 / w, q[1] + (q[2] - q[1]) * gap / 2 / w, q[2] - (q[2] - q[1]) * gap / 2 / w, q[3] - (q[3] - q[0]) * gap / 2 / w]
-            out.append(S.quad(slots[(i + j) % 2] if rng.random() < .8 else slots[0], [(*e, z) for e in c], (0, 0, 1), rng.uniform(0, .45)))
-    return out
-
-
-def lawn(s, cx, cz, w, d, z=.02, slot='grass'):
-    return [cap(slot, np.c_[rect(w, d, min(w, d) * .3, Q(8, 4), at=s.xy(cx, cz))(0)[0], np.full(4 * (Q(8, 4) + 1), z)], mix=.1)]
 
 
 # ------------------------------------------------------------------ 4-1
@@ -345,19 +124,6 @@ def shop_4_1():
     street(s)
     tiles_under(s, 'floor_kitchen', 'floor_planks', 'floor_edge', 4)
     return s
-
-
-def paving(s, x0, x1, z0, z1, z, a=.60, seed=0, skip=lambda x, y: False):
-    """square stones in a regular grid (metres from the middle of the map), every other row shifted"""
-    rng, out, g = np.random.default_rng(seed), [], .006
-    for j in range(int(math.ceil((z1 - z0) / a))):
-        for i in range(-1, int(math.ceil((x1 - x0) / a))):
-            p, q = x0 + (i + (.5 if j % 2 else 0)) * a, x0 + (i + 1 + (.5 if j % 2 else 0)) * a
-            p, q, v, w = max(p, x0), min(q, x1), z1 - (j + 1) * a, z1 - j * a
-            if q - p < .05 or skip((p + q) / 2, (v + w) / 2):
-                continue
-            out.append(S.quad('pave' if rng.random() < .62 else 'paveB', [(p + g, v + g, z), (q - g, v + g, z), (q - g, w - g, z), (p + g, w - g, z)], (0, 0, 1), rng.uniform(0, .35)))
-    return out
 
 
 def street(s):
@@ -555,13 +321,16 @@ def harbour(s):
     s.put(S.coil(.13, 3, .018), 4.0, 8.52, z, to='out')
 
 
-SHOPS = {'4-1': shop_4_1, '5-1': shop_5_1}
+SHOPS = {'4-1': shop_4_1, '4-2': shop_4_2, '4-3': shop_4_3, '5-1': shop_5_1, '5-2': shop_5_2}
 
 # where the game looks from: pitch 50, lens 30, as in view.ts; a little around it for other phones
 EYES = [V(x, y, h) for x, y, h in ((0, -7.95, 8.87), (0, -9.1, 10.2), (0, -7.0, 7.8), (-.8, -7.9, 8.8), (.8, -7.9, 8.8), (0, -8.8, 8.0), (0, -7.0, 9.6))]
 
 
 WIDE = [(a / 16 * .985 + .005, b / 16 * .985 + .005, (16 - a - b) / 16 * .985 + .005) for a in range(17) for b in range(17 - a)]
+
+
+GROUND = ('road', 'grass', 'pave', 'paveB', 'paveDeep', 'water', 'sand')
 
 
 def in_sight(v, f, tree):
@@ -631,7 +400,7 @@ def build(make, light):
     g = 14.
     plane = P_('wall', [(-g, -g, -.001), (g, -g, -.001), (g, g, -.001), (-g, g, -.001)], [(0, 1, 2), (0, 2, 3)], np.tile(V(0, 0, 1), (4, 1)))
     block = [p for p in s.solid + s.out if p.slot not in ('line', 'foam', 'water')]
-    bake_ao(block + ([plane] if s.key != '5-1' else []), s.solid + s.out, Q(80, 128), .42)
+    bake_ao(block + ([plane] if s.key not in ('5-1',) else []), s.solid + s.out, Q(80, 128), .42)
     for p in s.glass + s.shade:
         p.ao = np.ones(len(p.v))
     if light:
@@ -653,6 +422,9 @@ def build(make, light):
             p.color = np.stack([p.mix if name == '_shade' else ao, np.full(len(p.v), SLOTS.index(slot) / 63), p.mix], 1)
             if light and name != '_shade' and len(p.f):
                 k = in_sight(p.v, p.f, tree) | getattr(p, 'drawn', False)
+                if name == '_out' and p.slot in GROUND:                      # keep the ground whole around the house: a camera that shakes or stands a little further away must not look through it
+                    c, z = p.v[p.f].mean(1), np.ptp(p.v[p.f][:, :, 2], axis=1)
+                    k |= (z < .02) & (c[:, 2] < .05) & (np.abs(c[:, 0]) < s.W / 2 * T + 1.9) & (np.abs(c[:, 1]) < s.H / 2 * T + 1.6) & np.array([s.inside(q[:2]) < .30 for q in c])
                 if not k.any():
                     continue
                 p.f = p.f[k]
@@ -664,7 +436,7 @@ def build(make, light):
 
 def one(job):
     s, res = build(SHOPS[job[0]], job[1])
-    return dict(venue=s.venue, map=s.rows, places=s.places, cells=[s.W, s.H], floor=s.floor, door=s.door), res
+    return dict(venue=s.venue, map=s.rows, places=s.places, palette=s.palette, cells=[s.W, s.H], floor=s.floor, door=s.door, waist=s.waist), res
 
 
 def main():

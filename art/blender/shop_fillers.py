@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import sdf
 import shop_parts as S
+import shop_parts_2 as S2
 import shops
 from sdf import V
 from chef_common import Part, bake_ao, write_glb
@@ -72,7 +73,39 @@ def chicken():
     return out
 
 
-ITEMS = dict(fill_plates=lambda: S.plates(9, .115), fill_plates_few=lambda: S.plates(4, .100), fill_dough=lambda: many(dough, top=.075), fill_tomato=lambda: many(tomato, top=.080), fill_cheese=lambda: many(cheese, .95, top=.075), fill_potato=lambda: many(potato, 1.0, top=.070), fill_drum=lambda: many(drum, .8, top=.06),
+def shrimp(i=0, cooked=False, s=1.0):
+    """a curled prawn, raw or in crumbs"""
+    c = ('crisp', .0) if cooked else ('petalA', .25)
+    n, k = Q(11, 7), Q(10, 7)
+    t = np.linspace(-.5, 3.6, n)
+    r = np.interp(t, (-.5, .3, 1.6, 3.0, 3.6), (.016, .030, .028, .016, .010))
+    p = np.stack([np.cos(t) * .046, np.sin(t) * .046, t * 0 + .030], 1)
+    from chef_body import sweep
+    v, f, m = sweep(p, np.repeat(V(0, 0, 1)[None], n, 0), r, r, k)
+    from dining import P_
+    out = [P_(c[0], v, f, m, np.full(len(v), c[1]))]
+    e = p[-1]
+    out += [S.blob('red' if not cooked else 'petalC', e + V(-.014, .010 * q - .012, -.006), (.018, .008, .006), 8, 4, low=-1, mix=.1) for q in (-1, 1)]
+    return move(out, turn(i * 1.9), (0, 0, 0))
+
+
+def shrimps():
+    out = []
+    for i, (x, y, z) in enumerate([(-.14, -.05, 0), (-.02, -.06, 0), (.12, -.04, 0), (-.08, .06, 0), (.05, .06, 0), (.16, .06, 0), (-.06, 0, .045), (.09, .01, .045)]):
+        out += move(shrimp(i, True), t=(x, y, z + .004))
+    return out
+
+
+def salad():
+    """tomato and mozzarella slices in turns, a leaf on top"""
+    out = [lathe('trim', [(0, .006), (.120, .006), (.165, .022), (.170, .018), (.120, 0)], 36, mix=.05)]
+    for i in range(7):
+        a = i * math.tau / 7
+        out += move(slab(('red', 'trim')[i % 2] if i < 6 else 'red', disc(.046, 18), 0, .014, .004, mix=.05), turn(a) @ sdf.rot((0, 1, 0), -.42), (math.cos(a) * .070, math.sin(a) * .070, .020))
+    return out + S.tuft(6, .060, .020, 'leaf', 1, .5, (0, 0, .034), .6)
+
+
+ITEMS = dict(fill_shrimp=lambda: many(lambda i: shrimp(i), .9, top=.045), fill_shrimp_fried=shrimps, fill_salad=salad, fill_cola=lambda: S2.cup(.115, .040), fill_plates=lambda: S.plates(9, .115), fill_plates_few=lambda: S.plates(4, .100), fill_dough=lambda: many(dough, top=.075), fill_tomato=lambda: many(tomato, top=.080), fill_cheese=lambda: many(cheese, .95, top=.075), fill_potato=lambda: many(potato, 1.0, top=.070), fill_drum=lambda: many(drum, .8, top=.06),
              fill_pizza=pizza, fill_pizza_raw=lambda: pizza(True), fill_fries=fries, fill_chicken=chicken)
 if __name__ == '__main__':
     done = []

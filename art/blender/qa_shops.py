@@ -99,8 +99,13 @@ def check(job):
     f1, f2 = feet, ~disc_grow(~feet, .06 * K)
     low = (pts[:, 2] > .02) & (pts[:, 2] < TALL)
     top = low & (pts[:, 2] > .40) & (pts[:, 2] < .53)
-    hit = pts[(low & ~top) & f1[at(pts)]]
-    hit2 = pts[top & f2[at(pts)]]
+    # where a counter steps from one cell to the next, its waist may lean 6.5 cm further into the hollow corner on both sides
+    waist = np.zeros(len(pts), bool)
+    for x, z in info.get('waist', []):
+        waist |= np.hypot(pts[:, 0] - xy(x, z)[0], pts[:, 1] - xy(x, z)[1]) < .62 * T
+    f3 = ~disc_grow(~feet, (.06 + .065 / T) * K)
+    hit = pts[(low & ~top) & (f1[at(pts)] & ~waist | f3[at(pts)])]
+    hit2 = pts[top & (f2[at(pts)] & ~waist | f3[at(pts)])]
     if len(hit) + len(hit2):
         bad += 1; q = np.vstack([hit, hit2]); say.append(f'ROOM  {len(q)} points in the way, e.g. ' + ', '.join(f'({p[0] / T + W / 2:.2f}, {H / 2 - p[1] / T:.2f}) h {p[2]:.2f}' for p in q[:: max(len(q) // 4, 1)][:4]))
     else:
@@ -110,7 +115,9 @@ def check(job):
     m = (o[:, 2] > .005) & (cx > .02) & (cx < W - .02) & (cz > .02) & (cz < H) & ~np.isin(ch, ['#', 'E'])
     if m.any():
         bad += 1; q = o[m]; say.append(f'STREET {m.sum()} points of the outside are in the room, e.g. ({cx[m][0]:.2f}, {cz[m][0]:.2f}) h {q[0, 2]:.2f}')
-    gate = (np.abs(pts[:, 0] - xy(info['door']['cell'][0] + .5, 0)[0]) < .62) & (pts[:, 1] > (H / 2 - .45) * T)      # the doorway has its own measure
+    dc, side = info['door']['cell'], info['door'].get('yaw', 0)
+    dx, dy = xy(dc[0] + .5, dc[1] + .5)
+    gate = (np.abs(pts[:, 1] - dy) < .62) & (pts[:, 0] > (W / 2 - .45) * T) if side else (np.abs(pts[:, 0] - dx) < .62) & (pts[:, 1] > (H / 2 - .45) * T)      # the doorway has its own measure
     head = pts[(pts[:, 2] > .56) & (pts[:, 2] < 1.05) & ~gate]
     m = np.argwhere(middle)[::7]; c = np.stack([(m[:, 1] / K - pad - W / 2) * T, (H / 2 - m[:, 0] / K + pad) * T], 1)
     d, k, i = min((lambda q: (float(q.min()), int(q.min(0).argmin()), int(q.min(1).argmin()) + i))(np.sqrt(((c[i:i + 400, None] - head[None, ::5, :2]) ** 2).sum(2))) for i in range(0, len(c), 400))
@@ -156,7 +163,6 @@ def check(job):
     else:
         say.append(f'sight ok ({len(places)} places x {len(PHONES)} phones)')
     # ---------------- holes and flicker
-    door = xy(info['door']['cell'][0] + .5, 0)[0]
     back, void, near = [], [], []
     rng = np.random.default_rng(1)
     for w, h in PHONES[1:3]:
@@ -172,7 +178,7 @@ def check(job):
                     if np.mean(fan) > .03:
                         g = e + D * (-e.z / D.z); void.append((round(g.x / T + W / 2, 2), round(H / 2 - g.y / T, 2), f'{np.mean(fan):.0%}'))
                     continue
-                if abs(loc.x - door) < .47 and loc.y > (H / 2 - .5) * T:
+                if (abs(loc.y - dy) < .47 and loc.x > (W / 2 - .5) * T) if side else (abs(loc.x - dx) < .47 and loc.y > (H / 2 - .5) * T):
                     continue                                                   # the doorway is filled by the door
                 if Vector(nn[i]).dot(D) > 0:                                   # a back is skipped by the graphics card: fine when a front lies right behind it, or when it is only the thin edge of a leaf
                     ways = [sees_back(Vector((u + q * .25 / f, C + (v + k * .25 / f) * S, -S + (v + k * .25 / f) * C)).normalized(), e) for q in (-1, 0, 1) for k in (-1, 0, 1)]
