@@ -1,6 +1,7 @@
 import { type ReadonlySignal, signal } from '@preact/signals';
 import type { GameEvent } from '../../shared/protocol.ts';
-import { loudness, playSfx, type SfxName, sfxFor } from './sfx.ts';
+import { EntranceAudioGate } from './gate.ts';
+import { loudness, playChatter, playSfx, type SfxName } from './sfx.ts';
 import { KITCHEN, LOBBY, type Note, notesAt, type Song, swingOffset } from './song.ts';
 import { bass, mallet, noise, noiseBuffer, pluck, type Voice } from './voices.ts';
 
@@ -36,6 +37,8 @@ export interface GameAudio {
   scene(s: MusicScene): void;
   /** 每個畫格或狀態變動時呼叫 */
   ambience(a: Ambience): void;
+  /** 重連後短暫壓制進門音效，避免補播 */
+  suppressEntrance?(ms?: number): void;
   dispose(): void;
 }
 
@@ -61,22 +64,27 @@ function loadSettings(): AudioSettings {
 
 export function createAudio(): GameAudio {
   const settings = signal(loadSettings());
+  const gate = new EntranceAudioGate();
   let graph: Graph | null = null;
   let scene: MusicScene = 'none';
   let recent: number[] = [];
+  let fireActive = false;
 
-  const play = (name: SfxName, gain = 1): void => {
+  const play = (name: SfxName, gain = 1, delay = 0, guestId?: number): void => {
     if (graph?.ctx.state !== 'running' || gain <= 0 || settings.value.sfx === 0) return;
     const now = graph.ctx.currentTime;
     recent = recent.filter((t) => t > now - 0.35);
     if (recent.length >= MAX_VOICES) return;
     recent.push(now);
-    playSfx(name, { ctx: graph.ctx, out: graph.sfx, t: now + 0.005, gain });
+    const v: Voice = { ctx: graph.ctx, out: graph.sfx, t: now + 0.005 + delay, gain };
+    if (name === 'chatter' && guestId !== undefined) playChatter(v, guestId);
+    else playSfx(name, v);
   };
 
   const onVisibility = (): void => {
     if (!graph) return;
     const quiet = document.visibilityState === 'hidden';
+    if (!quiet) gate.suppressEntrance(graph.ctx.currentTime + 0.6);
     void (quiet ? graph.ctx.suspend() : graph.ctx.resume()).catch(() => {});
   };
   document.addEventListener('visibilitychange', onVisibility);
@@ -103,17 +111,24 @@ export function createAudio(): GameAudio {
       if (graph && graph.ctx.state !== 'running') void graph.ctx.resume().catch(() => {});
     },
     event(e, me) {
-      const name = sfxFor(e);
-      if (name) play(name, loudness(name, e.seat === undefined || e.seat === me));
+      if (!graph) return;
+      const cues = gate.decide(e, graph.ctx.currentTime, fireActive);
+      const mine = e.seat === undefined || e.seat === me;
+      for (const cue of cues) play(cue.name, loudness(cue.name, mine), cue.delay, cue.guestId);
     },
     ui: (name) => play(name),
     scene(next) {
       if (next === scene) return;
+      if (next === 'lobby' || next === 'none') gate.reset();
       scene = next;
       graph?.play(next);
     },
     ambience(a) {
+      fireActive = a.fire > 0;
       graph?.ambience(a);
+    },
+    suppressEntrance(ms = 600) {
+      if (graph) gate.suppressEntrance(graph.ctx.currentTime + ms / 1000);
     },
     dispose() {
       document.removeEventListener('visibilitychange', onVisibility);
