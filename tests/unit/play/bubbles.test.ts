@@ -148,7 +148,9 @@ describe.each(SCREENS)('$name 客人坐滿', ({ name, width, height, notch, cell
   it.each(cases)('%s 泡泡不重疊，不蓋放菜的格子、出餐口、別人的臉、門和按鈕', (id, c) => {
     const { level, map, rect } = c;
     const view = fitKitchen(width, height, u, safe, [rect[2], rect[3]], standsIn(level, rect));
-    const sight: Sight = { level, map, view, u, safe, rect };
+    // 4-1 的豆豆客人坐著時高 8 公分
+    const tall = level.id === '4-1' ? 0.08 : 0;
+    const sight: Sight = { level, map, view, u, safe, rect, tall };
     expect(cellPixels(view)).toBeGreaterThanOrEqual(cell);
 
     const asks = asksOf(sight);

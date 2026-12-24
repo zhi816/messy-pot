@@ -1,0 +1,406 @@
+import type { LevelDef, LevelMap, Station, VenueId } from '../../../shared/levels/types.ts';
+import { seatFacingYaw } from '../model/guests.ts';
+import { facing } from '../model/seats.ts';
+import { TOP, worldX, worldZ } from '../model/view.ts';
+import { type ChefModel, LIMBS, type Limb } from './chef-model.ts';
+import { Kit, type Palette, type Part } from './kit.ts';
+import { crate } from './kitchen.ts';
+import { box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
+
+/**
+ * 新一套模型的上色和組裝。檔案怎麼來見 theme.ts，這裡只有計算，單元測試可以直接用。
+ * 顏色都在 json 裡，模型只記「這一點是什麼」：
+ * - 店面、桌椅、食物：（暗角, 色票編號 / 63, 往第二個顏色混多少）
+ * - 公仔、客人：（暗角, 往第二個顏色混多少），色票寫在零件名稱旁邊
+ */
+
+type Colors = Readonly<Record<string, string>>;
+type Gloss = Readonly<Record<string, number>>;
+type Triple = readonly [number, number, number];
+
+/** 店面、桌椅、食物的色票本 */
+export interface Book {
+  slots: readonly string[];
+  palette: Colors;
+  blend: Colors;
+  gloss: Gloss;
+  venues?: Readonly<Record<string, Colors>>;
+  /** 桌椅才有：哪種桌子在哪個場地配哪張椅子 */
+  seats?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** 桌椅才有：每個場地的門 */
+  doors?: Readonly<Record<string, DoorPlan>>;
+}
+interface DoorPlan {
+  front: string;
+  view: string;
+  glow: string;
+  leaves: readonly { node: string; hinge: Triple; open: number }[];
+}
+export interface DollBook {
+  palettes: Readonly<Record<string, Colors>>;
+  gloss: Readonly<Record<string, Gloss>>;
+  stride: Readonly<Record<string, number>>;
+  lift: Readonly<Record<string, number>>;
+}
+export interface GuestBook {
+  guests: Readonly<Record<string, GuestPlan>>;
+}
+interface GuestPlan {
+  palette: Colors;
+  gloss: Gloss;
+  sit: { lift: number; leg: Triple; arm: Triple; fwd: number };
+  stride: number;
+  lift: number;
+  colors: Readonly<Record<string, { palette: Colors }>>;
+}
+export interface ShopPlan {
+  venue: string;
+  map: readonly string[];
+  cells: readonly [number, number];
+  door: { cell: readonly [number, number] };
+  floor: readonly (readonly [string, number, number, number])[];
+}
+interface Source<B> {
+  parts: readonly Part[];
+  book: B;
+}
+export interface Sources {
+  shop: Source<Book>;
+  dining: Source<Book>;
+  foods: Source<Book>;
+  dolls: Source<DollBook>;
+  guests: Source<GuestBook>;
+}
+
+/** 照不到光的地方偏暖，不是偏灰 */
+const DARK: Triple = [0.68, 0.51, 0.46];
+
+/** 一塊零件上色。of：這個頂點的兩個顏色、兩個亮度、混多少 */
+function shaded(
+  part: Part,
+  of: (v: number) => { a: Triple; b: Triple; ga: number; gb: number; mix: number },
+): Shape {
+  const n = part.p.length / 3;
+  const c = new Float32Array(n * 3);
+  const g = new Float32Array(n);
+  for (let v = 0; v < n; v++) {
+    const open = part.tag?.[v * 4] ?? 1;
+    const { a, b, ga, gb, mix } = of(v);
+    for (let k = 0; k < 3; k++)
+      c[v * 3 + k] = (a[k]! + (b[k]! - a[k]!) * mix) * (DARK[k]! + (1 - DARK[k]!) * open);
+    g[v] = ga + (gb - ga) * mix;
+  }
+  return { p: part.p, n: part.n, i: part.i, c, g };
+}
+
+/** 店面、桌椅、食物：上好色的零件，要用到才算 */
+class Library {
+  private readonly parts: ReadonlyMap<string, Part>;
+  private readonly made = new Map<string, Shape>();
+  private readonly table: { a: Triple; b: Triple; ga: number; gb: number }[];
+
+  constructor({ parts, book }: Source<Book>, venue?: string) {
+    this.parts = new Map(parts.map((p) => [p.name, p]));
+    const pal = { ...book.palette, ...(venue && book.venues?.[venue]) };
+    this.table = book.slots.map((slot) => {
+      const second = book.blend[slot];
+      const ga = book.gloss[slot] ?? 0;
+      return {
+        a: rgb(pal[slot] ?? '#ff00ff'),
+        b: rgb(pal[second ?? slot] ?? '#ff00ff'),
+        ga,
+        gb: second ? (book.gloss[second] ?? ga) : ga,
+      };
+    });
+  }
+  has(name: string): boolean {
+    return this.parts.has(name);
+  }
+  raw(name: string): Part | undefined {
+    return this.parts.get(name);
+  }
+  get(name: string): Shape {
+    let shape = this.made.get(name);
+    if (!shape) {
+      const part = this.parts.get(name);
+      shape = part
+        ? shaded(part, (v) => ({
+            ...this.table[Math.round((part.tag?.[v * 4 + 1] ?? 0) * 63)]!,
+            mix: part.tag?.[v * 4 + 2] ?? 0,
+          }))
+        : EMPTY;
+      this.made.set(name, shape);
+    }
+    return shape;
+  }
+}
+
+/** 公仔和客人的一塊零件：整塊兩個顏色 */
+function painted(part: Part, pal: Colors, gloss: Gloss): Shape {
+  const { slot = '', slot2 = slot } = part.extras;
+  const pair = {
+    a: rgb(pal[slot] ?? '#ff00ff'),
+    b: rgb(pal[slot2] ?? '#ff00ff'),
+    ga: gloss[slot] ?? 0,
+    gb: gloss[slot] ?? 0,
+  };
+  return shaded(part, (v) => ({ ...pair, mix: part.tag?.[v * 4 + 1] ?? 0 }));
+}
+
+/** 會各自轉動的幾塊，多一塊閉著的眼睛 */
+export type DollModel = ChefModel & Record<'lids', ChefModel[Limb]>;
+const JOINTS = [...LIMBS, 'lids'] as const;
+export interface Doll {
+  model: DollModel;
+  /** 腳擺多大、頭往上抬多少（弧度） */
+  stride: number;
+  lift: number;
+}
+
+function jointed(parts: readonly Part[], paint: (p: Part) => Shape): DollModel {
+  const out = {} as DollModel;
+  for (const joint of JOINTS) {
+    const mine = parts.filter((p) => p.extras.group === joint);
+    out[joint] = {
+      shape: mine.length > 0 ? fuse(...mine.map(paint)) : EMPTY,
+      pivot: mine[0]?.pivot ?? [0, 0, 0],
+    };
+  }
+  return out;
+}
+
+/** 客人的動作：坐著、坐著閉眼、站著，或走路的第幾格 */
+export type GuestPose = 'sit' | 'blink' | number;
+/** 走一輪分成幾格。整個人合成一塊，每格先算好，畫一次就好 */
+export const WALK_FRAMES = 12;
+
+function posed(plan: GuestPlan, m: DollModel, pose: GuestPose): Shape {
+  const seated = typeof pose === 'string';
+  const s = seated ? 0 : Math.sin((pose / WALK_FRAMES) * Math.PI * 2);
+  const step = s * 0.75 * plan.stride;
+  const eyes = pose === 'blink' ? 'lids' : 'eyes';
+  const at = (joint: Limb | 'lids', from: Triple = [0, 0, 0], up = 0, back = 0) => {
+    const [x, y, z] = m[joint].pivot;
+    return { x: x - from[0], y: y - from[1] + up, z: z - from[2] + back };
+  };
+  const head = fuse(m.head.shape, put(m[eyes].shape, at(eyes, m.head.pivot)));
+  const limb = (side: 1 | -1): Shape[] => {
+    const [leg, arm] = side > 0 ? (['legL', 'armL'] as const) : (['legR', 'armR'] as const);
+    if (seated) {
+      const { leg: l, arm: a } = plan.sit;
+      return [
+        put(m[leg].shape, { ...at(leg, undefined, l[1], -l[2]), rx: l[0] }),
+        put(m[arm].shape, { ...at(arm), rx: a[0], ry: side * a[1], rz: side * a[2] }),
+      ];
+    }
+    return [
+      put(m[leg].shape, { ...at(leg, undefined, Math.max(0, -side * s) * 0.02), rx: side * step }),
+      put(m[arm].shape, { ...at(arm), rx: -side * s * 0.6, rz: side * 0.08 }),
+    ];
+  };
+  const whole = fuse(
+    put(m.body.shape, at('body')),
+    put(head, { ...at('head'), rx: -plan.lift }),
+    ...limb(1),
+    ...limb(-1),
+  );
+  return seated
+    ? put(whole, { y: plan.sit.lift, z: plan.sit.fwd })
+    : put(whole, { y: Math.abs(s) * 0.035, rx: 0.05, rz: s * 0.1 });
+}
+
+/** 廚具換成和店面同一組顏色。舊廚具的燈光算法會壓暗，先補回來 */
+const TOOLS: Colors = {
+  wood: '#c99c6c',
+  woodDark: '#8d6a4c',
+  board: '#f0e2c8',
+  knife: '#e7edf1',
+  metal: '#d7dde0',
+  metalDark: '#a9b4ba',
+  water: '#a9cfd8',
+  knob: '#d2ac62',
+  plate: '#fbf7ee',
+  cab: '#a3b39c',
+  cabDoor: '#afbea8',
+  top: '#99704f',
+  baseDark: '#5f5147',
+  bin: '#a3b39c',
+  binLid: '#8b9c86',
+};
+const LIFT = 0.72;
+/** 亮度除以 0.72（在線性光裡算），再換回色碼 */
+const lit = (hex: string): string =>
+  `#${rgb(hex)
+    .map((v) => {
+      const x = Math.min(1, v / LIFT);
+      const s = x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055;
+      return Math.round(s * 255)
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
+
+/** 這一關用的素材：有新模型的用新的，其他照舊 */
+class ThemeKit extends Kit {
+  constructor(
+    base: Kit,
+    private readonly foods: Library,
+  ) {
+    super(base.made);
+  }
+  override palette(venue: VenueId): Palette {
+    const { pal, light } = super.palette(venue);
+    const tools = Object.fromEntries(Object.entries(TOOLS).map(([k, hex]) => [k, lit(hex)]));
+    return { pal: { ...pal, ...tools }, bg: '#8f9f76', light };
+  }
+  override item(name: string): Shape {
+    return this.foods.has(name) ? this.foods.get(name) : super.item(name);
+  }
+}
+
+export interface ShopModel {
+  /** 櫃子、地板、桌椅、設備 */
+  still: Shape;
+  /** 四面的牆：不投影，不然半間店都是暗的 */
+  walls: Shape;
+  glass: Shape;
+  shade: Shape;
+  door: {
+    x: number;
+    z: number;
+    view: Shape;
+    glow: Shape;
+    leaves: readonly { shape: Shape; hinge: Triple; open: number }[];
+  };
+}
+
+/** 座位 → 公仔。玩家目前的造型裡沒有這幾個角色可以選，先照座位排，同一桌的人不會一樣 */
+const CAST = ['egg', 'mushroom', 'tomato', 'sprout', 'icecream'] as const;
+
+export class Theme {
+  readonly kit: Kit;
+  /** 豆豆客人坐著時頭頂 1.06 公尺，舊客人 0.98 */
+  readonly tall = 0.08;
+  private readonly shop: Library;
+  private readonly hall: Library;
+  private readonly cast = new Map<string, Doll>();
+  private readonly colors: string[];
+  private readonly crowd = new Map<string, DollModel>();
+  private readonly bean: GuestPlan;
+
+  constructor(
+    base: Kit,
+    private readonly id: string,
+    private readonly plan: ShopPlan,
+    private readonly from: Sources,
+  ) {
+    this.kit = new ThemeKit(base, new Library(from.foods));
+    this.shop = new Library(from.shop, plan.venue);
+    this.hall = new Library(from.dining, plan.venue);
+    this.bean = from.guests.book.guests.bean!;
+    this.colors = Object.keys(this.bean.colors);
+  }
+
+  doll(seat: number): Doll {
+    const who = CAST[((seat % CAST.length) + CAST.length) % CAST.length]!;
+    let doll = this.cast.get(who);
+    if (!doll) {
+      const { parts, book } = this.from.dolls;
+      const pal = book.palettes[who] ?? {};
+      const mine = parts.filter(({ extras: { cat, var: part } }) => {
+        if (cat === 'base') return true;
+        // 戴著帽子：用壓在帽子下的那一頂頭髮
+        return part === who && cat !== 'hairbare' && cat !== 'hairtop';
+      });
+      doll = {
+        model: jointed(mine, (p) => painted(p, pal, book.gloss[p.extras.var ?? ''] ?? {})),
+        stride: book.stride[who] ?? 1,
+        lift: book.lift[who] ?? 0.12,
+      };
+      this.cast.set(who, doll);
+    }
+    return doll;
+  }
+
+  /** 客人的顏色跟著單號走；單號是伺服器給的，每個人看到的顏色都一樣 */
+  colorOf(seed: number): string {
+    return this.colors[Math.abs(Math.trunc(seed)) % this.colors.length]!;
+  }
+  guest(color: string, pose: GuestPose): Shape {
+    let model = this.crowd.get(color);
+    if (!model) {
+      const pal = { ...this.bean.palette, ...this.bean.colors[color]?.palette };
+      const mine = this.from.guests.parts.filter((p) => p.extras.var === 'bean');
+      model = jointed(mine, (p) => painted(p, pal, this.bean.gloss));
+      this.crowd.set(color, model);
+    }
+    return posed(this.bean, model, pose);
+  }
+
+  /** 櫃子本來就在店面裡，這裡只補上面的東西；水槽和垃圾桶是整座 */
+  private equipment(level: LevelDef, s: Station): Shape {
+    const piece = (name: string) => this.kit.piece(name, level.venue);
+    const onTop = (name: string) => keepFaces(piece(name), (low, high) => low >= 0.5185 && high > 0.525);
+    switch (s.kind) {
+      case 'board':
+        return onTop('board');
+      case 'box':
+        return crate(this.kit, s.item!);
+      case 'plates':
+        return put(box(0.46, 0.014, 0.4, 0.006, '#9aab93'), { y: TOP + 0.004 });
+      case 'sink':
+        return piece('sink');
+      case 'trash':
+        return piece('bin');
+      default:
+        return EMPTY;
+    }
+  }
+
+  build(level: LevelDef, map: LevelMap): ShopModel {
+    const { w, h } = map.grid;
+    const { shop, hall, plan, id } = this;
+    const place = (shape: Shape, x: number, y: number, ry = 0) =>
+      put(shape, { x: worldX(w, x), z: worldZ(h, y), ry });
+    const still = [shop.get(`shop_${id}`), shop.get(`shop_${id}_out`)];
+    for (const [name, x, z, yaw] of plan.floor)
+      still.push(put(hall.get(name), { x, z, ry: (yaw * Math.PI) / 180 }));
+    const kindAt = new Map<number, string>();
+    for (const t of level.tables ?? []) {
+      const [tx, ty] = t.at;
+      for (let dy = 0; dy < t.size[1]; dy++)
+        for (let dx = 0; dx < t.size[0]; dx++) kindAt.set((ty + dy) * w + tx + dx, t.kind);
+      still.push(place(hall.get(`table_${t.kind}`), tx + (t.size[0] - 1) / 2, ty + (t.size[1] - 1) / 2));
+    }
+    for (const s of map.stations) {
+      if (s.kind === 'chair') {
+        const kind = kindAt.get(s.tableCell ?? -1) ?? 'square';
+        const seat = this.from.dining.book.seats?.[kind]?.[plan.venue];
+        if (seat) still.push(place(hall.get(seat), s.x, s.y, seatFacingYaw(map, s)));
+      } else still.push(place(this.equipment(level, s), s.x, s.y, facing(map, s.x, s.y)));
+    }
+    const door = this.from.dining.book.doors![plan.venue]!;
+    const [dx, dy] = plan.door.cell;
+    still.push(place(hall.get(door.front), dx, dy));
+    const fade = shop.raw(`shop_${id}_shade`);
+    return {
+      still: fuse(...still),
+      walls: shop.get(`shop_${id}_walls`),
+      glass: shop.get(`shop_${id}_glass`),
+      shade: fade
+        ? { p: fade.p, n: fade.n, i: fade.i, c: fade.p.map((_, k) => fade.tag?.[Math.floor(k / 3) * 4] ?? 1) }
+        : EMPTY,
+      door: {
+        x: worldX(w, dx),
+        z: worldZ(h, dy),
+        view: hall.get(door.view),
+        glow: hall.get(door.glow),
+        leaves: door.leaves.map((l) => ({
+          shape: hall.get(l.node),
+          hinge: l.hinge,
+          open: (l.open * Math.PI) / 180,
+        })),
+      },
+    };
+  }
+}

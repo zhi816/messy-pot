@@ -8,6 +8,8 @@ export interface Shape {
   p: Float32Array;
   n: Float32Array;
   c: Float32Array;
+  /** 每頂點有多亮 0–1（釉面、眼睛、磁磚）；沒有就是整塊同樣的霧面 */
+  g?: Float32Array;
   i: Uint32Array;
 }
 
@@ -224,7 +226,7 @@ export function put(shape: Shape, o: Pose): Shape {
     n[k + 1] = d[1] / len;
     n[k + 2] = d[2] / len;
   }
-  return { p, n, c: shape.c, i: shape.i };
+  return { ...shape, p, n };
 }
 
 export function fuse(...shapes: readonly Shape[]): Shape {
@@ -235,12 +237,14 @@ export function fuse(...shapes: readonly Shape[]): Shape {
     c: new Float32Array(size),
     i: new Uint32Array(shapes.reduce((sum, s) => sum + s.i.length, 0)),
   };
+  if (shapes.some((s) => s.g)) out.g = new Float32Array(size / 3);
   let v = 0;
   let k = 0;
   for (const s of shapes) {
     out.p.set(s.p, v);
     out.n.set(s.n, v);
     out.c.set(s.c, v);
+    if (s.g) out.g!.set(s.g, v / 3);
     for (const index of s.i) out.i[k++] = index + v / 3;
     v += s.p.length;
   }
@@ -258,6 +262,31 @@ export function grounded(shape: Shape, height: number, dark = 0.6): Shape {
     c[k + 2] = shape.c[k + 2]! * f;
   }
   return { ...shape, c };
+}
+
+/** 只留符合條件的三角形，用不到的頂點一起拿掉。test 收到三個角的高度 */
+export function keepFaces(s: Shape, test: (low: number, high: number) => boolean): Shape {
+  const at = new Map<number, number>();
+  const i: number[] = [];
+  for (let k = 0; k < s.i.length; k += 3) {
+    const tri = [s.i[k]!, s.i[k + 1]!, s.i[k + 2]!];
+    const ys = tri.map((v) => s.p[v * 3 + 1]!);
+    if (!test(Math.min(...ys), Math.max(...ys))) continue;
+    for (const v of tri) {
+      if (!at.has(v)) at.set(v, at.size);
+      i.push(at.get(v)!);
+    }
+  }
+  const from = [...at.keys()];
+  const pick = (a: Float32Array) =>
+    Float32Array.from(from.flatMap((v) => [a[v * 3]!, a[v * 3 + 1]!, a[v * 3 + 2]!]));
+  return {
+    p: pick(s.p),
+    n: pick(s.n),
+    c: pick(s.c),
+    ...(s.g && { g: Float32Array.from(from, (v) => s.g![v]!) }),
+    i: Uint32Array.from(i),
+  };
 }
 
 export function recolor(shape: Shape, hex: string, shade = 1): Shape {

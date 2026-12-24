@@ -104,6 +104,8 @@ export interface OverlayFrame {
   /** 雙畫面模式：泡泡用的局部鏡頭、目前畫面範圍、另一區的邊緣提示 */
   localView?: View;
   rect?: ScreenRect;
+  /** 坐著的客人比原本的高多少（公尺） */
+  tall?: number;
   alerts?: readonly OffScreenAlert[];
 }
 
@@ -404,11 +406,12 @@ export class Overlay {
   ): void {
     const { u, safe, waits } = f;
     const view = f.localView ?? f.view;
-    const key = `${f.level.id}|${waits}|${rect.join(',')}`;
+    const { tall = 0 } = f;
+    const key = `${f.level.id}|${waits}|${rect.join(',')}|${tall}`;
     if (key !== this.key || view !== this.planned) {
       [this.key, this.planned] = [key, view];
       this.plan = planBubbles(
-        { level: f.level, map: f.map, view, u, safe, rect },
+        { level: f.level, map: f.map, view, u, safe, rect, tall },
         waits ? [waitingBox(view.width, u, safe)] : [],
       );
       this.strip = null;

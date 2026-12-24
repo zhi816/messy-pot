@@ -10,7 +10,7 @@ export interface Part {
   p: Float32Array;
   n: Float32Array;
   i: Uint32Array;
-  /** 每頂點 4 個數：明暗、色票、－、－ */
+  /** 每頂點 4 個數：明暗、色票、混到第二個顏色多少（只有新一套模型有）、－ */
   tag?: Float32Array;
   extras: Readonly<Record<string, string>>;
   /** 轉動的支點（角色的頭、手、腳） */
@@ -76,13 +76,21 @@ export class Kit {
   private readonly kitchen: ReadonlyMap<string, Part>;
   private readonly items: ReadonlyMap<string, Part>;
   private readonly itemShapes = new Map<string, Shape>();
+  readonly chef: readonly Part[];
+  private readonly manifest: Manifest;
 
   constructor(
-    kitchen: readonly Part[],
-    items: readonly Part[],
-    readonly chef: readonly Part[],
-    private readonly manifest: Manifest,
+    /** 做這一套用的零件，主題要換掉其中幾樣時再用一次 */
+    readonly made: readonly [
+      kitchen: readonly Part[],
+      items: readonly Part[],
+      chef: readonly Part[],
+      manifest: Manifest,
+    ],
   ) {
+    const [kitchen, items, chef, manifest] = made;
+    this.chef = chef;
+    this.manifest = manifest;
     this.kitchen = new Map(kitchen.map((p) => [p.name, p]));
     this.items = new Map(items.map((p) => [p.name, p]));
   }

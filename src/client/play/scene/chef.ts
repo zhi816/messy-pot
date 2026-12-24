@@ -5,6 +5,7 @@ import { chefModel, LIMBS, type Limb } from './chef-model.ts';
 import type { Kit } from './kit.ts';
 import { disc } from './shape.ts';
 import { geometryOf, type Stage } from './stage.ts';
+import type { Doll } from './theme-model.ts';
 
 export type Act = 'chop' | 'wash' | 'wave' | 'cheer' | null;
 
@@ -34,6 +35,8 @@ export class Chef {
   private readonly meshes = {} as Record<Limb, Mesh>;
   private readonly shadow: Mesh;
   private readonly rest = {} as Record<Limb, readonly [number, number, number]>;
+  /** 閉著的眼睛（新公仔才有）；舊的是把眼睛壓扁 */
+  private readonly lids: Mesh | null = null;
   private lookKey = '';
   private blinks = false;
   private yaw = 0;
@@ -48,6 +51,8 @@ export class Chef {
     private readonly stage: Stage,
     private readonly kit: Kit,
     look: Look,
+    /** 新一套公仔；沒有就照 look 用舊的零件拼 */
+    private readonly doll?: Doll,
   ) {
     this.hand = stage.group();
     this.hand.position.set(0, 0.24, 0.27);
@@ -55,14 +60,28 @@ export class Chef {
     this.shadow = stage.mesh(disc(0.25, 0.006, '#000000', 0.002, 0.25, 20), stage.blob, false);
     this.root = stage.group(this.bob, this.shadow);
     this.wear(look);
+    if (doll) {
+      const { lids, head } = doll.model;
+      this.lids = stage.mesh(lids.shape, stage.glaze);
+      this.lids.receiveShadow = false;
+      this.lids.position.set(
+        lids.pivot[0] - head.pivot[0],
+        lids.pivot[1] - head.pivot[1],
+        lids.pivot[2] - head.pivot[2],
+      );
+      this.lids.visible = false;
+      this.joints.head.add(this.lids);
+    }
   }
 
   wear(look: Look): void {
     const key = JSON.stringify(look);
     if (key === this.lookKey) return;
     this.lookKey = key;
-    this.blinks = blinks(look);
-    const model = chefModel(this.kit, look);
+    // 新公仔還沒有換裝，造型改了也是同一個
+    if (this.doll && this.meshes.body) return;
+    this.blinks = this.doll ? true : blinks(look);
+    const model = this.doll?.model ?? chefModel(this.kit, look);
     for (const limb of LIMBS) {
       const { shape, pivot } = model[limb];
       const geometry = geometryOf(shape);
@@ -72,7 +91,7 @@ export class Chef {
         old.geometry = geometry;
         continue;
       }
-      const mesh = this.stage.mesh(shape, this.stage.skin);
+      const mesh = this.stage.mesh(shape, this.doll ? this.stage.glaze : this.stage.skin);
       geometry.dispose();
       mesh.receiveShadow = false;
       const joint = this.stage.group(mesh);
@@ -117,10 +136,11 @@ export class Chef {
     const breathe = 1 + idle * Math.sin(t * 2.2) * 0.012;
     this.bob.scale.set(1 / Math.sqrt(breathe), breathe, 1 / Math.sqrt(breathe));
 
-    j.legL.rotation.x = w * step * 0.75;
-    j.legR.rotation.x = -w * step * 0.75;
-    j.legL.position.y = rest.legL[1] + w * Math.max(0, -step) * 0.03;
-    j.legR.position.y = rest.legR[1] + w * Math.max(0, step) * 0.03;
+    const stride = this.doll?.stride ?? 1;
+    j.legL.rotation.x = w * step * 0.75 * stride;
+    j.legR.rotation.x = -w * step * 0.75 * stride;
+    j.legL.position.y = rest.legL[1] + w * Math.max(0, -step) * 0.03 * stride;
+    j.legR.position.y = rest.legR[1] + w * Math.max(0, step) * 0.03 * stride;
 
     const swing = w * step * 0.7 * (1 - this.carry);
     let [left, right] = [-swing - this.carry * 1.25, swing - this.carry * 1.25];
@@ -146,7 +166,7 @@ export class Chef {
     const busy = p.act === 'chop' || p.act === 'wash';
     // 頭稍微抬起來，從上面看也看得到臉
     j.head.rotation.set(
-      (busy ? 0.12 : -0.12) + idle * Math.sin(t * 0.9) * 0.03,
+      (busy ? 0.12 : -(this.doll?.lift ?? 0.12)) + idle * Math.sin(t * 0.9) * 0.03,
       idle * Math.sin(t * 0.7) * 0.12,
       -this.bob.rotation.z * 0.6 + idle * Math.sin(t * 1.3) * 0.05,
     );
@@ -156,6 +176,10 @@ export class Chef {
     if (this.blinkIn < 0.12) open = (Math.abs(this.blinkIn - 0.06) / 0.06) * 0.9 + 0.1;
     if (this.blinkIn <= 0) this.blinkIn = 2 + Math.random() * 3.5;
     j.eyes.scale.y = this.blinks ? Math.min(1, open) : 1;
+    if (this.lids) {
+      this.lids.visible = open < 0.5;
+      j.eyes.visible = !this.lids.visible;
+    }
     const small = 1 - lift * 1.6;
     this.shadow.scale.set(small, 1, small * 0.9);
   }
@@ -163,6 +187,7 @@ export class Chef {
   dispose(): void {
     this.root.removeFromParent();
     for (const limb of LIMBS) this.meshes[limb].geometry.dispose();
+    this.lids?.geometry.dispose();
     this.shadow.geometry.dispose();
   }
 }
