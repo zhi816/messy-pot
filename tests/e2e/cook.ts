@@ -2,7 +2,7 @@ import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { fitView, project, RAIL, STRIP, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
 import { TICK_HZ } from '../../src/shared/config.ts';
 import { applyPatch, type Json } from '../../src/shared/entities.ts';
-import { levelById } from '../../src/shared/levels/index.ts';
+import { levelById, VENUES } from '../../src/shared/levels/index.ts';
 import { Terrain } from '../../src/shared/levels/terrain.ts';
 import { DEFAULT_LOOK } from '../../src/shared/look.ts';
 import type { ClockInfo, GameEvent, RoomState, ServerMsg } from '../../src/shared/protocol.ts';
@@ -169,7 +169,7 @@ export async function gather(cooks: Cook[], level: string): Promise<string> {
   await host.page
     .getByRole('navigation', { name: '場地' })
     .getByRole('button')
-    .nth(Number(level[0]) - 1)
+    .nth(VENUES.findIndex((v) => v.id === def.venue))
     .tap();
   await host.button(new RegExp(`^${def.name}，`)).tap();
   await expect.poll(() => host.room!.level).toBe(level);

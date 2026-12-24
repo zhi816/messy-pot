@@ -91,9 +91,10 @@
     "seared-edamame": { "name": "煎毛豆", "container": "plate", "parts": [ { "item": "edamame", "steps": ["grill"] } ] }
   },
   "venues": [
-    { "id": "alley-diner", "order": 1, "name": "巷口小館", "signature": "桌邊服務：點餐、上桌、收盤子" },
-    { "id": "breakfast-shop", "order": 2, "name": "早安早餐店", "signature": "套餐：一張單有主餐加飲料，兩樣都送到才算完成" },
-    { "id": "granny-buffet", "order": 3, "name": "阿嬤自助餐", "signature": "大鍋菜：煮一次出兩份，補滿餐檯" }
+    { "id": "corner-pizza", "order": 1, "name": "轉角披薩館", "signature": "現烤披薩：切料、組合、進烤箱，還有可樂和外帶盒" },
+    { "id": "alley-diner", "order": 2, "name": "巷口小館", "signature": "桌邊服務：點餐、上桌、收盤子" },
+    { "id": "breakfast-shop", "order": 3, "name": "早安早餐店", "signature": "套餐：一張單有主餐加飲料，兩樣都送到才算完成" },
+    { "id": "granny-buffet", "order": 4, "name": "阿嬤自助餐", "signature": "大鍋菜：煮一次出兩份，補滿餐檯" }
   ],
   "tableKinds": {
     "square": {"name": "小方桌", "sizes": [[1, 1]], "seats": [1, 2], "venues": ["corner-pizza"]},

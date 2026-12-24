@@ -148,12 +148,16 @@ describe('提示與飄字', () => {
 });
 
 describe('選關與結算', () => {
-  it('沒過前一關就鎖住，並說要過哪一關', () => {
-    const list = levelViews('alley-diner', null, new Map());
+  it('沒過前一關就鎖住，並說要過哪一關；已有舊紀錄保持開啟', () => {
+    const list = levelViews('corner-pizza', null, new Map());
     expect(list.map((l) => l.open)).toEqual([true, false, false, false, false, false]);
     expect(list[1]!.need).toBe(list[0]!.level.name);
-    const one = { level: '1-1', stars: 2, score: 90, crew: 2, mates: [] };
-    expect(levelViews('alley-diner', null, new Map([['1-1', one]]))[1]!.open).toBe(true);
+    const pizzaOne = { level: '4-1', stars: 2, score: 90, crew: 2, mates: [] };
+    expect(levelViews('corner-pizza', null, new Map([['4-1', pizzaOne]]))[1]!.open).toBe(true);
+    const legacyOne = { level: '1-1', stars: 2, score: 90, crew: 2, mates: [] };
+    const alley = levelViews('alley-diner', null, new Map([['1-1', legacyOne]]));
+    expect(alley[0]!.open).toBe(true);
+    expect(alley[1]!.open).toBe(true);
   });
   it('分數明細加起來等於總分，沒發生的扣分不列', () => {
     const r = {

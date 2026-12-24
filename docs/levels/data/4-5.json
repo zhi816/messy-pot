@@ -1,0 +1,42 @@
+{
+  "id": "4-5",
+  "venue": "corner-pizza",
+  "index": 5,
+  "name": "外帶專賣",
+  "service": "counter",
+  "grid": [
+    "#1=2==3=4DD#",
+    "5..........I",
+    "C...OO.....=",
+    "C...OO..CC.=",
+    "#=.===.===.T",
+    "L..........=",
+    "#..........=",
+    "#=P=P=P=P==#"
+  ],
+  "crates": {"1": "dough", "2": "tomato", "3": "mozzarella", "4": "mushroom", "5": "bacon"},
+  "spawns": [[2, 2], [7, 2], [3, 5], [8, 5]],
+  "features": {"wash": false, "fire": true},
+  "doors": [[2, 4], [6, 4], [10, 4]],
+  "zones": [{"name": "廚房", "cell": [2, 2]}, {"name": "櫃檯", "cell": [3, 5]}],
+  "lane": [[0, 8], [10, 8]],
+  "stand": [[2, 8], [4, 8], [6, 8], [8, 8], [10, 8]],
+  "orderCycle": [["margherita"], ["mushroom-pizza", "cola"], ["ice-cream"], ["bacon-pizza"]],
+  "rush": [{"fromSec": 100, "toSec": 140, "gapFactor": 0.65}],
+  "teaches": "外帶：披薩裝盒，四個窗口排隊取餐，不用洗盤",
+  "size": [12, 8],
+  "container": "box",
+  "generated": {
+    "rulesVersion": 4,
+    "levelSec": 240,
+    "players": {
+      "1": {"intervalSec": 33.0, "orders": 7, "fullScore": 470, "stars": [25, 110, 270]},
+      "2": {"intervalSec": 18.3, "orders": 14, "fullScore": 1015, "stars": [125, 330, 560]},
+      "3": {"intervalSec": 13.8, "orders": 18, "fullScore": 1295, "stars": [295, 480, 885]},
+      "4": {"intervalSec": 11.8, "orders": 22, "fullScore": 1575, "stars": [375, 630, 1130]}
+    },
+    "workSec": {"margherita": 34.962, "mushroom-pizza": 43.952, "cola": 2.248, "ice-cream": 4.867, "bacon-pizza": 43.429},
+    "patienceSec": [78.7, 99.0, 40.5, 97.7]
+  },
+  "starTune": {"1": [0.053, 0.234, 0.574], "2": [0.123, 0.325, 0.552], "3": [0.228, 0.371, 0.683], "4": [0.238, 0.4, 0.717]}
+}

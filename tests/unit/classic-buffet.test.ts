@@ -224,8 +224,11 @@ describe('經典菜單第二批（W4）：價錢與資料定義', () => {
     expect(toastOf({ k: 1, e: 'nope', seat: 0, x: { why: 'full' } }, 0, () => '')).toBe('餐檯已經滿了');
   });
 
-  it('現有 18 關與阿嬤自助餐（3-1～3-6）規則未變', () => {
-    expect(LEVELS).toHaveLength(18);
+  it('現有 24 關與阿嬤自助餐（3-1～3-6）規則未變', () => {
+    expect(LEVELS).toHaveLength(24);
+    for (const v of ['alley-diner', 'breakfast-shop', 'granny-buffet'] as const) {
+      expect(LEVELS.filter((l) => l.venue === v)).toHaveLength(6);
+    }
     const granny = LEVELS.filter((l) => l.venue === 'granny-buffet');
     expect(granny).toHaveLength(6);
     for (const lv of granny) {

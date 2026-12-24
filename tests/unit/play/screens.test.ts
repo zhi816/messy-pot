@@ -24,8 +24,8 @@ import type { CallWire, GuestWalkWire, OrderWire, StationWire } from '../../../s
 const setEnt = <T>(m: Map<string, Json>, key: string, value: T) => m.set(key, value as unknown as Json);
 
 describe('雙畫面模型（model/screens.ts）', () => {
-  it('18 關全部可初始化：1-5、1-6、3-6 為雙畫面且門墊與 doors 一致，其餘 15 關為單畫面', () => {
-    const twoScreen = new Set(['1-5', '1-6', '3-6']);
+  it('24 關全部可初始化：1-5、1-6、3-6、4-4、4-6 為雙畫面且門墊與 doors 一致，其餘 19 關為單畫面', () => {
+    const twoScreen = new Set(['1-5', '1-6', '3-6', '4-4', '4-6']);
     for (const lv of LEVELS) {
       const map = parseLevel(lv);
       const layout = createScreenLayout(lv, map);

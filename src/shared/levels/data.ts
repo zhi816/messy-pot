@@ -16,6 +16,12 @@ import l33 from '../../../docs/levels/data/3-3.json' with { type: 'json' };
 import l34 from '../../../docs/levels/data/3-4.json' with { type: 'json' };
 import l35 from '../../../docs/levels/data/3-5.json' with { type: 'json' };
 import l36 from '../../../docs/levels/data/3-6.json' with { type: 'json' };
+import l41 from '../../../docs/levels/data/4-1.json' with { type: 'json' };
+import l42 from '../../../docs/levels/data/4-2.json' with { type: 'json' };
+import l43 from '../../../docs/levels/data/4-3.json' with { type: 'json' };
+import l44 from '../../../docs/levels/data/4-4.json' with { type: 'json' };
+import l45 from '../../../docs/levels/data/4-5.json' with { type: 'json' };
+import l46 from '../../../docs/levels/data/4-6.json' with { type: 'json' };
 import catalog from '../../../docs/levels/data/catalog.json' with { type: 'json' };
 import { type Container, recipeOf } from '../recipes.ts';
 import { RULES } from '../sim/rules.ts';
@@ -77,6 +83,12 @@ export interface RawLevel {
 }
 
 export const RAW_LEVELS = [
+  l41,
+  l42,
+  l43,
+  l44,
+  l45,
+  l46,
   l11,
   l12,
   l13,
