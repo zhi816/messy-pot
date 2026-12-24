@@ -58,6 +58,7 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | 門口和座位第一部分（W5 1/3）：新地圖、椅子和大小桌、走道、18 關新星線、檢查規則，754 則測試全過。客人從門走進來、兩個畫面還沒做 | #31，已合併 |
 | 門口和座位第二部分（W5 2/3）：客人從門走進來的規則（保留座位、走路時間、坐下才算耐心、斷線和存檔），764 則測試全過。畫面上還看不到走路 | #33，已合併 |
 | 伺服器標示續點和等結帳的客人還在（W5 3a 前置），櫃檯站位保留到收完錢，767 則測試全過 | #35，已合併 |
+| 換地圖的工具 `swap_map.py`（W18）、真人試玩表（W19） | #41、#42，已合併 |
 | 門口和座位第三部分前半（W5 3a）：客人位置和走路的計算、兩個畫面的切換和邊緣提示、門聲和講話聲的規則，780 則測試全過。**畫面上還看不到，等 3b 接上** | #34，已合併 |
 
 | 進行中 | 誰 | 在哪裡 |
@@ -72,15 +73,12 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 
 | 誰 | 順序 | 工作 | 會改的檔案 | 現在能做？ |
 |---|---|---|---|---|
-| **Antigravity** | 1 | **W6 6b** 海灣自助餐 `5-1` 到 `5-6`：先做規則、資料、檢查和測試，**地圖會換，不要寫死**（見下面 W6） | `docs/levels/data/`、`levels.py`、`src/shared/levels/`、`tests/` | 可以，已認領 |
-| **Antigravity** | 2 | **W18** 換地圖的工具：地圖一換，資料、檢查、星線一次算好 | 新增 `docs/levels/tools/swap_map.py`，不改 `levels.py` | 6b 交出來以後 |
-| **Antigravity** | 3 | **W19** 真人試玩表：手機實測和朋友試玩要看什麼、怎麼記 | 只新增 `docs/playtest/FRIENDS_TEST.md` | 可以 |
+| **Antigravity** | 1 | **W20** 檢查工具：每關空檯面、盤子路線、`#` 的位置，放進測試 | 新增 `docs/levels/tools/audit.py`、一個測試檔 | 可以 |
+| **Antigravity** | 2 | **W21** 模擬玩家也會從水槽拿洗好的盤子，回報分數差多少 | `tests/helpers/bot.ts`、`tests/unit/` | W20 以後，從 #40 的分支開 |
 | **Antigravity** | 插隊 | **#37** 併最新 `mac/browser-test`、解衝突、CI 變綠 | 見 #37 的留言 | 等 #15 合併 |
 | **Antigravity** | 插隊 | **W5 3b** 客人走進門、椅子、門聲接到畫面，4-5、4-6 有 4 到 5 道菜的食譜欄（小圖不低於 16 px） | `src/client/play/scene/`、`ui/recipe-bar.tsx` | 等 #15 合併。**另外要做**：門打開的動作、鏡頭切換和另一區的邊緣提示（`model/screens.ts` 算好了，畫面還沒有人用）、餐檯剩幾份。這幾個是門聲、警告聲、補菜聲關掉時唯一的提示 |
-| **Gemini** | 1 | **W15** 音效清單，#38：**對程式的部分核對過了**，有 5 個小地方要改。**和原作對照：未完成**（影片的聲音沒有人聽過，不算過） | 只改 `docs/design/SOUND_LIST.md` | 可以，照 #38 的留言改 |
-| **Gemini** | 2 | **W16** 試聽頁，#39：40 個按鈕、4 個持續聲、2 首音樂都有接到遊戲的程式，檢查全過。README 有一句要改 | 只改 `mockups/sounds/` | 可以，照 #39 的留言改 |
-| **Gemini** | 3 | **W17a** 只動音效檔就能補的：沾粉、補菜、夾菜、飲料、冰淇淋、披薩盒 | `src/client/audio/`、`tests/unit/audio/`、`ASSET_REGISTER.md`、`mockups/sounds/` | 可以，改完上面兩件就開始 |
-| **Gemini** | 4 | **W17b** 要接到畫面程式的：烤爐／炸鍋／平底鍋分開、客人快離開、付完錢出門的關門聲、走路、進房／離開／準備 | `src/client/audio/`、`src/client/play/` 的幾行 | 等 #15 和 W5 3b 合併 |
+| **Gemini** | 1 | **W15** #38、**W16** #39、**W17a** #43，加上音效 skill #44 | 見各 PR | 都交出了，等審查。有退回的先改 |
+| **Gemini** | 2 | **W17b** 要接到畫面程式的：烤爐／炸鍋／平底鍋分開、客人快離開、付完錢出門的關門聲、走路、進房／離開／準備 | `src/client/audio/`、`src/client/play/` 的幾行 | 等 #15 和 W5 3b 合併 |
 
 - 一件工作一條分支、一個草稿 PR。兩邊的檔案不重疊，可以同時做
 - 每件要做到什麼和完成條件，在下面「工作說明」
@@ -223,12 +221,11 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 會改：`docs/levels/data/`、`src/shared/levels/`、`levels.py`、解鎖規則（classic.md §1）、`tests/`。**不要改 `src/client/`**，唯一例外是 `scene/kit.ts` 的 `VENUE_LOOK` 加一行 `'corner-pizza': { base: 'seaside' }` 當暫時配色（型別需要，#15 沒動這個檔）；選單縮圖、場地外觀、教學從 `1-1` 移到 `4-1` 都等 #15 合併。少了縮圖或外觀時畫面要能照常開，不行就寫在交接單，不要自己改介面
 - 朋友已有的紀錄不能動，已經有紀錄的關一律開著，要有測試
 - 星線目標和 18 關相同（STARS.md 的規則）。算出來達不到就寫明是哪一關、哪種人數，不要自己改難度數值，由 Claude 決定
-- **地圖還會換（宇 12/24 的新要求）**：每一關都要像一間真的店，大小、格局、形狀都不同，不要四四方方。`5-1` 照現在的地圖，不會動；`5-2` 到 `5-6` 的外形由 Claude 重畫，換上去時是新的小 PR。所以 6b 這樣做：
+- **地圖還會換（宇 12/24 的新要求）**：每一關都要像一間真的店，大小、格局、形狀都不同，不要四四方方。12 關都由 Claude 重畫，`4-1`、`4-2`、`4-3`、`5-1`、`5-2` 已定案（[SHOPS.md](levels/drafts/SHOPS.md)），換上去時是新的小 PR。所以 6b 這樣做：
   - 先用 `classic.json` 現有的地圖把規則、資料格式、`levels.py` 檢查、解鎖、兩個畫面和測試做完
   - 程式和測試**不要寫死**地圖大小、座位數、門的位置、餐檯在哪一排。測試從關卡資料讀，換掉一張地圖只改 JSON 就要過
   - 店裡面可以有牆格 `#`（缺角、柱子、凸出來的窗），走不到的 `#` 就是店外。檢查不能假設店是長方形
-  - 星線：`5-1` 算準。`5-2` 到 `5-6` 用同一套做法算一次能跑就好，不用調，換地圖後會重算
-  - 重畫的方向（只是方向，不是定案，不要照著自己畫）：`5-2` 花園裡的八角亭，廚房靠後牆，客人在前面草地側；`5-3` 街角溫室，前面兩個角斜切，餐檯是弧形；`5-4` 窄長的和風屋，廚房在左，中間隔屏風；`5-5` 伸到水上的棧橋，上面窄、下面寬；`5-6` 船艙，兩頭收窄，像船頭船尾
+  - 星線：用同一套做法算一次能跑就好，不用調，換地圖後會重算
 - 完成：檢查全過；機器人 1 到 4 人每關都玩得完；兩個畫面的 4-4、4-6 用 `screens.ts` 檢查過；附每關每種人數的星星比例表
 
 **W7 弱網路沒測到的情境**（已完成，#25 已合併）
@@ -310,6 +307,23 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 對照 `docs/tech/NETWORK.md` §11.3、§11.6 和 `docs/HANDOFF.md` §5，不要漏，也不要重複造一份規格
 - 用給朋友看的白話，不用程式名詞。不收集個人資料
 
+**W20 檢查工具**（Antigravity）
+- 目的：宇要求看起來是檯面的格子都能放、盤子有地方放。以後改地圖要自動看得到，不用人去數
+- 從 `mac/browser-test` 開分支。起點是 `claude/multi-ai-handoff` 的 [docs/levels/drafts/audit.py](levels/drafts/audit.py)，30 關的結果在 [COUNTERS.md](levels/drafts/COUNTERS.md)。整理成 `docs/levels/tools/audit.py`，只用 Python 標準函式庫，讀 `docs/levels/data/`
+- 每關列出：空檯面的格子（備料旁、裝盤旁、水槽旁各幾格）、盤架 `D`、桌子到水槽 `W` 的步數、洗好放哪一格、每個 `#` 的位置（店外、店內、緊鄰廚房）、1 格寬的走道
+- 測試分兩種。**一定要過**：每個 `=`、`D`、`W` 都走得到，要洗盤子的關有水槽也有盤架。**只列出來**：水槽旁沒有空檯面、水槽太遠，寫進一份已知清單，新的關不能再加進去；清單上的關改好了就拿掉
+- 兩個畫面的關、自助餐檯、櫃檯關都要算對。`T`、`O` 這些設備不算空檯面
+- **不改任何地圖、星線和 `levels.py`**，覺得哪一關有問題寫在 PR
+- 完成：`mac/browser-test` 上的 18 關全部跑得出來；拿 4-1 到 5-6（#40 的分支）再跑一次附上結果；故意把一格 `=` 圍起來，測試會說出是哪一關哪一格；`npm run check` 通過
+
+**W21 模擬玩家從水槽拿盤子**（Antigravity）
+- 遊戲裡洗好的盤子在水槽和盤架都拿得到，但 `tests/helpers/bot.ts` 只會去盤架拿，所以多走路、也比真人擠
+- 改成去最近的那一個。要洗盤子的關跑前後對照：1 到 4 人的平均分、星星比例、兩個廚師疊在一起的時間（`crowd.ts` 在 `docs/levels/drafts/`）
+- **只回報差多少，不改星線**，由 Claude 決定要不要重算
+- 完成：對照表寫在 PR；洗好的盤子不會被重複算；`npm run check` 通過
+
+**換地圖時要注意**（W18 的工具）：`swap_map.py` 會保留原本的 `loadAdjust` 和訂單，新地圖檔裡沒寫到的排版欄位會拿掉。4-2、5-2 的單人減量和 5-2 的新訂單、手調的單人星線要另外換，數字在 SHOPS.md。地圖由 Claude 換，不用領
+
 **之後再做**：夜市等台灣主題的新場地（`docs/levels/extensions.md`）、珍珠奶茶等新飲料。
 
 ## 介面和進遊戲流程：Claude 負責
@@ -329,7 +343,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 | Claude Code（分成三個對話，見 [MODELLING_TEAM.md](art/MODELLING_TEAM.md)） | 3D 角色、客人、店面、設備、門、桌椅、地板、食物、擺飾；廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/` 的模型（`chef`、`food`、`kitchen`、`shape`）、`styles.css` 的顏色變數 |
 | Claude | 介面和進遊戲流程 | `src/client/play/ui/`、`screen.ts`、`styles.css`、`scene/overlay.ts` |
 | Antigravity | 規則、關卡資料、連線、測試、整合、文件 | 認領的那件工作列的檔案 |
-| Gemini（宇的 Mac 上的 Gemini App） | 音效：清單、試聽頁、補音效。W15、W16 已交出，修小地方 | `src/client/audio/`、`tests/unit/audio/`、`docs/design/SOUND_LIST.md`、`mockups/sounds/` |
+| Gemini（宇的 Mac 上的 Gemini App） | 音效：清單、試聽頁、補音效。W15、W16、W17a 已交出，等審查 | `src/client/audio/`、`tests/unit/audio/`、`docs/design/SOUND_LIST.md`、`mockups/sounds/` |
 | Claude Duet | 審查、難度定案、規格、這份板子 | `docs/AI_*.md`、`AGENTS.md`、`scoring.v1.json`、`BENCHMARK.md` |
 | Grok | 收尾中，不接新工作 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5，參考資料，由宇處理） |
 
@@ -338,7 +352,9 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。18 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
-- 2026-12-24 [Claude Duet] 經典 12 關店面設計草案寫在 [SHOPS.md](levels/drafts/SHOPS.md)，4-2、4-3、5-2 新地圖排好，**還沒確認**。做 W6 6b 的照現有地圖做，外形之後另開 PR 改
+- 2026-12-24 [Claude Duet] 4-1、4-2、4-3、5-1、5-2 的新地圖定案（[SHOPS.md](levels/drafts/SHOPS.md)），30 關的空檯面和盤子路線列在 [COUNTERS.md](levels/drafts/COUNTERS.md)。其餘 7 關重畫中
+- 2026-12-24 [Claude Duet] 審查 #41（換地圖的工具）和 #42（試玩表）：都通過，已合進 `mac/browser-test`。開放 W20、W21
+- 2026-12-24 [Claude Duet] 經典 12 關店面設計草案寫在 [SHOPS.md](levels/drafts/SHOPS.md)，4-2、4-3、5-2 新地圖排好，後來都定案了（見上面）。做 W6 6b 的照現有地圖做，外形之後另開 PR 改
 - 2026-12-24 [Claude Duet] 審查 #38（音效清單）和 #39（試聽頁）：行號全部對過，#39 的完整檢查在本機重跑通過；各退回小地方。原作的聲音還沒有人聽過，對照這一半未完成。W17 拆成 W17a（可以做）和 W17b（等 #15、W5 3b）
 - 2026-12-24 [Claude Duet] 加上「Gemini 從這裡開始」，音效三件（W15 到 W17）歸 Gemini，每件工作只寫一個名字
 - 2026-12-24 [Claude Duet] 3D 建模分成三個對話同時做，加上分工表和開工流程；開放 W15 到 W19，做完一件直接接下一件

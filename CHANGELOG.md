@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 ### Changed
+- 4-1、4-2、4-3、5-1、5-2 換成新的地圖（`docs/levels/drafts/SHOPS.md`，還沒進遊戲）；30 關的空檯面和盤子路線列在 `docs/levels/drafts/COUNTERS.md`
 - 30 關場地大小定案：小場地一個畫面，7 個大場地分兩個畫面（ADR-0043）；1-3 到 1-6、3-6 和經典關的地圖重畫，俯視圖在 `docs/levels/maps/`
 - 18 關星線改用伺服器真的規則試算：單人變容易，3 到 4 人變難一點（`docs/levels/drafts/STARS.md`），由 W5 放進遊戲
 - 新增需求總整理 `docs/REQUIREMENTS.md`，每個 AI 開工前必讀，和其他文件不同時以它為準。GDD、美術聖經、版面、關卡、架構、路線圖和 ADR 0002、0004、0007 裡過時的說法一起改掉：原創規則、角色帽子、單一畫面、存檔代碼、上架 Facebook、點餐時的指名記號
