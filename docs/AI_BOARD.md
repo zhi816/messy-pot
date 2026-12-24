@@ -79,12 +79,12 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 
 | 誰 | 順序 | 工作 | 會改的檔案 | 現在能做？ |
 |---|---|---|---|---|
-| **Claude** | 1 | **W29** 把披薩館第 1 關（4-1）整關組好：定案地圖、新店面、新角色、豆豆人客人、桌椅、門、食物，再拍實際遊戲畫面 | `src/client/play/scene/`、`docs/levels/data/4-1.json`、`assets/glb/` | 進行中，分支 `claude/assemble-4-1`，其他人先不要改這些 |
-| **Claude** | 2 | **W26** 自助餐 5-1 到 5-4 放進遊戲，從 #40 的進度接著做，地圖用 [classic.json](levels/drafts/classic.json) | 分支 `claude/w26-buffet`。做法見下面的「W26」。5-5、5-6 先不放，`src/client/` 不再加新的改動 | 完成，草稿 PR #49，等審；5-1 的地圖核准後再換 |
-| **Claude** | 3 | **W27** 1-5、1-6、3-6、4-5、4-6、5-5、5-6 七關重排的提案 | 分支 `claude/w27-late-maps`，只新增 `docs/levels/drafts/LATE_MAPS.md` | W26 交出後 |
-| **Claude** | 4 | **W28** 整桌客人一起到的規則 | 分支 `claude/w28-big-table`，`src/shared/` 和測試。沒有這個設定的關卡，結果要和現在完全一樣 | W27 交出後 |
-| **Gemini** | 1 | **W17b** 要接到畫面程式的聲音：烤爐／炸鍋／平底鍋分開、客人快離開、付完錢出門的關門聲、走路、進房／離開／準備 | `src/client/audio/`、`src/client/play/` 的幾行 | **還不行**，等 W29 合併 |
-| 未定 | | **W23** 其餘披薩館關卡換成定案的地圖 | `docs/levels/data/4-*.json`、會用到的測試 | 等 W29、W27 |
+| **Claude** | 1 | **W29** 把披薩館第 1 關（4-1）整關組好：定案地圖、新店面、新角色、豆豆人客人、桌椅、門、食物，再拍實際遊戲畫面 | `src/client/play/scene/`、`docs/levels/data/4-1.json`、`assets/glb/` | 完成：4-1 和加長的新店面都在 `mac/browser-test`（8214736），`docs/art/ASSEMBLY_4-1.md` 有清單 |
+| **Claude** | 2 | **W26** 自助餐 5-1 到 5-4 放進遊戲，從 #40 的進度接著做，地圖用 [classic.json](levels/drafts/classic.json) | 分支 `claude/w26-buffet`。做法見下面的「W26」。5-5、5-6 先不放，`src/client/` 不再加新的改動 | 完成，草稿 PR #49，等核准合併 |
+| **Claude** | 3 | **W27** 1-5、1-6、3-6、4-5、4-6、5-5、5-6 七關重排的提案 | 分支 `claude/w27-late-maps`，只新增 `docs/levels/drafts/LATE_MAPS.md` | 完成，草稿 PR #50；七關已放進 `claude/late-maps`，等核准合併 |
+| **Claude** | 4 | **W28** 整桌客人一起到的規則 | 分支 `claude/w28-big-table`，`src/shared/` 和測試。沒有這個設定的關卡，結果要和現在完全一樣 | 完成，草稿 PR #51，等核准合併 |
+| 未定 | 1 | **W17b** 要接到畫面程式的聲音：烤爐／炸鍋／平底鍋分開、客人快離開、付完錢出門的關門聲、走路、進房／離開／準備 | `src/client/audio/`、`src/client/play/` 的幾行 | W29 已合併，可以做；和 `claude/late-maps` 會改到同一批畫面檔案，等它合併後再開分支 |
+| **Claude** | | **W23** 其餘披薩館關卡換成定案的地圖 | `docs/levels/data/4-*.json`、會用到的測試 | 完成，在 `claude/wide-maps` 和 `claude/late-maps`，等核准合併 |
 | 未定 | | **W21** 模擬玩家也會從水槽拿洗好的盤子，回報分數差多少 | `tests/helpers/bot.ts`、`tests/unit/` | 暫停 |
 
 W25 分工玩法提案（#48）已採用：披薩館＝中間共用配料台；海灣自助餐＝2-A；巷口小館＝3-A；早餐店＝4-B 雙面煎台；阿嬤自助餐＝5-A，再加一整批相同的便當。每關只有一種容器，所以同一關不要盤子和盒子混用。**W26、W27、W28 從 12/25 起改由 Claude 做**：Gemini 的檔案工具（MCP）目前連不上，沒有開始這三件，遠端也沒有它的這三條分支。
@@ -406,6 +406,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 ## 做完的
 - 2026-12-24 [Claude Duet] 審查 #45（客人走進門）：程式、資料、檢查都過。模擬只點看得到的位置玩整局，1-5、1-6 沒問題，3-6 上面的門墊被輸送帶蓋住、只有 25–30% 點得到，會卡關，退回這一處
 - 2026-12-24 [Claude Duet] 審查 #46（新舊介面比較）和 #47（檢查地圖的工具）：都通過，已合進 `mac/browser-test`。合在一起 966 則測試全過。新增 W24
+- 2026-12-25 [Claude Duet] 4-1 和加長店面已合進 `mac/browser-test`。`claude/late-maps` 疊好 #49、加寬地圖、#51 和七張後期關卡（1-5、1-6、3-6、4-5、4-6、5-5、5-6），實際畫面兩區都拍過，修了十個介面小毛病，1390 項測試通過，還沒合併。還缺：七關的店面模型，4-2、4-3、5-1 的店面要照新地圖重做，經典菜的食材和成品模型（現在是圓球）
 - 2026-12-25 [Claude Duet] W29 選定 4-1 = 11×9（廚房走道 3 格深，角色和客人九成），檢查全過，等看圖後合併。走道只有 2 格深的關卡都重畫了，等核准；核准前不要照舊地圖做店面，`mac/browser-test` 上的 4-2 到 4-5 也還是舊地圖（W23）。W26 自助餐 5-1 到 5-4 完成，草稿 PR #49
 - 2026-12-25 [Claude Duet] W26、W27、W28 從 Gemini 改由 Claude 做（Gemini 連不上它的檔案工具，還沒開始）。W29 正在試拍兩種空間比較大的版本：角色和客人縮成九成，廚房走道 2 格深和 3 格深各一種，選定前不合併
 - 2026-12-24 [Claude Duet] 接手 Antigravity 的 #45、#37 並合進 `mac/browser-test`（1142 項測試通過）；W25（#48）已採用並合併。W26 到 W28 交給 Gemini，Claude 只做 W29 組 4-1
