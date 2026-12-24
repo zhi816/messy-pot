@@ -55,7 +55,7 @@ def plan(key):
         p = path(rows, t, tuple(P['wash'])); steps.append(len(p) - 1); pts = [px(c + .5 + (n - 1) * .10, r + .5 + (n - 1) * .10, 0) for c, r in p]; pts = [px(*min(((x + .5, y + .5) for x, y in t), key=lambda q: abs(q[0] - p[0][0] - .5) + abs(q[1] - p[0][1] - .5)), .4)] + pts + [px(P['wash'][0] + .5, P['wash'][1] + .5)]
         d.line(pts, red + (230,), int(4 * k), joint='curve'); x, y = pts[0]; d.ellipse([x - 8 * k, y - 8 * k, x + 8 * k, y + 8 * k], fill=red + (255,))
     tile(*P['wash'], red, '水槽'); tile(*P['washed'], blue, '洗好的'); [tile(*c, green, '乾淨盤') for c in P['plates']]
-    return Image.alpha_composite(im.convert('RGBA'), over).convert('RGB').crop([int(v * k) for v in ((60, 60, 840, 640) if W < 12 else (12, 60, 888, 640))]), steps
+    return Image.alpha_composite(im.convert('RGBA'), over).convert('RGB').crop([int(v * k) for v in ((60, 60 if H < 9 else 25, 840, 640 if H < 9 else 675) if W < 12 else (12, 60, 888, 640))]), steps
 
 for key, name in NAMES.items():
     for n in ('phone', 'phone_small', 'empty', 'shell'): save(load(f'{key}_{n}'), f'{key}_{n}')

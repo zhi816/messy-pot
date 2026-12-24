@@ -47,15 +47,15 @@ DRY = ('glass', 'shine', 'shade', 'bulb', 'ember', 'line')         # no occlusio
 # ------------------------------------------------------------------ 4-1
 def shop_4_1():
     """corner pizza shop: a street corner house. The front corner is cut off for a big window, the dining room is narrower than the kitchen,
-    the brick chimney wall comes forward on the right"""
-    rows = ['#####E#####', '#,,,,,,,,,#', '#hth,,,hth#', '#,,,ht,,,,#', 'T.===.===.W', '1.........=', '2.........D', '#3=C=C=OO=#']
+    the brick chimney wall comes forward on the right. Nine rows: three rows of kitchen floor, so that a cook can pass behind another one"""
+    rows = ['#####E#####', '#,,,,,,,,,#', '#hth,,,hth#', '#,,,ht,,,,#', 'T.===.===.W', '1.........=', '=.........=', '2.........D', '#3=C=C=OO=#']
     a, b = 5.5 - .600, 5.5 + .600
     z0 = .134
 
     def top(x, z):
         return np.full(np.shape(z), HIGH)
-    pts = [(b, z0, 0), (6.35, z0, 0), (6.82, .72, 0), (10.3, .72, 0), (10.3, 3.97, 0), (11.03, 3.97, 0), (11.03, 7.03, 0), (10.03, 8.03, 0), (.97, 8.03, 0), (-.03, 7.03, 0), (-.03, 3.97, 0), (.3, 3.97, 0), (.3, 1.55, 0), (1.55, z0, 0), (a, z0, 0)]
-    s = Shop('4-1', 'corner-pizza', rows, pts, top, dict(front='door_pizza', cell=[5, 0]), dict(plates=[[10, 6]], wash=[10, 4], washed=[10, 5]))
+    pts = [(b, z0, 0), (6.35, z0, 0), (6.82, .72, 0), (10.3, .72, 0), (10.3, 3.97, 0), (11.03, 3.97, 0), (11.03, 8.03, 0), (10.03, 9.03, 0), (.97, 9.03, 0), (-.03, 8.03, 0), (-.03, 3.97, 0), (.3, 3.97, 0), (.3, 1.55, 0), (1.55, z0, 0), (a, z0, 0)]
+    s = Shop('4-1', 'corner-pizza', rows, pts, top, dict(front='door_pizza', cell=[5, 0]), dict(plates=[[10, 7]], wash=[10, 4], washed=[10, 5]))
     g = lambda i: s.seg[(i, 'line')]
     W = lambda p, x, z, w, z0=.52, z1=1.0, rise=.20, bars=(2, 2), **k: Hole(s.u(p, x, z), w, z0, z1, rise, bars, 'wood', **k)
 
@@ -70,7 +70,7 @@ def shop_4_1():
     p = g(3); s.wall(p, holes=[W(p, 10.3, 2.35, 1.10, **tall)], close=(1,))
     tiled = dict(low=None, tile=('tile', .50, 1.25), base=False)
     s.wall(g(4), **tiled)
-    p = g(5); s.wall(p, holes=[W(p, 11, 6.02, .92, .74, 1.62, .30, (2, 2))], **tiled)
+    p = g(5); s.wall(p, holes=[W(p, 11, 6.45, .92, .74, 1.62, .30, (2, 2))], **tiled)
     for i in (6, 7, 8):
         s.wall(g(i), None, base=False, outer='wainB', tall=LOW)
     s.wall(g(9), **tiled); s.wall(g(10), **tiled)
@@ -79,7 +79,7 @@ def shop_4_1():
     p = g(13); s.wall(p, holes=[W(p, 2.42, 0, .80), W(p, 3.82, 0, .80)])
     s.lintel(1.24)
     s.band([g(i) for i in (3, 4, 5, 9, 10, 11, 12)], 1.80)
-    for x, z, w in ((-.030 - .080 / T, 7.03, .20), (11.03 + .080 / T, 7.03, .20)):       # corner posts, where the high walls end
+    for x, z, w in ((-.030 - .080 / T, 8.03, .20), (11.03 + .080 / T, 8.03, .20)):       # corner posts, where the high walls end
         s.put(S.pillar(HIGH + .06, w, foot=False), x, z)
 
     # posts, lamps
@@ -88,30 +88,30 @@ def shop_4_1():
         s.put(S.lamp_dome(1.17 if x < 6 else 1.26), x, z)
 
     # counters
-    s.counter([(-.025, 5.0, 0), (1.0, 5.0, .06), (1.0, 7.0, .03), (-.025, 7.0, 0)], doors=[(1.0 - .034 / T, z + .5, 90, .62) for z in (5, 6)], joints=[((.34, 5.03), (.34, 6.97)), ((.67, 5.03), (.67, 6.97))])
-    s.counter([(1.0, 7.0, .03), (6.985, 7.0, .05), (6.985, 8.025, 0), (1.0, 8.025, 0)],
-              joints=[((1.03, 7.34), (6.95, 7.34)), ((1.03, 7.68), (6.95, 7.68)), ((2.9, 7.03), (2.9, 7.34)), ((4.3, 7.34), (4.3, 7.68)), ((2.1, 7.68), (2.1, 7.995)), ((6.1, 7.03), (6.1, 7.34))])
+    s.counter([(-.025, 5.0, 0), (1.0, 5.0, .06), (1.0, 8.0, .03), (-.025, 8.0, 0)], doors=[(1.0 - .034 / T, z + .5, 90, .62) for z in (5, 6, 7)], joints=[((.34, 5.03), (.34, 7.97)), ((.67, 5.03), (.67, 7.97)), ((.03, 6.3), (.34, 6.3)), ((.34, 6.75), (.67, 6.75))])
+    s.counter([(1.0, 8.0, .03), (6.985, 8.0, .05), (6.985, 9.025, 0), (1.0, 9.025, 0)],
+              joints=[((1.03, 8.34), (6.95, 8.34)), ((1.03, 8.68), (6.95, 8.68)), ((2.9, 8.03), (2.9, 8.34)), ((4.3, 8.34), (4.3, 8.68)), ((2.1, 8.68), (2.1, 8.995)), ((6.1, 8.03), (6.1, 8.34))])
     for q in (1, -1):
         m = lambda x: 5.5 + (x - 5.5) * q
         s.counter([(m(2.02), 4.22, .20), (m(4.99), 3.945, .20), (m(4.99), 4.725, .22), (m(2.02), 5.0, .22)], doors=[(m(x), z - .034 / T, 0 + q * 5.4, .60) for x, z in ((2.55, 4.950), (3.5, 4.863), (4.45, 4.775))],
                   joints=[((m(2.05), 4.477), (m(4.96), 4.208)), ((m(2.05), 4.737), (m(4.96), 4.468)), ((m(3.2), 4.14), (m(3.224), 4.366)), ((m(4.1), 4.29), (m(4.124), 4.543)), ((m(2.9), 4.662), (m(2.924), 4.89))])
-    s.counter([(9.015, 7.0, .05), (10.0, 7.0, .03), (10.0, 8.025, 0), (9.015, 8.025, 0)], joints=[((9.04, 7.34), (9.97, 7.34)), ((9.04, 7.68), (9.97, 7.68))])
-    s.counter([(10.0, 5.0, .05), (11.025, 5.0, 0), (11.025, 7.0, 0), (10.0, 7.0, .03)], doors=[(10.0 + .034 / T, z + .5, -90, .62) for z in (5, 6)],
-              joints=[((10.34, 5.03), (10.34, 6.97)), ((10.68, 5.03), (10.68, 6.97)), ((10.34, 6.4), (10.68, 6.4)), ((10.68, 5.6), (10.99, 5.6))])
+    s.counter([(9.015, 8.0, .05), (10.0, 8.0, .03), (10.0, 9.025, 0), (9.015, 9.025, 0)], joints=[((9.04, 8.34), (9.97, 8.34)), ((9.04, 8.68), (9.97, 8.68))])
+    s.counter([(10.0, 5.0, .05), (11.025, 5.0, 0), (11.025, 8.0, 0), (10.0, 8.0, .03)], doors=[(10.0 + .034 / T, z + .5, -90, .62) for z in (5, 6, 7)],
+              joints=[((10.34, 5.03), (10.34, 7.97)), ((10.68, 5.03), (10.68, 7.97)), ((10.34, 6.4), (10.68, 6.4)), ((10.03, 7.0), (10.34, 7.0)), ((10.68, 5.6), (10.99, 5.6))])
     for x in (7, 8):
-        s.put(S.hearth(), x + .5, 7.5)
+        s.put(S.hearth(), x + .5, 8.5)
 
     # the two front corners are no counters: a raised brick step with things that belong in a corner
-    s.solid += S.corner([s.xy(*q) for q in ((-.03, 7.0), (1.0, 7.0), (1.0, 8.03), (.97, 8.03), (-.03, 7.03))], 'brickB', .10, 'brick')
-    s.solid += S.corner([s.xy(*q) for q in ((10.0, 7.0), (11.03, 7.0), (11.03, 7.03), (10.03, 8.03), (10.0, 8.03))], 'brickB', .10, 'brick')
-    s.put(S.firewood(), .66, 7.30, .10, 45)
-    s.put(S.sack(1.0), 10.32, 7.30, .10); s.put(S.sack(.80, full='tileB'), 10.60, 7.17, .10)
+    s.solid += S.corner([s.xy(*q) for q in ((-.03, 8.0), (1.0, 8.0), (1.0, 9.03), (.97, 9.03), (-.03, 8.03))], 'brickB', .10, 'brick')
+    s.solid += S.corner([s.xy(*q) for q in ((10.0, 8.0), (11.03, 8.0), (11.03, 8.03), (10.03, 9.03), (10.0, 9.03))], 'brickB', .10, 'brick')
+    s.put(S.firewood(), .66, 8.30, .10, 45)
+    s.put(S.sack(1.0), 10.32, 8.30, .10); s.put(S.sack(.80, full='tileB'), 10.60, 8.17, .10)
 
     # on the walls
     p = g(9); s.solid += hang(p, S.shelf(.74, [(-.27, S.jar(.040, .085, fill='red')), (-.16, S.jar(.040, .070, fill='gold')), (-.05, S.jar(.036, .090, fill='leafB')), (.09, S.plates(7)), (.25, S.bowls(3))]), s.u(p, 0, 4.62), .80)
     s.solid += hang(p, S.shelf(.86, [(-.24, S.pizza_boxes(6)), (.05, S.pizza_boxes(4, seed=2)), (.30, S.basket(.20, .15, .12))], .20), s.u(p, 0, 4.66), 1.38)
-    s.solid += hang(p, S.rail(.92, [(-.36, S.tool('ladle')), (-.18, S.tool('whisk', .26)), (.0, S.tool('turner', .25)), (.18, S.tool('ladle', .22)), (.36, S.tool('whisk'))]), s.u(p, 0, 6.02), 1.10)
-    s.solid += hang(p, S.clock(), s.u(p, 0, 6.02), 1.46)
+    s.solid += hang(p, S.rail(.92, [(-.36, S.tool('ladle')), (-.18, S.tool('whisk', .26)), (.0, S.tool('turner', .25)), (.18, S.tool('ladle', .22)), (.36, S.tool('whisk'))]), s.u(p, 0, 6.45), 1.10)
+    s.solid += hang(p, S.clock(), s.u(p, 0, 6.45), 1.46)
     p = g(5); s.solid += hang(p, S.shelf(.70, [(-.25, S.bowls(3)), (-.10, S.bottle('leafDark')), (-.03, S.bottle('crisp', .15)), (.09, S.jar(.040, .080, fill='woodPale')), (.24, S.plates(5))]), s.u(p, 11, 4.62), .80)
     s.solid += hang(p, S.shelf(.80, [(-.24, S.pizza_boxes(3, seed=4)), (.04, S.basket(.22, .15, .12)), (.28, S.jar(.045, .110, fill='gold'))], .20), s.u(p, 11, 4.62), 1.38)
     p = g(4); s.solid += hang(p, move(S.peel(.52, .100), t=(-.12, .56, .004)) + move(S.peel(.46, .085), t=(.12, .58, .004)), p.L / 2)
@@ -132,17 +132,17 @@ def street(s):
     hx, hy = s.W / 2 * T, s.H / 2 * T
     edge, front = -hx - 1.16, -hy - .84                                       # where the pavement ends
     inside = lambda x, y: abs(x) < hx - .5 and abs(y) < hy - .5
-    s.out.append(ground(s, 'paveDeep', [(-1.6, 9.14), (19, 9.14), (19, -7), (-1.6, -7)], z - .006))
+    s.out.append(ground(s, 'paveDeep', [(-1.6, 10.14), (19, 10.14), (19, -7), (-1.6, -7)], z - .006))
     s.out.append(ground(s, 'grass', [(-1.5, -3.3), (19, -3.3), (19, -7), (-1.5, -7)], z + .004, mix=.3))
-    s.out += paving(s, edge, 9.4, front, 5.45, z, skip=inside)
-    k = [(edge / T + s.W / 2, -6.2), (edge / T + s.W / 2, 8.35), (edge / T + s.W / 2 + .22, 8.88), (edge / T + s.W / 2 + .75, 9.10), (19, 9.10)]
+    s.out += paving(s, edge, 9.4, front, hy + 2.45, z, skip=inside)
+    k = [(edge / T + s.W / 2, -6.2), (edge / T + s.W / 2, 9.35), (edge / T + s.W / 2 + .22, 9.88), (edge / T + s.W / 2 + .75, 10.10), (19, 10.10)]
     s.out.append(strip(s, 'trimDeep', k, .13, z + .010, off=-.115)[0])
     p = strip(s, 'trimDeep', k, .001, 0, off=-.115)[1][0]
     n = unit(np.gradient(p, axis=0)); n = np.stack([n[:, 1], -n[:, 0]], 1) * np.sign(-(n[0, 1] * 1))
     s.out.append(skin('trimDeep', [np.c_[p, np.full(len(p), -.075)], np.c_[p, np.full(len(p), z + .010)]], [np.c_[n, n[:, 0] * 0 + .2]] * 2, .5, False))
-    s.out.append(ground(s, 'road', [(-10, 15), (20, 15), (20, 9.0), (.2, 9.0), (-1.45, 7.9), (-1.45, -7), (-10, -7)], -.075))
+    s.out.append(ground(s, 'road', [(-10, 15), (20, 15), (20, 10.0), (.2, 10.0), (-1.45, 8.9), (-1.45, -7), (-10, -7)], -.075))
     for i in range(7):                                                        # zebra crossing on the left
-        x, y = s.xy(-6.9 + i * .74, 4.9)
+        x, y = s.xy(-6.9 + i * .74, 5.9)
         s.out.append(S.quad('line', [(x, y - .72, -.073), (x + .30, y - .72, -.073), (x + .30, y + .72, -.073), (x, y + .72, -.073)], (0, 0, 1), .0))
     # green behind the shop and along the far side of the terrace
     for x, zz, w, d in ((2.3, -2.55, 5.4, 1.7), (9.6, -2.55, 6.2, 1.7), (16.9, 2.5, 2.2, 8.4)):
@@ -158,12 +158,12 @@ def street(s):
     s.put(S.planter(2.60, .36, .30, slot='brick', seed=6), 3.15, -.66, z, to='out')
     s.put(S.planter(1.50, .34, .28, slot='brick', seed=8), .28, .16, z, 41, 'out')
     s.put(S.planter(1.50, .30, .26, slot='brick', seed=9), -.40, 2.68, z, 90, 'out')
-    s.put(S.street_lamp(1.45), -1.22, 6.9, z, to='out')
-    s.put(S.bicycle(), -.35, 8.72, z, 8, 'out')
+    s.put(S.street_lamp(1.45), -1.22, 7.9, z, to='out')
+    s.put(S.bicycle(), -.35, 9.72, z, 8, 'out')
     s.put(S.parasol(), 13.35, 1.75, z, to='out'); s.put(S.cafe_table(), 13.35, 1.75, z, to='out')
     for a in (200, 335, 95):
         s.put(S.stool(), 13.35 + math.cos(math.radians(a)) * .62, 1.75 - math.sin(math.radians(a)) * .62, z, to='out')
-    s.put(S.easel(), 12.2, 7.75, z, -16, 'out'); s.put(S.bench(), 13.6, 5.9, z, -70, 'out')
+    s.put(S.easel(), 12.2, 8.75, z, -16, 'out'); s.put(S.bench(), 13.6, 6.6, z, -70, 'out')
 
 
 

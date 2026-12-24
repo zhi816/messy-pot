@@ -3,11 +3,12 @@
 const BOARD = { wood: '#c99c6c', woodDark: '#8d6a4c', board: '#f0e2c8', knife: '#e7edf1', metal: '#d7dde0', metalDark: '#a9b4ba', water: '#a9cfd8', knob: '#d2ac62', plate: '#fbf7ee' };
 export const SCENES = {
   '4-1': {
+    size: .9,                                                                // how big the people are; the furniture stays as it is
     kit: { ...BOARD, cab: '#a3b39c', cabDoor: '#afbea8', top: '#99704f', baseDark: '#5f5147', bin: '#a3b39c', binLid: '#8b9c86' },
-    machines: [['bin', 0, 4, 0, 1], ['crate', 0, 5, 90], ['crate', 0, 6, 90], ['crate', 1, 7, 180], ['board', 3, 7, 180], ['board', 5, 7, 180], ['sink', 10, 4, -90, 1], ['plate_rack', 10, 6, -90]],
+    machines: [['bin', 0, 4, 0, 1], ['crate', 0, 5, 90], ['crate', 0, 7, 90], ['crate', 1, 8, 180], ['board', 3, 8, 180], ['board', 5, 8, 180], ['sink', 10, 4, -90, 1], ['plate_rack', 10, 7, -90]],
     tables: [['table_booth', 2, 2], ['seat_booth', 1, 2, 90], ['seat_booth', 3, 2, -90], ['table_square', 5, 3], ['seat_square', 4, 3, 90], ['table_square', 8, 2], ['seat_square', 7, 2, 90], ['seat_square', 9, 2, -90]],
-    food: [['fill_plates', 10, 6, .53], ['fill_plates_few', 10, 5, .52, 0, 1, 0, -.12], ['fill_dough', 0, 5, .565], ['fill_tomato', 0, 6, .565], ['fill_cheese', 1, 7, .565], ['item_tomato_cut', 3, 7, .555], ['fill_pizza_raw', 5, 7, .55], ['fill_pizza', 7, 7, .525], ['fill_pizza_raw', 8, 7, .525], ['fill_pizza', 3, 4, .52], ['fill_pizza', 2, 2, .40], ['fill_pizza', 8, 2, .40]],
-    people: [{ who: 'mushroom', at: [1, 2], yaw: 90, sit: 1, order: 'pizza' }, { who: 'egg', at: [3, 2], yaw: -90, sit: 1 }, { who: 'egg', at: [9, 2], yaw: -90, sit: 1, order: 'pizza' }, { who: 'mushroom', at: [5, 1], yaw: 0, walk: 1.2 }, { who: 'egg', at: [2.1, 5.25], yaw: 200, walk: .9 }, { who: 'mushroom', at: [7.6, 6], yaw: 10 }, { who: 'egg', at: [5, 6], yaw: 0 }, { who: 'mushroom', at: [8.7, 5], yaw: 80, walk: 2.2 }],
+    food: [['fill_plates', 10, 7, .53], ['fill_plates_few', 10, 5, .52, 0, 1, 0, -.12], ['fill_dough', 0, 5, .565], ['fill_tomato', 0, 7, .565], ['fill_cheese', 1, 8, .565], ['item_tomato_cut', 3, 8, .555], ['fill_pizza_raw', 5, 8, .55], ['fill_pizza', 7, 8, .525], ['fill_pizza_raw', 8, 8, .525], ['fill_pizza', 3, 4, .52], ['fill_pizza', 2, 2, .40], ['fill_pizza', 8, 2, .40]],
+    people: [{ who: 'mushroom', at: [1, 2], yaw: 90, sit: 1, order: 'pizza' }, { who: 'egg', at: [3, 2], yaw: -90, sit: 1 }, { who: 'egg', at: [9, 2], yaw: -90, sit: 1, order: 'pizza' }, { who: 'mushroom', at: [5, 1], yaw: 0, walk: 1.2 }, { who: 'egg', at: [2.1, 5.25], yaw: 200, walk: .9 }, { who: 'mushroom', at: [7.6, 7], yaw: 10 }, { who: 'egg', at: [5, 7], yaw: 0 }, { who: 'mushroom', at: [8.7, 5], yaw: 80, walk: 2.2 }],
   },
   '4-2': {
     kit: { ...BOARD, cab: '#e8d9b8', cabDoor: '#f1e5c8', top: '#8f6148', baseDark: '#5d4a3e', bin: '#b5594a', binLid: '#98493c' },

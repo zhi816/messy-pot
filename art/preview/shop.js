@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { makeStage, loadChefs, loadKitchen, loadFoods, Chef } from './chefs.js';
 import { SCENES } from './shop_scenes.js';
 
-const G = '../../assets/glb/', T = .75, TOP = .52;
+const G = '../../assets/glb/', T = .75, TOP = .52, HIP = .12;
 const json = async u => (await fetch(u)).json();
 const st = makeStage(document.getElementById('c'));
 const [parts, pals, shops, dining, kitInfo] = await Promise.all([loadChefs(G + 'characters/dolls.glb'), json(G + 'characters/dolls.json'), json(G + 'shops/shops.json'), json(G + 'dining/dining.json'), json(G + 'manifest.json')]);
@@ -71,7 +71,7 @@ async function fill(id, o, group, chefs) {
     const wear = { hat: p.who, hair: p.who, eyes: p.who, mouth: p.who, outfit: p.who, acc: p.who }, ch = new Chef(parts, wear, q => ({ ...pals.palettes[wear.hair], ...pals.palettes[q.cat === 'base' ? wear.eyes : q.var] }), q => pals.gloss?.[q.var], pals.stride, pals.lift);
     ch.root.position.set(X(p.at[0]), 0, Z(p.at[1])); ch.root.rotation.y = (p.yaw || 0) * Math.PI / 180; if (p.walk !== undefined) ch.pose(1, p.walk); else ch.pose(0, 0);
     if (p.sit) { ch.root.position.y = .105; ch.j.legL.rotation.x = ch.j.legR.rotation.x = -1.32; ch.j.armL.rotation.set(-.75, 0, .10); ch.j.armR.rotation.set(-.75, 0, -.10); }
-    const b = new THREE.Mesh(blobGeo, blobMat); b.position.y = .004 - ch.root.position.y; ch.root.add(b); group.add(ch.root); chefs.push(ch); tris.people = (tris.people || 0) + ch.triangles;
+    const b = new THREE.Mesh(blobGeo, blobMat); b.position.y = .004 - ch.root.position.y; ch.root.add(b); group.add(ch.root); chefs.push(ch); if (sc.size) { ch.root.scale.setScalar(sc.size); if (p.sit) ch.root.position.y += (1 - sc.size) * HIP; b.position.y = (.004 - ch.root.position.y) / sc.size; } tris.people = (tris.people || 0) + ch.triangles;
   }
   return tris;
 }
@@ -96,7 +96,7 @@ window.shot = async o => {
   cam.updateProjectionMatrix(); st.renderer.render(st.scene, cam); tris.calls = st.renderer.info.render.calls;
   document.querySelectorAll('.b').forEach(e => e.remove());
   if (o.bubbles) for (const p of SCENES[id].people.filter(p => p.order)) { // where the game would draw an order: over the head, always on top of the picture
-    const v = new THREE.Vector3((p.at[0] + .5 - s.cells[0] / 2) * T, 1.18, (p.at[1] + .5 - s.cells[1] / 2) * T).project(cam), e = document.createElement('div'); e.className = 'b'; e.style.left = (v.x + 1) / 2 * w + 'px'; e.style.top = (1 - v.y) / 2 * h - 5 + 'px'; e.innerHTML = [p.order].flat().map(k => ICON[k]).join(''); document.body.append(e); }
+    const v = new THREE.Vector3((p.at[0] + .5 - s.cells[0] / 2) * T, 1.18 * (SCENES[id].size || 1), (p.at[1] + .5 - s.cells[1] / 2) * T).project(cam), e = document.createElement('div'); e.className = 'b'; e.style.left = (v.x + 1) / 2 * w + 'px'; e.style.top = (1 - v.y) / 2 * h - 5 + 'px'; e.innerHTML = [p.order].flat().map(k => ICON[k]).join(''); document.body.append(e); }
   return tris;
 };
 const q = new URLSearchParams(location.search); if (q.get('shop')) { const go = () => window.shot({ shop: q.get('shop'), lite: q.has('lite'), empty: q.has('empty'), bare: q.has('bare'), w: innerWidth, h: innerHeight }); addEventListener('resize', go); go(); }
