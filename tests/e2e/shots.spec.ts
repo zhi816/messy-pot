@@ -17,7 +17,10 @@ test('拍後期關卡', async ({ browser, baseURL }) => {
   const map = parseLevel(level);
   const { grid } = map;
   const layout = createScreenLayout(level, map);
-  const front = level.service === 'counter' ? 1 : 0;
+  // 有客人的那一區：3-6 是右邊，1-5 是樓下
+  const chairs = map.stations.filter((t) => t.kind === 'chair');
+  const seen = [0, 1].map((z) => chairs.filter((t) => resolveScreen(layout, { x: t.x, y: t.y }, null) === z).length);
+  const front = level.service === 'counter' ? 1 : seen[1]! > seen[0]! ? 1 : 0;
   const cooks: Cook[] = [];
   for (const [i, name] of ['小宇', '小芳'].entries()) {
     const context = await browser.newContext();
@@ -62,7 +65,7 @@ test('拍後期關卡', async ({ browser, baseURL }) => {
     return screens.get(c) ?? 0;
   };
   const shot = async (c: Cook, name: string) => {
-    const data = await c.page.screenshot({ type: 'jpeg', quality: 82 });
+    const data = await c.page.screenshot({ type: 'jpeg', quality: 82, timeout: 120_000 });
     const text = data.toString('base64');
     for (let at = 0; at < text.length; at += 6000)
       console.log(`IMG ${id}_${name} ${text.slice(at, at + 6000)}`);
