@@ -276,6 +276,8 @@ export class PlayView {
   private readonly doorGlow: Mesh | null = null;
   private doorOpen = 0;
   private readonly wall: Mesh;
+  /** 換了新店面就用新店面那套料：場上的食物和小圖才會是同一個樣子 */
+  private readonly kit: Kit;
   private readonly paint: Material;
   private readonly ware: Ware;
   private tapLeft = 0;
@@ -283,11 +285,13 @@ export class PlayView {
 
   constructor(
     private readonly stage: Stage,
-    private readonly kit: Kit,
+    base: Kit,
     readonly level: LevelDef,
     readonly map: LevelMap,
     readonly theme?: Theme,
   ) {
+    const kit = theme?.kit ?? base;
+    this.kit = kit;
     this.paint = theme ? stage.glaze : stage.toy;
     this.ware = (level.container ?? 'plate') as Ware;
     this.places = new Map(placesOf(level, map).map((p) => [p.id, p]));
@@ -505,6 +509,7 @@ export class PlayView {
     const taken = new Set<string>();
     const opts = f.countdownProgress !== undefined ? { countdownProgress: f.countdownProgress } : undefined;
     const poses = nudgeGuestsFromChefs(this.tracker.update(f.entities, f.tick, opts), f.chefs, this.map.grid);
+    const leaving = new Set(poses.filter((p) => p.phase === 'leaving').map((p) => p.seed));
     for (const p of poses) {
       here.add(p.key);
       const old = this.guests.get(p.key);
@@ -537,6 +542,8 @@ export class PlayView {
     }
     for (const [key, { guest, at, face, stands, eating, moving }] of this.guests) {
       const present = here.has(key);
+      // 起身往外走的是另一個影子：座位上的這個馬上收，不然會看到兩個
+      if (!present && leaving.has(face)) guest.slot.hide();
       guest.update(f.dt, this.time, at, present, face, stands, eating, moving);
       if (present || guest.slot.shown) continue;
       guest.slot.mesh.removeFromParent();

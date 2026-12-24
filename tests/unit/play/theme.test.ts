@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { type Mesh, MeshBasicMaterial, Scene } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import dolls from '../../../assets/glb/characters/dolls.json' with { type: 'json' };
 import dining from '../../../assets/glb/dining/dining.json' with { type: 'json' };
@@ -10,7 +11,9 @@ import { GUEST } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import { foodShape } from '../../../src/client/play/scene/food.ts';
 import { Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
+import { PlayView } from '../../../src/client/play/scene/play-view.ts';
 import type { Shape } from '../../../src/client/play/scene/shape.ts';
+import { Stage } from '../../../src/client/play/scene/stage.ts';
 import {
   type ShopModel,
   type ShopPlan,
@@ -150,5 +153,36 @@ describe('第一間新店面（4-1）', () => {
       }
       expect(heights(s).low).toBeGreaterThan(-0.01);
     }
+  });
+  it('場上擺的也是新店面那套料，不是只有小圖換', () => {
+    // 沒有畫布的舞台：只要能把形狀變成網格就好
+    const paint = new MeshBasicMaterial();
+    const stage = Object.assign(Object.create(Stage.prototype) as Stage, {
+      ...Object.fromEntries(
+        ['toy', 'skin', 'glaze', 'glass', 'shade', 'outside', 'shine', 'glow'].map((k) => [k, paint]),
+      ),
+      scene: new Scene(),
+      mood: () => {},
+    });
+    const map = parseLevel(level);
+    const oven = map.stations.find((s) => s.item === 'bake')!;
+    const p = 'dough&mozzarella+&tomato+';
+    const view = new PlayView(stage, kit, level, map, theme);
+    view.update({
+      dt: 0.016,
+      tick: 5,
+      chefs: [],
+      entities: new Map([[oven.id, { cook: { p, k0: 0 } }]]),
+      terrain: null,
+      me: 0,
+    });
+    const want = foodShape(theme.kit, p).i.length / 3;
+    const seen: number[] = [];
+    stage.scene.traverse((o) => {
+      const g = (o as Mesh).geometry;
+      if (g) seen.push((g.index?.count ?? g.getAttribute('position')?.count ?? 0) / 3);
+    });
+    expect(seen).toContain(want);
+    view.dispose();
   });
 });
