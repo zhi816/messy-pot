@@ -18,6 +18,7 @@ import { LEVELS } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
 import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import type { PauseInfo } from '../../../src/shared/protocol.ts';
+import { recipeOf } from '../../../src/shared/recipes.ts';
 import { fakeDom, type Node, paint } from '../../helpers/tiny-dom.ts';
 
 vi.mock('../../../src/client/play/ui/kitchen.tsx', () => ({ Hud: () => null }));
@@ -230,29 +231,42 @@ describe('遊戲中版面', () => {
 
   it('底欄的小圖：放得下、三道菜以內不縮小，圖還沒拍好也排得出來', async () => {
     const { iconSize, recipeBarOverflows } = await import('../../../src/client/play/ui/recipe-bar.tsx');
-    expect(iconSize(66.7, [1, 1], [1, 1.2, 1.1, 1, 1.2, 1.1])).toBe(3);
+    const card = (parts: number, pics: number, name = 3) => ({
+      parts,
+      name,
+      ratios: Array.from({ length: pics }, () => 1.2),
+    });
+    expect(iconSize(66.7, [card(1, 3), card(1, 3)])).toBe(3);
     // 披薩館最後兩關和海灣自助餐最後一關有 5 道菜，小圖不再縮，改成可以左右滑
     const SCROLLS = new Set(['4-5', '4-6', '5-6']);
     for (const level of LEVELS) {
-      const groups = [...new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat())].map(
-        partSteps,
-      );
-      const ratios = groups.flat().flatMap((p) => [1.2, ...p.steps.map(() => 1.2)]);
-      const dishes = groups.map((g) => g.length);
-      const size = iconSize(66.7, dishes, ratios);
+      const dishes = [...new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat())];
+      const cards = dishes.map((id) => {
+        const parts = partSteps(id);
+        const pics = parts.reduce((n, p) => n + 1 + p.steps.length, 0);
+        return card(parts.length, pics, [...recipeOf(id).name].length);
+      });
       // 每張都當成偏寬的，最擠的 1-6（18 張）也不低於 16 px
-      expect(size, level.id).toBeGreaterThanOrEqual(1.6);
-      expect(recipeBarOverflows(66.7, dishes, ratios), level.id).toBe(SCROLLS.has(level.id));
+      expect(iconSize(66.7, cards), level.id).toBeGreaterThanOrEqual(1.6);
+      expect(recipeBarOverflows(66.7, cards), level.id).toBe(SCROLLS.has(level.id));
     }
     // 5 道菜、24–27 張圖：小圖維持 >= 16 px 並改用橫向捲動
-    const five24 = [2, 2, 2, 2, 1];
-    const r24 = Array.from({ length: 24 }, () => 1.2);
-    expect(iconSize(66.7, five24, r24)).toBe(1.6);
-    expect(recipeBarOverflows(66.7, five24, r24)).toBe(true);
-    const five27 = [3, 2, 2, 2, 1];
-    const r27 = Array.from({ length: 27 }, () => 1.2);
-    expect(iconSize(66.7, five27, r27)).toBe(1.6);
-    expect(recipeBarOverflows(66.7, five27, r27)).toBe(true);
+    for (const five of [
+      [card(2, 5), card(2, 5), card(2, 5), card(2, 5), card(1, 4)],
+      [card(3, 6), card(2, 6), card(2, 6), card(2, 6), card(1, 3)],
+    ]) {
+      expect(iconSize(66.7, five)).toBe(1.6);
+      expect(recipeBarOverflows(66.7, five)).toBe(true);
+    }
+  });
+
+  it('底欄：只有一樣料的菜，托盤留得下菜名，不會被下一道菜的盤子蓋到', async () => {
+    const { iconSize } = await import('../../../src/client/play/ui/recipe-bar.tsx');
+    const cards = (name: number) => Array.from({ length: 3 }, () => ({ parts: 1, ratios: [1, 1, 1], name }));
+    // 菜名越長，留給小圖的寬度越少
+    expect(iconSize(48, cards(8))).toBeLessThan(iconSize(48, cards(2)));
+    expect(css).toMatch(/\.tray\s*\{[^}]*min-width:\s*calc\(var\(--name, 0\) \* 1\.3rem/s);
+    expect(css).toMatch(/\.tight \.tray\s*\{[^}]*min-width:/s);
   });
 
   it('食譜欄：每道菜的成品、食材、廚具都用模型拍的圖，點菜會回報且不會把點擊傳出去', async () => {

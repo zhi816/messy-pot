@@ -36,6 +36,8 @@ export const BUBBLE = { h: 32, ask: 66, one: 62, more: 31, edge: 3 } as const;
 const TAIL = 6;
 /** 放在下巴底下時貼著脖子：蓋到的是他自己的身體 */
 const CHIN_TAIL = -4;
+/** 從鏡頭這邊俯看，後腦勺比下巴還低這麼多：泡泡再往下讓一點，客人的頭才整顆看得到。沒空位時才蓋到 */
+const NAPE = 14;
 
 /** 等菜的泡泡：耐心圓餅加上每一格（一格一道菜；一批一樣的東西合起來是圖加「×幾」，佔兩格） */
 export const orderWidth = (slots: number): number => BUBBLE.one + (slots - 1) * BUBBLE.more;
@@ -108,8 +110,8 @@ function options(a: Ask, u: number): [Placed, number][] {
     const x = a.x - a.w / 2 + (k / 8) * slide;
     const off = Math.abs(k / 8) * slide;
     for (const lift of [0, 6, 14, 24, 38]) add(x, a.y - (TAIL + lift) * u - a.h, 'above', off + lift * 2);
-    for (const drop of [0, 5, 10, 18, 28, 38])
-      add(x, a.chin + (CHIN_TAIL + drop) * u, 'below', 30 + off + drop * 2);
+    for (const drop of [0, 5, 10, NAPE, 18, 28, 38])
+      add(x, a.chin + (CHIN_TAIL + drop) * u, 'below', 30 + off + Math.abs(drop - NAPE) * 2);
   }
   const mid = (a.y + a.chin) / 2 - a.h / 2;
   for (const far of [0, 8, 16, 32, 48, 64]) {

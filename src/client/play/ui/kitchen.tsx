@@ -90,8 +90,12 @@ export function Hud({ store, session, room }: Props) {
   const menu = menuOf(level);
   const look = room.seats.find((s) => s.i === me)?.look;
 
+  // 上下兩區的關卡，食譜欄上面那一排留給邊緣提示
+  const [one, two] = level.screens ?? [];
+  const stacked = one && two && one[1] !== two[1];
+
   return (
-    <div class="hud">
+    <div class={stacked ? 'hud stacked' : 'hud'}>
       {board && (
         <div class="score">
           <Pic store={store} id={COIN} />

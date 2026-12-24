@@ -14,7 +14,6 @@ import tools from '../../../../assets/glb/shops/tools.json' with { type: 'json' 
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import { glbLoader, readParts } from './assets.ts';
 import type { Kit, Part } from './kit.ts';
-import { isLonger, STRETCH } from './shop-stretch.ts';
 import { type Book, type DollBook, type GuestBook, type ShopPlan, Theme } from './theme-model.ts';
 
 /**
@@ -41,11 +40,7 @@ function download(): Promise<Part[][]> {
 /** 這一關的新店面。地圖和店面對不起來就不用，免得牆蓋在走道上 */
 export async function loadTheme(base: Kit, level: LevelDef): Promise<Theme | null> {
   const plan = plans[level.id];
-  if (!plan) return null;
-  const longer = STRETCH[level.id];
-  const fits =
-    plan.map.join('\n') === level.map.join('\n') || (longer && isLonger(plan.map, level.map, longer));
-  if (!fits) return null;
+  if (!plan || plan.map.join('\n') !== level.map.join('\n')) return null;
   const [shop, hall, food, doll, guest, fill, tool] = await download();
   return new Theme(base, level.id, plan, {
     shop: { parts: shop!, book: shops as unknown as Book },
