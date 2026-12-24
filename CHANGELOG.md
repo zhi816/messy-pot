@@ -20,6 +20,7 @@
 - `pixijs`、`pixijs-sound` skills（改用 3D Three.js）
 
 ### Added
+- 盤子一組：乾淨的一疊（1、2、4 個）、用過的一疊、水槽旁的瀝水架（空的、放滿的），收在 `foods.glb`，附簡化版，還沒放進遊戲；圖見 `docs/art/redesign-v4/`
 - 第四版角色加三位：番茄女孩、小芽男孩、冰淇淋女孩，和原本兩位的頭飾、頭髮、臉、衣服都能互換；試玩頁可以切換五位；圖見 `docs/art/redesign-v4/`
 - 第四版角色樣品（荷包蛋男孩、香菇女孩）`assets/glb/characters/dolls.glb` 與三樣食材 `assets/glb/ingredients/foods.glb`，還沒放進遊戲；試玩頁 `art/preview/dolls.html`；圖與規則見 `docs/art/redesign-v4/`
 - 第四版滷肉飯、番茄湯、炒青菜和飯碗、湯碗、盤子，收在 `foods.glb`

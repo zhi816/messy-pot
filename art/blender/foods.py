@@ -18,13 +18,13 @@ PAL = dict(tomato='#e6402e', tomatoTop='#f58a45', flesh='#f27a64', fleshCore='#f
            shell='#fbe3cb', shellDark='#e8b48b', freckle='#d3a07c', white='#fffaf0', crisp='#c98638', yolk='#ffb42e', yolkDeep='#f1861a', light='#ffffff', pepper='#4d3a33',
            glaze='#fbf1e0', glazeWarm='#eed6b4', glazeOut='#f7ead6', clay='#b98a63', indigo='#4f6d8f', sage='#a3b79c', sageDark='#738c72', caramel='#94643f',
            rice='#fffaf0', riceWarm='#f0dcbc', sauce='#4e2110', sauceThin='#8c4a20', skin='#6d2f16', fat='#dd9a55', lean='#874120', radish='#fbcf4a', radishEdge='#e9a92a', herb='#5fa045', herbPale='#a9cf7a',
-           soup='#dc4326', soupThin='#f0743c', cream='#fff0dc', oil='#ff9d55', greens='#2f7336', greensPale='#d3e6a8', greensDeep='#2c6a33', juice='#cfa76a', garlic='#fbeac6', garlicBrown='#d79a4c', chilli='#d93a28')
+           soup='#dc4326', soupThin='#f0743c', cream='#fff0dc', oil='#ff9d55', greens='#2f7336', greensPale='#d3e6a8', greensDeep='#2c6a33', juice='#cfa76a', garlic='#fbeac6', garlicBrown='#d79a4c', chilli='#d93a28', wood='#c79c6d', woodDark='#93694a', stain='#7d431f', stainPale='#b97b45')
 SLOTS = list(PAL)
 BLEND = dict(tomato='tomatoTop', flesh='fleshCore', leaf='leafDark', cap='capRim', cut='cutDark', gill='gillDark', stem='stemDark', shell='shellDark', white='crisp', yolk='yolkDeep',
-             glaze='glazeWarm', glazeOut='glazeWarm', sage='sageDark', rice='riceWarm', sauce='sauceThin', radish='radishEdge', herb='herbPale', soup='soupThin', greens='greensPale', garlic='garlicBrown')
+             glaze='glazeWarm', glazeOut='glazeWarm', sage='sageDark', rice='riceWarm', sauce='sauceThin', radish='radishEdge', herb='herbPale', soup='soupThin', greens='greensPale', garlic='garlicBrown', wood='woodDark', stain='stainPale')
 GLOSS = dict(tomato=.88, tomatoTop=.80, flesh=.55, fleshCore=.45, gel=.80, seed=.6, leaf=.25, cap=.45, capRim=.25, cut=.18, shell=.30, white=.45, crisp=.40, yolk=1.0, yolkDeep=.95, light=.6,
              glaze=.72, glazeWarm=.68, glazeOut=.66, clay=.10, indigo=.66, sage=.62, sageDark=.60, caramel=.62, rice=.42, riceWarm=.36, sauce=1.0, sauceThin=.95, skin=.95, fat=.95, lean=.80, radish=.70, herb=.40,
-             soup=1.0, soupThin=1.0, cream=.75, oil=1.0, greens=.72, greensPale=.66, greensDeep=.5, juice=1.0, garlic=.50, garlicBrown=.55, chilli=.90)
+             soup=1.0, soupThin=1.0, cream=.75, oil=1.0, greens=.72, greensPale=.66, greensDeep=.5, juice=1.0, garlic=.50, garlicBrown=.55, chilli=.90, wood=.30, woodDark=.22, stain=.45, stainPale=.40)
 
 
 LIGHT = [False]      # True while the light versions for the game are built: round things with fewer sides, fewer and bigger grains
@@ -346,6 +346,7 @@ def seen(v, f, rays=40, low=30, block=None, at=((1 / 3, 1 / 3, 1 / 3), (.8, .1, 
 def main():
     out = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'foods.glb')
     from dishes import DISHES
+    from wares import WARES, PLACES, STAND
     only = os.environ.get('FOODS')                                  # FOODS=dish,ware python3 foods.py out/x.glb : a few of them, for a quick look
     parts, light, info = [], [], {}
 
@@ -361,7 +362,7 @@ def main():
             col.append(np.stack([p.ao, np.full(len(p.v), SLOTS.index(p.slot) / 63), p.mix, np.full(len(p.v), p.name != 'keep')], 1))      # alpha 0 = keep as it is
         return np.vstack(v), np.vstack(f), np.vstack(n), np.vstack(col)
 
-    for name, make in {**ITEMS, **DISHES}.items():
+    for name, make in {**ITEMS, **DISHES, **WARES}.items():
         if only and not name.startswith(tuple(only.split(','))):
             continue
         v, f, n, col = bake(make())
@@ -379,10 +380,12 @@ def main():
         print(name, info[name], flush=True)
     write_glb(out, parts)
     write_glb(out.replace('.glb', '_seen.glb'), light)
+    if 'ware_rack' in info:                                         # where the game puts single plates (ware_plate): glTF position, and the turn around X
+        info['ware_rack'].update(hold=[[round(float(q), 4) for q in (p[0], p[2], -p[1])] for p in PLACES], tilt=round(math.degrees(STAND), 1))
     json.dump(dict(slots=SLOTS, palette=PAL, blend=BLEND, gloss=GLOSS, items=info), open(out.replace('.glb', '.json'), 'w'), indent=1)
     print('FOODS', len(parts), 'TRIS', sum(i['tris'] for i in info.values()))
 
 
 if __name__ == '__main__':
-    import foods                                                    # one copy of this module, shared with dishes.py
+    import foods                                                    # one copy of this module, shared with dishes.py and wares.py
     foods.main()
