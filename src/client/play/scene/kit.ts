@@ -34,6 +34,7 @@ export interface Manifest {
 /** 場地 → 素材裡的配色，再換掉幾個顏色。素材的 night 配色留給之後的夜市 */
 const VENUE_LOOK: Readonly<Record<VenueId, { base: string; bg?: string; pal?: Record<string, string> }>> = {
   'corner-pizza': { base: 'seaside' },
+  'bay-buffet': { base: 'cosy' },
   'alley-diner': { base: 'cosy' },
   'breakfast-shop': { base: 'seaside' },
   'granny-buffet': {

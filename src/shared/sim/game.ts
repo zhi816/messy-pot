@@ -687,7 +687,7 @@ export class Game {
     }
     if (order?.ask) {
       delete order.ask;
-      this.emit('ask', { r: order.r }, at);
+      this.emit('ask', { r: [...order.r] }, at);
       did = true;
     }
     const dish = this.kitchen.dishIn(chef.hold);
@@ -1487,7 +1487,7 @@ export class Game {
       ...(seat && !second && isEvery(id, this.level.secondRoundEvery) ? { again: true as const } : {}),
       ...(named ? { named: true as const } : {}),
     });
-    this.emit('order', { r }, seat ? { id: seat.id } : {});
+    this.emit('order', { r: [...r] }, seat ? { id: seat.id } : {});
   }
 
   /** 到時間就開門或入座；滿了就延後，不跳過；場上太空就提早來 */

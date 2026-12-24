@@ -229,6 +229,11 @@ export function sfxFor(e: GameEvent): SfxName | null {
   switch (name) {
     case 'guest':
       return 'door';
+    case 'bread':
+    case 'stock':
+      return 'put';
+    case 'pick':
+      return 'take';
     case 'plate':
       return (e.x as EventMap['plate'] | undefined)?.dish ? 'dish' : 'plate';
     case 'serve': {

@@ -1,0 +1,39 @@
+{
+  "id": "5-2",
+  "venue": "bay-buffet",
+  "index": 2,
+  "name": "草地俱樂部",
+  "size": [12, 8],
+  "service": "buffet",
+  "grid": [
+    "#1=2########",
+    "3...a,,hth,#",
+    "C...=,,,,,,#",
+    "C...b,,hth,#",
+    "Y....,,,,,,#",
+    "F...c,,,hth#",
+    "F....,,,,,,E",
+    "#T=D=W=L=###"
+  ],
+  "tables": [{"kind": "cafe", "at": [8, 1], "size": [1, 1]}, {"kind": "cafe", "at": [8, 3], "size": [1, 1]}, {"kind": "cafe", "at": [9, 5], "size": [1, 1]}],
+  "crates": {"1": "potato", "2": "drumstick", "3": "shrimp"},
+  "buffet": {"a": {"dish": "fries", "cap": 5}, "b": {"dish": "fried-drumstick", "cap": 3}, "c": {"dish": "fried-shrimp", "cap": 3}},
+  "spawns": [[2, 2], [3, 3], [2, 5], [3, 6]],
+  "features": {"wash": true, "fire": false},
+  "orderCycle": [["fries", "fried-shrimp"], ["fried-drumstick", "cola"], ["fried-shrimp", "fried-drumstick"]],
+  "teaches": "多一樣要切又要沾粉的菜；有的客人另外點可樂",
+  "generated": {
+    "rulesVersion": 4,
+    "levelSec": 180,
+    "players": {
+      "1": {"intervalSec": 83.1, "orders": 2, "fullScore": 115, "stars": [5, 65, 165]},
+      "2": {"intervalSec": 32.3, "orders": 6, "fullScore": 370, "stars": [60, 140, 330]},
+      "3": {"intervalSec": 24.2, "orders": 7, "fullScore": 440, "stars": [145, 225, 435]},
+      "4": {"intervalSec": 20.8, "orders": 9, "fullScore": 555, "stars": [150, 295, 455]}
+    },
+    "workSec": {"fries": 28.633, "fried-shrimp": 28.186, "fried-drumstick": 25.11, "cola": 4.343},
+    "patienceSec": [156.3, 81.0, 146.6]
+  },
+  "loadAdjust": {"1": 0.7},
+  "starTune": {"1": [0.043, 0.565, 1.435], "2": [0.162, 0.378, 0.892], "3": [0.33, 0.511, 0.989], "4": [0.27, 0.532, 0.82]}
+}

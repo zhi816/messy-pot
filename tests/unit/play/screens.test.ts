@@ -24,8 +24,8 @@ import type { CallWire, GuestWalkWire, OrderWire, StationWire } from '../../../s
 const setEnt = <T>(m: Map<string, Json>, key: string, value: T) => m.set(key, value as unknown as Json);
 
 describe('雙畫面模型（model/screens.ts）', () => {
-  it('24 關全部可初始化：1-5、1-6、3-6、4-4、4-6 為雙畫面且門墊與 doors 一致，其餘 19 關為單畫面', () => {
-    const twoScreen = new Set(['1-5', '1-6', '3-6', '4-4', '4-6']);
+  it('30 關全部可初始化：1-5、1-6、3-6、4-4、4-6、5-5、5-6 為雙畫面且門墊與 doors 一致，其餘 23 關為單畫面', () => {
+    const twoScreen = new Set(['1-5', '1-6', '3-6', '4-4', '4-6', '5-5', '5-6']);
     for (const lv of LEVELS) {
       const map = parseLevel(lv);
       const layout = createScreenLayout(lv, map);
@@ -79,6 +79,17 @@ describe('雙畫面模型（model/screens.ts）', () => {
     const layout15 = createScreenLayout(l15, parseLevel(l15));
     expect(layout15.split).toEqual({ axis: 'y', seam: 6, lowIndex: 0, highIndex: 1 });
     expect(layout15.zones).toEqual(['樓上廚房', '樓下客席']);
+
+    // 5-5 與 5-6（海灣自助餐雙畫面）
+    const l55 = levelById('5-5')!;
+    const layout55 = createScreenLayout(l55, parseLevel(l55));
+    expect(layout55.split).toEqual({ axis: 'y', seam: 6, lowIndex: 0, highIndex: 1 });
+    expect(layout55.zones).toEqual(['碼頭客席', '廚房']);
+
+    const l56 = levelById('5-6')!;
+    const layout56 = createScreenLayout(l56, parseLevel(l56));
+    expect(layout56.split).toEqual({ axis: 'y', seam: 7, lowIndex: 0, highIndex: 1 });
+    expect(layout56.zones).toEqual(['船艙客席', '廚房']);
   });
 
   it('3-6（左右兩區）：走過門墊左右切換，且地圖外 stand 座標正確歸到右邊畫面', () => {

@@ -311,6 +311,7 @@ def _tables_of(lv):
 def _bubble_width(lv):
     ch = lv.get('change') or {}
     cyc = lv['orderCycle'] + ch.get('orderCycle', []); n = max(map(len, cyc))
+    if lv['service'] == 'buffet': n = max([1] + [1 + sum(d in ('cola', 'ice-cream') for d in o) for o in cyc])
     return B_PIE + B_EDGE + B_ITEM * max(n, 2 if lv['index'] >= NC['fromLevelIndex'] else 1)
 
 def check(lv):
@@ -355,7 +356,7 @@ def check(lv):
         if len({r for o in c for r in o if not REC[r].get('dispense')}) > cap_dishes:
             e.append(f'同時超過 {cap_dishes} 種要做的菜')
     door = None; stand = []; seats = []; tables = []
-    if lv['service'] == 'table':
+    if lv['service'] in ('table', 'buffet'):
         doors = of('E')
         if len(doors) != 1: e.append('要剛好一扇門')
         else:
@@ -392,6 +393,9 @@ def check(lv):
             if len(seats) - len(opens) < max(CAP.values()): e.append(f'座位太少 {len(seats)}，半場前 {len(seats) - len(opens)}')
         else:
             e.append('桌邊關卡缺少 tables')
+        for b in of('abcdef'):
+            if not any(n in aisle for n in _near(b)): e.append(f'客人碰不到餐檯 {b}')
+            if not any(at.get(n) == '.' for n in _near(b)): e.append(f'餐檯 {b} 沒有廚房那一側')
     else:
         if 'lane' in lv and 'stand' in lv:
             try:
@@ -442,7 +446,6 @@ def check(lv):
         for r in used:
             if r in REC and REC[r]['container'] != 'none' and not any(v.get('dish') == r for v in slots.values()) and not any(v.get('dish') == r for v in ch.get('buffet', {}).values()):
                 e.append(f'自助餐 {r} 缺餐檯')
-        if len(m.by.get('table', [])) - len(ch.get('opens', [])) < max(CAP.values()): e.append('桌子少於同時訂單上限')
     if len(m.by.get('counter', [])) < 4: e.append('檯面太少（至少 4）')
     if lv['service'] == 'counter' and lv['index'] >= NC['fromLevelIndex'] and len(m.by.get('hatch', [])) - len(ch.get('opens', [])) < 2: e.append('有指名結帳的櫃檯關卡至少要兩個出餐口（結帳時會擋住一個）')
     sp = [tuple(p) for p in lv['spawns']]
@@ -460,7 +463,7 @@ def check(lv):
         for z in lv['zones']:
             if not any(tuple(z['cell']) in q for q in zones): e.append(f'區域 {z["name"]} 的 cell 不在任何一區')
         pairs = {}
-        for p in m.puts:
+        for p in m.puts + m.by.get('buffet', []):
             q = zi(p)
             if len(q) >= 2: pairs[frozenset(q)] = pairs.get(frozenset(q), 0) + 1
         for p, (q, _) in m.belts.items():
