@@ -248,20 +248,35 @@ test('同一個人開第二個分頁：新的接手，舊的說明原因；重�
   const seat = guest.me;
 
   const second = await Cook.open(b, '阿明', 21);
-  await second.page.goto(`/r/${code}`);
-  await second.phase('playing');
+  // 新分頁連上就會踢掉舊分頁，提示 2.6 秒後會淡出；所以同時監聽提示與新分頁進場，再加驗不會消失的狀態
+  await Promise.all([
+    guest.page
+      .getByText('你在另一個分頁或裝置進了這個房間')
+      .waitFor({ state: 'visible' })
+      .then(() => guest.shot('s8-replaced')),
+    (async () => {
+      await second.page.goto(`/r/${code}`);
+      await second.phase('playing');
+    })(),
+  ]);
   expect(second.me).toBe(seat);
-  await expect(guest.page.getByText('你在另一個分頁或裝置進了這個房間')).toBeVisible();
-  await guest.shot('s8-replaced');
+  expect(guest.serverErrors).toContain('replaced');
+  await expect(guest.button('開房間')).toBeVisible();
   await second.cookUntil(() => second.taps > 3);
   expect(host.room!.seats.filter(Boolean)).toHaveLength(2);
 
   // 兩個分頁不會互搶：放著不動，座位一直在新的那個
   await second.page.waitForTimeout(5000);
   expect(host.room!.seats[seat]!.on).toBe(true);
-  await guest.page.goto(`/r/${code}`);
-  await guest.phase('playing');
-  await expect(second.page.getByText('你在另一個分頁或裝置進了這個房間')).toBeVisible();
+  await Promise.all([
+    second.page.getByText('你在另一個分頁或裝置進了這個房間').waitFor({ state: 'visible' }),
+    (async () => {
+      await guest.page.goto(`/r/${code}`);
+      await guest.phase('playing');
+    })(),
+  ]);
+  expect(second.serverErrors).toContain('replaced');
+  await expect(second.button('開房間')).toBeVisible();
   const taps = guest.taps;
   await guest.cookUntil(() => guest.taps > taps + 3);
   expect([...host.errors, ...guest.errors, ...second.errors]).toEqual([]);

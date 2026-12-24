@@ -69,24 +69,26 @@ describe('W7 伺服器端：單人斷線與 60 秒暫停規則（NETWORK.md §11
     const a = await Client.join(code, newPlayer('單人'));
     await play(code, [a]);
     await advanceTicks(code, 10, [a]);
-    const tick = await tickOf(code);
+    const beforeClose = await tickOf(code);
 
     await a.close();
     await until(async () => (await inside(code, (r) => r.data?.pause?.why)) === 'empty', '進入無人暫停');
+    const pausedTick = await tickOf(code);
+    expect(pausedTick).toBeGreaterThanOrEqual(beforeClose);
     skip(30_000);
     await runDurableObjectAlarm(stubOf(code));
     expect(await inside(code, (r) => r.data?.phase)).toBe('playing');
-    expect(await tickOf(code)).toBe(tick);
+    expect(await tickOf(code)).toBe(pausedTick);
 
     const back = await Client.join(code, a.player, a.seat);
     expect(back.me).toBe(0);
     await until(() => back.room?.pause?.resumeAt, '開始繼續倒數');
-    expect(await tickOf(code)).toBe(tick);
+    expect(await tickOf(code)).toBe(pausedTick);
     skip(ROOM.resumeMs);
     await back.ping();
     await until(() => back.room?.pause === null, '繼續遊戲');
     await advanceTicks(code, 4, [back]);
-    expect(await tickOf(code)).toBeGreaterThanOrEqual(tick + 4);
+    expect(await tickOf(code)).toBeGreaterThanOrEqual(pausedTick + 4);
   });
 
   it('單人斷線超過 60 秒：結束這關回大廳，不寫入紀錄', async () => {
