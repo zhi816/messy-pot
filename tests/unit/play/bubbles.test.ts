@@ -66,6 +66,8 @@ describe('泡泡放哪裡', () => {
     const b = place([guest('a', 300, 200)], { keep: [window] }).get('a')!;
     expect(b.side).toBe('below');
     expect(b.y).toBeGreaterThan(faceOf(guest('a', 300, 200), 1).y + faceOf(guest('a', 300, 200), 1).h - 2);
+    // 底下有空就再低一點，從後面看客人的頭是整顆的
+    expect(b.y).toBeGreaterThanOrEqual(200 + 22 + 10);
     const low = place([guest('a', 300, 270)], { keep: [{ ...window, y: 220 }] }).get('a')!;
     expect(['left', 'right']).toContain(low.side);
     expect(low.y + low.h).toBeLessThanOrEqual(area.y + area.h);
