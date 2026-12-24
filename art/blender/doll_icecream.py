@@ -20,7 +20,7 @@ def face():
     m = front_line('mouth_' + K, 'mouth', K, 'lip', face_form, [(-.0105, .4330), (-.0050, .4300), (.0015, .4292), (.0085, .4312)], [.0010, .0020, .0020, .0010], n=9, lift=.0002)
     lid = [(-.0400, .0010), (-.0360, .0270), (-.0170, .0425), (.0090, .0420), (.0310, .0270), (.0430, .0020), (.0425, -.0270), (.0270, -.0470), (.0010, -.0530), (-.0240, -.0440), (-.0380, -.0230)]
     b = [front_line('b', 'eyes', K, 'brow', face_form, [(s * .078, .5605), (s * .098, .5610), (s * .122, .5520)], [.0024, .0040, .0018], t=.0018, n=8, lift=.0004) for s in (1, -1)]
-    return [p, m] + eyes(K, lid, x=.107, iris=(.0265, .0420), at=(.001, -.0070), look=.0060, glint=(-.30, .46, .0062), flick=(.470, .0150, .0010, .0062),
+    return [p, m] + eyes(K, lid, x=.107, iris=(.0250, .0410), at=(.002, -.0060), look=.0045, glint=(-.30, .46, .0062), flick=(.470, .0150, .0010, .0062),
                          lash=[(0, .0006), (.06, .0026), (.18, .0050), (.32, .0058), (.44, .0060), (.52, .0042), (.58, .0012), (.62, 0), (.96, 0), (1, .0006)], shut=(.041, .012, -.004, True)) \
         + [merge(f'eyes_{K}_brow', b), cheeks(K, [(.153, .4410, .0195)])]
 
@@ -47,12 +47,12 @@ def drops(P, d):
 
 
 def hair():
-    return hair_parts(K, hair_form(_h, GROOVES, (), edge=.040, extra=drops), tris=4000, extra=1200, top=.18, mix=lambda P, n: .95 * smoothstep(.50, .30, P[:, 2]) + .5 * smoothstep(.62, .55, P[:, 2]) * smoothstep(-.10, -.20, P[:, 1]))
+    return hair_parts(K, hair_form(_h, GROOVES, (), edge=.040, extra=drops), tris=3800, extra=1200, top=.18, mix=lambda P, n: .95 * smoothstep(.50, .30, P[:, 2]) + .5 * smoothstep(.62, .55, P[:, 2]) * smoothstep(-.10, -.20, P[:, 1]))
 
 
 # ------------------------------------------------------------------ the scoop: a frilled skirt, runs of every length below it, the cone tipped forward on top
 C, AX = V(0, .022, .640), tilt(3, -5)
-DRIPS = [(-38, 15, 24), (-6, 12, 13), (31, 16, 29), (68, 13, 16), (101, 17, 36), (139, 14, 20), (174, 18, 33), (212, 14, 17), (249, 17, 38), (287, 14, 18)]            # angle, half width, length (degrees)
+DRIPS = [(-38, 15, 24), (-6, 12, 13), (31, 16, 29), (68, 13, 16), (101, 17, 36), (139, 14, 20), (174, 18, 33), (212, 15, 24), (249, 16, 27), (287, 14, 18)]            # angle, half width, length (degrees)
 
 
 def _edge():
@@ -95,7 +95,7 @@ def cone(u, t):
 
 
 def hat():
-    out = [sculpt('hat_' + K, 'head', 'hat', K, 'hat', glaze, (-.40, -.36, .44), (.40, .40, .98), 2500, h=.0032, weight=lambda P: .14 + .30 * smoothstep(-.060, -.020, lat_of(*polar(P, C, AX))), slot2='hatRim', soft=.006,
+    out = [sculpt('hat_' + K, 'head', 'hat', K, 'hat', glaze, (-.40, -.36, .44), (.40, .40, .98), 2350, h=.0032, weight=lambda P: .14 + .30 * smoothstep(-.060, -.020, lat_of(*polar(P, C, AX))), slot2='hatRim', soft=.006,
                   cut=lambda P: ((dome(P) < .004) & (lat_of(*polar(P, C, AX)) < -.030)) | (np.linalg.norm(((P - CO) @ CR)[:, :2], axis=1) < .090) & (((P - CO) @ CR)[:, 2] > -.02),
                   mix=lambda P, n: .70 * smoothstep(-.034, -.004, lat_of(*polar(P, C, AX))) + .30 * smoothstep(.86, .93, P[:, 2]))]
     v, f, n, H = waffle(cone, 6, 3, .20, h=.0052)
@@ -174,7 +174,7 @@ def outfit():
         return p, n
     v, f, n, H = waffle(surf, 11, 2, .20, h=.0050)
     out.append(Part(f'outfit_{K}_skirt', 'body', 'outfit', K, 'dress', v, f, n, 'dressDark', H * .75))
-    v, f, _, (_, row) = revolve(lambda a: [(.176, .1300), (.1865, .1270), (.1925, .1190), (.1890, .1110), (.1790, .1085), (.1700, .1130), (.004, .150)], 30, squash=SQ)       # rolled hem, closed underneath
+    v, f, _, (_, row) = revolve(lambda a: [(.176, .1300), (.1865, .1270), (.1925, .1190), (.1890, .1110), (.1790, .1085), (.1700, .1130), (.004, .150)], 40, squash=SQ)       # rolled hem, closed underneath
     out.append(Part(f'outfit_{K}_hem', 'body', 'outfit', K, 'dress', v, f, normals(v, f, weld=True), 'dressDark', 1.0 * (row > 4)))
 
     def run(P):
@@ -182,21 +182,23 @@ def outfit():
         lat = np.maximum((lo - P[:, 2]) / k, P[:, 2] - .272)
         th = .0135 + .0050 * np.exp(-((lat + .015) / .012) ** 2)
         return pad(np.minimum(skirt(P), bodice(P)) - .001, lat, th, .0085) * .9
-    out.append(sculpt(f'outfit_{K}_glaze', 'body', 'outfit', K, 'trim', run, (-.22, -.20, .13), (.22, .20, .29), 1200, h=.0026, soft=.003, cut=lambda P: np.minimum(skirt(P), bodice(P)) < .0020, slot2='hatRim',
+    out.append(sculpt(f'outfit_{K}_glaze', 'body', 'outfit', K, 'trim', run, (-.22, -.20, .13), (.22, .20, .29), 1150, h=.0026, weight=lambda P: .2 + .5 * smoothstep(.022, .008, P[:, 2] - RUN(polar_body(P)[0])[0]), soft=.003, cut=lambda P: np.minimum(skirt(P), bodice(P)) < .0020, slot2='hatRim',
                       mix=lambda P, n: .7 * smoothstep(.030, .004, P[:, 2] - RUN(polar_body(P)[0])[0])))
     # round collar with a chocolate bow
     low = loop([(0, .356), (10, .338), (38, .318), (80, .326), (140, .332), (180, .330), (220, .332), (280, .326), (322, .318), (350, .338)], 6)
-    col = lambda P: smax(pad(bodice(P), (low(polar_body(P)[0]) - P[:, 2]) * .95, .0120, .0058), P[:, 2] - .390, .006)
-    out.append(sculpt(f'outfit_{K}_collar', 'body', 'outfit', K, 'trim', col, (-.15, -.14, .29), (.15, .14, .41), 400, h=.0026, soft=.004, cut=lambda P: bodice(P) < .0015, slot2='hatRim',
+    col = lambda P: smax(pad(bodice(P) - .001, (low(polar_body(P)[0]) - P[:, 2]) * .95, .0120, .0058), P[:, 2] - .390, .006)
+    out.append(sculpt(f'outfit_{K}_collar', 'body', 'outfit', K, 'trim', col, (-.15, -.14, .29), (.15, .14, .41), 400, h=.0024, soft=.004, cut=lambda P: bodice(P) < .0010, slot2='hatRim',
                       mix=lambda P, n: .6 * smoothstep(.016, .002, P[:, 2] - low(polar_body(P)[0]))))
-    c, n = on_surface(lambda P: bodice(P) - .008, (0, -1, .345), (0, 1, 0))
-    B = basis(n)
-    tie = lambda P: sdf.union([sdf.ellipsoid(P, c + n * .006, (.0100, .0115, .0100), B)] + [sdf.ellipsoid(P, c + B @ V(q * .0245, .001, .006), (.0190, .0165, .0090), B @ sdf.rot((0, 0, 1), q * .30)) for q in (1, -1)], .005)
-    out.append(sculpt(f'outfit_{K}_tie', 'body', 'outfit', K, 'button', tie, c - .06, c + .06, 260, h=.0020, cut=lambda P: bodice(P) < .001, sym=True))
+    over_ = lambda P: bodice(P) - .0115
+    B_ = rounded([(-.037, .0165), (-.0375, -.0165), (-.0085, -.0070), (.0085, -.0070), (.0375, -.0165), (.037, .0165), (.0085, .0070), (-.0085, .0070)], .0075, 4)
+    v, f, n, m = applique(over_, (0, -1, .343), (0, 1, 0), B_, .0095, (0, .55, .85), 30, edge=.0070, sink=.006)
+    out.append(Part(f'outfit_{K}_tie', 'body', 'outfit', K, 'button', v, f, n))
+    out.append(Part(f'outfit_{K}_knot', 'body', 'outfit', K, 'button', *button(lambda P: over_(P) - .0060, (0, -1, .343), (0, 1, 0), .0100, .0100, 12)))
     bt = [Part('b', 'body', 'outfit', K, 'button', *button(bodice, (0, -1, z), (0, 1, 0), .0095, .0090, 9)) for z in (.310, .284)]
     out.append(merge(f'outfit_{K}_buttons', bt))
     out += sleeve(K, [(0, -.030), (.030, -.024), (.048, .000), (.0540, .030), (.0545, .056), (.0545, .074)], 'outfit', 'outfitDark', (.074, .0530, .0125, .0100), 'trim', seg=20, folds=(6, .0016), mix=lambda t: .5 * smoothstep(.05, .08, t))
     out += shoes(K, strap='trim')
+    out += leg(K, [(.0400, .1080), (.0465, .1065), (.0510, .1000), (.0515, .0920), (.0480, .0860), (.0420, .0850)], 'sock', name='rim')          # the sock is turned down over the edge of the shoe
     out += leg(K, [(0, .160), (.033, .158), (.0350, .122), (.0385, .108), (.0420, .100), (.0400, .090), (.0360, .080)], 'sock', 'outfitDark', 'sock', mix=lambda v: .5 * smoothstep(.110, .092, v[:, 2]))
     return out
 

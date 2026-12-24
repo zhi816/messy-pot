@@ -48,7 +48,7 @@ GROOVES = [Overlap([(22, .600), (14, .67), (-6, .76), (-30, .83)], 1, .018, .080
 def hair():
     tint = lambda P, n: .85 * np.maximum(smoothstep(.290, .385, np.hypot(P[:, 0], P[:, 1] - .02)), smoothstep(.60, .53, P[:, 2]) * .7)
     ends = [q.tip for q in FLIPS + TOP]
-    return hair_parts(K, hair_form(_h, GROOVES, FLIPS, edge=.030), tris=3900, mix=tint, focus=ends, extra=1300, top=.18, bare=hair_form(_h, GROOVES, FLIPS + TOP, edge=.030))
+    return hair_parts(K, hair_form(_h, GROOVES, FLIPS, edge=.030), tris=3600, mix=tint, focus=ends, extra=1300, top=.18, bare=hair_form(_h, GROOVES, FLIPS + TOP, edge=.030))
 
 
 # ------------------------------------------------------------------ the pot, upside down, and what grew through the hole
@@ -94,7 +94,7 @@ def hat():
     rng = np.random.default_rng(3)
     v, f, n, _ = revolve(lambda a: [(0, .206 - .002), (.030, .202 + .003 * math.cos(3 * a)), (.058, .194 + .003 * math.cos(5 * a + 1)), (.078, .184), (.090, .168)], 20, O, R)
     out.append(Part(f'hat_{K}_soil', 'head', 'hat', K, 'soil', v, f, n, 'soil2', rng.uniform(0, 1, len(v))))
-    out.append(sculpt(f'hat_{K}_leaf', 'head', 'hat', K, 'leaf', seedling, (-.26, -.22, .88), (.30, .26, 1.20), 1100, h=.0026, cut=lambda P: (P - S0) @ R[:, 2] < .012, slot2='leafDark', soft=.0015,
+    out.append(sculpt(f'hat_{K}_leaf', 'head', 'hat', K, 'leaf', seedling, (-.26, -.22, .88), (.30, .26, 1.20), 850, h=.0026, cut=lambda P: (P - S0) @ R[:, 2] < .012, slot2='leafDark', soft=.0015,
                       mix=lambda P, n: .85 * np.maximum(smoothstep(.055, .0, np.linalg.norm(P - ST[2], axis=1)), smoothstep(.1, -.5, n[:, 2]))))
     return out
 
@@ -106,24 +106,26 @@ APRON = rounded([(.043, .321), (-.043, .321), (-.047, .288), (-.066, .262), (-.1
 
 
 def outfit():
-    out = [sculpt(f'outfit_{K}_tee', 'body', 'outfit', K, 'outfit', lambda P: smax(smax(tee(P), P[:, 2] - .388, .02), .185 - P[:, 2], .006), (-.16, -.15, .17), (.16, .15, .41), 300, h=.0036,
+    out = [sculpt(f'outfit_{K}_tee', 'body', 'outfit', K, 'outfit', lambda P: smax(smax(tee(P), P[:, 2] - .380, .014), .185 - P[:, 2], .006), (-.16, -.15, .17), (.16, .15, .41), 300, h=.0036,
                   cut=lambda P: (P[:, 2] < .19) | ((P[:, 2] > .375) & (polar_body(P)[1] < .05)), slot2='outfitDark', mix=lambda P, n: 0 * P[:, 2])]
     out[0].ao_soft = .55
-    ov = dungarees(K, tee, [(0, .258), (45, .258), (90, .258), (135, .259), (180, .260)], hem=.090, cuff='turn', slot='pants', slot2='pantsDark', leg=(.0640, .084), flare=.004)
+    ov = dungarees(K, tee, [(0, .258), (45, .258), (90, .258), (135, .259), (180, .260)], hem=.080, cuff='turn', slot='pants', slot2='pantsDark')
     out += ov.parts
     v, f, n, m = applique(ov.cloth, (0, -1, .236), (0, 1, 0), APRON - V(0, .236, 0)[:2], .0095, (0, .42, .74, .905, .910), 46, sink=.002, wrap=.118)
     out.append(Part(f'outfit_{K}_apron', 'body', 'outfit', K, 'apron', v, f, n, 'apronTrim', (m > .907) * 1.0))
     st = []
     for s in (1, -1):                                                 # over the shoulders and crossed behind
-        c = sdf.bezier([V(s * .031, -.120, .300), V(s * .037, -.112, .330), V(s * .050, -.080, .362), V(s * .060, .000, .392), V(s * .040, .072, .350), V(0, .106, .300), V(-s * .046, .112, .250)], 14)
+        c = sdf.bezier([V(s * .031, -.120, .300), V(s * .037, -.112, .330), V(s * .056, -.074, .358), V(s * .072, .000, .372), V(s * .044, .072, .346), V(0, .106, .300), V(-s * .046, .112, .244)], 16)
         q = sdf.project(tee, c, 6, .03)
         g_ = unit(sdf.grad(tee, q, .004))
-        t_ = np.interp(np.linspace(0, 1, 14), [0, .16, .30, 1], [.0140, .0135, .0050, .0040]) + .0040 * (s < 0) * smoothstep(.45, .7, np.linspace(0, 1, 14))
+        u = np.linspace(0, 1, 16)
+        t_ = np.interp(u, [0, .13, .24, .85, .95, 1], [.0140, .0130, .0045, .0045, .0135, .0130]) + .0050 * (s < 0) * np.exp(-((u - .80) / .09) ** 2)
         v, fa, n = sweep(q + g_ * t_[:, None], g_, .0120, .0048, 4, span=112)
         st.append(Part('s', 'body', 'outfit', K, 'apronTrim', v, fa, n))
     out.append(merge(f'outfit_{K}_straps', st))
     top = lambda P: ov.cloth(P) - .0090
     bt = [Part('b', 'body', 'outfit', K, 'button', *button(top, (s * .031, -1, .306), (0, 1, 0), .0095, .0085, 9)) for s in (1, -1)]
+    bt += [Part('b', 'body', 'outfit', K, 'button', *button(lambda P: ov.cloth(P) - .0065, (s * .044, 1, .2475), (0, -1, 0), .0090, .0085, 9)) for s in (1, -1)]
     out.append(merge(f'outfit_{K}_buttons', bt))
     pk = lambda h, w, r, x=0, z=0: rounded([(x - w, z - h), (x + w, z - h), (x + w, z + h), (x - w, z + h)], r, 3)
     # the packet stands in the pocket: a card with a printed leaf
@@ -134,16 +136,21 @@ def outfit():
     v, f, n, _ = applique(lambda P: top(P) - .0060, (.0145, -1, .2375), (0, 1, 0), turn(sdf.bezier(np.vstack([lf, lf[:1]]), 14)[:-1], -.5), .0022, (0,), 12, sink=.0015)
     out.append(Part(f'outfit_{K}_print', 'body', 'outfit', K, 'leafDark', v, f, n))
     v, f, n, m = applique(top, (0, -1, .186), (0, 1, 0), rounded([(-.050, .027), (-.047, -.018), (-.036, -.028), (.036, -.028), (.047, -.018), (.050, .027)], .012, 3), .0088, (0, .84), 22, sink=.002)
-    out.append(Part(f'outfit_{K}_pocket', 'body', 'outfit', K, 'apron', v, f, n, 'apronTrim', smoothstep(.80, .95, m) * (v[:, 2] > .2075)))
+    out.append(Part(f'outfit_{K}_pocket', 'body', 'outfit', K, 'apron', v, f, n))
+    x = np.linspace(-.0475, .0475, 11)
+    o = np.stack([x, x * 0 - .4, x * 0 + .2085], 1)
+    q = sdf.march(top, o, np.repeat(V(0, 1, 0)[None], 11, 0), .6)
+    n = unit(sdf.grad(top, q, .004))
+    out.append(Part(f'outfit_{K}_piping', 'body', 'outfit', K, 'apronTrim', *sweep(q + n * .0082, n, .0052, .0040, 5, span=110)))
     v, f, _, _ = revolve(lambda a: curve([(0, .4070), (.030, .4060), (.050, .4005), (.0625, .3900), (.0650, .3780)], 5), 20, squash=SQ)
     out.append(Part(f'outfit_{K}_neck', 'body', 'outfit', K, 'skin', v, f, normals(v, f, weld=True)))
     # small soft collar
     low = loop([(0, .362), (12, .346), (34, .330), (60, .336), (120, .348), (180, .344), (240, .348), (300, .336), (326, .330), (348, .346)], 6)
-    col = lambda P: smax(pad(tee(P), (low(polar_body(P)[0]) - P[:, 2]) * .95, .0120, .0058), P[:, 2] - .390, .006)
-    out.append(sculpt(f'outfit_{K}_collar', 'body', 'outfit', K, 'outfitDark', col, (-.15, -.14, .30), (.15, .14, .41), 360, h=.0026, soft=.004, cut=lambda P: tee(P) < .0015))
+    col = lambda P: smax(pad(tee(P) - .001, (low(polar_body(P)[0]) - P[:, 2]) * .95, .0120, .0058), P[:, 2] - .390, .006)
+    out.append(sculpt(f'outfit_{K}_collar', 'body', 'outfit', K, 'outfitDark', col, (-.15, -.14, .30), (.15, .14, .41), 360, h=.0024, soft=.004, cut=lambda P: tee(P) < .0010))
     out += sleeve(K, [(0, -.028), (.028, -.022), (.045, .000), (.0480, .032), (.0455, .060), (.0420, .078)], 'outfitDark', 'outfit', (.076, .0430, .0125, .0085), 'outfit', folds=(4, .0008))
     out += shoes(K, toe=1.10)
-    out += leg(K, [(0, .104), (.0440, .102), (.0500, .096), (.0520, .086), (.0510, .076), (.0455, .070), (.036, .072)], 'shoe', name='boot')
+    out += leg(K, [(0, .104), (.0440, .102), (.0500, .096), (.0525, .086), (.0520, .072), (.0475, .064), (.036, .066)], 'shoe', name='boot')
     return out
 
 

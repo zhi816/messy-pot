@@ -103,14 +103,16 @@ def eyes(var, pts=EYE_PTS, x=.112, iris=(.0425, .0500), at=(0, .0010), look=.008
     ol = ol[(np.arange(400) > 399 / 12) & (np.arange(400) < 399 * 11.99 / 12)] if len(pts) == 11 else ol
     L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([ol, ol[:1]]), axis=0), axis=1))]
     ol = np.stack([np.interp(np.arange(n) / n * L[-1], L, np.r_[ol[:, i], ol[:1, i]]) for i in (0, 1)], 1)                      # even steps from the inner corner over the top
+    lap = n * 3 // 4 + int(np.linalg.norm(ol[n * 3 // 4:] - ol[0], axis=1).argmin())                                                # the line runs a little past its start; the white must close there, or it folds
+    white = ol[:lap] if len(pts) <= 11 else ol
     out = {k: [] for k in ('white', 'iris', 'light', 'lash', 'shut')}
     for s in (1, -1):
         P = Print(s, x, turn)
-        out['white'].append(P.patch('w', var, 'white', ol, .0011, slot2='eyeShade', mix=lambda uv: .40 * smoothstep(.012, .046, uv[:, 1])))
+        out['white'].append(P.patch('w', var, 'white', white, .0011, slot2='eyeShade', mix=lambda uv: .40 * smoothstep(.012, .046, uv[:, 1])))
         c = np.array([at[0] + look * s, at[1]])
         a = np.arange(56) / 56 * math.tau
         e = c + np.stack([np.cos(a) * iris[0], np.sin(a) * iris[1]], 1)
-        inside = lambda q: sdf.poly2d(np.asarray(q), ol) < -.0003
+        inside = lambda q: sdf.poly2d(np.asarray(q), white) < -.0003
         r = np.ones(56)
         for _ in range(40):
             r = np.where(inside(c + (e - c) * r[:, None]), r, r * .985)
@@ -144,7 +146,7 @@ def eyes(var, pts=EYE_PTS, x=.112, iris=(.0425, .0500), at=(0, .0010), look=.008
         u = np.linspace(-1, 1, 13)
         hw, sag, rise, tail = shut or (.046, .011, .004, True)
         c, t_ = np.stack([u * hw, -.013 - sag * (1 - u * u) + rise * u], 1), .0034 * np.sqrt(np.clip(1 - u ** 4, 0, 1)) + .0003
-        uv = np.vstack([c - np.c_[u * 0, t_], c + np.c_[u * 0, t_], [[.0400, -.0135], [.0462, -.0085], [.0600, -.0130]]])
+        uv = np.vstack([c - np.c_[u * 0, t_], c + np.c_[u * 0, t_], [[.87 * hw, -.0143 - .243 * sag + .87 * rise], [hw + .0002, -.0125 + rise], [hw + .014, -.017 + rise]]])
         out['shut'].append(P._part('a', var, 'lash', uv, [q for i in range(12) for q in ((i, 13 + i, 14 + i), (i, 14 + i, i + 1))] + [(26, 27, 28)] * tail, .0008))
     res = [merge(f'eyes_{var}_{k}', v) for k, v in out.items() if v]
     for p in res:
@@ -255,12 +257,6 @@ def hair_form(hem, grooves=(), flips=(), edge=.036, extra=None):
             d = smin(d, q(P), q.k)
         return extra(P, d) if extra else d
     return f
-
-
-def puff(phi, z, r, out):
-    """a fat round curl: how far it stands out of the shell"""
-    c, n = on_surface(dome, V(math.sin(math.radians(phi)) * .7, .01 - math.cos(math.radians(phi)) * .7, z), V(-math.sin(math.radians(phi)), math.cos(math.radians(phi)), 0))
-    return c - n * (r - out), r
 
 
 def hair_parts(var, f, tris=3300, mix=None, bare=None, focus=None, extra=700, top=.12):

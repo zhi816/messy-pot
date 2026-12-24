@@ -9,7 +9,7 @@ from chef_body import normals
 K = 'tomato'
 PALETTE = dict(skin='#fbd9bf', blush='#f3866f', white='#fffdf8', light='#ffffff', eyeShade='#d9b9a6', iris='#c9924c', irisDark='#99632f', lash='#6d3526', lip='#a1452f',
                hair='#8d9669', hairTip='#b9bc8c', hat='#cf4a33', hatRim='#e58a48', leaf='#6f8f4a', leafDark='#4f6b36',
-               outfit='#fbf4e6', outfitDark='#e6d6bd', skirt='#b9573f', skirtDark='#8f3d2b', collar='#8a9560', collarDark='#6d7848', belt='#ecdcbe', button='#cf4a33', sock='#fbf1df', shoe='#7a5242', sole='#efdcbd')
+               outfit='#fbf4e6', outfitDark='#e6d6bd', skirt='#ad5241', skirtDark='#82392b', collar='#8a9560', collarDark='#6d7848', belt='#ecdcbe', button='#cf4a33', sock='#fbf1df', shoe='#7a5242', sole='#efdcbd')
 GLOSS = dict(hair=.05, iris=.30, irisDark=.30, white=.35, hat=.66, hatRim=.62, leaf=.20, leafDark=.15, shoe=.60, button=.75, skirt=.08)
 STRIDE = .55
 LIFT = .30
@@ -28,8 +28,8 @@ def face():
 _h = loop([(0, .580), (9, .606), (19, .586), (32, .552), (43, .588), (52, .560), (63, .520), (74, .500), (96, .470), (126, .456), (150, .470), (164, .440), (180, .428), (196, .440), (210, .470), (234, .456), (264, .470),
            (286, .500), (297, .520), (307, .556), (317, .592), (328, .556), (342, .572)], 3)
 GROOVES = [Overlap([(9, .604), (6, .68), (2, .76), (-4, .83)], 1, .022, .080), Overlap([(43, .585), (39, .65), (30, .73), (14, .81)], -1, .020, .075), Overlap([(-43, .590), (-39, .65), (-30, .73), (-14, .81)], 1, .020, .075),
-           Overlap([(180, .44), (181, .56), (180, .68), (178, .82)], 1, .012, .060), Overlap([(132, .47), (142, .55), (157, .64), (174, .78)], -1, .016, .070), Overlap([(228, .47), (218, .55), (203, .64), (186, .78)], 1, .016, .070)]
-BUNS = [(V(s * .264, .060, .488 + .006 * s), .090, basis(unit(V(s, .34, -.16))), s) for s in (1, -1)]
+           Overlap([(180, .44), (181, .56), (180, .68), (178, .82)], 1, .012, .060), Overlap([(130, .47), (138, .55), (150, .64), (168, .80)], -1, .013, .070, .024), Overlap([(230, .47), (222, .55), (210, .64), (192, .80)], 1, .013, .070, .024)]
+BUNS = [(V(s * .267, .062, .488 + .006 * s), .090, basis(unit(V(s, .34, -.16))), s) for s in (1, -1)]
 LAP = (0, .25, .55, .80, .92)          # rows in one turn of the coil; the furrow runs along the last one
 
 
@@ -60,7 +60,7 @@ def rolled(c, r, B, s, M=20, T=.78, end=math.pi):
 
 def hair():
     form = hair_form(_h, GROOVES, (), edge=.032)
-    out = hair_parts(K, form, extra=1300, top=.20, mix=lambda P, n: .80 * smoothstep(.62, .53, P[:, 2]) * smoothstep(.10, -.05, P[:, 1]))
+    out = hair_parts(K, form, tris=3500, extra=1300, top=.20, mix=lambda P, n: .80 * smoothstep(.62, .53, P[:, 2]) * smoothstep(.10, -.05, P[:, 1]))
     bun_, bead = [], []
     for c, r, B, s in BUNS:
         v, f, n = rolled(c, r, B, s)
@@ -74,7 +74,7 @@ def hair():
 
 
 # ------------------------------------------------------------------ the tomato
-O, R = V(.004, .038, .754), tilt(4, -11)
+O, R = V(-.019, .038, .754), tilt(4, -9)
 
 
 def ribs(a):
@@ -87,7 +87,7 @@ def size(a, r):
     return (1 + .010 * np.cos(a + .6) + .012 * np.cos(2 * a + .3)) - .055 * (1 - ribs(a)) * smoothstep(.02, .20, r)
 
 
-PROF = [(.0, .118), (.030, .128), (.066, .152), (.115, .172), (.170, .172), (.232, .150), (.286, .108), (.322, .052), (.334, -.004), (.322, -.056), (.290, -.088), (.250, -.090), (.200, -.060)]
+PROF = [(.0, .118), (.030, .128), (.066, .152), (.115, .172), (.170, .172), (.236, .150), (.294, .108), (.333, .052), (.347, -.004), (.335, -.056), (.302, -.090), (.258, -.092), (.200, -.060)]
 
 
 @functools.lru_cache(None)
@@ -147,7 +147,7 @@ def hat():
     v = sdf.project(fruit, v, 3, .004)
     top = over(V(0, -1, 0), .001)[0]
     out = [Part('hat_' + K, 'head', 'hat', K, 'hat', v, f, unit(sdf.grad(fruit, v, .005)), 'hatRim', .85 * smoothstep(.20, .06, np.linalg.norm(v - top, axis=1)))]
-    out.append(sculpt(f'hat_{K}_leaf', 'head', 'hat', K, 'leaf', leafy, (-.32, -.34, .66), (.32, .38, 1.02), 950, h=.0026, weight=lambda P: .2 + .8 * np.exp(-(np.min([np.linalg.norm(P - s[0][-1], axis=1) for s in star()[0]], 0) / .035) ** 2), cut=lambda P: fruit(P) < -.003, slot2='leafDark', soft=.002,
+    out.append(sculpt(f'hat_{K}_leaf', 'head', 'hat', K, 'leaf', leafy, (-.32, -.34, .66), (.32, .38, 1.02), 850, h=.0026, weight=lambda P: .2 + .8 * np.exp(-(np.min([np.linalg.norm(P - s[0][-1], axis=1) for s in star()[0]], 0) / .035) ** 2), cut=lambda P: fruit(P) < -.003, slot2='leafDark', soft=.002,
                       mix=lambda P, n: .8 * smoothstep(.12, .02, np.linalg.norm(P - top, axis=1)) * smoothstep(.034, .02, np.linalg.norm(P - top, axis=1) * 0 + (P - top) @ R[:, 2])))
     return out
 
@@ -162,7 +162,7 @@ def skirt_r(a, z):
     """radius at angle a (radians): ten soft cheeks, deepest where the skirt is widest"""
     c = np.array(BUBBLE)[::-1]
     h = height_curve(z, c[:, 0], c[:, 1])
-    return h - .0135 * (1 - (np.cos(a * 5) ** 2 + .015) ** .36) * smoothstep(.112, .150, z) * smoothstep(.272, .235, z)
+    return h - .0165 * (1 - (np.cos(a * 5) ** 2 + .015) ** .36) * smoothstep(.112, .150, z) * smoothstep(.272, .235, z)
 
 
 def skirt(P):
@@ -177,14 +177,14 @@ def outfit():
     out[0].ao_soft = .6
     v, f, _, _ = revolve(lambda a: curve([(0, .4070), (.030, .4060), (.050, .4005), (.0625, .3900), (.0650, .3780)], 5), 20, squash=SQ)
     out.append(Part(f'outfit_{K}_neck', 'body', 'outfit', K, 'skin', v, f, normals(v, f, weld=True)))
-    zs = [.268, .258, .242, .222, .198, .174, .150, .130, .115]
+    zs = [.268, .259, .246, .230, .211, .190, .170, .151, .135, .123, .115]
     A = np.radians(np.concatenate([[c - 18, c - 14, c - 5, c + 5, c + 14] for c in range(0, 360, 36)]))                                    # rows of points along every furrow, so it stays a line
     v, f, _, (_, row) = revolve(lambda a: [(.088, .264)] + [(float(skirt_r(a, z)), z) for z in zs] + [(.104, .112), (.098, .122), (.002, .150)], 0, squash=SQ, angles=A)
-    out.append(Part(f'outfit_{K}_skirt', 'body', 'outfit', K, 'skirt', v, f, normals(v, f, weld=True), 'skirtDark', np.where(row > 9, 1, .85 * smoothstep(.158, .114, v[:, 2]))))
+    out.append(Part(f'outfit_{K}_skirt', 'body', 'outfit', K, 'skirt', v, f, normals(v, f, weld=True), 'skirtDark', np.where(row > 11, 1, .85 * smoothstep(.158, .114, v[:, 2]))))
     # collar: the star that sits on every tomato, turned upside down round her neck
     def low(a):
         t = np.abs(((a / 51.43) % 1) - .5) * 2                      # 0 between two points, 1 on a point; a point falls in the middle of her chest
-        return .354 - .058 * np.clip((t - .10) / .90, 0, 1) ** 1.25
+        return .350 - .056 * np.clip((t - .06) / .94, 0, 1) ** .80
 
     def col(P):
         a, _ = polar_body(P)
@@ -199,6 +199,7 @@ def outfit():
     out[-1].name = f'outfit_{K}_buttons'
     out += sleeve(K, [(0, -.032), (.032, -.027), (.054, -.004), (.064, .028), (.060, .056), (.044, .078), (.030, .086)], 'outfit', 'outfitDark', (.088, .0300, .0105, .0090), 'belt', seg=20, folds=(7, .0016), mix=lambda t: .7 * smoothstep(.045, .085, t))
     out += shoes(K, strap='button')
+    out += leg(K, [(.0400, .1080), (.0465, .1065), (.0510, .1000), (.0515, .0920), (.0480, .0860), (.0420, .0850)], 'sock', name='rim')          # the sock is turned down over the edge of the shoe
     out += leg(K, [(0, .160), (.033, .158), (.0355, .122), (.0410, .112), (.0450, .102), (.0430, .092), (.0360, .082)], 'sock', 'outfitDark', 'sock', mix=lambda v: .5 * smoothstep(.110, .092, v[:, 2]))
     return out
 
