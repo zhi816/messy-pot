@@ -17,7 +17,7 @@
 ## 接下來的順序
 1. 荷包蛋和菇菇的頭給宇看過，照意見改；同時把兩人的身體和衣服修到同一個水準。
 2. 三道成品：滷肉飯（小的台式飯碗）、番茄湯（寬口湯碗）、炒青菜（橢圓淺盤）。碗的顏色要襯托食物，22 px 認得出、115 px 圓潤。
-3. 兩組客人桌椅：巷口小館（圓桌、圓凳、筷筒、醬油瓶）、披薩館（小方桌、木椅、格紋桌布、餐墊、刀叉、調味罐）。不只佔一格，留放菜的位置，附一張有客人坐著的圖。
+3. 客人桌椅：已完成，等宇看圖（見「進度」）。
 4. 兩種可以拼接的地板：廚房（淺冷灰藍或灰綠格磚）、用餐區（暖木地板），中間有收邊條。
 5. 設備要一眼認得出，不靠文字：飲料機（出水口、杯架、滴水盤、很明顯的大紅招牌配我們自己的白色圖案）、烤箱、水槽、冰箱、爐台、砧板、垃圾桶、披薩盒架。不使用任何現有品牌的標誌。
 6. 店門能打開、牆面有門洞；其餘角色，男女各半，共 14 位。
@@ -32,11 +32,14 @@
 1. **第二代角色樣品四位（宇評 60 分，已決定重新設計）**：蘑菇、荷包蛋（男）、融化冰淇淋、辣椒（男）完成，圖在 `docs/art/chefs-v3/`，等宇的意見。每位實際畫出約 1.5–1.6 萬面，比 1.4 萬的目標略高。
 2. **物品與擺飾**：完成，見 `docs/art/KITCHEN_V2.md`，圖在 `docs/art/kitchen-v2/`。接進遊戲的補丁在 `art/integration/`，還沒套用。
 
+3. **客人桌椅**：7 種桌子、5 種椅子完成，精細版和簡化版都有，圖和面數在 `docs/art/dining-v1/`，程式在 `art/blender/dining.py`。
+
 ## 還沒做
 接進遊戲、真機流暢度；第二代的 `chef_body.py` 裡沒用到的舊工具待清。
 
 ## 怎麼建
 - v4：`cd art/blender && ./build.sh dolls`（角色）、`./build.sh foods`（食材、菜、碗盤），都會一起產生簡化版；目標面數寫在 `lite_dolls.json`、`lite_foods.json`。只看菜：`FOODS=dish,ware python3 foods.py out/dishes.glb`。只做一位：`DOLL_SETS=egg python3 dolls.py out/egg.glb`。共用的臉、眼睛、頭髮外殼在 `doll_head.py`，衣服工具在 `doll_body.py`。
+- 桌椅：`./build.sh dining`；只看幾件：`DINING=table_booth,seat python3 dining.py out/x.glb`。簡化版不是減面，是同一個公式用比較少的分段再建一次。
 - 試玩頁：`art/preview/dolls.html`（點地走路、換裝、放大旋轉）；`art/preview/bundle.mjs` 可以包成一個離線 HTML 檔。
 - `art/blender/chefs.py`（各角色在 `chef_*.py`，共用工具在 `chef_body.py`、`chef_face.py`、`chef_common.py`、`sdf.py`），輸出到 `art/blender/out/`。
 - `CHEF_SETS=egg python3 chefs.py out/egg.glb` 只做一個角色。

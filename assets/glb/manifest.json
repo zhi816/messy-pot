@@ -8350,6 +8350,523 @@
     "ware_soupbowl": 482,
     "ware_plate": 312
    }
+  },
+  "dining/dining.glb": {
+   "bytes": 190096,
+   "note": "Guest side of the shop (samples, not in the game yet): tables and seats, one node each, origin on the floor in the middle of its own tiles, front of a seat = +Z towards its table. Colours per venue in dining.json.",
+   "extensions": [
+    "KHR_mesh_quantization",
+    "EXT_meshopt_compression"
+   ],
+   "nodes": [
+    {
+     "name": "table_booth",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_booth"
+     }
+    },
+    {
+     "name": "seat_booth",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "seat_booth"
+     }
+    },
+    {
+     "name": "table_square",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_square"
+     }
+    },
+    {
+     "name": "seat_square",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "seat_square"
+     }
+    },
+    {
+     "name": "table_round",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_round"
+     }
+    },
+    {
+     "name": "seat_round",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "seat_round"
+     }
+    },
+    {
+     "name": "table_banquet",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_banquet"
+     }
+    },
+    {
+     "name": "table_cafe",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_cafe"
+     }
+    },
+    {
+     "name": "seat_cafe",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "seat_cafe"
+     }
+    },
+    {
+     "name": "table_long",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_long"
+     }
+    },
+    {
+     "name": "table_bar",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_bar"
+     }
+    },
+    {
+     "name": "seat_stool",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "seat_stool"
+     }
+    }
+   ],
+   "colour": "COLOR_0 = (occlusion, slot / 63, blend from slot to blend[slot]); slots, palette, venues, blend, gloss and seats (which seat stands at which table) are in dining/dining.json",
+   "items": {
+    "table_booth": {
+     "tris": 1246,
+     "light": 226,
+     "size": [
+      0.69,
+      0.69,
+      0.401
+     ],
+     "floor": 0.0,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "corner-pizza",
+     "top": 0.4
+    },
+    "seat_booth": {
+     "tris": 3156,
+     "light": 375,
+     "size": [
+      0.704,
+      0.634,
+      0.483
+     ],
+     "floor": 0.0,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "corner-pizza",
+     "seat": 0.205
+    },
+    "table_square": {
+     "tris": 1326,
+     "light": 194,
+     "size": [
+      0.709,
+      0.709,
+      0.397
+     ],
+     "floor": 0.0034,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "corner-pizza",
+     "top": 0.4
+    },
+    "seat_square": {
+     "tris": 4656,
+     "light": 275,
+     "size": [
+      0.385,
+      0.418,
+      0.464
+     ],
+     "floor": -0.0009,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "corner-pizza",
+     "seat": 0.205
+    },
+    "table_round": {
+     "tris": 3749,
+     "light": 349,
+     "size": [
+      0.703,
+      0.703,
+      0.401
+     ],
+     "floor": 0.0006,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "alley-diner",
+     "top": 0.4
+    },
+    "seat_round": {
+     "tris": 4836,
+     "light": 318,
+     "size": [
+      0.409,
+      0.435,
+      0.464
+     ],
+     "floor": -0.0009,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "alley-diner",
+     "seat": 0.205
+    },
+    "table_banquet": {
+     "tris": 5100,
+     "light": 754,
+     "size": [
+      1.443,
+      1.443,
+      0.576
+     ],
+     "floor": 0.0,
+     "tiles": [
+      2,
+      2
+     ],
+     "venue": "alley-diner",
+     "top": 0.4
+    },
+    "table_cafe": {
+     "tris": 2624,
+     "light": 412,
+     "size": [
+      0.69,
+      0.685,
+      0.398
+     ],
+     "floor": 0.0019,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "bay-buffet",
+     "top": 0.4
+    },
+    "seat_cafe": {
+     "tris": 4656,
+     "light": 278,
+     "size": [
+      0.39,
+      0.418,
+      0.464
+     ],
+     "floor": -0.0009,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "bay-buffet",
+     "seat": 0.205
+    },
+    "table_long": {
+     "tris": 3140,
+     "light": 411,
+     "size": [
+      2.22,
+      0.686,
+      0.4
+     ],
+     "floor": 0.0,
+     "tiles": [
+      3,
+      1
+     ],
+     "venue": "corner-pizza",
+     "top": 0.4
+    },
+    "table_bar": {
+     "tris": 2762,
+     "light": 498,
+     "size": [
+      3.69,
+      0.6,
+      0.401
+     ],
+     "floor": 0.0,
+     "tiles": [
+      5,
+      1
+     ],
+     "venue": "corner-pizza",
+     "top": 0.4
+    },
+    "seat_stool": {
+     "tris": 1272,
+     "light": 215,
+     "size": [
+      0.369,
+      0.369,
+      0.21
+     ],
+     "floor": 0.0,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "corner-pizza",
+     "seat": 0.205
+    }
+   }
+  },
+  "dining/dining-lite.glb": {
+   "bytes": 37744,
+   "note": "dining.glb for the game: 200-500 triangles per piece, faces a camera above 22 degrees never sees are left out; same nodes, same dining.json.",
+   "extensions": [
+    "KHR_mesh_quantization",
+    "EXT_meshopt_compression"
+   ],
+   "nodes": [
+    {
+     "name": "table_booth",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_booth"
+     }
+    },
+    {
+     "name": "seat_booth",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "seat_booth"
+     }
+    },
+    {
+     "name": "table_square",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_square"
+     }
+    },
+    {
+     "name": "seat_square",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "seat_square"
+     }
+    },
+    {
+     "name": "table_round",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_round"
+     }
+    },
+    {
+     "name": "seat_round",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "seat_round"
+     }
+    },
+    {
+     "name": "table_banquet",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_banquet"
+     }
+    },
+    {
+     "name": "table_cafe",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_cafe"
+     }
+    },
+    {
+     "name": "seat_cafe",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "seat_cafe"
+     }
+    },
+    {
+     "name": "table_long",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_long"
+     }
+    },
+    {
+     "name": "table_bar",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "table_bar"
+     }
+    },
+    {
+     "name": "seat_stool",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "seat_stool"
+     }
+    }
+   ],
+   "triangles": {
+    "table_booth": 226,
+    "seat_booth": 375,
+    "table_square": 194,
+    "seat_square": 275,
+    "table_round": 349,
+    "seat_round": 318,
+    "table_banquet": 754,
+    "table_cafe": 412,
+    "seat_cafe": 278,
+    "table_long": 411,
+    "table_bar": 498,
+    "seat_stool": 215
+   }
   }
  }
 }

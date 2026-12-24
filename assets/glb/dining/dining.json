@@ -1,0 +1,320 @@
+{
+ "slots": [
+  "wood",
+  "woodDark",
+  "woodPale",
+  "panel",
+  "panelWarm",
+  "check",
+  "checkDark",
+  "fabric",
+  "fabricDeep",
+  "piping",
+  "metal",
+  "metalDark",
+  "chipA",
+  "chipB",
+  "chipC",
+  "chipD",
+  "cushion",
+  "cushionDeep",
+  "leaf",
+  "leafDark",
+  "paint",
+  "paintDeep"
+ ],
+ "palette": {
+  "wood": "#b8956e",
+  "woodDark": "#836650",
+  "woodPale": "#d9bd97",
+  "panel": "#f6ebd9",
+  "panelWarm": "#e6cfae",
+  "check": "#9dac95",
+  "checkDark": "#889a82",
+  "fabric": "#8b9c86",
+  "fabricDeep": "#5d705c",
+  "piping": "#f6e8cf",
+  "metal": "#cfc4b2",
+  "metalDark": "#a5967f",
+  "chipA": "#8399a8",
+  "chipB": "#b98a62",
+  "chipC": "#8fa086",
+  "chipD": "#d9b98a",
+  "cushion": "#8fa5b3",
+  "cushionDeep": "#637b8c",
+  "leaf": "#7f9f6c",
+  "leafDark": "#58794f",
+  "paint": "#f3e4c9",
+  "paintDeep": "#d9bd93"
+ },
+ "blend": {
+  "wood": "woodDark",
+  "woodDark": "woodDark",
+  "woodPale": "wood",
+  "panel": "panelWarm",
+  "check": "checkDark",
+  "fabric": "fabricDeep",
+  "piping": "panelWarm",
+  "metal": "metalDark",
+  "cushion": "cushionDeep",
+  "leaf": "leafDark",
+  "paint": "paintDeep"
+ },
+ "gloss": {
+  "wood": 0.34,
+  "woodDark": 0.26,
+  "woodPale": 0.36,
+  "panel": 0.5,
+  "panelWarm": 0.42,
+  "check": 0.5,
+  "checkDark": 0.45,
+  "fabric": 0.1,
+  "fabricDeep": 0.05,
+  "piping": 0.25,
+  "metal": 0.7,
+  "metalDark": 0.55,
+  "chipA": 0.5,
+  "chipB": 0.5,
+  "chipC": 0.5,
+  "chipD": 0.5,
+  "cushion": 0.12,
+  "cushionDeep": 0.06,
+  "leaf": 0.3,
+  "leafDark": 0.2,
+  "paint": 0.45,
+  "paintDeep": 0.35
+ },
+ "venues": {
+  "corner-pizza": {},
+  "alley-diner": {},
+  "bay-buffet": {
+   "wood": "#c8b08e",
+   "woodDark": "#a08a70",
+   "woodPale": "#cfb48e",
+   "check": "#8fa9b8",
+   "checkDark": "#7893a3",
+   "fabric": "#86a0b0",
+   "fabricDeep": "#5b7788"
+  }
+ },
+ "seats": {
+  "booth": {
+   "corner-pizza": "seat_booth"
+  },
+  "square": {
+   "corner-pizza": "seat_square"
+  },
+  "round": {
+   "alley-diner": "seat_round"
+  },
+  "cafe": {
+   "bay-buffet": "seat_cafe"
+  },
+  "banquet": {
+   "alley-diner": "seat_round",
+   "bay-buffet": "seat_cafe"
+  },
+  "long": {
+   "corner-pizza": "seat_square",
+   "bay-buffet": "seat_cafe"
+  },
+  "bar": {
+   "corner-pizza": "seat_stool",
+   "bay-buffet": "seat_stool"
+  }
+ },
+ "items": {
+  "table_booth": {
+   "tris": 1246,
+   "light": 226,
+   "size": [
+    0.69,
+    0.69,
+    0.401
+   ],
+   "floor": 0.0,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "corner-pizza",
+   "top": 0.4
+  },
+  "seat_booth": {
+   "tris": 3156,
+   "light": 375,
+   "size": [
+    0.704,
+    0.634,
+    0.483
+   ],
+   "floor": 0.0,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "corner-pizza",
+   "seat": 0.205
+  },
+  "table_square": {
+   "tris": 1326,
+   "light": 194,
+   "size": [
+    0.709,
+    0.709,
+    0.397
+   ],
+   "floor": 0.0034,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "corner-pizza",
+   "top": 0.4
+  },
+  "seat_square": {
+   "tris": 4656,
+   "light": 275,
+   "size": [
+    0.385,
+    0.418,
+    0.464
+   ],
+   "floor": -0.0009,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "corner-pizza",
+   "seat": 0.205
+  },
+  "table_round": {
+   "tris": 3749,
+   "light": 349,
+   "size": [
+    0.703,
+    0.703,
+    0.401
+   ],
+   "floor": 0.0006,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "alley-diner",
+   "top": 0.4
+  },
+  "seat_round": {
+   "tris": 4836,
+   "light": 318,
+   "size": [
+    0.409,
+    0.435,
+    0.464
+   ],
+   "floor": -0.0009,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "alley-diner",
+   "seat": 0.205
+  },
+  "table_banquet": {
+   "tris": 5100,
+   "light": 754,
+   "size": [
+    1.443,
+    1.443,
+    0.576
+   ],
+   "floor": 0.0,
+   "tiles": [
+    2,
+    2
+   ],
+   "venue": "alley-diner",
+   "top": 0.4
+  },
+  "table_cafe": {
+   "tris": 2624,
+   "light": 412,
+   "size": [
+    0.69,
+    0.685,
+    0.398
+   ],
+   "floor": 0.0019,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "bay-buffet",
+   "top": 0.4
+  },
+  "seat_cafe": {
+   "tris": 4656,
+   "light": 278,
+   "size": [
+    0.39,
+    0.418,
+    0.464
+   ],
+   "floor": -0.0009,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "bay-buffet",
+   "seat": 0.205
+  },
+  "table_long": {
+   "tris": 3140,
+   "light": 411,
+   "size": [
+    2.22,
+    0.686,
+    0.4
+   ],
+   "floor": 0.0,
+   "tiles": [
+    3,
+    1
+   ],
+   "venue": "corner-pizza",
+   "top": 0.4
+  },
+  "table_bar": {
+   "tris": 2762,
+   "light": 498,
+   "size": [
+    3.69,
+    0.6,
+    0.401
+   ],
+   "floor": 0.0,
+   "tiles": [
+    5,
+    1
+   ],
+   "venue": "corner-pizza",
+   "top": 0.4
+  },
+  "seat_stool": {
+   "tris": 1272,
+   "light": 215,
+   "size": [
+    0.369,
+    0.369,
+    0.21
+   ],
+   "floor": 0.0,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "corner-pizza",
+   "seat": 0.205
+  }
+ }
+}

@@ -322,11 +322,12 @@ ITEMS = dict(item_tomato_raw=tomato_raw, item_tomato_cut=tomato_cut, item_mushro
 FLAT = ('freckle', 'pepper', 'light', 'seed', 'gillDark', 'capRim', 'oil')
 
 
-def seen(v, f, rays=40, low=30):
-    """faces a camera above the table can ever see: the game looks down at food, so the rest is left out of the light version"""
+def seen(v, f, rays=40, low=30, block=None, at=((1 / 3, 1 / 3, 1 / 3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8))):
+    """faces a camera above the table can ever see: the game looks down at food, so the rest is left out of the light version.
+    block = the faces that can hide others, when some are only paint on a surface"""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
-    tree = BVHTree.FromPolygons(v.tolist(), f.tolist())
+    tree = BVHTree.FromPolygons(v.tolist(), (f if block is None else f[block]).tolist())
     i = np.arange(rays) + .5
     z = math.sin(math.radians(low)) + (1 - math.sin(math.radians(low))) * i / rays
     a = math.pi * (1 + 5 ** .5) * i
@@ -334,7 +335,7 @@ def seen(v, f, rays=40, low=30):
     T = v[f]
     n = unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]))
     out = np.zeros(len(f), bool)
-    for w in ((1 / 3, 1 / 3, 1 / 3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8)):
+    for w in at:
         c = np.einsum('k,ikj->ij', np.array(w), T) + n * 2e-4
         for k in np.where(~out)[0]:
             o = Vector(c[k])
