@@ -31,7 +31,11 @@ window.shot = async o => {
   table?.removeFromParent(); table = null; hall?.removeFromParent(); hall = null;
   if (o.dining) { // guest furniture: [{name, x, y, z, yaw, lite, venue}]
     hall = new THREE.Group(); st.scene.add(hall); const base = q.get('dining') || '../../assets/glb/dining/dining.glb', meta = larder[base] ??= await (await fetch(base.replace('.glb', '.json'))).json();
-    for (const f of o.dining) { const v = f.venue || meta.items[f.name].venue, u = f.lite || o.lite ? base.replace('.glb', '-lite.glb') : base, k = u + v; larder[k] ??= await loadFoods(u, { ...meta, palette: { ...meta.palette, ...meta.venues[v] } }); const m = larder[k][f.name].clone(); m.position.set(f.x || 0, f.y || 0, f.z || 0); m.rotation.y = (f.yaw || 0) * Math.PI / 180; hall.add(m); }
+    for (const f of o.dining) { const v = f.venue || meta.items[f.name].venue, u = f.lite || o.lite ? base.replace('.glb', '-lite.glb') : base, k = u + v; larder[k] ??= await loadFoods(u, { ...meta, palette: { ...meta.palette, ...meta.venues[v] } }); const m = larder[k][f.name].clone(); m.position.set(f.x || 0, f.y || 0, f.z || 0); m.rotation.y = (f.yaw || 0) * Math.PI / 180; hall.add(m);
+      const D = Object.values(meta.doors || {}).find(e => e.front === f.name); if (!D) continue; // a door: hang the leaf on its hinge, f.open = 0..1
+      const leaf = larder[k][D.leaf].clone(); leaf.position.set(...D.hinge); leaf.rotation.y = (f.open || 0) * D.open * Math.PI / 180; m.add(leaf);
+      if (f.open) { const view = larder[k][D.view].clone(); view.material = new THREE.MeshBasicMaterial({ vertexColors: true }); view.castShadow = false; m.add(view);
+        const g = larder[k][D.glow].clone(); g.material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .3 * f.open }); g.castShadow = false; m.add(g); } }
     st.sun.shadow.normalBias = .006; st.sun.shadow.bias = -.0002; if (o.floor || !o.kitchen && !o.pieces) { const fl = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: '#6e402c', opacity: .22 })); fl.receiveShadow = true; hall.add(fl); }
   }
   if (o.foods) { // foods: [{name, x, y, z, yaw, s, old}] ; old = the second-generation file

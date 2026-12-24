@@ -4,6 +4,8 @@
   "woodDark",
   "woodPale",
   "panel",
+  "plaster",
+  "plasterDeep",
   "panelWarm",
   "check",
   "checkDark",
@@ -21,13 +23,38 @@
   "leaf",
   "leafDark",
   "paint",
-  "paintDeep"
+  "paintDeep",
+  "door",
+  "doorDark",
+  "glass",
+  "glassDeep",
+  "shine",
+  "brass",
+  "brassDark",
+  "outside",
+  "outsideDeep",
+  "street",
+  "hedge",
+  "hedgeDark",
+  "roof",
+  "roofDark",
+  "mat",
+  "lantern",
+  "lanternDeep",
+  "crust",
+  "crustDark",
+  "cheese",
+  "sauceRed",
+  "glow",
+  "glowEnd"
  ],
  "palette": {
   "wood": "#b8956e",
   "woodDark": "#836650",
   "woodPale": "#d9bd97",
   "panel": "#f6ebd9",
+  "plaster": "#f1ecdc",
+  "plasterDeep": "#d3cdb8",
   "panelWarm": "#e6cfae",
   "check": "#9dac95",
   "checkDark": "#889a82",
@@ -45,22 +72,57 @@
   "leaf": "#7f9f6c",
   "leafDark": "#58794f",
   "paint": "#f3e4c9",
-  "paintDeep": "#d9bd93"
+  "paintDeep": "#d9bd93",
+  "door": "#8b9c86",
+  "doorDark": "#6c7f68",
+  "glass": "#c9dbe0",
+  "glassDeep": "#9db8c2",
+  "shine": "#eef4f2",
+  "brass": "#d2ac62",
+  "brassDark": "#a27c3c",
+  "outside": "#dfeaea",
+  "outsideDeep": "#f0dfc2",
+  "street": "#dcc7a6",
+  "hedge": "#a9bd98",
+  "hedgeDark": "#8aa37b",
+  "roof": "#7f91a0",
+  "roofDark": "#5d6f7e",
+  "mat": "#a7937a",
+  "lantern": "#f8e6c2",
+  "lanternDeep": "#e3b777",
+  "crust": "#d59c58",
+  "crustDark": "#a86c35",
+  "cheese": "#f4cf7c",
+  "sauceRed": "#c9553c",
+  "glow": "#ffd894",
+  "glowEnd": "#000000"
  },
  "blend": {
   "wood": "woodDark",
   "woodDark": "woodDark",
   "woodPale": "wood",
   "panel": "panelWarm",
+  "plaster": "plasterDeep",
   "check": "checkDark",
   "fabric": "fabricDeep",
   "piping": "panelWarm",
   "metal": "metalDark",
   "cushion": "cushionDeep",
   "leaf": "leafDark",
-  "paint": "paintDeep"
+  "paint": "paintDeep",
+  "door": "doorDark",
+  "glass": "glassDeep",
+  "brass": "brassDark",
+  "outside": "outsideDeep",
+  "hedge": "hedgeDark",
+  "roof": "roofDark",
+  "lantern": "lanternDeep",
+  "crust": "crustDark",
+  "glow": "glowEnd"
  },
  "gloss": {
+  "plaster": 0.15,
+  "plasterDeep": 0.12,
   "wood": 0.34,
   "woodDark": 0.26,
   "woodPale": 0.36,
@@ -82,7 +144,23 @@
   "leaf": 0.3,
   "leafDark": 0.2,
   "paint": 0.45,
-  "paintDeep": 0.35
+  "paintDeep": 0.35,
+  "door": 0.4,
+  "doorDark": 0.34,
+  "glass": 0.85,
+  "glassDeep": 0.8,
+  "shine": 0.8,
+  "brass": 0.85,
+  "brassDark": 0.7,
+  "roof": 0.45,
+  "roofDark": 0.35,
+  "mat": 0.05,
+  "lantern": 0.3,
+  "lanternDeep": 0.25,
+  "crust": 0.3,
+  "crustDark": 0.25,
+  "cheese": 0.55,
+  "sauceRed": 0.6
  },
  "venues": {
   "corner-pizza": {},
@@ -121,6 +199,40 @@
   "bar": {
    "corner-pizza": "seat_stool",
    "bay-buffet": "seat_stool"
+  }
+ },
+ "doors": {
+  "corner-pizza": {
+   "front": "door_pizza",
+   "leaf": "door_pizza_leaf",
+   "view": "door_pizza_view",
+   "glow": "door_pizza_glow",
+   "hinge": [
+    -0.318,
+    0,
+    -0.268
+   ],
+   "open": -95,
+   "clear": [
+    0.644,
+    1.112
+   ]
+  },
+  "alley-diner": {
+   "front": "door_alley",
+   "leaf": "door_alley_leaf",
+   "view": "door_alley_view",
+   "glow": "door_alley_glow",
+   "hinge": [
+    -0.318,
+    0,
+    -0.268
+   ],
+   "open": -95,
+   "clear": [
+    0.644,
+    1.08
+   ]
   }
  },
  "items": {
@@ -315,6 +427,126 @@
    ],
    "venue": "corner-pizza",
    "seat": 0.205
+  },
+  "door_pizza": {
+   "tris": 4610,
+   "light": 665,
+   "size": [
+    0.744,
+    0.665,
+    1.605
+   ],
+   "floor": 0.0,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "corner-pizza"
+  },
+  "door_pizza_leaf": {
+   "tris": 2862,
+   "light": 364,
+   "size": [
+    0.632,
+    0.146,
+    1.085
+   ],
+   "floor": 0.02,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "corner-pizza"
+  },
+  "door_pizza_view": {
+   "tris": 69,
+   "light": 33,
+   "size": [
+    0.644,
+    0.002,
+    1.112
+   ],
+   "floor": 0.0,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "corner-pizza"
+  },
+  "door_pizza_glow": {
+   "tris": 74,
+   "light": 46,
+   "size": [
+    0.734,
+    0.592,
+    1.141
+   ],
+   "floor": 0.0,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "corner-pizza"
+  },
+  "door_alley": {
+   "tris": 4192,
+   "light": 392,
+   "size": [
+    0.744,
+    0.67,
+    1.605
+   ],
+   "floor": 0.0,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "alley-diner"
+  },
+  "door_alley_leaf": {
+   "tris": 4564,
+   "light": 242,
+   "size": [
+    0.632,
+    0.086,
+    1.054
+   ],
+   "floor": 0.02,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "alley-diner"
+  },
+  "door_alley_view": {
+   "tris": 46,
+   "light": 22,
+   "size": [
+    0.644,
+    0.002,
+    1.08
+   ],
+   "floor": 0.0,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "alley-diner"
+  },
+  "door_alley_glow": {
+   "tris": 38,
+   "light": 38,
+   "size": [
+    0.734,
+    0.592,
+    1.11
+   ],
+   "floor": 0.0,
+   "tiles": [
+    1,
+    1
+   ],
+   "venue": "alley-diner"
   }
  }
 }

@@ -8352,7 +8352,7 @@
    }
   },
   "dining/dining.glb": {
-   "bytes": 190096,
+   "bytes": 285920,
    "note": "Guest side of the shop (samples, not in the game yet): tables and seats, one node each, origin on the floor in the middle of its own tiles, front of a seat = +Z towards its table. Colours per venue in dining.json.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -8501,6 +8501,102 @@
      "rotation": null,
      "extras": {
       "item": "seat_stool"
+     }
+    },
+    {
+     "name": "door_pizza",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_pizza"
+     }
+    },
+    {
+     "name": "door_pizza_leaf",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_pizza_leaf"
+     }
+    },
+    {
+     "name": "door_pizza_view",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_pizza_view"
+     }
+    },
+    {
+     "name": "door_pizza_glow",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_pizza_glow"
+     }
+    },
+    {
+     "name": "door_alley",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_alley"
+     }
+    },
+    {
+     "name": "door_alley_leaf",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_alley_leaf"
+     }
+    },
+    {
+     "name": "door_alley_view",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_alley_view"
+     }
+    },
+    {
+     "name": "door_alley_glow",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_alley_glow"
      }
     }
    ],
@@ -8697,11 +8793,131 @@
      ],
      "venue": "corner-pizza",
      "seat": 0.205
+    },
+    "door_pizza": {
+     "tris": 4610,
+     "light": 665,
+     "size": [
+      0.744,
+      0.665,
+      1.605
+     ],
+     "floor": 0.0,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "corner-pizza"
+    },
+    "door_pizza_leaf": {
+     "tris": 2862,
+     "light": 364,
+     "size": [
+      0.632,
+      0.146,
+      1.085
+     ],
+     "floor": 0.02,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "corner-pizza"
+    },
+    "door_pizza_view": {
+     "tris": 69,
+     "light": 33,
+     "size": [
+      0.644,
+      0.002,
+      1.112
+     ],
+     "floor": 0.0,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "corner-pizza"
+    },
+    "door_pizza_glow": {
+     "tris": 74,
+     "light": 46,
+     "size": [
+      0.734,
+      0.592,
+      1.141
+     ],
+     "floor": 0.0,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "corner-pizza"
+    },
+    "door_alley": {
+     "tris": 4192,
+     "light": 392,
+     "size": [
+      0.744,
+      0.67,
+      1.605
+     ],
+     "floor": 0.0,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "alley-diner"
+    },
+    "door_alley_leaf": {
+     "tris": 4564,
+     "light": 242,
+     "size": [
+      0.632,
+      0.086,
+      1.054
+     ],
+     "floor": 0.02,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "alley-diner"
+    },
+    "door_alley_view": {
+     "tris": 46,
+     "light": 22,
+     "size": [
+      0.644,
+      0.002,
+      1.08
+     ],
+     "floor": 0.0,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "alley-diner"
+    },
+    "door_alley_glow": {
+     "tris": 38,
+     "light": 38,
+     "size": [
+      0.734,
+      0.592,
+      1.11
+     ],
+     "floor": 0.0,
+     "tiles": [
+      1,
+      1
+     ],
+     "venue": "alley-diner"
     }
    }
   },
   "dining/dining-lite.glb": {
-   "bytes": 37744,
+   "bytes": 59232,
    "note": "dining.glb for the game: 200-500 triangles per piece, faces a camera above 22 degrees never sees are left out; same nodes, same dining.json.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -8851,6 +9067,102 @@
      "extras": {
       "item": "seat_stool"
      }
+    },
+    {
+     "name": "door_pizza",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_pizza"
+     }
+    },
+    {
+     "name": "door_pizza_leaf",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_pizza_leaf"
+     }
+    },
+    {
+     "name": "door_pizza_view",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_pizza_view"
+     }
+    },
+    {
+     "name": "door_pizza_glow",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_pizza_glow"
+     }
+    },
+    {
+     "name": "door_alley",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_alley"
+     }
+    },
+    {
+     "name": "door_alley_leaf",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_alley_leaf"
+     }
+    },
+    {
+     "name": "door_alley_view",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_alley_view"
+     }
+    },
+    {
+     "name": "door_alley_glow",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "door_alley_glow"
+     }
     }
    ],
    "triangles": {
@@ -8865,7 +9177,15 @@
     "seat_cafe": 278,
     "table_long": 411,
     "table_bar": 498,
-    "seat_stool": 215
+    "seat_stool": 215,
+    "door_pizza": 665,
+    "door_pizza_leaf": 364,
+    "door_pizza_view": 33,
+    "door_pizza_glow": 46,
+    "door_alley": 392,
+    "door_alley_leaf": 242,
+    "door_alley_view": 22,
+    "door_alley_glow": 38
    }
   }
  }

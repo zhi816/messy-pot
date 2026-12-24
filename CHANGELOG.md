@@ -22,6 +22,7 @@
 - 第四版角色樣品（荷包蛋男孩、香菇女孩）`assets/glb/characters/dolls.glb` 與三樣食材 `assets/glb/ingredients/foods.glb`，還沒放進遊戲；試玩頁 `art/preview/dolls.html`；圖與規則見 `docs/art/redesign-v4/`
 - 第四版滷肉飯、番茄湯、炒青菜和飯碗、湯碗、盤子，收在 `foods.glb`
 - 第四版每個模型多一份遊戲用的簡化版：`dolls-lite.glb`、`foods-lite.glb`，由 `art/blender/lite.mjs` 產生
+- 客人店門：轉角披薩館、巷口小館各一扇，門片可以單獨轉，附簡化版，還沒放進遊戲；和桌椅放在同一個檔案
 - 客人桌椅 `assets/glb/dining/`：7 種桌子、5 種椅子，披薩館、巷口小館、海灣自助餐各有自己的樣子，附簡化版，還沒放進遊戲；說明見 `docs/art/dining-v1/`
 - 廚房物品第二版：4 種盆栽、2 種雜貨擺飾，炒鍋、煎台、炸爐、飲料機、餐桌、輸送帶等 9 種正式模型；接進遊戲的補丁 `art/integration/kitchen-v2.patch`（尚未套用）；說明見 `docs/art/KITCHEN_V2.md`
 - 第二代小廚師樣品四位（蘑菇、荷包蛋、融化冰淇淋、辣椒）`assets/glb/characters/chefs.glb`，等宇看過再做其餘角色
