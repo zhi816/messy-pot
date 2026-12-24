@@ -22,15 +22,18 @@ SEAT = .205             # height of a cushion
 PAL = dict(wood='#b8956e', woodDark='#836650', woodPale='#d9bd97', panel='#f6ebd9', plaster='#f1ecdc', plasterDeep='#d3cdb8', panelWarm='#e6cfae', check='#9dac95', checkDark='#889a82', fabric='#8b9c86', fabricDeep='#5d705c', piping='#f6e8cf',
            metal='#cfc4b2', metalDark='#a5967f', chipA='#8399a8', chipB='#b98a62', chipC='#8fa086', chipD='#d9b98a', cushion='#8fa5b3', cushionDeep='#637b8c', leaf='#7f9f6c', leafDark='#58794f', paint='#f3e4c9', paintDeep='#d9bd93',
            door='#8b9c86', doorDark='#6c7f68', glass='#c9dbe0', glassDeep='#9db8c2', shine='#eef4f2', brass='#d2ac62', brassDark='#a27c3c', outside='#dfeaea', outsideDeep='#f0dfc2', street='#dcc7a6', hedge='#a9bd98', hedgeDark='#8aa37b',
-           roof='#7f91a0', roofDark='#5d6f7e', mat='#a7937a', lantern='#f8e6c2', lanternDeep='#e3b777', crust='#d59c58', crustDark='#a86c35', cheese='#f4cf7c', sauceRed='#c9553c', glow='#ffd894', glowEnd='#000000')
+           roof='#7f91a0', roofDark='#5d6f7e', mat='#a7937a', lantern='#f8e6c2', lanternDeep='#e3b777', crust='#d59c58', crustDark='#a86c35', cheese='#f4cf7c', sauceRed='#c9553c', glow='#ffd894', glowEnd='#000000',
+           straw='#e2c78f', strawDeep='#a9854f', tileA='#c9cdc6', tileB='#a5af9f', grout='#868f80', plank='#bf9f7c', plankDeep='#ab8864', plankGap='#8a6d50', sill='#86654a', sillDeep='#5d4633')
 SLOTS = list(PAL)
 BLEND = dict(wood='woodDark', woodDark='woodDark', woodPale='wood', panel='panelWarm', plaster='plasterDeep', check='checkDark', fabric='fabricDeep', piping='panelWarm', metal='metalDark', cushion='cushionDeep', leaf='leafDark', paint='paintDeep',
-             door='doorDark', glass='glassDeep', brass='brassDark', outside='outsideDeep', hedge='hedgeDark', roof='roofDark', lantern='lanternDeep', crust='crustDark', glow='glowEnd')
+             door='doorDark', glass='glassDeep', brass='brassDark', outside='outsideDeep', hedge='hedgeDark', roof='roofDark', lantern='lanternDeep', crust='crustDark', glow='glowEnd', straw='strawDeep', tileA='tileB', tileB='grout', plank='plankDeep', sill='sillDeep')
 GLOSS = dict(plaster=.15, plasterDeep=.12, wood=.34, woodDark=.26, woodPale=.36, panel=.50, panelWarm=.42, check=.50, checkDark=.45, fabric=.10, fabricDeep=.05, piping=.25, metal=.70, metalDark=.55, chipA=.5, chipB=.5, chipC=.5, chipD=.5,
              cushion=.12, cushionDeep=.06, leaf=.30, leafDark=.20, paint=.45, paintDeep=.35,
-             door=.40, doorDark=.34, glass=.85, glassDeep=.80, shine=.80, brass=.85, brassDark=.70, roof=.45, roofDark=.35, mat=.05, lantern=.30, lanternDeep=.25, crust=.30, crustDark=.25, cheese=.55, sauceRed=.60)
-VENUES = {'corner-pizza': {}, 'alley-diner': {},
-          'bay-buffet': dict(wood='#c8b08e', woodDark='#a08a70', woodPale='#cfb48e', check='#8fa9b8', checkDark='#7893a3', fabric='#86a0b0', fabricDeep='#5b7788')}
+             door=.40, doorDark=.34, glass=.85, glassDeep=.80, shine=.80, brass=.85, brassDark=.70, roof=.45, roofDark=.35, mat=.05, lantern=.30, lanternDeep=.25, crust=.30, crustDark=.25, cheese=.55, sauceRed=.60, straw=.08, strawDeep=.05, tileA=.45, tileB=.42, grout=.05, plank=.28, plankDeep=.25, plankGap=.05, sill=.35, sillDeep=.30)
+VENUES = {'corner-pizza': {},
+          'alley-diner': dict(tileA='#cad3d6', tileB='#a3b5be', grout='#81929b', plank='#a98869', plankDeep='#967455', plankGap='#7b5f46', sill='#755840', sillDeep='#523d2c'),
+          'bay-buffet': dict(wood='#c8b08e', woodDark='#a08a70', woodPale='#cfb48e', check='#8fa9b8', checkDark='#7893a3', fabric='#86a0b0', fabricDeep='#5b7788', door='#82a3b5', doorDark='#5f8296',
+                              tileA='#ced6d8', tileB='#a4bac3', grout='#839ba4', plank='#cdbda5', plankDeep='#bcaa8d', plankGap='#998870', sill='#a18a6c', sillDeep='#776347')}
 
 LIGHT = [False]
 Q = lambda fine, light: light if LIGHT[0] else fine
@@ -568,7 +571,7 @@ PIECES = dict(table_booth=(table_booth, (1, 1), PZ), seat_booth=(seat_booth, (1,
               table_cafe=(table_cafe, (1, 1), BAY), seat_cafe=(seat_cafe, (1, 1), BAY), table_long=(table_long, (3, 1), PZ), table_bar=(table_bar, (5, 1), PZ), seat_stool=(seat_stool, (1, 1), PZ))
 SEATS = {'booth': {PZ: 'seat_booth'}, 'square': {PZ: 'seat_square'}, 'round': {AL: 'seat_round'}, 'cafe': {BAY: 'seat_cafe'}, 'banquet': {AL: 'seat_round', BAY: 'seat_cafe'},
          'long': {PZ: 'seat_square', BAY: 'seat_cafe'}, 'bar': {PZ: 'seat_stool', BAY: 'seat_stool'}}         # which seat stands at which table, per venue
-FLAT = ('check', 'chipA', 'chipB', 'chipC', 'chipD', 'glass', 'shine', 'street', 'hedge', 'glow', 'cheese')
+FLAT = ('check', 'chipA', 'chipB', 'chipC', 'chipD', 'glass', 'shine', 'street', 'hedge', 'glow', 'cheese', 'doorDark', 'plasterDeep')
 
 
 SPOTS = [(a / 7 * .97 + .01, b / 7 * .97 + .01, (7 - a - b) / 7 * .97 + .01) for a in range(8) for b in range(8 - a)]      # where a triangle is tested for being in sight
@@ -592,12 +595,14 @@ def main():
     out = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'dining.glb')
     only = os.environ.get('DINING')                                 # DINING=table_booth,seat python3 dining.py out/x.glb : a few of them, for a quick look
     full, light, info = [], [], {}
-    import doors
-    for name, (make, tiles, venue) in {**PIECES, **doors.PIECES}.items():
+    import doors, floors
+    for name, (make, tiles, venue) in {**PIECES, **doors.PIECES, **floors.PIECES}.items():
         if only and not name.startswith(tuple(only.split(','))):
             continue
         for LIGHT[0], dst in ((False, full), (True, light)):
             v, f, n, col = bake(make(), tiles)
+            if name.startswith('floor_'):                            # nothing stands on it here; the gaps are dark by colour
+                col[:, 0] = 1
             col[np.isin(np.round(col[:, 1] * 63), [SLOTS.index(s) for s in ('glass', 'shine')]), 0] = 1
             if name.endswith(('_glow', '_view')):                    # drawn without light
                 col[:, 0] = 1
@@ -610,12 +615,13 @@ def main():
         LIGHT[0] = False
         q = full[-1]
         lo, hi = q.v.min(0), q.v.max(0)
-        assert name.endswith('_leaf') or max(abs(lo[0]), hi[0]) <= tiles[0] * T / 2 and max(abs(lo[1]), hi[1]) <= tiles[1] * T / 2, (name, 'sticks out of its tiles', lo, hi)
+        over = .10 if name.startswith('door_') else 0
+        assert '_leaf' in name or name in ('floor_edge', 'floor_corner') or max(abs(lo[0]), hi[0]) <= tiles[0] * T / 2 + over and max(abs(lo[1]), hi[1]) <= tiles[1] * T / 2, (name, 'sticks out of its tiles', lo, hi)
         info[name] = dict(tris=len(q.f), light=len(light[-1].f), size=[round(float(x), 3) for x in hi - lo], floor=round(float(lo[2]), 4), tiles=list(tiles), venue=venue, **({'top': TOP} if name.startswith('table') else {'seat': SEAT} if name.startswith('seat') else {}))
         print(name, info[name], flush=True)
     write_glb(out, full)
     write_glb(out.replace('.glb', '-lite.glb'), light)
-    json.dump(dict(slots=SLOTS, palette=PAL, blend=BLEND, gloss=GLOSS, venues=VENUES, seats=SEATS, doors=doors.INFO, items=info), open(out.replace('.glb', '.json'), 'w'), indent=1)
+    json.dump(dict(slots=SLOTS, palette=PAL, blend=BLEND, gloss=GLOSS, venues=VENUES, seats=SEATS, doors=doors.INFO, floors=floors.INFO, items=info), open(out.replace('.glb', '.json'), 'w'), indent=1)
     print('DINING', len(full), 'TRIS', sum(i['tris'] for i in info.values()), 'LIGHT', sum(i['light'] for i in info.values()))
 
 

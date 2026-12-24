@@ -42,8 +42,8 @@ files = {
     'ingredients/items.glb': 'Ingredients raw/cut/cooked/burnt, plate, bowl, soup fill, smoke and steam.',
     'ingredients/foods.glb': 'Fourth look (samples, not in the game yet): same node names, sizes and slot decoding as items.glb, plus COLOR_0.b = blend and gloss per slot. Also three finished dishes (dish_*) and their empty bowls and plate (ware_*).',
     'ingredients/foods-lite.glb': 'foods.glb for the game: about 490 triangles per ingredient, 1100-1400 per dish, nothing underneath (the camera looks down); same nodes, same foods.json.',
-    'dining/dining.glb': 'Guest side of the shop (samples, not in the game yet): tables and seats, one node each, origin on the floor in the middle of its own tiles, front of a seat = +Z towards its table. Colours per venue in dining.json.',
-    'dining/dining-lite.glb': 'dining.glb for the game: 200-500 triangles per piece, faces a camera above 22 degrees never sees are left out; same nodes, same dining.json.',
+    'dining/dining.glb': 'Guest side of the shop (samples, not in the game yet): tables, seats, shop doors and floor tiles, one node each, origin on the floor in the middle of its own tiles, front of a seat = +Z towards its table. Colours, door leaves and floors per venue in dining.json.',
+    'dining/dining-lite.glb': 'dining.glb for the game: 200-750 triangles per piece, 10-26 per floor tile, faces a camera above 22 degrees never sees are left out; same nodes, same dining.json.',
 }
 man = dict(
     version=1,

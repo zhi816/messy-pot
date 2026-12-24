@@ -163,7 +163,7 @@ def braised_pork_rice():
     rng = np.random.default_rng(11)
     heap = solid('rice', np.array([(r, rice_top(np.array([[r, 0, 0]]))[0]) for r in np.r_[np.linspace(0, .108, 8), .112, .1150, .1180, .1205, .1235]] + [(.116, .085)]), 40, mix=lambda v, r: np.full(len(v), .75))
     if LIGHT[0]:                                                    # as round as the bowl around it, or the blue inside shows through at the corners
-        heap = keep([solid('rice', np.array([(r, rice_top(np.array([[r, 0, 0]]))[0]) for r in (0, .045, .080, .108, .1165, .1250)]), 24, mix=lambda v, r: np.full(len(v), .75))])[0]
+        heap = keep([solid('rice', np.array([(r, rice_top(np.array([[r, 0, 0]]))[0]) for r in (0, .045, .080, .108, .1165, .1250)]), 24, mix=lambda v, r: np.full(len(v), .45))])[0]
     out.append(heap)
     # the meat sits a little to the front right and runs down over the edge of the rice
     C = V(.014, -.016, 0)
@@ -179,14 +179,15 @@ def braised_pork_rice():
         return pad(P[:, 2] - rice_top(P), l, t, .0050) * .85
     out.append(sculpt('sauce', 'body', 'food', 'food', 'sauce', sauce, (-.10, -.13, .088), (.13, .09, .183), 950, h=.0022, cut=lambda P: P[:, 2] - rice_top(P) < .0010, slot2='sauceThin', mix=lambda P, n: smoothstep(-.014, .001, lat(P))))
     # single grains wherever the rice shows, thrown until no gap is left for another one
-    C2 = rng.uniform(-.122, .122, (9000, 2))
-    C2 = C2[np.hypot(*C2.T) < .1222]
-    C2 = C2[sauce(np.c_[C2, rice_top(C2) + .0015]) > .0012]         # right up to the edge of the sauce
-    got = np.zeros((0, 2))
-    for q in C2:
-        if not len(got) or np.hypot(*(got - q).T).min() > (.0112 if LIGHT[0] else .0071):
+    C2 = rng.uniform(-.123, .123, (30000, 2))
+    C2 = C2[np.hypot(*C2.T) < .1228]
+    C2 = np.c_[C2, rice_top(C2) + .0015]
+    C2 = C2[sauce(C2) > .0012]                                      # right up to the edge of the sauce
+    got = np.zeros((0, 3))
+    for q in C2:                                                    # apart in space, not as seen from above: the rice falls away steeply at the rim
+        if not len(got) or np.linalg.norm(got - q, axis=1).min() > (.0133 if LIGHT[0] else .0072):
             got = np.vstack([got, q])
-    for q in got:
+    for q in got[:, :2]:
         p = V(*q, 0)
         p[2] = rice_top(p[None])[0] + .0010
         n = unit(V(*[(rice_top(p[None] - q) - rice_top(p[None] + q))[0] / .004 for q in np.eye(3)[:2] * .002], 1))
