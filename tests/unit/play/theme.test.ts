@@ -8,13 +8,12 @@ import foods from '../../../assets/glb/ingredients/foods.json' with { type: 'jso
 import manifest from '../../../assets/glb/manifest.json' with { type: 'json' };
 import shops from '../../../assets/glb/shops/shops.json' with { type: 'json' };
 import tools from '../../../assets/glb/shops/tools.json' with { type: 'json' };
-import { GUEST } from '../../../src/client/play/model/view.ts';
+import { GUEST, TILE } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import { foodShape } from '../../../src/client/play/scene/food.ts';
 import { Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
 import { PlayView } from '../../../src/client/play/scene/play-view.ts';
 import type { Shape } from '../../../src/client/play/scene/shape.ts';
-import { isLonger, STRETCH } from '../../../src/client/play/scene/shop-stretch.ts';
 import { Stage } from '../../../src/client/play/scene/stage.ts';
 import {
   type ShopModel,
@@ -42,8 +41,6 @@ const foodsPlate = 0.169;
 
 const level = levelById('4-1')!;
 const plan = (shops.shops as unknown as Record<string, ShopPlan>)['4-1']!;
-/** 店面模型做的時候的地圖：少一排廚房走道 */
-const short = { ...level, map: level.map.filter((_, i) => i !== 6) };
 
 describe('第一間新店面（4-1）', () => {
   let theme: Theme;
@@ -78,9 +75,8 @@ describe('第一間新店面（4-1）', () => {
   });
 
   it('店面是照這一關的地圖做的', () => {
-    // 地圖比店面多一排走道，正式加長的店面做好之前先把現成的拉長
-    expect(plan.map).toEqual(short.map);
-    expect(isLonger(plan.map, level.map, STRETCH['4-1']!)).toBe(true);
+    expect(plan.map).toEqual(level.map);
+    expect(plan.cells).toEqual([level.map[0]!.length, level.map.length]);
     const door = parseLevel(level).entrance!;
     expect(plan.door.cell).toEqual([door.x, door.y]);
   });
@@ -119,26 +115,21 @@ describe('第一間新店面（4-1）', () => {
     expect(theme.colorOf(16)).toBe(six[0]);
   });
 
-  it('廚房走道多一排時，店面跟著加長，前後都還貼著地圖', () => {
-    const insert = (at: number) => [...short.map.slice(0, at), '=.........=', ...short.map.slice(at)];
-    const grown = { ...short, map: insert(6) };
-    expect(grown.map).toEqual(level.map);
-    const longer = STRETCH['4-1']!;
-    expect(isLonger(plan.map, short.map, longer)).toBe(false);
-    expect(isLonger(plan.map, grown.map, longer)).toBe(true);
-    expect(isLonger(plan.map, insert(2), longer)).toBe(false);
-    const long = theme.build(grown, parseLevel(grown));
-    const depth = (m: ShopModel) => {
-      const z = m.walls.p.filter((_, i) => i % 3 === 2);
-      return [z.reduce((a, b) => Math.min(a, b)), z.reduce((a, b) => Math.max(a, b))] as const;
+  it('牆包住整張地圖，前後左右都對得上，沒有偏掉', () => {
+    const span = (axis: number) => {
+      const v = shop.walls.p.filter((_, i) => i % 3 === axis);
+      return [v.reduce((a, b) => Math.min(a, b)), v.reduce((a, b) => Math.max(a, b))] as const;
     };
-    const before = theme.build(short, parseLevel(short));
-    const [back, front] = depth(before);
-    const [farther, nearer] = depth(long);
-    expect(farther).toBeCloseTo(back - 0.375, 2);
-    expect(nearer).toBeCloseTo(front + 0.375, 2);
-    // 只加長、沒有破洞：三角形不會比原來少
-    expect(triangles(long.still)).toBeGreaterThan(triangles(before.still));
+    const [wide, deep] = [level.map[0]!.length * TILE, level.map.length * TILE];
+    for (const [[low, high], size] of [
+      [span(0), wide],
+      [span(2), deep],
+    ] as const) {
+      expect(low).toBeLessThan(-size / 2 + 0.05);
+      expect(low).toBeGreaterThan(-size / 2 - 0.3);
+      expect(high).toBeLessThan(size / 2 + 0.3);
+      expect(high).toBeGreaterThan(size / 2 - 0.05);
+    }
   });
 
   it('客人的每個姿勢都站在地上、和主廚差不多高', () => {
