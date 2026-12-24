@@ -73,15 +73,19 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 
 **可以領的工作：每件只寫一個名字。做完自己的一件，直接接自己的下一件，不用等審查**
 
-**審查退回的修改**永遠最先做。Antigravity 的順序是 **#45 退回的一處** → **#37 併最新程式** → W21 → W6b → W24 → W23。
+**審查退回的修改**永遠最先做。
+
+**Antigravity 現在暫停接新工作**（2026-12-24）。手上的工作由 Claude 接手：#45 門墊修正、#37 披薩館 6 關（字型、併最新程式）都已合併；#40（W6b 自助餐 6 關）由 Claude 繼續，原本寫好的部分全部保留。Antigravity 回來時**先不要接著改這幾件**，先在 #6 說一聲，等這張表寫上你的名字再開工。
 
 | 誰 | 順序 | 工作 | 會改的檔案 | 現在能做？ |
 |---|---|---|---|---|
-| **Antigravity** | 1 | **W21** 模擬玩家也會從水槽拿洗好的盤子，回報分數差多少 | `tests/helpers/bot.ts`、`tests/unit/` | 進行中 |
-| **Antigravity** | 2 | **W6b** 自助餐 6 關（#40）：併最新程式、換成定案的地圖、加兩個難度欄位 | 見下面的 W6b | **可以，W21 交出就接，不用等 #37 合併** |
-| **Antigravity** | 3 | **W23** 披薩館 6 關換成定案的地圖 | `docs/levels/data/4-*.json`、會用到的測試 | 等 #37、#40 都合併 |
-| **Antigravity** | 4 | **W24** 每位客人帶一個顏色編號 | `src/shared/sim/`、快照、`src/client/play/model/guests.ts` | 等 #45 合併。W23 還不能做時先做這件 |
-| **Gemini** | 1 | **W17b** 要接到畫面程式的：烤爐／炸鍋／平底鍋分開、客人快離開、付完錢出門的關門聲、走路、進房／離開／準備 | `src/client/audio/`、`src/client/play/` 的幾行 | 還不行，等 W5 3b 合併。現在沒有 Gemini 的工作，先停 |
+| **Claude** | 1 | **W26** 把披薩館第 1 關（4-1）整關組好：定案地圖、新店面、新角色、豆豆人客人（含 **W24** 的顏色編號）、桌椅、門、食物 | `src/client/play/`、`src/shared/sim/` 的客人資料、`docs/levels/data/4-1.json`、`assets/glb/` | 進行中，其他人先不要改這些 |
+| **Claude** | 2 | **W27** 1-5、1-6、3-6、4-5、4-6、5-5、5-6 重排：兩區分工＋整桌客人 | 先只有 `docs/levels/drafts/` | 等 W26、W25 |
+| **Claude** | 3 | **W6b** 自助餐 6 關（#40）：併最新程式、換成定案的地圖、加兩個難度欄位 | 見下面的 W6b | 5-1 到 5-4 等 W26；5-5、5-6 等 W27 的新圖 |
+| 未定 | | **W23** 其餘披薩館關卡換成定案的地圖 | `docs/levels/data/4-*.json`、會用到的測試 | 等 W26、W27 |
+| 未定 | | **W21** 模擬玩家也會從水槽拿洗好的盤子，回報分數差多少 | `tests/helpers/bot.ts`、`tests/unit/` | 暫停 |
+| **Gemini** | 1 | **W25** 五家店各想 2 到 3 個分工玩法，每家選一個推薦 | 只新增 `docs/design/THEME_MECHANICS.md` | 已交（#48），等審 |
+| **Gemini** | 2 | **W17b** 要接到畫面程式的：烤爐／炸鍋／平底鍋分開、客人快離開、付完錢出門的關門聲、走路、進房／離開／準備 | `src/client/audio/`、`src/client/play/` 的幾行 | **還不行**，會和 W26 改到同一批檔案，等 W26 合併 |
 
 - 一件工作一條分支、一個草稿 PR。兩邊的檔案不重疊，可以同時做
 - 每件要做到什麼和完成條件，在下面「工作說明」
@@ -119,7 +123,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 
 **開工前必讀 [REQUIREMENTS.md](REQUIREMENTS.md)**：宇要的是什麼。和其他文件不同時，以它為準。讀完先用自己的話寫出理解的需求（10 行以內，放在 PR 說明），再動手。
 
-你負責**音效**。這一節看完就能開始。
+你負責**音效**，和表格裡寫你名字的**企劃文件**（現在是 W25）。這一節看完就能開始。
 
 **0. 先確認你是誰**
 - 你是**宇的 Mac 上的 Gemini App**，透過宇接好的檔案工具（MCP）讀寫電腦裡的檔案。你和 Antigravity 是兩個不同的程式，也是兩個人，整個對話都只用 Gemini 這個名字
@@ -145,10 +149,11 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 
 **2. 順序：一次交一件，不要三件一起做**
 1. W15、W16、W17a 和音效 skill 都已合併
-2. **W17b** 等 W5 3b 合併、表格寫「可以」再做
-3. 都交出去、或表格裡沒有寫你名字的工作時，**停下來**，在 #6 留言「[Gemini] 目前沒有工作」。不要自己找事做
+2. **W25** 分工玩法提案：已交，等審。要改的話會寫在那個 PR
+3. **W17b** 等 4-1 整關組好（W26 合併）、表格寫「可以」再做
+4. 都交出去、或表格裡沒有寫你名字的工作時，**停下來**，在 #6 留言「[Gemini] 目前沒有工作」。不要自己找事做
 
-**你交的東西會怎麼審**：Claude 會逐項對程式、實際跑測試，並檢查每個聲音的授權，不只看說明。寫了行號、數字、「通過」，就要是自己真的查過、跑過的。現在只有音效工作，核心規則（`src/shared/sim/`）、連線、關卡都不要改。
+**你交的東西會怎麼審**：Claude 會逐項對程式、實際跑測試，並檢查每個聲音的授權，不只看說明。寫了行號、數字、「通過」，就要是自己真的查過、跑過的。你的工作只有音效和企劃文件，核心規則（`src/shared/sim/`）、連線、關卡都不要改。
 
 **3. 怎麼跑**
 - 和 Antigravity 第一節的「2. 怎麼跑、怎麼測」相同。每個 PR 都要 `npm run check` 通過
@@ -243,7 +248,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 程式和測試**不要寫死**地圖大小、座位數、門的位置、餐檯在哪一排。店裡面可以有牆格 `#`，檢查不能假設店是長方形
 - 完成：檢查全過；機器人 1 到 4 人每關都玩得完；兩個畫面的關用 `screens.ts` 檢查過；附每關每種人數的星星比例表
 
-**W6b 自助餐 6 關：換地圖和兩個難度欄位**（Antigravity，在 #40 的分支上做）
+**W6b 自助餐 6 關：換地圖和兩個難度欄位**（Claude 接手，在 #40 的分支上做，保留原本寫好的部分）
 - 先把最新的 `mac/browser-test` 併進來解衝突。#40 疊在 #37 上，#37 還沒合併也能先做
 - **地圖、訂單、座位、減量**：`5-1` 到 `5-6` 整關換成 [classic.json](levels/drafts/classic.json) 的內容，拿 `claude/multi-ai-handoff` 上的版本。`swap_map.py` 會保留舊的訂單和 `loadAdjust`，所以這兩樣要自己換。文字說明在 [SHOPS.md](levels/drafts/SHOPS.md)，每組桌椅佔哪幾格在 [SEATING.md](levels/drafts/SEATING.md)
 - **星線**：直接用 [classic-stars.json](levels/drafts/classic-stars.json)，`starTune` 從星線反推，再跑 `levels.py write`。不要跑 `tune`，會蓋掉
@@ -385,7 +390,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 | Claude Code（分成三個對話，見 [MODELLING_TEAM.md](art/MODELLING_TEAM.md)） | 3D 角色、客人、店面、設備、門、桌椅、地板、食物、擺飾；廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/` 的模型（`chef`、`food`、`kitchen`、`shape`）、`styles.css` 的顏色變數 |
 | Claude | 介面和進遊戲流程 | `src/client/play/ui/`、`screen.ts`、`styles.css`、`scene/overlay.ts` |
 | Antigravity | 規則、關卡資料、連線、測試、整合、文件 | 認領的那件工作列的檔案 |
-| Gemini（宇的 Mac 上的 Gemini App） | 音效：清單、試聽頁、補音效。W15、W16、W17a 已合併，W17b 等 W5 3b | `src/client/audio/`、`tests/unit/audio/`、`docs/design/SOUND_LIST.md`、`mockups/sounds/` |
+| Gemini（宇的 Mac 上的 Gemini App） | 音效：清單、試聽頁、補音效；企劃文件 W25（#48 等審）。W15、W16、W17a 已合併，W17b 等 W26 | `src/client/audio/`、`tests/unit/audio/`、`docs/design/SOUND_LIST.md`、`mockups/sounds/` |
 | Claude Duet | 審查、難度定案、規格、這份板子 | `docs/AI_*.md`、`AGENTS.md`、`scoring.v1.json`、`BENCHMARK.md` |
 | Grok | 收尾中，不接新工作 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5，參考資料，由宇處理） |
 
@@ -396,6 +401,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 ## 做完的
 - 2026-12-24 [Claude Duet] 審查 #45（客人走進門）：程式、資料、檢查都過。模擬只點看得到的位置玩整局，1-5、1-6 沒問題，3-6 上面的門墊被輸送帶蓋住、只有 25–30% 點得到，會卡關，退回這一處
 - 2026-12-24 [Claude Duet] 審查 #46（新舊介面比較）和 #47（檢查地圖的工具）：都通過，已合進 `mac/browser-test`。合在一起 966 則測試全過。新增 W24
+- 2026-12-24 [Claude Duet] 接手 Antigravity 的 #45、#37 並合進 `mac/browser-test`（1142 項測試通過）；#40 之後繼續。W25 開放給 Gemini，已交 #48。W26 開始組 4-1
 - 2026-12-24 [Claude Duet] 經典 12 關的地圖和星線全部定案：[SHOPS.md](levels/drafts/SHOPS.md)、[classic.json](levels/drafts/classic.json)、[classic-stars.json](levels/drafts/classic-stars.json)。可用格數 4-1 到 4-6 是 70、79、80、90、121、145，5-1 到 5-6 是 64、74、83、83、137、138，後一關都不比前一關小。開放 W6b，新增 W23
 - 2026-12-24 [Claude Duet] 複審 #37（披薩館 6 關）：1112 則過 1111 則，衝突都解對了，24 關資料檢查通過。唯一沒過的是字型少 11 個字，由 Claude 補
 - 2026-12-24 [Claude Duet] 複審 #15（新介面）：961/961 通過，連線、伺服器、規則都沒動，已合進 `mac/browser-test`。4 人弱網路分數變低的原因在沒有顯示卡的機器上分不出來，開 W22。做店面時要補回：3-1、3-2、3-3 的後牆；667×325 時 2-5、2-6、3-3、3-5、3-6 一格不到 40 px；1-6 座位 `s35` 的泡泡碰到門
