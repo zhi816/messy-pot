@@ -105,6 +105,32 @@ describe('教學提示', () => {
     expect(say({ h: { t: 'plate', c: [] } })).toMatch(/盛起來/);
     expect(say({ h: { t: 'plate', c: [`boil(${raw}+)`] } })).toMatch(/出餐口/);
   });
+  it('先組合再烤的披薩，每一步都說得出人看得懂的話', () => {
+    const pizza = LEVELS.find((l) => l.id === '4-1')!;
+    const tell = (chef: object, stations: object = {}) =>
+      coachLine(world({ g: board, c0: { x: 0, y: 0, f: 0, ...chef }, ...stations }), pizza, 0)!;
+    const on = (p: string) => ({ s9: { i: { t: 'food', p } } });
+    const hold = (p: string) => ({ h: { t: 'food', p } });
+    const all = 'dough&mozzarella+&tomato+';
+    const lines = [
+      [tell({}), /麵團箱/],
+      [tell(hold('dough')), /空檯面/],
+      [tell({}, on('dough')), /番茄箱/],
+      [tell(hold('tomato'), on('dough')), /砧板/],
+      [tell(hold('tomato+'), on('dough')), /疊上去/],
+      [tell(hold('tomato+')), /空檯面/],
+      [tell({}, on('dough&tomato+')), /起司|莫/],
+      [tell({}, on(all)), /拿去烤/],
+      [tell(hold(all)), /烤箱/],
+      [tell({}, { s9: { cook: { p: all, s: 3, k: 5 } } }), /盤子/],
+      [tell({ h: { t: 'plate', c: [] } }), /盛起來/],
+      [tell({ h: { t: 'plate', c: [`bake(${all})`] } }), /桌子/],
+    ] as const;
+    for (const [line, want] of lines) {
+      expect(line).toMatch(want);
+      expect(line).not.toMatch(/[a-z&+]/);
+    }
+  });
   it('送出第一道菜、或不是教學關，就不再出現', () => {
     expect(coachLine(world({ g: { ...board, served: 1 }, c0: { x: 0, y: 0, f: 0 } }), first, 0)).toBeNull();
     expect(

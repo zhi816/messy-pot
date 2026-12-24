@@ -1,0 +1,474 @@
+{
+ "guests": {
+  "townie": {
+   "name": "小鎮居民",
+   "tris": {
+    "fine": 16808,
+    "light": 3139
+   },
+   "height": 0.965,
+   "width": 0.614,
+   "pivots": {
+    "body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0049,
+     0.4496
+    ],
+    "eyes": [
+     0.0,
+     -0.2261,
+     0.6086
+    ],
+    "lids": [
+     0.0,
+     -0.2261,
+     0.6086
+    ],
+    "armL": [
+     0.1122,
+     0.0049,
+     0.366
+    ],
+    "armR": [
+     -0.1122,
+     0.0049,
+     0.366
+    ],
+    "legL": [
+     0.0659,
+     0.0049,
+     0.1586
+    ],
+    "legR": [
+     -0.0659,
+     0.0049,
+     0.1586
+    ]
+   },
+   "palette": {
+    "skin": "#f3d5bc",
+    "blush": "#e2a189",
+    "hair": "#bba58b",
+    "hairTip": "#d2bfa6",
+    "eye": "#463a33",
+    "lip": "#a26f5a",
+    "glint": "#fffaf0",
+    "knit": "#97a294",
+    "knitDark": "#76826f",
+    "tee": "#efe5d2",
+    "wood": "#a58560",
+    "scarf": "#8f9fa8",
+    "scarfDark": "#6c7c86",
+    "trousers": "#857a70",
+    "trousersDark": "#6a6058",
+    "shoe": "#75604f",
+    "sole": "#cfc0a6"
+   },
+   "gloss": {
+    "hair": 0.1,
+    "hairTip": 0.16,
+    "eye": 0.35,
+    "wood": 0.45,
+    "shoe": 0.45,
+    "sole": 0.15,
+    "knit": 0,
+    "trousers": 0
+   },
+   "sit": {
+    "lift": 0.0671,
+    "leg": [
+     -1.53,
+     0.0378,
+     -0.0708
+    ],
+    "arm": [
+     -0.72,
+     0.0,
+     0.1
+    ],
+    "fwd": 0.0
+   },
+   "stride": 0.75,
+   "lift": 0.22
+  },
+  "bean": {
+   "name": "豆豆人",
+   "tris": {
+    "fine": 10340,
+    "light": 2036
+   },
+   "height": 0.911,
+   "width": 0.659,
+   "pivots": {
+    "body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0187,
+     -0.0055,
+     0.4897
+    ],
+    "eyes": [
+     -0.0094,
+     -0.1794,
+     0.6714
+    ],
+    "lids": [
+     -0.0094,
+     -0.1794,
+     0.6714
+    ],
+    "armL": [
+     0.1841,
+     -0.0055,
+     0.3881
+    ],
+    "armR": [
+     -0.1685,
+     -0.0055,
+     0.3881
+    ],
+    "legL": [
+     0.0905,
+     0.0055,
+     0.1078
+    ],
+    "legR": [
+     -0.0905,
+     0.0055,
+     0.1078
+    ]
+   },
+   "palette": {
+    "body": "#b2c993",
+    "bodyLow": "#b7dc8a",
+    "limb": "#a9c188",
+    "speck": "#8fa96e",
+    "hilum": "#f6eedb",
+    "hilumRim": "#839a63",
+    "lip": "#5f6b45",
+    "blush": "#dfa98b",
+    "scarf": "#f3e8d2",
+    "scarfDark": "#d0b993",
+    "eye": "#3f3a30",
+    "glint": "#fffaf0"
+   },
+   "gloss": {
+    "body": 0.34,
+    "bodyLow": 0.06,
+    "blush": 0.3,
+    "speck": 0.34,
+    "hilum": 0.3,
+    "limb": 0.32,
+    "eye": 0.85
+   },
+   "sit": {
+    "lift": 0.1642,
+    "leg": [
+     -1.3,
+     0.0185,
+     -0.1325
+    ],
+    "arm": [
+     -0.8,
+     0.0,
+     0.16
+    ],
+    "fwd": 0.085
+   },
+   "stride": 0.8,
+   "lift": 0.16,
+   "colors": {
+    "pea": {
+     "name": "豌豆綠",
+     "palette": {
+      "body": "#b2c993",
+      "bodyLow": "#b7dc8a",
+      "limb": "#a9c188",
+      "speck": "#8fa96e",
+      "hilum": "#f6eedb",
+      "hilumRim": "#839a63",
+      "lip": "#5f6b45",
+      "blush": "#dfa98b",
+      "scarf": "#f3e8d2",
+      "scarfDark": "#d0b993"
+     }
+    },
+    "butter": {
+     "name": "奶油黃",
+     "palette": {
+      "body": "#efd697",
+      "bodyLow": "#fbdc8c",
+      "limb": "#e9cd8b",
+      "speck": "#d3b06c",
+      "hilum": "#fcf6e6",
+      "hilumRim": "#bf9a5a",
+      "lip": "#856745",
+      "blush": "#eaab82",
+      "scarf": "#93b0bb",
+      "scarfDark": "#6f909e"
+     }
+    },
+    "sky": {
+     "name": "天空藍",
+     "palette": {
+      "body": "#a9c8da",
+      "bodyLow": "#a6d6f4",
+      "limb": "#a0c1d5",
+      "speck": "#82a7bd",
+      "hilum": "#f8f1e2",
+      "hilumRim": "#7a9cb2",
+      "lip": "#526b7b",
+      "blush": "#e2b0a2",
+      "scarf": "#f0dbae",
+      "scarfDark": "#cfae74"
+     }
+    },
+    "taro": {
+     "name": "芋頭紫",
+     "palette": {
+      "body": "#b5abd4",
+      "bodyLow": "#b9acec",
+      "limb": "#aba1cd",
+      "speck": "#9184b3",
+      "hilum": "#f8f1e4",
+      "hilumRim": "#877ba8",
+      "lip": "#625a7b",
+      "blush": "#d9a8ac",
+      "scarf": "#efccab",
+      "scarfDark": "#cfa27c"
+     }
+    },
+    "cream": {
+     "name": "米豆白",
+     "palette": {
+      "body": "#f1e8d6",
+      "bodyLow": "#fdeccb",
+      "limb": "#ece0ca",
+      "speck": "#ceb090",
+      "hilum": "#7a5a49",
+      "hilumRim": "#ab8a70",
+      "lip": "#8a6856",
+      "blush": "#eab196",
+      "scarf": "#9dbb9f",
+      "scarfDark": "#779a7b"
+     }
+    },
+    "mint": {
+     "name": "薄荷綠",
+     "palette": {
+      "body": "#abd3c5",
+      "bodyLow": "#a2e3cb",
+      "limb": "#a0cbbc",
+      "speck": "#82b2a1",
+      "hilum": "#f8f1e2",
+      "hilumRim": "#79a695",
+      "lip": "#4d7468",
+      "blush": "#e3ae98",
+      "scarf": "#dfa67f",
+      "scarfDark": "#bb815a"
+     }
+    }
+   }
+  },
+  "peg": {
+   "name": "木偶人",
+   "tris": {
+    "fine": 13856,
+    "light": 3147
+   },
+   "height": 0.95,
+   "width": 0.514,
+   "pivots": {
+    "body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.0,
+     0.4772
+    ],
+    "eyes": [
+     0.0,
+     -0.237,
+     0.6826
+    ],
+    "lids": [
+     0.0,
+     -0.237,
+     0.6826
+    ],
+    "armL": [
+     0.1729,
+     0.0,
+     0.3962
+    ],
+    "armR": [
+     -0.1729,
+     0.0,
+     0.3962
+    ],
+    "legL": [
+     0.0714,
+     0.0,
+     0.1792
+    ],
+    "legR": [
+     -0.0714,
+     0.0,
+     0.1792
+    ]
+   },
+   "palette": {
+    "wood": "#d6b48e",
+    "woodLow": "#b8946d",
+    "blush": "#d6987d",
+    "soft": "#d2b28b",
+    "hair": "#d3c3a3",
+    "ring": "#a99572",
+    "coat": "#8a959c",
+    "coatLow": "#78848b",
+    "coatGrain": "#7f8a91",
+    "cream": "#ece1cc",
+    "pants": "#94867a",
+    "shoe": "#665850",
+    "eye": "#43372f",
+    "lip": "#a06a50"
+   },
+   "gloss": {
+    "wood": 0.16,
+    "woodLow": 0.14,
+    "soft": 0.16,
+    "hair": 0.5,
+    "ring": 0.4,
+    "coat": 0.52,
+    "coatLow": 0.5,
+    "coatGrain": 0.5,
+    "cream": 0.52,
+    "pants": 0.5,
+    "shoe": 0.62,
+    "eye": 0.55,
+    "lip": 0.4
+   },
+   "sit": {
+    "lift": 0.0482,
+    "leg": [
+     -1.46,
+     0.0392,
+     -0.0924
+    ],
+    "arm": [
+     -0.85,
+     0.0,
+     0.06
+    ],
+    "fwd": 0.0
+   },
+   "stride": 0.7,
+   "lift": 0.2
+  },
+  "capy": {
+   "name": "小動物客人（水豚）",
+   "tris": {
+    "fine": 12084,
+    "light": 2664
+   },
+   "height": 0.925,
+   "width": 0.521,
+   "pivots": {
+    "body": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "head": [
+     0.0,
+     0.015,
+     0.542
+    ],
+    "eyes": [
+     0.0,
+     -0.1794,
+     0.8012
+    ],
+    "lids": [
+     0.0,
+     -0.1794,
+     0.8012
+    ],
+    "armL": [
+     0.141,
+     0.0,
+     0.447
+    ],
+    "armR": [
+     -0.141,
+     0.0,
+     0.447
+    ],
+    "legL": [
+     0.0825,
+     0.006,
+     0.174
+    ],
+    "legR": [
+     -0.0825,
+     0.006,
+     0.174
+    ]
+   },
+   "palette": {
+    "fur": "#c3ae95",
+    "muzzle": "#ab957c",
+    "stroke": "#9b8670",
+    "nose": "#7a6759",
+    "nostril": "#3a2b24",
+    "eye": "#2f2621",
+    "glint": "#fffaf0",
+    "lip": "#58412f",
+    "ear": "#8b7763",
+    "paw": "#857160",
+    "shirt": "#a6b4ba",
+    "shirtLow": "#84949c",
+    "stripe": "#e0d9ca",
+    "button": "#a58a68",
+    "shorts": "#848b7e",
+    "shortsLow": "#6c7367"
+   },
+   "gloss": {
+    "fur": 0.06,
+    "muzzle": 0.1,
+    "nose": 0.42,
+    "nostril": 0.35,
+    "eye": 0.9,
+    "button": 0.5,
+    "paw": 0.14
+   },
+   "sit": {
+    "lift": 0.0423,
+    "leg": [
+     -1.5,
+     0.0577,
+     -0.114
+    ],
+    "arm": [
+     -0.7,
+     0.0,
+     0.1
+    ],
+    "fwd": 0.012
+   },
+   "stride": 0.7,
+   "lift": 0.1
+  }
+ }
+}

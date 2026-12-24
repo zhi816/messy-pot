@@ -9,7 +9,6 @@ import {
   BUBBLE,
   cover,
   framed,
-  freest,
   hudBoxes,
   orderWidth,
   type Placed,
@@ -22,6 +21,7 @@ import { seatColor } from '../model/looks.ts';
 import { COIN, facePic } from '../model/pictures.ts';
 import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
+import { boardTops, placeTags } from '../model/tags.ts';
 import {
   type Insets,
   type Point,
@@ -104,6 +104,10 @@ export interface OverlayFrame {
   /** 雙畫面模式：泡泡用的局部鏡頭、目前畫面範圍、另一區的邊緣提示 */
   localView?: View;
   rect?: ScreenRect;
+  /** 坐著的客人比原本的高多少（公尺） */
+  tall?: number;
+  /** 角色縮成幾倍；沒給就是原來的大小 */
+  size?: number;
   alerts?: readonly OffScreenAlert[];
 }
 
@@ -404,11 +408,12 @@ export class Overlay {
   ): void {
     const { u, safe, waits } = f;
     const view = f.localView ?? f.view;
-    const key = `${f.level.id}|${waits}|${rect.join(',')}`;
+    const { tall = 0 } = f;
+    const key = `${f.level.id}|${waits}|${rect.join(',')}|${tall}`;
     if (key !== this.key || view !== this.planned) {
       [this.key, this.planned] = [key, view];
       this.plan = planBubbles(
-        { level: f.level, map: f.map, view, u, safe, rect },
+        { level: f.level, map: f.map, view, u, safe, rect, tall },
         waits ? [waitingBox(view.width, u, safe)] : [],
       );
       this.strip = null;
@@ -802,30 +807,19 @@ export class Overlay {
       ...this.badges(f),
     ];
     const mine = (p: Person) => Number(p.seat === f.me);
-    for (const p of [...f.people].sort((a, b) => mine(b) - mine(a))) {
-      const label = p.on
-        ? this.short(p.name, 11 * u, KITCHEN_NAME * u)
-        : `${this.short(p.name, 11 * u, 50 * u)} 斷線`;
-      this.c.font = `900 ${11 * u}px ${FONT}`;
-      const w = this.c.measureText(label).width + 10 * u;
-      const foot = project(view, p.x, 0, p.z + 0.27);
-      const top = project(view, p.x, 1.02, p.z);
-      const at = (x: number, y: number): Box => ({ x: x - w / 2, y, w, h: 15 * u });
-      const boxes = [
-        at(foot.x, foot.y),
-        at(top.x, top.y - 13 * u),
-        at(foot.x - 32 * u, foot.y - 12 * u),
-        at(foot.x + 32 * u, foot.y - 12 * u),
-        at(foot.x - 48 * u, foot.y),
-        at(foot.x + 48 * u, foot.y),
-      ];
-      const k = freest(boxes, taken, this.spots.get(p.seat));
-      this.spots.set(p.seat, k);
-      const box = boxes[k]!;
-      box.x = Math.min(view.width - w - 2, Math.max(2, box.x));
-      box.y = Math.min(view.height - f.safe.bottom - railHeight(u) - box.h - 2, box.y);
-      taken.push(box);
-      this.tag(box.x + w / 2, box.y, label, w, p, p.seat === f.me, u);
+    const people = [...f.people].sort((a, b) => mine(b) - mine(a));
+    const labels = people.map((p) =>
+      p.on ? this.short(p.name, 11 * u, KITCHEN_NAME * u) : `${this.short(p.name, 11 * u, 50 * u)} 斷線`,
+    );
+    this.c.font = `900 ${11 * u}px ${FONT}`;
+    const boxes = placeTags(
+      people.map((p, i) => ({ ...p, w: this.c.measureText(labels[i]!).width + 10 * u })),
+      { view, u, bottom: f.safe.bottom, size: f.size ?? 1, taken, boards: boardTops(view, f.map) },
+      this.spots,
+    );
+    for (const [i, p] of people.entries()) {
+      const box = boxes[i]!;
+      this.tag(box.x + box.w / 2, box.y, labels[i]!, box.w, p, p.seat === f.me, u);
     }
   }
 
@@ -847,7 +841,7 @@ export class Overlay {
 
   // ───────── 喊話 ─────────
   private shouts(f: OverlayFrame): void {
-    for (const p of f.people) this.shout(f.view, p, project(f.view, p.x, 1.02, p.z));
+    for (const p of f.people) this.shout(f.view, p, project(f.view, p.x, 1.02 * (f.size ?? 1), p.z));
     this.hush();
   }
   private shout(v: View, p: Person, at: Point): void {

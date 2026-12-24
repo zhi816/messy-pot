@@ -8,7 +8,7 @@ import type { StationWire } from '../../../shared/sim/types.ts';
 import type { GameAudio } from '../../audio/index.ts';
 import type { LinkState, Session } from '../../contract.ts';
 import { floatOf } from '../model/hud.ts';
-import { layOut, levelPics, photoSize } from '../model/pictures.ts';
+import { COIN, layOut, levelPics, photoSize } from '../model/pictures.ts';
 import {
   createScreenLayout,
   crossViaNearestMat,
@@ -25,9 +25,11 @@ import {
   fitScreen,
   type Insets,
   LINE_UP,
+  PEOPLE,
   type Point,
   pick,
   project,
+  SHOP_LEVELS,
   type View,
   worldX,
   worldZ,
@@ -40,6 +42,7 @@ import { Overlay, type Person } from './overlay.ts';
 import { shotOf } from './pictures.ts';
 import { PlayView, podium } from './play-view.ts';
 import { type Picture, Stage } from './stage.ts';
+import type { Theme } from './theme-model.ts';
 
 /**
  * 決定 3D 畫面現在演哪一幕，並負責唯一的畫格迴圈。
@@ -95,6 +98,12 @@ export class Director {
   private kit: Kit | null = null;
   private scene: Scene = { kind: 'none' };
   private play: PlayView | null = null;
+  /** 每一關的新店面：還在下載就是沒有，下載不到或沒有新店面是 null */
+  private readonly themes = new Map<string, Theme | null>();
+  private readonly fetching = new Set<string>();
+  private lastLevel = '';
+  /** 結算時站出來的人穿的是哪一套 */
+  private lineTheme: Theme | null = null;
   private playing: { session: Session; level: string } | null = null;
   private readonly line = new Map<number, Chef>();
   private rug: ReturnType<Stage['mesh']> | null = null;
@@ -105,6 +114,8 @@ export class Director {
   private prevLink: LinkState | null = null;
   private readonly pictures = new Map<string, HTMLImageElement>();
   private queue: string[] = [];
+  /** 用新模型拍的小圖；換到別的關要用舊的重拍 */
+  private themedPics = new Set<string>();
   private asked = new Set<string>();
   private unlisten: (() => void)[] = [];
   private last = 0;
@@ -181,7 +192,16 @@ export class Director {
       const rect = this.layout?.screens[this.screenIndex] ?? wholeMap(this.play.map);
       this.play.fit(h, rect);
       const stands = standsIn(s.level, rect);
-      const { local, world } = fitScreen(w, h, s.u, s.safe, [grid.w, grid.h], rect, stands);
+      const { local, world } = fitScreen(
+        w,
+        h,
+        s.u,
+        s.safe,
+        [grid.w, grid.h],
+        rect,
+        stands,
+        SHOP_LEVELS.has(s.level.id),
+      );
       this.localView = local;
       this.view = world;
       this.stage.look(world, Math.hypot(grid.w, grid.h) * 0.42);
@@ -231,7 +251,53 @@ export class Director {
   }
 
   // ───────── 一排角色 ─────────
+  /**
+   * 進到有新店面的關卡時才下載那些檔案。
+   * 下載好以前先用舊的樣子，一樣可以玩；下載不到就一直用舊的，下次進關再試。
+   */
+  private dressUp(level: LevelDef, map: PlayView['map']): Theme | undefined {
+    const ready = this.themes.get(level.id);
+    if (ready !== undefined) return ready ?? undefined;
+    if (!SHOP_LEVELS.has(level.id) || this.fetching.has(level.id)) return undefined;
+    this.fetching.add(level.id);
+    import('./theme.ts')
+      .then((m) => m.loadTheme(this.kit!, level))
+      .then((theme) => {
+        this.themes.set(level.id, theme);
+        if (theme && this.scene?.kind === 'kitchen' && this.play?.map === map) this.redress(theme);
+      })
+      .catch((error) => console.warn('new shop models did not load', error))
+      .finally(() => this.fetching.delete(level.id));
+    return undefined;
+  }
+  /** 同一局換上新的店面，其他東西（畫面切換、聲音、連線）都不動 */
+  private redress(theme: Theme): void {
+    const old = this.play!;
+    this.play = new PlayView(this.stage, this.kit!, old.level, old.map, theme);
+    old.dispose();
+    for (const seat of this.playing?.session.room.peek()?.seats ?? []) this.play.dress(seat.i, seat.look);
+    this.fit();
+    this.retake(old.level);
+  }
+  /** 食物和工具的小圖要和場上的模型一樣，換了一套就重拍 */
+  private retake(level: LevelDef): void {
+    const themed = this.play?.theme !== undefined;
+    for (const key of levelPics(level, [])) {
+      if (key === COIN || key.startsWith('star:') || themed === this.themedPics.has(key)) continue;
+      if (themed) this.themedPics.add(key);
+      else this.themedPics.delete(key);
+      this.asked.add(key);
+      if (!this.queue.includes(key)) this.queue.push(key);
+    }
+  }
+
   private lineUp(s: Extract<Scene, { kind: 'chefs' }>): void {
+    // 結算時站出來的是剛剛那幾個人；大廳和首頁還是舊的那套
+    const theme = s.spots ? (this.themes.get(this.lastLevel) ?? null) : null;
+    if (theme !== this.lineTheme) {
+      this.clearLine();
+      this.lineTheme = theme;
+    }
     if (!this.rug) {
       this.rug = this.stage.mesh(podium('#f3e8d1', '#a9bca4'));
       this.stage.scene.add(this.rug);
@@ -250,7 +316,7 @@ export class Director {
       const chef = this.line.get(a.seat);
       if (chef) chef.wear(a.look);
       else {
-        const made = new Chef(this.stage, this.kit!, a.look);
+        const made = new Chef(this.stage, this.kit!, a.look, theme?.doll(a.seat));
         this.stage.scene.add(made.root);
         made.jump();
         this.line.set(a.seat, made);
@@ -272,7 +338,8 @@ export class Director {
     if (!map) return;
     if (this.play?.map !== map || this.playing?.session !== s.session) {
       this.endPlay();
-      this.play = new PlayView(this.stage, this.kit!, s.level, map);
+      this.play = new PlayView(this.stage, this.kit!, s.level, map, this.dressUp(s.level, map));
+      this.lastLevel = s.level.id;
       this.layout = createScreenLayout(s.level, map);
       const me = s.session.me.peek();
       const mine = s.session.chefs().find((c) => c.seat === me);
@@ -307,6 +374,7 @@ export class Director {
     }
     const seats = s.session.room.peek()?.seats ?? [];
     for (const seat of seats) this.play.dress(seat.i, seat.look);
+    this.retake(s.level);
     this.want(
       levelPics(
         s.level,
@@ -425,6 +493,8 @@ export class Director {
       view: this.view,
       localView: this.localView ?? this.view,
       rect,
+      tall: play.theme?.tall,
+      size: PEOPLE,
       alerts,
       level: s.level,
       map: play.map,
@@ -460,13 +530,15 @@ export class Director {
     const sizes = queue.slice(0, PER_FRAME).map(photoSize);
     const { w, h } = stage.room(sizes[0]![0], sizes[0]![1]);
     const taken: string[] = [];
+    const themed = this.themedPics;
+    const own = this.play?.theme?.kit ?? kit;
     const started = performance.now();
     const jobs = function* () {
       for (const box of layOut(sizes, w, h)) {
         if (taken.length > 0 && performance.now() - started > PHOTO_MS) return;
         const key = queue.shift()!;
         taken.push(key);
-        yield { shot: shotOf(kit, key), box };
+        yield { shot: shotOf(themed.has(key) ? own : kit, key), box };
       }
     };
     const icons = new Map(this.icons.peek());

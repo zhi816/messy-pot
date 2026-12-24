@@ -1,4 +1,5 @@
 import type { VenueId } from '../../../shared/levels/types.ts';
+import type { Part as Parts } from '../../../shared/sim/types.ts';
 import { EMPTY, rgb, type Shape } from './shape.ts';
 
 /**
@@ -10,7 +11,7 @@ export interface Part {
   p: Float32Array;
   n: Float32Array;
   i: Uint32Array;
-  /** 每頂點 4 個數：明暗、色票、－、－ */
+  /** 每頂點 4 個數：明暗、色票、混到第二個顏色多少（只有新一套模型有）、－ */
   tag?: Float32Array;
   extras: Readonly<Record<string, string>>;
   /** 轉動的支點（角色的頭、手、腳） */
@@ -76,13 +77,23 @@ export class Kit {
   private readonly kitchen: ReadonlyMap<string, Part>;
   private readonly items: ReadonlyMap<string, Part>;
   private readonly itemShapes = new Map<string, Shape>();
+  readonly chef: readonly Part[];
+  /** 盤子模型放大幾倍 */
+  readonly plate: number = 1.35;
+  private readonly manifest: Manifest;
 
   constructor(
-    kitchen: readonly Part[],
-    items: readonly Part[],
-    readonly chef: readonly Part[],
-    private readonly manifest: Manifest,
+    /** 做這一套用的零件，主題要換掉其中幾樣時再用一次 */
+    readonly made: readonly [
+      kitchen: readonly Part[],
+      items: readonly Part[],
+      chef: readonly Part[],
+      manifest: Manifest,
+    ],
   ) {
+    const [kitchen, items, chef, manifest] = made;
+    this.chef = chef;
+    this.manifest = manifest;
     this.kitchen = new Map(kitchen.map((p) => [p.name, p]));
     this.items = new Map(items.map((p) => [p.name, p]));
   }
@@ -99,6 +110,11 @@ export class Kit {
     const part = this.kitchen.get(name);
     if (!part) return EMPTY;
     return tint(part, this.manifest.files['kitchen/kitchen-kit.glb'].slots, this.palette(venue).pal, swap);
+  }
+
+  /** 這份料有沒有自己的樣子；沒有就用 food.ts 的 */
+  food(_part: Parts): Shape | null {
+    return null;
   }
 
   item(name: string): Shape {

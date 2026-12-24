@@ -122,6 +122,58 @@ export const menuOf = (level: LevelDef): string[] => [
   ...new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat()),
 ];
 
+/** 先組合再烤的菜（披薩）：下一步點哪裡 */
+function coachMix(entities: Entities, level: LevelDef, recipe: string, held: Item | undefined): string {
+  const { assemble, parts, container } = recipeOf(recipe);
+  const { base, needs, process } = assemble!;
+  const name = (p: Part) => INGREDIENTS[ingredientOf(p)] ?? p;
+  const oven = WHERE[process];
+  const ware = container ? WARE[level.container ?? container] : null;
+  const send = level.service === 'table' ? '端到客人的桌子' : '點出餐口送出去';
+  const done = parts[0]!;
+  const lacks = (p: Part) => needs.filter((n) => !splitMix(p).includes(n));
+
+  if (held?.t === 'plate') {
+    if (held.d) return '拿去水槽洗';
+    return held.c.includes(done) ? send : `點烤好的${recipeOf(recipe).name}，把它盛起來`;
+  }
+  const out: Part[] = [];
+  let [cooked, cooking, dish] = [false, false, false];
+  for (const [key, value] of entities) {
+    if (key[0] !== 's') continue;
+    const s = value as unknown as StationWire;
+    if (s.cook) {
+      if (s.cook.k === undefined) cooked = true;
+      else cooking = true;
+    }
+    if (s.i?.t === 'food' && s.i.p !== BURNT) out.push(s.i.p);
+    if (s.i?.t === 'plate' && s.i.c.includes(done)) dish = true;
+  }
+  const doughs = out.filter((p) => splitMix(p)[0] === base);
+  if (held?.t === 'food') {
+    const { p } = held;
+    if (p === BURNT) return '燒焦了，拿去垃圾桶丟掉';
+    if (p === done) return ware ? `點${ware}，把料裝進去` : send;
+    if (splitMix(p)[0] === base) {
+      const next = lacks(p)[0];
+      return next ? `放到空檯面上，再把${partName(next)}疊上去` : `點${oven}，放進去${STEPS[process]}`;
+    }
+    if (needs.includes(`${p}+`)) return '點砧板，會自動切好';
+    return doughs.some((d) => lacks(d).includes(p))
+      ? `點檯面上的${name(base)}，把${name(p)}疊上去`
+      : `先放到空檯面上，再去拿${name(base)}`;
+  }
+  if (dish) return `點裝好的${ware ?? '餐點'}，再${send}`;
+  if ((cooked || cooking) && ware) return `${STEPS[process]}好前先去拿一個${ware}`;
+  // 最接近做好的那一份
+  const best = [...doughs].sort((a, b) => lacks(a).length - lacks(b).length)[0];
+  if (!best) return `點${name(base)}箱，拿一份${name(base)}`;
+  const next = lacks(best)[0];
+  if (!next) return `點疊好的${name(base)}，拿去${STEPS[process]}`;
+  if (out.includes(next)) return `點${partName(next)}，拿去疊在${name(base)}上`;
+  return `點${name(next)}箱，拿一份${name(next)}`;
+}
+
 /**
  * 教學關的一句提示：下一步點哪裡。只看場上狀態，不記進度，所以誰做、先做哪一步都不會講錯。
  * 送出第一道菜之後就不再提示。
@@ -131,6 +183,7 @@ export function coachLine(entities: Entities, level: LevelDef, me: number): stri
   const recipe = level.cycle[0]?.[0];
   const chef = read<ChefWire>(entities, `c${me}`);
   if (!level.teach || !recipe || !chef || !board || board.served > 0) return null;
+  if (recipeOf(recipe).assemble) return coachMix(entities, level, recipe, chef.h);
   const { parts, container } = recipeOf(recipe);
   const part = parts[0]!;
   const { process, item } = parsePart(part);

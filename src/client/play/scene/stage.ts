@@ -1,8 +1,10 @@
 import {
+  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   Color,
   DirectionalLight,
+  DoubleSide,
   Group,
   HemisphereLight,
   type Material,
@@ -14,6 +16,7 @@ import {
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
+  ShaderMaterial,
   SRGBColorSpace,
   Vector4,
   WebGLRenderer,
@@ -45,8 +48,28 @@ export function geometryOf(shape: Shape): BufferGeometry {
   g.setAttribute('position', new BufferAttribute(shape.p, 3));
   g.setAttribute('normal', new BufferAttribute(shape.n, 3));
   g.setAttribute('color', new BufferAttribute(shape.c, 3));
+  if (shape.g) g.setAttribute('gloss', new BufferAttribute(shape.g, 1));
   g.setIndex(new BufferAttribute(shape.i, 1));
   return g;
+}
+
+/** 同一塊模型上有霧面也有亮面：每個頂點的 gloss 越高越亮；沒有這個數字的模型就是霧面 */
+function glazed(): MeshStandardMaterial {
+  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.64, metalness: 0 });
+  // 薄的招牌、葉子只有一面，兩面都投影才不會漏光
+  m.shadowSide = DoubleSide;
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float gloss;\nvarying float vGloss;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGloss = gloss;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vGloss;')
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, vGloss);',
+      );
+  };
+  return m;
 }
 
 export class Stage {
@@ -54,6 +77,36 @@ export class Stage {
   readonly scene = new Scene();
   readonly toy = new MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 });
   readonly skin = new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0 });
+  /** 新一套模型（店面、公仔、桌椅、食物） */
+  readonly glaze = glazed();
+  /** 玻璃：很薄的一層反光 */
+  readonly glass = new MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.12,
+    transparent: true,
+    opacity: 0.2,
+    depthWrite: false,
+  });
+  /** 牆腳和櫃子腳的柔和暗影：顏色的第一個數字是淡掉多少 */
+  readonly shade = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    vertexShader:
+      'attribute vec3 color; varying float a; void main() { a = 1. - color.r; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'varying float a; void main() { gl_FragColor = vec4(.34, .20, .13, a * a * .34); }',
+  });
+  /** 門開著時看到的外面：不受光 */
+  readonly outside = new MeshBasicMaterial({ vertexColors: true });
+  /** 門口灑進來的光：加亮底下的顏色，黑的地方就是沒有光 */
+  readonly shine = new MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.55,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
   /** 不受光的標記：落點、亮框 */
   readonly glow = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 });
   /** 角色腳下的柔和暗影 */
