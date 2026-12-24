@@ -3,7 +3,15 @@ import { NET, ROOM, TICK_HZ, TICK_MS } from '../../src/shared/config.ts';
 import { guestPathToChair, guestPosAt } from '../../src/shared/levels/guest-path.ts';
 import { levelById } from '../../src/shared/levels/index.ts';
 import { parseLevel } from '../../src/shared/levels/parse.ts';
-import type { GuestWalkWire } from '../../src/shared/sim/types.ts';
+import { Game } from '../../src/shared/sim/game.ts';
+import { RULES } from '../../src/shared/sim/rules.ts';
+import type {
+  CallWire,
+  GuestWalkWire,
+  OrderWire,
+  PendingCallWire,
+  StationWire,
+} from '../../src/shared/sim/types.ts';
 import { Client, inside, migrate, newPlayer, newRoom, play, skip, until } from './helpers.ts';
 
 beforeAll(migrate);
@@ -113,5 +121,77 @@ describe('W5 (2/3) 伺服器：客人走進門、暫停、延遲一致性與斷�
     await advanceTicks(code, NET.snapshotEveryTicks, [a, back]);
     const guestKeysOf = (c: Client) => [...c.entities.keys()].filter((k) => /^[ow]\d+$/.test(k)).sort();
     expect(guestKeysOf(back)).toEqual(guestKeysOf(a));
+  });
+
+  it('斷線重連：櫃檯等結帳（p/n）與桌邊續點空檔（again）看得到同一位客人', async () => {
+    // 1. 櫃檯 2-4：在 p/n 期間斷線重連，回來看得到相同 id 與 stand
+    const code1 = await newRoom();
+    const a1 = await Client.join(code1, newPlayer('主'));
+    const b1 = await Client.join(code1, newPlayer('副'));
+    await inside(code1, (room) => {
+      for (const p of Object.values(room.data!.progress)) p.stars['2-3'] = 1;
+    });
+    await play(code1, [a1, b1], '2-4');
+    await inside(code1, (room) => {
+      const g = room.flow!.game!;
+      const serve = g.map.stations.find((s) => s.kind === 'serve')!;
+      const s = g.save();
+      s.orders = [];
+      s.arrivals = [];
+      s.call = {
+        id: 77,
+        at: serve.id,
+        stand: 2,
+        seat: null,
+        k: s.tick + RULES.named.counterDelayTicks,
+        g: 0,
+        on: false,
+        asked: null,
+        pay: 45,
+        tip: 15,
+      };
+      // 直接更新 room.flow.game 以驗證重連快照同步
+      room.flow!.game = Game.load(g.level, s);
+    });
+    await b1.close();
+    await advanceTicks(code1, NET.snapshotEveryTicks, [a1]);
+    const back1 = await Client.join(code1, b1.player, b1.seat);
+    await back1.ping();
+    const p1 = back1.entities.get('p') as unknown as PendingCallWire | undefined;
+    const n1 = back1.entities.get('n') as unknown as CallWire | undefined;
+    if (p1) {
+      expect(p1).toEqual({ id: 77, stand: 2 });
+      expect(n1).toBeUndefined();
+    } else {
+      expect(n1?.id).toBe(77);
+      expect(n1?.stand).toBe(2);
+    }
+
+    // 2. 桌邊 1-6：續點空檔期間斷線重連，拿到的 s<chair>.again === 1
+    const code2 = await newRoom();
+    const a2 = await Client.join(code2, newPlayer('主2'));
+    const b2 = await Client.join(code2, newPlayer('副2'));
+    await play(code2, [a2, b2], '1-6');
+    const chairId = await inside(code2, (room) => {
+      const g = room.flow!.game!;
+      const ent = g.entities();
+      const chair = g.map.stations.find(
+        (s) =>
+          s.kind === 'chair' &&
+          !Object.entries(ent).some(([k, v]) => k[0] === 'o' && (v as unknown as OrderWire).at === s.id),
+      )!;
+      g.kitchen.at(chair.id).again = true;
+      return chair.id;
+    });
+    await b2.close();
+    await advanceTicks(code2, NET.snapshotEveryTicks, [a2]);
+    const back2 = await Client.join(code2, b2.player, b2.seat);
+    await back2.ping();
+    const sw = back2.entities.get(chairId) as unknown as StationWire | undefined;
+    expect(sw?.again).toBe(1);
+    const hasOrderAtChair = [...back2.entities.entries()].some(
+      ([k, v]) => k[0] === 'o' && (v as unknown as OrderWire).at === chairId,
+    );
+    expect(hasOrderAtChair).toBe(false);
   });
 });

@@ -415,6 +415,7 @@ export class Kitchen {
     if (st.i && st.m !== undefined) out.m = st.m;
     if (st.on && st.on.length > 0) out.on = st.on;
     if (st.eat !== undefined) out.eat = st.eat;
+    if (st.again) out.again = 1;
     if (st.tip) out.tip = st.tip;
     if (st.buf) {
       out.buf = {
