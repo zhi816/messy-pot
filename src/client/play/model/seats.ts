@@ -82,6 +82,10 @@ export const seatStations = (map: LevelMap): Station[] => {
 /** 整張地圖當成一個畫面 */
 export const wholeMap = (map: LevelMap): ScreenRect => [0, 0, map.grid.w, map.grid.h];
 
+/** 客人站在最下面那一排（出餐口在畫面下緣）：泡泡都在食譜欄上面，那裡不能再放別的字 */
+export const guestsBelow = (level: Pick<LevelDef, 'stand' | 'map'>): boolean =>
+  (level.stand ?? []).some(([, y]) => y >= level.map.length);
+
 /** 這個畫面看得到的站位（以畫面左上角那一格為 0,0）。站在畫面的轉角外面不算 */
 export function standsIn(level: LevelDef, [ox, oy, w, h]: ScreenRect): { k: number; x: number; y: number }[] {
   return (level.stand ?? []).flatMap(([sx, sy], k) => {
