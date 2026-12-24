@@ -45,7 +45,7 @@ def main():
         got = dict(pool.imap_unordered(piece, jobs, 1))
         sets = {k: sum((got[(k, i)] for i in range(len(mod(k).PIECES))), []) for k in SETS}
         res = dict(pool.map(shade, [(k, sets[k], [p for p in sets[k] if p.cat == 'hairbare']) for k in SETS], 1))
-    parts = sum((res[k] for k in SETS), [])
+    parts = [p for i, k in enumerate(SETS) for p in res[k] if i == 0 or p.cat != 'base']      # everyone shares one pair of hands
     write_glb(out, parts)
     dressed = {k: sum(len(p.f) for p in res[k] if p.cat != 'hairbare') for k in SETS}
     json.dump(dict(palettes={k: mod(k).PALETTE for k in SETS}, gloss={k: mod(k).GLOSS for k in SETS}, tris={p.name: len(p.f) for p in parts}, tris_dressed=dressed, pivots=PIVOTS, lift={k: getattr(mod(k), 'LIFT', .12) for k in SETS}, stride={k: getattr(mod(k), 'STRIDE', 1.0) for k in SETS},

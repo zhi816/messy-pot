@@ -13,8 +13,8 @@
 |---|---|---|---|---|---|
 | `assets/glb/characters/chef.glb` | 3D 模型（角色全部換裝零件與手持食材） | Claude（AI）用 `art/blender/char.py` 以程式在 Blender 建模，原創 | 本專案所有 | 是：整個模型由 AI 寫程式生成 | 參考圖只參考材質與比例；沒有複製參考圖角色或任何現成 IP |
 | `assets/glb/characters/chefs.glb`、`chefs.json` | 3D 模型（第二代小廚師四位：蘑菇、荷包蛋、融化冰淇淋、辣椒） | Claude（AI）用 `art/blender/chefs.py`、`chef_*.py` 程式建模，原創 | 本專案所有 | 是：同上 | 樣品，還沒接進遊戲；沒有複製參考圖角色或任何現成 IP |
-| `assets/glb/characters/dolls.glb`、`dolls.json` | 3D 模型（第四版小廚師樣品兩位：荷包蛋、香菇） | Claude（AI）用 `art/blender/dolls.py`、`doll*.py` 程式建模，原創 | 本專案所有 | 是：同上 | 參考圖只學比例、眼睛畫法與材質，沒有複製角色；還沒放進遊戲 |
-| `assets/glb/ingredients/foods.glb`、`foods.json` | 3D 模型（第四版食材樣品：番茄、香菇、蛋） | Claude（AI）用 `art/blender/foods.py` 程式建模，原創 | 本專案所有 | 是：同上 | 還沒放進遊戲 |
+| `assets/glb/characters/dolls.glb`、`dolls-lite.glb`、`dolls.json` | 3D 模型（第四版小廚師樣品兩位：荷包蛋、香菇） | Claude（AI）用 `art/blender/dolls.py`、`doll*.py` 程式建模，原創 | 本專案所有 | 是：同上 | 參考圖只學比例、眼睛畫法與材質，沒有複製角色；還沒放進遊戲 |
+| `assets/glb/ingredients/foods.glb`、`foods-lite.glb`、`foods.json` | 3D 模型（第四版食材樣品：番茄、香菇、蛋；滷肉飯、番茄湯、炒青菜；飯碗、湯碗、盤子） | Claude（AI）用 `art/blender/foods.py`、`dishes.py` 程式建模，原創 | 本專案所有 | 是：同上 | 還沒放進遊戲 |
 | `assets/glb/kitchen/kitchen-kit.glb` | 3D 模型（模組化廚房零件 35 種，含盆栽與設備） | Claude（AI）用 `art/blender/kit.py`、`props.py` 程式建模，原創 | 本專案所有 | 是：同上 | 沒有使用 KayKit 或其他素材包 |
 | `assets/glb/kitchen/kitchen-sample.glb` | 3D 模型（樣張廚房，由上面方塊組成） | 同上 | 本專案所有 | 是：同上 | 只給預覽與效能測試用 |
 | `assets/glb/ingredients/items.glb` | 3D 模型（10 種食材的生／切／熟／焦、盤子、碗、湯、煙、蒸氣） | Claude（AI）用 `art/blender/items.py` 程式建模，原創 | 本專案所有 | 是：同上 | |
@@ -25,6 +25,7 @@
 |---|---|---|---|
 | Blender 5.3.1（PyPI `bpy`） | 無介面執行建模腳本、烘焙 AO | GPL-3.0 | Blender 產出的模型不受 GPL 約束 |
 | gltfpack 1.3.0（meshoptimizer） | 網格壓縮與量化 | MIT | 只在建置時使用 |
+| meshoptimizer 0.25.0（npm） | 產生簡化版（`art/blender/lite.mjs`） | MIT | 只在建置時使用 |
 | three.js 0.170（遊戲執行時讀模型） | 3D 引擎 | MIT | 遊戲程式那邊登記 |
 
 ## 待解決的授權問題

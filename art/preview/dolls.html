@@ -19,7 +19,7 @@ import { makeStage, loadChefs, loadKitchen, loadFoods, Chef } from './chefs.js';
 import L from './layout.js';
 const A = '../../assets/glb/', $ = i => document.getElementById(i), json = async u => (await fetch(u)).json();
 const NAME = { mushroom: '香菇', egg: '荷包蛋' }, SETS = Object.keys(NAME), T = L.T, ROWS = L.layout.length, COLS = L.layout[0].length;
-const st = makeStage($('c')), [parts, look, foods, room] = await Promise.all([loadChefs(A + 'characters/dolls.glb'), json(A + 'characters/dolls.json'), json(A + 'ingredients/foods.json').then(m => loadFoods(A + 'ingredients/foods.glb', m)),
+const st = makeStage($('c')), [parts, look, foods, room] = await Promise.all([loadChefs(A + 'characters/dolls-lite.glb'), json(A + 'characters/dolls.json'), json(A + 'ingredients/foods.json').then(m => loadFoods(A + 'ingredients/foods-lite.glb', m)),
   loadKitchen(A + 'kitchen/kitchen-sample.glb', L.slots, L.venues.cosy.pal)]);
 st.scene.add(...Object.values(room)); Object.assign(st.sun.shadow.camera, { left: -4.6, right: 4.6, top: 4, bottom: -4 }); st.sun.shadow.camera.updateProjectionMatrix();
 // ingredients on the free counters
@@ -42,7 +42,10 @@ const chefs = SETS.map((k, i) => {
   const wear = { hat: k, hair: k, eyes: k, mouth: k, outfit: k, acc: k }, ch = new Chef(parts, wear, palOf(wear), p => look.gloss[p.var], look.stride, look.lift);
   ch.look = wear; ch.path = []; ch.root.position.copy(at(3 + 2 * i, 4)); st.scene.add(ch.root); return ch;
 });
-let me = 0, near = false, turn = 0, view = 0;
+let me = 0, near = false, turn = 0, view = 0, fine = null;
+// light models in the kitchen, the fine one for whoever is looked at up close (fetched after the kitchen shows)
+const dress = () => chefs.forEach((ch, i) => { const p = near && i === me && fine || parts; if (ch.parts !== p) { ch.parts = p; ch.wear(ch.look, palOf(ch.look)); } });
+loadChefs(A + 'characters/dolls.glb').then(p => { fine = p; dress(); });
 const CATS = [['hat', '頭飾'], ['hair', '頭髮'], ['face', '臉'], ['outfit', '衣服']];
 function bar() {
   const w = chefs[me].look; $('bar').replaceChildren(...CATS.map(([c, t]) => {
@@ -55,8 +58,8 @@ function bar() {
   }));
 }
 bar(); $('tip').textContent = '點地板走路，下面換裝';
-$('who').onclick = () => { me = 1 - me; turn = 0; bar(); };
-$('near').onclick = () => { near = !near; turn = 0; $('near').classList.toggle('on', near); $('near').textContent = near ? '回廚房' : '拉近看'; $('tip').textContent = near ? '左右拖曳可以轉身' : '點地板走路，下面換裝'; };
+$('who').onclick = () => { me = 1 - me; turn = 0; dress(); bar(); };
+$('near').onclick = () => { near = !near; turn = 0; dress(); $('near').classList.toggle('on', near); $('near').textContent = near ? '回廚房' : '拉近看'; $('tip').textContent = near ? '左右拖曳可以轉身' : '點地板走路，下面換裝'; };
 const cam = st.camera, ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); let down = null;
 $('c').onpointerdown = e => { down = [e.clientX, turn]; };
 $('c').onpointermove = e => { if (down && near) turn = down[1] + (e.clientX - down[0]) * .012; };
@@ -80,5 +83,5 @@ function draw() {
   cam.position.set(t.x, t.y + d * Math.sin(el), t.z + d * Math.cos(el)); cam.lookAt(t); cam.updateProjectionMatrix(); st.renderer.render(st.scene, cam);
 }
 let last = performance.now(); (function loop(now) { step(Math.min(.05, (now - last) / 1000 || 0)); last = now; draw(); requestAnimationFrame(loop); })(last);
-window.__try = { chefs, step, draw, tile, at, cam, get me() { return me; } };
+window.__try = { chefs, st, step, draw, tile, at, cam, get me() { return me; } };
 </script></html>

@@ -24,7 +24,37 @@
   "yolk",
   "yolkDeep",
   "light",
-  "pepper"
+  "pepper",
+  "glaze",
+  "glazeWarm",
+  "glazeOut",
+  "clay",
+  "indigo",
+  "sage",
+  "sageDark",
+  "caramel",
+  "rice",
+  "riceWarm",
+  "sauce",
+  "sauceThin",
+  "skin",
+  "fat",
+  "lean",
+  "radish",
+  "radishEdge",
+  "herb",
+  "herbPale",
+  "soup",
+  "soupThin",
+  "cream",
+  "oil",
+  "greens",
+  "greensPale",
+  "greensDeep",
+  "juice",
+  "garlic",
+  "garlicBrown",
+  "chilli"
  ],
  "palette": {
   "tomato": "#e6402e",
@@ -51,7 +81,37 @@
   "yolk": "#ffb42e",
   "yolkDeep": "#f1861a",
   "light": "#ffffff",
-  "pepper": "#4d3a33"
+  "pepper": "#4d3a33",
+  "glaze": "#fbf1e0",
+  "glazeWarm": "#eed6b4",
+  "glazeOut": "#f7ead6",
+  "clay": "#b98a63",
+  "indigo": "#4f6d8f",
+  "sage": "#a3b79c",
+  "sageDark": "#738c72",
+  "caramel": "#94643f",
+  "rice": "#fffaf0",
+  "riceWarm": "#f0dcbc",
+  "sauce": "#4e2110",
+  "sauceThin": "#8c4a20",
+  "skin": "#6d2f16",
+  "fat": "#dd9a55",
+  "lean": "#874120",
+  "radish": "#fbcf4a",
+  "radishEdge": "#e9a92a",
+  "herb": "#5fa045",
+  "herbPale": "#a9cf7a",
+  "soup": "#dc4326",
+  "soupThin": "#f0743c",
+  "cream": "#fff0dc",
+  "oil": "#ff9d55",
+  "greens": "#2f7336",
+  "greensPale": "#d3e6a8",
+  "greensDeep": "#2c6a33",
+  "juice": "#cfa76a",
+  "garlic": "#fbeac6",
+  "garlicBrown": "#d79a4c",
+  "chilli": "#d93a28"
  },
  "blend": {
   "tomato": "tomatoTop",
@@ -63,7 +123,17 @@
   "stem": "stemDark",
   "shell": "shellDark",
   "white": "crisp",
-  "yolk": "yolkDeep"
+  "yolk": "yolkDeep",
+  "glaze": "glazeWarm",
+  "glazeOut": "glazeWarm",
+  "sage": "sageDark",
+  "rice": "riceWarm",
+  "sauce": "sauceThin",
+  "radish": "radishEdge",
+  "herb": "herbPale",
+  "soup": "soupThin",
+  "greens": "greensPale",
+  "garlic": "garlicBrown"
  },
  "gloss": {
   "tomato": 0.88,
@@ -81,7 +151,35 @@
   "crisp": 0.4,
   "yolk": 1.0,
   "yolkDeep": 0.95,
-  "light": 0.6
+  "light": 0.6,
+  "glaze": 0.72,
+  "glazeWarm": 0.68,
+  "glazeOut": 0.66,
+  "clay": 0.1,
+  "indigo": 0.66,
+  "sage": 0.62,
+  "sageDark": 0.6,
+  "caramel": 0.62,
+  "rice": 0.42,
+  "riceWarm": 0.36,
+  "sauce": 1.0,
+  "sauceThin": 0.95,
+  "skin": 0.95,
+  "fat": 0.95,
+  "lean": 0.8,
+  "radish": 0.7,
+  "herb": 0.4,
+  "soup": 1.0,
+  "soupThin": 1.0,
+  "cream": 0.75,
+  "oil": 1.0,
+  "greens": 0.72,
+  "greensPale": 0.66,
+  "greensDeep": 0.5,
+  "juice": 1.0,
+  "garlic": 0.5,
+  "garlicBrown": 0.55,
+  "chilli": 0.9
  },
  "items": {
   "item_tomato_raw": {
@@ -137,6 +235,60 @@
     0.046
    ],
    "floor": 0.0005
+  },
+  "dish_braised_pork_rice": {
+   "tris": 16332,
+   "size": [
+    0.267,
+    0.267,
+    0.203
+   ],
+   "floor": 0.0
+  },
+  "dish_tomato_soup": {
+   "tris": 8164,
+   "size": [
+    0.342,
+    0.286,
+    0.109
+   ],
+   "floor": 0.0
+  },
+  "dish_stir_fried_greens": {
+   "tris": 12154,
+   "size": [
+    0.338,
+    0.338,
+    0.097
+   ],
+   "floor": 0.0
+  },
+  "ware_ricebowl": {
+   "tris": 3601,
+   "size": [
+    0.267,
+    0.267,
+    0.116
+   ],
+   "floor": 0.0
+  },
+  "ware_soupbowl": {
+   "tris": 2860,
+   "size": [
+    0.342,
+    0.286,
+    0.098
+   ],
+   "floor": 0.0
+  },
+  "ware_plate": {
+   "tris": 2016,
+   "size": [
+    0.338,
+    0.338,
+    0.032
+   ],
+   "floor": 0.0
   }
  }
 }

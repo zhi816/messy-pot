@@ -168,6 +168,8 @@ def outfit():
     zs = (.390, .372, .338, .300, .268, .240, .205, .170, .138, .1175, .1125, .1160, .150, .158)
     v, f, _, (_, row) = revolve(lambda a: [(max(sdf_r(a, z) - (0, 0, .004, .022, 9)[max(0, i - 9)], .002), z) for i, z in enumerate(zs)], 40, squash=SQ)
     out = [Part(f'outfit_{K}_dress', 'body', 'outfit', K, 'outfit', v, f, normals(v, f, weld=True), 'outfitDark', np.where(row > 9, 1, .9 * smoothstep(.160, .112, v[:, 2])))]
+    v, f, _, _ = revolve(lambda a: [(0, .4070), (.030, .4060), (.050, .4005), (.0625, .3900), (.0650, .3780)], 20, squash=SQ)      # a neck: seen when the head tips up on a walk
+    out.append(Part(f'outfit_{K}_neck', 'body', 'outfit', K, 'skin', v, f, normals(v, f, weld=True)))
     # collar: two round petals in front, two behind
     low = loop([(0, .352), (14, .334), (45, .312), (80, .322), (100, .330), (135, .316), (166, .330), (180, .346), (194, .330), (225, .316), (260, .330), (280, .322), (315, .312), (346, .334)], 7)
     col = lambda P: pad(dress(P), (low(polar_body(P)[0]) - P[:, 2]) * .95, .0125, .0060)

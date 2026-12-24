@@ -37,7 +37,7 @@
    "pupil": "#1c2036",
    "iris": "#76a6da",
    "irisDark": "#4f82bf",
-   "lash": "#8a3a2a",
+   "lash": "#4a372c",
    "lip": "#94452f",
    "brow": "#5b3323",
    "hair": "#8d6549",
@@ -106,6 +106,7 @@
   "hat_mushroom_little1": 190,
   "hat_mushroom_stem1": 100,
   "outfit_mushroom_dress": 1040,
+  "outfit_mushroom_neck": 140,
   "outfit_mushroom_collar": 439,
   "outfit_mushroom_apron": 439,
   "outfit_mushroom_band": 156,
@@ -160,7 +161,7 @@
   "outfit_egg_sole_legR": 288
  },
  "tris_dressed": {
-  "mushroom": 15096,
+  "mushroom": 15236,
   "egg": 14646
  },
  "pivots": {

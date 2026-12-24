@@ -15,10 +15,26 @@ from chef_common import bake_ao, write_glb
 
 PAL = dict(tomato='#e6402e', tomatoTop='#f58a45', flesh='#f27a64', fleshCore='#ffc4ac', gel='#d9452b', seed='#ffe7ad', leaf='#6fa84f', leafDark='#467f3b',
            cap='#7f4b36', capRim='#d2a67c', cut='#fff1da', cutDark='#e6c49a', gill='#f3dcb8', gillDark='#94694a', stem='#fbead0', stemDark='#dcbd92',
-           shell='#fbe3cb', shellDark='#e8b48b', freckle='#d3a07c', white='#fffaf0', crisp='#c98638', yolk='#ffb42e', yolkDeep='#f1861a', light='#ffffff', pepper='#4d3a33')
+           shell='#fbe3cb', shellDark='#e8b48b', freckle='#d3a07c', white='#fffaf0', crisp='#c98638', yolk='#ffb42e', yolkDeep='#f1861a', light='#ffffff', pepper='#4d3a33',
+           glaze='#fbf1e0', glazeWarm='#eed6b4', glazeOut='#f7ead6', clay='#b98a63', indigo='#4f6d8f', sage='#a3b79c', sageDark='#738c72', caramel='#94643f',
+           rice='#fffaf0', riceWarm='#f0dcbc', sauce='#4e2110', sauceThin='#8c4a20', skin='#6d2f16', fat='#dd9a55', lean='#874120', radish='#fbcf4a', radishEdge='#e9a92a', herb='#5fa045', herbPale='#a9cf7a',
+           soup='#dc4326', soupThin='#f0743c', cream='#fff0dc', oil='#ff9d55', greens='#2f7336', greensPale='#d3e6a8', greensDeep='#2c6a33', juice='#cfa76a', garlic='#fbeac6', garlicBrown='#d79a4c', chilli='#d93a28')
 SLOTS = list(PAL)
-BLEND = dict(tomato='tomatoTop', flesh='fleshCore', leaf='leafDark', cap='capRim', cut='cutDark', gill='gillDark', stem='stemDark', shell='shellDark', white='crisp', yolk='yolkDeep')
-GLOSS = dict(tomato=.88, tomatoTop=.80, flesh=.55, fleshCore=.45, gel=.80, seed=.6, leaf=.25, cap=.45, capRim=.25, cut=.18, shell=.30, white=.45, crisp=.40, yolk=1.0, yolkDeep=.95, light=.6)
+BLEND = dict(tomato='tomatoTop', flesh='fleshCore', leaf='leafDark', cap='capRim', cut='cutDark', gill='gillDark', stem='stemDark', shell='shellDark', white='crisp', yolk='yolkDeep',
+             glaze='glazeWarm', glazeOut='glazeWarm', sage='sageDark', rice='riceWarm', sauce='sauceThin', radish='radishEdge', herb='herbPale', soup='soupThin', greens='greensPale', garlic='garlicBrown')
+GLOSS = dict(tomato=.88, tomatoTop=.80, flesh=.55, fleshCore=.45, gel=.80, seed=.6, leaf=.25, cap=.45, capRim=.25, cut=.18, shell=.30, white=.45, crisp=.40, yolk=1.0, yolkDeep=.95, light=.6,
+             glaze=.72, glazeWarm=.68, glazeOut=.66, clay=.10, indigo=.66, sage=.62, sageDark=.60, caramel=.62, rice=.42, riceWarm=.36, sauce=1.0, sauceThin=.95, skin=.95, fat=.95, lean=.80, radish=.70, herb=.40,
+             soup=1.0, soupThin=1.0, cream=.75, oil=1.0, greens=.72, greensPale=.66, greensDeep=.5, juice=1.0, garlic=.50, garlicBrown=.55, chilli=.90)
+
+
+LIGHT = [False]      # True while the light versions for the game are built: round things with fewer sides, fewer and bigger grains
+
+
+def keep(parts):
+    """already as light as it should get: lite.mjs leaves these alone"""
+    for p in parts:
+        p.name = 'keep'
+    return parts
 
 
 def P_(slot, v, f, n=None, mix=None):
@@ -131,8 +147,10 @@ def tomato_slice(turn=0.0, r=.057, h=.023):
         for q, (da, rr) in enumerate(((-.27, .66), (.05, .54), (.30, .68))):
             p = np.array([math.sin(a0 + da), math.cos(a0 + da)]) * r * rr
             v, f, _, _ = revolve(lambda _: [(0, .0030), (.0042, -.0004)], 8, squash=.62)
+            if LIGHT[0]:                                            # two triangles
+                v, f = np.array([(-.0044, 0, .0010), (0, -.0030, .0010), (.0044, 0, .0010), (0, .0030, .0010)]), np.array([(0, 1, 2), (0, 2, 3)])
             v = v @ sdf.rot((0, 0, 1), -(a0 + da)).T + V(p[0], p[1], h + .0022)
-            out.append(P_('seed', v, f))
+            out += keep([P_('seed', v, f)]) if LIGHT[0] else [P_('seed', v, f)]
     return out
 
 
@@ -301,28 +319,67 @@ def egg_cooked():
 
 
 ITEMS = dict(item_tomato_raw=tomato_raw, item_tomato_cut=tomato_cut, item_mushroom_raw=mushroom_raw, item_mushroom_cut=mushroom_cut, item_egg_raw=egg_raw, item_egg_cooked=egg_cooked)
-FLAT = ('freckle', 'pepper', 'light', 'seed', 'gillDark', 'capRim')
+FLAT = ('freckle', 'pepper', 'light', 'seed', 'gillDark', 'capRim', 'oil')
+
+
+def seen(v, f, rays=40, low=30):
+    """faces a camera above the table can ever see: the game looks down at food, so the rest is left out of the light version"""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromPolygons(v.tolist(), f.tolist())
+    i = np.arange(rays) + .5
+    z = math.sin(math.radians(low)) + (1 - math.sin(math.radians(low))) * i / rays
+    a = math.pi * (1 + 5 ** .5) * i
+    D = np.stack([np.cos(a) * np.sqrt(1 - z * z), np.sin(a) * np.sqrt(1 - z * z), z], 1)
+    T = v[f]
+    n = unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]))
+    out = np.zeros(len(f), bool)
+    for w in ((1 / 3, 1 / 3, 1 / 3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8)):
+        c = np.einsum('k,ikj->ij', np.array(w), T) + n * 2e-4
+        for k in np.where(~out)[0]:
+            o = Vector(c[k])
+            out[k] = any(tree.ray_cast(o, Vector(d), 1.0)[0] is None for d in D[D @ n[k] > .02])
+    return out
 
 
 def main():
     out = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'foods.glb')
-    parts, info = [], {}
-    for name, make in ITEMS.items():
-        ps = make()
+    from dishes import DISHES
+    only = os.environ.get('FOODS')                                  # FOODS=dish,ware python3 foods.py out/x.glb : a few of them, for a quick look
+    parts, light, info = [], [], {}
+
+    def bake(ps):
         bake_ao([p for p in ps if p.slot not in FLAT], ps, 80, .10)
         v, f, n, col, b = [], [], [], [], 0
         for p in ps:
+            if p.slot == 'rice':                                    # steamed rice glows: light passes between the grains
+                p.ao = 1 - (1 - p.ao) * .5
             v.append(p.v); n.append(p.n); f.append(p.f + b); b += len(p.v)
-            col.append(np.stack([p.ao, np.full(len(p.v), SLOTS.index(p.slot) / 63), p.mix], 1))
-        q = Part(name, 'body', 'food', 'food', '', np.vstack(v), np.vstack(f), np.vstack(n))
-        q.color, q.extras = np.vstack(col), dict(item=name)
+            col.append(np.stack([p.ao, np.full(len(p.v), SLOTS.index(p.slot) / 63), p.mix, np.full(len(p.v), p.name != 'keep')], 1))      # alpha 0 = keep as it is
+        return np.vstack(v), np.vstack(f), np.vstack(n), np.vstack(col)
+
+    for name, make in {**ITEMS, **DISHES}.items():
+        if only and not name.startswith(tuple(only.split(','))):
+            continue
+        v, f, n, col = bake(make())
+        q = Part(name, 'body', 'food', 'food', '', v, f, n)
+        q.color, q.extras = col[:, :3], dict(item=name)
         parts.append(q)
+        LIGHT[0] = True
+        v, f, n, col = bake(make())
+        LIGHT[0] = False
+        ids, g = np.unique(f[seen(v, f)], return_inverse=True)                          # what lite.mjs starts from
+        w = Part(name, 'body', 'food', 'food', '', v[ids], g.reshape(-1, 3), n[ids])
+        w.color, w.extras = col[ids], q.extras
+        light.append(w)
         info[name] = dict(tris=len(q.f), size=[round(float(x), 3) for x in np.ptp(q.v, 0)], floor=round(float(q.v[:, 2].min()), 4))
         print(name, info[name], flush=True)
     write_glb(out, parts)
+    write_glb(out.replace('.glb', '_seen.glb'), light)
     json.dump(dict(slots=SLOTS, palette=PAL, blend=BLEND, gloss=GLOSS, items=info), open(out.replace('.glb', '.json'), 'w'), indent=1)
     print('FOODS', len(parts), 'TRIS', sum(i['tris'] for i in info.values()))
 
 
 if __name__ == '__main__':
-    main()
+    import foods                                                    # one copy of this module, shared with dishes.py
+    foods.main()

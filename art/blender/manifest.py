@@ -20,6 +20,10 @@ def nodes(path):
                             rotation=nd.get('rotation'), extras=nd.get('extras', {})))
     return res, g.get('extensionsUsed', [])
 
+def tris(path):
+    g = gltf_json(path)
+    return {nd['name']: g['accessors'][g['meshes'][nd['mesh']]['primitives'][0]['indices']]['count'] // 3 for nd in g['nodes'] if 'mesh' in nd}
+
 def load(name):
     p = os.path.join(OUT, name)
     return json.load(open(p)) if os.path.exists(p) else {}
@@ -32,10 +36,12 @@ files = {
     'characters/chef.glb': 'Every chef part (all variants). Assemble by userData group/cat/var; colour by userData.slot.',
     'characters/chefs.glb': 'Second-generation chefs (hair, hat, face, clothes as one set each). Assemble by userData group/cat/var; colours in chefs.json.',
     'characters/dolls.glb': 'Fourth look (samples, not in the game yet). Same rules as chefs.glb, plus cat hairbare = the full hairdo for a bare head; hair = the one worn under headwear.',
+    'characters/dolls-lite.glb': 'dolls.glb with about a third of the triangles, for the game; same nodes, same dolls.json.',
     'kitchen/kitchen-kit.glb': 'Modular kitchen pieces, one node each, 1 tile = 0.75 m. Colour by palette slot per venue.',
     'kitchen/kitchen-sample.glb': 'The sample 9x6 kitchen assembled from the kit, merged into one mesh (preview / benchmark only).',
     'ingredients/items.glb': 'Ingredients raw/cut/cooked/burnt, plate, bowl, soup fill, smoke and steam.',
-    'ingredients/foods.glb': 'Fourth look (samples, not in the game yet): same node names, sizes and slot decoding as items.glb, plus COLOR_0.b = blend and gloss per slot.',
+    'ingredients/foods.glb': 'Fourth look (samples, not in the game yet): same node names, sizes and slot decoding as items.glb, plus COLOR_0.b = blend and gloss per slot. Also three finished dishes (dish_*) and their empty bowls and plate (ware_*).',
+    'ingredients/foods-lite.glb': 'foods.glb for the game: about 490 triangles per ingredient, 1100-1400 per dish, nothing underneath (the camera looks down); same nodes, same foods.json.',
 }
 man = dict(
     version=1,
@@ -86,5 +92,9 @@ if dolls:
 foods = load('foods.json')
 if foods:
     man['files']['ingredients/foods.glb'].update(colour='COLOR_0 = (occlusion, slot / 63, blend from slot to blend[slot]); slots, palette, blend and gloss are in ingredients/foods.json', items=foods['items'])
+for name in ('characters/dolls-lite', 'ingredients/foods-lite'):
+    p = os.path.join(OUT, os.path.basename(name) + '.glb')
+    if os.path.exists(p):
+        man['files'][name + '.glb']['triangles'] = tris(p)
 json.dump(man, open(MAN, 'w'), indent=1, ensure_ascii=False)
 print('manifest', sum(f['bytes'] for f in man['files'].values()), 'bytes in', len(man['files']), 'files')

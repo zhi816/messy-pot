@@ -13,6 +13,11 @@ const bc = document.createElement('canvas'); bc.width = bc.height = 256; const b
 gr.addColorStop(0, 'rgba(110,64,44,.46)'); gr.addColorStop(.45, 'rgba(110,64,44,.24)'); gr.addColorStop(1, 'rgba(110,64,44,0)'); bx.fillStyle = gr; bx.fillRect(0, 0, 256, 256);
 const blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false }), blobGeo = new THREE.PlaneGeometry(.74, .66).rotateX(-Math.PI / 2);
 let chefs = [], room = null, table = null; const larder = {};
+// raw: a json of plain arrays {name: {p, n, c, i}}, how the current game builds its dishes, for old/new comparisons
+const rawMesh = async (url, name) => {
+  const s = (larder[url] ??= await (await fetch(url)).json())[name], g = new THREE.BufferGeometry(); for (const [k, a] of [['position', s.p], ['normal', s.n], ['color', s.c]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), 3));
+  g.setIndex(s.i); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 })); m.castShadow = m.receiveShadow = true; m.material.shadowSide = THREE.DoubleSide; return m;
+};
 window.shot = async o => {
   room?.removeFromParent(); room = null; const sc = st.sun.shadow.camera, half = o.half || (o.kitchen ? 5 : 2.4);
   Object.assign(sc, { left: -half, right: half, top: half, bottom: -half }); sc.updateProjectionMatrix();
@@ -28,7 +33,7 @@ window.shot = async o => {
     table = new THREE.Group(); st.scene.add(table);
     const man = o.foods.some(f => f.old) && (await (await fetch('../../assets/glb/manifest.json')).json()).files['ingredients/items.glb'];
     const get = async old => larder[old] ??= old ? await loadFoods('../../assets/glb/ingredients/items.glb', { slots: man.slots, palette: man.palette }) : await loadFoods(q.get('foods') || '../../assets/glb/ingredients/foods.glb', await (await fetch((q.get('foods') || '../../assets/glb/ingredients/foods.glb').replace('.glb', '.json'))).json());
-    for (const f of o.foods) { const m = (await get(!!f.old))[f.name].clone(); m.position.set(f.x || 0, f.y || 0, f.z || 0); m.rotation.y = (f.yaw || 0) * Math.PI / 180; m.scale.setScalar(f.s || 1); table.add(m); }
+    for (const f of o.foods) { const m = f.raw ? await rawMesh(f.raw, f.name) : (await get(!!f.old))[f.name].clone(); m.position.set(f.x || 0, f.y || 0, f.z || 0); m.rotation.y = (f.yaw || 0) * Math.PI / 180; m.scale.setScalar(f.s || 1); table.add(m); }
     st.sun.shadow.normalBias = .003; st.sun.shadow.bias = -.0001; if (!o.kitchen && !o.pieces) { const fl = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: '#6e402c', opacity: .22 })); fl.receiveShadow = true; table.add(fl); }
   }
   const w = o.w || 900, h = o.h || 900;

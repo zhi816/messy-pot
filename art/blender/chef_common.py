@@ -378,7 +378,7 @@ def write_glb(path, parts, extra=None):
     yup = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1).astype(np.float32)
     for p in parts:
         piv = np.array(getattr(p, 'pivot', PIVOTS[p.group]), float)
-        col = np.stack([p.ao, p.mix, p.mix * 0, p.mix * 0 + 1], 1) if getattr(p, 'color', None) is None else np.c_[p.color, np.ones(len(p.v))]
+        col = np.stack([p.ao, p.mix, p.mix * 0, p.mix * 0 + 1], 1) if getattr(p, 'color', None) is None else p.color if p.color.shape[1] == 4 else np.c_[p.color, np.ones(len(p.v))]
         col = np.round(np.clip(col, 0, 1) * 255).astype(np.uint8)
         at = dict(POSITION=add(yup(p.v - piv), 34962, 5126, 'VEC3', mm=True), NORMAL=add(yup(unit(p.n)), 34962, 5126, 'VEC3'),
                   COLOR_0=add(col, 34962, 5121, 'VEC4', norm=True))

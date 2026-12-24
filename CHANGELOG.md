@@ -8,6 +8,7 @@
 - 斷線規則：有人斷線時其他人繼續玩；沒有人連著才暫停，最多 60 秒（ADR-0008）；掉線滿 10 秒後出單變慢、星線下降
 - 計分：客人離開 −10、燒焦 −5、同一失誤最多扣 10；1 到 4 人門檻分開；紀錄改為每人每關各留一筆最佳（ADR-0009）
 - 第四版荷包蛋男孩：髮型依宇的選擇用回厚厚外翹的版本，吊帶褲改成一整件，走路時褲管接縫不再有鋸齒；兩位角色的鞋底改成平整的邊
+- 第四版荷包蛋男孩的眼線從紅棕改成深咖啡；香菇女孩補上脖子，抬頭時不再看到衣服裡面
 
 ### Fixed
 - 廚房零件的明暗烘焙：先前所有零件疊在一起互相擋光，整間廚房都用最暗的亮度在畫
@@ -18,6 +19,8 @@
 
 ### Added
 - 第四版角色樣品（荷包蛋男孩、香菇女孩）`assets/glb/characters/dolls.glb` 與三樣食材 `assets/glb/ingredients/foods.glb`，還沒放進遊戲；試玩頁 `art/preview/dolls.html`；圖與規則見 `docs/art/redesign-v4/`
+- 第四版滷肉飯、番茄湯、炒青菜和飯碗、湯碗、盤子，收在 `foods.glb`
+- 第四版每個模型多一份遊戲用的簡化版：`dolls-lite.glb`、`foods-lite.glb`，由 `art/blender/lite.mjs` 產生
 - 廚房物品第二版：4 種盆栽、2 種雜貨擺飾，炒鍋、煎台、炸爐、飲料機、餐桌、輸送帶等 9 種正式模型；接進遊戲的補丁 `art/integration/kitchen-v2.patch`（尚未套用）；說明見 `docs/art/KITCHEN_V2.md`
 - 第二代小廚師樣品四位（蘑菇、荷包蛋、融化冰淇淋、辣椒）`assets/glb/characters/chefs.glb`，等宇看過再做其餘角色
 - 素材自動檢查：`art/blender/qa.py`（角色）、`art/blender/qa_kit.py`（廚房）

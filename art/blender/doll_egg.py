@@ -4,7 +4,7 @@ from doll_body import *
 from doll_head import *
 
 K = 'egg'
-PALETTE = dict(skin='#fbdac1', blush='#f6917f', white='#fffdf8', light='#ffffff', eyeShade='#d9b9a6', pupil='#1c2036', iris='#76a6da', irisDark='#4f82bf', lash='#8a3a2a', lip='#94452f', brow='#5b3323',
+PALETTE = dict(skin='#fbdac1', blush='#f6917f', white='#fffdf8', light='#ffffff', eyeShade='#d9b9a6', pupil='#1c2036', iris='#76a6da', irisDark='#4f82bf', lash='#4a372c', lip='#94452f', brow='#5b3323',
                hair='#8d6549', hairTip='#bd8c68', hat='#fffaf0', hatRim='#c98638', yolk='#ffb42e', yolkDeep='#f1861a', pepper='#4d3a33', chive='#7fa34a',
                outfit='#f8f4ea', outfitDark='#e2d6c2', denim='#5f7690', denimDark='#47596f', turn='#a9bccb', button='#ffb42e', scarf='#e8a033', scarfDark='#c47a1c', toast='#f7dfb0', crust='#b8763a',
                sock='#fbf1df', shoe='#e8a033', sole='#fbf1df')

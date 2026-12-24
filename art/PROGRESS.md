@@ -28,7 +28,7 @@
 - 首次載入全部 5 MB 以內、每個角色約 1.4 萬面、點地面走路和換裝不能壞、邊緣與接合處不能破圖。
 
 ## 進度
-0. **角色 v4 重新設計**：荷包蛋（男）、菇菇（女）的頭依參考圖重做完成，荷包蛋的髮型由宇選定為厚厚外翹的版本（不要旁分和鴨尾），吊帶褲與鞋底已重做；番茄、香菇、蛋三樣食材完成。程式在 `art/blender/doll*.py`、`foods.py`，圖在 `docs/art/redesign-v4/`。
+0. **角色 v4 重新設計**：荷包蛋（男）、菇菇（女）的頭依參考圖重做完成，荷包蛋的髮型由宇選定為厚厚外翹的版本（不要旁分和鴨尾），吊帶褲與鞋底已重做；番茄、香菇、蛋三樣食材，以及滷肉飯、番茄湯、炒青菜和碗盤完成，等宇看。每個模型都有精細版和簡化版（`-lite`）。程式在 `art/blender/doll*.py`、`foods.py`、`dishes.py`、`lite.mjs`，圖在 `docs/art/redesign-v4/`。
 1. **第二代角色樣品四位（宇評 60 分，已決定重新設計）**：蘑菇、荷包蛋（男）、融化冰淇淋、辣椒（男）完成，圖在 `docs/art/chefs-v3/`，等宇的意見。每位實際畫出約 1.5–1.6 萬面，比 1.4 萬的目標略高。
 2. **物品與擺飾**：完成，見 `docs/art/KITCHEN_V2.md`，圖在 `docs/art/kitchen-v2/`。接進遊戲的補丁在 `art/integration/`，還沒套用。
 
@@ -36,7 +36,7 @@
 接進遊戲、真機流暢度；第二代的 `chef_body.py` 裡沒用到的舊工具待清。
 
 ## 怎麼建
-- v4：`cd art/blender && ./build.sh dolls`（角色）、`./build.sh foods`（食材）。只做一位：`DOLL_SETS=egg python3 dolls.py out/egg.glb`。共用的臉、眼睛、頭髮外殼在 `doll_head.py`，衣服工具在 `doll_body.py`。
+- v4：`cd art/blender && ./build.sh dolls`（角色）、`./build.sh foods`（食材、菜、碗盤），都會一起產生簡化版；目標面數寫在 `lite_dolls.json`、`lite_foods.json`。只看菜：`FOODS=dish,ware python3 foods.py out/dishes.glb`。只做一位：`DOLL_SETS=egg python3 dolls.py out/egg.glb`。共用的臉、眼睛、頭髮外殼在 `doll_head.py`，衣服工具在 `doll_body.py`。
 - 試玩頁：`art/preview/dolls.html`（點地走路、換裝、放大旋轉）；`art/preview/bundle.mjs` 可以包成一個離線 HTML 檔。
 - `art/blender/chefs.py`（各角色在 `chef_*.py`，共用工具在 `chef_body.py`、`chef_face.py`、`chef_common.py`、`sdf.py`），輸出到 `art/blender/out/`。
 - `CHEF_SETS=egg python3 chefs.py out/egg.glb` 只做一個角色。

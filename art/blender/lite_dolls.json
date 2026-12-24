@@ -1,0 +1,6 @@
+{
+ "face_": 640, "face_mushroom": 740, "mouth_": 40, "eyes_": 0.36, "eyes_egg_white": 200, "eyes_mushroom_white": 300, "eyes_egg_lash": 90, "eyes_mushroom_lash": 90,
+ "hair_": 960, "hairbare_": 1250, "hat_egg": 520, "hat_egg_yolk": 130, "hat_mushroom": 340, "hat_mushroom_star": 110, "hat_mushroom_flecks": 60, "hat_mushroom_gills": 120, "hat_mushroom_little": 60, "hat_mushroom_stem": 36,
+ "outfit_": 0.34, "outfit_mushroom_neck": 0.7, "outfit_mushroom_collar": 0.62, "outfit_mushroom_band": 0.55, "outfit_mushroom_cuff": 0.5, "outfit_mushroom_sole": 0.62, "outfit_mushroom_sock": 0.2, "outfit_mushroom_bow": 0.45,
+ "outfit_egg_sole": 0.62, "outfit_egg_cuff": 0.5, "outfit_egg_turnup": 0.45, "outfit_egg_scarf": 0.42, "hand_": 130, "*": 0.34
+}
