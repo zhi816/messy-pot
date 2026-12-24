@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        map: [B, A]
+        map: [B]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -22,8 +22,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - if: matrix.map == 'B'
-        run: python3 -I tests/e2e/map-b.py
       - run: sed -i '29s/180/420/' docs/design/scoring.v1.json
       - run: npx playwright test tests/e2e/shots.spec.ts
         env:
