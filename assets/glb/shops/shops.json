@@ -892,14 +892,14 @@
    "tris": {
     "inside": 19196,
     "walls": 35068,
-    "out": 37253,
+    "out": 36380,
     "glass": 270,
     "shade": 1084
    },
    "light": {
-    "inside": 2515,
-    "walls": 4605,
-    "out": 3409,
+    "inside": 2523,
+    "walls": 4694,
+    "out": 3405,
     "glass": 137,
     "shade": 350
    }
@@ -1485,9 +1485,9 @@
     "shade": 1549
    },
    "light": {
-    "inside": 3007,
-    "walls": 4001,
-    "out": 2352,
+    "inside": 3050,
+    "walls": 4038,
+    "out": 2387,
     "glass": 280,
     "shade": 383
    }

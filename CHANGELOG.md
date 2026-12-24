@@ -19,6 +19,7 @@
 - `pixijs`、`pixijs-sound` skills（改用 3D Three.js）
 
 ### Added
+- 店面空間樣張 `assets/glb/shops/`：4-1 披薩店、5-1 海灣自助餐，三面全高的牆、窗外的景、斜的和波浪形檯面，附簡化版，還沒放進遊戲；說明見 `docs/art/shops-v1/`
 - 第四版角色樣品（荷包蛋男孩、香菇女孩）`assets/glb/characters/dolls.glb` 與三樣食材 `assets/glb/ingredients/foods.glb`，還沒放進遊戲；試玩頁 `art/preview/dolls.html`；圖與規則見 `docs/art/redesign-v4/`
 - 第四版滷肉飯、番茄湯、炒青菜和飯碗、湯碗、盤子，收在 `foods.glb`
 - 第四版每個模型多一份遊戲用的簡化版：`dolls-lite.glb`、`foods-lite.glb`，由 `art/blender/lite.mjs` 產生

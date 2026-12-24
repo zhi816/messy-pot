@@ -1,6 +1,7 @@
 """Checks every shop against its map.   python3 qa_shops.py out
 
   room     nothing solid where a guest or cook can walk (their feet, r = .3 of a cell, also when they cut a corner), nothing at head height too near
+  street   nothing from outside comes through a wall
   sight    from the game's camera on four phones: how much of a person is hidden by the building, at every place one can stand or sit
   holes    rays through the whole picture: every one ends on the front of something, never on a back or in the void
   flicker  no two colours in the same place
@@ -104,6 +105,11 @@ def check(job):
         bad += 1; q = np.vstack([hit, hit2]); say.append(f'ROOM  {len(q)} points in the way, e.g. ' + ', '.join(f'({p[0] / T + W / 2:.2f}, {H / 2 - p[1] / T:.2f}) h {p[2]:.2f}' for p in q[:: max(len(q) // 4, 1)][:4]))
     else:
         say.append('room ok')
+    o = N[f'shop_{key}_out'][0]; cx, cz = o[:, 0] / T + W / 2, H / 2 - o[:, 1] / T                # nothing from the street may come through a wall
+    ch = np.array([list(r) for r in rows])[np.clip(cz.astype(int), 0, H - 1), np.clip(cx.astype(int), 0, W - 1)]
+    m = (o[:, 2] > .005) & (cx > .02) & (cx < W - .02) & (cz > .02) & (cz < H) & ~np.isin(ch, ['#', 'E'])
+    if m.any():
+        bad += 1; q = o[m]; say.append(f'STREET {m.sum()} points of the outside are in the room, e.g. ({cx[m][0]:.2f}, {cz[m][0]:.2f}) h {q[0, 2]:.2f}')
     gate = (np.abs(pts[:, 0] - xy(info['door']['cell'][0] + .5, 0)[0]) < .62) & (pts[:, 1] > (H / 2 - .45) * T)      # the doorway has its own measure
     head = pts[(pts[:, 2] > .56) & (pts[:, 2] < 1.05) & ~gate]
     m = np.argwhere(middle)[::7]; c = np.stack([(m[:, 1] / K - pad - W / 2) * T, (H / 2 - m[:, 0] / K + pad) * T], 1)

@@ -388,10 +388,10 @@ def street(s):
         if x < 0:
             O = rect(.62, .62, .06, Q(4, 1), at=s.xy(x, zz)); s.out += [solid('trimDeep', O, [(0, z, 1, 0), (0, z + .030, 1, .4), (.05, z + .030, 0, 1)], .3), cap('grass', np.c_[O(.05)[0], np.full(len(O(0)[0]), z + .026)], mix=.4)]
     # beds seen through the windows
-    s.put(S.planter(2.60, .34, .24, slot='brick', seed=5), 10.98, 2.35, z, 90, 'out')
+    s.put(S.planter(2.10, .34, .24, slot='brick', seed=5), 10.98, 2.24, z, 90, 'out')
     s.put(S.planter(2.60, .36, .30, slot='brick', seed=6), 3.15, -.66, z, to='out')
     s.put(S.planter(1.50, .34, .28, slot='brick', seed=8), .28, .16, z, 41, 'out')
-    s.put(S.planter(1.50, .30, .26, slot='brick', seed=9), -.40, 2.86, z, 90, 'out')
+    s.put(S.planter(1.50, .30, .26, slot='brick', seed=9), -.40, 2.68, z, 90, 'out')
     s.put(S.street_lamp(1.45), -1.22, 6.9, z, to='out')
     s.put(S.bicycle(), -.35, 8.72, z, 8, 'out')
     s.put(S.parasol(), 13.35, 1.75, z, to='out'); s.put(S.cafe_table(), 13.35, 1.75, z, to='out')
@@ -587,6 +587,30 @@ def in_sight(v, f, tree):
     return out
 
 
+def on_screen(v, f, eyes, px=4.5e-4):
+    """triangles that own at least one pixel of the game's picture (three pixels per point). in_sight() tries a few spots of
+    each triangle, which misses a large sheet that only shows through the narrow gaps between boards; this one does not"""
+    a = math.radians(50); fwd, up = V(0, math.cos(a), -math.sin(a)), V(0, math.sin(a), math.cos(a))
+    W, H = int(1.30 / px), int(.74 / px)
+    out = np.zeros(len(f), bool)
+    for e in eyes:
+        q = v - e; z = q @ fwd
+        p = np.stack([q[:, 0] / z / px + W / 2, q @ up / z / px + H / 2, 1 / z], 1)[f]                # 1/z is linear on the screen
+        d = (p[:, 1, 0] - p[:, 0, 0]) * (p[:, 2, 1] - p[:, 0, 1]) - (p[:, 1, 1] - p[:, 0, 1]) * (p[:, 2, 0] - p[:, 0, 0])
+        lo = np.clip(np.ceil(p[:, :, :2].min(1)), 0, None).astype(int); hi = np.minimum(np.floor(p[:, :, :2].max(1)), (W - 1, H - 1)).astype(int) + 1
+        near, own = np.zeros((H, W)), np.full((H, W), -1, np.int32)
+        for k in np.nonzero((d > 1e-9) & (hi > lo).all(1))[0]:
+            (x0, y0), (x1, y1) = lo[k], hi[k]
+            A, B, C = p[k]; X, Y = np.arange(x0, x1), np.arange(y0, y1)[:, None]
+            w1 = ((X - A[0]) * (C[1] - A[1]) - (Y - A[1]) * (C[0] - A[0])) / d[k]
+            w2 = ((Y - A[1]) * (B[0] - A[0]) - (X - A[0]) * (B[1] - A[1])) / d[k]
+            h = A[2] + w1 * (B[2] - A[2]) + w2 * (C[2] - A[2])
+            n = near[y0:y1, x0:x1]; m = (w1 >= 0) & (w2 >= 0) & (w1 + w2 <= 1) & (h > n)
+            n[m] = h[m]; own[y0:y1, x0:x1][m] = k
+        out[np.unique(own[own >= 0])] = True
+    return out
+
+
 def weld(parts):
     """one mesh; corners that agree in everything become one point"""
     v = np.vstack([p.v for p in parts]); n = np.vstack([p.n for p in parts]); c = np.vstack([p.color for p in parts])
@@ -615,6 +639,9 @@ def build(make, light):
         for p in s.solid + s.out:
             V_.append(p.v); F_.append(p.f + b); b += len(p.v)
         tree = BVHTree.FromPolygons(np.vstack(V_).tolist(), np.vstack(F_).tolist())
+        drawn = on_screen(np.vstack(V_), np.vstack(F_), EYES[:1] + EYES[3:5]); b = 0
+        for p in s.solid + s.out:
+            p.drawn = drawn[b:b + len(p.f)]; b += len(p.f)
     out = {}
     tall = lambda p: p.v[:, 2].max() > .60
     for name, ps in (('', [p for p in s.solid if not tall(p)]), ('_walls', [p for p in s.solid if tall(p)]), ('_out', s.out), ('_glass', s.glass), ('_shade', s.shade)):
@@ -625,7 +652,7 @@ def build(make, light):
             slot = 'kick' if p.slot == 'shade' else p.slot
             p.color = np.stack([p.mix if name == '_shade' else ao, np.full(len(p.v), SLOTS.index(slot) / 63), p.mix], 1)
             if light and name != '_shade' and len(p.f):
-                k = in_sight(p.v, p.f, tree)
+                k = in_sight(p.v, p.f, tree) | getattr(p, 'drawn', False)
                 if not k.any():
                     continue
                 p.f = p.f[k]
