@@ -805,6 +805,7 @@ export class Overlay {
       ...this.badges(f),
     ];
     const mine = (p: Person) => Number(p.seat === f.me);
+    const body = (p: Person) => project(view, p.x, 0.5, p.z);
     for (const p of [...f.people].sort((a, b) => mine(b) - mine(a))) {
       const label = p.on
         ? this.short(p.name, 11 * u, KITCHEN_NAME * u)
@@ -822,7 +823,8 @@ export class Overlay {
         at(foot.x - 48 * u, foot.y),
         at(foot.x + 48 * u, foot.y),
       ];
-      const k = freest(boxes, taken, this.spots.get(p.seat));
+      const others = f.people.filter((o) => o !== p).map(body);
+      const k = freest(boxes, taken, this.spots.get(p.seat), body(p), others);
       this.spots.set(p.seat, k);
       const box = boxes[k]!;
       box.x = Math.min(view.width - w - 2, Math.max(2, box.x));

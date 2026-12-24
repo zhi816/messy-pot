@@ -2,12 +2,11 @@ import type { LevelDef, LevelMap, Station, VenueId } from '../../../shared/level
 import { parsePart, splitMix } from '../../../shared/recipes.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing } from '../model/seats.ts';
-import { TOP, worldX, worldZ } from '../model/view.ts';
+import { worldX, worldZ } from '../model/view.ts';
 import { type ChefModel, LIMBS, type Limb } from './chef-model.ts';
 import { foodShape } from './food.ts';
 import { Kit, type Palette, type Part } from './kit.ts';
-import { crate } from './kitchen.ts';
-import { box, EMPTY, fuse, keepFaces, keepNear, put, rgb, type Shape } from './shape.ts';
+import { EMPTY, fuse, keepFaces, keepNear, put, rgb, type Shape } from './shape.ts';
 
 /**
  * 新一套模型的上色和組裝。檔案怎麼來見 theme.ts，這裡只有計算，單元測試可以直接用。
@@ -70,6 +69,8 @@ export interface Sources {
   shop: Source<Book>;
   /** 店面那邊做來擺著看的披薩、麵團、起司；正式的食材做好前先用 */
   fillers: Source<Book>;
+  /** 第二版廚具：水龍頭和瀝水架、食材箱、砧板、盤架、垃圾桶 */
+  tools: Source<Book>;
   dining: Source<Book>;
   foods: Source<Book>;
   dolls: Source<DollBook>;
@@ -213,24 +214,7 @@ function posed(plan: GuestPlan, m: DollModel, pose: GuestPose): Shape {
     : put(whole, { y: Math.abs(s) * 0.035, rx: 0.05, rz: s * 0.1 });
 }
 
-/** 廚具換成和店面同一組顏色。舊廚具的燈光算法會壓暗，先補回來 */
-const TOOLS: Colors = {
-  wood: '#c99c6c',
-  woodDark: '#8d6a4c',
-  board: '#f0e2c8',
-  knife: '#e7edf1',
-  metal: '#d7dde0',
-  metalDark: '#a9b4ba',
-  water: '#a9cfd8',
-  knob: '#d2ac62',
-  plate: '#fbf7ee',
-  cab: '#a3b39c',
-  cabDoor: '#afbea8',
-  top: '#99704f',
-  baseDark: '#5f5147',
-  bin: '#a3b39c',
-  binLid: '#8b9c86',
-};
+/** 還沒有新模型的廚具（鍋、爐）換成和店面同一組顏色。舊廚具的燈光算法會壓暗，先補回來 */
 const LIFT = 0.72;
 /** 亮度除以 0.72（在線性光裡算），再換回色碼 */
 const lit = (hex: string): string =>
@@ -243,6 +227,33 @@ const lit = (hex: string): string =>
         .padStart(2, '0');
     })
     .join('')}`;
+
+/** 麵團是烤前的麥色、起司是亮白色，箱子裡和食譜欄都要一眼分得出來 */
+const DOUGH: Colors = { petalB: '#dcae6c', gold: '#c48a45' };
+const CHEESE: Colors = { trim: '#ffffff', trimDeep: '#dfe6e6' };
+/** 食材箱裡怎麼擺：[x, y, z, 大小]。麵團是幾塊扁的大餅，起司是一堆小圓球 */
+type Pile = readonly (readonly [number, number, number, number])[];
+const PILES: Readonly<Record<string, Pile>> = {
+  dough: [
+    [-0.13, 0, -0.1, 1.15],
+    [0.13, 0, -0.1, 1.15],
+    [-0.13, 0, 0.11, 1.15],
+    [0.13, 0, 0.11, 1.15],
+    [0, 0.06, 0.01, 1.25],
+  ],
+  mozzarella: [
+    ...[-0.19, 0, 0.19].flatMap((x) => [-0.13, 0.13].map((z) => [x, 0.01, z, 0.98] as const)),
+    [-0.095, 0.05, 0, 0.98],
+    [0.095, 0.05, 0, 0.98],
+  ],
+};
+const PILE: Pile = [
+  [-0.13, 0.025, -0.1, 1.1],
+  [0.13, 0.025, -0.1, 1.1],
+  [-0.13, 0.025, 0.11, 1.1],
+  [0.13, 0.025, 0.11, 1.1],
+  [0, 0.085, 0.01, 1.25],
+];
 
 /** 披薩的半徑本來是 0.2 公尺，縮到盤子和窯都放得下 */
 const PIZZA = 0.85;
@@ -258,12 +269,15 @@ class ThemeKit extends Kit {
     base: Kit,
     private readonly foods: Library,
     private readonly fillers: Library,
+    private readonly tools: Colors,
   ) {
     super(base.made);
   }
+  /** 端在手上和桌上的盤子：半徑 0.2 公尺，剛好放得下披薩 */
+  override readonly plate = 1.2;
   override palette(venue: VenueId): Palette {
     const { pal, light } = super.palette(venue);
-    const tools = Object.fromEntries(Object.entries(TOOLS).map(([k, hex]) => [k, lit(hex)]));
+    const tools = Object.fromEntries(Object.entries(this.tools).map(([k, hex]) => [k, lit(hex)]));
     return { pal: { ...pal, ...tools }, bg: '#8f9f76', light };
   }
   /** 披薩相關的料。整箱那幾塊裡挑一塊出來當單顆 */
@@ -279,7 +293,7 @@ class ThemeKit extends Kit {
     if (toppings.length > 1 || process)
       return put(this.fillers.get(process ? 'fill_pizza' : 'fill_pizza_raw'), { s: PIZZA });
     const dough = this.one('fill_dough', 1);
-    if (toppings.length === 0) return dough;
+    if (toppings.length === 0) return put(dough, { s: [1.3, 0.72, 1.3] });
     // 還沒放齊：壓平的麵團，上面是放好的那樣料
     return fuse(put(dough, { s: [2.1, 0.3, 2.1] }), put(foodShape(this, toppings[0]!), { y: 0.028 }));
   }
@@ -319,6 +333,7 @@ export class Theme {
   readonly tall = 0.08;
   private readonly shop: Library;
   private readonly hall: Library;
+  private readonly tools: Library;
   private readonly cast = new Map<string, Doll>();
   private readonly colors: string[];
   private readonly crowd = new Map<string, DollModel>();
@@ -330,7 +345,15 @@ export class Theme {
     private readonly plan: ShopPlan,
     private readonly from: Sources,
   ) {
-    this.kit = new ThemeKit(base, new Library(from.foods), new Library(from.fillers, plan.venue));
+    const { parts, book } = from.fillers;
+    const fillers = { ...book, palette: { ...book.palette, ...DOUGH, ...CHEESE } };
+    this.kit = new ThemeKit(
+      base,
+      new Library(from.foods),
+      new Library({ parts, book: fillers }, plan.venue),
+      from.tools.book.palette,
+    );
+    this.tools = new Library(from.tools);
     this.shop = new Library(from.shop, plan.venue);
     this.hall = new Library(from.dining, plan.venue);
     this.bean = from.guests.book.guests.bean!;
@@ -373,21 +396,33 @@ export class Theme {
     return posed(this.bean, model, pose);
   }
 
+  /** 疊著的盤子比端在手上的小，水龍頭、水面和瀝水架才露得出來 */
+  stack(s: Station, dirty: boolean): number {
+    if (s.kind === 'sink') return dirty ? 0.62 : 0.57;
+    return s.kind === 'plates' ? 0.68 : 1;
+  }
+
   /** 櫃子本來就在店面裡，這裡只補上面的東西；水槽和垃圾桶是整座 */
-  private equipment(level: LevelDef, s: Station): Shape {
-    const piece = (name: string) => this.kit.piece(name, level.venue);
-    const onTop = (name: string) => keepFaces(piece(name), (low, high) => low >= 0.5185 && high > 0.525);
+  private equipment(s: Station): Shape {
+    const { tools } = this;
+    const onTop = (name: string) => keepFaces(tools.get(name), (low, high) => low >= 0.5185 && high > 0.525);
     switch (s.kind) {
       case 'board':
         return onTop('board');
-      case 'box':
-        return crate(this.kit, s.item!);
+      case 'box': {
+        const food = foodShape(this.kit, s.item!);
+        const pile = PILES[s.item!] ?? PILE;
+        return fuse(
+          onTop('crate'),
+          ...pile.map(([x, y, z, size], k) => put(food, { x, y: 0.565 + y, z, ry: k * 1.3, s: size })),
+        );
+      }
       case 'plates':
-        return put(box(0.46, 0.014, 0.4, 0.006, '#9aab93'), { y: TOP + 0.004 });
+        return onTop('plate_rack');
       case 'sink':
-        return piece('sink');
+        return tools.get('sink');
       case 'trash':
-        return piece('bin');
+        return tools.get('bin');
       default:
         return EMPTY;
     }
@@ -413,7 +448,7 @@ export class Theme {
         const kind = kindAt.get(s.tableCell ?? -1) ?? 'square';
         const seat = this.from.dining.book.seats?.[kind]?.[plan.venue];
         if (seat) still.push(place(hall.get(seat), s.x, s.y, seatFacingYaw(map, s)));
-      } else still.push(place(this.equipment(level, s), s.x, s.y, facing(map, s.x, s.y)));
+      } else still.push(place(this.equipment(s), s.x, s.y, facing(map, s.x, s.y)));
     }
     const door = this.from.dining.book.doors![plan.venue]!;
     const [dx, dy] = plan.door.cell;

@@ -9,6 +9,8 @@ import foodsUrl from '../../../../assets/glb/ingredients/foods-lite.glb?url';
 import fillersUrl from '../../../../assets/glb/shops/fillers.glb?url';
 import shops from '../../../../assets/glb/shops/shops.json' with { type: 'json' };
 import shopsUrl from '../../../../assets/glb/shops/shops-lite.glb?url';
+import toolsUrl from '../../../../assets/glb/shops/tools.glb?url';
+import tools from '../../../../assets/glb/shops/tools.json' with { type: 'json' };
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import { glbLoader, readParts } from './assets.ts';
 import type { Kit, Part } from './kit.ts';
@@ -22,8 +24,8 @@ import { type Book, type DollBook, type GuestBook, type ShopPlan, Theme } from '
 const plans = shops.shops as unknown as Readonly<Record<string, ShopPlan>>;
 
 let parts: Promise<Part[][]> | null = null;
-const files = [shopsUrl, diningUrl, foodsUrl, dollsUrl, guestsUrl, fillersUrl];
-/** 六個檔案一起下載；失敗了下次再試 */
+const files = [shopsUrl, diningUrl, foodsUrl, dollsUrl, guestsUrl, fillersUrl, toolsUrl];
+/** 七個檔案一起下載；失敗了下次再試 */
 function download(): Promise<Part[][]> {
   if (!parts) {
     const loader = glbLoader();
@@ -39,10 +41,11 @@ function download(): Promise<Part[][]> {
 export async function loadTheme(base: Kit, level: LevelDef): Promise<Theme | null> {
   const plan = plans[level.id];
   if (!plan || plan.map.join('\n') !== level.map.join('\n')) return null;
-  const [shop, hall, food, doll, guest, fill] = await download();
+  const [shop, hall, food, doll, guest, fill, tool] = await download();
   return new Theme(base, level.id, plan, {
     shop: { parts: shop!, book: shops as unknown as Book },
     fillers: { parts: fill!, book: shops as unknown as Book },
+    tools: { parts: tool!, book: tools as unknown as Book },
     dining: { parts: hall!, book: dining as unknown as Book },
     foods: { parts: food!, book: foods as unknown as Book },
     dolls: { parts: doll!, book: dolls as unknown as DollBook },

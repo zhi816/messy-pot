@@ -618,11 +618,13 @@ export class PlayView {
     if (clean > 0 && (s.kind === 'plates' || s.kind === 'sink')) {
       const n = Math.min(clean, 5);
       spot.clean.show(`stack${n}`, () => stackShape(this.kit, this.ware, n));
+      spot.clean.size = this.theme?.stack(s, false) ?? 1;
     } else spot.clean.hide();
     const dirty = wire.d ?? 0;
     if (dirty > 0) {
       const n = Math.min(dirty, 4);
       spot.dirty.show(`dirty${n}`, () => dirtyShape(this.kit, this.ware, n));
+      spot.dirty.size = this.theme?.stack(s, true) ?? 1;
     } else spot.dirty.hide();
 
     if (wire.fire) {
