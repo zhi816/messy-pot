@@ -36,8 +36,19 @@ test('拍 4-1', async ({ browser }) => {
   await host.page.waitForTimeout(3000);
   await shot('0-start');
   const stop = () =>
-    (cooks.some(pizza) && orders() >= 4 && Date.now() - began > 40_000) || Date.now() - began > 125_000;
+    (cooks.some(pizza) && orders() >= 5 && Date.now() - began > 70_000) || Date.now() - began > 170_000;
+  let playing = true;
+  let taken = 0;
+  const watch = async () => {
+    while (playing && taken < 8) {
+      if (orders() >= 4) await shot(`play-${taken++}-${orders()}`);
+      await host.page.waitForTimeout(5000);
+    }
+  };
+  const watching = watch();
   await Promise.all(cooks.map((c) => c.cookUntil(stop, 200)));
+  playing = false;
+  await watching;
   await shot('1-stop');
   let carrier = cooks.find(pizza);
   const wire = (id: string) => host.entity(id) as unknown as StationWire | undefined;
