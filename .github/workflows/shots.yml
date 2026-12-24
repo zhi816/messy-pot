@@ -1,0 +1,29 @@
+name: shots
+
+on:
+  push:
+    branches: [claude/assemble-4-1-shots]
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright test tests/e2e/shots.spec.ts
+        env:
+          E2E_GL: software
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: test-results/
+          retention-days: 3
