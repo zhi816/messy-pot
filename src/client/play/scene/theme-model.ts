@@ -2,12 +2,11 @@ import type { LevelDef, LevelMap, Station, VenueId } from '../../../shared/level
 import { parsePart, splitMix } from '../../../shared/recipes.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing } from '../model/seats.ts';
-import { PEOPLE, TILE, worldX, worldZ } from '../model/view.ts';
+import { PEOPLE, worldX, worldZ } from '../model/view.ts';
 import { type ChefModel, LIMBS, type Limb } from './chef-model.ts';
 import { foodShape } from './food.ts';
 import { Kit, type Palette, type Part } from './kit.ts';
 import { EMPTY, fuse, keepFaces, keepNear, put, rgb, type Shape } from './shape.ts';
-import { STRETCH, stretched } from './shop-stretch.ts';
 
 /**
  * 新一套模型的上色和組裝。檔案怎麼來見 theme.ts，這裡只有計算，單元測試可以直接用。
@@ -432,33 +431,15 @@ export class Theme {
     }
   }
 
-  /** 店面的牆和櫃子。地圖比店面多一排時（見 shop-stretch.ts）加長，back：整間往後移多少才置中 */
-  private shell(rows: number): { shop: Library; floor: ShopPlan['floor']; back: number } {
-    const { plan, id, from } = this;
-    const longer = STRETCH[id];
-    if (rows === plan.map.length || !longer) return { shop: this.shop, floor: plan.floor, back: 0 };
-    const { cut, after } = longer;
-    const { parts, book } = from.shop;
-    const mine = parts.filter((p) => p.name.startsWith(`shop_${id}`));
-    const long = mine.map((p) => stretched(p, book.slots, cut));
-    const row = worldZ(plan.map.length, after);
-    const floor = plan.floor.flatMap(([name, x, z, yaw]) => {
-      const moved = [name, x, z > cut ? z + TILE : z, yaw] as const;
-      return Math.abs(z - row) < 0.01 ? [moved, [name, x, z, yaw] as const] : [moved];
-    });
-    return { shop: new Library({ parts: long, book }, plan.venue), floor, back: -TILE / 2 };
-  }
-
   build(level: LevelDef, map: LevelMap): ShopModel {
     const { w, h } = map.grid;
-    const { hall, plan, id } = this;
-    const { shop, floor, back } = this.shell(h);
+    const { hall, plan, id, shop } = this;
     const place = (shape: Shape, x: number, y: number, ry = 0) =>
       put(shape, { x: worldX(w, x), z: worldZ(h, y), ry });
-    const wall = (name: string) => put(shop.get(`shop_${id}${name}`), { z: back });
+    const wall = (name: string) => shop.get(`shop_${id}${name}`);
     const still = [wall(''), wall('_out')];
-    for (const [name, x, z, yaw] of floor)
-      still.push(put(hall.get(name), { x, z: z + back, ry: (yaw * Math.PI) / 180 }));
+    for (const [name, x, z, yaw] of plan.floor)
+      still.push(put(hall.get(name), { x, z, ry: (yaw * Math.PI) / 180 }));
     const kindAt = new Map<number, string>();
     for (const t of level.tables ?? []) {
       const [tx, ty] = t.at;
@@ -483,7 +464,7 @@ export class Theme {
       glass: wall('_glass'),
       shade: fade
         ? {
-            p: fade.p.map((v, k) => (k % 3 === 2 ? v + back : v)),
+            p: fade.p,
             n: fade.n,
             i: fade.i,
             c: fade.p.map((_, k) => fade.tag?.[Math.floor(k / 3) * 4] ?? 1),
