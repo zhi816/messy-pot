@@ -3,6 +3,7 @@ import type { LevelDef, VenueId } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
 import { ingredientOf, parsePart, recipeOf, splitMix } from '../../../shared/recipes.ts';
 import { BURNT, type Item } from '../../../shared/sim/types.ts';
+import type { Box } from './bubbles.ts';
 import { menuOf, partSteps } from './hud.ts';
 
 /**
@@ -59,3 +60,21 @@ export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => 
     ...looks.map(facePic),
   ];
 };
+
+/** 這張小圖拍多大（px）：關卡縮圖是橫的，整道菜在今日菜單上放得很大 */
+export const photoSize = (key: string): readonly [number, number] =>
+  key.startsWith('scene:') ? [300, 200] : key.includes(':') ? [160, 160] : [240, 240];
+
+/** 把幾張小圖一排一排擺進畫布，擺不下的留到下一次。照順序，不跳過 */
+export function layOut(sizes: readonly (readonly [number, number])[], width: number, height: number): Box[] {
+  const out: Box[] = [];
+  let [x, y, row] = [0, 0, 0];
+  for (const [w, h] of sizes) {
+    if (x + w > width) [x, y, row] = [0, y + row, 0];
+    if (x + w > width || y + h > height) break;
+    out.push({ x, y, w, h });
+    x += w;
+    row = Math.max(row, h);
+  }
+  return out;
+}

@@ -6,7 +6,7 @@ import type { StationWire } from '../../../shared/sim/types.ts';
 import type { GameAudio } from '../../audio/index.ts';
 import type { Session } from '../../contract.ts';
 import { floatOf } from '../model/hud.ts';
-import { levelPics } from '../model/pictures.ts';
+import { layOut, levelPics, photoSize } from '../model/pictures.ts';
 import { standsIn, wholeMap } from '../model/seats.ts';
 import {
   fitChefs,
@@ -62,11 +62,9 @@ export type Scene =
 /** 中途才來，正在等下一關 */
 const waits = (s: Session): boolean => s.room.peek()?.seats.find((x) => x.i === s.me.peek())?.wait === true;
 
-const ICON_SIZE = 160;
-/** 整道菜在今日菜單上放得很大 */
-const DISH_SIZE = 240;
-/** 關卡縮圖的高 */
-const SCENE_SIZE = 200;
+/** 一個畫格最多拍幾張小圖，或準備模型超過幾毫秒就留到下一格 */
+const PER_FRAME = 8;
+const PHOTO_MS = 8;
 /** 切回分頁時不要一次跳一大段動畫 */
 const MAX_DT = 0.05;
 /** 模型載這麼久還沒好就顯示重試 */
@@ -184,7 +182,7 @@ export class Director {
     return true;
   }
 
-  /** 請它拍這些小圖（拍過的會略過），每個畫格拍一張 */
+  /** 請它拍這些小圖（拍過的會略過），每個畫格拍幾張 */
   want(keys: Iterable<string>): void {
     for (const key of keys) {
       if (this.asked.has(key)) continue;
@@ -360,17 +358,28 @@ export class Director {
   }
 
   private photograph(): void {
-    const key = this.queue.shift();
-    if (key === undefined || !this.kit) return;
-    const shot = shotOf(this.kit, key);
-    const picture = this.stage.photo(
-      shot,
-      shot.scene ? SCENE_SIZE : key.includes(':') ? ICON_SIZE : DISH_SIZE,
-    );
-    const image = new Image();
-    image.src = picture.url;
-    this.pictures.set(key, image);
-    this.icons.value = new Map(this.icons.peek()).set(key, picture);
+    const { kit, queue, stage } = this;
+    if (!kit || queue.length === 0) return;
+    const sizes = queue.slice(0, PER_FRAME).map(photoSize);
+    const { w, h } = stage.room(sizes[0]![0], sizes[0]![1]);
+    const taken: string[] = [];
+    const started = performance.now();
+    const jobs = function* () {
+      for (const box of layOut(sizes, w, h)) {
+        if (taken.length > 0 && performance.now() - started > PHOTO_MS) return;
+        const key = queue.shift()!;
+        taken.push(key);
+        yield { shot: shotOf(kit, key), box };
+      }
+    };
+    const icons = new Map(this.icons.peek());
+    for (const [i, picture] of stage.photos(jobs()).entries()) {
+      const image = new Image();
+      image.src = picture.url;
+      this.pictures.set(taken[i]!, image);
+      icons.set(taken[i]!, picture);
+    }
+    this.icons.value = icons;
   }
 
   dispose(): void {

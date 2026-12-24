@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { cover } from '../../../src/client/play/model/bubbles.ts';
 import { hardOf, menuOf } from '../../../src/client/play/model/hud.ts';
-import { heldPic, levelPics, newDishes, signatureOf } from '../../../src/client/play/model/pictures.ts';
+import {
+  heldPic,
+  layOut,
+  levelPics,
+  newDishes,
+  photoSize,
+  scenePic,
+  signatureOf,
+} from '../../../src/client/play/model/pictures.ts';
 import { LEVELS, levelsOf, VENUES } from '../../../src/shared/levels/index.ts';
 import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import { recipeOf } from '../../../src/shared/recipes.ts';
@@ -50,5 +59,27 @@ describe('小圖', () => {
       }
     }
     expect(ready).toContain(heldPic({ t: 'plate', c: [], d: 1 }, l));
+  });
+});
+
+describe('幾張小圖一起拍', () => {
+  const sizes = levelPics(LEVELS[5]!, []).map(photoSize);
+  it('排在畫布裡，互不重疊，照順序', () => {
+    const boxes = layOut(sizes, 667, 375);
+    expect(boxes.length).toBeGreaterThanOrEqual(2);
+    for (const [i, a] of boxes.entries()) {
+      expect([a.w, a.h]).toEqual(sizes[i]);
+      expect(a.x + a.w).toBeLessThanOrEqual(667);
+      expect(a.y + a.h).toBeLessThanOrEqual(375);
+      for (const b of boxes.slice(i + 1)) expect(cover(a, b)).toBe(0);
+    }
+  });
+  it('畫布連一張都放不下就先不拍', () => {
+    expect(layOut([[300, 200]], 200, 100)).toEqual([]);
+    expect(layOut([], 667, 375)).toEqual([]);
+  });
+  it('關卡縮圖是橫的', () => {
+    const [w, h] = photoSize(scenePic(LEVELS[0]!));
+    expect(w / h).toBe(1.5);
   });
 });

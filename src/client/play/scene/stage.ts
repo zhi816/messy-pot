@@ -15,9 +15,11 @@ import {
   PMREMGenerator,
   Scene,
   SRGBColorSpace,
+  Vector4,
   WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import type { Box } from '../model/bubbles.ts';
 import { FOV, type View } from '../model/view.ts';
 import type { Shot } from './pictures.ts';
 import type { Shape } from './shape.ts';
@@ -155,7 +157,7 @@ export class Stage {
 
   render(): void {
     if (!this.view) return;
-    // 拍過小圖之後要把畫布大小換回來
+    // 為了拍小圖放大過畫布的話，換回來
     if (this.size.w === 0) this.look(this.view, this.radius);
     this.renderer.render(this.scene, this.camera);
   }
@@ -177,33 +179,56 @@ export class Stage {
     this.canvas.style.setProperty('--view', `url(${from.toDataURL('image/png')})`);
   }
 
+  /** 畫布的實際大小（px）。小於這個大小就先放大，下一次 render 會換回來 */
+  room(w: number, h: number): { w: number; h: number } {
+    if (this.canvas.width < w || this.canvas.height < h) {
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(Math.max(w, this.canvas.width), Math.max(h, this.canvas.height), false);
+      this.size = { w: 0, h: 0, dpr: 0 };
+    }
+    return { w: this.canvas.width, h: this.canvas.height };
+  }
+
   /**
-   * 把一個模型拍成去背的小圖，訂單、食譜和計分用。只在換關卡時拍，
-   * 用同一套燈光，圖示和場景裡看到的才是同一樣東西。
+   * 把模型拍成去背的小圖，訂單、食譜和計分用。用同一套燈光，圖示和場景裡看到的才是同一樣東西。
+   * 幾張一起排在遊戲的畫布上，一次讀回來，接著的 render 會蓋掉。不能每張都改畫布大小：
+   * 那要等顯示晶片把手上的事做完，慢的手機會卡住好幾秒
    */
-  photo({ shape, pitch = 0.72, frame, skin, scene }: Shot, size: number): Picture {
+  photos(jobs: Iterable<{ shot: Shot; box: Box }>): Picture[] {
+    const { renderer, scene } = this;
     // 大廳的地毯是單獨一塊網格，不藏起來會拍進背景
-    const seen = this.scene.children.filter((c) => (c instanceof Group || c instanceof Mesh) && c.visible);
+    const seen = scene.children.filter((c) => (c instanceof Group || c instanceof Mesh) && c.visible);
     for (const c of seen) c.visible = false;
-    const { background } = this.scene;
-    this.scene.background = null;
-    const mesh = this.mesh(shape, skin ? this.skin : this.toy, scene !== undefined);
-    this.scene.add(mesh);
+    const { background } = scene;
+    scene.background = null;
+    renderer.setClearColor(0x000000, 0);
+    const [view, dpr, tall] = [
+      renderer.getViewport(new Vector4()),
+      renderer.getPixelRatio(),
+      this.canvas.height,
+    ];
+    renderer.setScissorTest(true);
 
-    const camera = scene ? this.wide(scene) : this.close(shape, pitch, frame);
-    const [w, h] = scene ? [Math.round(size * scene.ratio), size] : [size, size];
-    this.renderer.setPixelRatio(1);
-    this.renderer.setSize(w, h, false);
-    this.renderer.setClearColor(0x000000, 0);
-    this.renderer.render(this.scene, camera);
-    const picture = this.develop(w, h, !frame && !scene);
+    const done: { box: Box; trim: boolean }[] = [];
+    for (const { shot, box } of jobs) {
+      const { shape, pitch = 0.72, frame, skin, scene: wide } = shot;
+      const mesh = this.mesh(shape, skin ? this.skin : this.toy, wide !== undefined);
+      scene.add(mesh);
+      // WebGL 的 y 從下面算起
+      const at = [box.x / dpr, (tall - box.y - box.h) / dpr, box.w / dpr, box.h / dpr] as const;
+      renderer.setViewport(...at);
+      renderer.setScissor(...at);
+      renderer.render(scene, wide ? this.wide(wide) : this.close(shape, pitch, frame));
+      scene.remove(mesh);
+      mesh.geometry.dispose();
+      done.push({ box, trim: !frame && !wide });
+    }
 
-    this.scene.remove(mesh);
-    mesh.geometry.dispose();
-    this.scene.background = background;
+    renderer.setScissorTest(false);
+    renderer.setViewport(view);
+    scene.background = background;
     for (const c of seen) c.visible = true;
-    this.size = { w: 0, h: 0, dpr: 0 };
-    return picture;
+    return this.develop(done);
   }
 
   private wide({ eye, at, ratio }: NonNullable<Shot['scene']>): PerspectiveCamera {
@@ -229,31 +254,40 @@ export class Stage {
     return camera;
   }
 
-  /** 四周的空白裁掉，瘦長的東西（麵條、蔥）縮小了才看得清楚 */
-  private develop(width: number, height: number, trim: boolean): Picture {
-    const paper = document.createElement('canvas');
-    paper.width = width;
-    paper.height = height;
-    const c = paper.getContext('2d', { willReadFrequently: true })!;
-    c.drawImage(this.canvas, 0, 0);
-    const whole = () => ({ url: paper.toDataURL('image/png'), ratio: width / height });
-    if (!trim) return whole();
-    const { data } = c.getImageData(0, 0, width, height);
-    let [l, t, r, b] = [width, height, -1, -1];
-    for (let y = 0; y < height; y++)
-      for (let x = 0; x < width; x++) {
-        if (data[(y * width + x) * 4 + 3]! <= 10) continue;
-        l = Math.min(l, x);
-        r = Math.max(r, x);
-        t = Math.min(t, y);
-        b = Math.max(b, y);
-      }
-    if (r < 0) return whole();
-    const [w, h] = [r - l + 1, b - t + 1];
-    const cut = c.getImageData(l, t, w, h);
-    paper.width = w;
-    paper.height = h;
-    c.putImageData(cut, 0, 0);
-    return { url: paper.toDataURL('image/png'), ratio: w / h };
+  /** 一次讀回來再分開。trim：四周的空白裁掉，瘦長的東西（麵條、蔥）縮小了才看得清楚 */
+  private develop(done: readonly { box: Box; trim: boolean }[]): Picture[] {
+    if (done.length === 0) return [];
+    const [width, height] = [
+      Math.max(...done.map(({ box }) => box.x + box.w)),
+      Math.max(...done.map(({ box }) => box.y + box.h)),
+    ];
+    const sheet = document.createElement('canvas');
+    sheet.width = width;
+    sheet.height = height;
+    const all = sheet.getContext('2d', { willReadFrequently: true })!;
+    all.drawImage(this.canvas, 0, 0);
+    return done.map(({ box, trim }) => {
+      const whole = all.getImageData(box.x, box.y, box.w, box.h);
+      const { x, y, w, h } = (trim && inked(whole)) || { x: 0, y: 0, w: box.w, h: box.h };
+      const paper = document.createElement('canvas');
+      paper.width = w;
+      paper.height = h;
+      paper.getContext('2d')!.putImageData(whole, -x, -y);
+      return { url: paper.toDataURL('image/png'), ratio: w / h };
+    });
   }
+}
+
+/** 有東西的範圍；整張都空白就是 null */
+function inked({ data, width, height }: ImageData): Box | null {
+  let [l, t, r, b] = [width, height, -1, -1];
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3]! <= 10) continue;
+      l = Math.min(l, x);
+      r = Math.max(r, x);
+      t = Math.min(t, y);
+      b = Math.max(b, y);
+    }
+  return r < 0 ? null : { x: l, y: t, w: r - l + 1, h: b - t + 1 };
 }
