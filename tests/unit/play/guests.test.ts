@@ -245,12 +245,21 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
     expect(leaving[0]).toMatchObject({ seed: 12, phase: 'leaving', stand: 3, x: sx, y: sy });
   });
 
-  it('機器人實戰逐 tick 檢查（1-6、2-4、3-6，含 3-6 兩人斷線與 2-tick 步進）：無憑空出現消失、瞬移、重複 seed 或站位重疊', () => {
-    const checkRun = (
-      id: string,
-      crew: number,
-      opts: { pause: number; stepEvery: number; disconnectAt?: number; reconnectAt?: number },
-    ) => {
+  it.each([
+    ['1-6', 2, { pause: 6, stepEvery: 1 }],
+    ['1-6', 4, { pause: 6, stepEvery: 2 }],
+    ['2-4', 2, { pause: 6, stepEvery: 1 }],
+    ['2-4', 4, { pause: 6, stepEvery: 1 }],
+    ['3-6', 2, { pause: 6, stepEvery: 1 }],
+    ['3-6', 4, { pause: 6, stepEvery: 1, disconnectAt: 800, reconnectAt: 1200 }],
+  ] as const)(
+    '機器人實戰逐 tick 檢查（%s %iP %o）：無憑空出現消失、瞬移、重複 seed 或站位重疊',
+    (id: string, crew: number, opts: {
+      pause: number;
+      stepEvery: number;
+      disconnectAt?: number;
+      reconnectAt?: number;
+    }) => {
       const lv = levelById(id)!;
       const game = new Game(lv, crew);
       const bots = Array.from({ length: crew }, (_, seat) => {
@@ -278,17 +287,23 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
           game.resume(2);
           game.resume(3);
         }
-        const view = {
-          level: lv,
-          map: game.map,
-          tick: game.tick,
-          entities: new Map<string, Json>(Object.entries(game.entities())),
-        };
+        let view: {
+          level: typeof lv;
+          map: typeof game.map;
+          tick: number;
+          entities: Map<string, Json>;
+        } | null = null;
         for (const b of bots) {
           const chef = game.chefs.get(b.bot.seat)!;
           if (chef.off !== null) continue;
           if (chef.goal || chef.job) b.ready = game.tick + opts.pause;
           if (game.tick < b.ready) continue;
+          view ??= {
+            level: lv,
+            map: game.map,
+            tick: game.tick,
+            entities: new Map<string, Json>(Object.entries(game.entities())),
+          };
           const act = b.bot.think(view);
           if (!act) continue;
           game.interact(b.bot.seat, act, game.tick);
@@ -358,13 +373,6 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
 
         prev = now;
       }
-    };
-
-    checkRun('1-6', 2, { pause: 6, stepEvery: 1 });
-    checkRun('1-6', 4, { pause: 6, stepEvery: 2 });
-    checkRun('2-4', 2, { pause: 6, stepEvery: 1 });
-    checkRun('2-4', 4, { pause: 6, stepEvery: 1 });
-    checkRun('3-6', 2, { pause: 6, stepEvery: 1 });
-    checkRun('3-6', 4, { pause: 6, stepEvery: 1, disconnectAt: 800, reconnectAt: 1200 });
-  });
+    },
+  );
 });
