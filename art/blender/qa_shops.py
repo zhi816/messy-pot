@@ -36,14 +36,14 @@ def read(path):
     return out
 
 
-def eye(w, h, cols, rows):
-    """view.ts of the game: distance of the camera and how far the picture is shifted"""
+def eye(w, h, cols, rows, snug=False, stands=False):
+    """view.ts of the game: distance of the camera and how far the picture is shifted. snug = the front of the front counters may sink behind the bar at the bottom; stands = guests wait in front of the shop"""
     P, u = math.radians(50), min(h / 375, 1.6)
     low = h < 350
-    gap, wall = (3 if low else 5 * u), (.62 if low else .95)
+    gap, wall = (3 if low else 5 * u), ((0 if rows > 6 else .62) if low else .42 if rows > 7 else .95) if stands else (.62 if low else .95)
     f, S, C = h / 2 / math.tan(math.radians(15)), math.sin(P), math.cos(P)
     hx, hz = cols * T / 2, rows * T / 2
-    pts = np.array([(x, y, z) for x in (-hx, hx) for y, z in ((0, hz), (.52, hz), (0, -hz), (.52, -hz), (wall, -hz - .29))])
+    pts = np.array([(x, y, z) for x in (-hx, hx) for y, z in ((0, hz), (.52, hz), (0, -hz), (.52, -hz), (wall, -hz - .29)) if not snug or y > 0 or z < 0] + ([(x, y, hz + T / 2) for x in (-hx, hx) for y in (.90, .42)] if stands else []))
 
     def box(d):
         dy, dz = pts[:, 1] - d * S, pts[:, 2] - d * C
@@ -70,9 +70,14 @@ def disc_grow(m, r):
 
 
 def check(job):
+    """one shop, or one room of a level with two screens: then info['zone'] holds its name, its rectangle on the map and the doorways to the other room"""
     path, key, info, lite = job
     N = read(path)
     rows = info['map']; H, W = len(rows), len(rows[0])
+    zone = info.get('zone') or dict(rect=[0, 0, W, H], own=[0, 0, W, H], gates=[], more=[])
+    zx, zz, zw, zh = zone['rect']; ox, oy = (zx + zw / 2 - W / 2) * T, (H / 2 - zz - zh / 2) * T
+    ours = lambda c, r: zone['own'][0] <= c < zone['own'][0] + zone['own'][2] and zone['own'][1] <= r < zone['own'][1] + zone['own'][3]
+    views = [False] if 'zone' not in info else [True, False]
     say, bad = [], 0
     I_, J_ = N[f'shop_{key}'], N[f'shop_{key}_walls']
     V_, F_, S_ = np.vstack([I_[0], J_[0]]), np.vstack([I_[1], J_[1] + len(I_[0])]), np.concatenate([I_[2], J_[2]])
@@ -82,7 +87,7 @@ def check(job):
     walk = np.zeros(((H + 2 * pad) * K, (W + 2 * pad) * K), bool)
     for r in range(H):
         for c in range(W):
-            if rows[r][c] in '.,E':
+            if rows[r][c] in '.,E' and ours(c, r) or [c, r] in zone['more']:
                 walk[(r + pad) * K:(r + pad + 1) * K, (c + pad) * K:(c + pad + 1) * K] = True
     middle = ~disc_grow(~walk, .30 * K)                                        # where the middle of a body can be
     feet = disc_grow(middle, .30 * K - 1.2)
@@ -112,12 +117,16 @@ def check(job):
         say.append('room ok')
     o = N[f'shop_{key}_out'][0]; cx, cz = o[:, 0] / T + W / 2, H / 2 - o[:, 1] / T                # nothing from the street may come through a wall
     ch = np.array([list(r) for r in rows])[np.clip(cz.astype(int), 0, H - 1), np.clip(cx.astype(int), 0, W - 1)]
+    if 'zone' in info:
+        ch = np.where((cz >= zone['own'][1]) & (cz < zone['own'][1] + zone['own'][3]) & (cx >= zone['own'][0]) & (cx < zone['own'][0] + zone['own'][2]), ch, '#')
     m = (o[:, 2] > .005) & (cx > .02) & (cx < W - .02) & (cz > .02) & (cz < H) & ~np.isin(ch, ['#', 'E'])
     if m.any():
         bad += 1; q = o[m]; say.append(f'STREET {m.sum()} points of the outside are in the room, e.g. ({cx[m][0]:.2f}, {cz[m][0]:.2f}) h {q[0, 2]:.2f}')
-    dc, side = info['door']['cell'], info['door'].get('yaw', 0)
+    dc, side = info['door']['cell'] if info['door'] else (-99, -99), info['door'].get('yaw', 0) if info['door'] else 0; left = side == 90
     dx, dy = xy(dc[0] + .5, dc[1] + .5)
-    gate = (np.abs(pts[:, 1] - dy) < .62) & (pts[:, 0] > (W / 2 - .45) * T) if side else (np.abs(pts[:, 0] - dx) < .62) & (pts[:, 1] > (H / 2 - .45) * T)      # the doorway has its own measure
+    gate = (np.abs(pts[:, 1] - dy) < .62) & (pts[:, 0] < -(W / 2 - .45) * T if left else pts[:, 0] > (W / 2 - .45) * T) if side else (np.abs(pts[:, 0] - dx) < .62) & (pts[:, 1] > (H / 2 - .45) * T)      # the doorway has its own measure
+    for a, b, c, d in zone['gates']:
+        gate |= (pts[:, 0] / T + W / 2 > a) & (pts[:, 0] / T + W / 2 < c) & (H / 2 - pts[:, 1] / T > b) & (H / 2 - pts[:, 1] / T < d)
     head = pts[(pts[:, 2] > .56) & (pts[:, 2] < 1.05) & ~gate]
     m = np.argwhere(middle)[::7]; c = np.stack([(m[:, 1] / K - pad - W / 2) * T, (H / 2 - m[:, 0] / K + pad) * T], 1)
     d, k, i = min((lambda q: (float(q.min()), int(q.min(0).argmin()), int(q.min(1).argmin()) + i))(np.sqrt(((c[i:i + 400, None] - head[None, ::5, :2]) ** 2).sum(2))) for i in range(0, len(c), 400))
@@ -142,11 +151,11 @@ def check(job):
         l2, _, j, _ = tree.ray_cast(loc + D * 1e-5, D, .004)
         return l2 is None or Vector(nn[j]).dot(D) >= 0
     # ---------------- sight
-    worst, count, places = 0, 0, [(c + .5, r + .5, rows[r][c]) for r in range(H) for c in range(W) if rows[r][c] in '.,hE']
+    worst, count, places = 0, 0, [(c + .5, r + .5, rows[r][c]) for r in range(H) for c in range(W) if rows[r][c] in '.,hE' and zx <= c < zx + zw and zz <= r < zz + zh]
     a = np.arange(12) / 12 * math.tau
     body = [(math.cos(q) * R, math.sin(q) * R, z) for q in a for R, z in ((.13, .12), (.16, .30), (.30, .55), (.36, .75), (.26, .92))] + [(0, 0, 1.0), (0, 0, 1.25), (-.12, 0, 1.25), (.12, 0, 1.25), (0, 0, 1.35)]
-    for w, h in PHONES:
-        d, f, sh = eye(w, h, W, H); e = Vector((0, -d * C, d * S))
+    for snug, (w, h) in [(a, b) for a in views for b in PHONES]:
+        d, f, sh = eye(w, h, zw, zh, snug, zone.get('stands')); e = Vector((ox, oy - d * C, d * S))
         for cx, cz, ch in places:
             x, y = xy(cx, cz); hid = 0
             for bx, by, bz in body:
@@ -161,12 +170,12 @@ def check(job):
     if worst > 0:
         bad += 1; say.append(f'SIGHT {count} places partly hidden, worst {worst:.0%} at cell ({who[0]}, {who[1]}) on {who[2]}x{who[3]}')
     else:
-        say.append(f'sight ok ({len(places)} places x {len(PHONES)} phones)')
+        say.append(f'sight ok ({len(places)} places x {len(PHONES) * len(views)} views)')
     # ---------------- holes and flicker
     back, void, near = [], [], []
     rng = np.random.default_rng(1)
-    for w, h in PHONES[1:3]:
-        d, f, sh = eye(w, h, W, H); e = Vector((0, -d * C, d * S))
+    for snug, (w, h) in [(a, b) for a in views for b in PHONES[1:3]]:
+        d, f, sh = eye(w, h, zw, zh, snug, zone.get('stands')); e = Vector((ox, oy - d * C, d * S))
         for py in range(1, h, 3):
             for px in range(1, w, 3):
                 jx, jy = rng.uniform(-1.4, 1.4, 2)
@@ -178,7 +187,7 @@ def check(job):
                     if np.mean(fan) > .03:
                         g = e + D * (-e.z / D.z); void.append((round(g.x / T + W / 2, 2), round(H / 2 - g.y / T, 2), f'{np.mean(fan):.0%}'))
                     continue
-                if (abs(loc.y - dy) < .47 and loc.x > (W / 2 - .5) * T) if side else (abs(loc.x - dx) < .47 and loc.y > (H / 2 - .5) * T):
+                if (abs(loc.y - dy) < .47 and (loc.x < -(W / 2 - .5) * T if left else loc.x > (W / 2 - .5) * T)) if side else (abs(loc.x - dx) < .47 and loc.y > (H / 2 - .5) * T):
                     continue                                                   # the doorway is filled by the door
                 if Vector(nn[i]).dot(D) > 0:                                   # a back is skipped by the graphics card: fine when a front lies right behind it, or when it is only the thin edge of a leaf
                     ways = [sees_back(Vector((u + q * .25 / f, C + (v + k * .25 / f) * S, -S + (v + k * .25 / f) * C)).normalized(), e) for q in (-1, 0, 1) for k in (-1, 0, 1)]
@@ -190,10 +199,10 @@ def check(job):
                     near.append((round(loc.x / T + W / 2, 2), round(H / 2 - loc.y / T, 2), round(loc.z, 2), int(slot[fs[i, 0]]), int(slot[fs[j, 0]])))
     far = [q for q in back if not (-.3 < q[0] < W + .3 and -.3 < q[1] < H + .3)]            # outside: the thin tip of a boat, never more than a pixel
     back = [q for q in back if q not in far] + (far if len(far) > 8 else [])
-    for name, q, few in (('HOLES backs', back, 3), ('HOLES void', void, 0), ('FLICKER', near, 0)):      # the back of a leaf or two is no hole
+    for name, q, few in (('HOLES backs', back, 3 * len(views)), ('HOLES void', void, 0), ('FLICKER', near, 0)):      # the back of a leaf or two is no hole
         if len(q) > few:
             bad += 1; say.append(f'{name} {len(q)}: ' + ' '.join(map(str, q[:: max(len(q) // 6, 1)][:7])))
-    if len(back) <= 3 and not void:
+    if len(back) <= 3 * len(views) and not void:
         say.append('no holes')
     if not near:
         say.append('no flicker')
