@@ -20,6 +20,7 @@ import {
 import { alertPlaces, clearOfHud } from '../model/hints.ts';
 import { type CallView, callView, EMOTES, moodOf, type OrderView, orderViews } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
+import { type PartySignView, partySignViews } from '../model/party.ts';
 import { COIN, facePic } from '../model/pictures.ts';
 import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
@@ -137,6 +138,8 @@ export class Overlay {
   private strip: Box | null = null;
   /** 另一區邊緣提示的點擊熱區（最少 44×44 px） */
   private alertBoxes: Box[] = [];
+  /** 大桌預告牌子 */
+  private partySigns: readonly PartySignView[] = [];
   /** 泡泡出現多久了：剛出現時彈一下 */
   private readonly ages = new Map<string, number>();
   private readonly spots = new Map<number, number>();
@@ -173,6 +176,7 @@ export class Overlay {
     this.key = '';
     this.strip = null;
     this.alertBoxes = [];
+    this.partySigns = [];
     this.c.setTransform(1, 0, 0, 1, 0, 0);
     this.c.clearRect(0, 0, this.canvas.width, this.canvas.height);
   }
@@ -195,12 +199,23 @@ export class Overlay {
     const orders = orderViews(f.entities, f.tick);
     const call = callView(f.entities, f.tick);
     this.arrange(f, orders, call, rect);
+    this.partySigns = partySignViews(
+      { level: f.level, map: f.map, view: f.localView ?? f.view, u: f.u, safe: f.safe, rect, tall: f.tall },
+      f.entities,
+      f.tick,
+      this.plan,
+    );
     if (call?.seat === f.me && this.now.has(PAYER)) this.arrow(f);
     const visiblePeople = f.people.filter((p) =>
       inRect(p.x / TILE + (w - 1) / 2, p.z / TILE + (h - 1) / 2, 0.6),
     );
     const filteredFrame = { ...f, people: visiblePeople };
     this.tags(filteredFrame);
+    for (const sign of this.partySigns) {
+      const { box } = sign;
+      this.capsule(box.x + box.w / 2, box.y + box.h / 2, box.w, box.h, sign.clear ? HEAT : CREAM, INK);
+      this.text(sign.text, box.x + box.w / 2, box.y + box.h / 2 + 0.5 * f.u, sign.fontSize, INK);
+    }
     // 離客人遠的先畫，拉長的尖角才不會壓在別人的泡泡上
     const reach = (o: OrderView): number => {
       const at = this.now.get(o.key);
@@ -751,15 +766,18 @@ export class Overlay {
       const pulse = a.urgent || a.kind === 'burn' ? Math.sin(this.t * 10) * 1.4 : 0;
       const bx = x + (edge === 'left' || edge === 'right' ? pulse : 0);
       const by = y + (edge === 'top' || edge === 'bottom' ? pulse : 0);
-      const fill = a.urgent
-        ? deep(seatColor(f.me))
-        : a.kind === 'burn'
-          ? MOOD.red
-          : a.kind === 'call'
-            ? PAPER
-            : CREAM;
-      const ink = a.urgent || a.kind === 'burn' ? CREAM : INK;
-      const border = a.urgent ? CREAM : a.kind === 'burn' ? CREAM : INK;
+      const partyClear = a.kind === 'party' && a.urgent;
+      const fill = partyClear
+        ? HEAT
+        : a.urgent
+          ? deep(seatColor(f.me))
+          : a.kind === 'burn'
+            ? MOOD.red
+            : a.kind === 'call'
+              ? PAPER
+              : CREAM;
+      const ink = partyClear ? INK : a.urgent || a.kind === 'burn' ? CREAM : INK;
+      const border = partyClear ? INK : a.urgent ? CREAM : a.kind === 'burn' ? CREAM : INK;
       this.capsule(bx + w / 2, by + h / 2, w, h, fill, border);
       const onRight = edge === 'right';
       const chevX = onRight ? bx + w - 12 * u : bx + 12 * u;
@@ -798,6 +816,7 @@ export class Overlay {
     const { u, view } = f;
     const taken: Box[] = [
       ...[...this.now.values()].flatMap(({ box, head }) => [framed(box, BUBBLE.edge * u), faceOf(head, u)]),
+      ...this.partySigns.map((s) => framed(s.box, BUBBLE.edge * u)),
       ...(this.strip ? [this.strip] : []),
       ...hudBoxes(view.width, u, f.safe),
       ...this.badges(f),

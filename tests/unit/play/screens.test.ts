@@ -19,7 +19,13 @@ import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
 import { cookTicks } from '../../../src/shared/sim/cooking.ts';
 import { RULES } from '../../../src/shared/sim/rules.ts';
-import type { CallWire, GuestWalkWire, OrderWire, StationWire } from '../../../src/shared/sim/types.ts';
+import type {
+  CallWire,
+  GuestWalkWire,
+  OrderWire,
+  PartyWire,
+  StationWire,
+} from '../../../src/shared/sim/types.ts';
 
 const setEnt = <T>(m: Map<string, Json>, key: string, value: T) => m.set(key, value as unknown as Json);
 
@@ -218,5 +224,43 @@ describe('雙畫面模型（model/screens.ts）', () => {
     expect(
       offScreenAlerts(layout36, ent36, COUNTER_NEW_ORDER_TICKS, 0, 0).map((a) => [a.kind, a.edge]),
     ).toEqual([['guest', 'right']]);
+  });
+
+  it('W30：雙畫面關卡（4-6、5-6）的大桌在另一區時，邊緣提示會顯示倒數與先收桌', () => {
+    for (const id of ['4-6', '5-6']) {
+      const lv = levelById(id)!;
+      const layout = createScreenLayout(lv, parseLevel(lv));
+      const party = lv.party![0]!;
+      const ent = new Map<string, Json>();
+      setEnt<PartyWire>(ent, 't0', { table: party.table, size: party.size, k0: 0, k1: 240, in: 0 });
+
+      // 玩家在廚房（1），大桌在用餐區（0）：看到倒數提示
+      const countdown = offScreenAlerts(layout, ent, 0, 0, 1);
+      expect(countdown).toHaveLength(1);
+      expect(countdown[0]!.kind).toBe('party');
+      expect(countdown[0]!.urgent).toBe(false);
+      expect(countdown[0]!.label).toContain(`${party.size} 位 12`);
+
+      // 玩家和大桌在同一區（0）：不顯示邊緣提示
+      expect(offScreenAlerts(layout, ent, 0, 0, 0)).toEqual([]);
+
+      // 倒數完但桌子還沒收好：顯示 urgent 先收桌
+      setEnt<PartyWire>(ent, 't0', {
+        table: party.table,
+        size: party.size,
+        k0: 0,
+        k1: 240,
+        in: 0,
+        wait: 'clean',
+      });
+      const delayed = offScreenAlerts(layout, ent, 250, 0, 1);
+      expect(delayed[0]!.kind).toBe('party');
+      expect(delayed[0]!.urgent).toBe(true);
+      expect(delayed[0]!.label).toContain('先收桌');
+
+      // 已經開始進門（in > 0）：不再顯示 party 提示
+      setEnt<PartyWire>(ent, 't0', { table: party.table, size: party.size, k0: 0, k1: 240, in: 1 });
+      expect(offScreenAlerts(layout, ent, 260, 0, 1)).toEqual([]);
+    }
   });
 });

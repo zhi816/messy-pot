@@ -1,8 +1,16 @@
+import { TICK_HZ } from '../../../shared/config.ts';
 import type { Json } from '../../../shared/entities.ts';
 import { cellOf, cellX, cellY } from '../../../shared/grid.ts';
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import { heatState } from '../../../shared/sim/cooking.ts';
-import type { CallWire, GuestWalkWire, OrderWire, Process, StationWire } from '../../../shared/sim/types.ts';
+import type {
+  CallWire,
+  GuestWalkWire,
+  OrderWire,
+  PartyWire,
+  Process,
+  StationWire,
+} from '../../../shared/sim/types.ts';
 
 /**
  * 大場地雙畫面切換與邊緣提示的純數學模型（ADR-0043、ENTRANCE.md §2.8、UI_LAYOUT.md §3.2）。
@@ -10,7 +18,7 @@ import type { CallWire, GuestWalkWire, OrderWire, Process, StationWire } from '.
  */
 
 export type ScreenEdge = 'top' | 'bottom' | 'left' | 'right';
-export type AlertKind = 'burn' | 'call' | 'order' | 'guest';
+export type AlertKind = 'burn' | 'call' | 'order' | 'party' | 'guest';
 
 export interface ScreenSplit {
   /** 切分軸：'x' 為左右兩區（共用一欄），'y' 為上下兩區（共用一列） */
@@ -53,12 +61,14 @@ const ALERT_ORDER: Readonly<Record<AlertKind, number>> = {
   burn: 0,
   call: 1,
   order: 2,
-  guest: 3,
+  party: 3,
+  guest: 4,
 };
 const ALERT_TEXT: Readonly<Record<AlertKind, string>> = {
   burn: '快燒焦',
   call: '結帳',
   order: '新點餐',
+  party: '大桌客人',
   guest: '有客人',
 };
 
@@ -306,8 +316,9 @@ export function offScreenAlerts(
 
   const isStrictlyOther = (x: number, y: number): boolean => screenOfPoint(layout, x, y) === otherScreen;
 
-  const counts: Record<AlertKind, number> = { burn: 0, call: 0, order: 0, guest: 0 };
+  const counts: Record<AlertKind, number> = { burn: 0, call: 0, order: 0, party: 0, guest: 0 };
   let callUrgent = false;
+  const partyAlerts: Array<{ clear: boolean; size: number; seconds: number }> = [];
 
   const call = entities.get('n') as unknown as CallWire | undefined;
   if (call) {
@@ -344,6 +355,19 @@ export function offScreenAlerts(
           if (isStrictlyOther(sx, sy)) counts.order++;
         }
       }
+    } else if (tag === 't') {
+      const p = value as unknown as PartyWire;
+      if (p.in > 0) continue;
+      const tbl = level.tables?.[p.table];
+      if (!tbl) continue;
+      const cx = tbl.at[0] + (tbl.size[0] - 1) / 2;
+      const cy = tbl.at[1] + (tbl.size[1] - 1) / 2;
+      if (isStrictlyOther(cx, cy)) {
+        const seconds = Math.max(0, Math.ceil((p.k1 - tick) / TICK_HZ));
+        const clear = tick >= p.k1 && p.wait === 'clean';
+        partyAlerts.push({ clear, size: p.size, seconds });
+        counts.party++;
+      }
     } else if (tag === 'w') {
       const w = value as unknown as GuestWalkWire;
       let target: readonly [number, number] | null = null;
@@ -360,9 +384,22 @@ export function offScreenAlerts(
   }
 
   const out: OffScreenAlert[] = [];
-  for (const kind of ['burn', 'call', 'order', 'guest'] as const) {
+  for (const kind of ['burn', 'call', 'order', 'party', 'guest'] as const) {
     const count = counts[kind];
     if (count === 0) continue;
+    if (kind === 'party') {
+      const first = partyAlerts.find((a) => a.clear) ?? partyAlerts[0]!;
+      out.push({
+        screen: otherScreen,
+        zone,
+        edge,
+        kind,
+        count,
+        urgent: first.clear,
+        label: first.clear ? `${zone}　先收桌` : `${zone}　${first.size} 位 ${first.seconds}`,
+      });
+      continue;
+    }
     const base = `${zone}　${ALERT_TEXT[kind]}`;
     out.push({
       screen: otherScreen,

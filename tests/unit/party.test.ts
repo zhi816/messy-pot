@@ -4,10 +4,28 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import {
+  areaOf,
+  asksOf,
+  planBubbles,
+  type Sight,
+  sceneryOf,
+} from '../../src/client/play/model/bubble-plan.ts';
+import { BUBBLE, cover, faceOf, framed, hudBoxes } from '../../src/client/play/model/bubbles.ts';
+import {
+  PARTY_SIGN_MIN_FONT,
+  partySignText,
+  partySignViews,
+  placePartySign,
+} from '../../src/client/play/model/party.ts';
+import { standsIn, wholeMap } from '../../src/client/play/model/seats.ts';
+import { fitKitchen } from '../../src/client/play/model/view.ts';
 import { TICK_HZ } from '../../src/shared/config.ts';
+import type { Json } from '../../src/shared/entities.ts';
 import { type RawLevel, toLevel } from '../../src/shared/levels/data.ts';
 import { LEVELS } from '../../src/shared/levels/index.ts';
-import type { LevelDef, PartyDef } from '../../src/shared/levels/types.ts';
+import { parseLevel } from '../../src/shared/levels/parse.ts';
+import type { LevelDef, PartyDef, ScreenRect } from '../../src/shared/levels/types.ts';
 import { Game, type GameSave } from '../../src/shared/sim/game.ts';
 import { orderWork, planLevel } from '../../src/shared/sim/orders.ts';
 import { RULES } from '../../src/shared/sim/rules.ts';
@@ -410,5 +428,132 @@ ${body}`;
 
   it('錄下的關卡檔就是原始格式，之後要重錄看得懂', () => {
     expect(JSON.parse(readFileSync('tests/fixtures/no-party.json', 'utf8')).runs.length).toBe(6);
+  });
+});
+
+describe('W30：整桌客人的牌子、倒數、延後原因與擺位檢查', () => {
+  it('重連後快照仍保留 t0；桌子未收好顯示 wait=clean／先收桌；太多客人顯示 wait=busy；放棄或進門後隱藏', () => {
+    // 預告期間存檔重連：t0 欄位完整保留
+    const live = quiet(TABLE, 4);
+    until(live, () => notice(live) !== undefined);
+    const before = notice(live)!;
+    const loaded = Game.load(TABLE, JSON.parse(JSON.stringify(live.save())) as GameSave);
+    expect(notice(loaded)).toEqual(before);
+    expect(partySignText(before, loaded.tick)).toEqual({
+      text: `${before.size} 位 ${Math.ceil((before.k1 - loaded.tick) / TICK_HZ)}`,
+      seconds: Math.ceil((before.k1 - loaded.tick) / TICK_HZ),
+      clear: false,
+    });
+
+    // 倒數結束但桌子上有髒盤：wait='clean'，文案變成「先收桌」
+    const dirtyGame = quiet(TABLE, 4);
+    until(dirtyGame, () => notice(dirtyGame) !== undefined);
+    const chair = dirtyGame.map.stations.find((s) => s.kind === 'chair' && s.table === 1)!;
+    dirtyGame.kitchen.at(chair.id).dirty = 1;
+    const due = notice(dirtyGame)!.k1;
+    until(dirtyGame, () => dirtyGame.tick === due);
+    const delayedClean = notice(dirtyGame)!;
+    expect(delayedClean.wait).toBe('clean');
+    expect(partySignText(delayedClean, dirtyGame.tick).text).toBe('先收桌');
+    expect(partySignText(delayedClean, dirtyGame.tick).clear).toBe(true);
+
+    // 放棄之後 t0 消失
+    until(dirtyGame, () => notice(dirtyGame) === undefined);
+    expect(notice(dirtyGame)).toBeUndefined();
+
+    // 桌子已清空但場上其他客人太多：wait='busy'
+    const busyGame = quiet(TABLE, 4);
+    until(busyGame, () => notice(busyGame) !== undefined);
+    const bDue = notice(busyGame)!.k1;
+    const bSave = busyGame.save();
+    bSave.tick = bDue;
+    const extraSeats = busyGame.map.stations.filter((s) => s.kind === 'chair' && s.table !== 1);
+    while (bSave.orders.length <= PARTY.othersMax(4)) {
+      const seat = extraSeats[bSave.orders.length % extraSeats.length]!;
+      bSave.orders.push({
+        id: 900 + bSave.orders.length,
+        r: ['tomato-soup'],
+        got: 0,
+        b: bDue - 10,
+        d: bDue + 1000,
+        n: 1000,
+        at: seat.id,
+        held: 0,
+      });
+    }
+    const busyLoaded = Game.load(TABLE, bSave);
+    expect(notice(busyLoaded)?.wait).toBe('busy');
+
+    // 第一位客人進門後（in > 0）不再畫預告牌子
+    const ent = new Map<string, Json>([
+      ['t0', { table: 1, size: 6, k0: 100, k1: 400, in: 1 } as unknown as Json],
+    ]);
+    const map = parseLevel(TABLE);
+    const sight: Sight = {
+      level: TABLE,
+      map,
+      view: fitKitchen(667, 375, 1, { top: 0, right: 0, bottom: 0, left: 0 }, [map.grid.w, map.grid.h], []),
+      u: 1,
+      safe: { top: 0, right: 0, bottom: 0, left: 0 },
+    };
+    expect(partySignViews(sight, ent, 410)).toEqual([]);
+  });
+
+  const PARTY_LEVELS = LEVELS.filter((l) => (l.party?.length ?? 0) > 0);
+  const SCREENS = [
+    { name: '667×375', width: 667, height: 375, notch: 0 },
+    { name: '667×325', width: 667, height: 325, notch: 0 },
+    { name: '852×393 有瀏海', width: 852, height: 393, notch: 59 },
+  ] as const;
+
+  describe.each(SCREENS)('$name 整桌牌子不蓋住任何重要元素', ({ width, height, notch }) => {
+    const u = Math.min(1.8, Math.max(0.9, Math.min(width / 667, height / 375)));
+    const safe = { top: 0, right: notch, bottom: notch ? 21 : 0, left: notch };
+
+    it.each(PARTY_LEVELS.map((l) => [l.id, l] as const))('%s（倒數與先收桌兩種文案）', (_id, level) => {
+      const map = parseLevel(level);
+      const tableIndex = level.party![0]!.table;
+      const tbl = level.tables![tableIndex]!;
+      const gx = tbl.at[0] + (tbl.size[0] - 1) / 2;
+      const gy = tbl.at[1] + (tbl.size[1] - 1) / 2;
+      const rects: readonly ScreenRect[] = level.screens ?? [wholeMap(map)];
+      const rect = rects.find(
+        ([ox, oy, rw, rh]) => gx >= ox && gx <= ox + rw - 1 && gy >= oy && gy <= oy + rh - 1,
+      )!;
+      const view = fitKitchen(width, height, u, safe, [rect[2], rect[3]], standsIn(level, rect));
+      const sight: Sight = { level, map, view, u, safe, rect };
+      const plan = planBubbles(sight);
+      const asks = asksOf(sight);
+      const { plates, door, stocks } = sceneryOf(sight);
+      const hud = hudBoxes(width, u, safe);
+      const area = areaOf(sight);
+
+      for (const label of [`${level.party![0]!.size} 位 12`, '先收桌']) {
+        const placed = placePartySign(sight, tableIndex, label, plan);
+        expect(placed, `${level.id} ${label}`).not.toBeNull();
+        if (width === 667 && height === 375) {
+          expect(placed!.fontSize).toBeGreaterThanOrEqual(PARTY_SIGN_MIN_FONT);
+        }
+        const outer = framed(placed!.box, BUBBLE.edge * u);
+        expect(outer.x).toBeGreaterThanOrEqual(area.x);
+        expect(outer.x + outer.w).toBeLessThanOrEqual(area.x + area.w);
+        expect(outer.y).toBeGreaterThanOrEqual(area.y);
+        expect(outer.y + outer.h).toBeLessThanOrEqual(area.y + area.h);
+
+        const hits: string[] = [];
+        for (const a of asks) if (cover(outer, faceOf(a, u)) > 0) hits.push(`臉 ${a.id}`);
+        for (const pl of plates) if (cover(outer, pl.box) > 0) hits.push(`盤子 ${pl.id}`);
+        if (door && cover(outer, door) > 0) hits.push('門');
+        for (const st of stocks) if (cover(outer, st) > 0) hits.push('餐檯存量');
+        for (const h of hud) if (cover(outer, h) > 0) hits.push('按鈕');
+        for (const b of plan.orders.values())
+          if (cover(outer, framed(b, BUBBLE.edge * u)) > 0) hits.push(`訂單泡泡 ${b.id}`);
+        for (const b of plan.pays.values())
+          if (cover(outer, framed(b, BUBBLE.edge * u)) > 0) hits.push(`結帳泡泡 ${b.id}`);
+        for (const b of plan.spares.values())
+          if (cover(outer, framed(b, BUBBLE.edge * u)) > 0) hits.push(`備用泡泡 ${b.id}`);
+        expect(hits, `${level.id} ${label}`).toEqual([]);
+      }
+    });
   });
 });

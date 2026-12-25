@@ -177,6 +177,8 @@ export interface PartyWire {
   k1: number;
   /** 已經進門幾位；0 = 門還沒開 */
   in: number;
+  /** 倒數完還沒開門的原因：'clean' 桌子還沒收好、'busy' 場上其他客人太多；還在倒數或已開始進門時省略 */
+  wait?: 'clean' | 'busy';
 }
 
 /** 客人指名結帳：只有被叫到的人能收，太慢會少收 */

@@ -1497,6 +1497,19 @@ export class Game {
 
   // ───────── 整桌客人一起到（docs/design/BENCHMARK.md §4.6） ─────────
 
+  /** 目前可用來給整桌客人坐的空椅子 */
+  private partyFreeChairs(table: number): Station[] {
+    return this.tables.filter(
+      (t) =>
+        t.table === table &&
+        this.isClean(t) &&
+        !this.kitchen.closed(t) &&
+        this.call?.at !== t.id &&
+        !this.orders.some((o) => o.at === t.id) &&
+        !this.arrivals.some((a) => a.at === t.id),
+    );
+  }
+
   /** 先預告並留桌，時間到、桌子空了才開門，一位接一位走進來 */
   private stepParty(): void {
     const defs = this.level.party;
@@ -1532,15 +1545,7 @@ export class Game {
         return;
       }
       const others = this.orders.length + this.arrivals.length;
-      const free = this.tables.filter(
-        (t) =>
-          t.table === now.table &&
-          this.isClean(t) &&
-          !this.kitchen.closed(t) &&
-          this.call?.at !== t.id &&
-          !this.orders.some((o) => o.at === t.id) &&
-          !this.arrivals.some((a) => a.at === t.id),
-      );
+      const free = this.partyFreeChairs(now.table);
       if (free.length < now.size || others > rules.othersMax(this.pace)) return;
       const q = this.queue;
       const half = this.kitchen.halved ? 1 : 0;
@@ -1885,12 +1890,19 @@ export class Game {
     }
     const group = this.party.now;
     if (group && group.warned !== null) {
+      const delayed = group.came === 0 && this.tick >= group.due;
+      const wait: PartyWire['wait'] = delayed
+        ? this.partyFreeChairs(group.table).length < group.size
+          ? 'clean'
+          : 'busy'
+        : undefined;
       out[`t${group.i}`] = {
         table: group.table,
         size: group.size,
         k0: group.warned,
         k1: group.due,
         in: group.came,
+        ...(wait ? { wait } : {}),
       };
     }
     if (this.call?.on) {
