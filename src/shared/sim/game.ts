@@ -1511,9 +1511,15 @@ export class Game {
     }
 
     const now = p.now;
+    const chairs = this.tables.filter((t) => t.table === now.table && !this.kitchen.closed(t));
+    if (!now.door) {
+      // 留桌之後，那一桌的客人吃完就走，不再點第二輪；不然桌子空不出來
+      for (const t of chairs) delete this.kitchen.at(t.id).again;
+      // 開門前有人斷線或回來，來幾位就跟著改
+      if (now.warned !== null) now.size = Math.min(chairs.length, rules.size(defs[now.i]!.size, this.pace));
+    }
     if (now.warned === null) {
       if (this.tick < now.due - rules.warnTicks) return;
-      const chairs = this.tables.filter((t) => t.table === now.table && !this.kitchen.closed(t));
       now.size = Math.min(chairs.length, rules.size(defs[now.i]!.size, this.pace));
       now.warned = this.tick;
       if (now.size === 0) {
@@ -1545,26 +1551,26 @@ export class Game {
       const q = this.queue;
       const half = this.kitchen.halved ? 1 : 0;
       const menu = partyMenu(cycleOf(this.level, half, this.pace), q.taken[half]).map((r) => [...r]);
-      const chairs = free.slice(0, now.size);
+      const seats = free.slice(0, now.size);
       // 最後坐下的那一位也要有時間做完，不然整桌都不來了
       const lastSeat = Math.max(
-        ...chairs.map((t, n) => n * rules.doorGapTicks + this.guestEntranceTicks(t, undefined)),
+        ...seats.map((t, n) => n * rules.doorGapTicks + this.guestEntranceTicks(t, undefined)),
       );
       const work = Math.max(...menu.map((r) => orderWork(this.level, r))) * TICK_HZ;
       if (left < lastSeat + work) {
         p.now = null;
         return;
       }
-      now.door = { k: this.tick, first: q.next, chairs: chairs.map((t) => t.id), menu };
+      now.door = { k: this.tick, first: q.next, chairs: seats.map((t) => t.id), menu };
       // 用掉接下來的名額：這一波之後會空一陣子，整關的總人數不變
       q.next += now.size;
       q.taken[half] += menu.length;
     }
 
-    const { k, first, chairs, menu } = now.door;
+    const { k, first, chairs: seats, menu } = now.door;
     while (now.came < now.size && this.tick >= k + now.came * rules.doorGapTicks) {
       const n = now.came++;
-      const seat = this.map.byId.get(chairs[n]!)!;
+      const seat = this.map.byId.get(seats[n]!)!;
       const at = this.tick + this.guestEntranceTicks(seat, undefined);
       const id = first + n;
       const guest = { id, at: seat.id, open: this.tick, seat: at };

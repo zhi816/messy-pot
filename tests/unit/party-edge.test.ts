@@ -87,7 +87,6 @@ describe('整桌客人的邊界情況', () => {
   });
 
   it('預告之後才斷線：整桌人數也要照補償後的人數變少', () => {
-    // 目前會失敗：最多只砍到 size(pace)+othersMax，會多留 othersMax 位整桌客人
     for (const left of [2, 1]) {
       const game = quiet(TABLE, 4);
       until(game, () => notice(game) !== undefined);
@@ -121,8 +120,36 @@ describe('整桌客人的邊界情況', () => {
     expect(notice(g2)).toBeUndefined();
   });
 
+  it('開門前隊友回來了：人數跟著改回來', () => {
+    const game = quiet(TABLE, 4);
+    for (const seat of [1, 2, 3]) game.halt(seat);
+    step(game, RULES.compensateTicks + 5);
+    until(game, () => notice(game) !== undefined);
+    expect(notice(game)!.size).toBe(PARTY.size(6, 1));
+    for (const seat of [1, 2, 3]) game.resume(seat);
+    step(game, 5);
+    expect(notice(game)!.size).toBe(6);
+    until(game, () => mates(game).length === 6);
+    expect(mates(game)).toHaveLength(6);
+  });
+
+  it('留桌之後，那一桌要續點的客人吃完就走，整桌客人準時到', () => {
+    const game = quiet(TABLE, 4);
+    until(game, () => game.tick >= sec(15) + 1);
+    const chair = chairsOfTable(game, 1)[0]!;
+    const st = game.kitchen.at(chair.id);
+    st.again = true;
+    st.eat = game.tick + RULES.eatTicks;
+    step(game, RULES.eatTicks + 2);
+    expect(st.again).toBeUndefined();
+    st.dirty = 0;
+    delete st.tip;
+    until(game, () => mates(game).length === 6, sec(80));
+    expect(mates(game)).toHaveLength(6);
+    expect(game.tick).toBeLessThan(sec(TABLE.party![0]!.atSec + 15));
+  });
+
   it('續點客人在等下一張單時，不會坐進保留給整桌客人的桌子', () => {
-    // 目前會失敗：freeTable 的 again 分支沒有跳過保留桌
     const game = quiet(TABLE, 4);
     until(game, () => game.tick >= sec(15) + 1);
     const chair = chairsOfTable(game, 1)[0]!;
