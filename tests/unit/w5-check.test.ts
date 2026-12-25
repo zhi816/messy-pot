@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { Ground } from '../../src/client/net/ground.ts';
 import { OwnChef } from '../../src/client/net/predict.ts';
 import { cellOf } from '../../src/shared/grid.ts';
-import { levelById } from '../../src/shared/levels/index.ts';
-import { parseLevel } from '../../src/shared/levels/parse.ts';
+import { LEVELS, levelById } from '../../src/shared/levels/index.ts';
+import { canReach, parseLevel } from '../../src/shared/levels/parse.ts';
 import { Terrain } from '../../src/shared/levels/terrain.ts';
 import { type Motion, motionAtCell, sameMotion } from '../../src/shared/motion.ts';
 import { recipeOf } from '../../src/shared/recipes.ts';
@@ -49,40 +49,90 @@ function dish(id: string): Item {
   return container === null ? { t: 'food', p: parts[0]! } : { t: 'plate', c: parts };
 }
 
+/** 舊的 1-3（11×9）。下面的錯誤都從它改出來，現在的 1-3 再換地圖也不影響 */
+const OLD_13 = {
+  size: [11, 9],
+  grid: [
+    '####E######',
+    '#,,,,t,,,,#',
+    '#hth,h,hth#',
+    '#,,,,,,,,,#',
+    'W.=SS.===.D',
+    '1.........=',
+    '=.........=',
+    '2.........=',
+    '#3=C=C=SST#',
+  ],
+  tables: [
+    { kind: 'round', at: [2, 2], size: [1, 1] },
+    { kind: 'round', at: [5, 1], size: [1, 1] },
+    { kind: 'round', at: [8, 2], size: [1, 1] },
+  ],
+  spawns: [
+    [3, 5],
+    [6, 5],
+    [3, 6],
+    [6, 6],
+  ],
+};
+
 describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）', () => {
-  it('現有 24 關全部通過 levels.py check', () => {
+  it('現有 30 關全部通過 levels.py check', () => {
     const ids = fs
       .readdirSync(DATA)
       .filter((f) => /^\d+-\d+\.json$/.test(f))
       .sort()
       .map((f) => f.replace('.json', ''));
-    expect(ids).toHaveLength(24);
+    expect(ids).toHaveLength(30);
     const results = pyCheck(ids.map(readRaw));
     ids.forEach((id, i) => {
       expect(results[i], `${id} 不該有錯`).toEqual([]);
     });
   });
 
+  it('只有一條路的地圖過不了：客人區單線、廚房兩半只有一個開口', () => {
+    const one = /只有一條路/;
+    // 舊的 1-3：中間那張桌子把客人區切成左右兩條死路
+    const [aisle, gate] = pyCheck([
+      { ...readRaw('1-3'), ...OLD_13 },
+      // 3-4 只留下面那一個開口
+      setCell(readRaw('3-4'), 5, 1, '='),
+    ]);
+    expect(aisle!.join('\n')).toMatch(one);
+    expect(gate!.join('\n')).toMatch(one);
+  });
+
+  it('只夠站一個人的角落不算死路：旁邊要有椅子或設備', () => {
+    // 5-4 左後方油炸機旁邊那一格，只有炸東西的人會站
+    expect(pyCheck([readRaw('5-4')])[0]).toEqual([]);
+    // 走道盡頭多一格空的、旁邊什麼都沒有，走進去只能退出來
+    const [errs] = pyCheck([setCell(readRaw('4-2'), 1, 6, ',')]);
+    expect(errs!.join('\n')).toMatch(/只有一條路/);
+  });
+
   it('一次驗證 15 種錯誤情境皆會被 check(lv) 攔下', () => {
-    const l13 = readRaw('1-3');
+    const l13: Record<string, unknown> = { ...readRaw('1-3'), ...OLD_13 };
     const l15 = readRaw('1-5');
     const l21 = readRaw('2-1');
     const l11 = readRaw('1-1');
 
     // 1. 沒有門
-    const noDoor = setCell(l13, 3, 0, '#');
+    const noDoor = setCell(l13, 4, 0, '#');
     // 2. 兩扇門
-    const twoDoors = setCell(l13, 4, 0, 'E');
-    // 3. 從門走不到椅子（把 (3,1) 改成牆，並用圍牆把 (1,2) 椅子包住）
+    const twoDoors = setCell(l13, 6, 0, 'E');
+    // 3. 從門走不到椅子（用檯面把 (1,2) 椅子包住）
     let unreachableChair = setCell(l13, 0, 1, '#');
     unreachableChair = setCell(unreachableChair, 1, 1, '=');
     unreachableChair = setCell(unreachableChair, 1, 3, '=');
     // 4. 桌子在最外圈
     const edgeTable = setCell(l13, 1, 0, 't');
-    // 5. 桌子沒椅子（把 5,1 椅子移除）
-    const noChair = setCell(l13, 5, 1, ',');
-    // 6. 椅子貼在一起（在 (6,2) 放椅子，同時貼著 (5,2) 桌子和 (7,2) 椅子）
-    const touchChairs = setCell(l13, 6, 2, 'h');
+    // 5. 桌子沒椅子（把 (5,2) 椅子移除）
+    const noChair = setCell(l13, 5, 2, ',');
+    // 6. 椅子貼在一起（右邊那桌往左移一格，椅子 (6,2) 就貼著中間那桌的椅子 (5,2)）
+    const touchChairs = {
+      ...setCell(setCell(setCell(setCell(l13, 6, 2, 'h'), 7, 2, 't'), 8, 2, 'h'), 9, 2, ','),
+      tables: (l13.tables as Record<string, unknown>[]).map((t, i) => (i === 2 ? { ...t, at: [7, 2] } : t)),
+    };
     // 7. 桌椅貼著爐子（在 (1,3) 放湯鍋 S，貼著椅子 (1,2)）
     const nearStove = setCell(l13, 1, 3, 'S');
     // 8. 桌型和佔格對不起來（把小圓桌 1×1 標成大圓桌 banquet）
@@ -92,12 +142,11 @@ describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）
         i === 0 ? { ...t, kind: 'banquet' } : t,
       ),
     };
-    // 9. 廚師端不到某個位子（把椅子 (5,1) 夾在三面牆之間，只有入座格 (4,1) 通）
-    let blockedSeat = setCell(l13, 5, 0, '#');
+    // 9. 廚師端不到某個位子（把椅子 (5,2) 和它的桌子 (5,1) 圍起來，只有入座格 (4,2) 通）
+    let blockedSeat = setCell(l13, 4, 1, '#');
     blockedSeat = setCell(blockedSeat, 6, 1, '#');
-    blockedSeat = setCell(blockedSeat, 4, 2, '=');
-    blockedSeat = setCell(blockedSeat, 5, 3, '=');
     blockedSeat = setCell(blockedSeat, 6, 2, '=');
+    blockedSeat = setCell(blockedSeat, 5, 3, '=');
     // 10. 內外場之間的走道不是 2 到 4 格（把第 4 列 (6,4)、(7,4) 改成走道，變成 5 格）
     const narrowGate = setCell(setCell(l13, 6, 4, '.'), 7, 4, '.');
     // 11. 泡泡重疊（把 1-3 改成每單 3 道菜，泡泡變超寬必擠爆）
@@ -105,21 +154,21 @@ describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）
       ...l13,
       orderCycle: [['beef-noodles', 'stir-fried-greens', 'braised-pork-rice']],
     };
-    // 12. 門被按鈕擋住（把門移到左上角旁 x=0, y=1，落在分數 HUD 區底下）
-    const blockedDoor = setCell(setCell(l13, 3, 0, '#'), 0, 1, 'E');
+    // 12. 門被按鈕擋住（1-3 太窄，角落不在按鈕底下，改用 13 格寬的 4-2，把門移到左上角旁 x=0, y=1，落在分數 HUD 區底下）
+    const blockedDoor = setCell(setCell(readRaw('4-2'), 6, 0, '#'), 0, 1, 'E');
     // 13. 出餐口不在 lane 旁邊（把 2-1 的 lane 往外推 2 格）
     const farHatch = {
       ...l21,
       lane: [
-        [0, 8],
-        [7, 8],
+        [0, 9],
+        [9, 9],
       ],
       stand: [
-        [1, 8],
-        [2.5, 8],
-        [4, 8],
-        [5.5, 8],
-        [7, 8],
+        [1, 9],
+        [2.5, 9],
+        [4, 9],
+        [5.5, 9],
+        [7, 9],
       ],
     };
     // 14. 兩個畫面沒有剛好共用一排（讓 1-5 兩個畫面重疊兩排）
@@ -174,9 +223,9 @@ describe('W5 (1/3)：內外場地板、兩畫面與大圓桌互動', () => {
     expect(l13.entrance).toBeDefined();
     expect(l13.floor[cellOf(l13.grid, 3, 0)]).toBe(1); // E
     expect(l13.floor[cellOf(l13.grid, 2, 1)]).toBe(1); // ,
-    expect(l13.floor[cellOf(l13.grid, 2, 2)]).toBe(1); // t
-    expect(l13.floor[cellOf(l13.grid, 1, 2)]).toBe(1); // h
-    expect(l13.floor[cellOf(l13.grid, 5, 5)]).toBe(0); // .
+    expect(l13.floor[cellOf(l13.grid, 2, 4)]).toBe(1); // t
+    expect(l13.floor[cellOf(l13.grid, 2, 3)]).toBe(1); // h
+    expect(l13.floor[cellOf(l13.grid, 9, 5)]).toBe(0); // .
 
     for (const id of ['1-5', '1-6', '3-6']) {
       const lv = levelById(id)!;
@@ -190,7 +239,8 @@ describe('W5 (1/3)：內外場地板、兩畫面與大圓桌互動', () => {
 
   it('大圓桌：點椅子只服務那一位；點桌子給最急又點了這道菜的那一位，無人需要回傳 nope', () => {
     const lv = levelById('1-5')!;
-    const b = new Bench({ ...lv, teach: false }, 4);
+    // 整桌一起到的規則另外測（party.test.ts），這裡讓大桌照平常方式坐人
+    const b = new Bench({ ...lv, teach: false, party: undefined }, 4);
     const banquetChairs = b.game.map.stations.filter((s) => s.kind === 'chair' && s.table === 0);
     const tableCell = b.game.map.stations.find((s) => s.kind === 'table' && s.table === 0)!;
     expect(banquetChairs.length).toBe(4);
@@ -270,5 +320,17 @@ describe('W5 (1/3)：內外場地板、兩畫面與大圓桌互動', () => {
       if (diff > 0) mismatches.push(`${id}: ${diff}/${total}`);
     }
     expect(mismatches).toEqual([]);
+  });
+
+  it('每一格桌面都點得到：被椅子圍住的那格改走到同一張桌子站得到的地方', () => {
+    let blocked = 0;
+    for (const lv of LEVELS) {
+      const map = parseLevel(lv);
+      for (const s of map.stations.filter((st) => st.kind === 'table')) {
+        if (s.reach) blocked++;
+        expect(canReach(map, map.spawns[0]!, s), `${lv.id} (${s.x}, ${s.y})`).toBe(true);
+      }
+    }
+    expect(blocked).toBeGreaterThan(0);
   });
 });

@@ -36,9 +36,26 @@ export const BUBBLE = { h: 32, ask: 66, one: 62, more: 31, edge: 3 } as const;
 const TAIL = 6;
 /** 放在下巴底下時貼著脖子：蓋到的是他自己的身體 */
 const CHIN_TAIL = -4;
+/** 從鏡頭這邊俯看，後腦勺比下巴還低這麼多：泡泡再往下讓一點，客人的頭才整顆看得到。沒空位時才蓋到 */
+const NAPE = 14;
 
-/** 等菜的泡泡：耐心圓餅加上每道菜 */
-export const orderWidth = (dishes: number): number => BUBBLE.one + (dishes - 1) * BUBBLE.more;
+/** 等菜的泡泡：耐心圓餅加上每一格（一格一道菜；一批一樣的東西合起來是圖加「×幾」，佔兩格） */
+export const orderWidth = (slots: number): number => BUBBLE.one + (slots - 1) * BUBBLE.more;
+
+/** 同樣的東西超過兩份就是一批（BENCHMARK §4.7），泡泡裡合起來畫 */
+const isBatch = (count: number): boolean => count > 2;
+
+/** 一張單在泡泡裡怎麼排：每一格是哪一道、在單子裡的第幾份。一批的放在一起 */
+export function groupDishes(dishes: readonly string[]): { id: string; at: number[] }[] {
+  return dishes.flatMap((id, i) => {
+    const all = dishes.flatMap((other, k) => (other === id ? [k] : []));
+    if (!isBatch(all.length)) return [{ id, at: [i] }];
+    return all[0] === i ? [{ id, at: all }] : [];
+  });
+}
+/** 一張單的泡泡佔幾格 */
+export const orderSlots = (dishes: readonly string[]): number =>
+  groupDishes(dishes).reduce((sum, g) => sum + (g.at.length > 1 ? 2 : 1), 0);
 /** 名字佔幾個中文字寬，最多算四個；更長的畫的時候用「…」 */
 const nameEms = (name: string): number =>
   Math.min(
@@ -93,8 +110,8 @@ function options(a: Ask, u: number): [Placed, number][] {
     const x = a.x - a.w / 2 + (k / 8) * slide;
     const off = Math.abs(k / 8) * slide;
     for (const lift of [0, 6, 14, 24, 38]) add(x, a.y - (TAIL + lift) * u - a.h, 'above', off + lift * 2);
-    for (const drop of [0, 5, 10, 18, 28, 38])
-      add(x, a.chin + (CHIN_TAIL + drop) * u, 'below', 30 + off + drop * 2);
+    for (const drop of [0, 5, 10, NAPE, 18, 28, 38])
+      add(x, a.chin + (CHIN_TAIL + drop) * u, 'below', 30 + off + Math.abs(drop - NAPE) * 2);
   }
   const mid = (a.y + a.chin) / 2 - a.h / 2;
   for (const far of [0, 8, 16, 32, 48, 64]) {
@@ -121,6 +138,8 @@ export interface Around {
   area: Box;
   /** 不能蓋：分數、按鈕、時間、門、放菜的格子、出餐口 */
   keep: readonly Box[];
+  /** 有別的地方就不蓋：餐檯上還剩幾份的牌子 */
+  marks?: readonly Box[];
   /** 盡量不蓋：其他工作站 */
   tops: readonly Box[];
   u: number;
@@ -130,6 +149,8 @@ export interface Around {
 
 /** 蓋到不能蓋的東西就貴到不會被選，除非真的沒有別的地方 */
 const NEVER = 1e4;
+/** 蓋到數字的代價：寧可放遠一點，但不能因此蓋到臉或門 */
+const MARKED = 600;
 /** 最多試幾種擺法 */
 const TRIES = 40_000;
 
@@ -144,7 +165,7 @@ export const faceOf = (a: Pick<Ask, 'x' | 'y' | 'chin'>, u: number): Box => ({
 type Priced = readonly [at: Placed, box: Box, cost: number];
 
 /** 這位客人所有放得進畫面的位置，便宜的在前 */
-function price(a: Ask, all: readonly Ask[], { area, keep, tops, u, near }: Around): Priced[] {
+function price(a: Ask, all: readonly Ask[], { area, keep, marks = [], tops, u, near }: Around): Priced[] {
   const faces = all.filter((b) => b.id !== a.id).map((b) => faceOf(b, u));
   return options(a, u)
     .flatMap(([b, base]): Priced[] => {
@@ -160,6 +181,7 @@ function price(a: Ask, all: readonly Ask[], { area, keep, tops, u, near }: Aroun
         else if (cover(line, k) > 0) cost += 80;
       }
       for (const f of faces) if (cover(box, f) + cover(line, f) > 0) cost += NEVER + cover(box, f);
+      for (const m of marks) if (cover(box, m) > 0) cost += MARKED + cover(box, m);
       for (const t of tops) cost += (45 * cover(box, t)) / (t.w * t.h);
       if (near) cost += Math.hypot(b.x + b.w / 2 - near.x - near.w / 2, b.y - near.y) * 0.6;
       return [[b, box, cost]];

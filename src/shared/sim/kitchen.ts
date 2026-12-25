@@ -78,7 +78,7 @@ export class Kitchen {
     this.menu = new Menu(level);
     this.clean = plates;
     for (const s of stations) {
-      const buf = s.kind === 'buffet' ? { dish: s.item!, stock: 0, cap: s.cap ?? 5 } : undefined;
+      const buf = s.kind === 'buffet' ? { dish: s.item!, stock: s.start ?? 0, cap: s.cap ?? 5 } : undefined;
       this.state.set(s.id, { i: null, w: null, cook: null, fire: false, dirty: 0, ...(buf ? { buf } : {}) });
     }
   }

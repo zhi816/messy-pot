@@ -3,34 +3,35 @@
   "venue": "breakfast-shop",
   "index": 2,
   "name": "早八的隊伍",
-  "size": [9, 6],
+  "size": [10, 7],
   "grid": [
-    "#1=2=1=2#",
-    "=.......3",
-    "D..GGG..M",
-    "=..GGG..M",
-    "=.......3",
-    "#=PP=D=T#"
+    "#1=2==1=2#",
+    "=........3",
+    "D...GG...M",
+    "=...GG...M",
+    "=...GG...=",
+    "=........3",
+    "#=PP==D=T#"
   ],
   "crates": {"1": "wrap", "2": "egg", "3": "cup"},
-  "spawns": [[2, 1], [6, 1], [2, 4], [6, 4]],
+  "spawns": [[2, 2], [6, 2], [2, 3], [6, 3]],
   "service": "counter",
   "features": {"wash": false, "fire": false},
   "orderCycle": [["egg-pancake"], ["milk-tea"], ["egg-pancake"]],
   "teaches": "飲料機自己會裝，趁空檔去做別的",
-  "starTune": {"1": [0.101, 0.319, 0.783], "2": [0.282, 0.444, 0.944], "3": [0.317, 0.553, 0.963], "4": [0.347, 0.653, 1.047]},
+  "starTune": {"1": [0.133, 0.35, 0.883], "2": [0.313, 0.443, 0.991], "3": [0.322, 0.579, 0.967], "4": [0.342, 0.668, 1.027]},
+  "lane": [[0, 7], [9, 7]],
+  "stand": [[1, 7], [2.5, 7], [4, 7], [5.5, 7], [7, 7]],
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 18.3, "orders": 9, "fullScore": 345, "stars": [35, 110, 270]},
-      "2": {"intervalSec": 10.2, "orders": 16, "fullScore": 620, "stars": [175, 275, 585]},
-      "3": {"intervalSec": 7.6, "orders": 21, "fullScore": 805, "stars": [255, 445, 775]},
-      "4": {"intervalSec": 6.5, "orders": 25, "fullScore": 965, "stars": [335, 630, 1010]}
+      "1": {"intervalSec": 19.6, "orders": 8, "fullScore": 300, "stars": [40, 105, 265]},
+      "2": {"intervalSec": 10.9, "orders": 15, "fullScore": 575, "stars": [180, 255, 570]},
+      "3": {"intervalSec": 8.2, "orders": 20, "fullScore": 760, "stars": [245, 440, 735]},
+      "4": {"intervalSec": 7.0, "orders": 24, "fullScore": 920, "stars": [315, 615, 945]}
     },
-    "workSec": {"egg-pancake": 18.467, "milk-tea": 7.019},
-    "patienceSec": [50.8, 49.5, 50.8]
-  },
-  "lane": [[0, 6], [8, 6]],
-  "stand": [[1, 6], [2.5, 6], [4, 6], [5.5, 6], [7, 6]]
+    "workSec": {"egg-pancake": 19.514, "milk-tea": 8.067},
+    "patienceSec": [53.7, 49.5, 53.7]
+  }
 }

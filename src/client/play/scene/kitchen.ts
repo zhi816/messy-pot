@@ -1,4 +1,5 @@
 import type { LevelDef, LevelMap, Station, TableDef, VenueId } from '../../../shared/levels/types.ts';
+import { BADGE_LIFT } from '../model/bubble-plan.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing, standsIn, wholeMap } from '../model/seats.ts';
 import { TILE, TOP, worldX, worldZ } from '../model/view.ts';
@@ -25,7 +26,7 @@ export const CHAIR = 0.2;
 
 /** 進度環、提示要浮在多高 */
 export const badgeHeight = (s: Station): number =>
-  s.kind === 'table' || s.kind === 'chair' ? 1.0 : topHeight(s) + 0.28;
+  s.kind === 'table' || s.kind === 'chair' ? 1.0 : topHeight(s) + BADGE_LIFT;
 
 const METAL = '#b9c4c8';
 const DARK = '#4a4340';
@@ -165,15 +166,18 @@ const doorFrame = (): Shape =>
 /** 多格桌子暫時造型：大圓桌／小圓桌用圓面，長桌／方桌／吧檯／沙發座用矩形桌面（頂高 0.40） */
 function multiTableShape(table: TableDef, cloth: string): Shape {
   const [tw, th] = table.size;
-  const round = table.kind === 'round' || table.kind === 'banquet';
+  const round = ['round', 'banquet', 'big-round'].includes(table.kind);
   if (round) {
     const r = Math.min(tw, th) * TILE * 0.45;
-    return fuse(
+    const top = fuse(
       disc(Math.min(0.24, r * 0.48), 0.03, '#8e5f36', 0.012, Math.min(0.2, r * 0.4)),
       put(disc(Math.min(0.11, r * 0.22), 0.33, '#a9743f', 0.012), { y: 0.02 }),
       put(disc(r, 0.05, '#dba66b', 0.02, r, 28), { y: 0.33 }),
       put(disc(Math.max(0.08, r - 0.05), 0.022, cloth, 0.009, Math.max(0.07, r - 0.06), 28), { y: 0.378 }),
     );
+    // 長寬不一樣（3×2 的六人桌）就拉成橢圓，不然左右兩端的人離桌子太遠
+    const short = Math.min(tw, th);
+    return put(top, { s: [tw / short, 1, th / short] });
   }
   const bw = tw * TILE - 0.08;
   const bd = th * TILE - 0.08;

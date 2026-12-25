@@ -38,10 +38,10 @@ const ordersOf = (g: Game): [string, OrderWire][] =>
   Object.entries(g.entities()).filter(([k]) => /^o\d+$/.test(k)) as unknown as [string, OrderWire][];
 
 describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
-  it('18 關所有椅子與櫃檯站位都有合法路徑，走路時間在 1～50 tick（上限 2.5 秒）之間', () => {
+  it('28 關所有椅子與櫃檯站位都有合法路徑，走路時間在 1～50 tick（上限 2.5 秒）之間', () => {
     for (const lv of LEVELS) {
       const map = parseLevel(lv);
-      if (lv.service === 'table') {
+      if (lv.service === 'table' || lv.service === 'buffet') {
         expect(map.entrance, `${lv.id} 應有門 E`).toBeDefined();
         const chairs = map.stations.filter((s) => s.kind === 'chair');
         expect(chairs.length).toBeGreaterThan(0);
@@ -222,9 +222,9 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     expect(lateGuests).toEqual([]);
   });
 
-  it('1-6 半場文字已更正為「右邊的大圓桌多開三個位子」；續點客人不會重走進門', () => {
+  it('1-6 半場文字和換掉的菜一致；續點客人不會重走進門', () => {
     const l16 = levelById('1-6')!;
-    expect(l16.change?.text).toBe('辦桌開席：右邊的大圓桌多開三個位子，陽春麵換成牛肉麵');
+    expect(l16.change?.text).toBe('換菜單：陽春麵收掉，換成牛肉麵');
 
     const b = new Bench({ ...l16, teach: false, secondRoundEvery: 1 }, 2);
     const first = ordersOf(b.game)[0]![1];

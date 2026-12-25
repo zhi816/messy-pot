@@ -5,36 +5,36 @@
   "name": "開幕第一爐",
   "service": "table",
   "grid": [
-    "#####E#####",
-    "#,,,,,,,,,#",
-    "#hth,,,hth#",
-    "#,,,ht,,,,#",
-    "T.===.===.W",
-    "1.........=",
-    "=.........=",
-    "2.........D",
-    "#3=C=C=OO=#"
+    "######E######",
+    "#,,,,,,,,,,,#",
+    "#,hth,t,hth,#",
+    "#,,,,,h,,,,,#",
+    "T.===.=.===.W",
+    "1...........=",
+    "=...........=",
+    "2...........D",
+    "#3=C=C=OO===#"
   ],
-  "tables": [{"kind": "booth", "at": [2, 2], "size": [1, 1]}, {"kind": "square", "at": [5, 3], "size": [1, 1]}, {"kind": "square", "at": [8, 2], "size": [1, 1]}],
+  "tables": [{"kind": "booth", "at": [3, 2], "size": [1, 1]}, {"kind": "square", "at": [6, 2], "size": [1, 1]}, {"kind": "square", "at": [9, 2], "size": [1, 1]}],
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella"},
-  "spawns": [[2, 6], [4, 6], [6, 6], [8, 6]],
+  "spawns": [[2, 6], [5, 6], [8, 6], [10, 6]],
   "loadAdjust": {"1": 0.9},
   "features": {"wash": true, "fire": false},
   "orderCycle": [["margherita"]],
   "teaches": "切、組合、烤、裝盤、上桌：一種披薩做到熟",
   "tutorial": true,
-  "size": [11, 9],
+  "size": [13, 9],
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 68.2, "orders": 3, "fullScore": 210, "stars": [55, 130, 235]},
-      "2": {"intervalSec": 34.1, "orders": 6, "fullScore": 420, "stars": [160, 305, 490]},
-      "3": {"intervalSec": 25.6, "orders": 7, "fullScore": 490, "stars": [205, 405, 625]},
-      "4": {"intervalSec": 21.9, "orders": 9, "fullScore": 630, "stars": [275, 545, 835]}
+      "1": {"intervalSec": 71.9, "orders": 2, "fullScore": 140, "stars": [55, 120, 195]},
+      "2": {"intervalSec": 35.9, "orders": 5, "fullScore": 350, "stars": [140, 275, 420]},
+      "3": {"intervalSec": 27.0, "orders": 6, "fullScore": 420, "stars": [190, 375, 575]},
+      "4": {"intervalSec": 23.1, "orders": 8, "fullScore": 560, "stars": [255, 495, 765]}
     },
-    "workSec": {"margherita": 42.981},
-    "patienceSec": [128.9]
+    "workSec": {"margherita": 45.286},
+    "patienceSec": [135.9]
   },
-  "starTune": {"1": [0.262, 0.619, 1.119], "2": [0.381, 0.726, 1.167], "3": [0.418, 0.827, 1.276], "4": [0.437, 0.865, 1.325]}
+  "starTune": {"1": [0.393, 0.857, 1.393], "2": [0.4, 0.786, 1.2], "3": [0.452, 0.893, 1.369], "4": [0.455, 0.884, 1.366]}
 }

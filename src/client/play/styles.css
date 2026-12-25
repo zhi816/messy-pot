@@ -1904,6 +1904,8 @@ main.today {
   gap: 0.3rem;
   height: 3.9rem;
   margin-top: 0.3rem;
+  /* 只有一樣料的菜，托盤也要比菜名寬，下一道菜的盤子才不會蓋到名字 */
+  min-width: calc(var(--name, 0) * 1.3rem + 2.6rem);
   padding: 0.2rem 0.6rem 0 1.8rem;
   border-radius: 0 1.2rem 1.2rem 0;
   background: rgb(77 48 26 / 0.36);
@@ -1966,6 +1968,7 @@ main.today {
 }
 .tight .tray {
   gap: 0.2rem;
+  min-width: calc(var(--name, 0) * 1.3rem + 2.7rem);
   padding: 0.2rem 0.4rem 0 1.5rem;
 }
 .tight .tray > b {
@@ -1984,6 +1987,15 @@ main.today {
   display: grid;
   justify-items: center;
   gap: 0.4rem;
+}
+/* 另一區在下面的關卡：食譜欄上面那一排留給邊緣提示 */
+.stacked .news {
+  bottom: calc(max(4.8rem, 44px) + 4.6rem);
+}
+/* 客人站在下緣的櫃檯關卡：下面是訂單泡泡，提示改放上面，讓開「客人叫你收錢」那一條 */
+.below .news {
+  top: 3.7rem;
+  bottom: auto;
 }
 .news p {
   padding: 0.5rem 1.4rem;
@@ -2345,6 +2357,14 @@ main.result {
 /* 遊戲中：在食譜欄和教學提示的上面，兩個都不蓋到 */
 .hud ~ .toast {
   bottom: calc(max(4.8rem, 44px) + 5.6rem + var(--low, 0px));
+}
+/* 上下兩區的關卡，下面多一排邊緣提示 */
+.hud.stacked ~ .toast {
+  bottom: calc(max(4.8rem, 44px) + 8.4rem + var(--low, 0px));
+}
+.hud.below ~ .toast {
+  top: 7rem;
+  bottom: auto;
 }
 .lost {
   position: absolute;

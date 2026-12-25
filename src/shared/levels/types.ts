@@ -31,6 +31,8 @@ export interface StationDef {
   /** 自助餐檯的地圖符號（'a'–'f'）與存量上限 */
   slot?: string;
   cap?: number;
+  /** 自助餐檯開店時的份數 */
+  start?: number;
   /** 輸送帶方向：0 上、1 右、2 下、3 左 */
   dir?: 0 | 1 | 2 | 3;
   /** 屬於哪一組移動流理台，對應 LevelDef.movers */
@@ -39,11 +41,13 @@ export interface StationDef {
   table?: number;
   /** 椅子前面那格放盤子的桌子座標編號 */
   tableCell?: Cell;
+  /** 被椅子圍住、旁邊沒地方站的桌面格：點它就走到同一張桌子站得到的地方 */
+  reach?: Cell[];
   /** 半場才開放（LevelDef.change.opens） */
   late?: boolean;
 }
 
-export type TableKind = 'square' | 'booth' | 'bar' | 'long' | 'cafe' | 'round' | 'banquet';
+export type TableKind = 'square' | 'booth' | 'bar' | 'long' | 'cafe' | 'round' | 'banquet' | 'big-round';
 
 export interface TableDef {
   kind: TableKind;
@@ -62,7 +66,7 @@ export interface MoverDef {
   travel: number;
 }
 
-export type VenueId = 'corner-pizza' | 'alley-diner' | 'breakfast-shop' | 'granny-buffet';
+export type VenueId = 'corner-pizza' | 'bay-buffet' | 'alley-diner' | 'breakfast-shop' | 'granny-buffet';
 
 /** 場地：一組共用主題和上菜方式的關卡 */
 export interface VenueDef {
@@ -81,6 +85,8 @@ export interface RushDef {
 export interface BuffetSlotDef {
   dish: string;
   cap: number;
+  /** 開店時先放幾份，沒寫是 0。半場換上來的菜一律從 0 開始 */
+  start?: number;
 }
 
 export interface ChangeDef {
@@ -95,6 +101,16 @@ export interface ChangeDef {
   opens?: [number, number][];
   /** 給玩家看的一句話 */
   text?: string;
+}
+
+/** 一次整桌的客人：幾位、坐哪一桌、什麼時候開門（docs/design/BENCHMARK.md §4.6） */
+export interface PartyDef {
+  /** tables 的第幾張桌子 */
+  table: number;
+  /** 4 人局來幾位；人少時照 scoring.v1.json 的比例減少 */
+  size: number;
+  /** 開始計時後第幾秒開門；預告會更早出現 */
+  atSec: number;
 }
 
 export interface LevelDef {
@@ -139,8 +155,12 @@ export interface LevelDef {
   secondRoundEvery?: number;
   /** 同一張單要一起上，不然沒有小費 */
   serveTogether?: boolean;
+  /** 整桌客人一起到，依時間排好；沒寫就沒有這種客人 */
+  party?: readonly PartyDef[];
   /** 人數 → 負載微調 */
   loadAdjust?: Readonly<Record<string, number>>;
+  /** 人數 → 耐心倍數，沒寫是 1。自助餐等空盤的時間不受影響 */
+  patienceAdjust?: Readonly<Record<string, number>>;
   /** 分區名稱，畫面標示用 */
   zones?: readonly { name: string; cell: readonly [number, number] }[];
   /** 桌型清單（桌邊模式） */

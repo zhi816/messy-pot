@@ -3,36 +3,36 @@
   "venue": "alley-diner",
   "index": 3,
   "name": "坐滿了",
-  "size": [11, 8],
+  "size": [13, 8],
   "grid": [
-    "###E#######",
-    "#,,,,h,,,,#",
-    "#hth,t,hth#",
-    "#,,,,,,,,,#",
-    "W.=SS.===.D",
-    "1.........=",
-    "2.........=",
-    "#3=C=C=SST#"
+    "###E####1C=C#",
+    "#,,,,,,.....2",
+    "#,,,,,,=....=",
+    "#,h,,,h=....3",
+    "=,t,t,t=....S",
+    "=,h,h,h=....S",
+    "#,,,,,,.....S",
+    "#######DWT=S#"
   ],
   "crates": {"1": "rice", "2": "pork", "3": "tomato"},
-  "spawns": [[2, 5], [8, 5], [2, 6], [8, 6]],
+  "spawns": [[8, 2], [11, 2], [8, 5], [11, 5]],
   "service": "table",
   "features": {"wash": true, "fire": false},
   "orderCycle": [["braised-pork-rice"], ["tomato-soup"]],
   "tutorial": true,
   "teaches": "桌邊服務：先點餐，做好端上桌，再收盤子來洗",
-  "starTune": {"1": [0.222, 0.467, 1.044], "2": [0.344, 0.578, 1.044], "3": [0.368, 0.728, 1.114], "4": [0.43, 0.837, 1.289]},
+  "starTune": {"1": [0.2, 0.444, 0.911], "2": [0.381, 0.631, 1.143], "3": [0.4, 0.781, 1.2], "4": [0.434, 0.86, 1.318]},
+  "tables": [{"kind": "round", "at": [2, 4], "size": [1, 1]}, {"kind": "round", "at": [4, 4], "size": [1, 1]}, {"kind": "round", "at": [6, 4], "size": [1, 1]}],
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 36.8, "orders": 6, "fullScore": 225, "stars": [50, 105, 235]},
-      "2": {"intervalSec": 20.4, "orders": 12, "fullScore": 450, "stars": [155, 260, 470]},
-      "3": {"intervalSec": 15.3, "orders": 15, "fullScore": 570, "stars": [210, 415, 635]},
-      "4": {"intervalSec": 13.1, "orders": 18, "fullScore": 675, "stars": [290, 565, 870]}
+      "1": {"intervalSec": 39.3, "orders": 6, "fullScore": 225, "stars": [45, 100, 205]},
+      "2": {"intervalSec": 21.9, "orders": 11, "fullScore": 420, "stars": [160, 265, 480]},
+      "3": {"intervalSec": 16.4, "orders": 14, "fullScore": 525, "stars": [210, 410, 630]},
+      "4": {"intervalSec": 14.1, "orders": 17, "fullScore": 645, "stars": [280, 555, 850]}
     },
-    "workSec": {"braised-pork-rice": 34.019, "tomato-soup": 30.724},
-    "patienceSec": [85.0, 76.8]
-  },
-  "tables": [{"kind": "round", "at": [2, 2], "size": [1, 1]}, {"kind": "round", "at": [5, 2], "size": [1, 1]}, {"kind": "round", "at": [8, 2], "size": [1, 1]}]
+    "workSec": {"braised-pork-rice": 35.486, "tomato-soup": 33.762},
+    "patienceSec": [88.7, 84.4]
+  }
 }

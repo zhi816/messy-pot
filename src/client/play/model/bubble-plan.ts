@@ -6,6 +6,7 @@ import {
   BUBBLE,
   framed,
   hudBoxes,
+  orderSlots,
   orderWidth,
   type Placed,
   payWidth,
@@ -50,18 +51,23 @@ function lying(view: View, x: number, z: number, y: number, r: number, deep: num
   return { x: (a.x + b.x) / 2 - w, y: a.y, w: w * 2, h: b.y - a.y };
 }
 
-/** 這一關最多一次點幾道菜：泡泡照最寬的留位子 */
-export const mostDishes = (level: LevelDef): number =>
-  Math.max(1, ...[...level.cycle, ...(level.change?.orderCycle ?? [])].map((o) => o.length));
+/** 這一關的訂單泡泡最多佔幾格：照最寬的留位子 */
+export const mostSlots = (level: LevelDef): number =>
+  Math.max(1, ...[...level.cycle, ...(level.change?.orderCycle ?? [])].map(orderSlots));
 
 export interface Scenery {
   /** 放菜的格子和出餐口，附上是哪一個，排不下時才說得出來 */
   plates: { id: string; box: Box }[];
   door: Box | null;
+  /** 自助餐檯上「還有幾份」的牌子（scene/overlay.ts 的 station） */
+  stocks: Box[];
   tops: Box[];
 }
 
-export function sceneryOf({ level, map, view, rect = wholeMap(map) }: Sight): Scenery {
+/** 進度環、餐檯牌子浮在檯面上方多高（公尺） */
+export const BADGE_LIFT = 0.28;
+
+export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight): Scenery {
   const [ox, oy, w, h] = rect;
   const here = map.stations.filter((s) => s.x >= ox && s.x < ox + w && s.y >= oy && s.y < oy + h);
   const at = (s: Station) => [worldX(w, s.x - ox), worldZ(h, s.y - oy)] as const;
@@ -86,10 +92,18 @@ export function sceneryOf({ level, map, view, rect = wholeMap(map) }: Sight): Sc
     const [t, b] = [project(view, x, GUEST.head, z), project(view, x, GUEST.chin, z)];
     door = { x: t.x - 10, y: t.y, w: 20, h: b.y - t.y };
   }
+  const stocks = here
+    .filter((s) => s.kind === 'buffet')
+    .map((s) => {
+      const [x, z] = at(s);
+      const p = project(view, x, TOP + BADGE_LIFT, z);
+      const half = Math.min(23 * u, cellPixels(view) / 2 - 2);
+      return { x: p.x - half, y: p.y - 16 * u, w: half * 2, h: 20 * u };
+    });
   const tops = here
     .filter((s) => !['serve', 'chair', 'table', 'entrance', 'belt', 'door'].includes(s.kind))
     .map(top);
-  return { plates, door, tops };
+  return { plates, door, stocks, tops };
 }
 
 const guestsIn = ({ level, map, rect, tall = 0 }: Sight): Place[] =>
@@ -99,7 +113,7 @@ const guestsIn = ({ level, map, rect, tall = 0 }: Sight): Place[] =>
 export function asksOf(sight: Sight, places: readonly Place[] = guestsIn(sight)): Ask[] {
   const { view, u } = sight;
   const { level } = sight;
-  const w = Math.max(orderWidth(mostDishes(level)), level.service === 'counter' ? 0 : BUBBLE.ask) * u;
+  const w = Math.max(orderWidth(mostSlots(level)), level.service === 'counter' ? 0 : BUBBLE.ask) * u;
   return places.map((p) => ({ id: p.id, ...headOf(view, p), w, h: BUBBLE.h * u, toward: p.toward }));
 }
 
@@ -117,11 +131,12 @@ export function areaOf({ view, u, safe }: Sight): Box {
 }
 
 export function aroundOf(sight: Sight, more: readonly Box[] = []): Around {
-  const { plates, door, tops } = sceneryOf(sight);
+  const { plates, door, stocks, tops } = sceneryOf(sight);
   const { view, u, safe } = sight;
   return {
     area: areaOf(sight),
     keep: [...hudBoxes(view.width, u, safe), ...plates.map((p) => p.box), ...(door ? [door] : []), ...more],
+    marks: stocks,
     tops,
     u,
   };
@@ -156,7 +171,7 @@ export function planBubbles(sight: Sight, more: readonly Box[] = []): Plan {
     if (!own) continue;
     const boxes = [...orders.values()].map((b) => ({ id: b.id, box: framed(b, BUBBLE.edge * u) }));
     const others = boxes.filter((b) => b.id !== ask.id).map((b) => b.box);
-    const free = { ...around, keep: [...around.keep, ...others], near: own };
+    const free = { ...around, keep: [...around.keep, ...(around.marks ?? []), ...others], near: own };
     const pay = PAY_WIDTHS.filter((w) => w * u > ask.w)
       .map((w) => placeOne({ ...ask, w: w * u }, asks, free))
       .find((b) => b && gapOf(b, own) <= NEAR * u);

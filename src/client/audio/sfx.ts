@@ -255,6 +255,8 @@ export function sfxFor(e: GameEvent): SfxName | null {
   switch (name) {
     case 'guest':
       return 'door';
+    case 'party':
+      return 'half'; // 整桌客人的預告：和換菜單同一段提醒，大事都用這一段
     case 'take': {
       const p = (e.x as EventMap['take'] | undefined)?.p;
       if (p === 'cola') return 'drink';

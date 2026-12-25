@@ -1,0 +1,74 @@
+import { type Box, cover, hudBoxes } from './bubbles.ts';
+import type { ScreenEdge } from './screens.ts';
+import { type Insets, type Point, railHeight } from './view.ts';
+
+export interface HintScene {
+  view: { width: number; height: number };
+  u: number;
+  safe: Insets;
+}
+
+/** 進度環、火候的半徑，連外框 */
+const BADGE = 17;
+
+/** 左上角的爐子剛好在分數底下時，火候往旁邊讓開，最近的那一邊 */
+export function clearOfHud(at: Point, { view, u, safe }: HintScene): Point {
+  const badge = (p: Point): Box => ({ x: p.x - BADGE, y: p.y - BADGE, w: BADGE * 2, h: BADGE * 2 });
+  // 只看上緣的分數和時間；兩側的按鈕底下是檯面，不會有火候
+  const [score, , clock] = hudBoxes(view.width, u, safe);
+  for (const [hud, side] of [
+    [score!, 1],
+    [clock!, -1],
+  ] as const) {
+    if (cover(badge(at), hud) === 0) continue;
+    const x = side > 0 ? hud.x + hud.w + BADGE : hud.x - BADGE;
+    const y = hud.y + hud.h + BADGE;
+    return Math.abs(x - at.x) < y - at.y ? { x, y: at.y } : { x: at.x, y };
+  }
+  return at;
+}
+
+/**
+ * 另一區的邊緣提示放哪裡：貼著那一邊，左右兩邊讓開「放下」「喊話」「暫停」，
+ * 上下兩邊讓開「客人叫你收錢」那一條。widths 是每一條的寬度。
+ */
+export function alertPlaces(
+  widths: readonly number[],
+  edge: ScreenEdge,
+  { view, u, safe }: HintScene,
+  strip: Box | null,
+): Box[] {
+  const h = Math.max(26 * u, 28);
+  const gap = 6 * u;
+  const between = gap * Math.max(0, widths.length - 1);
+
+  if (edge === 'top' || edge === 'bottom') {
+    const total = widths.reduce((sum, w) => sum + w, 0) + between;
+    let x = Math.max(safe.left + 8 * u, (view.width - total) / 2);
+    let y = edge === 'top' ? safe.top + 6 * u : view.height - safe.bottom - railHeight(u) - h - 8 * u;
+    if (strip && cover({ x, y, w: total, h }, strip) > 0)
+      y = edge === 'top' ? strip.y + strip.h + gap : strip.y - h - gap;
+    return widths.map((w) => {
+      const box = { x, y, w, h };
+      x += w + gap;
+      return box;
+    });
+  }
+
+  const total = widths.length * h + between;
+  const play = view.height - safe.top - safe.bottom - railHeight(u);
+  const top = safe.top + Math.max(44 * u, (play - total) / 2);
+  const hud = hudBoxes(view.width, u, safe);
+  return widths.map((w, i) => {
+    const box = {
+      x: edge === 'left' ? safe.left + 8 * u : view.width - safe.right - w - 8 * u,
+      y: top + i * (h + gap),
+      w,
+      h,
+    };
+    for (const b of hud)
+      if (cover(box, b) > 0)
+        box.x = edge === 'left' ? Math.max(box.x, b.x + b.w + gap) : Math.min(box.x, b.x - w - gap);
+    return box;
+  });
+}

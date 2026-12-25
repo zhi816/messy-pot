@@ -6,11 +6,11 @@
   "size": [11, 7],
   "grid": [
     "#1=C=#=KK=#",
-    "C....=....K",
+    "C.........K",
     "2....=....=",
-    "=.........P",
     "=....=....P",
-    "3....=....P",
+    "=....=....P",
+    "3.........P",
     "#==T=#FSDP#"
   ],
   "crates": {"1": "cabbage", "2": "braised-egg", "3": "chop-pork"},
@@ -18,21 +18,21 @@
   "service": "counter",
   "features": {"wash": false, "fire": true},
   "orderCycle": [["tray-cabbage", "tray-cabbage"], ["tray-porkchop"], ["tray-egg", "tray-egg"]],
-  "doors": [[5, 3]],
+  "doors": [[5, 1], [5, 5]],
   "zones": [{"name": "備料區", "cell": [2, 3]}, {"name": "爐台區", "cell": [8, 3]}],
   "teaches": "左右兩區只有中間一個門，生的從檯面遞過去",
-  "starTune": {"1": [0.1, 0.289, 0.711], "2": [0.268, 0.387, 0.827], "3": [0.308, 0.524, 0.928], "4": [0.327, 0.594, 0.98]},
+  "starTune": {"1": [0.126, 0.295, 0.726], "2": [0.272, 0.387, 0.815], "3": [0.293, 0.502, 0.889], "4": [0.305, 0.57, 0.923]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 22.1, "orders": 10, "fullScore": 450, "stars": [45, 130, 320]},
-      "2": {"intervalSec": 12.3, "orders": 19, "fullScore": 840, "stars": [225, 325, 695]},
-      "3": {"intervalSec": 9.2, "orders": 24, "fullScore": 1040, "stars": [320, 545, 965]},
-      "4": {"intervalSec": 7.9, "orders": 29, "fullScore": 1255, "stars": [410, 745, 1230]}
+      "1": {"intervalSec": 20.9, "orders": 11, "fullScore": 475, "stars": [60, 140, 345]},
+      "2": {"intervalSec": 11.6, "orders": 20, "fullScore": 865, "stars": [235, 335, 705]},
+      "3": {"intervalSec": 8.7, "orders": 26, "fullScore": 1125, "stars": [330, 565, 1000]},
+      "4": {"intervalSec": 7.5, "orders": 31, "fullScore": 1360, "stars": [415, 775, 1255]}
     },
-    "workSec": {"tray-cabbage": 12.986, "tray-porkchop": 15.333, "tray-egg": 8.567},
-    "patienceSec": [61.7, 42.8, 42.8]
+    "workSec": {"tray-cabbage": 12.462, "tray-porkchop": 13.238, "tray-egg": 8.567},
+    "patienceSec": [59.2, 42.8, 42.8]
   },
   "lane": [[11, 2], [11, 7], [3, 7]],
   "stand": [[11, 3], [11, 5], [9, 7], [7, 7], [5, 7]]
