@@ -9,7 +9,7 @@
     dish_ice_cream                                  a waffle bowl with three scoops
     item_burnt                                      charcoal, whatever it was before
 
-Food only, no plate.  Bottom centre at the origin, front = -Y, about .12 around.  Names follow docs/art/FOOD_MODELS_NEEDED.md.
+Food only, no plate (the mince lies in its butcher's tray).  Bottom centre at the origin, front = -Y, about .12 around.  Names follow docs/art/FOOD_MODELS_NEEDED.md.
 """
 from doll_body import *
 from chef_body import normals
@@ -496,56 +496,68 @@ def tomato_grilled():
 
 
 # ------------------------------------------------------------------ meatballs
-def roof(c, r):
-    """the upper half of a strand: two slopes and a point at each end"""
+def ridge(c, up, r):
+    """the light strand: two slopes and a soft ridge, no underside; the ends thin out into the heap"""
     T = unit(np.gradient(c, axis=0))
-    B = unit(np.cross(T, V(0, 0, 1)))
-    up = np.cross(B, T)
-    M = len(c)
-    v = np.vstack([np.stack([c - B * r[:, None] - up * r[:, None] * .5, c + up * r[:, None], c + B * r[:, None] - up * r[:, None] * .5], 1).reshape(-1, 3), c[0] - T[0] * r[0] * .35, c[-1] + T[-1] * r[-1] * .35])
-    n = np.vstack([np.stack([-B + up * .25, up, B + up * .25], 1).reshape(-1, 3), -T[0] + up[0] * .3, T[-1] + up[-1] * .3])
-    f = [t for i in range(M - 1) for k in (0, 1) for a, b in ((i * 3 + k, i * 3 + 3 + k),) for t in ((a, a + 1, b + 1), (a, b + 1, b))]
-    e = M * 3
-    f = np.array(f + [(e, 1, 0), (e, 2, 1), (e + 1, e - 3, e - 2), (e + 1, e - 2, e - 1)])
-    if np.cross(v[f[0, 1]] - v[f[0, 0]], v[f[0, 2]] - v[f[0, 0]])[2] < 0:
+    B = unit(np.cross(up, T))
+    M, w, h = len(c), r[:, None], r[:, None] * up
+    v = np.stack([c - B * w - h * .35, c + h * .75, c + B * w - h * .35], 1).reshape(-1, 3)
+    n = unit(np.stack([up * .15 - B, up, up * .15 + B], 1).reshape(-1, 3))
+    f = np.array([t for i in range(M - 1) for k in (0, 1) for a, b in ((i * 3 + k, i * 3 + 3 + k),) for t in ((a, a + 1, b + 1), (a, b + 1, b))])
+    if np.cross(v[f[0, 1]] - v[f[0, 0]], v[f[0, 2]] - v[f[0, 0]]) @ up[0] < 0:
         f = f[:, ::-1]
-    return v, f, unit(n)
+    return v, f, n
 
 
 def meatball_raw():
-    """a slab of mince the way it comes from the shop: short soft strands side by side, lean ones and fat ones"""
-    rng = np.random.default_rng(4)
-    X, Y = .098, .074
-    H = lambda x, y, h=.0480: h * (np.clip(1 - np.abs(x / X) ** 4.5, 0, 1) * np.clip(1 - np.abs(y / Y) ** 4, 0, 1)) ** .42
-    a = np.arange(N(36, 11)) / N(36, 11) * TAU
-    edge = np.stack([np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .52 * X, np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .58 * Y], 1)
-    v, f, n, _ = loft([np.c_[edge * k, H(edge[:, 0] * k, edge[:, 1] * k) - .004 * (k > 0)] for k in ((1e-6, .45, .75, .90, .97) if not LIGHT[0] else (1e-6, .70, .93))] + [np.c_[edge * .985, np.zeros(len(a))]])
-    core = P_('flesh', v, f, n, np.full(len(v), .05))
-    out, k = [], 0
-    r0 = N(.0080, .0108)
-    cols = N(12, 9)
-    for lay, (nc, ys) in enumerate(((cols, ((-1.10, -.28), (-.40, .36), (.24, 1.0)) if not LIGHT[0] else ((-1.12, .02), (-.08, .84))), (N(7, 4), ((-.62, .10), (-.02, .66)) if not LIGHT[0] else ((-.55, .55),)))):
-        for i in range(nc):
-            x0 = (i - (nc - 1) / 2) / ((nc - 1) / 2) * (X - r0 * .9) * (1, .66)[lay]
-            for u0, u1 in ys:
-                j = rng.uniform(-.09, .09, 2)
-                M = N(7, 5)
-                t = np.linspace(0, 1, M)
-                y = np.clip(u0 + j[0] + (u1 - u0 + j[1] - j[0]) * t, -1.10, .985) * Y
-                w = r0 * rng.uniform(.90, 1.10)
-                x = x0 + .0042 * np.sin(t * 5 + rng.uniform(0, 6)) + rng.uniform(-.30, .30) * (y - y.mean()) * (1, 1.6)[lay]
-                x = np.clip(x, -X * .95, X * .95)
-                z = np.maximum(H(x, y) + w * rng.uniform(.05, .35) + lay * w * 1.15 + .0012 * np.sin(t * 7 + i), w * .9)
-                c = np.stack([x, y, z], 1)
-                if LIGHT[0]:                                        # a strand is a little roof here: seen from its end it is a spike, so the far end dives
-                    c[-1, 2] -= w * 1.25
-                w = w * np.where((t == 0) | (t == 1), .82, 1)
-                v, f, nn = roof(c, w) if LIGHT[0] else sweep(c, np.repeat(V(0, 0, 1)[None], M, 0), w, w, 6, cap=.55)
-                fat = k % 9 in (3, 7) if not LIGHT[0] else k % 7 == 3
-                out.append(P_('glaze' if fat else 'flesh', v, f, nn, np.full(len(v), .35 if fat else rng.uniform(.0, .75))))
-                k += 1
-    out = [core] + out
-    return drop(keep(out) if LIGHT[0] else out)
+    """mince in the butcher's shallow tray: a heap of short curls, dark red in between, bits of fat"""
+    rng = np.random.default_rng(8)
+    a = np.arange(N(32, 12)) / N(32, 12) * TAU
+    pw = lambda q, e: np.sign(q) * np.abs(q) ** e
+    box = lambda X, Y: np.stack([pw(np.cos(a), .50) * X, pw(np.sin(a), .54) * Y], 1)
+    # the tray: a soft rectangle, sides leaning out, a rolled lip
+    prof = ((.82, .0), (.86, .0010), (.970, .0225), (1.0, .0265), (.985, .0285), (.950, .0280), (.925, .0250), (.840, .0070), (1e-6, .0070)) if not LIGHT[0] else ((.84, .0), (1.0, .0260), (.945, .0285), (.850, .0070))
+    v, f, n, _ = loft([np.c_[box(.1160 * k, .0890 * k), np.full(len(a), z)] for k, z in prof])
+    out = [P_('sage', v, f, n)]
+    k = len(a)
+    b = np.c_[box(.1160 * prof[0][0], .0890 * prof[0][0]), np.zeros(k)]
+    out.append(P_('sage', b, np.array([(0, i + 1, i) for i in range(1, k - 1)]), np.tile(V(0, 0, -1), (k, 1))))   # closed underneath
+    # the heap: a dark core, wholly covered with curls
+    X, Y, Z, H = .0965, .0720, .0070, .0370
+    dome = lambda x, y: Z + H * np.clip(1 - (np.abs(x / X) ** 2.6 + np.abs(y / Y) ** 2.6), 0, 1) ** .62
+    v, f, n, _ = loft([np.c_[box(X * k, Y * k), dome(*(box(X * k, Y * k) * .92).T) - .002 if k < .9 else np.full(len(a), Z)] for k in ((1e-6, .40, .68, .88, 1.0) if not LIGHT[0] else (1e-6, .60, 1.04))])
+    core = P_('bacon', v, f, unit(n + V(0, 0, N(0, 2))))            # light: looks up, or its few corners flash white
+    core.var = 'deep'                                               # in the shade of the curls
+    out.append(core)
+    n_, r, L = N(45, 31), N(.0090, .0124), N(.050, .060)
+    lim = N(.93, .90)
+    q = rng.uniform(-1, 1, (n_, 2)) * [X, Y]                        # thrown in at random, then they push each other apart until the heap is covered evenly
+    inside = lambda p, m: p / np.maximum(1, ((np.abs(p) / [X, Y]) ** 3).sum(1) ** (1 / 3) / m)[:, None]
+    for _ in range(300):
+        d = q[:, None] - q[None]
+        e = np.sqrt((d ** 2).sum(2)) + 1e-9
+        q = inside(q + (d / e[..., None] * np.clip(N(.034, .042) - e, 0, 1)[..., None]).sum(1) * .12, lim * .97)
+    q = q[np.argsort(((q / [X, Y]) ** 2).sum(1))[::-1]]             # from the rim to the top
+    M = N(7, 4)
+    t = np.linspace(-.5, .5, M) if not LIGHT[0] else np.array([-.5, -.20, .20, .5])
+    for i, (x, y) in enumerate(q):
+        th = i * 1.15 + rng.uniform(-.3, .3)
+        bend = (N(1.5, 1.2) + rng.uniform(0, .9)) * (-1) ** (i // 2)
+        w = r * rng.uniform(.88, 1.10)
+        an = th + bend * t
+        c = np.cumsum(np.stack([np.cos(an), np.sin(an)], 1) * np.gradient(t)[:, None], 0) * L * rng.uniform(.85, 1.1)
+        c = c - c.mean(0) + (x, y)
+        c = inside(c, lim)
+        d = .003
+        up = unit(np.stack([dome(c[:, 0] - d, c[:, 1]) - dome(c[:, 0] + d, c[:, 1]), dome(c[:, 0], c[:, 1] - d) - dome(c[:, 0], c[:, 1] + d), np.full(M, 2 * d)], 1) * [.7, .7, 1])
+        c = np.c_[c, dome(c[:, 0], c[:, 1])] + up * w * (.15 + N(.50, .25) * (i % 3 == 0))
+        c[[0, -1]] -= up[[0, -1]] * w * N(.3, .55)
+        c[:, 2] = np.maximum(c[:, 2], Z + w * .55)
+        ww = w * np.where(np.abs(t) == .5, N(.80, .62), 1)
+        v, f, nn = ridge(c + up * w * .25, up, ww) if LIGHT[0] else sweep(c, up, ww, ww, 6, cap=.6)
+        kind = 'bacon' if i % 9 == 5 else 'flesh'                   # lean, plain and fat
+        out.append(P_(kind, v, f, nn, np.full(len(v), 0 if kind == 'bacon' else .98 if i % 6 == 2 else rng.uniform(.0, .45))))
+    return keep(out) if LIGHT[0] else out
 
 
 def meat(c, r, seed, slot, slot2, tone, amp, tris):
@@ -700,7 +712,7 @@ def fit(make, k, dx=0.0, dy=0.0):
 
 FRIED = dict(item_potato_raw=potato_raw, item_potato_cut=fit(potato_cut, 1.28), item_potato_cooked=fit(potato_cooked, 1.30), item_drumstick_raw=fit(drumstick_raw, 1.15, 0, -.007), item_drumstick_breaded=fit(drumstick_breaded, 1.15, -.003, -.009), item_drumstick_cooked=fit(drumstick_cooked, 1.15, -.001, -.011),
              item_shrimp_raw=shrimp_raw, item_shrimp_cut=fit(shrimp_cut, 1.14), item_shrimp_breaded=fit(shrimp_breaded, 1.24, -.013, 0), item_shrimp_cooked=fit(shrimp_cooked, 1.18, .004, .012), item_greens_raw=greens_raw, item_greens_cooked=greens_cooked,
-             item_tomato_grilled=tomato_grilled, item_meatball_raw=fit(meatball_raw, 1.08), item_meatball_cut=fit(meatball_cut, 1.16, .004, -.011), item_meatball_cooked=fit(meatball_cooked, 1.20, .003, -.010), dish_ice_cream=ice_cream, item_burnt=fit(burnt, 1.12))
+             item_tomato_grilled=tomato_grilled, item_meatball_raw=meatball_raw, item_meatball_cut=fit(meatball_cut, 1.16, .004, -.011), item_meatball_cooked=fit(meatball_cooked, 1.20, .003, -.010), dish_ice_cream=ice_cream, item_burnt=fit(burnt, 1.12))
 
 # how the game names each state (docs/levels/data/catalog.json) -> the nodes that show it
 BOOK = {'potato': ['item_potato_raw'], 'potato+': ['item_potato_cut'], 'fry(potato+)': ['item_potato_cooked'], 'drumstick': ['item_drumstick_raw'], 'drumstick^': ['item_drumstick_breaded'], 'fry(drumstick^)': ['item_drumstick_cooked'],

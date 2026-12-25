@@ -1,7 +1,7 @@
 # 後期關卡的食物（披薩、飲料、炸物、煎的菜、冰淇淋）
 
 > 摘要：轉角披薩館和海灣自助餐缺的 32 件食物模型，照程式裡的食材代號，一個狀態一個狀態做，每件都有精細版和簡化版。
-> 狀態：兩批都做好，等宇看圖。還沒接進遊戲，`src/` 沒有改。
+> 狀態：宇看過圖，2026-12-25 同意除了絞肉以外先放進遊戲，由另一個對話接；絞肉已重做，等宇看圖。這個分支沒有改 `src/`。
 > 檔案：`assets/glb/ingredients/foods-lite.glb`（遊戲用）、`foods.glb`（精細版）、`foods.json`（配色和對照表）。程式：`art/blender/pizza.py`、`fried.py`，重建：`cd art/blender && ./build.sh foods`。
 
 ## 我理解的需求
@@ -23,10 +23,12 @@
 | [6_buffet_griddle.jpg](6_buffet_griddle.jpg) | 青菜、番茄、肉丸的每一步，培根起司沙拉 |
 | [7_buffet_light.jpg](7_buffet_light.jpg) | 自助餐的精細版和簡化版並排，附面數 |
 | [8_buffet_phone.png](8_buffet_phone.png) | 自助餐的菜放在盤子上，手機實際大小 |
+| [9_mince_old_new.png](9_mince_old_new.png) | 生絞肉重做的新舊對照，含 40 px 和 22 px，旁邊放容易搞混的食物 |
 
 ## 怎麼分得開
 - **麵團**是麥色、扁的、頂上有一圈摺痕和麵粉；**莫札瑞拉**是白色圓球、上面用棉繩綁住；切好的起司是一排白色厚片
 - **待烤**的披薩餅皮是淺麥色，起司是白的；**烤好**的餅皮是金黃帶焦點，起司融成黃色
+- **生絞肉**是一盒彎彎短短的碎肉，裝在淺綠色淺盤裡，只有生的有盤子；**切好的肉丸**是三顆粉紅圓球，**煎好的**是三顆咖啡色圓球；**培根**是平的長條紋
 - 三種披薩：瑪格麗特是紅底加綠葉，蘑菇是黃底加蘑菇剖面，培根是黃底加長條
 - **可樂**是紅杯白泡泡、冰塊、紅白吸管。泡泡圖案自己畫的，沒有字、沒有緞帶、沒有任何品牌標誌
 - **沾粉**是米白帶粗粒、沒有光澤；**炸好**是金黃帶粗粒，炸蝦的尾巴從橘色變成大紅
@@ -47,7 +49,7 @@
 | 雞腿 | `item_drumstick_raw` 2,319 → 490<br>`item_drumstick_breaded` 2,918 → 469<br>`item_drumstick_cooked` 3,119 → 476 |
 | 蝦子 | `item_shrimp_raw` 2,632 → 354<br>`item_shrimp_cut` 1,968 → 329<br>`item_shrimp_breaded` 3,551 → 489<br>`item_shrimp_cooked` 3,849 → 490 |
 | 青菜、番茄 | `item_greens_raw` 3,026 → 333<br>`item_greens_cooked` 4,126 → 490<br>`item_tomato_grilled` 3,084 → 402 |
-| 肉丸 | `item_meatball_raw` 4,560 → 488<br>`item_meatball_cut` 3,147 → 441<br>`item_meatball_cooked` 3,635 → 487 |
+| 肉丸 | `item_meatball_raw` 4,578 → 477<br>`item_meatball_cut` 3,147 → 441<br>`item_meatball_cooked` 3,635 → 487 |
 | 焦掉 | `item_burnt` 2,839 → 489 |
 
 每件都在清單的上限以內（`item_` 490、`dish_` 1,100）。只有待烤的披薩疊起來會超過「盡量 1,100」：放三樣料（食譜最多就是三樣）是 1,252 到 1,282 面，四樣全放是 1,612 面。

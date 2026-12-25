@@ -15335,7 +15335,7 @@
    }
   },
   "ingredients/foods.glb": {
-   "bytes": 1148388,
+   "bytes": 1147872,
    "note": "Fourth look (samples, not in the game yet): same node names, sizes and slot decoding as items.glb, plus COLOR_0.b = blend and gloss per slot. Also three finished dishes (dish_*) and their empty bowls and plate (ware_*).",
    "extensions": [
     "KHR_mesh_quantization",
@@ -16356,11 +16356,11 @@
      "floor": 0.0
     },
     "item_meatball_raw": {
-     "tris": 4560,
+     "tris": 4578,
      "size": [
-      0.22,
-      0.18,
-      0.074
+      0.232,
+      0.178,
+      0.058
      ],
      "floor": 0.0
     },
@@ -16403,7 +16403,7 @@
    }
   },
   "ingredients/foods-lite.glb": {
-   "bytes": 248932,
+   "bytes": 249264,
    "note": "foods.glb for the game: about 490 triangles per ingredient, 1100-1400 per dish, nothing underneath (the camera looks down); same nodes, same foods.json.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -17044,7 +17044,7 @@
     "item_greens_raw": 333,
     "item_greens_cooked": 490,
     "item_tomato_grilled": 402,
-    "item_meatball_raw": 488,
+    "item_meatball_raw": 477,
     "item_meatball_cut": 441,
     "item_meatball_cooked": 487,
     "dish_ice_cream": 1097,

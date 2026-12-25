@@ -37,7 +37,7 @@
 3. **客人桌椅**：7 種桌子、5 種椅子完成，精細版和簡化版都有，圖和面數在 `docs/art/dining-v1/`，程式在 `art/blender/dining.py`。
 4. **店門與地板**：三個場地的門和內外場兩色地板完成，程式在 `art/blender/doors.py`、`floors.py`，圖和接法在同一個資料夾。
 5. **盤子一組**：六件完成，精細版和簡化版都有，程式在 `art/blender/wares.py`，放架子的四個位置寫在 `foods.json`。
-6. **後期關卡的食物**：披薩館和海灣自助餐共 32 件完成，等宇看圖。名稱照 `docs/art/FOOD_MODELS_NEEDED.md`（在 `mac/browser-test`）；還沒做外帶披薩盒。程式在 `art/blender/pizza.py`、`fried.py`，圖、面數和食材代號對照在 `docs/art/late-foods/`。
+6. **後期關卡的食物**：披薩館和海灣自助餐共 32 件完成；宇看過，2026-12-25 同意除了絞肉以外先放進遊戲（由另一個對話接）。生絞肉已重做，等宇看圖。名稱照 `docs/art/FOOD_MODELS_NEEDED.md`（在 `mac/browser-test`）；還沒做外帶披薩盒。程式在 `art/blender/pizza.py`、`fried.py`，圖、面數和食材代號對照在 `docs/art/late-foods/`。
 
 ## 還沒做
 接進遊戲、真機流暢度；第二代的 `chef_body.py` 裡沒用到的舊工具待清。

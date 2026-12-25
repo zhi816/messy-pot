@@ -367,6 +367,8 @@ def main():
                 p.ao = 1 - (1 - p.ao) * .5
             if p.slot == 'pepper' and p.var == 'thick' and len(p.v) > 60:      # charcoal is darker than any colour we have
                 p.ao = p.ao * .25
+            if p.var == 'deep':                                     # what shows between the curls of mince
+                p.ao = p.ao * .30
             if p.slot == 'greens':                                  # thin leaves let light through
                 p.ao = 1 - (1 - p.ao) * .70
             v.append(p.v); n.append(p.n); f.append(p.f + b); b += len(p.v)
