@@ -21,6 +21,7 @@
 | `assets/glb/shops/tables.glb`、`tables-lite.glb`、`tables.json` | 3D 模型（6 人大桌 3 種） | Claude（AI）用 `art/blender/shop_tables.py` 程式建模，原創 | 本專案所有 | 是：同上 | 和 `dining.glb` 同一套顏色 |
 | `assets/glb/shops/fillers.glb`、`fillers-2.glb` | 3D 模型（拍照用的替身食物） | Claude（AI）用 `art/blender/shop_fillers.py`、`shop_fillers_2.py` 程式建模，原創 | 本專案所有 | 否 | 只給預覽圖用，不進遊戲 |
 | `assets/glb/kitchen/kitchen-kit.glb` | 3D 模型（模組化廚房零件 35 種，含盆栽與設備） | Claude（AI）用 `art/blender/kit.py`、`props.py` 程式建模，原創 | 本專案所有 | 是：同上 | 沒有使用 KayKit 或其他素材包 |
+| `assets/glb/kitchen/kitchen-kit-lite.glb` | 3D 模型（上面 35 種零件的輕量版） | Claude（AI）用 `art/blender/kit_lite.py` 程式建模，明暗取自原版，裝飾件用 `lite.mjs` 減面，原創 | 本專案所有 | 是：同上 | 還沒放進遊戲；接法見 `docs/art/shops-v1/KIT_LITE.md` |
 | `assets/glb/kitchen/kitchen-sample.glb` | 3D 模型（樣張廚房，由上面方塊組成） | 同上 | 本專案所有 | 是：同上 | 只給預覽與效能測試用 |
 | `assets/glb/ingredients/items.glb` | 3D 模型（10 種食材的生／切／熟／焦、盤子、碗、湯、煙、蒸氣） | Claude（AI）用 `art/blender/items.py` 程式建模，原創 | 本專案所有 | 是：同上 | |
 | `art/blender/*.py`、`art/preview/*` | 建模腳本、預覽頁 | Claude（AI）撰寫 | 本專案所有 | 是 | 預覽頁不是遊戲程式，只是看模型用 |

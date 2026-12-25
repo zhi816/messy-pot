@@ -20,6 +20,7 @@ from sdf import V, unit
 
 D.LIGHT[0] = True
 TOP = .52
+LOW = dict(stove_grill=.375, stove_fry=.380)
 SAME = .80            # take over the normal of the fine model where it differs less than this (cosine)
 ON = .5188            # lowest point of what stands on a counter: everything above .5185 is cut off as "the thing on top" where a shop brings its own counters
 
@@ -58,7 +59,10 @@ def loft(slot, rows, at=(0, 0), k=1, lid=False):
     for hx, hy, r, z, a, u in rows:
         p, d = rect(hx * 2, hy * 2, r, k, at)(0.)
         G.append(np.c_[p, np.full(len(p), z)]); N.append(np.c_[d * a, np.full(len(p), u)])
-    return [skin(slot, G, N)] + ([cap(slot, G[-1])] if lid else [])
+    out = [skin(slot, G, N)] + ([cap(slot, G[-1])] if lid else [])
+    if lid:
+        out[1].name = 'pool'
+    return out
 
 
 def panel(slot, x, z, w, h, y, d, b=.010):
@@ -75,8 +79,10 @@ FRONT = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)          # up -> tow
 
 
 def stud(slot, at, r, h, m=7, up=False):
-    """a small dome: one ring and a tip, the normals make it round"""
+    """a small dome: one ring and a tip, the normals make it round. The big ones get a shoulder, or they look like a cone"""
     a = np.arange(m) / m * math.tau + math.pi / 2
+    if not up:
+        return move([lathe(slot, [(0, h), (r * .72, h * .74), (r, h * .15), (r * .9, 0)], m)], FRONT, at)
     p = np.vstack([np.stack([np.cos(a) * r, np.sin(a) * r, a * 0], 1), [(0, 0, h)]]); n = np.vstack([np.stack([np.cos(a), np.sin(a), a * 0 + .35], 1), [(0, 0, 1)]])
     q = P_(slot, p, [(i, (i + 1) % m, m) for i in range(m)], n)
     return move([q], np.eye(3) if up else FRONT, at)
@@ -102,6 +108,17 @@ def block(w, d, z, at=(0, 0), e=.017):                                     # e: 
     return np.array([(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)]) + at, z
 
 
+def rim(hx, hy, r, z, at=(0, 0)):
+    """underside that ends exactly at the lower edge of a loft(): no strip of light between the two shadows"""
+    return rect(hx * 2, hy * 2, r, 2, at)(0)[0], z
+
+
+def pool(slot, p, z):
+    """level surface inside something: a point in the middle keeps the centre bright. Its edge takes the shading from a little further in, where the fine model has left the dark rim"""
+    p = np.asarray(p, float)[:, :2]; q = cap(slot, np.c_[p, np.full(len(p), z)], centre=(*p.mean(0), z)); q.name = 'pool'
+    return [q]
+
+
 def kept(parts):
     """stays even where nobody sees it: it casts the shadow"""
     for q in parts:
@@ -124,10 +141,10 @@ def flat_ring(slot, a, b, r, z, at=(0, 0)):
 
 # ------------------------------------------------------------------ counters and stoves
 def cabinet(top='top'):
-    out = loft('cab', [(.310, .300, .040, .0, .8, -.5), (.345, .335, .050, .050, 1, 0), (.345, .335, .050, .455, 1, 0)])
+    out = loft('cab', [(.310, .300, .040, .0, .8, -.5), (.345, .335, .050, .050, 1, 0), (.345, .335, .050, .455, 1, 0)], k=2)
     out += panel('cabDoor', 0, .200, .570, .290, -.350, .020) + stud('knob', (.17, -.348, .285), .026, .034)
     if top:
-        out += loft(top, [(.380, .370, .030, .452, 1, 0), (.380, .370, .030, .498, 1, 0), (.360, .350, .024, TOP, 0, 1)], lid=True) + shadow(top, block(.75, .73, .454))
+        out += loft(top, [(.380, .370, .026, .452, 1, 0), (.380, .370, .026, .498, 1, 0), (.360, .350, .020, TOP, 0, 1)], k=2, lid=True) + shadow(top, rim(.380, .370, .026, .452))
     return out
 
 
@@ -140,28 +157,28 @@ def knob(x, z, y=-.352, r=.030, slot='trim', mark='stoveTop'):
 
 
 def body(z1=.465):
-    return loft('stove', [(.320, .305, .040, .022, .8, -.6), (.350, .335, .045, .064, 1, 0), (.350, .335, .045, z1, 1, 0)], (0, .005)) + bar('stoveTop', (0, .01, .03), (.62, .60, .06), top=False)
+    return loft('stove', [(.320, .305, .040, .022, .8, -.6), (.350, .335, .045, .064, 1, 0), (.350, .335, .045, z1, 1, 0)], (0, .005), 2) + bar('stoveTop', (0, .01, .018), (.56, .52, .036), top=False)
 
 
 def stove():
-    out = body() + loft('stoveTop', [(.3725, .3675, .026, .458, 1, 0), (.3725, .3675, .026, .502, 1, 0), (.352, .347, .022, .522, 0, 1)], lid=True)
+    out = body() + loft('stoveTop', [(.3725, .3675, .024, .458, 1, 0), (.3725, .3675, .024, .502, 1, 0), (.352, .347, .018, .522, 0, 1)], k=2, lid=True)
     out += panel('stove', 0, .200, .50, .235, -.347, .018) + panel('stoveTop', 0, .182, .36, .125, -.354, .009, .006)
     out += rod('metal', [(-.20, -.345, .290), (-.20, -.378, .290), (.20, -.378, .290), (.20, -.345, .290)], .011, 4)
-    return out + knob(-.24, .405) + knob(.24, .405) + shadow('stoveTop', block(.735, .725, .460))
+    return out + knob(-.24, .405) + knob(.24, .405) + shadow('stoveTop', rim(.3725, .3675, .024, .458))
 
 
 def prongs(a=.12, b=.174):
     out = []
     for i in range(4):
         w = math.pi / 4 + i * math.pi / 2
-        out += move(bar('burner', (0, -(a + b) / 2, TOP + .010), (.023, b - a, .036), .006, sides='flr'), turn(w))
+        out += move(bar('burner', (0, -(a + b) / 2, TOP + .010), (.019, b - a, .036), .006, sides='flr'), turn(w))
     return out
 
 
 def stove_pot():
     z = TOP + .034
     out = stove() + prongs() + turned('pot', [(.150, z + .200), (.155, z + .262), (.172, z + .278), (.190, z + .264), (.176, z + .246), (.176, z + .050), (.152, z)], 20) + shadow('pot', round_(.166, z + .222, 12))
-    out += turned('potDark', [(.170, z + .234), (.1815, z + .229), (.1815, z + .207), (.170, z + .202)], 20) + [cap('water', np.c_[disc(.156, 16)(0)[0], np.full(16, z + .226)])]
+    out += turned('potDark', [(.170, z + .234), (.1815, z + .229), (.1815, z + .207), (.170, z + .202)], 20) + pool('water', disc(.156, 16)(0)[0], z + .226)
     for s in (1, -1):
         out += rod('potDark', [(s * .168, -.050, z + .178), (s * .220, -.046, z + .186), (s * .234, 0, z + .189), (s * .220, .046, z + .186), (s * .168, .050, z + .178)], .0165, 5)
     return out
@@ -179,15 +196,15 @@ def stove_wok():
     out = stove() + turned('burner', [(.150, z + .044), (.172, z + .044), (.186, z)], 12)
     out += turned('metalDark', [(0, z + .036), (.110, z + .042), (.205, z + .080), (.274, z + .146), (.290, z + .147)], 24) + kept(turned('metalDark', [(.290, z + .147), (.215, z + .062), (.150, z + .028)], 24))
     out += rod('metal', [d * .280 + u * (z + .124), d * .322 + u * (z + .150)], [.018, .016]) + rod('woodDark', [d * .312 + u * (z + .147), d * .370 + u * (z + .172), d * .430 + u * (z + .186)], [.0205, .0250, .0225], 6)
-    return out + rod('metal', [-d * .284 + p * .052 + u * (z + .122), -d * .330 + p * .036 + u * (z + .152), -d * .330 - p * .036 + u * (z + .152), -d * .284 - p * .052 + u * (z + .122)], .0135, 4)
+    return out + rod('metal', [-d * .284 + p * .052 + u * (z + .122), -d * .322 + p * .044 + u * (z + .148), -d * .336 + p * .014 + u * (z + .154), -d * .336 - p * .014 + u * (z + .154), -d * .322 - p * .044 + u * (z + .148), -d * .284 - p * .052 + u * (z + .122)], .0135, 4)
 
 
 def stove_grill():
-    out = body(.410) + loft('metal', [(.3725, .3675, .028, .400, 1, 0), (.3725, .3675, .028, .490, 1, 0), (.350, .345, .024, .5125, 0, 1)], lid=True) + shadow('metal', block(.735, .725, .402))
-    g = loft('metal', [(.352, .300, .05, .508, 1, 0), (.351, .299, .05, .602, 1, .3), (.337, .285, .040, .608, 0, 1), (.323, .271, .030, .602, -1, .3), (.322, .270, .030, .560, -1, 0)], (0, .020))
+    out = body(.410) + loft('metal', [(.3725, .3675, .028, .400, 1, 0), (.3725, .3675, .028, .490, 1, 0), (.350, .345, .022, .5125, 0, 1)], k=2, lid=True) + shadow('metal', rim(.3725, .3675, .028, .400))
+    g = loft('metal', [(.352, .300, .05, .508, 1, 0), (.351, .299, .05, .602, 1, .3), (.337, .285, .040, .608, 0, 1), (.323, .271, .030, .602, -1, .3), (.322, .270, .030, .560, -1, 0)], (0, .020), 2)
     for q in g:                                                             # the guard is lower in front
         q.v[:, 2] -= np.where(q.v[:, 2] > .58, .034 * np.clip((.20 - q.v[:, 1]) / .30, 0, 1), 0)
-    out += g + [cap('burner', np.c_[rect(.648, .544, .03, 1, (0, .020))(0)[0], np.full(8, .568)])] + bar('stoveTop', (0, -.330, .518), (.52, .040, .016), sides='')
+    out += g + pool('burner', rect(.648, .544, .03, 2, (0, .020))(0)[0], .568) + bar('stoveTop', (0, -.330, .518), (.52, .040, .016), sides='')
     for x in (-.21, 0, .21):
         out += knob(x, .440, -.366, .034, 'tomato', 'trim')
     return out + panel('metal', 0, .265, .46, .110, -.346, .017) + rod('metalDark', [(-.09, -.344, .268), (-.09, -.372, .268), (.09, -.372, .268), (.09, -.344, .268)], .010, 4)
@@ -195,8 +212,8 @@ def stove_grill():
 
 def stove_fry():
     z = .586
-    out = body(.420) + loft('metal', [(.365, .358, .06, .402, 1, 0), (.365, .358, .06, .572, 1, 0), (.340, .333, .05, .592, 0, 1), (.297, .262, .05, .592, 0, 1), (.285, .250, .044, .576, -1, .2), (.280, .245, .040, .550, -1, 0)], k=2) + shadow('metal', block(.72, .706, .404))
-    out += [cap('oil', np.c_[rect(.566, .496, .042, 2)(0)[0], np.full(12, .557)])]
+    out = body(.420) + loft('metal', [(.365, .358, .06, .402, 1, 0), (.365, .358, .06, .572, 1, 0), (.340, .333, .05, .592, 0, 1), (.297, .262, .05, .592, 0, 1), (.285, .250, .044, .576, -1, .2), (.280, .245, .040, .550, -1, 0)], k=2) + shadow('metal', (rect(.73, .716, .06, 2)(0)[0], .402))
+    out += pool('oil', rect(.566, .496, .042, 2)(0)[0], .557)
     out += loft('metalDark', [(.234, .192, .045, z + .004, 1, .2), (.222, .180, .04, z + .020, 0, 1), (.210, .168, .035, z + .004, -1, .2)], (0, .012), 2)
     out += [face('metalDark', [(x - .0075, -.160, z - .020), (x + .0075, -.160, z - .020), (x + .0075, .184, z - .020), (x - .0075, .184, z - .020)], (0, 0, 1)) for x in (-.140, -.047, .047, .140)]
     out += [face('metalDark', [(-.214, y - .0075, z - .0175), (.214, y - .0075, z - .0175), (.214, y + .0075, z - .0175), (-.214, y + .0075, z - .0175)], (0, 0, 1)) for y in (-.085, .010, .105)]
@@ -235,7 +252,7 @@ def board():
 def plate_rack():
     z = TOP
     out = cabinet() + loft('wood', [(.245, .215, .05, ON, 1, 0), (.243, .213, .05, z + .034, .5, 1), (.225, .195, .036, z + .034, -.5, 1), (.223, .193, .036, z + .004, -1, 0)], k=2)
-    return out + [cap('mat', np.c_[rect(.446, .386, .036, 2)(0)[0], np.full(12, z + .006)])]
+    return out + pool('mat', rect(.446, .386, .036, 2)(0)[0], z + .006)
 
 
 def plates():
@@ -250,8 +267,8 @@ def sink():
     out = cabinet(None)
     G = [np.c_[rect(2 * w, 2 * d, r, 2, c)(0)[0], np.full(12, h)] for w, d, r, h, c in ((.3725, .3725, .035, .466, (0, 0)), (.3725, .3725, .035, .502, (0, 0)), (.352, .352, .030, z, (0, 0)), (.238, .238, .055, z, at))]
     e = rect(1, 1, .1, 2)(0)[1]; N = [np.c_[e, e[:, 0] * 0]] * 2 + [np.tile(V(0, 0, 1), (12, 1))] * 2
-    out.append(skin('top', G, N)); out += shadow('top', block(.735, .735, .468))
-    out += loft('metal', [(.255, .255, .070, z - .001, 1, .2), (.249, .249, .068, z + .013, .2, 1), (.229, .229, .054, z + .013, -.3, 1), (.211, .211, .048, .466, -1, 0)], at, 2) + [cap('water', np.c_[rect(.424, .424, .048, 2, at)(0)[0], np.full(12, .4695)])]
+    out.append(skin('top', G, N)); out += shadow('top', (rect(.745, .745, .035, 2)(0)[0], .466))
+    out += loft('metal', [(.255, .255, .070, z - .001, 1, .2), (.249, .249, .068, z + .013, .2, 1), (.229, .229, .054, z + .013, -.3, 1), (.211, .211, .048, .466, -1, 0)], at, 2) + pool('water', rect(.424, .424, .048, 2, at)(0)[0], .4695)
     for x, y, r in ((-.275, .110, .034), (-.232, .128, .026), (-.288, .062, .024), (-.245, .088, .022), (-.190, .134, .018)):
         out += stud('foam', (x, y, .468), r, r * .95, 7, True)
     cx = at[0]
@@ -294,14 +311,14 @@ def bin_():
 
 
 def box_():
-    out = [face('woodDark', [(-.29, -.26, .558), (.29, -.26, .558), (.29, .26, .558), (-.29, .26, .558)], (0, 0, 1))] + shadow('woodDark', block(.60, .54, .554))
+    out = pool('woodDark', [(-.29, -.26), (.29, -.26), (.29, .26), (-.29, .26)], .558) + shadow('woodDark', block(.60, .54, .554))
     for x in (-1, 1):
         for y in (-1, 1):
             out += bar('woodDark', (x * .272, y * .242, .6084), (.044, .044, .1792), .005)
     for i, z in enumerate((.575, .650)):
         for s in (-1, 1):
             t = (i * 2 - 1) * s * .006
-            out += bar('wood', (0, s * .272, z), (.632, .026, .058), .006, t) + bar('wood', (s * .302, 0, z), (.026, .530, .058), .006, sides='lr' if i == 0 else 'fblr')
+            out += bar('wood', (0, s * .272, z), (.632, .026, .056), .007, t, soft=.35) + bar('wood', (s * .302, 0, z), (.026, .530, .056), .007, soft=.35, sides='lr' if i == 0 else 'fblr')
     return out
 
 
@@ -345,9 +362,10 @@ def belt():
     for s in (-1, 1):
         n = V(s, 0, 0); q = lambda x, z0, z1: [(s * x, -h, z0), (s * x, h, z0), (s * x, h, z1), (s * x, -h, z1)]
         out += [face('metalDark', q(.300, 0, .430), n), face('metal', q(.320, .120, .300), n), face('metal', [(s * .300, -h, .305), (s * .300, h, .305), (s * .320, h, .300), (s * .320, -h, .300)], (0, 0, 1))]
+        out += [face('metal', [(s * .300, y, .120), (s * .320, y, .120), (s * .320, y, .300), (s * .300, y, .305)], (0, np.sign(y), 0)) for y in (-h, h)]
         r = np.array([(s * .300, .430), (s * .309, .470), (s * .294, .498), (s * .262, .498), (s * .247, .470)]); m = unit(np.array([(s, -.2), (s, .25), (s * .5, 1), (-s * .5, 1), (-s, .2)]))
         out.append(skin('bell', [np.c_[r[:, 0], np.full(5, y), r[:, 1]] for y in (-h, h)], [np.c_[m[:, 0], m[:, 0] * 0, m[:, 1]]] * 2, loop=False))
-        out += [face('bell', np.c_[r[:, 0], np.full(5, y), r[:, 1]], (0, np.sign(y), 0)) for y in (-h, h)]
+        e = np.vstack([r, [(s * .246, .430)]]); out += [face('bell', np.c_[e[:, 0], np.full(6, y), e[:, 1]], (0, np.sign(y), 0)) for y in (-h, h)]
         R = np.array([[0, 0, s], [s, 0, 0], [0, 1, 0]], float)
         for y in (-.250, 0, .250):
             out += move(stud('metalDark', (0, 0, 0), .026, .015, 6, True), R, (s * .3195, y, .208))
@@ -365,7 +383,7 @@ def belt():
 PIECES = dict(counter=cabinet, board=board, stove_pot=stove_pot, stove_pan=stove_pan, stove_wok=stove_wok, stove_grill=stove_grill, stove_fry=stove_fry, sink=sink, plates=plates, plate_rack=plate_rack, drinks=drinks, bin=bin_, belt=belt, divider=divider,
               crate=crate, crate_tomato=lambda: crate(tomato), crate_mush=lambda: crate(mushroom), crate_onion=lambda: crate(onion), **{'pass': lambda: serving(False), 'pass_bell': lambda: serving(True)})
 # the rest is thinned out by lite.mjs: triangles for each
-REST = dict(floor=40, plinth=12, step=60, wall=70, wall_window=620, wall_shelf=760, awning=260, corner=170, table=330, sacks=420, jars=520, plant_kumquat=640, plant_broadleaf=760, plant_scallion=620, plant_sword=460)
+REST = dict(floor=40, plinth=12, step=60, wall=70, wall_window=620, wall_shelf=760, awning=260, corner=170, table=760, sacks=900, jars=900, plant_kumquat=640, plant_broadleaf=760, plant_scallion=620, plant_sword=460)
 
 
 # ------------------------------------------------------------------ files
@@ -385,17 +403,21 @@ def read(path):
     return out
 
 
-def shading(p, slot, fine):
+BELOW = dict(cab=.415, stove=.425)      # the upper edge of a cabinet hides under its top, in the dark: take the shading from just below, where the eye meets it
+
+
+def shading(p, slot, fine, inward=0., below=9.):
     """occlusion and normal of the fine model at the points of a light part: the nearest spot of the same colour that faces the same way"""
+    at = p.v + (p.v.mean(0) - p.v) * inward; at[:, 2] = np.minimum(at[:, 2], below)
     v, f, n, c, _ = fine; g = np.round(c[:, 1] * 63).astype(int); mine = f[g[f[:, 0]] == slot]
     assert len(mine), f'slot {slot} is not in the fine model'
     tree = BVHTree.FromPolygons(v.tolist(), mine.tolist()); out, N = np.zeros(len(p.v)), p.n.copy()
-    for i, (q, m) in enumerate(zip(p.v, p.n)):
+    for i, (q, m) in enumerate(zip(at, p.n)):
         near = [h for h in tree.find_nearest_range(Vector(q), .045)] or [tree.find_nearest(Vector(q))]
         co, no, k, d = min(near, key=lambda h: h[3] + .05 * (1 - float(np.dot(h[1], m))))
         t = mine[k]; a, b, e = v[t]; w = np.linalg.lstsq(np.vstack([np.stack([a, b, e], 1), np.ones(3)]), np.r_[co, 1], rcond=None)[0]
         w = np.clip(w, 0, 1) / max(np.clip(w, 0, 1).sum(), 1e-6); out[i] = w @ c[t, 0]; k = unit((w @ n[t])[None])[0]
-        if k @ m > SAME:                                                    # the fine boxes are shaded softly right across their faces
+        if k @ m > SAME and not inward:                                                    # the fine boxes are shaded softly right across their faces
             N[i] = k
     return out, N
 
@@ -405,7 +427,8 @@ def main():
     if dst.endswith('rest.glb'):                                            # first step: decoration without the faces nobody sees, for lite.mjs
         rest = []
         for name in REST:
-            v, f, n, c, ex = fine[name]; f = f[seen(v, f, low=20, rays=90, at=D.SPOTS)]; ids, g = np.unique(f, return_inverse=True)
+            v, f, n, c, ex = fine[name]; t = v[f]; m = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); under = (name == 'table') & (m[:, 2] < -.9 * np.linalg.norm(m, axis=1)) & (t[:, :, 2].min(1) > .3)     # casts the shadow of the table
+            f = f[seen(v, f, low=20, rays=90, at=D.SPOTS) | under]; ids, g = np.unique(f, return_inverse=True)
             p = Part(name, 'body', '', '', '', v[ids], g.reshape(-1, 3), n[ids]); p.color, p.extras = np.c_[c[ids, 0], c[ids, 1], ids * 0.], ex; rest.append(p)
         write_glb(dst, rest); json.dump(REST, open(dst.replace('.glb', '.json'), 'w')); return print('REST', len(rest))
     thin = read(sys.argv[3]); out, pieces = [], {}
@@ -414,7 +437,7 @@ def main():
         if name in PIECES:
             V_, F, N, C, b, keep = [], [], [], [], 0, []
             for p in PIECES[name]():
-                s = slots.index(p.slot); ao, nn = shading(p, s, fine[name]); keep += [p.name == 'keep'] * len(p.f); V_.append(p.v); N.append(nn); F.append(np.asarray(p.f) + b); b += len(p.v); C.append(np.stack([ao, np.full(len(p.v), s / 63), np.zeros(len(p.v))], 1))
+                s = slots.index(p.slot); ao, nn = shading(p, s, fine[name], .22 if p.name == 'pool' else 0, min(BELOW.get(p.slot, 9), LOW.get(name, 9)) if p.slot in BELOW else 9); keep += [p.name == 'keep'] * len(p.f); V_.append(p.v); N.append(nn); F.append(np.asarray(p.f) + b); b += len(p.v); C.append(np.stack([ao, np.full(len(p.v), s / 63), np.zeros(len(p.v))], 1))
             v, f, n, c = map(np.vstack, (V_, F, N, C)); keep = np.array(keep); f = f[seen(v, f, low=20, rays=60, at=D.SPOTS, block=~keep) | keep]
         else:
             v, f, n, c = thin[name][:4]; low = v[:, 2].min()

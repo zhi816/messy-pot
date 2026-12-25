@@ -102,7 +102,10 @@ let room = null;
 window.shot = async o => {
   const w = o.w || 852, h = o.h || 393, id = o.shop, s = shops.shops[id], cam = st.camera, chefs = [];
   room?.removeFromParent(); room = new THREE.Group(); st.scene.add(room);
-  const tris = await shell(id, o, room); if (!o.bare) Object.assign(tris, await fill(id, o, room, chefs));
+  if (o.piece) { // one machine of the kitchen kit alone on a plain floor, in the colours of this shop
+    const pal = Object.fromEntries(Object.entries(SCENES[id].kit || {}).map(([k, v]) => [k, lit(v)])), kit = await once('kit' + id + (o.kit === 'lite'), () => loadKitchen(`${G}kitchen/kitchen-kit${o.kit === 'lite' ? '-lite' : ''}.glb`, kitSlots, { ...kitBase, ...pal }));
+    const m = kit[o.piece].clone(), flat = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#efe3d2', roughness: .8 })); m.rotation.y = (o.yaw || 0) * Math.PI / 180; flat.receiveShadow = true; room.add(m, flat); }
+  const tris = o.piece ? { piece: count(room.children[0]) } : await shell(id, o, room); if (!o.bare && !o.piece) Object.assign(tris, await fill(id, o, room, chefs));
   Object.assign(st.sun.shadow.camera, { left: -8, right: 8, top: 6.5, bottom: -6.5, near: .5, far: 24 }); st.sun.shadow.camera.updateProjectionMatrix(); const px = o.shadow || 2048; if (st.sun.shadow.mapSize.x !== px) { st.sun.shadow.mapSize.set(px, px); st.sun.shadow.map?.dispose(); st.sun.shadow.map = null; }
   st.sun.shadow.bias = -.0004; st.sun.shadow.normalBias = .018; st.sun.shadow.radius = 4;
   const mid = s.zones ? (([x, y, a, b]) => [(x + a / 2 - s.cells[0] / 2) * T, (y + b / 2 - s.cells[1] / 2) * T])(s.zones[o.zone || 0].rect) : [0, 0];
