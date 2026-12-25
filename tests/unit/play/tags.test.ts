@@ -45,7 +45,7 @@ describe('名牌', () => {
       const people = at(cells);
       const tags = place(people);
       for (const [i, tag] of tags.entries()) {
-        for (const b of boards) expect(over(tag, b), `${cells} 砧板`).toBeLessThan(0.12);
+        for (const b of boards) expect(over(tag, b), `${cells} 砧板`).toBeLessThan(0.1);
         for (const [k, p] of people.entries())
           if (k !== i)
             expect(over(tag, bodyBox(view, p.x, p.z, size)), `${cells} ${i} 蓋到 ${k}`).toBeLessThan(0.2);

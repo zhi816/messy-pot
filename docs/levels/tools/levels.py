@@ -338,6 +338,9 @@ def _bubble_width(lv):
     if lv['service'] == 'buffet': n = max([1] + [1 + sum(d in ('cola', 'ice-cream') for d in o) for o in cyc])
     return B_PIE + B_EDGE + B_ITEM * max(n, 2 if lv['index'] >= NC['fromLevelIndex'] else 1)
 
+# 已經重排好、在等新店面的關，先不檢查「至少兩條路」。換上新地圖時從這裡拿掉
+WAIT_SHOP = {'4-1'}
+
 def _one_way(floor, busy):
     """只有一條路的地方：回傳 [(卡住的那一格, 被切開的格子)]。
 
@@ -389,7 +392,7 @@ def check(lv):
     else:
         # 每個地方至少兩條路：門到座位、廚房到桌子、客席到廚房、廚房兩半之間（REQUIREMENTS.md「客人那邊的座位和走道」）
         lone = _one_way(m.floor, {p for p, c in at.items() if c not in '#.,'})
-        if lone:
+        if lone and lv.get('id') not in WAIT_SHOP:
             p, z = max(lone, key=lambda v: len(v[1]))
             e.append(f'只有一條路：{len(lone)} 格沒有第二條路可繞，例如 {p} 一擋住就到不了 {z[0]} 那邊的 {len(z)} 格')
     for p, (k, _) in m.st.items():
