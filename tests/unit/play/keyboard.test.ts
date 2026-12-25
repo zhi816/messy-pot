@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearArea, keyboardOpen } from '../../../src/client/play/model/keyboard.ts';
+import { clearArea, keyboardOpen, pinned } from '../../../src/client/play/model/keyboard.ts';
 
 const none = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -19,5 +19,14 @@ describe('打字時看得到的那一塊', () => {
   it('網址列收放不算鍵盤', () => {
     expect(keyboardOpen(340, 393)).toBe(false);
     expect(keyboardOpen(166, 393)).toBe(true);
+  });
+
+  it('搬過去的位置每一項都帶 px：少了單位，整列會縮在左上角、字被切掉', () => {
+    expect(pinned({ x: 0, y: 12, w: 734, h: 143 })).toEqual({
+      left: '0px',
+      top: '12px',
+      width: '734px',
+      height: '143px',
+    });
   });
 });
