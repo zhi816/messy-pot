@@ -1,0 +1,37 @@
+name: shots
+
+on:
+  push:
+    branches: [claude/iphone-fixes-shots]
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    strategy:
+      fail-fast: false
+      matrix:
+        ver: [after, before]
+        what: [stills, "4-1", "4-2", "4-3", "5-1", "5-2", "4-4"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ver == 'before' && 'mac/browser-test' || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: matrix.ver == 'before'
+        run: |
+          git fetch --depth 1 origin ${{ github.sha }}
+          git checkout ${{ github.sha }} -- tests/e2e playwright.config.ts
+      - run: npx playwright test tests/e2e/shots.spec.ts
+        env:
+          E2E_GL: software
+          E2E_WORKERS: 1
+          SHOT_VER: ${{ matrix.ver }}
+          SHOT_WHAT: ${{ matrix.what }}

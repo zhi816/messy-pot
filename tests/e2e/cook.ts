@@ -39,6 +39,8 @@ export class Cook {
   /** 伺服器送來的錯誤碼（不隨 UI 提示淡出而消失） */
   readonly serverErrors: ErrorCode[] = [];
   taps = 0;
+  /** 瀏海和 Home 條（拍照時模擬） */
+  safe = { top: 0, right: 0, bottom: 0, left: 0 };
   /** 手機直著拿、按了「直接橫著玩」：畫面順時針轉了 90° */
   turned = false;
   private lastScreen = 0;
@@ -224,7 +226,7 @@ export class Cook {
     const screenIndex = this.currentScreen(layout);
     const rect = layout.screens[screenIndex] ?? wholeMap(this.terrain!.map);
     const u = Math.min(1.8, Math.max(0.9, Math.min(size.width / 667, size.height / 375)));
-    const safe = { top: 0, right: 0, bottom: 0, left: 0 };
+    const safe = this.safe;
     const stands = standsIn(level, rect);
     const { world } = fitScreen(
       size.width,
@@ -260,7 +262,7 @@ export class Cook {
     const screenIndex = this.currentScreen(layout);
     const rect = layout.screens[screenIndex] ?? wholeMap(this.terrain!.map);
     const u = Math.min(1.8, Math.max(0.9, Math.min(size.width / 667, size.height / 375)));
-    const safe = { top: 0, right: 0, bottom: 0, left: 0 };
+    const safe = this.safe;
     const stands = standsIn(level, rect);
     const { world } = fitScreen(
       size.width,
