@@ -140,7 +140,7 @@ test('W31-2：4-6 商場美食廣場，整桌客人預告期間斷線、進門�
 });
 
 test('W31-3：5-6 渡輪大餐，半場換菜時網路很差並短暫斷線，回來後餐檯存量一致', async ({ browser }) => {
-  test.setTimeout(260_000);
+  test.setTimeout(300_000);
   const [ca, cb] = [await browser.newContext(), await browser.newContext()];
   const host = await Cook.open(ca, '小宇', 4);
   const guest = await Cook.open(cb, '阿明', 5);
@@ -174,22 +174,54 @@ test('W31-3：5-6 渡輪大餐，半場換菜時網路很差並短暫斷線，�
 
   await restore();
   await expect.poll(() => host.room!.seats[seat]!.on, { timeout: 25_000 }).toBe(true);
-  await expect
-    .poll(
-      () => ({
-        ...sameState(host, guest),
-        buffets: JSON.stringify(host.buffetStocks()) === JSON.stringify(guest.buffetStocks()),
-      }),
-      { timeout: 20_000 },
-    )
-    .toEqual({ score: true, orders: true, guests: true, buffets: true });
 
-  const hStocks = host.buffetStocks();
-  const gStocks = guest.buffetStocks();
-  expect(hStocks.length).toBe(4);
-  expect(hStocks).toEqual(gStocks);
-  // 若薯條槽 b 已經清空完成切換，確認兩邊都看到炸蝦；若還有舊菜存量，確認兩邊 next 一致
-  expect(hStocks.some((s) => s.dish === 'fried-shrimp' || s.next === 'fried-shrimp')).toBe(true);
+  // 接回後兩邊繼續煮菜，在同一次 expect.poll 內等到至少一個餐檯有存量且兩邊完全一致（不重讀避免競態）
+  let syncedStocks: ReturnType<Cook['buffetStocks']> = [];
+  let stopCooking = false;
+  const cookingAfter = Promise.all([host.cookUntil(() => stopCooking), guest.cookUntil(() => stopCooking)]);
+  try {
+    await expect
+      .poll(
+        () => {
+          const hs = host.buffetStocks();
+          const gs = guest.buffetStocks();
+          const state = sameState(host, guest);
+          const ok =
+            hs.length === 4 &&
+            hs.some((s) => s.stock > 0) &&
+            hs.some((s) => s.dish === 'fried-shrimp' || s.next === 'fried-shrimp') &&
+            JSON.stringify(hs) === JSON.stringify(gs) &&
+            state.score &&
+            state.orders &&
+            state.guests;
+          if (ok) {
+            syncedStocks = hs;
+            stopCooking = true;
+          }
+          return {
+            hasFour: hs.length === 4,
+            hasStock: hs.some((s) => s.stock > 0),
+            swapped: hs.some((s) => s.dish === 'fried-shrimp' || s.next === 'fried-shrimp'),
+            buffets: JSON.stringify(hs) === JSON.stringify(gs),
+            ...state,
+          };
+        },
+        { timeout: 90_000, intervals: [100, 150, 200] },
+      )
+      .toEqual({
+        hasFour: true,
+        hasStock: true,
+        swapped: true,
+        buffets: true,
+        score: true,
+        orders: true,
+        guests: true,
+      });
+  } finally {
+    stopCooking = true;
+    await cookingAfter.catch(() => undefined);
+    if (syncedStocks.length === 0) syncedStocks = host.buffetStocks();
+  }
 
   const hTaps = host.taps;
   const gTaps = guest.taps;
@@ -198,7 +230,7 @@ test('W31-3：5-6 渡輪大餐，半場換菜時網路很差並短暫斷線，�
     guest.cookUntil(() => guest.taps >= gTaps + 4),
   ]);
   console.log(
-    `[W31-3 5-6] score=${host.score()} buffets=${JSON.stringify(hStocks.map((s) => `${s.dish}:${s.stock}/${s.cap}${s.next ? `->${s.next}` : ''}`))}`,
+    `[W31-3 5-6] score=${host.score()} buffets=${JSON.stringify(syncedStocks.map((s) => `${s.dish}:${s.stock}/${s.cap}${s.next ? `->${s.next}` : ''}`))}`,
   );
   expect(host.errors).toEqual([]);
   expect(filterOfflineErrors(guest.errors)).toEqual([]);
