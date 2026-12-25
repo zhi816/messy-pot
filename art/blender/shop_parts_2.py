@@ -59,7 +59,7 @@ def barrel(r=.150, h=.34):
     out = [lathe('wood', Q([(r * .80, h - .014), (r * .84, h), (r * .90, h - .006), (r, h * .56), (r, h * .44), (r * .88, 0)], [(r * .82, h - .010), (r * .88, h), (r, h * .5), (r * .88, 0)]), Q(28, 10), mix=lambda v: .12 + .5 * smoothstep(.10, 0, v[:, 2])), cap('woodPale', np.c_[disc(r * .82, Q(28, 10))(0)[0], np.full(Q(28, 10), h - .014)], mix=.25)]
     for z in (.18, .82):
         q = r * (.88 + .12 * math.sin(math.pi * min(z, 1 - z) * 2) ** .7) + .004
-        out.append(lathe('iron', [(q, h * z + .016), (q, h * z - .016)], Q(28, 10), mix=.1))
+        out.append(lathe('iron', Q([(q - .016, h * z + .016), (q, h * z + .016), (q, h * z - .016)], [(q, h * z + .016), (q, h * z - .016)]), Q(28, 10), mix=.1))
     return out
 
 

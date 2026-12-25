@@ -123,7 +123,7 @@ def soft_serve(top=.52, w=.50, h=.42):
 
 def cone(full=True, s=1.0):
     """a cup of ice cream: easier to read from above than a cone lying down"""
-    out = [lathe('petalB', Q([(.044 * s, .058 * s), (.046 * s, .052 * s), (.034 * s, 0)], [(.046 * s, .058 * s), (.034 * s, 0)]), Q(18, 8), mix=.2)]
+    out = [lathe('petalB', Q([(.039 * s, .045 * s), (.041 * s, .056 * s), (.044 * s, .058 * s), (.046 * s, .052 * s), (.034 * s, 0)], [(.046 * s, .058 * s), (.034 * s, 0)]), Q(18, 8), mix=.2)]
     if full:
         out += [blob('trim', (0, 0, z * s), (r * s, r * s, h * s), Q(16, 8), Q(6, 3), low=-.3, mix=.05) for z, r, h in ((.062, .044, .024), (.084, .032, .022), (.104, .018, .024))]
     else:

@@ -54,7 +54,7 @@ class Shop:
         keep = np.r_[True, np.abs(z[2:] - 2 * z[1:-1] + z[:-2]) + np.abs(z[2:] - z[:-2]) > 1e-4, True]        # flat stretches need no points
         return us[keep]
 
-    def wall(s, prim, low=('board', .42), high='wall', holes=(), tile=None, rail=True, base=True, outer='wall', coping='cap', seed=1, tall=None, close=()):
+    def wall(s, prim, low=('board', .42), high='wall', holes=(), tile=None, rail=True, base=True, outer='wall', coping='cap', seed=1, tall=None, close=(), joint='grout'):
         """one stretch, finished: panelling up to `low`, plaster above, tiles = (kind, from, to), windows; the back of it; the cut top"""
         q = sorted(holes, key=lambda h: h.u)
         assert all(b.u - b.w / 2 - a.u - a.w / 2 > .06 for a, b in zip(q, q[1:])), 'windows too close together'
@@ -69,7 +69,7 @@ class Shop:
                 s.solid += K.shiplap(prim, us, 0, h0, 4)
             else:
                 s.solid += K.tiles(prim, 0.0, h0, kind, top=cut, seed=seed)
-        s.solid += K.sheet(prim, us, h0 or -.012, topmost, high if tile is None or tile[2] < 9 else 'mortar' if tile[0] == 'brick' else 'grout', holes, rows=[r for r in ((tile[1], tile[2] - .03) if tile and tile[2] < 9 else [h0 + .30] if tall is None else [])], bend=bend)       # the plaster goes on 3 cm behind the tiles, or a hair of sky shows over them; the extra row keeps the soft shadow of the floor low on the wall
+        s.solid += K.sheet(prim, us, h0 or -.012, topmost, high if tile is None or tile[2] < 9 else 'mortar' if tile[0] == 'brick' else joint, holes, rows=[r for r in ((tile[1], tile[2] - .03) if tile and tile[2] < 9 else [h0 + .30] if tall is None else [])], bend=bend)       # the plaster goes on 3 cm behind the tiles, or a hair of sky shows over them; the extra row keeps the soft shadow of the floor low on the wall
         if tile:
             z1 = min(tile[2], float(H(us).max()))
             if tile[2] < 9:
