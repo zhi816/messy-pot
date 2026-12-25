@@ -15335,7 +15335,7 @@
    }
   },
   "ingredients/foods.glb": {
-   "bytes": 819356,
+   "bytes": 1148700,
    "note": "Fourth look (samples, not in the game yet): same node names, sizes and slot decoding as items.glb, plus COLOR_0.b = blend and gloss per slot. Also three finished dishes (dish_*) and their empty bowls and plate (ware_*).",
    "extensions": [
     "KHR_mesh_quantization",
@@ -15607,7 +15607,7 @@
      }
     },
     {
-     "name": "pizza_base",
+     "name": "item_pizza_base",
      "pivot": [
       0,
       0,
@@ -15615,11 +15615,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_base"
+      "item": "item_pizza_base"
      }
     },
     {
-     "name": "pizza_on_tomato",
+     "name": "item_pizza_top_tomato",
      "pivot": [
       0,
       0,
@@ -15627,11 +15627,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_on_tomato"
+      "item": "item_pizza_top_tomato"
      }
     },
     {
-     "name": "pizza_on_mozzarella",
+     "name": "item_pizza_top_mozzarella",
      "pivot": [
       0,
       0,
@@ -15639,11 +15639,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_on_mozzarella"
+      "item": "item_pizza_top_mozzarella"
      }
     },
     {
-     "name": "pizza_on_mushroom",
+     "name": "item_pizza_top_mushroom",
      "pivot": [
       0,
       0,
@@ -15651,11 +15651,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_on_mushroom"
+      "item": "item_pizza_top_mushroom"
      }
     },
     {
-     "name": "pizza_on_bacon",
+     "name": "item_pizza_top_bacon",
      "pivot": [
       0,
       0,
@@ -15663,11 +15663,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_on_bacon"
+      "item": "item_pizza_top_bacon"
      }
     },
     {
-     "name": "pizza_margherita",
+     "name": "dish_pizza_margherita",
      "pivot": [
       0,
       0,
@@ -15675,11 +15675,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_margherita"
+      "item": "dish_pizza_margherita"
      }
     },
     {
-     "name": "pizza_mushroom",
+     "name": "dish_pizza_mushroom",
      "pivot": [
       0,
       0,
@@ -15687,11 +15687,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_mushroom"
+      "item": "dish_pizza_mushroom"
      }
     },
     {
-     "name": "pizza_bacon",
+     "name": "dish_pizza_bacon",
      "pivot": [
       0,
       0,
@@ -15699,11 +15699,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_bacon"
+      "item": "dish_pizza_bacon"
      }
     },
     {
-     "name": "item_cola",
+     "name": "dish_cola",
      "pivot": [
       0,
       0,
@@ -15711,7 +15711,223 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "item_cola"
+      "item": "dish_cola"
+     }
+    },
+    {
+     "name": "item_potato_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_potato_raw"
+     }
+    },
+    {
+     "name": "item_potato_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_potato_cut"
+     }
+    },
+    {
+     "name": "item_potato_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_potato_cooked"
+     }
+    },
+    {
+     "name": "item_drumstick_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_drumstick_raw"
+     }
+    },
+    {
+     "name": "item_drumstick_breaded",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_drumstick_breaded"
+     }
+    },
+    {
+     "name": "item_drumstick_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_drumstick_cooked"
+     }
+    },
+    {
+     "name": "item_shrimp_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_shrimp_raw"
+     }
+    },
+    {
+     "name": "item_shrimp_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_shrimp_cut"
+     }
+    },
+    {
+     "name": "item_shrimp_breaded",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_shrimp_breaded"
+     }
+    },
+    {
+     "name": "item_shrimp_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_shrimp_cooked"
+     }
+    },
+    {
+     "name": "item_greens_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_greens_raw"
+     }
+    },
+    {
+     "name": "item_greens_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_greens_cooked"
+     }
+    },
+    {
+     "name": "item_tomato_grilled",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_tomato_grilled"
+     }
+    },
+    {
+     "name": "item_meatball_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_meatball_raw"
+     }
+    },
+    {
+     "name": "item_meatball_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_meatball_cut"
+     }
+    },
+    {
+     "name": "item_meatball_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_meatball_cooked"
+     }
+    },
+    {
+     "name": "dish_ice_cream",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "dish_ice_cream"
+     }
+    },
+    {
+     "name": "item_burnt",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_burnt"
      }
     }
    ],
@@ -15938,7 +16154,7 @@
      ],
      "floor": 0.0
     },
-    "pizza_base": {
+    "item_pizza_base": {
      "tris": 1152,
      "size": [
       0.33,
@@ -15947,7 +16163,7 @@
      ],
      "floor": 0.0
     },
-    "pizza_on_tomato": {
+    "item_pizza_top_tomato": {
      "tris": 3724,
      "size": [
       0.268,
@@ -15956,7 +16172,7 @@
      ],
      "floor": 0.0106
     },
-    "pizza_on_mozzarella": {
+    "item_pizza_top_mozzarella": {
      "tris": 1152,
      "size": [
       0.23,
@@ -15965,7 +16181,7 @@
      ],
      "floor": 0.0102
     },
-    "pizza_on_mushroom": {
+    "item_pizza_top_mushroom": {
      "tris": 3936,
      "size": [
       0.181,
@@ -15974,7 +16190,7 @@
      ],
      "floor": 0.0156
     },
-    "pizza_on_bacon": {
+    "item_pizza_top_bacon": {
      "tris": 1224,
      "size": [
       0.195,
@@ -15983,7 +16199,7 @@
      ],
      "floor": 0.0179
     },
-    "pizza_margherita": {
+    "dish_pizza_margherita": {
      "tris": 7540,
      "size": [
       0.33,
@@ -15993,7 +16209,7 @@
      "floor": 0.0,
      "lift": 0.0225
     },
-    "pizza_mushroom": {
+    "dish_pizza_mushroom": {
      "tris": 8240,
      "size": [
       0.33,
@@ -16003,7 +16219,7 @@
      "floor": 0.0,
      "lift": 0.0225
     },
-    "pizza_bacon": {
+    "dish_pizza_bacon": {
      "tris": 5551,
      "size": [
       0.33,
@@ -16013,7 +16229,7 @@
      "floor": 0.0,
      "lift": 0.0225
     },
-    "item_cola": {
+    "dish_cola": {
      "tris": 4998,
      "size": [
       0.132,
@@ -16021,11 +16237,173 @@
       0.259
      ],
      "floor": 0.0
+    },
+    "item_potato_raw": {
+     "tris": 2598,
+     "size": [
+      0.214,
+      0.167,
+      0.099
+     ],
+     "floor": 0.0003
+    },
+    "item_potato_cut": {
+     "tris": 1408,
+     "size": [
+      0.222,
+      0.19,
+      0.072
+     ],
+     "floor": 0.0003
+    },
+    "item_potato_cooked": {
+     "tris": 2944,
+     "size": [
+      0.227,
+      0.219,
+      0.107
+     ],
+     "floor": 0.0
+    },
+    "item_drumstick_raw": {
+     "tris": 2319,
+     "size": [
+      0.238,
+      0.158,
+      0.129
+     ],
+     "floor": 0.0004
+    },
+    "item_drumstick_breaded": {
+     "tris": 2918,
+     "size": [
+      0.241,
+      0.162,
+      0.133
+     ],
+     "floor": -0.0
+    },
+    "item_drumstick_cooked": {
+     "tris": 3119,
+     "size": [
+      0.246,
+      0.165,
+      0.136
+     ],
+     "floor": -0.0
+    },
+    "item_shrimp_raw": {
+     "tris": 2632,
+     "size": [
+      0.231,
+      0.177,
+      0.066
+     ],
+     "floor": 0.0
+    },
+    "item_shrimp_cut": {
+     "tris": 1968,
+     "size": [
+      0.233,
+      0.159,
+      0.044
+     ],
+     "floor": 0.0
+    },
+    "item_shrimp_breaded": {
+     "tris": 3551,
+     "size": [
+      0.221,
+      0.211,
+      0.055
+     ],
+     "floor": -0.0
+    },
+    "item_shrimp_cooked": {
+     "tris": 3849,
+     "size": [
+      0.23,
+      0.219,
+      0.096
+     ],
+     "floor": 0.0
+    },
+    "item_greens_raw": {
+     "tris": 3026,
+     "size": [
+      0.2,
+      0.215,
+      0.08
+     ],
+     "floor": 0.0
+    },
+    "item_greens_cooked": {
+     "tris": 4128,
+     "size": [
+      0.241,
+      0.192,
+      0.053
+     ],
+     "floor": 0.0
+    },
+    "item_tomato_grilled": {
+     "tris": 3084,
+     "size": [
+      0.237,
+      0.187,
+      0.054
+     ],
+     "floor": 0.0
+    },
+    "item_meatball_raw": {
+     "tris": 4560,
+     "size": [
+      0.22,
+      0.18,
+      0.074
+     ],
+     "floor": 0.0
+    },
+    "item_meatball_cut": {
+     "tris": 3147,
+     "size": [
+      0.214,
+      0.202,
+      0.105
+     ],
+     "floor": 0.0
+    },
+    "item_meatball_cooked": {
+     "tris": 3635,
+     "size": [
+      0.214,
+      0.205,
+      0.1
+     ],
+     "floor": -0.0
+    },
+    "dish_ice_cream": {
+     "tris": 5086,
+     "size": [
+      0.169,
+      0.169,
+      0.209
+     ],
+     "floor": 0.0
+    },
+    "item_burnt": {
+     "tris": 2839,
+     "size": [
+      0.214,
+      0.183,
+      0.095
+     ],
+     "floor": -0.0
     }
    }
   },
   "ingredients/foods-lite.glb": {
-   "bytes": 176552,
+   "bytes": 255688,
    "note": "foods.glb for the game: about 490 triangles per ingredient, 1100-1400 per dish, nothing underneath (the camera looks down); same nodes, same foods.json.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -16297,7 +16675,7 @@
      }
     },
     {
-     "name": "pizza_base",
+     "name": "item_pizza_base",
      "pivot": [
       0,
       0,
@@ -16305,11 +16683,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_base"
+      "item": "item_pizza_base"
      }
     },
     {
-     "name": "pizza_on_tomato",
+     "name": "item_pizza_top_tomato",
      "pivot": [
       0,
       0,
@@ -16317,11 +16695,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_on_tomato"
+      "item": "item_pizza_top_tomato"
      }
     },
     {
-     "name": "pizza_on_mozzarella",
+     "name": "item_pizza_top_mozzarella",
      "pivot": [
       0,
       0,
@@ -16329,11 +16707,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_on_mozzarella"
+      "item": "item_pizza_top_mozzarella"
      }
     },
     {
-     "name": "pizza_on_mushroom",
+     "name": "item_pizza_top_mushroom",
      "pivot": [
       0,
       0,
@@ -16341,11 +16719,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_on_mushroom"
+      "item": "item_pizza_top_mushroom"
      }
     },
     {
-     "name": "pizza_on_bacon",
+     "name": "item_pizza_top_bacon",
      "pivot": [
       0,
       0,
@@ -16353,11 +16731,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_on_bacon"
+      "item": "item_pizza_top_bacon"
      }
     },
     {
-     "name": "pizza_margherita",
+     "name": "dish_pizza_margherita",
      "pivot": [
       0,
       0,
@@ -16365,11 +16743,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_margherita"
+      "item": "dish_pizza_margherita"
      }
     },
     {
-     "name": "pizza_mushroom",
+     "name": "dish_pizza_mushroom",
      "pivot": [
       0,
       0,
@@ -16377,11 +16755,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_mushroom"
+      "item": "dish_pizza_mushroom"
      }
     },
     {
-     "name": "pizza_bacon",
+     "name": "dish_pizza_bacon",
      "pivot": [
       0,
       0,
@@ -16389,11 +16767,11 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "pizza_bacon"
+      "item": "dish_pizza_bacon"
      }
     },
     {
-     "name": "item_cola",
+     "name": "dish_cola",
      "pivot": [
       0,
       0,
@@ -16401,7 +16779,223 @@
      ],
      "rotation": null,
      "extras": {
-      "item": "item_cola"
+      "item": "dish_cola"
+     }
+    },
+    {
+     "name": "item_potato_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_potato_raw"
+     }
+    },
+    {
+     "name": "item_potato_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_potato_cut"
+     }
+    },
+    {
+     "name": "item_potato_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_potato_cooked"
+     }
+    },
+    {
+     "name": "item_drumstick_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_drumstick_raw"
+     }
+    },
+    {
+     "name": "item_drumstick_breaded",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_drumstick_breaded"
+     }
+    },
+    {
+     "name": "item_drumstick_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_drumstick_cooked"
+     }
+    },
+    {
+     "name": "item_shrimp_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_shrimp_raw"
+     }
+    },
+    {
+     "name": "item_shrimp_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_shrimp_cut"
+     }
+    },
+    {
+     "name": "item_shrimp_breaded",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_shrimp_breaded"
+     }
+    },
+    {
+     "name": "item_shrimp_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_shrimp_cooked"
+     }
+    },
+    {
+     "name": "item_greens_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_greens_raw"
+     }
+    },
+    {
+     "name": "item_greens_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_greens_cooked"
+     }
+    },
+    {
+     "name": "item_tomato_grilled",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_tomato_grilled"
+     }
+    },
+    {
+     "name": "item_meatball_raw",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_meatball_raw"
+     }
+    },
+    {
+     "name": "item_meatball_cut",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_meatball_cut"
+     }
+    },
+    {
+     "name": "item_meatball_cooked",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_meatball_cooked"
+     }
+    },
+    {
+     "name": "dish_ice_cream",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "dish_ice_cream"
+     }
+    },
+    {
+     "name": "item_burnt",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": null,
+     "extras": {
+      "item": "item_burnt"
      }
     }
    ],
@@ -16428,15 +17022,33 @@
     "item_mozzarella_cut": 290,
     "item_bacon_raw": 387,
     "item_bacon_cut": 387,
-    "pizza_base": 286,
-    "pizza_on_tomato": 356,
-    "pizza_on_mozzarella": 280,
-    "pizza_on_mushroom": 330,
-    "pizza_on_bacon": 360,
-    "pizza_margherita": 1400,
-    "pizza_mushroom": 1400,
-    "pizza_bacon": 1400,
-    "item_cola": 688
+    "item_pizza_base": 286,
+    "item_pizza_top_tomato": 356,
+    "item_pizza_top_mozzarella": 280,
+    "item_pizza_top_mushroom": 330,
+    "item_pizza_top_bacon": 360,
+    "dish_pizza_margherita": 1400,
+    "dish_pizza_mushroom": 1400,
+    "dish_pizza_bacon": 1400,
+    "dish_cola": 688,
+    "item_potato_raw": 489,
+    "item_potato_cut": 299,
+    "item_potato_cooked": 489,
+    "item_drumstick_raw": 490,
+    "item_drumstick_breaded": 469,
+    "item_drumstick_cooked": 476,
+    "item_shrimp_raw": 354,
+    "item_shrimp_cut": 329,
+    "item_shrimp_breaded": 489,
+    "item_shrimp_cooked": 490,
+    "item_greens_raw": 333,
+    "item_greens_cooked": 490,
+    "item_tomato_grilled": 402,
+    "item_meatball_raw": 488,
+    "item_meatball_cut": 441,
+    "item_meatball_cooked": 487,
+    "dish_ice_cream": 1097,
+    "item_burnt": 489
    }
   },
   "dining/dining.glb": {

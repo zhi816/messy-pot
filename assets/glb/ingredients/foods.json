@@ -159,7 +159,8 @@
   "cheese": "garlicBrown",
   "bacon": "skin",
   "berry": "white",
-  "light": "indigo"
+  "light": "indigo",
+  "pepper": "indigo"
  },
  "gloss": {
   "tomato": 0.88,
@@ -214,7 +215,8 @@
   "crust": 0.34,
   "cheese": 0.74,
   "bacon": 0.62,
-  "berry": 0.6
+  "berry": 0.6,
+  "pepper": 0.1
  },
  "items": {
   "item_tomato_raw": {
@@ -438,7 +440,7 @@
    ],
    "floor": 0.0
   },
-  "pizza_base": {
+  "item_pizza_base": {
    "tris": 1152,
    "size": [
     0.33,
@@ -447,7 +449,7 @@
    ],
    "floor": 0.0
   },
-  "pizza_on_tomato": {
+  "item_pizza_top_tomato": {
    "tris": 3724,
    "size": [
     0.268,
@@ -456,7 +458,7 @@
    ],
    "floor": 0.0106
   },
-  "pizza_on_mozzarella": {
+  "item_pizza_top_mozzarella": {
    "tris": 1152,
    "size": [
     0.23,
@@ -465,7 +467,7 @@
    ],
    "floor": 0.0102
   },
-  "pizza_on_mushroom": {
+  "item_pizza_top_mushroom": {
    "tris": 3936,
    "size": [
     0.181,
@@ -474,7 +476,7 @@
    ],
    "floor": 0.0156
   },
-  "pizza_on_bacon": {
+  "item_pizza_top_bacon": {
    "tris": 1224,
    "size": [
     0.195,
@@ -483,7 +485,7 @@
    ],
    "floor": 0.0179
   },
-  "pizza_margherita": {
+  "dish_pizza_margherita": {
    "tris": 7540,
    "size": [
     0.33,
@@ -493,7 +495,7 @@
    "floor": 0.0,
    "lift": 0.0225
   },
-  "pizza_mushroom": {
+  "dish_pizza_mushroom": {
    "tris": 8240,
    "size": [
     0.33,
@@ -503,7 +505,7 @@
    "floor": 0.0,
    "lift": 0.0225
   },
-  "pizza_bacon": {
+  "dish_pizza_bacon": {
    "tris": 5551,
    "size": [
     0.33,
@@ -513,7 +515,7 @@
    "floor": 0.0,
    "lift": 0.0225
   },
-  "item_cola": {
+  "dish_cola": {
    "tris": 4998,
    "size": [
     0.132,
@@ -521,6 +523,168 @@
     0.259
    ],
    "floor": 0.0
+  },
+  "item_potato_raw": {
+   "tris": 2598,
+   "size": [
+    0.214,
+    0.167,
+    0.099
+   ],
+   "floor": 0.0003
+  },
+  "item_potato_cut": {
+   "tris": 1408,
+   "size": [
+    0.222,
+    0.19,
+    0.072
+   ],
+   "floor": 0.0003
+  },
+  "item_potato_cooked": {
+   "tris": 2944,
+   "size": [
+    0.227,
+    0.219,
+    0.107
+   ],
+   "floor": 0.0
+  },
+  "item_drumstick_raw": {
+   "tris": 2319,
+   "size": [
+    0.238,
+    0.158,
+    0.129
+   ],
+   "floor": 0.0004
+  },
+  "item_drumstick_breaded": {
+   "tris": 2918,
+   "size": [
+    0.241,
+    0.162,
+    0.133
+   ],
+   "floor": -0.0
+  },
+  "item_drumstick_cooked": {
+   "tris": 3119,
+   "size": [
+    0.246,
+    0.165,
+    0.136
+   ],
+   "floor": -0.0
+  },
+  "item_shrimp_raw": {
+   "tris": 2632,
+   "size": [
+    0.231,
+    0.177,
+    0.066
+   ],
+   "floor": 0.0
+  },
+  "item_shrimp_cut": {
+   "tris": 1968,
+   "size": [
+    0.233,
+    0.159,
+    0.044
+   ],
+   "floor": 0.0
+  },
+  "item_shrimp_breaded": {
+   "tris": 3551,
+   "size": [
+    0.221,
+    0.211,
+    0.055
+   ],
+   "floor": -0.0
+  },
+  "item_shrimp_cooked": {
+   "tris": 3849,
+   "size": [
+    0.23,
+    0.219,
+    0.096
+   ],
+   "floor": 0.0
+  },
+  "item_greens_raw": {
+   "tris": 3026,
+   "size": [
+    0.2,
+    0.215,
+    0.08
+   ],
+   "floor": 0.0
+  },
+  "item_greens_cooked": {
+   "tris": 4128,
+   "size": [
+    0.241,
+    0.192,
+    0.053
+   ],
+   "floor": 0.0
+  },
+  "item_tomato_grilled": {
+   "tris": 3084,
+   "size": [
+    0.237,
+    0.187,
+    0.054
+   ],
+   "floor": 0.0
+  },
+  "item_meatball_raw": {
+   "tris": 4560,
+   "size": [
+    0.22,
+    0.18,
+    0.074
+   ],
+   "floor": 0.0
+  },
+  "item_meatball_cut": {
+   "tris": 3147,
+   "size": [
+    0.214,
+    0.202,
+    0.105
+   ],
+   "floor": 0.0
+  },
+  "item_meatball_cooked": {
+   "tris": 3635,
+   "size": [
+    0.214,
+    0.205,
+    0.1
+   ],
+   "floor": -0.0
+  },
+  "dish_ice_cream": {
+   "tris": 5086,
+   "size": [
+    0.169,
+    0.169,
+    0.209
+   ],
+   "floor": 0.0
+  },
+  "item_burnt": {
+   "tris": 2839,
+   "size": [
+    0.214,
+    0.183,
+    0.095
+   ],
+   "floor": -0.0
   }
  },
  "parts": {
@@ -558,69 +722,123 @@
    "item_bacon_cut"
   ],
   "cola": [
-   "item_cola"
+   "dish_cola"
   ],
   "dough&tomato+": [
-   "pizza_base",
-   "pizza_on_tomato"
+   "item_pizza_base",
+   "item_pizza_top_tomato"
   ],
   "dough&mozzarella+": [
-   "pizza_base",
-   "pizza_on_mozzarella"
+   "item_pizza_base",
+   "item_pizza_top_mozzarella"
   ],
   "dough&mozzarella+&tomato+": [
-   "pizza_base",
-   "pizza_on_tomato",
-   "pizza_on_mozzarella"
+   "item_pizza_base",
+   "item_pizza_top_tomato",
+   "item_pizza_top_mozzarella"
   ],
   "bake(dough&mozzarella+&tomato+)": [
-   "pizza_margherita"
+   "dish_pizza_margherita"
   ],
   "dough&mushroom+": [
-   "pizza_base",
-   "pizza_on_mushroom"
+   "item_pizza_base",
+   "item_pizza_top_mushroom"
   ],
   "dough&mushroom+&tomato+": [
-   "pizza_base",
-   "pizza_on_tomato",
-   "pizza_on_mushroom"
+   "item_pizza_base",
+   "item_pizza_top_tomato",
+   "item_pizza_top_mushroom"
   ],
   "dough&mozzarella+&mushroom+": [
-   "pizza_base",
-   "pizza_on_mozzarella",
-   "pizza_on_mushroom"
+   "item_pizza_base",
+   "item_pizza_top_mozzarella",
+   "item_pizza_top_mushroom"
   ],
   "dough&mozzarella+&mushroom+&tomato+": [
-   "pizza_base",
-   "pizza_on_tomato",
-   "pizza_on_mozzarella",
-   "pizza_on_mushroom"
+   "item_pizza_base",
+   "item_pizza_top_tomato",
+   "item_pizza_top_mozzarella",
+   "item_pizza_top_mushroom"
   ],
   "bake(dough&mozzarella+&mushroom+&tomato+)": [
-   "pizza_mushroom"
+   "dish_pizza_mushroom"
   ],
   "dough&bacon+": [
-   "pizza_base",
-   "pizza_on_bacon"
+   "item_pizza_base",
+   "item_pizza_top_bacon"
   ],
   "dough&bacon+&tomato+": [
-   "pizza_base",
-   "pizza_on_tomato",
-   "pizza_on_bacon"
+   "item_pizza_base",
+   "item_pizza_top_tomato",
+   "item_pizza_top_bacon"
   ],
   "dough&bacon+&mozzarella+": [
-   "pizza_base",
-   "pizza_on_mozzarella",
-   "pizza_on_bacon"
+   "item_pizza_base",
+   "item_pizza_top_mozzarella",
+   "item_pizza_top_bacon"
   ],
   "dough&bacon+&mozzarella+&tomato+": [
-   "pizza_base",
-   "pizza_on_tomato",
-   "pizza_on_mozzarella",
-   "pizza_on_bacon"
+   "item_pizza_base",
+   "item_pizza_top_tomato",
+   "item_pizza_top_mozzarella",
+   "item_pizza_top_bacon"
   ],
   "bake(dough&bacon+&mozzarella+&tomato+)": [
-   "pizza_bacon"
+   "dish_pizza_bacon"
+  ],
+  "potato": [
+   "item_potato_raw"
+  ],
+  "potato+": [
+   "item_potato_cut"
+  ],
+  "fry(potato+)": [
+   "item_potato_cooked"
+  ],
+  "drumstick": [
+   "item_drumstick_raw"
+  ],
+  "drumstick^": [
+   "item_drumstick_breaded"
+  ],
+  "fry(drumstick^)": [
+   "item_drumstick_cooked"
+  ],
+  "shrimp": [
+   "item_shrimp_raw"
+  ],
+  "shrimp+": [
+   "item_shrimp_cut"
+  ],
+  "shrimp+^": [
+   "item_shrimp_breaded"
+  ],
+  "fry(shrimp+^)": [
+   "item_shrimp_cooked"
+  ],
+  "greens": [
+   "item_greens_raw"
+  ],
+  "grill(greens)": [
+   "item_greens_cooked"
+  ],
+  "grill(tomato+)": [
+   "item_tomato_grilled"
+  ],
+  "meatball": [
+   "item_meatball_raw"
+  ],
+  "meatball+": [
+   "item_meatball_cut"
+  ],
+  "grill(meatball+)": [
+   "item_meatball_cooked"
+  ],
+  "ice-cream": [
+   "dish_ice_cream"
+  ],
+  "burnt": [
+   "item_burnt"
   ]
  }
 }

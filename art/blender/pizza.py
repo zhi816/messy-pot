@@ -1,12 +1,14 @@
 """The corner pizza shop: dough, mozzarella, bacon, pizza before and after the oven, cola.  Same clay-toy finish as foods.py, which builds and exports them.
 
     item_dough_raw                         a rested ball of dough, floured
-    item_mozzarella_raw / _cut             a tied ball / three slices
+    item_mozzarella_raw / _cut             a tied ball / the same ball half sliced
     item_bacon_raw / _cut                  three rashers / a heap of short pieces
-    pizza_base + pizza_on_<topping>        a pizza being put together: the pressed dough and one layer per topping, all at the same origin.
-                                           The layers leave room for each other, so any mix of them works in any order
-    pizza_margherita / _mushroom / _bacon  out of the oven, without a plate: it goes on a plate or in a box
-    item_cola                              the cup is its own container
+    item_pizza_base                        a pizza being put together: the pressed dough,
+    + item_pizza_top_<topping>             and one layer per topping, all at the same origin.  They leave room for each other: any mix works, in any order
+    dish_pizza_margherita / _mushroom / _bacon    out of the oven, without a plate: it goes on a plate or in a box
+    dish_cola                              the cup is its own container
+
+Names follow docs/art/FOOD_MODELS_NEEDED.md.
 
 Bottom centre at the origin, front = -Y.  A pizza is .33 across, so it sits on the game's plate (ware_plate at 1.2) with the rim showing.
 """
@@ -469,7 +471,7 @@ def cup_radius(z):
 
 
 def cola():
-    """our own red cup: a round white badge with three bubbles, ice and a striped straw.  No lettering, no ribbon, nobody else's mark"""
+    """our own red cup: loose white bubbles rising up the side, ice and a striped straw.  No lettering, no ribbon, nobody else's mark"""
     H, seg = .168, N(44, 20)
     R = cup_radius
     prof = [(0, .1490), (R(.149) - .0040, .1490), (R(.160) - .0036, .1600), (R(H) - .0032, .1690), (R(H) - .0010, .1722), (R(H) + .0024, .1716), (R(H) + .0036, .1686), (R(H) + .0024, .1652), (R(.164), .1640), (R(.030), .0300), (R(.022), .0220), (R(.002), .0030), (R(0) - .003, .0), (0, .0)]
@@ -525,22 +527,22 @@ def cola():
 
 
 PIZZA = dict(item_dough_raw=dough_raw, item_mozzarella_raw=mozzarella_raw, item_mozzarella_cut=mozzarella_cut, item_bacon_raw=bacon_raw, item_bacon_cut=bacon_cut,
-             pizza_base=pizza_base, pizza_on_tomato=on_tomato, pizza_on_mozzarella=on_mozzarella, pizza_on_mushroom=on_mushroom, pizza_on_bacon=on_bacon,
-             pizza_margherita=margherita, pizza_mushroom=mushroom_pizza, pizza_bacon=bacon_pizza, item_cola=cola)
+             item_pizza_base=pizza_base, item_pizza_top_tomato=on_tomato, item_pizza_top_mozzarella=on_mozzarella, item_pizza_top_mushroom=on_mushroom, item_pizza_top_bacon=on_bacon,
+             dish_pizza_margherita=margherita, dish_pizza_mushroom=mushroom_pizza, dish_pizza_bacon=bacon_pizza, dish_cola=cola)
 
 
 def book():
     """how the game names a food (docs/levels/data/catalog.json) -> the nodes that show it, all placed at the same origin"""
     from itertools import combinations
-    on = {'tomato+': 'pizza_on_tomato', 'mozzarella+': 'pizza_on_mozzarella', 'mushroom+': 'pizza_on_mushroom', 'bacon+': 'pizza_on_bacon'}
-    out = {'dough': ['item_dough_raw'], 'mozzarella': ['item_mozzarella_raw'], 'mozzarella+': ['item_mozzarella_cut'], 'bacon': ['item_bacon_raw'], 'bacon+': ['item_bacon_cut'], 'cola': ['item_cola']}
-    for third, done in ((None, 'pizza_margherita'), ('mushroom+', 'pizza_mushroom'), ('bacon+', 'pizza_bacon')):
+    on = {'tomato+': 'item_pizza_top_tomato', 'mozzarella+': 'item_pizza_top_mozzarella', 'mushroom+': 'item_pizza_top_mushroom', 'bacon+': 'item_pizza_top_bacon'}
+    out = {'dough': ['item_dough_raw'], 'mozzarella': ['item_mozzarella_raw'], 'mozzarella+': ['item_mozzarella_cut'], 'bacon': ['item_bacon_raw'], 'bacon+': ['item_bacon_cut'], 'cola': ['dish_cola']}
+    for third, done in ((None, 'dish_pizza_margherita'), ('mushroom+', 'dish_pizza_mushroom'), ('bacon+', 'dish_pizza_bacon')):
         full = ['tomato+', 'mozzarella+'] + ([third] if third else [])
         for k in range(1, len(full) + 1):                           # every stage on the way: toppings in any order
             for mix in combinations(full, k):
-                out['&'.join(['dough', *sorted(mix)])] = ['pizza_base'] + [on[q] for q in full if q in mix]
+                out['&'.join(['dough', *sorted(mix)])] = ['item_pizza_base'] + [on[q] for q in full if q in mix]
         out['bake(' + '&'.join(['dough', *sorted(full)]) + ')'] = [done]
     return out
 
 
-LIFT = {k: .0225 for k in ('pizza_margherita', 'pizza_mushroom', 'pizza_bacon')}      # height on the game's plate (ware_plate at 1.2)
+LIFT = {k: .0225 for k in ('dish_pizza_margherita', 'dish_pizza_mushroom', 'dish_pizza_bacon')}      # height on the game's plate (ware_plate at 1.2)

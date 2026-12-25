@@ -23,11 +23,11 @@ PAL = dict(tomato='#e6402e', tomatoTop='#f58a45', flesh='#f27a64', fleshCore='#f
 SLOTS = list(PAL)
 BLEND = dict(tomato='tomatoTop', flesh='fleshCore', leaf='leafDark', cap='capRim', cut='cutDark', gill='gillDark', stem='stemDark', shell='shellDark', white='crisp', yolk='yolkDeep',
              glaze='glazeWarm', glazeOut='glazeWarm', sage='sageDark', rice='riceWarm', sauce='sauceThin', radish='radishEdge', herb='herbPale', soup='soupThin', greens='greensPale', garlic='garlicBrown', wood='woodDark', stain='stainPale',
-             dough='white', crust='caramel', cheese='garlicBrown', bacon='skin', berry='white', light='indigo')                                       # light + a breath of blue: ice and fresh cheese
+             dough='white', crust='caramel', cheese='garlicBrown', bacon='skin', berry='white', light='indigo', pepper='indigo')                                       # light + a breath of blue: ice and fresh cheese
 GLOSS = dict(tomato=.88, tomatoTop=.80, flesh=.55, fleshCore=.45, gel=.80, seed=.6, leaf=.25, cap=.45, capRim=.25, cut=.18, shell=.30, white=.45, crisp=.40, yolk=1.0, yolkDeep=.95, light=.6,
              glaze=.72, glazeWarm=.68, glazeOut=.66, clay=.10, indigo=.66, sage=.62, sageDark=.60, caramel=.62, rice=.42, riceWarm=.36, sauce=1.0, sauceThin=.95, skin=.95, fat=.95, lean=.80, radish=.70, herb=.40,
              soup=1.0, soupThin=1.0, cream=.75, oil=1.0, greens=.72, greensPale=.66, greensDeep=.5, juice=1.0, garlic=.50, garlicBrown=.55, chilli=.90, wood=.30, woodDark=.22, stain=.45, stainPale=.40,
-             dough=.12, crust=.34, cheese=.74, bacon=.62, berry=.60)
+             dough=.12, crust=.34, cheese=.74, bacon=.62, berry=.60, pepper=.10)
 
 
 LIGHT = [False]      # True while the light versions for the game are built: round things with fewer sides, fewer and bigger grains
@@ -353,8 +353,8 @@ def main():
     out = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'foods.glb')
     from dishes import DISHES
     from wares import WARES, PLACES, STAND
-    import pizza
-    PIZZA = pizza.PIZZA
+    import fried, pizza
+    NEW = {**pizza.PIZZA, **fried.FRIED}
     OLD = {**ITEMS, **DISHES, **WARES}
     only = os.environ.get('FOODS')                                  # FOODS=dish,ware python3 foods.py out/x.glb : a few of them, for a quick look
     parts, light, info = [], [], {}
@@ -365,13 +365,15 @@ def main():
         for p in ps:
             if p.slot == 'rice':                                    # steamed rice glows: light passes between the grains
                 p.ao = 1 - (1 - p.ao) * .5
+            if p.slot == 'pepper' and p.var == 'thick' and len(p.v) > 60:      # charcoal is darker than any colour we have
+                p.ao = p.ao * .25
             if p.slot == 'greens':                                  # thin leaves let light through
                 p.ao = 1 - (1 - p.ao) * .70
             v.append(p.v); n.append(p.n); f.append(p.f + b); b += len(p.v)
             col.append(np.stack([p.ao, np.full(len(p.v), SLOTS.index(p.slot) / 63), p.mix, np.full(len(p.v), p.name != 'keep')], 1))      # alpha 0 = keep as it is
         return np.vstack(v), np.vstack(f), np.vstack(n), np.vstack(col)
 
-    for name, make in {**OLD, **PIZZA}.items():
+    for name, make in {**OLD, **NEW}.items():
         if only and not name.startswith(tuple(only.split(','))):
             continue
         v, f, n, col = bake(make())
@@ -391,7 +393,7 @@ def main():
     write_glb(out.replace('.glb', '_seen.glb'), light)
     if 'ware_rack' in info:                                         # where the game puts single plates (ware_plate): glTF position, and the turn around X
         info['ware_rack'].update(hold=[[round(float(q), 4) for q in (p[0], p[2], -p[1])] for p in PLACES], tilt=round(math.degrees(STAND), 1))
-    book = {'tomato': ['item_tomato_raw'], 'tomato+': ['item_tomato_cut'], 'mushroom': ['item_mushroom_raw'], 'mushroom+': ['item_mushroom_cut'], 'egg': ['item_egg_raw'], 'grill(egg)': ['item_egg_cooked'], **pizza.book()}
+    book = {'tomato': ['item_tomato_raw'], 'tomato+': ['item_tomato_cut'], 'mushroom': ['item_mushroom_raw'], 'mushroom+': ['item_mushroom_cut'], 'egg': ['item_egg_raw'], 'grill(egg)': ['item_egg_cooked'], **pizza.book(), **fried.BOOK}
     for name, y in pizza.LIFT.items():
         if name in info:
             info[name]['lift'] = y                                  # how high it sits on the game's plate (ware_plate at 1.2)
