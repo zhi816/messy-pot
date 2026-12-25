@@ -302,12 +302,15 @@ export class PlayView {
   private readonly doorLeaf: Group | null = null;
   /** 新店面的門：門片各自的軸和開多大，以及門後的街景 */
   private readonly leaves: { pivot: Group; open: number }[] = [];
-  private readonly doorView: Mesh | null = null;
+  private doorView: Mesh | null = null;
   /** 除了 root 直接掛著的以外，要收掉的形狀 */
   private readonly extra: Mesh[] = [];
-  private readonly doorGlow: Mesh | null = null;
+  private doorGlow: Mesh | null = null;
   private doorOpen = 0;
-  private readonly wall: Mesh;
+  private readonly wall: Mesh | null = null;
+  /** 雙畫面店面的區域：每次只顯示鏡頭看著的那一區 */
+  readonly zoneGroups: Group[] = [];
+  private activeZone = 0;
   /** 換了新店面就用新店面那套料：場上的食物和小圖才會是同一個樣子 */
   private readonly kit: Kit;
   private readonly paint: Material;
@@ -330,12 +333,41 @@ export class PlayView {
     this.tracker = new GuestTracker(level, map);
     const shop = theme?.build(level, map);
     if (shop) {
-      this.wall = stage.mesh(shop.walls, stage.glaze);
-      this.wall.castShadow = false;
-      const glass = stage.mesh(shop.glass, stage.glass, false);
-      const shade = stage.mesh(shop.shade, stage.shade, false);
-      [shade.renderOrder, glass.renderOrder] = [1, 2];
-      this.root = stage.group(stage.mesh(shop.still, stage.glaze), this.wall, shade, glass);
+      this.root = stage.group();
+      shop.zones.forEach((zone, i) => {
+        const still = stage.mesh(zone.still, stage.glaze);
+        const walls = stage.mesh(zone.walls, stage.glaze);
+        walls.castShadow = false;
+        const glass = stage.mesh(zone.glass, stage.glass, false);
+        const shade = stage.mesh(zone.shade, stage.shade, false);
+        [shade.renderOrder, glass.renderOrder] = [1, 2];
+        const zg = stage.group(still, walls, shade, glass);
+        this.extra.push(still, walls, shade, glass);
+        if (zone.door) {
+          const { door } = zone;
+          const at = stage.group();
+          at.position.set(door.x, 0, door.z);
+          at.rotation.y = door.yaw;
+          for (const { shape, hinge, open } of door.leaves) {
+            const leaf = stage.mesh(shape, stage.glaze);
+            const pivot = stage.group(leaf);
+            pivot.position.set(...hinge);
+            at.add(pivot);
+            this.leaves.push({ pivot, open });
+            this.extra.push(leaf);
+          }
+          this.doorView = stage.mesh(door.view, stage.outside, false);
+          this.doorView.visible = false;
+          this.doorGlow = stage.mesh(door.glow, stage.shine, false);
+          this.doorGlow.visible = false;
+          at.add(this.doorView, this.doorGlow);
+          this.extra.push(this.doorView);
+          zg.add(at);
+        }
+        zg.visible = i === this.activeZone;
+        this.root.add(zg);
+        this.zoneGroups.push(zg);
+      });
     } else {
       const model = buildKitchen(kit, level, map);
       this.wall = stage.mesh(model.wall);
@@ -352,26 +384,7 @@ export class PlayView {
     this.tapMark.visible = this.aimMark.visible = false;
     this.root.add(this.tapMark, this.aimMark);
     const { w, h } = map.grid;
-    if (shop) {
-      const { door } = shop;
-      const at = stage.group();
-      at.position.set(door.x, 0, door.z);
-      for (const { shape, hinge, open } of door.leaves) {
-        const leaf = stage.mesh(shape, stage.glaze);
-        const pivot = stage.group(leaf);
-        pivot.position.set(...hinge);
-        at.add(pivot);
-        this.leaves.push({ pivot, open });
-        this.extra.push(leaf);
-      }
-      this.doorView = stage.mesh(door.view, stage.outside, false);
-      this.doorView.visible = false;
-      this.doorGlow = stage.mesh(door.glow, stage.shine, false);
-      this.doorGlow.visible = false;
-      at.add(this.doorView, this.doorGlow);
-      this.extra.push(this.doorView);
-      this.root.add(at);
-    } else if (map.entrance) {
+    if (!shop && map.entrance) {
       const e = map.entrance;
       const pivot = stage.group();
       pivot.position.set(worldX(w, e.x), 0, worldZ(h, e.y));
@@ -386,7 +399,7 @@ export class PlayView {
       this.doorGlow.position.set(worldX(w, e.x), 0, worldZ(h, e.y));
       this.doorGlow.visible = false;
       this.root.add(pivot, this.doorGlow);
-    } else if (level.lane?.[0]) {
+    } else if (!shop && level.lane?.[0]) {
       const [lx, ly] = level.lane[0];
       this.doorGlow = stage.mesh(put(ring(0.28, 0.04, '#ffe08a', 24), { y: 0.04 }), stage.glow, false);
       this.doorGlow.position.set(worldX(w, lx), 0, worldZ(h, ly));
@@ -432,10 +445,19 @@ export class PlayView {
     return spot;
   }
 
+  /** 雙畫面店面：只顯示鏡頭看著的那一區 */
+  showZone(index: number): void {
+    this.activeZone = index;
+    if (this.zoneGroups.length <= 1) return;
+    this.zoneGroups.forEach((g, i) => {
+      g.visible = i === index;
+    });
+  }
+
   /** 畫面變高變矮時，後牆露出多少跟著變；下半區不畫後牆 */
   fit(height: number, rect: ScreenRect = wholeMap(this.map)): void {
     // 新店面是一整間：四面牆固定高度，不沉下去
-    if (this.theme) return;
+    if (this.theme || !this.wall) return;
     if (rect[1] > 0) {
       this.wall.visible = false;
       return;

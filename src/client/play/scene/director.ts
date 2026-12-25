@@ -191,6 +191,7 @@ export class Director {
     } else if (s.kind === 'kitchen' && this.play) {
       const { grid } = this.play.map;
       const rect = this.layout?.screens[this.screenIndex] ?? wholeMap(this.play.map);
+      this.play.showZone(this.screenIndex);
       this.play.fit(h, rect);
       const stands = standsIn(s.level, rect);
       const { local, world } = fitScreen(

@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 ### Added
+- 接上輕量版廚房設備 `kitchen-kit-lite.glb`（35 件，取代舊版 `kitchen-kit.glb` 省約 76 KB）與六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）＋ `tables-lite.glb` 大桌（W47）。進關才各自下載，換區只顯示當前區域，補上跨區門墊與未烘焙爐具（`stove_pot`、`stove_wok`、`stove_grill`、`stove_fry`）及 `belt` 輸送帶，12 區靜態面數皆在 15,775–32,451（< 40,000），`dist/client` gzip 為 3,782.1 KB。7 關鎖關狀態維持不變（ADR-0048）
 - 測試版：1-5、1-6、3-6、4-5、4-6、5-5、5-6 先鎖住，選關畫面顯示「即將開放」，伺服器也不讓人開；其餘 23 關一開始就能直接選。名單在 `src/shared/levels/release.ts`，做好一關拿掉一個（[ADR-0048](docs/decisions/0048-test-build-locks.md)）
 - 客人吃飯時食物會慢慢變少、盤子不縮；吃完換成髒盤子，和小費分開放；三個以上疊起來用做好的模型（#70）
 - 暱稱照看得到的字數算，表情符號不會被切一半（#69）

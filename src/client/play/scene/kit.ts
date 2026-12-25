@@ -28,7 +28,7 @@ export interface Palette {
 /** assets/glb/manifest.json 裡用得到的部分 */
 export interface Manifest {
   files: {
-    'kitchen/kitchen-kit.glb': { slots: string[]; venues: Record<string, Palette> };
+    'kitchen/kitchen-kit-lite.glb': { slots: string[]; venues: Record<string, Palette> };
     'ingredients/items.glb': { slots: string[]; palette: Record<string, string> };
   };
 }
@@ -114,7 +114,7 @@ export class Kit {
   }
 
   palette(venue: VenueId): Palette {
-    const all = this.manifest.files['kitchen/kitchen-kit.glb'].venues;
+    const all = this.manifest.files['kitchen/kitchen-kit-lite.glb'].venues;
     const look = VENUE_LOOK[venue];
     const base = all[look.base] ?? Object.values(all)[0]!;
     return { ...base, bg: look.bg ?? base.bg, pal: { ...base.pal, ...look.pal } };
@@ -124,7 +124,12 @@ export class Kit {
   piece(name: string, venue: VenueId, swap = false): Shape {
     const part = this.kitchen.get(name);
     if (!part) return EMPTY;
-    return tint(part, this.manifest.files['kitchen/kitchen-kit.glb'].slots, this.palette(venue).pal, swap);
+    return tint(
+      part,
+      this.manifest.files['kitchen/kitchen-kit-lite.glb'].slots,
+      this.palette(venue).pal,
+      swap,
+    );
   }
 
   /** 這份料的新模型；還沒做的回傳 null，用 food.ts 的 */
