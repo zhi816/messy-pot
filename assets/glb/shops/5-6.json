@@ -1178,18 +1178,18 @@
      "waist": [],
      "gates": [],
      "tris": {
-      "inside": 27685,
-      "walls": 31284,
-      "out": 17482,
-      "glass": 334,
-      "shade": 1868
+      "inside": 22601,
+      "walls": 17787,
+      "out": 18448,
+      "glass": 64,
+      "shade": 1960
      },
      "light": {
-      "inside": 3770,
-      "walls": 3977,
-      "out": 1606,
-      "glass": 133,
-      "shade": 570
+      "inside": 3840,
+      "walls": 3117,
+      "out": 1753,
+      "glass": 39,
+      "shade": 608
      }
     },
     {
@@ -1999,18 +1999,18 @@
       ]
      ],
      "tris": {
-      "inside": 28178,
-      "walls": 33527,
-      "out": 17482,
-      "glass": 160,
-      "shade": 1512
+      "inside": 21234,
+      "walls": 18155,
+      "out": 18448,
+      "glass": 40,
+      "shade": 1540
      },
      "light": {
-      "inside": 3152,
-      "walls": 3790,
-      "out": 1616,
-      "glass": 55,
-      "shade": 484
+      "inside": 2817,
+      "walls": 2591,
+      "out": 1655,
+      "glass": 18,
+      "shade": 500
      }
     }
    ]
