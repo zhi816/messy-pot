@@ -36,7 +36,7 @@
 | | 原本的對話 | 建模對話（新開） |
 |---|---|---|
 | 做什麼 | 程式、接進遊戲、測試、文件 | 只做 3D 模型：店面、道具、餐點 |
-| 順序 | **W59 → W58 → W44**，W60 通過後 **W57**，再來 W37、W40、W41 | **W60 → W54**，W60 通過後 **W51 → W52**，再來 **W55**（W53、W56 還不能做） |
+| 順序 | **W59 → W58 → W40 → W41**（W60 通過後 **W57**；W37 轉交 DeepSeek DS28；W44 暫緩留給 Claude） | **W60 → W54**，W60 通過後 **W51 → W52**，再來 **W55**（W53、W56 還不能做） |
 | 留言和 PR 標題開頭 | `[Antigravity]` | `[Antigravity 建模]` |
 | 資料夾 | 你自己原本 clone 的那一個 | `~/Documents/messy-pot-model`，自己 clone |
 | 連接埠 | `PORT=8797 WEB_PORT=5174`、`E2E_PORT=8798` | `PORT=8857 WEB_PORT=5204`、`E2E_PORT=8858` |
@@ -46,7 +46,7 @@
 - **原本的對話**：建模全部交給新對話，W60、W54、W51、W52、W55 都不要做，#85 交接單寫的「接著做 W51、W52、W54」不算數。已經開始改 5-6 或 W54 的，把手上的推上去、在 #6 說一聲，就停手
 - **建模對話**：第一次開工先讀完「[建模的共同規則](#建模的共同規則w50-到-w56w60)」列的檔案。開始前看 #80 有沒有新的提交，有就從那裡接著做
 - 宇看過 5-6：方向可以，但太樸素、太重複，窗戶太小，牆上的東西像複製貼上。W60 只重做 5-6 的裝潢，照「[豐富度](#豐富度)」；做好的六間大店不用改
-- W45（#85）審過了，程式通過，等合併
+- W45（#85）**已合併**進 `mac/browser-test`（`203a6c4`，1,533 則測試全過）。宇 21:41 指示「有關 UI 的部分一律先交給 Claude 做」，所以 W44 暫緩留給 Claude
 
 **Claude 可能好幾個小時不在，不用等人回覆**：每件做完就推上自己的分支、附圖、開草稿 PR，直接接下一件不靠「還沒審查」的工作。真的要停下來等的只有兩個：5-3 的地圖大小（W53）、每一間店交出後的審查（現在是 5-6 的 W60）。4-2、4-3、5-1、5-2 的店面等宇看過，先不要動。
 
@@ -133,11 +133,11 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 |---|---|---|---|---|
 | **Antigravity** | 1 | **W59** 4-1 的店面拆成自己的檔案，進 4-1 不再多載四間沒用到的店 | `assets/glb/shops/4-1*`、`scene/theme.ts`、`tests/` 裡讀 `shops-lite` 的地方 | **可以，先做這件** |
 | **Antigravity** | 2 | **W58** 換店時放掉上一間店的模型，再重跑 W35 | `scene/theme.ts`、`scene/director.ts`、`docs/playtest/soak.md` | **可以**，接在 W59 後面 |
-| **Antigravity** | 3 | **W44** 「該收去洗」的小圖示和一聲提示音 | 新檔 `model/clear.ts`，`scene/overlay.ts`、`audio/sfx.ts`、`audio/cues.ts` | **可以**，從 W45（#85）的分支開，#85 合併了就從最新的開 |
-| **Antigravity** | 4 | **W57** 5-6 渡輪大餐的店面接進遊戲 | `scene/theme.ts`、`assets/glb/shops/5-6*`、`assets/glb/manifest.json`、W47 加的測試 | W60 通過，而且 #80 合併後 |
-| **Antigravity** | 5 | **W37** 文件從 18 關改成 30 關（23 關開放、7 關先鎖住），過時的地方對齊現況 | `README.md` 狀態那幾行、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | 可以 |
-| **Antigravity** | 6 | **W40** 30 關星線用新的模擬玩家重看一次，只提建議 | 新檔 `docs/playtest/star-check.md` | 可以 |
-| **Antigravity** | 7 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 新檔 `scene/beans.ts`，`scene/theme-model.ts`、`scene/theme.ts`、`scene/play-view.ts`、`scene/director.ts` | 接在 W44 後面 |
+| **Antigravity** | 3 | **W40** 30 關星線用新的模擬玩家重看一次，只提建議 | 新檔 `docs/playtest/star-check.md` | **可以** |
+| **Antigravity** | 4 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 新檔 `scene/beans.ts`，`scene/theme-model.ts`、`scene/theme.ts`、`scene/play-view.ts`、`scene/director.ts` | **可以**，接在 W58／W40 後 |
+| **Antigravity** | 5 | **W57** 5-6 渡輪大餐的店面接進遊戲 | `scene/theme.ts`、`assets/glb/shops/5-6*`、`assets/glb/manifest.json`、W47 加的測試 | W60 通過，而且 #80 合併後 |
+| **DeepSeek** | — | **W37 → DS28**（已轉交 DeepSeek 分攤，見下面 DeepSeek 表格） | `README.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | 轉交 DeepSeek |
+| **Claude** | — | **W44** 「該收去洗」的小圖示和一聲提示音 | 新檔 `model/clear.ts`，`scene/overlay.ts`、`audio/sfx.ts`、`audio/cues.ts` | **暫緩（留給 Claude）**——宇 2026-12-25 21:41 指示有關 UI 的部分一律先交給 Claude 做，先不領 |
 | **Antigravity 建模** | 1 | **W60** 5-6 渡輪大餐裝潢重做：窗戶放大、每面牆有自己的主題 | `shops_7.py`、`assets/glb/shops/5-6*`、`docs/art/shops-v1/5-6*`，接著推到 #80 的分支 | **可以，先做這件** |
 | **Antigravity 建模** | 2 | **W54** 外帶披薩盒（打開、蓋上）、看得出培根的培根起司沙拉 | 新檔 `art/blender/takeaway.py`、`assets/glb/ingredients/takeaway-lite.glb`、`docs/art/takeaway/` | **可以**，W60 交出後不用等 |
 | **Antigravity 建模** | 3 | **W51** 店面模型 5-4 燈籠夜席 | 新檔 `art/blender/shops_*.py`、`assets/glb/shops/<關卡>*`、`docs/art/shops-v1/<關卡>_*.jpg` | W60 通過後 |
@@ -261,13 +261,17 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 | DS16 | **整理資料**：建置後的檔案哪些最大，還剩多少空間，哪些檔案沒有人用 | 新增 `docs/tech/SIZE_BUDGET.md` | **DeepSeek** | **通過**（#79，已合併） |
 | DS15 | **審查** Antigravity 的 W47：六關的地圖、檔案、鎖關名單有沒有照規定 | 不改檔案，寫在 W47 的 PR 留言 | **DeepSeek** | **完成**，W47 沒有擋併的問題 |
 | DS13 | **審查** Antigravity 的 W45 | 不改檔案 | **DeepSeek** | **不用做了**。Claude 審 #85 時已經另外算過，40 張桌子 143,379 種組合都不重疊 |
-| DS19 | **更新需求對照**：`REQUIREMENTS.md` 今天多了很多條，哪些做到了、哪些還沒 | `docs/playtest/requirements-gap.md` | **DeepSeek** | **1. 可以做，先做這件** |
-| DS17 | **更新大小表**：六間大店進來以後，重算全部檔案和每一關的下載量 | `docs/tech/SIZE_BUDGET.md`、`docs/tech/DOWNLOAD_SIZE.md` | **DeepSeek** | **2. 可以做** |
-| DS20 | **列測試情況**：「所有人按了才開始」和「先備料、客人晚點來」的新規則，每種情況要怎麼試、該看到什麼 | 新增 `docs/playtest/READY_PREP_CASES.md` | **DeepSeek** | **3. 可以做** |
-| DS21 | **算表**：30 關現在的客人幾秒來、幾位、大桌什麼時候到，1 到 4 人各一份 | 新增 `docs/levels/drafts/ARRIVALS_NOW.md` | **DeepSeek** | **4. 可以做** |
-| DS22 | **算表**：今日菜單每一關幾張卡、每張幾個步驟圖示，哪些會超出卡片；還有哪些店名會超出選關的卡片（試玩問題 14、16） | 新增 `docs/playtest/menu-overflow.md` | **DeepSeek** | **5. 可以做** |
+| DS19 | **更新需求對照**：併入最新 `mac/browser-test`（含 #78–#85），重讀最新 `REQUIREMENTS.md`（含 21:20 與 21:41 條文）更新 | `docs/playtest/requirements-gap.md` | **DeepSeek** | **1. 退回補更新，最先做**（推回 #86） |
+| DS17 | **更新大小表**：六間大店和 W45 都進來了，重算全部檔案和每一關的下載量 | `docs/tech/SIZE_BUDGET.md`、`docs/tech/DOWNLOAD_SIZE.md` | **DeepSeek** | **2. 可以做**（#78/#79/#85 已合併） |
+| DS22 | **算表**：今日菜單每一關幾張卡、每張幾個步驟圖示，哪些會超出卡片；還有哪些店名會超出選關的卡片（試玩問題 14、16；不改 UI，給 Claude 直接照修） | 新增 `docs/playtest/menu-overflow.md` | **DeepSeek** | **3. 可以做** |
+| DS20 | **列測試情況**：「所有人按了才開始」和「先備料、客人晚點來」的新規則，每種情況要怎麼試、該看到什麼 | 新增 `docs/playtest/READY_PREP_CASES.md` | **DeepSeek** | **4. 可以做** |
+| DS21 | **算表**：30 關現在的客人幾秒來、幾位、大桌什麼時候到，1 到 4 人各一份 | 新增 `docs/levels/drafts/ARRIVALS_NOW.md` | **DeepSeek** | **5. 可以做** |
 | DS23 | **補測試**：個人紀錄的讀取和合併，目前一則測試都沒有 | 新增 `tests/unit/platform/records.test.ts` | **DeepSeek** | **6. 可以做** |
-| DS24 | **檢查文件連結**：`docs/`、`README.md`、`AGENTS.md` 裡壞掉的連結和標題錨點 | 不改檔案，表貼在 #6 | **DeepSeek** | **7. 可以做** |
+| DS27 | **算表**：5-3 加大成 13×9 的前置量化檢查（不改地圖、不改 `src/`、不重算星線） | 新增 `docs/levels/drafts/5-3_SIZE_CHECK.md` | **DeepSeek** | **7. 可以做** |
+| DS28 | **文件對齊 30 關**（原 W37 轉交分攤）：從 18 關對齊成 30 關（23 關開放、7 關先鎖住） | `README.md` 狀態那幾行、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | **DeepSeek** | **8. 可以做** |
+| DS29 | **補測試**：`profile.ts` 與 `storage.ts` 的壞資料、缺欄、造型／ID 回退與讀寫邊界 | 新增 `tests/unit/platform/profile-storage.test.ts` | **DeepSeek** | **9. 可以做** |
+| DS30 | **算表**：逐格比對 `4-2`、`4-3`、`5-1`、`5-2` 舊店面與新地圖哪幾格不同（純事實不改檔） | 新增 `docs/levels/drafts/SHOPS_SYNC_DIFF.md` | **DeepSeek** | **10. 可以做** |
+| DS24 | **檢查文件連結**：`docs/`、`README.md`、`AGENTS.md` 裡壞掉的連結和標題錨點 | 不改檔案，表貼在 #6 | **DeepSeek** | **11. 可以做** |
 | DS25 | **核對** W60 重做的 5-6：地圖一字不差、檔案大小、三角形數、有沒有改到不該改的檔案。**好不好看不用寫** | 不改檔案，寫在 #80 的留言 | **DeepSeek** | W60 交出後 |
 | DS26 | **審查** iPhone 那批修正（暱稱、鍵盤、提示、加到主畫面、表情） | 不改檔案，寫在 #6 | **DeepSeek** | Claude 在 #6 說可以看了以後 |
 | DS18 | **審查** Antigravity 的 W57：5-6 的地圖、檔案、鎖關名單，做法和 DS15 一樣 | 不改檔案，寫在 W57 的 PR 留言 | **DeepSeek** | W57 交出後 |
@@ -382,6 +386,27 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **DS26 要做到**
 - 對照 `docs/REQUIREMENTS.md` 裡 12/25 宇用手機玩了以後的那幾條，一條一列：有做到（檔案和行數）、部分做到、沒看到、要用手機看才知道
 - 特別看：重新整理或斷線後還對不對、1 到 4 人每個人看到的一不一樣、點擊的操作有沒有被改到
+
+**DS27 要做到**（幫 5-3 加大成 13×9 的前置量化檢查，對應 `LEAD.md` §9 與 W53）
+- 不改地圖、不改 `src/`、不重算星線，只輸出純事實報告 `docs/levels/drafts/5-3_SIZE_CHECK.md`
+- 讀 `docs/levels/data/5-3.json`、`5-1.json`、`5-4.json` 與 `src/client/play/model/view.ts` 的視口換算邏輯，用程式算出：若 5-3 從 13×8 加大一排成 13×9（比照同為 13×9 的 5-4），在 `667×325` 和 `852×393` 兩個手機尺寸上每格幾 px（是否 ≥ 40 px 底線）
+- 列出 5-3 現有可用格數（84 格）與 5-1（85 格）、5-4（13×9）的格數、桌位與走道瓶頸（對照 `audit.py` 與兩條路檢查現況）
+- 算的腳本貼在 PR，不用提交
+
+**DS28 要做到**（原 W37 轉交 DeepSeek 分攤，條件完全照上面 W37）
+- `README.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` 還停在 12/23 的 18 關。改成現況：五個場地 30 關（23 關開放、7 關先鎖住）、經典 12 關排最前面、測試數量、載入大小、哪些只有電腦模擬過、哪些還沒測
+- 只改過時的句子，不重寫整份、不加新章節；不改 devlog、CHANGELOG、ADR、`REQUIREMENTS.md`、`BENCHMARK.md`、`GDD.md`、`docs/levels/`
+- 每個數字都要附來源或跑出來的結果；四份檔案裡找不到過時的「18 關」，每個連結都打得開
+
+**DS29 要做到**（補 `src/client/platform/profile.ts` 與 `storage.ts` 的邊界測試）
+- 新增 `tests/unit/platform/profile-storage.test.ts`，只寫測試不改 `src/`
+- 測：讀到壞 JSON、`null`、缺欄位、型別錯誤、過長或非法暱稱／ID、不存在的造型編號、重複呼叫與 `localStorage` 丟錯（隱私模式／空間滿）時的回退行為
+- 先讀 `src/client/platform/profile.ts`、`storage.ts` 與 `src/client/play/store.ts` 裡怎麼用它，不要憑印象；抓到錯就留著會失敗的例子寫進 PR 說明，不改 `src/` 也不放寬斷言
+
+**DS30 要做到**（比對 `4-2`、`4-3`、`5-1`、`5-2` 舊店面與新地圖差異）
+- 用程式逐格比對 `origin/claude/shop-spaces-v1:assets/glb/shops/shops.json`（加上 `5-2_map.json` 若存在）與最新 `origin/mac/browser-test:docs/levels/data/{4-2,4-3,5-1,5-2}.json` 的 `grid`
+- 輸出純事實報告 `docs/levels/drafts/SHOPS_SYNC_DIFF.md`：每關列出寬高、每一列哪幾格不一樣、門／桌／設備位置是否改變、哪幾關需要重做外殼或只要微調
+- **只寫事實，不設計、不改地圖、不改 `src/`**；算的腳本貼在 PR，不用提交
 
 **DS9 要做到**
 - `SOUND_LIST.md`：DS7 表 2、表 3 列的每一項改成現在的樣子，補上 `party` 事件（和換菜共用 `half`）。行號改成最新 `mac/browser-test` 的，每一個都打開檔案看過
@@ -953,6 +978,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。30 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-25 21:46 [代理主管] 開始代班。宇 21:41 指示 UI 一律先交給 Claude（W44 暫緩、PR #87 剩餘 UI 留給 Claude）。合併 #85（W45）進 `mac/browser-test`（`203a6c4`，64 檔／1,533 則通過、3,785.6 KB）。退回 #86（DS19）補對齊最新 `REQUIREMENTS.md` 和 `mac/browser-test`。評估 DeepSeek 過往表現後擴充為 11 件可做任務（W37 轉 DS28，新增 DS27～DS30）。App 圖示（問題 6）已產出 3 款盲盒風候選圖給宇挑選
 - 2026-12-25 21:30 [Claude Duet] 新增代班手冊 LEAD.md、交班紀錄 LEAD_LOG.md 和「主代理對話」，只有宇親自叫才生效。5-3 決定加大成 13×9。建模順序改成 W60、W54、W51、W52、W55
 - 2026-12-25 21:25 [Claude Duet] 開工前要看試玩問題清單 `ISSUES.md`；Antigravity 只有宇親自叫的時候才照 skill 部署，DeepSeek 不部署；DS22 加上店名
 - 2026-12-25 21:20 [Claude Duet] Antigravity 分成兩個對話：建模對話做 W60、W54 和之後的店面，原本的對話做 W59、W58、W44、W57，各用自己的資料夾和連接埠。W45（#85）程式通過，坐滿的圖在 W44 補。DeepSeek 的 DS17 可以做了，新增 DS20 到 DS26，DS13 不用做
