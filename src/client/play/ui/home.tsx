@@ -29,7 +29,16 @@ export function NameField({ store }: { store: Store }) {
   const { identity } = store.platform;
   const [text, setText] = useState(identity.named.value ? identity.profile.value.name : '');
   const composing = useRef(false);
+  /** 打了字還沒存 */
+  const typed = useRef(false);
+  // 名字在別的地方換了（剛建好 ID、別台裝置改過）：沒在打字就跟著換
+  const current = identity.named.value ? identity.profile.value.name : '';
+  useLayoutEffect(() => {
+    if (!typed.current) setText(current);
+  }, [current]);
   const save = () => {
+    if (!typed.current) return;
+    typed.current = false;
     const name = parseName(text);
     if (name && name !== identity.profile.peek().name) identity.update({ name });
   };
@@ -51,12 +60,14 @@ export function NameField({ store }: { store: Store }) {
         }}
         onCompositionEnd={(e) => {
           composing.current = false;
+          typed.current = true;
           const next = clipName(e.currentTarget.value);
           if (next !== e.currentTarget.value) e.currentTarget.value = next;
           setText(next);
         }}
         onInput={(e) => {
           const val = e.currentTarget.value;
+          typed.current = true;
           if (composing.current || (e as InputEvent).isComposing) {
             setText(val);
             return;
