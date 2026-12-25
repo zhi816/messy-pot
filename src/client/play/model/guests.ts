@@ -307,8 +307,12 @@ export class GuestTracker {
     }
 
     const walksNow = new Map<number, ActiveWalk>();
-    const tableOrders = new Map<string, number>();
-    const counterNow = new Map<number, { stand: number; hasOrder: boolean }>();
+    const tableOrders = new Map<string, { seed: number; explicit: boolean }>();
+    const seatGuestSeeds = new Map<string, number>();
+    const counterNow = new Map<
+      number,
+      { stand: number; hasOrder: boolean; seed: number; explicit: boolean }
+    >();
     const seatedOrderIds = new Set<number>();
     const eatingSeats = new Set<string>();
     const againSeats = new Set<string>();
@@ -332,22 +336,44 @@ export class GuestTracker {
         const id = Number(key.slice(1));
         seatedOrderIds.add(id);
         const o = value as unknown as OrderWire;
-        if (o.at && this.isSeatStation(o.at)) tableOrders.set(o.at, id);
-        else if (o.stand !== undefined) counterNow.set(id, { stand: o.stand, hasOrder: true });
+        const seed = o.guest ?? id;
+        const explicit = o.guest !== undefined;
+        if (o.at && this.isSeatStation(o.at)) tableOrders.set(o.at, { seed, explicit });
+        else if (o.stand !== undefined)
+          counterNow.set(id, { stand: o.stand, hasOrder: true, seed, explicit });
       } else if (tag === 's') {
         const wire = value as unknown as StationWire;
         if (wire.eat !== undefined && this.isSeatStation(key)) eatingSeats.add(key);
         if (wire.again === 1 && this.isSeatStation(key)) againSeats.add(key);
+        if (
+          (wire.eat !== undefined || wire.again === 1) &&
+          wire.guest !== undefined &&
+          this.isSeatStation(key)
+        ) {
+          seatGuestSeeds.set(key, wire.guest);
+        }
       }
     }
 
     // 櫃檯客人拿到餐後、還沒開始點名結帳前的 2 秒（實體 p）
-    if (pending) counterNow.set(pending.id, { stand: pending.stand, hasOrder: false });
+    if (pending) {
+      counterNow.set(pending.id, {
+        stand: pending.stand,
+        hasOrder: false,
+        seed: pending.id,
+        explicit: false,
+      });
+    }
 
     // 叫人中的櫃檯客人（n.stand !== undefined），絕對不在出餐口冒出假客人
     if (call && call.stand !== undefined) {
       const id = call.id ?? this.prevCounterIdAtStand(call.stand) ?? hashKey(`n:${call.stand}`);
-      counterNow.set(id, { stand: call.stand, hasOrder: false });
+      counterNow.set(id, {
+        stand: call.stand,
+        hasOrder: false,
+        seed: call.guest ?? id,
+        explicit: call.guest !== undefined,
+      });
     }
 
     // 桌邊佔位集合：訂單、吃飯中、續點等待中（again === 1）、桌邊點名結帳
@@ -392,19 +418,26 @@ export class GuestTracker {
     // 輸出桌邊客人
     for (const chairId of presentChairs) {
       const prev = this.tableOccupants.get(chairId);
-      const orderId = tableOrders.get(chairId);
+      const orderInfo = tableOrders.get(chairId);
+      const seatSeed = seatGuestSeeds.get(chairId);
       const path = prev?.path ?? this.pathFor(chairId, undefined);
       const end = path[path.length - 1];
       const x = end ? end[0] : (prev?.x ?? 0);
       const y = end ? end[1] : (prev?.y ?? 0);
       const faceYaw = prev?.faceYaw ?? this.faceFor(chairId, undefined);
-      const callId = call && call.stand === undefined && call.at === chairId ? call.id : undefined;
-      // 續點、吃飯、結帳沿用同一位客人的外觀種子
-      const seed = prev?.seed ?? orderId ?? callId ?? hashKey(chairId);
+      const callAtChair = call && call.stand === undefined && call.at === chairId ? call : undefined;
+      const callId = callAtChair?.id;
+      const explicitSeed = orderInfo?.explicit
+        ? orderInfo.seed
+        : callAtChair?.guest !== undefined
+          ? callAtChair.guest
+          : seatSeed;
+      // 續點、吃飯、結帳沿用同一位客人的外觀種子；伺服器有帶 guest 時優先採用，讓中途重連者顏色一致
+      const seed = explicitSeed ?? prev?.seed ?? orderInfo?.seed ?? callId ?? hashKey(chairId);
 
       nextTableOccupants.set(chairId, { seed, path, x, y, faceYaw, at: chairId });
 
-      if (cd !== undefined && cd < 1 && tick === 0 && orderId !== undefined && path.length >= 2) {
+      if (cd !== undefined && cd < 1 && tick === 0 && orderInfo !== undefined && path.length >= 2) {
         const pose = guestPoseOnPath(path, 0, 1, Math.max(0, cd));
         out.push({
           key: `g${seed}`,
@@ -418,7 +451,7 @@ export class GuestTracker {
         });
       } else {
         const phase: GuestPose['phase'] =
-          orderId === undefined && eatingSeats.has(chairId) ? 'eating' : 'seated';
+          orderInfo === undefined && eatingSeats.has(chairId) ? 'eating' : 'seated';
         out.push({
           key: `g${seed}`,
           seed,
@@ -440,7 +473,7 @@ export class GuestTracker {
       const x = end ? end[0] : (prev?.x ?? 0);
       const y = end ? end[1] : (prev?.y ?? 0);
       const faceYaw = prev?.stand === info.stand ? prev.faceYaw : this.faceFor(undefined, info.stand);
-      const seed = prev?.seed ?? id;
+      const seed = info.explicit ? info.seed : (prev?.seed ?? info.seed);
 
       nextCounterOccupants.set(id, { id, seed, stand: info.stand, path, x, y, faceYaw });
 

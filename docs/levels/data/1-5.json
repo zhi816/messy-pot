@@ -35,14 +35,14 @@
   "teaches": "樓上做菜，中間那排把同一桌的菜湊齊，樓下再一起端；第一次有 4 位客人整桌一起到",
   "size": [12, 15],
   "patienceAdjust": {"1": 1.1},
-  "starTune": {"1": [0.048, 0.222, 0.508], "2": [0.188, 0.325, 0.65], "3": [0.25, 0.424, 0.764], "4": [0.283, 0.489, 0.85]},
+  "starTune": {"1": [0.048, 0.222, 0.508], "2": [0.188, 0.325, 0.65], "3": [0.25, 0.424, 0.785], "4": [0.283, 0.489, 0.85]},
   "generated": {
     "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 32.1, "orders": 8, "fullScore": 315, "stars": [15, 70, 160]},
       "2": {"intervalSec": 17.8, "orders": 14, "fullScore": 585, "stars": [110, 190, 380]},
-      "3": {"intervalSec": 13.4, "orders": 18, "fullScore": 720, "stars": [180, 305, 550]},
+      "3": {"intervalSec": 13.4, "orders": 18, "fullScore": 720, "stars": [180, 305, 565]},
       "4": {"intervalSec": 11.5, "orders": 22, "fullScore": 900, "stars": [255, 440, 765]}
     },
     "workSec": {"plain-noodles": 30.684, "stir-fried-greens": 31.056, "braised-pork-rice": 33.303},

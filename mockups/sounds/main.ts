@@ -3,8 +3,10 @@ import { playChatter, playSfx, SFX_NAMES, type SfxName } from '../../src/client/
 import type { Voice } from '../../src/client/audio/voices.ts';
 import { SOUND_GROUPS, SOUND_LABELS, type SoundGroupId } from './labels.ts';
 
-type LoopKey = 'chop' | 'water' | 'sizzle' | 'flame';
+type LoopKey = 'chop' | 'water' | 'pan' | 'oven' | 'fryer' | 'flame';
 type MusicKey = 'lobby' | 'kitchen' | 'rush';
+
+const ALL_LOOPS: readonly LoopKey[] = ['chop', 'water', 'pan', 'oven', 'fryer', 'flame'];
 
 const SEQ_GAP_MS = 780;
 
@@ -17,7 +19,14 @@ class SoundPreviewEngine {
   private chopTimer: number | null = null;
   private sfxVol = 0.6;
   private musicVol = MUSIC_ON;
-  private loopOn: Record<LoopKey, boolean> = { chop: false, water: false, sizzle: false, flame: false };
+  private loopOn: Record<LoopKey, boolean> = {
+    chop: false,
+    water: false,
+    pan: false,
+    oven: false,
+    fryer: false,
+    flame: false,
+  };
 
   ensure(): AudioContext {
     if (!this.ctx) {
@@ -59,7 +68,9 @@ class SoundPreviewEngine {
     this.loops?.({
       chopping: this.loopOn.chop ? 1 : 0,
       washing: this.loopOn.water ? 1 : 0,
-      cooking: this.loopOn.sizzle ? 1 : 0,
+      pan: this.loopOn.pan ? 1 : 0,
+      oven: this.loopOn.oven ? 1 : 0,
+      fryer: this.loopOn.fryer ? 1 : 0,
       fire: this.loopOn.flame ? 1 : 0,
     });
   }
@@ -113,10 +124,7 @@ class SoundPreviewEngine {
   }
 
   stopAll(): void {
-    this.setLoop('chop', false);
-    this.setLoop('water', false);
-    this.setLoop('sizzle', false);
-    this.setLoop('flame', false);
+    for (const key of ALL_LOOPS) this.setLoop(key, false);
     this.setMusic(null);
   }
 
@@ -142,7 +150,14 @@ const groupsEl = document.getElementById('groups')!;
 let seqTimer: number | null = null;
 let playingBtn: HTMLButtonElement | null = null;
 const btnByName = new Map<SfxName, HTMLButtonElement>();
-const loopState: Record<LoopKey, boolean> = { chop: false, water: false, sizzle: false, flame: false };
+const loopState: Record<LoopKey, boolean> = {
+  chop: false,
+  water: false,
+  pan: false,
+  oven: false,
+  fryer: false,
+  flame: false,
+};
 let activeMusic: MusicKey | null = null;
 const toggleButtons = new Map<string, HTMLButtonElement>();
 
@@ -171,7 +186,7 @@ const stopSequence = () => {
 };
 
 const syncToggleUi = () => {
-  for (const key of ['chop', 'water', 'sizzle', 'flame'] as const) {
+  for (const key of ALL_LOOPS) {
     const btn = toggleButtons.get(key);
     if (!btn) continue;
     const on = loopState[key];
@@ -231,7 +246,9 @@ guestRandomBtn.addEventListener('click', () => {
 const loopDefs: Array<{ id: LoopKey; label: string }> = [
   { id: 'chop', label: '切菜持續聲' },
   { id: 'water', label: '洗盤水流聲' },
-  { id: 'sizzle', label: '鍋具滋滋聲' },
+  { id: 'pan', label: '平底鍋滋滋聲' },
+  { id: 'oven', label: '烤爐烘烤聲' },
+  { id: 'fryer', label: '炸鍋油炸聲' },
   { id: 'flame', label: '火焰燃燒聲' },
 ];
 
