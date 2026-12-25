@@ -91,8 +91,10 @@ async function runFourPlayerLevel(levelId: string, withDisconnect: boolean) {
       reconnected = true;
       reconnectClient = await Client.join(code, players[3]!, savedSeat);
       trackSend(reconnectClient, 3);
-      const firstFull = reconnectClient.log.find((m) => m.t === 'snap' && m.f === 1);
-      catchupBytes = firstFull ? msgBytes(firstFull) : 0;
+      // 完整快照在進房回應之後才到，機器忙的時候會慢一點，要等到它來
+      const full = () => reconnectClient!.log.find((m) => m.t === 'snap' && m.f === 1);
+      await until(() => full() !== undefined, '重連後的完整快照');
+      catchupBytes = msgBytes(full());
       clients[3] = reconnectClient;
       bots[3] = {
         c: reconnectClient,
