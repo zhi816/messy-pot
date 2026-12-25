@@ -1,4 +1,4 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { levelById } from '../../../shared/levels/index.ts';
 import type { RoomState } from '../../../shared/protocol.ts';
 import type { Session } from '../../contract.ts';
@@ -14,6 +14,8 @@ import { Button, Pic } from './parts.tsx';
 const FIRST = 0.25;
 const LINE = 0.28;
 const STAR = 0.42;
+/** 時間到的那一刻大家還在狂點廚房：按鈕慢一點出來（毫秒），才不會誤按「再來一次」而沒看到成績 */
+const HOLD = 1000;
 
 /** 結算：收入、損失、總分，再亮星星。兩邊站著一起做菜的人和各自最亮眼的一件事 */
 export function Result({ store, session, room }: { store: Store; session: Session; room: RoomState }) {
@@ -43,6 +45,13 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
     const id = setTimeout(() => store.audio.ui('record'), stamp * 1000);
     return () => clearTimeout(id);
   }, [r.run, best?.better]);
+
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(false);
+    const id = setTimeout(() => setReady(true), HOLD);
+    return () => clearTimeout(id);
+  }, [r.run]);
 
   const { w, u, safe } = screen.value;
   const team = lineOrder(room.seats, me).filter((s) => r.stats[s.i]);
@@ -140,7 +149,7 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
             {saved && <small role="status">{saved}</small>}
           </p>
         </div>
-        <footer>
+        <footer class={ready ? '' : 'wait'}>
           {room.host === me ? (
             <>
               <Button store={store} kind="main" onClick={() => session.again()}>
