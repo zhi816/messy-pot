@@ -69,7 +69,8 @@ const lit = hex => { const c = new THREE.Color(hex); return '#' + new THREE.Colo
 async function fill(id, o, group, chefs) {
   const s = shops.shops[id], sc = SCENES[id], [W, H] = s.cells, X = c => (c + .5 - W / 2) * T, Z = c => (c + .5 - H / 2) * T, tris = {};
   const add = (m, k, x, y, z, yaw = 0, scale = 1) => { m.position.set(x, y, z); m.rotation.y = yaw * Math.PI / 180; m.scale.setScalar(scale); group.add(m); tris[k] = (tris[k] || 0) + count(m); };
-  const kit = await once('kit' + id, () => loadKitchen(G + 'kitchen/kitchen-kit.glb', kitSlots, { ...kitBase, ...Object.fromEntries(Object.entries(sc.kit || {}).map(([k, v]) => [k, lit(v)])) }));
+  const thin = o.kit ? o.kit === 'lite' : !!o.lite, kit = await once('kit' + id + thin, () => loadKitchen(`${G}kitchen/kitchen-kit${thin ? '-lite' : ''}.glb`,       // o.kit = 'fine' or 'lite': other machines than the shop, to compare
+    kitSlots, { ...kitBase, ...Object.fromEntries(Object.entries(sc.kit || {}).map(([k, v]) => [k, lit(v)])) }));
   const hall = await hallLib(id, !!o.lite), food = await once('food' + !!o.lite, async () => loadFoods(`${G}ingredients/foods${o.lite ? '-lite' : ''}.glb`, await json(G + 'ingredients/foods.json'))), fillers = await once('fillers' + s.venue + !!late[id], async () => { const c = venueOf(shops, late[id] ? 'corner-pizza' : s.venue); return { ...await loadFoods(`${G}shops/fillers.glb`, c), ...(late[id] && await loadFoods(`${G}shops/fillers-2.glb`, c)) }; });
   const seen = (c, r) => { if (!s.zones) return true; const [x, y, a, b] = s.zones[o.zone || 0].rect; return o.all || (c >= x - 1.6 && c < x + a + 1.6 && r >= y - (o.zone && y ? 4 : 1) && r < y + b + 2.5); };
   if (o.machines !== false) for (const [n, c, r, yaw = 0, whole] of sc.machines) if (seen(c, r)) kit[n] || console.error('no model', n, Object.keys(kit).join()), add(whole ? kit[n].clone() : above(kit[n]), 'machines', X(c), 0, Z(r), yaw);
