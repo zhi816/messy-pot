@@ -95,7 +95,17 @@ describe('沒開整桌客人的關卡和以前完全一樣', () => {
           else game.interact(seat, what, game.tick);
         }
         game.step();
-        hash.update(JSON.stringify([game.takeEvents(), game.entities()]));
+        // W24 只新增畫面顏色用的選填 guest 欄位；濾掉後比對原錄製雜湊，確保規則與其餘欄位一位元都沒變
+        const stripped = Object.fromEntries(
+          Object.entries(game.entities()).map(([k, v]) => {
+            if ((k[0] === 'o' || k[0] === 's' || k === 'n') && v && typeof v === 'object' && 'guest' in v) {
+              const { guest: _, ...rest } = v as Record<string, unknown>;
+              return [k, rest];
+            }
+            return [k, v];
+          }),
+        );
+        hash.update(JSON.stringify([game.takeEvents(), stripped]));
       }
       const { score, served, missed } = game.summary();
       expect({ score, served, missed }, level.id).toEqual({
