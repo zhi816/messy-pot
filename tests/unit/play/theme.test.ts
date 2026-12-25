@@ -9,7 +9,7 @@ import manifest from '../../../assets/glb/manifest.json' with { type: 'json' };
 import shops from '../../../assets/glb/shops/shops.json' with { type: 'json' };
 import tools from '../../../assets/glb/shops/tools.json' with { type: 'json' };
 import { menuOf } from '../../../src/client/play/model/hud.ts';
-import { GUEST, TILE } from '../../../src/client/play/model/view.ts';
+import { GUEST, SHOP_LEVELS, TILE } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import { dishShape, foodShape } from '../../../src/client/play/scene/food.ts';
 import { type FoodBook, Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
@@ -17,6 +17,7 @@ import { PlayView } from '../../../src/client/play/scene/play-view.ts';
 import { EMPTY, type Shape } from '../../../src/client/play/scene/shape.ts';
 import { Stage } from '../../../src/client/play/scene/stage.ts';
 import {
+  type Book,
   type ShopModel,
   type ShopPlan,
   type Sources,
@@ -91,12 +92,14 @@ describe('第一間新店面（4-1）', () => {
     expect(plan.map).toEqual(level.map);
     expect(plan.cells).toEqual([level.map[0]!.length, level.map.length]);
     const door = parseLevel(level).entrance!;
-    expect(plan.door.cell).toEqual([door.x, door.y]);
+    expect(plan.door!.cell).toEqual([door.x, door.y]);
   });
 
   it('每一塊都有形狀，沒有漏掉顏色的地方', () => {
-    const all = [shop.still, shop.walls, shop.glass, shop.door.view, shop.door.glow];
-    for (const s of [...all, ...shop.door.leaves.map((l) => l.shape)]) {
+    const zone = shop.zones[0]!;
+    const door = zone.door!;
+    const all = [zone.still, zone.walls, zone.glass, door.view, door.glow];
+    for (const s of [...all, ...door.leaves.map((l) => l.shape)]) {
       expect(triangles(s)).toBeGreaterThan(0);
       expect(s.p.every(Number.isFinite)).toBe(true);
       // 找不到的顏色是全亮的洋紅
@@ -105,12 +108,14 @@ describe('第一間新店面（4-1）', () => {
         if (s.c[i]! > 0.4 && s.c[i + 1]! < 0.01 && s.c[i + 2]! > 0.3) missing++;
       expect(missing).toBe(0);
     }
-    expect(shop.still.g).toHaveLength(shop.still.p.length / 3);
+    expect(zone.still.g).toHaveLength(zone.still.p.length / 3);
   });
 
   it('整間店不超過 4 萬個三角形', () => {
-    const door = [shop.door.view, ...shop.door.leaves.map((l) => l.shape)];
-    expect(triangles(shop.still, shop.walls, shop.glass, shop.shade, ...door)).toBeLessThan(40_000);
+    const zone = shop.zones[0]!;
+    const door = zone.door!;
+    const doorShapes = [door.view, ...door.leaves.map((l) => l.shape)];
+    expect(triangles(zone.still, zone.walls, zone.glass, zone.shade, ...doorShapes)).toBeLessThan(40_000);
   });
 
   it('四個人是四個不同的公仔，第五個以後從頭輪', () => {
@@ -130,7 +135,7 @@ describe('第一間新店面（4-1）', () => {
 
   it('牆包住整張地圖，前後左右都對得上，沒有偏掉', () => {
     const span = (axis: number) => {
-      const v = shop.walls.p.filter((_, i) => i % 3 === axis);
+      const v = shop.zones[0]!.walls.p.filter((_, i) => i % 3 === axis);
       return [v.reduce((a, b) => Math.min(a, b)), v.reduce((a, b) => Math.max(a, b))] as const;
     };
     const [wide, deep] = [level.map[0]!.length * TILE, level.map.length * TILE];
@@ -293,4 +298,154 @@ describe('第一間新店面（4-1）', () => {
     expect(seen).toContain(want);
     view.dispose();
   });
+});
+
+const TWO_SCREEN_IDS = ['1-5', '1-6', '3-6', '4-5', '4-6', '5-5'] as const;
+
+function makeHeadlessStage(): Stage {
+  const paint = new MeshBasicMaterial();
+  return Object.assign(Object.create(Stage.prototype) as Stage, {
+    ...Object.fromEntries(
+      ['toy', 'skin', 'glaze', 'glass', 'shade', 'outside', 'shine', 'glow'].map((k) => [k, paint]),
+    ),
+    scene: new Scene(),
+    mood: () => {},
+  });
+}
+
+describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）', () => {
+  let baseKit: Kit;
+  let sharedDining: Part[];
+  let sharedDolls: Part[];
+  let sharedGuests: Part[];
+  let sharedTables: Part[];
+  let tablesBook: Book;
+
+  beforeAll(async () => {
+    const [kitchen, items, chef, f, d, c, g, tb] = await Promise.all(
+      [
+        'kitchen/kitchen-kit-lite.glb',
+        'ingredients/items.glb',
+        'characters/chef.glb',
+        'ingredients/foods-lite.glb',
+        'dining/dining-lite.glb',
+        'characters/dolls-lite.glb',
+        'guests/guests-lite.glb',
+        'shops/tables-lite.glb',
+      ].map(read),
+    );
+    baseKit = new Kit([
+      kitchen!,
+      items!,
+      chef!,
+      manifest as unknown as Manifest,
+      { parts: f!, book: foods as unknown as FoodBook },
+    ]);
+    sharedDining = d!;
+    sharedDolls = c!;
+    sharedGuests = g!;
+    sharedTables = tb!;
+    tablesBook = JSON.parse(
+      readFileSync(new URL('../../../assets/glb/shops/tables.json', import.meta.url), 'utf8'),
+    ) as Book;
+  });
+
+  for (const id of TWO_SCREEN_IDS) {
+    it(`${id}：地圖一致、兩區順序與畫面對齊、顏色齊全、面數 < 40,000、只顯示目前那一區`, async () => {
+      expect(SHOP_LEVELS.has(id)).toBe(true);
+      const lv = levelById(id)!;
+      const map = parseLevel(lv);
+      const raw = JSON.parse(
+        readFileSync(new URL(`../../../assets/glb/shops/${id}.json`, import.meta.url), 'utf8'),
+      ) as Book & { shops: Record<string, ShopPlan> };
+      const shopPlan = raw.shops[id]!;
+      const shopParts = await read(`shops/${id}-lite.glb`);
+
+      expect(shopPlan.map).toEqual(lv.map);
+      expect(shopPlan.cells).toEqual([lv.map[0]!.length, lv.map.length]);
+      expect(shopPlan.zones).toHaveLength(2);
+      expect(shopPlan.zones!.map((z) => z.rect)).toEqual(lv.screens);
+
+      const theme = new Theme(baseKit, id, shopPlan, {
+        shop: { parts: shopParts, book: raw },
+        dining: { parts: sharedDining, book: dining as unknown as Book },
+        tables: { parts: sharedTables, book: tablesBook },
+        dolls: { parts: sharedDolls, book: dolls as unknown as Sources['dolls']['book'] },
+        guests: { parts: sharedGuests, book: guests as unknown as Sources['guests']['book'] },
+      });
+      const built = theme.build(lv, map);
+      expect(built.zones).toHaveLength(2);
+
+      for (const [k, zone] of built.zones.entries()) {
+        const doorShapes = zone.door
+          ? [zone.door.view, zone.door.glow, ...zone.door.leaves.map((l) => l.shape)]
+          : [];
+        for (const s of [zone.still, zone.walls, zone.glass, ...doorShapes]) {
+          expect(triangles(s)).toBeGreaterThan(0);
+          expect(s.p.every(Number.isFinite)).toBe(true);
+          let missing = 0;
+          for (let i = 0; i < s.c.length; i += 3)
+            if (s.c[i]! > 0.4 && s.c[i + 1]! < 0.01 && s.c[i + 2]! > 0.3) missing++;
+          expect(missing, `${id} zone ${k} 不應有缺色洋紅`).toBe(0);
+        }
+        const total = triangles(zone.still, zone.walls, zone.glass, zone.shade, ...doorShapes);
+        console.log(`[W47] ${id} zone ${k} (${shopPlan.zones![k]!.name}): ${Math.round(total)} tris`);
+        expect(total).toBeLessThan(40_000);
+      }
+
+      if (id === '3-6') {
+        expect(built.zones[0]!.door).toBeNull();
+        expect(built.zones[1]!.door).toBeNull();
+      } else if (id === '1-5') {
+        expect(built.zones[0]!.door).toBeNull();
+        expect(built.zones[1]!.door).not.toBeNull();
+        expect(built.zones[1]!.door!.yaw).toBeCloseTo(Math.PI / 2, 5);
+      } else {
+        expect(built.zones[0]!.door).not.toBeNull();
+        expect(built.zones[0]!.door!.yaw).toBeCloseTo(0, 5);
+        expect(built.zones[1]!.door).toBeNull();
+      }
+
+      // 驗證未烘焙的爐子（S/K/G/F）與輸送帶確實從輕量版廚房零件補進對應區域，且烤爐（O）不重複放置
+      const stovePiece = (s: { kind: string; item?: string }) =>
+        s.kind === 'stove'
+          ? { boil: 'stove_pot', stirfry: 'stove_wok', grill: 'stove_grill', fry: 'stove_fry' }[s.item ?? '']
+          : undefined;
+      const expectedExtra = (zoneIndex: number) => {
+        const [ox, oy, rw, rh] = lv.screens![zoneIndex]!;
+        const ex: [number, number, number, number] =
+          zoneIndex === 0
+            ? rh < lv.map.length
+              ? [ox, oy, rw, Math.min(lv.map.length - oy, rh + 3)]
+              : [ox, oy, Math.min(lv.map[0]!.length - ox, rw + 3), rh]
+            : [ox, oy, rw, rh];
+        let sum = 0;
+        for (const s of map.stations) {
+          if (s.x < ex[0] || s.x >= ex[0] + ex[2] || s.y < ex[1] || s.y >= ex[1] + ex[3]) continue;
+          const p = stovePiece(s) ?? (s.kind === 'belt' ? 'belt' : undefined);
+          if (p) sum += triangles(theme.kit.piece(p, lv.venue));
+        }
+        return sum;
+      };
+      if (['1-5', '1-6', '3-6', '5-5'].includes(id)) {
+        const kZone = id === '1-5' || id === '3-6' ? 0 : 1;
+        expect(expectedExtra(kZone), `${id} zone ${kZone} 應包含爐子或輸送帶零件`).toBeGreaterThan(0);
+      } else {
+        // 4-5、4-6 只有披薩烤爐（已烘焙在店面 GLB 裡），不應重複補放
+        expect(expectedExtra(0)).toBe(0);
+        expect(expectedExtra(1)).toBe(0);
+      }
+
+      const stage = makeHeadlessStage();
+      const view = new PlayView(stage, baseKit, lv, map, theme);
+      expect(view.zoneGroups).toHaveLength(2);
+      view.showZone(0);
+      expect(view.zoneGroups.map((g) => g.visible)).toEqual([true, false]);
+      view.showZone(1);
+      expect(view.zoneGroups.map((g) => g.visible)).toEqual([false, true]);
+      view.openDoor();
+      view.update({ dt: 0.016, tick: 1, chefs: [], entities: new Map(), terrain: null, me: 0 });
+      view.dispose();
+    });
+  }
 });
