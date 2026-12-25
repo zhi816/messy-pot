@@ -130,7 +130,18 @@ function frame(width: number, height: number, pad: Insets, pitch: number, corner
 }
 
 /** 有新店面的關卡。店面本身四面有牆，鏡頭可以靠近一點，前面那道矮牆藏到食譜欄後面 */
-export const SHOP_LEVELS: ReadonlySet<string> = new Set(['4-1', '1-5', '1-6', '3-6', '4-5', '4-6', '5-5']);
+export const SHOP_LEVELS: ReadonlySet<string> = new Set([
+  '4-1',
+  '4-2',
+  '4-3',
+  '5-1',
+  '1-5',
+  '1-6',
+  '3-6',
+  '4-5',
+  '4-6',
+  '5-5',
+]);
 /** 讓整間 w×h 的廚房（含檯面與整面後牆）剛好放進扣掉邊距的畫面。snug：靠近一點，見 SHOP_LEVELS */
 export function fitView(
   width: number,

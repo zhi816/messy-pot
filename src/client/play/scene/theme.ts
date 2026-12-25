@@ -7,10 +7,12 @@ import guestsUrl from '../../../../assets/glb/guests/guests-lite.glb?url';
 import shop15Url from '../../../../assets/glb/shops/1-5-lite.glb?url';
 import shop16Url from '../../../../assets/glb/shops/1-6-lite.glb?url';
 import shop36Url from '../../../../assets/glb/shops/3-6-lite.glb?url';
-import shop41 from '../../../../assets/glb/shops/4-1.json' with { type: 'json' };
 import shop41Url from '../../../../assets/glb/shops/4-1-lite.glb?url';
+import shop42Url from '../../../../assets/glb/shops/4-2-lite.glb?url';
+import shop43Url from '../../../../assets/glb/shops/4-3-lite.glb?url';
 import shop45Url from '../../../../assets/glb/shops/4-5-lite.glb?url';
 import shop46Url from '../../../../assets/glb/shops/4-6-lite.glb?url';
+import shop51Url from '../../../../assets/glb/shops/5-1-lite.glb?url';
 import shop55Url from '../../../../assets/glb/shops/5-5-lite.glb?url';
 import tablesUrl from '../../../../assets/glb/shops/tables-lite.glb?url';
 import toolsUrl from '../../../../assets/glb/shops/tools.glb?url';
@@ -23,7 +25,8 @@ import { type Book, type DollBook, type GuestBook, type ShopPlan, Theme } from '
 /**
  * 新一套模型（店面、公仔、豆豆客人、桌椅）的檔案。
  * 只有清單上的關卡會用到，進那一關才下載，不算在首次載入裡。
- * 4-1 走自己拆出的 4-1-lite.glb＋tools；雙畫面六關各走自己的 <關卡>-lite.glb＋tables-lite.glb。
+ * 單畫面四關（4-1、4-2、4-3、5-1）各走自己的 <關卡>-lite.glb＋共用的 tools.glb；
+ * 雙畫面六關各走自己的 <關卡>-lite.glb＋tables-lite.glb。
  */
 
 interface ShopFile {
@@ -32,11 +35,31 @@ interface ShopFile {
   parts: Part[];
 }
 
-const singlePlans = shop41.shops as unknown as Readonly<Record<string, ShopPlan>>;
+interface ShopSpec {
+  url: string;
+  loadBook: () => Promise<{ default: unknown }>;
+}
 
-const TWO_SCREEN_SHOPS: Readonly<
-  Record<string, { url: string; loadBook: () => Promise<{ default: unknown }> }>
-> = {
+const SINGLE_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
+  '4-1': {
+    url: shop41Url,
+    loadBook: () => import('../../../../assets/glb/shops/4-1.json', { with: { type: 'json' } }),
+  },
+  '4-2': {
+    url: shop42Url,
+    loadBook: () => import('../../../../assets/glb/shops/4-2.json', { with: { type: 'json' } }),
+  },
+  '4-3': {
+    url: shop43Url,
+    loadBook: () => import('../../../../assets/glb/shops/4-3.json', { with: { type: 'json' } }),
+  },
+  '5-1': {
+    url: shop51Url,
+    loadBook: () => import('../../../../assets/glb/shops/5-1.json', { with: { type: 'json' } }),
+  },
+};
+
+const TWO_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
   '1-5': {
     url: shop15Url,
     loadBook: () => import('../../../../assets/glb/shops/1-5.json', { with: { type: 'json' } }),
@@ -64,7 +87,7 @@ const TWO_SCREEN_SHOPS: Readonly<
 };
 
 let sharedParts: Promise<readonly [Part[], Part[], Part[]]> | null = null;
-let singleParts: Promise<readonly [Part[], Part[]]> | null = null;
+let toolsParts: Promise<Part[]> | null = null;
 let tablesData: Promise<{ parts: Part[]; book: Book }> | null = null;
 const shopCache = new Map<string, Promise<ShopFile>>();
 
@@ -82,17 +105,15 @@ function loadShared(): Promise<readonly [Part[], Part[], Part[]]> {
   return sharedParts;
 }
 
-function loadSingleShop(): Promise<readonly [Part[], Part[]]> {
-  if (!singleParts) {
+function loadTools(): Promise<Part[]> {
+  if (!toolsParts) {
     const loader = glbLoader();
-    singleParts = Promise.all([shop41Url, toolsUrl].map((url) => readParts(url, loader))).then(
-      ([s, t]) => [s!, t!] as const,
-    );
-    singleParts.catch(() => {
-      singleParts = null;
+    toolsParts = readParts(toolsUrl, loader);
+    toolsParts.catch(() => {
+      toolsParts = null;
     });
   }
-  return singleParts;
+  return toolsParts;
 }
 
 function loadTables(): Promise<{ parts: Part[]; book: Book }> {
@@ -109,10 +130,9 @@ function loadTables(): Promise<{ parts: Part[]; book: Book }> {
   return tablesData;
 }
 
-function loadTwoScreenShop(id: string): Promise<ShopFile> {
+function loadShop(id: string, spec: ShopSpec): Promise<ShopFile> {
   let entry = shopCache.get(id);
   if (!entry) {
-    const spec = TWO_SCREEN_SHOPS[id]!;
     const loader = glbLoader();
     entry = Promise.all([readParts(spec.url, loader), spec.loadBook()]).then(([parts, mod]) => {
       const raw = mod.default as unknown as Book & { shops: Readonly<Record<string, ShopPlan>> };
@@ -128,12 +148,15 @@ function loadTwoScreenShop(id: string): Promise<ShopFile> {
 
 /** 這一關的新店面。地圖和店面對不起來就不用，免得牆蓋在走道上 */
 export async function loadTheme(base: Kit, level: LevelDef): Promise<Theme | null> {
-  const single = singlePlans[level.id];
-  if (single) {
-    if (single.map.join('\n') !== level.map.join('\n')) return null;
-    const [[hall, doll, guest], [shop, tool]] = await Promise.all([loadShared(), loadSingleShop()]);
-    return new Theme(base, level.id, single, {
-      shop: { parts: shop, book: shop41 as unknown as Book },
+  if (Object.hasOwn(SINGLE_SCREEN_SHOPS, level.id)) {
+    const [[hall, doll, guest], tool, shop] = await Promise.all([
+      loadShared(),
+      loadTools(),
+      loadShop(level.id, SINGLE_SCREEN_SHOPS[level.id]!),
+    ]);
+    if (!shop.plan || shop.plan.map.join('\n') !== level.map.join('\n')) return null;
+    return new Theme(base, level.id, shop.plan, {
+      shop: { parts: shop.parts, book: shop.book },
       tools: { parts: tool, book: tools as unknown as Book },
       dining: { parts: hall, book: dining as unknown as Book },
       dolls: { parts: doll, book: dolls as unknown as DollBook },
@@ -144,7 +167,7 @@ export async function loadTheme(base: Kit, level: LevelDef): Promise<Theme | nul
   const [[hall, doll, guest], table, shop] = await Promise.all([
     loadShared(),
     loadTables(),
-    loadTwoScreenShop(level.id),
+    loadShop(level.id, TWO_SCREEN_SHOPS[level.id]!),
   ]);
   if (!shop.plan || shop.plan.map.join('\n') !== level.map.join('\n')) return null;
   return new Theme(base, level.id, shop.plan, {

@@ -461,3 +461,103 @@ describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）'
     });
   }
 });
+
+describe('W63：單畫面新店面（4-2、4-3、5-1）', () => {
+  const SINGLE_IDS = ['4-2', '4-3', '5-1'] as const;
+  let baseKit: Kit;
+  let sharedDining: Part[];
+  let sharedDolls: Part[];
+  let sharedGuests: Part[];
+  let sharedTools: Part[];
+
+  beforeAll(async () => {
+    const [kitchen, items, chef, f, d, c, g, t] = await Promise.all(
+      [
+        'kitchen/kitchen-kit-lite.glb',
+        'ingredients/items.glb',
+        'characters/chef.glb',
+        'ingredients/foods-lite.glb',
+        'dining/dining-lite.glb',
+        'characters/dolls-lite.glb',
+        'guests/guests-lite.glb',
+        'shops/tools.glb',
+      ].map(read),
+    );
+    baseKit = new Kit([
+      kitchen!,
+      items!,
+      chef!,
+      manifest as unknown as Manifest,
+      { parts: f!, book: foods as unknown as FoodBook },
+    ]);
+    sharedDining = d!;
+    sharedDolls = c!;
+    sharedGuests = g!;
+    sharedTools = t!;
+  });
+
+  for (const id of SINGLE_IDS) {
+    it(`${id}：獨立 GLB 只有 5 個零件、地圖對齊、顏色齊全、面數 < 40,000、廚房設備正確`, async () => {
+      expect(SHOP_LEVELS.has(id)).toBe(true);
+      const lv = levelById(id)!;
+      const map = parseLevel(lv);
+      const raw = JSON.parse(
+        readFileSync(new URL(`../../../assets/glb/shops/${id}.json`, import.meta.url), 'utf8'),
+      ) as Book & { shops: Record<string, ShopPlan> };
+      expect(Object.keys(raw.shops)).toEqual([id]);
+      const shopPlan = raw.shops[id]!;
+      const shopParts = await read(`shops/${id}-lite.glb`);
+
+      expect(shopParts.map((p) => p.name).sort()).toEqual([
+        `shop_${id}`,
+        `shop_${id}_glass`,
+        `shop_${id}_out`,
+        `shop_${id}_shade`,
+        `shop_${id}_walls`,
+      ]);
+      expect(shopPlan.map).toEqual(lv.map);
+      expect(shopPlan.cells).toEqual([lv.map[0]!.length, lv.map.length]);
+      const door = map.entrance!;
+      expect(shopPlan.door!.cell).toEqual([door.x, door.y]);
+
+      const t = new Theme(baseKit, id, shopPlan, {
+        shop: { parts: shopParts, book: raw },
+        tools: { parts: sharedTools, book: tools as unknown as Book },
+        dining: { parts: sharedDining, book: dining as unknown as Book },
+        dolls: { parts: sharedDolls, book: dolls as unknown as Sources['dolls']['book'] },
+        guests: { parts: sharedGuests, book: guests as unknown as Sources['guests']['book'] },
+      });
+      const built = t.build(lv, map);
+      expect(built.zones).toHaveLength(1);
+      const zone = built.zones[0]!;
+      expect(zone.door).not.toBeNull();
+
+      const doorShapes = [zone.door!.view, zone.door!.glow, ...zone.door!.leaves.map((l) => l.shape)];
+      for (const s of [zone.still, zone.walls, zone.glass, ...doorShapes]) {
+        expect(triangles(s)).toBeGreaterThan(0);
+        expect(s.p.every(Number.isFinite)).toBe(true);
+        let missing = 0;
+        for (let i = 0; i < s.c.length; i += 3)
+          if (s.c[i]! > 0.4 && s.c[i + 1]! < 0.01 && s.c[i + 2]! > 0.3) missing++;
+        expect(missing, `${id} 不應有缺色洋紅`).toBe(0);
+      }
+      const total = triangles(zone.still, zone.walls, zone.glass, zone.shade, ...doorShapes);
+      console.log(`[W63] ${id}: ${Math.round(total)} tris`);
+      expect(total).toBeLessThan(40_000);
+
+      // 5-1 的 2 座炸鍋（F）未烘焙進店面 GLB，需由 kitchen-kit-lite.glb 補上
+      if (id === '5-1') {
+        const fryers = map.stations.filter((s) => s.kind === 'stove' && s.item === 'fry');
+        expect(fryers).toHaveLength(2);
+        const fryTris = triangles(t.kit.piece('stove_fry', lv.venue));
+        expect(fryTris).toBeGreaterThan(0);
+      }
+
+      const stage = makeHeadlessStage();
+      const view = new PlayView(stage, baseKit, lv, map, t);
+      view.openDoor();
+      view.update({ dt: 0.016, tick: 1, chefs: [], entities: new Map(), terrain: null, me: 0 });
+      view.dispose();
+    });
+  }
+});
