@@ -6,7 +6,7 @@ import dining from '../../../assets/glb/dining/dining.json' with { type: 'json' 
 import guests from '../../../assets/glb/guests/guests.json' with { type: 'json' };
 import foods from '../../../assets/glb/ingredients/foods.json' with { type: 'json' };
 import manifest from '../../../assets/glb/manifest.json' with { type: 'json' };
-import shops from '../../../assets/glb/shops/shops.json' with { type: 'json' };
+import shops from '../../../assets/glb/shops/4-1.json' with { type: 'json' };
 import tools from '../../../assets/glb/shops/tools.json' with { type: 'json' };
 import { menuOf } from '../../../src/client/play/model/hud.ts';
 import { GUEST, SHOP_LEVELS, TILE } from '../../../src/client/play/model/view.ts';
@@ -63,7 +63,7 @@ describe('第一間新店面（4-1）', () => {
         'kitchen/kitchen-kit-lite.glb',
         'ingredients/items.glb',
         'characters/chef.glb',
-        'shops/shops-lite.glb',
+        'shops/4-1-lite.glb',
         'dining/dining-lite.glb',
         'ingredients/foods-lite.glb',
         'characters/dolls-lite.glb',
@@ -88,11 +88,23 @@ describe('第一間新店面（4-1）', () => {
     shop = theme.build(level, parseLevel(level));
   });
 
-  it('店面是照這一關的地圖做的', () => {
+  it('店面是照這一關的地圖做的，且 4-1-lite.glb／4-1.json 只含 4-1', () => {
+    expect(Object.keys(shops.shops)).toEqual(['4-1']);
     expect(plan.map).toEqual(level.map);
     expect(plan.cells).toEqual([level.map[0]!.length, level.map.length]);
     const door = parseLevel(level).entrance!;
     expect(plan.door!.cell).toEqual([door.x, door.y]);
+  });
+
+  it('4-1-lite.glb 只打包 shop_4-1 的 5 個零件，不含其他店', async () => {
+    const parts = await read('shops/4-1-lite.glb');
+    expect(parts.map((p) => p.name).sort()).toEqual([
+      'shop_4-1',
+      'shop_4-1_glass',
+      'shop_4-1_out',
+      'shop_4-1_shade',
+      'shop_4-1_walls',
+    ]);
   });
 
   it('每一塊都有形狀，沒有漏掉顏色的地方', () => {
