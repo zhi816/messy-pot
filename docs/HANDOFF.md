@@ -83,7 +83,8 @@ npx wrangler tail
 | 18 關照基準重接，原本的 28 關（含家常廚房）退役，留在 git 紀錄 | 規則和星線只留一套，不會兩邊對不上 | [ADR-0027](decisions/0027-benchmark-levels-in-sim.md)、`docs/levels/data/` |
 | 指名結帳：第 4 關起、2 人以上、一次一位；來晚了最多扣一半，30 秒後誰都能收 | 被叫到要緊張，但不會因為一個人卡住全隊 | 同上、`docs/design/scoring.v1.json` |
 | 裝走第一份就關火，剩下的不會焦 | 忘記關火不該是主要失誤 | `src/shared/sim/cooking.ts` |
-| 拿 1★ 或失敗 2 次就解鎖下一關；早餐店要先過 1-2，自助餐要先過 2-2；同房有一人解鎖就都能玩 | 不讓任何人卡關 | `isUnlocked`（`src/shared/levels/index.ts`） |
+| 測試版：7 關鎖住顯示「即將開放」，其餘 23 關直接能選 | 先上線測試，沒做完的先不給玩 | [ADR-0048](decisions/0048-test-build-locks.md)、`src/shared/levels/release.ts` |
+| 正式版（現在關著）：拿 1★ 或失敗 2 次就解鎖下一關；早餐店要先過 1-2，自助餐要先過 2-2；同房有一人解鎖就都能玩 | 不讓任何人卡關 | `isUnlocked`（`src/shared/levels/index.ts`） |
 | 桌上的小費要走過去收，20 秒後消失 | 跑堂的人有事做 | `docs/design/scoring.v1.json` 的 `table` |
 | 星線每關、每種人數各一組 | 同一條線套不到每張地圖 | 關卡檔的 `starTune` |
 | 遊戲畫面從前上方斜看，小場地一個畫面，大場地兩個（ADR-0043；暫時：1-5、1-6、3-6 雙畫面鏡頭於 W5 3/3 接上，目前 667×375 一格約 28–31 px） | 一眼看到全場，不用捲動 | [ADR-0028](decisions/0028-play-client.md)、[ADR-0043](decisions/0043-two-screens.md)、`src/client/play/model/view.ts` |

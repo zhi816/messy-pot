@@ -28,6 +28,11 @@ run(
   `${state}/seed.sql`,
 );
 
-const server = spawn('npx', ['wrangler', 'dev', '--port', port, '--persist-to', state], { stdio: 'inherit' });
+// 測試版鎖住的關卡（src/shared/levels/release.ts）在這裡全部打開，照樣實測
+const server = spawn(
+  'npx',
+  ['wrangler', 'dev', '--port', port, '--persist-to', state, '--define', '__SOON_LEVELS__:[]'],
+  { stdio: 'inherit' },
+);
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => server.kill(signal));
 server.on('exit', (code) => process.exit(code ?? 0));

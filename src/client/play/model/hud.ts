@@ -1,6 +1,7 @@
 import { TICK_HZ } from '../../../shared/config.ts';
 import type { Json } from '../../../shared/entities.ts';
-import { gateOf, isUnlocked, LEVELS, levelsOf, VENUES } from '../../../shared/levels/index.ts';
+import { gateOf, isOpen, LEVELS, levelsOf, VENUES } from '../../../shared/levels/index.ts';
+import { isSoon } from '../../../shared/levels/release.ts';
 import type { LevelDef, VenueDef } from '../../../shared/levels/types.ts';
 import type { GameEvent, ResultInfo } from '../../../shared/protocol.ts';
 import {
@@ -427,6 +428,8 @@ export function floatOf(e: GameEvent): { text: string; good: boolean } | null {
 export interface LevelView {
   level: LevelDef;
   open: boolean;
+  /** 還沒做完，顯示「即將開放」 */
+  soon: boolean;
   /** 還沒解鎖時要先過哪一關 */
   need: string | null;
   stars: number;
@@ -445,12 +448,14 @@ export function levelViews(
 ): LevelView[] {
   const stars = Object.fromEntries([...records].map(([id, r]) => [id, r.stars]));
   return levelsOf(venue).map((level) => {
-    const open = unlocked ? unlocked.has(level.id) : isUnlocked(level, stars, {});
+    const open = unlocked ? unlocked.has(level.id) : isOpen(level, stars, {});
+    const soon = !open && isSoon(level.id);
     const mine = records.get(level.id);
     return {
       level,
       open,
-      need: open ? null : (gateOf(level)?.name ?? null),
+      soon,
+      need: open || soon ? null : (gateOf(level)?.name ?? null),
       stars: mine?.stars ?? 0,
       score: mine?.score ?? null,
     };
@@ -459,7 +464,8 @@ export function levelViews(
 
 export const totalStars = (records: ReadonlyMap<string, LevelRecord>): number =>
   LEVELS.reduce((sum, l) => sum + (records.get(l.id)?.stars ?? 0), 0);
-export const MAX_STARS = LEVELS.length * 3;
+/** 現在拿得到的星數上限，不算還沒開放的關卡 */
+export const MAX_STARS = LEVELS.filter((l) => !isSoon(l.id)).length * 3;
 
 export const venueOf = (level: LevelDef | undefined): VenueDef =>
   VENUES.find((v) => v.id === level?.venue) ?? VENUES[0]!;

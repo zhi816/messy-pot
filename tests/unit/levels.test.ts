@@ -1,8 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { standCells } from '../../src/shared/grid.ts';
 import { RAW_LEVELS } from '../../src/shared/levels/data.ts';
-import { isUnlocked, LEVELS, levelById, levelsOf, nextLevel, VENUES } from '../../src/shared/levels/index.ts';
+import {
+  isOpen,
+  isUnlocked,
+  LEVELS,
+  levelById,
+  levelsOf,
+  nextLevel,
+  VENUES,
+} from '../../src/shared/levels/index.ts';
 import { canReach, parseLevel } from '../../src/shared/levels/parse.ts';
+import { isSoon, RELEASE } from '../../src/shared/levels/release.ts';
 import type { LevelDef, StationKind } from '../../src/shared/levels/types.ts';
 import { INGREDIENTS, ingredientOf, isCut, parsePart, recipeOf, splitMix } from '../../src/shared/recipes.ts';
 import { Game } from '../../src/shared/sim/game.ts';
@@ -10,6 +19,51 @@ import { Game } from '../../src/shared/sim/game.ts';
 const CREWS = [1, 2, 3, 4];
 /** 半場前後會點到的所有菜 */
 const dishesOf = (l: LevelDef) => [...new Set([...l.cycle, ...(l.change?.orderCycle ?? [])].flat())];
+
+const SOON = ['1-5', '1-6', '3-6', '4-5', '4-6', '5-5', '5-6'];
+const TEST_BUILD = { ...RELEASE };
+
+describe('測試版先開哪些關（ADR-0048）', () => {
+  afterEach(() => {
+    Object.assign(RELEASE, TEST_BUILD);
+  });
+  const open = (stars: Record<string, number> = {}) =>
+    LEVELS.filter((l) => isOpen(l, stars, {})).map((l) => l.id);
+
+  it('鎖住的編號都是真的關卡；其餘 23 關新玩家直接能選', () => {
+    expect([...RELEASE.soon].sort()).toEqual(SOON);
+    expect(RELEASE.soon.filter((id) => !levelById(id))).toEqual([]);
+    expect(open()).toEqual(LEVELS.map((l) => l.id).filter((id) => !SOON.includes(id)));
+    expect(open()).toHaveLength(23);
+  });
+
+  it('以前過關的紀錄也打不開鎖住的關', () => {
+    expect(open(Object.fromEntries(LEVELS.map((l) => [l.id, 3])))).toHaveLength(23);
+  });
+
+  it('下一關跳過鎖住的；後面都鎖住就沒有下一關', () => {
+    expect(nextLevel('1-3')).toBe('1-4');
+    expect(nextLevel('1-4')).toBeNull();
+    expect(nextLevel('3-5')).toBeNull();
+    expect(nextLevel('2-5')).toBe('2-6');
+    Object.assign(RELEASE, { soon: ['2-3'] });
+    expect(nextLevel('2-2')).toBe('2-4');
+  });
+
+  it('做好一關就從名單拿掉，那一關馬上能選', () => {
+    Object.assign(RELEASE, { soon: SOON.filter((id) => id !== '1-5') });
+    expect(isSoon('1-5')).toBe(false);
+    expect(open()).toContain('1-5');
+    expect(open()).toHaveLength(24);
+  });
+
+  it('切回正式版：一關一關解鎖，下一關照順序', () => {
+    Object.assign(RELEASE, { openAll: false, soon: [] });
+    expect(open()).toEqual(['4-1']);
+    expect(open({ '4-1': 1 })).toEqual(['4-1', '4-2']);
+    for (const l of LEVELS) expect(nextLevel(l.id)).toBe(levelsOf(l.venue)[l.index]?.id ?? null);
+  });
+});
 
 describe('關卡資料', () => {
   it('五個場地各六關，編號維持既定場地編號', () => {
@@ -34,7 +88,6 @@ describe('關卡資料', () => {
       levels.forEach((l, i) => {
         expect(levelById(l.id)).toBe(l);
         expect(l.index).toBe(i + 1);
-        expect(nextLevel(l.id)).toBe(levels[i + 1]?.id ?? null);
       });
     }
   });

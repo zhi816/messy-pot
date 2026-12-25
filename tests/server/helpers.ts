@@ -6,6 +6,7 @@ import { NET } from '../../src/shared/config.ts';
 import type { Entities, Json } from '../../src/shared/entities.ts';
 import { applyPatch } from '../../src/shared/entities.ts';
 import { LEVELS, levelsOf } from '../../src/shared/levels/index.ts';
+import { RELEASE } from '../../src/shared/levels/release.ts';
 import { DEFAULT_LOOK } from '../../src/shared/look.ts';
 import type {
   ClientMsg,
@@ -18,6 +19,11 @@ import type {
 import type { Game } from '../../src/shared/sim/game.ts';
 
 export const ORIGIN = 'https://game.test';
+/** 測試版實際的開放設定；release.test.ts 測這一份 */
+export const TEST_BUILD = { ...RELEASE };
+// 其他測試用正式版的規則：一關一關解鎖，30 關都做完
+Object.assign(RELEASE, { openAll: false, soon: [] });
+
 /** 第一個場地的關卡，依解鎖順序。測試只用這個場地，其他場地加關卡時不受影響 */
 export const HOME = levelsOf(LEVELS[0]!.venue).map((l) => l.id);
 /** 不帶教學的關卡：一開始就計時 */
