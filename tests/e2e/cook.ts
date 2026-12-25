@@ -14,7 +14,15 @@ import { levelById } from '../../src/shared/levels/index.ts';
 import { Terrain } from '../../src/shared/levels/terrain.ts';
 import { DEFAULT_LOOK } from '../../src/shared/look.ts';
 import type { ClockInfo, ErrorCode, GameEvent, RoomState, ServerMsg } from '../../src/shared/protocol.ts';
-import type { TerrainWire } from '../../src/shared/sim/types.ts';
+import type {
+  BoardWire,
+  CallWire,
+  GuestWalkWire,
+  OrderWire,
+  PartyWire,
+  StationWire,
+  TerrainWire,
+} from '../../src/shared/sim/types.ts';
 import { Bot } from '../helpers/bot.ts';
 import { PLAYERS } from './players.mjs';
 
@@ -103,6 +111,99 @@ export class Cook {
 
   entity(id: string): Json | undefined {
     return this.entities.get(id);
+  }
+
+  /** 目前畫面上顯示的分數（從 g 實體讀取） */
+  score(): number {
+    return (this.entities.get('g') as unknown as BoardWire | undefined)?.score ?? 0;
+  }
+
+  /** 目前這位玩家所在的畫面索引（單畫面關永遠為 0） */
+  screenIndex(): number {
+    if (!this.terrain || !this.room) return 0;
+    const level = levelById(this.room.level)!;
+    return this.currentScreen(createScreenLayout(level, this.terrain.map));
+  }
+
+  /** 目前整桌客人預告實體（例如 t0） */
+  partyWire(key = 't0'): PartyWire | undefined {
+    return this.entities.get(key) as unknown as PartyWire | undefined;
+  }
+
+  /** 目前場上所有訂單，依訂單鍵排序 */
+  orderList(): Array<{ key: string; r: string[]; got: number; party?: number; at?: string; stand?: number }> {
+    const out: Array<{ key: string; r: string[]; got: number; party?: number; at?: string; stand?: number }> =
+      [];
+    for (const [key, value] of this.entities) {
+      if (key[0] !== 'o') continue;
+      const o = value as unknown as OrderWire;
+      out.push({ key, r: o.r, got: o.got, party: o.party, at: o.at, stand: o.stand });
+    }
+    return out.sort((a, b) => a.key.localeCompare(b.key));
+  }
+
+  /** 所有自助餐檯目前的菜色與存量（依工作站 ID 排序） */
+  buffetStocks(): Array<{ id: string; dish: string; stock: number; cap: number; next?: string }> {
+    if (!this.terrain) return [];
+    const out: Array<{ id: string; dish: string; stock: number; cap: number; next?: string }> = [];
+    for (const s of this.terrain.map.stations) {
+      if (s.kind !== 'buffet') continue;
+      const st = this.entities.get(s.id) as unknown as StationWire | undefined;
+      if (st?.buf) {
+        out.push({
+          id: s.id,
+          dish: st.buf.dish,
+          stock: st.buf.stock,
+          cap: st.buf.cap,
+          ...(st.buf.next ? { next: st.buf.next } : {}),
+        });
+      }
+    }
+    return out.sort((a, b) => a.id.localeCompare(b.id));
+  }
+
+  /** 場上客人的唯一鍵集合（點單、走進門中、用餐／續點中、等結帳），用來確認沒有多出或少掉客人 */
+  guestSummary(): { orders: string[]; walks: string[]; eatingSeats: string[]; callId: number | null } {
+    const orders: string[] = [];
+    const walks: string[] = [];
+    const eatingSeats: string[] = [];
+    for (const [key, value] of this.entities) {
+      if (key[0] === 'o') orders.push(key);
+      else if (key[0] === 'w') {
+        const w = value as unknown as GuestWalkWire;
+        walks.push(`${key}:${w.id}`);
+      } else if (key[0] === 's') {
+        const st = value as unknown as StationWire;
+        if (st.eat !== undefined || st.again === 1) eatingSeats.push(key);
+      }
+    }
+    const call = this.entities.get('n') as unknown as CallWire | undefined;
+    return {
+      orders: orders.sort(),
+      walks: walks.sort(),
+      eatingSeats: eatingSeats.sort(),
+      callId: call?.id ?? null,
+    };
+  }
+
+  /** 走到指定畫面內一格可走位置（若在另一區則先點門墊過去） */
+  async walkToZone(targetScreen: number): Promise<boolean> {
+    if (!this.terrain || !this.room) return false;
+    const level = levelById(this.room.level)!;
+    const layout = createScreenLayout(level, this.terrain.map);
+    if (!layout.split) return targetScreen === 0;
+    const cur = this.currentScreen(layout);
+    if (cur === targetScreen) return true;
+    const wire = this.entities.get(`c${this.me}`) as { x?: number; y?: number } | undefined;
+    const from =
+      wire?.x !== undefined && wire?.y !== undefined
+        ? cellOf(this.terrain.map.grid, Math.round(wire.x / 256), Math.round(wire.y / 256))
+        : (layout.mats[0] ?? 0);
+    const mat = nearestDoorMat(layout, from);
+    if (mat === null) return false;
+    // 在目前畫面點門墊，遊戲會自動呼叫 stepAcrossMat 讓廚師跨到另一區
+    await this.tapCell(mat);
+    return true;
   }
 
   stationOf(kind: string): string | undefined {
