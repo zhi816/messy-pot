@@ -6,7 +6,7 @@
 
 **開工前必讀 [REQUIREMENTS.md](REQUIREMENTS.md)**：宇要的是什麼。和其他文件不同時，以它為準。
 
-**2026-12-25 16:00：W21、W30、W31、W46 都通過了，W42 退回要改一處。**先改 W42，再接 W48、W34、W35、W36、W38、W37。工作在「可以領的工作」那張表，寫 **Antigravity** 的都是你的，照順序做。這一節看完就能開始，不用等人答應。
+**2026-12-25 17:20：先上線測試。**宇決定先開 23 關給朋友玩，兩個畫面的七關（1-5、1-6、3-6、4-5、4-6、5-5、5-6）先鎖住。所以 **Antigravity 現在做 W34，再來 W35、W39**；六間大店（W47）上線後再做。鎖關由 #6 那個對話做，不要重做；還沒合併就先用現在的 `mac/browser-test` 測。工作在「可以領的工作」那張表，照順序做，看完就能開始，不用等人答應。
 
 **1. 起點**
 - 程式從 `mac/browser-test` 開分支，自己的分支叫 `antigravity/<工作>`，草稿 PR 也以 `mac/browser-test` 為目標
@@ -84,20 +84,20 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 
 | 誰 | 順序 | 工作 | 會改的檔案 | 現在能做？ |
 |---|---|---|---|---|
-| **Antigravity** | 先改 | **W42**（#66）盤子在桌上怎麼擺：同桌客人菜數不同，或一位已經吃完時，有 4 張桌子會疊到 | `model/plates.ts`、`tests/unit/play/plates.test.ts` | **退回修改**，寫在 PR |
-| **Antigravity** | 1 | **W48** 暱稱輸入框打不進幾個表情符號 | `src/client/play/ui/home.tsx` 的暱稱那一格，和它的測試 | 可以，從 W46 的分支（#67）開 |
-| **Antigravity** | 2 | **W34** 新地圖換上之後，30 關都在真的 Chrome 兩個人玩完一次 | 新檔 `docs/playtest/all-levels.md`，不改程式 | 可以 |
-| **Antigravity** | 3 | **W35** 四個人同一間房連玩六關，記憶體和畫面不能越來越重 | 新檔 `tests/e2e/soak.spec.ts`、`docs/playtest/soak.md` | 可以 |
-| **Antigravity** | 4 | **W36** 後期關卡四個人玩，會不會超過 Cloudflare 免費額度 | 新檔 `tests/server/late-budget.test.ts`、`docs/playtest/free-plan.md` | 可以 |
-| **Antigravity** | 5 | **W38** 自動檢查：精細版模型不能跟著遊戲下載，每一種關卡各要下載多少 | 新檔 `tests/unit/download.test.ts` | 可以 |
-| **Antigravity** | 6 | **W37** 文件從 18 關改成 30 關，過時的地方對齊現況 | `README.md` 狀態那幾行、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | 可以 |
-| **Antigravity** | 7 | **W39** 弱網路、斷線、順暢度，在新地圖上重跑一次 | `docs/playtest/late-network.md`、`late-performance.md` 各加一節，量測腳本放進 repo | #59 合併後（已通過，等合併） |
-| **Antigravity** | 8 | **W40** 30 關星線用新的模擬玩家重看一次，只提建議 | 新檔 `docs/playtest/star-check.md` | #54 合併後（已通過，等合併） |
-| **Antigravity** | 9 | **W43** 在吃、吃完、收走，畫面上看得出差別；換上做好的髒盤模型 | `scene/food.ts`、`scene/play-view.ts` | **可以**，從最新的 `mac/browser-test` 開（食物 #62 已合併，2346b37） |
+| **Antigravity** | 1 | **W34** 開放的 23 關都在真的 Chrome 兩個人玩完一次 | 新檔 `docs/playtest/all-levels.md`，不改程式 | **可以，先做這件** |
+| **Antigravity** | 2 | **W35** 四個人同一間房連玩六關，記憶體和畫面不能越來越重 | 新檔 `tests/e2e/soak.spec.ts`、`docs/playtest/soak.md` | 可以 |
+| **Antigravity** | 3 | **W39** 弱網路、斷線、順暢度，在新地圖上重跑一次 | `docs/playtest/late-network.md`、`late-performance.md` 各加一節，量測腳本放進 repo | 可以 |
+| **Antigravity** | 4 | **W37** 文件從 18 關改成 30 關（23 關開放、7 關先鎖住），過時的地方對齊現況 | `README.md` 狀態那幾行、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | 可以，W39 之後 |
+| **Antigravity** | 5 | **W40** 30 關星線用新的模擬玩家重看一次，只提建議 | 新檔 `docs/playtest/star-check.md` | 可以，W39 之後 |
 | **Antigravity** | 10 | **W45** 把 W42 算好的擺法接到畫面，附前後對照圖 | `scene/play-view.ts`、`model/seats.ts`、`model/bubble-plan.ts` | 接在 W43 後面，W42 要先通過 |
 | **Antigravity** | 11 | **W44** 「該收去洗」的小圖示和一聲提示音 | 新檔 `model/clear.ts`，`scene/overlay.ts`、`audio/sfx.ts`、`audio/cues.ts` | 接在 W45 後面 |
-| **Antigravity** | 12 | **W47** 六間兩個畫面的店（1-5、1-6、3-6、4-5、4-6、5-5）和輕量版廚房設備接進遊戲 | 照 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md) | **W43 做完就可以**（兩件都改 `play-view.ts`，先 W43 再 W47，不要同時做）。W45 或 W44 已經開工的話，接在它們後面 |
-| **Antigravity** | 13 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 新檔 `scene/beans.ts`，`scene/theme-model.ts`、`scene/theme.ts`、`scene/play-view.ts`、`scene/director.ts` | 接在 W47 後面 |
+| **Antigravity** | 13 | **W47** 六間兩個畫面的店（1-5、1-6、3-6、4-5、4-6、5-5）和輕量版廚房設備接進遊戲 | 照 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md) | **上線後再做** |
+| **Antigravity** | 14 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 新檔 `scene/beans.ts`，`scene/theme-model.ts`、`scene/theme.ts`、`scene/play-view.ts`、`scene/director.ts` | 上線後再做，接在 W47 後面 |
+| **Antigravity** | 交件 | **W42** 盤子在桌上怎麼擺（#66） | `model/plates.ts`、`tests/unit/play/plates.test.ts` | 已交，審查中 |
+| **Antigravity** | 交件 | **W48** 暱稱輸入框打不進幾個表情符號（#69） | `ui/home.tsx` 和它的測試 | 已交，審查中 |
+| **Antigravity** | 交件 | **W36** 後期關卡四個人玩，會不會超過 Cloudflare 免費額度（#73） | `tests/server/late-budget.test.ts`、`docs/playtest/free-plan.md` | 已交，審查中 |
+| **Antigravity** | 交件 | **W38** 自動檢查：精細版模型不能跟著遊戲下載（#71） | `tests/unit/download.test.ts` | 已交，審查中 |
+| **Antigravity** | 交件 | **W43** 在吃、吃完、收走，畫面上看得出差別（#70） | `scene/food.ts`、`scene/play-view.ts` | 已交，審查中 |
 | **Claude** | | **已合進 `mac/browser-test`（aae4abd，1492 則測試全過）**：#54（W21）、#57（W30）、#59（W31）、#67（W46，已包含 #63）、#64（DS5）、#65（DS6）。所以 **W39、W40 可以開始了**，W48 直接從最新的 `mac/browser-test` 開。六件都不會和後期食物（#62）衝突 | 見各 PR | 完成 |
 | **Claude** | | **後期食物已合進 `mac/browser-test`**（#62，2346b37，1494 則測試全過，宇看過畫面同意）。`food.ts`、`play-view.ts` 空出來了 | 見 #62 | 完成 |
 
@@ -205,8 +205,9 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 | DS5 | **整理資料**：每一關的桌子、座位、每位最多幾道菜 | `docs/levels/drafts/TABLE_LOAD.md` | **DeepSeek** | **通過**（#64，等合併） |
 | DS6 | **核對需求**：`REQUIREMENTS.md` 每一條，程式有沒有做到 | `docs/playtest/requirements-gap.md` | **DeepSeek** | **通過**（#65，等合併） |
 | DS7 | **核對聲音清單**：`SOUND_LIST.md` 和 `src/client/audio/` | 對照表在 #6 | **DeepSeek** | **完成**，過時的地方由 DS9 改 |
-| DS9 | **更新文件**：把 DS7、DS4 找到的過時地方改對 | `docs/design/SOUND_LIST.md`；`docs/design/BENCHMARK.md` 只改兩處版次 | **DeepSeek** | **可以做，先做這件** |
-| DS10 | **算下載量**：每一關第一次進去要下載哪些模型、各多大（給 W38 核對） | 新增 `docs/tech/DOWNLOAD_SIZE.md` | **DeepSeek** | 可以做 |
+| DS11 | **第一次試玩的檢查清單**：朋友第一次用手機玩要準備什麼、看什麼、怎麼回報 | 新增 `docs/playtest/FIRST_TEST.md` | **DeepSeek** | **可以做，先做這件** |
+| DS9 | **更新文件**：把 DS7、DS4 找到的過時地方改對 | `docs/design/SOUND_LIST.md`；`docs/design/BENCHMARK.md` 只改兩處版次 | **DeepSeek** | 已交（#68），審查中 |
+| DS10 | **算下載量**：每一關第一次進去要下載哪些模型、各多大（給 W38 核對） | 新增 `docs/tech/DOWNLOAD_SIZE.md` | **DeepSeek** | 已交（#72），審查中 |
 | DS8 | **審查** Antigravity 改好的 W42（#66）：自己另外寫算法核對，不要照抄它的測試。特別看同桌客人狀態不同的時候 | 不改檔案，寫在 #66 的留言 | **DeepSeek** | #66 改好後 |
 
 **DS3 要做到**
@@ -238,6 +239,13 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 40 張桌子，每個座位各取「1 道、2 道、髒盤加小費」，所有組合都算：不重疊、不超出桌子、不低於 0.72 倍、離自己的主人最近
 - 直徑從 `foods.json` 讀，5-2 再用 `claude/shop-spaces-v1` 的 `docs/art/shops-v1/5-2_map.json` 算一次
 - 有疊到的寫關卡、第幾張桌子、哪種組合、疊幾公分；沒有就寫總共算了幾種組合
+
+**DS11 要做到**
+- 一頁以內，用白話寫，朋友拿手機就看得懂。不改 `src/`，不寫任何人的名字、電話、網址密碼
+- 三段：開始前（手機、轉橫、聲音鍵、邊通話邊玩）、玩的時候看什麼（進房、斷線再回來、按不按得準、看不看得懂、每關幾顆星）、怎麼回報（手機型號、哪一關、第幾分鐘、截圖）
+- 只寫開放的 23 關，建議先玩哪五關、幾個人玩，並說明 1-5、1-6、3-6、4-5、4-6、5-5、5-6 還沒開
+- 已經有 `docs/playtest/FRIENDS_TEST.md`（給朋友勾的長表）。這份是第一次的短版，不要整段照抄，最後連過去就好
+- 每一句先對照現在的程式，按鈕名稱和畫面上的一樣；還沒做的功能不要寫
 
 **DS9 要做到**
 - `SOUND_LIST.md`：DS7 表 2、表 3 列的每一項改成現在的樣子，補上 `party` 事件（和換菜共用 `half`）。行號改成最新 `mac/browser-test` 的，每一個都打開檔案看過
@@ -391,18 +399,19 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 改成等暫停真的生效後再記數字。**不能放寬成「差 1 也算過」，也不能跳過**
 - 完成：這個檔案連跑 20 次都過，寫出原因
 
-**W34 30 關都在真的 Chrome 玩完一次**（Antigravity；要在有顯示卡的電腦跑，不改程式）
+**W34 開放的 23 關都在真的 Chrome 玩完一次**（Antigravity；要在有顯示卡的電腦跑，不改程式）
+- 只測上線要開的 23 關：1-1 到 1-4、2-1 到 2-6、3-1 到 3-5、4-1 到 4-4、5-1 到 5-4。鎖住的七關（1-5、1-6、3-6、4-5、4-6、5-5、5-6）不用玩
 - 為什麼：原本 18 關試過，但那是舊地圖；後面 12 關還沒有在真的瀏覽器從頭玩到尾
 - 用 `tests/e2e/play.spec.ts` 現成的「每一關」：`E2E_PORT=8798 E2E_WORKERS=1 E2E_LEVELS=1-1,1-2,… npx playwright test play`，一次放幾關，分批跑。跑之前先照「同一台電腦」確認沒有別的測試在跑
-- 每關記：分數、星數、三條星線、送出幾份、走掉幾位、畫面錯誤、有沒有卡住。兩個畫面的七關（ADR-0043）另外看：走到另一區畫面有沒有切過去、有沒有東西被邊緣切掉
+- 每關記：分數、星數、三條星線、送出幾份、走掉幾位、畫面錯誤、有沒有卡住、有沒有東西被邊緣切掉
 - 每關附一張玩到一半的截圖（縮到寬 667），合成幾張總覽圖就好，全部加起來不超過 2 MB
 - 4-1 的新地圖還沒放進去，用現在的就好，報告註明
 - 發現問題：寫出關卡、第幾秒、怎麼重現、截圖，**不要自己改地圖或程式**
-- 完成：`docs/playtest/all-levels.md`，30 列一張表，最上面寫「幾關沒問題、幾關有問題」。沒過的關重跑 3 次，寫幾次過
+- 完成：`docs/playtest/all-levels.md`，23 列一張表，最上面寫「幾關沒問題、幾關有問題」。沒過的關重跑 3 次，寫幾次過
 
 **W35 同一間房連玩很多關**（Antigravity；要在有顯示卡的電腦跑，不改 `src/`）
 - 為什麼：宇和朋友會邊講電話邊一關接一關玩。手機記憶體小，每關多留一點東西，玩到第五關就會變慢或整頁重開
-- 四個人同一間房連玩六關，順序 1-1、4-1、5-6、3-6、4-6、1-1，每關玩完都回選關再開下一關。中間一個人重新整理一次
+- 四個人同一間房連玩六關，順序 1-1、4-1、5-4、3-5、2-6、1-1（都是開放的關），每關玩完都回選關再開下一關。中間一個人重新整理一次
 - 每關開始後第 60 秒記一次（兩個分頁就好）：`performance.memory.usedJSHeapSize`（先用 CDP 的 `HeapProfiler.collectGarbage` 清一次再讀）、每秒幾格、canvas 數量、有沒有 `webglcontextlost`、WebSocket 連線數
 - 判斷：第一次和最後一次都是 1-1，比這兩次。記憶體多超過 20%，或連線、canvas 變多，就是有東西沒收掉。找出是哪一種，寫在報告，**修正由 Claude 或另開工作**
 - 測試裡要有真的門檻，不能只印數字。平常不要跟著全部測試一起跑（用環境變數 `E2E_SOAK=1` 才跑），用法寫在檔頭
@@ -430,9 +439,9 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - **不要改 `scripts/check-size.mjs`、`assets/`、`scene/`**，那些有人在改
 - 完成：把一行改成沒登記的檔案，再把一個 `-lite` 改成暫時放進去的精細版檔名，兩次測試都會失敗（把失敗的輸出貼在 PR，再改回來）
 
-**W39 新地圖重跑弱網路和順暢度**（Antigravity；W31、W32 合併後；要在有顯示卡的電腦跑）
-- 11 張地圖改過走道，客人和廚師走的路變了。重跑 `npx playwright test situations rough late`，和 W32 的三關量測
-- 5-6 一定要等整桌客人坐下才開始量（上次沒等到，大桌被占住的規則已在 eddeac2 修好）。量測腳本放進 `docs/playtest/`，讓別人能照做
+**W39 新地圖重跑弱網路和順暢度**（Antigravity；要在有顯示卡的電腦跑）
+- 11 張地圖改過走道，客人和廚師走的路變了。重跑 `npx playwright test situations rough`，順暢度量 4-1、5-4、2-6 三關（都是開放的）。`late.spec.ts` 用的 3-6、4-6、5-6 上線先鎖住：鎖關還沒合併就一起跑，已經合併就跳過，報告寫明
+- 每關等客人坐滿才開始量。量測腳本放進 `docs/playtest/`，讓別人能照做
 - 不改測試。有失敗的重跑 3 次，寫幾次過、哪一步失敗
 - 完成：兩份報告各加一節「2026-12-25 之後的地圖」，和前一次並排
 
@@ -484,7 +493,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 先看伺服器和資料庫有沒有別的長度限制，寫在 PR
 - 完成：`npm run check` 通過；PR 寫明包含 #63
 
-**W47 六間兩個畫面的店和輕量版設備**（Antigravity；W43 做完就能做；W45 或 W44 已開工就接在它們後面）
+**W47 六間兩個畫面的店和輕量版設備**（Antigravity；上線後再做，接在 W44 後面）
 - 做法、上限和完成條件都在 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md)。模型都做好了，不改模型
 
 **W48 暱稱輸入框**（Antigravity；現在就能做，從 W46 的分支開）
@@ -612,7 +621,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 |---|---|---|
 | Claude Code（分成三個對話，見 [MODELLING_TEAM.md](art/MODELLING_TEAM.md)） | 3D 角色、客人、店面、設備、門、桌椅、地板、食物、擺飾；廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/` 的模型（`chef`、`food`、`kitchen`、`shape`）、`styles.css` 的顏色變數 |
 | Claude | 介面和進遊戲流程 | `src/client/play/ui/`、`screen.ts`、`styles.css`、`scene/overlay.ts` |
-| Antigravity | 規則、連線、測試、音效接線、文件（W34 到 W48；退回修改的 W42） | 認領的那件工作列的檔案 |
+| Antigravity | 規則、連線、測試、音效接線、文件（W34 到 W48） | 認領的那件工作列的檔案 |
 | Gemini（宇的 Mac 上的 Gemini App） | 目前沒有工作。W15、W16、W17a、W25 已合併 | |
 | Claude Duet | 審查、難度定案、規格、這份板子 | `docs/AI_*.md`、`AGENTS.md`、`scoring.v1.json`、`BENCHMARK.md` |
 | Grok | 收尾中，不接新工作 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5，參考資料，由宇處理） |
