@@ -29,6 +29,8 @@ export interface StationState {
   tip?: { pay: number; d: number };
   /** 桌子：這位客人吃完還要再點一輪 */
   again?: true;
+  /** 桌子：續點客人第一張單的單號，讓重連後維持同一位外觀 */
+  guest?: number;
   /** 自助餐檯：目前菜色、存量、上限、半場換菜排隊中的下一道菜 */
   buf?: { dish: string; stock: number; cap: number; next?: { dish: string; cap: number } };
 }
@@ -416,6 +418,7 @@ export class Kitchen {
     if (st.on && st.on.length > 0) out.on = st.on;
     if (st.eat !== undefined) out.eat = st.eat;
     if (st.again) out.again = 1;
+    if ((st.eat !== undefined || st.again) && st.guest !== undefined) out.guest = st.guest;
     if (st.tip) out.tip = st.tip;
     if (st.buf) {
       out.buf = {
