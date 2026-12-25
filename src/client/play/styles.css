@@ -516,6 +516,31 @@ input::placeholder {
   display: flex;
   gap: 0.8rem;
 }
+/* 手機打字時：這一列搬到鍵盤上面，蓋滿看得到的那一塊（位置見 ui/parts.tsx 的 useTyping） */
+.ui [data-typing="true"] {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: safe center;
+  gap: 0.6rem 1rem;
+  padding: 0 1.2rem;
+  overflow: hidden;
+  background: var(--cream);
+  box-shadow: 0 0 0 10rem var(--cream);
+  pointer-events: auto;
+}
+.ui [data-typing="true"] input {
+  flex: 1 1 14rem;
+  width: auto;
+}
+.ui [data-typing="true"] .line {
+  order: 1;
+  flex-basis: 100%;
+  font-size: 1.3rem;
+  line-height: 1.3;
+}
 /* ───────── 小視窗 ───────── */
 .veil {
   position: absolute;

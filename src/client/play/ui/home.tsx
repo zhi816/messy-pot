@@ -8,7 +8,7 @@ import type { Box } from '../model/bubbles.ts';
 import { MAX_STARS, totalStars } from '../model/hud.ts';
 import { starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
-import { Button, Pic } from './parts.tsx';
+import { Button, Pic, useTyping } from './parts.tsx';
 
 const NAME_SEGMENTER = new Intl.Segmenter('zh-Hant', { granularity: 'grapheme' });
 /** 最長 12 個家庭 ZWJ 表情符號（與 src/shared/name.ts 相同上限） */
@@ -46,8 +46,9 @@ export function NameField({ store }: { store: Store }) {
   const last = useRef(save);
   last.current = save;
   useLayoutEffect(() => () => last.current(), []);
+  const row = useTyping<HTMLLabelElement>();
   return (
-    <label class="field">
+    <label class="field" {...row}>
       <span>暱稱</span>
       <input
         value={text}
@@ -81,6 +82,11 @@ export function NameField({ store }: { store: Store }) {
           if (e.key === 'Enter') e.currentTarget.blur();
         }}
       />
+      {row['data-typing'] && (
+        <Button store={store} kind="main" onClick={() => {}}>
+          好了
+        </Button>
+      )}
     </label>
   );
 }
@@ -105,6 +111,7 @@ export function Home({ store }: { store: Store }) {
   const { login, records } = store.platform.saves;
   const code = normalizeRoomCode(text);
   const stars = totalStars(records.value);
+  const row = useTyping<HTMLFormElement>();
 
   return (
     <main class="home">
@@ -152,6 +159,7 @@ export function Home({ store }: { store: Store }) {
             <p class="or">或加入朋友的房間</p>
             <form
               class="join"
+              {...row}
               onSubmit={(e) => {
                 e.preventDefault();
                 if (code) store.join(code, false);

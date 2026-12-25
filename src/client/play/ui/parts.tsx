@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { recipeOf } from '../../../shared/recipes.ts';
 import { partName, partSteps, wareName } from '../model/hud.ts';
 import { rawPic } from '../model/pictures.ts';
+import { typing } from '../screen.ts';
 import type { Store } from '../store.ts';
 
 /** 到處都用得到的小零件 */
@@ -76,6 +77,25 @@ export function Button(p: {
       {p.children}
     </button>
   );
+}
+
+/**
+ * 手機打字時，鍵盤會蓋掉大半個畫面。把這些放在輸入框和它的按鈕外面那一層，
+ * 正在打的那一列就會移到看得到的地方，按鈕也跟著。
+ */
+export function useTyping<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const area = typing.value;
+  const mine = area !== null && ref.current?.contains(document.activeElement) === true;
+  return {
+    ref,
+    'data-typing': mine,
+    style: mine ? { left: area.x, top: area.y, width: area.w, height: area.h } : undefined,
+    // 按按鈕時先不要讓輸入框放開：一放開這一列就搬回去，手指下面的按鈕也不見了
+    onMouseDown: (e: Event) => {
+      if (mine && (e.target as Element).closest('button')) e.preventDefault();
+    },
+  };
 }
 
 /** 小圖：直接用遊戲裡的模型拍的，還沒拍好時留空位。名字見 model/pictures.ts */
