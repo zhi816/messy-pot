@@ -12,6 +12,7 @@ import { screen } from '../screen.ts';
 import type { Store } from '../store.ts';
 import { useShareLook } from './look.tsx';
 import { Button, Dialog, Icon, Pic, Recipe } from './parts.tsx';
+import { MusicSwitch } from './sound.tsx';
 
 type Seat = RoomState['seats'][number];
 
@@ -70,9 +71,9 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
             <b>{room.code}</b>
             <span>
               <Icon name="share" />
-              邀請
             </span>
           </button>
+          <MusicSwitch store={store} />
           <Button store={store} icon="sound" label="聲音" onClick={() => (store.sheet.value = 'sound')} />
         </header>
         <Myself store={store} />

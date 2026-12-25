@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 ### Added
-- 背景音樂十一首（大廳、五家店各一首主曲、各一首最後 30 秒的快版），用 CC0 真樂器錄音做成，取代原本兩首電子音。預設關；打開音樂、進店才下載，不算首次載入（[music](docs/art/music/README.md)、[ADR-0050](docs/decisions/0050-shop-music.md)）
+- 背景音樂十一首（大廳、五家店各一首主曲、各一首最後 30 秒的快版），用 CC0 真樂器錄音做成，取代原本兩首電子音。預設關；首頁、大廳和暫停畫面都有音樂開關；打開音樂、進店才下載，不算首次載入（[music](docs/art/music/README.md)、[ADR-0050](docs/decisions/0050-shop-music.md)）
 - 試玩問題清單（`docs/ISSUES.md`、`docs/ISSUES_CLOSED.md`）、上線版本紀錄（`docs/RELEASES.md`）、部署用的 skill（`deploy-messy-pot`，Claude 和 Antigravity 都能照做）
 - 接上輕量版廚房設備 `kitchen-kit-lite.glb`（35 件，取代舊版 `kitchen-kit.glb` 省約 76 KB）與六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）＋ `tables-lite.glb` 大桌（W47）。進關才各自下載，換區只顯示當前區域，補上跨區門墊與未烘焙爐具（`stove_pot`、`stove_wok`、`stove_grill`、`stove_fry`）及 `belt` 輸送帶，12 區靜態面數皆在 15,775–32,451（< 40,000），`dist/client` gzip 為 3,782.1 KB。7 關鎖關狀態維持不變（ADR-0048）
 - 測試版：1-5、1-6、3-6、4-5、4-6、5-5、5-6 先鎖住，選關畫面顯示「即將開放」，伺服器也不讓人開；其餘 23 關一開始就能直接選。名單在 `src/shared/levels/release.ts`，做好一關拿掉一個（[ADR-0048](docs/decisions/0048-test-build-locks.md)）

@@ -55,11 +55,11 @@ export interface GameAudio {
 const STORE = 'messy-pot/audio';
 /** 音樂預設關：多半是邊通話邊玩（ADR-0025）；打開時用 MUSIC_ON 的音量 */
 const DEFAULTS: AudioSettings = { music: 0, sfx: 0.6 };
-export const MUSIC_ON = 0.35;
+export const MUSIC_ON = 0.45;
 /** 同時發聲上限：再多手機會破音，也聽不出來 */
 const MAX_VOICES = 14;
 
-/** 音樂的音量。滑桿 35% 時大約 -31 LUFS：聽得到氣氛，蓋不過音效和通話 */
+/** 音樂的音量。滑桿 45% 時大約 -27 LUFS：手機喇叭聽得到，蓋不過音效和通話 */
 export const musicGain = (v: number): number => v ** 1.5 * 0.9;
 
 const clamp01 = (x: unknown, fallback: number): number =>
