@@ -24,6 +24,7 @@ import {
 } from '../../../src/client/play/scene/theme-model.ts';
 import { levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
+import type { LevelDef } from '../../../src/shared/levels/types.ts';
 
 const read = async (path: string): Promise<Part[]> => {
   const file = readFileSync(new URL(`../../../assets/glb/${path}`, import.meta.url));
@@ -39,8 +40,27 @@ const triangles = (...shapes: Shape[]) => shapes.reduce((sum, s) => sum + s.i.le
 /** 盤子模型的半徑 */
 const foodsPlate = 0.169;
 
-const level = levelById('4-1')!;
 const plan = (shops.shops as unknown as Record<string, ShopPlan>)['4-1']!;
+/**
+ * 這間店面照 11×9 的舊 4-1 做的，現在的 4-1 是 13×9，要等新店面做好才會再用上
+ * （地圖對不起來時 theme.ts 的 loadTheme 不用它，遊戲維持原本的樣子）。
+ * 換上新店面時，把 map、tables、spawns 這三行拿掉，直接用現在的地圖。
+ */
+const level: LevelDef = {
+  ...levelById('4-1')!,
+  map: plan.map,
+  tables: [
+    { kind: 'booth', at: [2, 2], size: [1, 1] },
+    { kind: 'square', at: [5, 3], size: [1, 1] },
+    { kind: 'square', at: [8, 2], size: [1, 1] },
+  ],
+  spawns: [
+    [2, 6],
+    [4, 6],
+    [6, 6],
+    [8, 6],
+  ],
+};
 
 describe('第一間新店面（4-1）', () => {
   let theme: Theme;
@@ -74,8 +94,7 @@ describe('第一間新店面（4-1）', () => {
     shop = theme.build(level, parseLevel(level));
   });
 
-  it('店面是照這一關的地圖做的', () => {
-    expect(plan.map).toEqual(level.map);
+  it('店面的大小和門，跟它照著做的地圖一樣', () => {
     expect(plan.cells).toEqual([level.map[0]!.length, level.map.length]);
     const door = parseLevel(level).entrance!;
     expect(plan.door.cell).toEqual([door.x, door.y]);

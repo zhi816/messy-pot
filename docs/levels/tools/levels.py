@@ -339,7 +339,7 @@ def _bubble_width(lv):
     return B_PIE + B_EDGE + B_ITEM * max(n, 2 if lv['index'] >= NC['fromLevelIndex'] else 1)
 
 # 已經重排好、在等新店面的關，先不檢查「至少兩條路」。換上新地圖時從這裡拿掉
-WAIT_SHOP = {'4-1'}
+WAIT_SHOP: set[str] = set()
 
 def _one_way(floor, busy):
     """只有一條路的地方：回傳 [(卡住的那一格, 被切開的格子)]。
