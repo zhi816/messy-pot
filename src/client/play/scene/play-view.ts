@@ -1,5 +1,6 @@
 import type { Group, Material, Mesh } from 'three';
 import type { Json } from '../../../shared/entities.ts';
+import { cellX, cellY } from '../../../shared/grid.ts';
 import type { Terrain } from '../../../shared/levels/terrain.ts';
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import { cookedPart, recipeOf } from '../../../shared/recipes.ts';
@@ -238,21 +239,82 @@ const frameOf = (hex: string): Shape => {
   );
 };
 
+/** 盤子實際半徑（公尺：ware_plate 0.338 × kit.plate 1.2 ÷ 2） */
+export const DIRTY_PLATE_RADIUS = (0.338 * 1.2) / 2;
+/** 三枚硬幣外緣半徑（公尺） */
+export const COIN_RADIUS = 0.125;
+/** 髒盤與硬幣兩中心最小距離（公尺） */
+export const MIN_DIRTY_TIP_GAP = 0.34;
+/** 桌子放不下時髒盤縮小下限 */
+export const MIN_DIRTY_SCALE = 0.72;
+
+const ROUND_TABLE_KINDS = new Set(['round', 'banquet', 'big-round']);
+
+function tableSpanFor(
+  level: LevelDef,
+  map: LevelMap,
+  station: Station,
+  plate: { x: number; z: number },
+): number {
+  const fallback = TILE - 0.08;
+  if (station.kind !== 'chair' || station.tableCell === undefined) return fallback;
+  const tx = cellX(map.grid, station.tableCell);
+  const ty = cellY(map.grid, station.tableCell);
+  const table = (level.tables ?? []).find(
+    (t) => tx >= t.at[0] && tx < t.at[0] + t.size[0] && ty >= t.at[1] && ty < t.at[1] + t.size[1],
+  );
+  if (!table) return fallback;
+  const [tw, th] = table.size;
+  if (ROUND_TABLE_KINDS.has(table.kind)) {
+    const r = Math.min(tw, th) * TILE * 0.45;
+    const lean = 0.22 * TILE;
+    return 2 * Math.sqrt(Math.max(0.04, r * r - lean * lean));
+  }
+  const tangentIsZ = Math.abs(plate.x) > Math.abs(plate.z);
+  return (tangentIsZ ? th : tw) * TILE - 0.08;
+}
+
 /**
- * 髒盤和小費同時在桌上時沿桌邊左右錯開（避免硬幣壓在髒盤上）；只有一樣時置中。
+ * 髒盤和小費同時在桌上時沿桌邊左右錯開，兩中心至少距離 0.34 m（不重疊）；
+ * 桌面放不下時把髒盤縮小（最小 0.72 倍）；只有一樣時置中。
  * 純計算、可重複驗證，重連後看到的位置完全一樣。
  */
 export function dirtyTipOffsets(
   plate: { x: number; z: number },
   hasDirty: boolean,
   hasTip: boolean,
-): { dirty: { x: number; z: number }; tip: { x: number; z: number } } {
-  if (!hasDirty || !hasTip) return { dirty: { x: plate.x, z: plate.z }, tip: { x: plate.x, z: plate.z } };
+  opts?: { baseScale?: number; maxSpan?: number },
+): { dirty: { x: number; z: number }; tip: { x: number; z: number }; dirtyScale: number } {
+  const baseScale = opts?.baseScale ?? 1;
+  if (!hasDirty || !hasTip) {
+    return {
+      dirty: { x: plate.x, z: plate.z },
+      tip: { x: plate.x, z: plate.z },
+      dirtyScale: baseScale,
+    };
+  }
+  let dirtyScale = baseScale;
+  if (
+    opts?.maxSpan !== undefined &&
+    DIRTY_PLATE_RADIUS * baseScale + MIN_DIRTY_TIP_GAP + COIN_RADIUS > opts.maxSpan
+  ) {
+    dirtyScale = Math.max(
+      MIN_DIRTY_SCALE,
+      (opts.maxSpan - MIN_DIRTY_TIP_GAP - COIN_RADIUS) / DIRTY_PLATE_RADIUS,
+    );
+  } else {
+    dirtyScale = Math.max(MIN_DIRTY_SCALE, baseScale);
+  }
+  const rDirty = DIRTY_PLATE_RADIUS * dirtyScale;
+  const dist = Math.max(MIN_DIRTY_TIP_GAP, rDirty + COIN_RADIUS + 0.012);
   const tangent = Math.abs(plate.x) > Math.abs(plate.z) ? { x: 0, z: 1 } : { x: 1, z: 0 };
-  const gap = 0.13;
+  // 依兩者外緣對稱置中，減少突出桌面邊緣的機會
+  const dirtyShift = -(dist + COIN_RADIUS - rDirty) / 2;
+  const tipShift = (dist + rDirty - COIN_RADIUS) / 2;
   return {
-    dirty: { x: plate.x - tangent.x * gap, z: plate.z - tangent.z * gap },
-    tip: { x: plate.x + tangent.x * gap, z: plate.z + tangent.z * gap },
+    dirty: { x: plate.x + tangent.x * dirtyShift, z: plate.z + tangent.z * dirtyShift },
+    tip: { x: plate.x + tangent.x * tipShift, z: plate.z + tangent.z * tipShift },
+    dirtyScale,
   };
 }
 
@@ -268,6 +330,8 @@ interface Spot {
   dishFood: Slot[];
   /** 菜、髒盤子和小費放在哪裡：坐椅子的客人，東西放在他面前的桌上 */
   plate: { x: number; z: number };
+  /** 該張桌子在切線方向的可用寬度（公尺） */
+  tableSpan: number;
 }
 
 export interface Frame {
@@ -417,6 +481,7 @@ export class PlayView {
     group.position.set(worldX(w, station.x), 0, worldZ(h, station.y));
     (station.mover ? this.movers.get(station.mover)! : this.root).add(group);
     const slot = () => new Slot(this.shelf, this.stage, group, this.paint);
+    const plate = plateOf(this.map, station);
     const spot: Spot = {
       station,
       group,
@@ -427,7 +492,8 @@ export class PlayView {
       extra: slot(),
       dishes: [slot(), slot(), slot()],
       dishFood: [slot(), slot(), slot()],
-      plate: plateOf(this.map, station),
+      plate,
+      tableSpan: tableSpanFor(this.level, this.map, station, plate),
     };
     const top = topHeight(station);
     spot.item.mesh.position.y = top;
@@ -677,11 +743,18 @@ export class PlayView {
     } else spot.clean.hide();
     const dirty = wire.d ?? 0;
     const hasTip = Boolean(wire.tip && !wire.eat);
-    const offsets = dirtyTipOffsets(spot.plate, dirty > 0, hasTip);
+    const baseDirtyScale =
+      s.kind === 'sink' || s.kind === 'plates' ? (this.theme?.stack(s, true) ?? STACKED) : 1;
+    const offsets = dirtyTipOffsets(
+      spot.plate,
+      dirty > 0,
+      hasTip,
+      s.kind === 'sink' ? undefined : { baseScale: baseDirtyScale, maxSpan: spot.tableSpan },
+    );
     if (dirty > 0) {
       const n = Math.min(dirty, 4);
       spot.dirty.show(`dirty${n}`, () => dirtyShape(this.kit, this.ware, n));
-      spot.dirty.size = this.theme?.stack(s, true) ?? STACKED;
+      spot.dirty.size = s.kind === 'sink' ? baseDirtyScale : offsets.dirtyScale;
       if (s.kind !== 'sink') {
         spot.dirty.mesh.position.x = offsets.dirty.x;
         spot.dirty.mesh.position.z = offsets.dirty.z;
