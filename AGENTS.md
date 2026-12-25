@@ -61,7 +61,8 @@
 |---|---|
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | **每次開工前**（宇的要求、已作廢的說法） |
 | [docs/AI_COLLAB.md](docs/AI_COLLAB.md) | 動手改任何東西之前（分工、交接、合併） |
-| [docs/AI_BOARD.md](docs/AI_BOARD.md) | 想知道誰在做什麼、要領工作時（Antigravity 從第一節開始，Gemini 從「Gemini 從這裡開始」開始） |
+| [docs/LEAD.md](docs/LEAD.md)、[docs/LEAD_LOG.md](docs/LEAD_LOG.md) | 宇叫你代班當主代理時：怎麼判斷、能決定什麼、交班紀錄 |
+| [docs/AI_BOARD.md](docs/AI_BOARD.md) | 想知道誰在做什麼、要領工作時（Antigravity 從「Antigravity 從這裡開始」開始，Gemini 從「Gemini 從這裡開始」開始） |
 | [docs/design/GDD.md](docs/design/GDD.md) | 要做玩法、操作、房間、存檔、角色相關功能時 |
 | [docs/design/BENCHMARK.md](docs/design/BENCHMARK.md) | 要做操作、工作站、計分、計時、難度、星數、紀錄時（玩法最低標準與 v1 起始數值） |
 | [docs/design/REFERENCE_CHECK.md](docs/design/REFERENCE_CHECK.md) | 想依原作改規格數值時（Grok 資料的核對結果、還沒證實的說法） |
