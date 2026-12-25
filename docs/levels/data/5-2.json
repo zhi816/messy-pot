@@ -8,11 +8,11 @@
     "####E#D2=1###",
     "###,,,....3##",
     "#hth,,,....C#",
-    "#,,,,h,a....F",
-    "#,th,t,b....F",
+    "#,,,,h,a.=..F",
+    "#,th,t,b.=..F",
     "L,h,,h,c....Y",
-    "#,,,,,,W...=#",
-    "########=T=##"
+    "#,,,,,,W....=",
+    "########=T==#"
   ],
   "tables": [{"kind": "cafe", "at": [2, 2], "size": [1, 1]}, {"kind": "cafe", "at": [5, 4], "size": [1, 1]}, {"kind": "cafe", "at": [2, 4], "size": [1, 1]}],
   "crates": {"1": "potato", "2": "drumstick", "3": "shrimp"},
@@ -23,17 +23,17 @@
   "orderCycle": [["fries", "cola"], ["fried-shrimp"], ["fried-drumstick", "fries"], ["fried-shrimp", "fried-drumstick"]],
   "teaches": "多一樣要切又要沾粉的菜；有的客人另外點可樂",
   "size": [13, 8],
-  "starTune": {"1": [0.294, 0.941, 2.353], "2": [0.2, 0.467, 1.033], "3": [0.337, 0.523, 1.047], "4": [0.291, 0.524, 0.874]},
+  "starTune": {"1": [0.176, 0.706, 1.706], "2": [0.233, 0.417, 0.917], "3": [0.326, 0.512, 1.035], "4": [0.291, 0.534, 0.893]},
   "generated": {
     "rulesVersion": 5,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 88.4, "orders": 2, "fullScore": 85, "stars": [25, 80, 200]},
-      "2": {"intervalSec": 29.5, "orders": 6, "fullScore": 300, "stars": [60, 140, 310]},
-      "3": {"intervalSec": 22.1, "orders": 8, "fullScore": 430, "stars": [145, 225, 450]},
-      "4": {"intervalSec": 18.9, "orders": 10, "fullScore": 515, "stars": [150, 270, 450]}
+      "1": {"intervalSec": 89.5, "orders": 2, "fullScore": 85, "stars": [15, 60, 145]},
+      "2": {"intervalSec": 29.8, "orders": 6, "fullScore": 300, "stars": [70, 125, 275]},
+      "3": {"intervalSec": 22.4, "orders": 8, "fullScore": 430, "stars": [140, 220, 445]},
+      "4": {"intervalSec": 19.2, "orders": 10, "fullScore": 515, "stars": [150, 275, 460]}
     },
-    "workSec": {"fries": 28.11, "cola": 2.248, "fried-shrimp": 29.757, "fried-drumstick": 25.895},
-    "patienceSec": [83.5, 81.8, 148.5, 153.0]
+    "workSec": {"fries": 28.633, "cola": 2.248, "fried-shrimp": 29.757, "fried-drumstick": 26.419},
+    "patienceSec": [84.9, 81.8, 151.4, 154.5]
   }
 }

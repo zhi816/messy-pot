@@ -136,6 +136,7 @@ export const SHOP_LEVELS: ReadonlySet<string> = new Set([
   '4-3',
   '4-4',
   '5-1',
+  '5-2',
   '1-5',
   '1-6',
   '3-6',
