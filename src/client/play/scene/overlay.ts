@@ -383,22 +383,17 @@ export class Overlay {
       const { stock, cap } = wire.buf;
       const empty = stock === 0;
       const { dish } = wire.buf;
-      // 空的時候檯面上沒有菜：先畫出這一格要補哪一道，牌子疊在上面
-      if (empty) {
-        const size = Math.min(28 * u, cell * 0.66);
-        this.dot({ x: at.x, y: at.y + size * 0.62 }, size / 2, CREAM, MOOD.red);
-        this.picture(dish, at.x, at.y + size * 0.62, size * 0.88, size * 0.88);
-      }
       const pulse = empty ? 1 + Math.sin(this.t * 10) * 0.06 : 1;
-      // 餐檯一格挨著一格，牌子不能比一格寬。左邊是菜的小圖，右邊是還剩幾份
+      // 餐檯一格挨著一格，牌子不能比一格寬。左邊是菜的小圖（空的時候就看它補菜），右邊是還剩幾份
       const pw = Math.min(46 * u, cell - 4) * pulse;
       const ph = 20 * u * pulse;
       const py = at.y - 6 * u;
       this.capsule(at.x, py, pw, ph, empty ? MOOD.red : stock === 1 ? HEAT : CREAM, empty ? CREAM : INK);
       const pic = Math.min(20 * u, pw * 0.48);
       this.picture(dish, at.x - pw / 2 + pic * 0.56, py, pic, pic);
-      const size = Math.min(13 * u, pw * 0.31);
-      this.text(`${stock}/${cap}`, at.x + pic * 0.44, py + 0.5 * u, size, empty ? CREAM : INK);
+      // 數字置中在小圖右邊剩下的地方，不壓到圖
+      const size = Math.min(12.5 * u, pw * 0.285);
+      this.text(`${stock}/${cap}`, at.x + pw * 0.265, py + 0.5 * u, size, empty ? CREAM : INK);
       return;
     }
     if (wire.fire) {
@@ -829,8 +824,7 @@ export class Overlay {
       const wire = entities.get(s.id) as StationWire | undefined;
       if (!wire?.cook && !(s.kind === 'buffet' && wire?.buf)) continue;
       const p = this.badgeAt(f, s);
-      const empty = wire.buf?.stock === 0;
-      out.push({ x: p.x - 20, y: p.y - 14, w: 40, h: empty ? 46 : 28 });
+      out.push({ x: p.x - 20, y: p.y - 14, w: 40, h: 28 });
     }
     return out;
   }
