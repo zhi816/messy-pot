@@ -29,6 +29,8 @@
 | 3D 遊戲 | `threejs-debug-profiler` | 黑畫面、載入錯誤、手機觸控問題、效能分析 | majidmanzarpour（`def2d5b`） | MIT |
 | 3D 遊戲 | `threejs-qa-release` | 試玩檢查、機器人試玩、手機尺寸、畫面截圖比對、發佈前檢查 | majidmanzarpour（`def2d5b`） | MIT |
 | 音效 | `game-audio` | 用 Web Audio API 程式合成音效與背景音樂，不需音檔 | [playableintelligence/game-creator](https://github.com/playableintelligence/game-creator)（`53676bd`） | MIT（見 `LICENSE-NOTE.md`，不使用其中的 AGPL Strudel 選項） |
+| 音效 | `audio-design` | 遊戲混音匯流排、音量曲線、響度目標、語音避讓、重複音效變化與動態音樂設計 | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills)（`skills/disciplines/audio-design`，見本 repo `899113a`） | Apache-2.0（見資料夾內 `LICENSE`、`NOTICE`） |
+| 音效 | `plinkfx` | 以參數化分層結構設計、量測與檢查遊戲音效（不依賴外部音檔，只借鑒設計方法或經宇同意才跑 CLI） | [maximilianfeix/plinkfx](https://github.com/maximilianfeix/plinkfx)（`skills/plinkfx`，見本 repo `899113a`） | MIT；音效定義 CC0 1.0（見資料夾內 `LICENSE`、`LICENSE-SOUNDS`） |
 | 伺服器 | `durable-objects` | 寫多人房間、WebSocket、房間狀態 | Cloudflare 官方 [cloudflare/skills](https://github.com/cloudflare/skills)（`632f781`） | Apache-2.0 |
 | 伺服器 | `cloudflare` | 選 Cloudflare 產品；D1、Pages、靜態資源等參考資料 | Cloudflare 官方（`632f781`） | Apache-2.0 |
 | 伺服器 | `workers-best-practices` | 寫或審 Workers 程式 | Cloudflare 官方（`632f781`） | Apache-2.0 |
@@ -55,6 +57,7 @@
 - `threejs-gameplay-systems/scripts/create_threejs_game.py`（複製範本到新資料夾，`--force` 會覆蓋同名檔）；範本 `assets/threejs-vite-game/` 需要 `npm install`
 - `threejs-qa-release/scripts/inspect-threejs-canvas.mjs`（用本機 Playwright 截圖並寫報告；缺瀏覽器時會提示安裝 Chromium）
 - `threejs-game-director/scripts/check_evidence.py`（檢查證據清單檔，只讀寫本機檔案）
+- `plinkfx`（`npx plinkfx ...` CLI：會執行本機套件渲染或量測 WAV）
 
 ## 評估過但沒有安裝
 | Skill | 原因 |

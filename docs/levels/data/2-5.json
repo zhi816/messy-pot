@@ -6,11 +6,11 @@
   "size": [12, 8],
   "grid": [
     "#2=C#1GGGMM#",
-    "4...=......3",
+    "4..........3",
     "C...=......M",
     "=...=......T",
-    "=..........=",
-    "D...==GG=###",
+    "=...=......=",
+    "D......GG==#",
     "D...=#######",
     "#PPP########"
   ],
@@ -20,23 +20,23 @@
   "features": {"wash": false, "fire": true},
   "orderCycle": [["egg-pancake", "milk-tea"], ["radish-cake"], ["radish-cake", "milk-tea"], ["egg-pancake"]],
   "hurryEvery": 5,
-  "doors": [[4, 4]],
+  "doors": [[4, 1], [4, 5]],
   "zones": [{"name": "轉角店面", "cell": [2, 4]}, {"name": "後場煎台", "cell": [8, 2]}],
   "rush": [{"fromSec": 50, "toSec": 90, "gapFactor": 0.65}, {"fromSec": 140, "toSec": 185, "gapFactor": 0.65}],
   "teaches": "轉角店面：前後只有一條走道，兩波上學人潮，靠檯面遞東西",
-  "starTune": {"1": [0.053, 0.234, 0.543], "2": [0.172, 0.293, 0.615], "3": [0.259, 0.386, 0.786], "4": [0.277, 0.469, 0.838]},
+  "starTune": {"1": [0.085, 0.245, 0.606], "2": [0.172, 0.293, 0.667], "3": [0.273, 0.405, 0.818], "4": [0.281, 0.473, 0.846]},
   "lane": [[9, 8], [0, 8]],
   "stand": [[0, 8], [2, 8], [4, 8], [6, 8], [8, 8]],
   "generated": {
     "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 29.9, "orders": 9, "fullScore": 470, "stars": [25, 110, 255]},
-      "2": {"intervalSec": 16.6, "orders": 17, "fullScore": 870, "stars": [150, 255, 535]},
-      "3": {"intervalSec": 12.4, "orders": 22, "fullScore": 1100, "stars": [285, 425, 865]},
-      "4": {"intervalSec": 10.7, "orders": 26, "fullScore": 1300, "stars": [360, 610, 1090]}
+      "1": {"intervalSec": 30.1, "orders": 9, "fullScore": 470, "stars": [40, 115, 285]},
+      "2": {"intervalSec": 16.7, "orders": 17, "fullScore": 870, "stars": [150, 255, 580]},
+      "3": {"intervalSec": 12.6, "orders": 22, "fullScore": 1100, "stars": [300, 445, 900]},
+      "4": {"intervalSec": 10.8, "orders": 26, "fullScore": 1300, "stars": [365, 615, 1100]}
     },
-    "workSec": {"egg-pancake": 27.895, "milk-tea": 10.686, "radish-cake": 19.981},
-    "patienceSec": [86.8, 45.0, 69.0, 62.8]
+    "workSec": {"egg-pancake": 26.324, "milk-tea": 10.686, "radish-cake": 22.076},
+    "patienceSec": [83.3, 49.7, 73.7, 59.2]
   }
 }

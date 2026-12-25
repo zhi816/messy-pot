@@ -5,7 +5,7 @@ import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
 import type { GameEvent } from '../../../shared/protocol.ts';
 import type { StationWire } from '../../../shared/sim/types.ts';
-import type { GameAudio } from '../../audio/index.ts';
+import { type GameAudio, KitchenCueTracker } from '../../audio/index.ts';
 import type { LinkState, Session } from '../../contract.ts';
 import { floatOf } from '../model/hud.ts';
 import { COIN, layOut, levelPics, photoSize } from '../model/pictures.ts';
@@ -95,6 +95,7 @@ export class Director {
 
   private readonly stage: Stage;
   private readonly overlay: Overlay;
+  private readonly cues = new KitchenCueTracker();
   private kit: Kit | null = null;
   private scene: Scene = { kind: 'none' };
   private play: PlayView | null = null;
@@ -339,6 +340,8 @@ export class Director {
     if (this.play?.map !== map || this.playing?.session !== s.session) {
       this.endPlay();
       this.play = new PlayView(this.stage, this.kit!, s.level, map, this.dressUp(s.level, map));
+      this.cues.reset();
+      this.cues.bind(s.level, map);
       this.lastLevel = s.level.id;
       this.layout = createScreenLayout(s.level, map);
       const me = s.session.me.peek();
@@ -361,6 +364,7 @@ export class Director {
         s.session.link.subscribe((next) => {
           if (this.prevLink === 'reconnecting' && next === 'online' && this.layout && this.play) {
             this.audio.suppressEntrance?.(600);
+            this.cues.suppress(performance.now() / 1000 + 0.6);
             const curMe = s.session.me.peek();
             const curMine = s.session.chefs().find((c) => c.seat === curMe);
             if (curMine) {
@@ -392,18 +396,23 @@ export class Director {
     this.localView = null;
     this.screenIndex = 0;
     this.prevLink = null;
-    this.audio.ambience({ chopping: 0, washing: 0, cooking: 0, fire: 0 });
+    this.cues.reset();
+    this.audio.ambience({ chopping: 0, washing: 0, pan: 0, oven: 0, fryer: 0, fire: 0 });
   }
 
   private happened(e: GameEvent): void {
     const { play } = this;
     if (!play || !this.playing) return;
-    this.audio.event(e, this.playing.session.me.peek());
+    const s = e.id ? play.map.byId.get(e.id) : undefined;
+    this.cues.noteEvent(e);
+    this.audio.event(e, this.playing.session.me.peek(), {
+      ...(s ? { stationKind: s.kind, ...(s.item ? { stationItem: s.item } : {}) } : {}),
+      container: play.level.container,
+    });
     if (e.e === 'guest') play.openDoor();
     if (e.seat !== undefined && (e.e === 'serve' || e.e === 'collect' || e.e === 'cut'))
       play.chef(e.seat)?.jump();
     const float = floatOf(e);
-    const s = e.id ? play.map.byId.get(e.id) : undefined;
     if (float && s) {
       const { w, h } = play.map.grid;
       this.overlay.float(float.text, float.good, worldX(w, s.x), badgeHeight(s) + 0.1, worldZ(h, s.y));
@@ -505,23 +514,49 @@ export class Director {
       u: s.u,
       safe: s.safe,
     });
-    this.noise(session, play);
+    this.noise(session, play, dt, tick, chefs, me);
   }
 
-  private noise(session: Session, play: PlayView): void {
-    const n = { chopping: 0, washing: 0, cooking: 0, fire: 0 };
-    if (session.room.peek()?.phase === 'playing' && !session.room.peek()?.pause) {
+  private noise(
+    session: Session,
+    play: PlayView,
+    dt: number,
+    tick: number,
+    chefs: ReturnType<Session['chefs']>,
+    me: number,
+  ): void {
+    const room = session.room.peek();
+    const playing = room?.phase === 'playing' && !room?.pause;
+    const n = { chopping: 0, washing: 0, pan: 0, oven: 0, fryer: 0, fire: 0 };
+    if (playing) {
       for (const s of play.map.stations) {
         const wire = session.entities.get(s.id) as StationWire | undefined;
         if (!wire) continue;
         if (wire.fire) n.fire++;
-        else if (wire.cook?.k !== undefined) n.cooking++;
+        else if (wire.cook?.k !== undefined) {
+          if (s.item === 'bake') n.oven++;
+          else if (s.item === 'fry') n.fryer++;
+          else n.pan++;
+        }
         if (wire.w?.k === undefined || wire.fire) continue;
         if (s.kind === 'board') n.chopping++;
         if (s.kind === 'sink') n.washing++;
       }
     }
     this.audio.ambience(n);
+    const mine = chefs.find((c) => c.seat === me);
+    const cues = this.cues.update({
+      entities: session.entities,
+      tick,
+      nowSec: performance.now() / 1000,
+      dt,
+      playing,
+      myMoving: Boolean(mine?.moving),
+    });
+    for (const cue of cues) {
+      if (cue.name === 'step') this.audio.step?.(cue.parity);
+      else this.audio.ui(cue.name);
+    }
   }
 
   private photograph(): void {

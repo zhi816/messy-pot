@@ -1,9 +1,12 @@
 import { type ReadonlySignal, signal } from '@preact/signals';
 import type { GameEvent } from '../../shared/protocol.ts';
 import { EntranceAudioGate } from './gate.ts';
-import { loudness, playChatter, playSfx, type SfxName } from './sfx.ts';
+import { type AudioEventContext, loudness, playChatter, playSfx, playStep, type SfxName } from './sfx.ts';
 import { KITCHEN, LOBBY, type Note, notesAt, type Song, swingOffset } from './song.ts';
 import { bass, mallet, noise, noiseBuffer, pluck, type Voice } from './voices.ts';
+
+export { KitchenCueTracker, RoomAudioTracker } from './cues.ts';
+export type { AudioEventContext } from './sfx.ts';
 
 /**
  * 遊戲聲音。設計前提是大家邊通話邊玩（GDD §5）：
@@ -19,11 +22,13 @@ export interface AudioSettings {
 
 export type MusicScene = 'lobby' | 'kitchen' | 'rush' | 'none';
 
-/** 持續發出的環境聲，數字是目前有幾個 */
+/** 持續發出的環境聲，數字是目前有幾個（烤爐、炸鍋、平底鍋已分開） */
 export interface Ambience {
   chopping: number;
   washing: number;
-  cooking: number;
+  pan: number;
+  oven: number;
+  fryer: number;
   fire: number;
 }
 
@@ -32,8 +37,10 @@ export interface GameAudio {
   set(patch: Partial<AudioSettings>): void;
   /** 在使用者第一次觸碰時呼叫（瀏覽器規定要有手勢才能出聲）；可重複呼叫 */
   unlock(): void;
-  event(e: GameEvent, me: number): void;
+  event(e: GameEvent, me: number, ctx?: AudioEventContext): void;
   ui(name: SfxName): void;
+  /** 播自己的極輕腳步聲，parity 交替左右腳音高 */
+  step?(parity?: number): void;
   scene(s: MusicScene): void;
   /** 每個畫格或狀態變動時呼叫 */
   ambience(a: Ambience): void;
@@ -70,7 +77,7 @@ export function createAudio(): GameAudio {
   let recent: number[] = [];
   let fireActive = false;
 
-  const play = (name: SfxName, gain = 1, delay = 0, guestId?: number): void => {
+  const play = (name: SfxName, gain = 1, delay = 0, guestId?: number, parity?: number): void => {
     if (graph?.ctx.state !== 'running' || gain <= 0 || settings.value.sfx === 0) return;
     const now = graph.ctx.currentTime;
     recent = recent.filter((t) => t > now - 0.35);
@@ -78,6 +85,7 @@ export function createAudio(): GameAudio {
     recent.push(now);
     const v: Voice = { ctx: graph.ctx, out: graph.sfx, t: now + 0.005 + delay, gain };
     if (name === 'chatter' && guestId !== undefined) playChatter(v, guestId);
+    else if (name === 'step' && parity !== undefined) playStep(v, parity);
     else playSfx(name, v);
   };
 
@@ -110,13 +118,14 @@ export function createAudio(): GameAudio {
       // 來電或切換 app 後，iOS 會把狀態變成 interrupted，下一次觸碰時恢復
       if (graph && graph.ctx.state !== 'running') void graph.ctx.resume().catch(() => {});
     },
-    event(e, me) {
+    event(e, me, ctx) {
       if (!graph) return;
-      const cues = gate.decide(e, graph.ctx.currentTime, fireActive);
+      const cues = gate.decide(e, graph.ctx.currentTime, fireActive, ctx);
       const mine = e.seat === undefined || e.seat === me;
       for (const cue of cues) play(cue.name, loudness(cue.name, mine), cue.delay, cue.guestId);
     },
     ui: (name) => play(name),
+    step: (parity = 0) => play('step', 1, 0, undefined, parity),
     scene(next) {
       if (next === scene) return;
       if (next === 'lobby' || next === 'none') gate.reset();
@@ -184,7 +193,7 @@ function createGraph(): Graph | null {
   }
 }
 
-/** 切菜、洗盤、滋滋聲：一直開著的濾波雜訊，用音量控制有沒有聲音 */
+/** 切菜、洗盤、平底鍋滋滋、烤爐烘烤、炸鍋油炸、火焰：一直開著的濾波雜訊，用音量控制有沒有聲音 */
 export function createLoops(ctx: AudioContext, out: AudioNode): (a: Ambience) => void {
   const bed = (freq: number, q: number, type: BiquadFilterType): GainNode => {
     const src = ctx.createBufferSource();
@@ -201,6 +210,8 @@ export function createLoops(ctx: AudioContext, out: AudioNode): (a: Ambience) =>
     return gain;
   };
   const sizzle = bed(6200, 0.6, 'highpass');
+  const oven = bed(480, 0.7, 'lowpass');
+  const fryer = bed(2800, 1.1, 'bandpass');
   const water = bed(1500, 0.8, 'bandpass');
   const flame = bed(420, 0.5, 'bandpass');
   let nextChop = 0;
@@ -212,11 +223,13 @@ export function createLoops(ctx: AudioContext, out: AudioNode): (a: Ambience) =>
       // 一人一秒約四下；人多時快一點，但不會變成噪音
       nextChop = now + 0.26 / Math.min(1.6, 0.8 + a.chopping * 0.2);
     }
-    const key = `${a.cooking}/${a.washing}/${a.fire}`;
+    const key = `${a.pan}/${a.oven}/${a.fryer}/${a.washing}/${a.fire}`;
     if (key === last) return;
     last = key;
     const level = (n: number, base: number) => (n > 0 ? base * Math.min(2, 0.7 + n * 0.3) : 0);
-    sizzle.gain.setTargetAtTime(level(a.cooking, 0.02), now, 0.2);
+    sizzle.gain.setTargetAtTime(level(a.pan, 0.02), now, 0.2);
+    oven.gain.setTargetAtTime(level(a.oven, 0.035), now, 0.25);
+    fryer.gain.setTargetAtTime(level(a.fryer, 0.028), now, 0.18);
     water.gain.setTargetAtTime(level(a.washing, 0.07), now, 0.1);
     flame.gain.setTargetAtTime(level(a.fire, 0.22), now, 0.15);
   };

@@ -49,6 +49,33 @@ function dish(id: string): Item {
   return container === null ? { t: 'food', p: parts[0]! } : { t: 'plate', c: parts };
 }
 
+/** 舊的 1-3（11×9）。下面的錯誤都從它改出來，現在的 1-3 再換地圖也不影響 */
+const OLD_13 = {
+  size: [11, 9],
+  grid: [
+    '####E######',
+    '#,,,,t,,,,#',
+    '#hth,h,hth#',
+    '#,,,,,,,,,#',
+    'W.=SS.===.D',
+    '1.........=',
+    '=.........=',
+    '2.........=',
+    '#3=C=C=SST#',
+  ],
+  tables: [
+    { kind: 'round', at: [2, 2], size: [1, 1] },
+    { kind: 'round', at: [5, 1], size: [1, 1] },
+    { kind: 'round', at: [8, 2], size: [1, 1] },
+  ],
+  spawns: [
+    [3, 5],
+    [6, 5],
+    [3, 6],
+    [6, 6],
+  ],
+};
+
 describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）', () => {
   it('現有 30 關全部通過 levels.py check', () => {
     const ids = fs
@@ -63,8 +90,28 @@ describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）
     });
   });
 
+  it('只有一條路的地圖過不了：客人區單線、廚房兩半只有一個開口', () => {
+    const one = /只有一條路/;
+    // 舊的 1-3：中間那張桌子把客人區切成左右兩條死路
+    const [aisle, gate] = pyCheck([
+      { ...readRaw('1-3'), ...OLD_13 },
+      // 3-4 只留下面那一個開口
+      setCell(readRaw('3-4'), 5, 1, '='),
+    ]);
+    expect(aisle!.join('\n')).toMatch(one);
+    expect(gate!.join('\n')).toMatch(one);
+  });
+
+  it('只夠站一個人的角落不算死路：旁邊要有椅子或設備', () => {
+    // 5-4 左後方油炸機旁邊那一格，只有炸東西的人會站
+    expect(pyCheck([readRaw('5-4')])[0]).toEqual([]);
+    // 走道盡頭多一格空的、旁邊什麼都沒有，走進去只能退出來
+    const [errs] = pyCheck([setCell(readRaw('4-2'), 1, 6, ',')]);
+    expect(errs!.join('\n')).toMatch(/只有一條路/);
+  });
+
   it('一次驗證 15 種錯誤情境皆會被 check(lv) 攔下', () => {
-    const l13 = readRaw('1-3');
+    const l13: Record<string, unknown> = { ...readRaw('1-3'), ...OLD_13 };
     const l15 = readRaw('1-5');
     const l21 = readRaw('2-1');
     const l11 = readRaw('1-1');
@@ -174,11 +221,11 @@ describe('W5 (1/3)：內外場地板、兩畫面與大圓桌互動', () => {
   it('內場地板 = 0、外場（,、E、h、t）= 1，大場地有兩個共用一排的畫面', () => {
     const l13 = parseLevel(levelById('1-3')!);
     expect(l13.entrance).toBeDefined();
-    expect(l13.floor[cellOf(l13.grid, 4, 0)]).toBe(1); // E
+    expect(l13.floor[cellOf(l13.grid, 3, 0)]).toBe(1); // E
     expect(l13.floor[cellOf(l13.grid, 2, 1)]).toBe(1); // ,
-    expect(l13.floor[cellOf(l13.grid, 2, 2)]).toBe(1); // t
-    expect(l13.floor[cellOf(l13.grid, 1, 2)]).toBe(1); // h
-    expect(l13.floor[cellOf(l13.grid, 5, 5)]).toBe(0); // .
+    expect(l13.floor[cellOf(l13.grid, 2, 4)]).toBe(1); // t
+    expect(l13.floor[cellOf(l13.grid, 2, 3)]).toBe(1); // h
+    expect(l13.floor[cellOf(l13.grid, 9, 5)]).toBe(0); // .
 
     for (const id of ['1-5', '1-6', '3-6']) {
       const lv = levelById(id)!;

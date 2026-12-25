@@ -88,6 +88,8 @@ interface OrderState {
   hurry?: true;
   /** 吃完再點一輪 */
   again?: true;
+  /** 續點客人保留第一張單的單號（顏色種子用） */
+  guest?: number;
   /** 指名結帳：菜價先記在 held，收錢時才入帳 */
   named?: true;
   held: number;
@@ -111,6 +113,8 @@ interface OrderState {
 interface CallState {
   /** 對應原本訂單的客人編號 */
   id?: number;
+  /** 續點客人保留第一張單的單號（顏色種子用） */
+  guest?: number;
   at: string;
   /** 櫃檯模式：客人站在第幾個 stand */
   stand?: number;
@@ -555,11 +559,13 @@ export class Game {
       const done = this.tick + (seated ? RULES.eatTicks : RULES.named.counterDelayTicks);
       if (seated) {
         st.eat = done;
+        st.guest = order.guest ?? order.id;
         if (order.again) st.again = true;
       }
       if (order.named) {
         this.call = {
           id: order.id,
+          ...(order.guest !== undefined && order.guest !== order.id ? { guest: order.guest } : {}),
           at: station.id,
           ...(order.stand !== undefined ? { stand: order.stand } : {}),
           seat: null,
@@ -745,6 +751,7 @@ export class Game {
       const st = this.kitchen.at(table.id);
       if (st.eat !== undefined && this.tick >= st.eat) {
         delete st.eat;
+        if (!st.again) delete st.guest;
         this.clearTable(st);
       }
       if (st.tip && this.tick > st.tip.d) delete st.tip;
@@ -942,10 +949,12 @@ export class Game {
     const tableSt = this.kitchen.at(order.at!);
     tableSt.eat = done;
     tableSt.on = [...order.r];
+    tableSt.guest = order.guest ?? order.id;
     if (order.again) tableSt.again = true;
     if (order.named) {
       this.call = {
         id: order.id,
+        ...(order.guest !== undefined && order.guest !== order.id ? { guest: order.guest } : {}),
         at: order.at!,
         seat: null,
         k: done,
@@ -1524,9 +1533,15 @@ export class Game {
     }
 
     const now = p.now;
+    const chairs = this.tables.filter((t) => t.table === now.table && !this.kitchen.closed(t));
+    if (!now.door) {
+      // 留桌之後，那一桌的客人吃完就走，不再點第二輪；不然桌子空不出來
+      for (const t of chairs) delete this.kitchen.at(t.id).again;
+      // 開門前有人斷線或回來，來幾位就跟著改
+      if (now.warned !== null) now.size = Math.min(chairs.length, rules.size(defs[now.i]!.size, this.pace));
+    }
     if (now.warned === null) {
       if (this.tick < now.due - rules.warnTicks) return;
-      const chairs = this.tables.filter((t) => t.table === now.table && !this.kitchen.closed(t));
       now.size = Math.min(chairs.length, rules.size(defs[now.i]!.size, this.pace));
       now.warned = this.tick;
       if (now.size === 0) {
@@ -1550,26 +1565,26 @@ export class Game {
       const q = this.queue;
       const half = this.kitchen.halved ? 1 : 0;
       const menu = partyMenu(cycleOf(this.level, half, this.pace), q.taken[half]).map((r) => [...r]);
-      const chairs = free.slice(0, now.size);
+      const seats = free.slice(0, now.size);
       // 最後坐下的那一位也要有時間做完，不然整桌都不來了
       const lastSeat = Math.max(
-        ...chairs.map((t, n) => n * rules.doorGapTicks + this.guestEntranceTicks(t, undefined)),
+        ...seats.map((t, n) => n * rules.doorGapTicks + this.guestEntranceTicks(t, undefined)),
       );
       const work = Math.max(...menu.map((r) => orderWork(this.level, r))) * TICK_HZ;
       if (left < lastSeat + work) {
         p.now = null;
         return;
       }
-      now.door = { k: this.tick, first: q.next, chairs: chairs.map((t) => t.id), menu };
+      now.door = { k: this.tick, first: q.next, chairs: seats.map((t) => t.id), menu };
       // 用掉接下來的名額：這一波之後會空一陣子，整關的總人數不變
       q.next += now.size;
       q.taken[half] += menu.length;
     }
 
-    const { k, first, chairs, menu } = now.door;
+    const { k, first, chairs: seats, menu } = now.door;
     while (now.came < now.size && this.tick >= k + now.came * rules.doorGapTicks) {
       const n = now.came++;
-      const seat = this.map.byId.get(chairs[n]!)!;
+      const seat = this.map.byId.get(seats[n]!)!;
       const at = this.tick + this.guestEntranceTicks(seat, undefined);
       const id = first + n;
       const guest = { id, at: seat.id, open: this.tick, seat: at };
@@ -1626,7 +1641,11 @@ export class Game {
     const seat = at ? this.map.byId.get(at) : undefined;
     // 剛續點過的客人不會再續一次
     const second = seat !== undefined && this.kitchen.at(seat.id).again === true;
-    if (seat) delete this.kitchen.at(seat.id).again;
+    const firstGuest = second ? this.kitchen.at(seat.id).guest : undefined;
+    if (seat) {
+      delete this.kitchen.at(seat.id).again;
+      delete this.kitchen.at(seat.id).guest;
+    }
     this.orders.push({
       id,
       r,
@@ -1635,6 +1654,7 @@ export class Game {
       n,
       d: this.start === null ? null : this.tick + n,
       held: 0,
+      ...(firstGuest !== undefined ? { guest: firstGuest } : {}),
       ...(seat && !isBuffet ? { at: seat.id, ask: true as const } : {}),
       ...(seat && isBuffet
         ? { at: seat.id, buffet: { stage: 'plate' as const, plate: !hasBuffet, minLeft: 1 } }
@@ -1857,6 +1877,7 @@ export class Game {
     if (this.terrain.dynamic) out.m = this.ground;
     for (const o of this.orders) {
       const wire: OrderWire = { r: o.r, got: o.got, b: o.b, d: o.d, n: o.n };
+      if (o.guest !== undefined && o.guest !== o.id) wire.guest = o.guest;
       if (o.at) wire.at = o.at;
       if (o.stand !== undefined) wire.stand = o.stand;
       if (o.party) wire.party = o.party.i;
@@ -1906,9 +1927,10 @@ export class Game {
       };
     }
     if (this.call?.on) {
-      const { id, at, stand, seat, k, g, pay, tip } = this.call;
+      const { id, guest, at, stand, seat, k, g, pay, tip } = this.call;
       out.n = {
         ...(id !== undefined ? { id } : {}),
+        ...(guest !== undefined ? { guest } : {}),
         at,
         ...(stand !== undefined ? { stand } : {}),
         seat,
