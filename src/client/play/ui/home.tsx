@@ -10,10 +10,25 @@ import { starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { Button, Pic } from './parts.tsx';
 
+const NAME_SEGMENTER = new Intl.Segmenter('zh-Hant', { granularity: 'grapheme' });
+/** 最長 12 個家庭 ZWJ 表情符號（與 src/shared/name.ts 相同上限） */
+const MAX_NAME_UNITS = 132;
+
+function clipName(raw: string): string {
+  const kept = [...NAME_SEGMENTER.segment(raw)].slice(0, ROOM.nameMaxLength).map((s) => s.segment);
+  let out = kept.join('');
+  while (out.length > MAX_NAME_UNITS && kept.length > 0) {
+    kept.pop();
+    out = kept.join('');
+  }
+  return out;
+}
+
 /** 暱稱輸入框：打完就存，沒打也能玩（用預設的名字） */
 export function NameField({ store }: { store: Store }) {
   const { identity } = store.platform;
   const [text, setText] = useState(identity.named.value ? identity.profile.value.name : '');
+  const composing = useRef(false);
   const save = () => {
     const name = parseName(text);
     if (name && name !== identity.profile.peek().name) identity.update({ name });
@@ -28,11 +43,28 @@ export function NameField({ store }: { store: Store }) {
       <input
         value={text}
         placeholder={identity.profile.value.name}
-        maxLength={ROOM.nameMaxLength}
         autocomplete="off"
         spellcheck={false}
         enterkeyhint="done"
-        onInput={(e) => setText(e.currentTarget.value)}
+        onCompositionStart={() => {
+          composing.current = true;
+        }}
+        onCompositionEnd={(e) => {
+          composing.current = false;
+          const next = clipName(e.currentTarget.value);
+          if (next !== e.currentTarget.value) e.currentTarget.value = next;
+          setText(next);
+        }}
+        onInput={(e) => {
+          const val = e.currentTarget.value;
+          if (composing.current || (e as InputEvent).isComposing) {
+            setText(val);
+            return;
+          }
+          const next = clipName(val);
+          if (next !== val) e.currentTarget.value = next;
+          setText(next);
+        }}
         onBlur={save}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();

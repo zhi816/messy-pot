@@ -317,3 +317,87 @@ describe('結算版面', () => {
     expect(css).toMatch(/\.sheet\s*\{[^}]*touch-action:\s*pan-y/s);
   });
 });
+
+describe('暱稱輸入框 NameField', () => {
+  async function mountName() {
+    const { NameField } = await import('../../../src/client/play/ui/home.tsx');
+    const profile = signal({ id: 'x', key: 'y', name: '預設名', look: DEFAULT_LOOK });
+    const saved: string[] = [];
+    const store = {
+      platform: {
+        identity: {
+          profile,
+          named: signal(false),
+          update: (patch: { name?: string }) => {
+            if (patch.name) saved.push(patch.name);
+            profile.value = { ...profile.peek(), ...patch };
+          },
+        },
+      },
+    } as unknown as Store;
+    render(h(NameField, { store }), root as never);
+    await paint();
+    const input = root.all('input')[0]!;
+    return { input, saved };
+  }
+
+  it('12 個中文字可以完整輸入並儲存', async () => {
+    const { input, saved } = await mountName();
+    expect((input as unknown as { maxLength?: number }).maxLength).toBeUndefined();
+    const twelve = '一二三四五六七八九十甲乙';
+    input.type(twelve);
+    await paint();
+    expect(input.value).toBe(twelve);
+    input.blur();
+    await paint();
+    expect(saved).toEqual([twelve]);
+  });
+
+  it('12 個四人家庭表情符號可以完整輸入並儲存（132 UTF-16 code units）', async () => {
+    const { input, saved } = await mountName();
+    const twelveFam = '👨‍👩‍👧‍👦'.repeat(12);
+    expect(twelveFam.length).toBe(132);
+    input.type(twelveFam);
+    await paint();
+    expect(input.value).toBe(twelveFam);
+    input.blur();
+    await paint();
+    expect(saved).toEqual([twelveFam]);
+  });
+
+  it('第 13 個字（中文或家庭表情）會被擋掉，只留前 12 個', async () => {
+    const { input, saved } = await mountName();
+    input.type('一二三四五六七八九十甲乙丙');
+    await paint();
+    expect(input.value).toBe('一二三四五六七八九十甲乙');
+    input.blur();
+    await paint();
+    expect(saved.at(-1)).toBe('一二三四五六七八九十甲乙');
+
+    const fam13 = '👨‍👩‍👧‍👦'.repeat(13);
+    input.type(fam13);
+    await paint();
+    expect(input.value).toBe('👨‍👩‍👧‍👦'.repeat(12));
+    input.blur();
+    await paint();
+    expect(saved.at(-1)).toBe('👨‍👩‍👧‍👦'.repeat(12));
+  });
+
+  it('注音／拼音組字中途超過 12 個字元不截斷，compositionend 才截到 12 個字', async () => {
+    const { input, saved } = await mountName();
+    const mid = '一二三四五六七八九十甲ㄅㄆㄇㄈ';
+    input.dispatchEvent(new Event('compositionstart'));
+    input.type(mid);
+    await paint();
+    expect(input.value).toBe(mid);
+
+    const committed = '一二三四五六七八九十甲乙丙';
+    input.value = committed;
+    input.dispatchEvent(new Event('compositionend'));
+    await paint();
+    expect(input.value).toBe('一二三四五六七八九十甲乙');
+    input.blur();
+    await paint();
+    expect(saved).toEqual(['一二三四五六七八九十甲乙']);
+  });
+});
