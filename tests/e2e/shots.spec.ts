@@ -185,6 +185,11 @@ if (WHAT === 'stills') {
       await settle(page, 700);
       await shoot(page, `鍵盤_打ID_${label}`);
       await kb(0);
+      const guest = await open(browser, size, { n: 2, safe, who: 7, name: '小芳' });
+      await guest.page.goto('/r/K7M4');
+      await dressed(guest.page);
+      await settle(guest.page);
+      await both(guest.page, `首頁_朋友邀請_${label}`);
       if (after) {
         await page.reload();
         await dressed(page);
@@ -270,7 +275,14 @@ if (WHAT === 'stills') {
 
   test('從主畫面打開，直的橫的來回轉', async ({ browser }) => {
     const up = { width: 390, height: 844 };
-    const c = await open(browser, up, { n: 5, who: 8, ua: IPHONE('27.1'), standalone: true, name: '小宇' });
+    const c = await open(browser, up, {
+      n: 5,
+      who: 8,
+      ua: IPHONE('27.1'),
+      standalone: true,
+      keyboard: true,
+      name: '小宇',
+    });
     const { page } = c;
     const TALL = { top: 47, right: 0, bottom: 34, left: 0 };
     const cdp = await page.context().newCDPSession(page);
@@ -285,6 +297,13 @@ if (WHAT === 'stills') {
     await dressed(page);
     await settle(page);
     await both(page, '主畫面版_直的_首頁轉90度');
+    await page.locator('.field input').tap();
+    await page.evaluate(() => (window as never as { keyboard(h: number): void }).keyboard(336));
+    await settle(page, 700);
+    await shoot(page, '主畫面版_直的_打字轉90度');
+    await page.evaluate(() => (window as never as { keyboard(h: number): void }).keyboard(0));
+    await page.locator('.field input').blur();
+    await settle(page, 600);
     const turn = async (size: typeof up, insets: Safe, name: string) => {
       await pad(insets);
       await page.setViewportSize(size);
@@ -300,10 +319,9 @@ if (WHAT === 'stills') {
     await settle(page);
     await both(page, '主畫面版_直的_大廳轉90度');
     await c
-      .button(/^第一爐|^開爐|，/)
-      .first()
+      .button(new RegExp(`^${levelById('4-1')!.name}，`))
       .tap();
-    await expect.poll(() => c.room!.level, { timeout: 20_000 }).toBeTruthy();
+    await expect.poll(() => c.room!.level, { timeout: 20_000 }).toBe('4-1');
     await c.button(/^開始/).tap();
     await page.locator('.today').waitFor({ timeout: 90_000 });
     await settle(page, 700);
@@ -361,10 +379,13 @@ if (WHAT === 'stills') {
       console.log('CHECK', `${id} 少一個人按，等 6.5 秒後的階段`, a.room!.phase);
       await shoot(a.page, `${id}_2等其他人_667x325`);
     }
-    await b
-      .button(/^看好了/)
-      .tap({ timeout: 5000 })
-      .catch(() => {});
+    if (b.room!.phase !== 'playing')
+      await b
+        .button(/^看好了/)
+        .tap({ timeout: after ? 60_000 : 5000 })
+        .catch((e) => {
+          if (after) throw e;
+        });
     for (const c of cooks) await c.phase('playing', 60_000);
     const began = Date.now();
     await pair('3第0秒');
@@ -401,8 +422,10 @@ if (WHAT === 'stills') {
       await pair('6忙碌');
       for (const [i, m] of mates.entries()) m.net.emote(i);
       const shout = async (c: Cook, k: number) => {
-        await c.page.locator('.hand.face').tap({ timeout: 8000 });
-        await c.page.locator('.emotes button').nth(k).tap({ timeout: 8000 });
+        // 軟體畫圖一秒只有幾格，等「按得到」會等到過期：這裡只要畫面，直接按
+        await c.page.evaluate(() => document.querySelector<HTMLElement>('.hand.face')?.click());
+        await c.page.locator('.emotes').waitFor({ timeout: 8000 });
+        await c.page.evaluate((n) => document.querySelectorAll<HTMLElement>('.emotes button')[n]?.click(), k);
       };
       await Promise.all([shout(a, 2), shout(b, 4)]).catch((e) =>
         console.log('emote', String(e).slice(0, 200)),
