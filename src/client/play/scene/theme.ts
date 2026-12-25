@@ -1,5 +1,3 @@
-import dolls from '../../../../assets/glb/characters/dolls.json' with { type: 'json' };
-import dollsUrl from '../../../../assets/glb/characters/dolls-lite.glb?url';
 import dining from '../../../../assets/glb/dining/dining.json' with { type: 'json' };
 import diningUrl from '../../../../assets/glb/dining/dining-lite.glb?url';
 import guests from '../../../../assets/glb/guests/guests.json' with { type: 'json' };
@@ -18,10 +16,10 @@ import tools from '../../../../assets/glb/shops/tools.json' with { type: 'json' 
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import { glbLoader, readParts } from './assets.ts';
 import type { Kit, Part } from './kit.ts';
-import { type Book, type DollBook, type GuestBook, type ShopPlan, Theme } from './theme-model.ts';
+import { type Book, type GuestBook, type ShopPlan, Theme } from './theme-model.ts';
 
 /**
- * 新一套模型（店面、公仔、豆豆客人、桌椅）的檔案。
+ * 新一套模型（店面、豆豆客人、桌椅）的檔案。
  * 只有清單上的關卡會用到，進那一關才下載，不算在首次載入裡。
  * 4-1 走舊的 shops-lite＋tools；雙畫面六關各走自己的 <關卡>-lite.glb＋tables-lite.glb。
  */
@@ -63,17 +61,17 @@ const TWO_SCREEN_SHOPS: Readonly<
   },
 };
 
-let sharedParts: Promise<readonly [Part[], Part[], Part[]]> | null = null;
+let sharedParts: Promise<readonly [Part[], Part[]]> | null = null;
 let singleParts: Promise<readonly [Part[], Part[]]> | null = null;
 let tablesData: Promise<{ parts: Part[]; book: Book }> | null = null;
 const shopCache = new Map<string, Promise<ShopFile>>();
 
-/** 桌椅、公仔、客人三份共用檔案；失敗了下次再試 */
-function loadShared(): Promise<readonly [Part[], Part[], Part[]]> {
+/** 桌椅、客人兩份共用檔案；失敗了下次再試 */
+function loadShared(): Promise<readonly [Part[], Part[]]> {
   if (!sharedParts) {
     const loader = glbLoader();
-    sharedParts = Promise.all([diningUrl, dollsUrl, guestsUrl].map((url) => readParts(url, loader))).then(
-      ([d, c, g]) => [d!, c!, g!] as const,
+    sharedParts = Promise.all([diningUrl, guestsUrl].map((url) => readParts(url, loader))).then(
+      ([d, g]) => [d!, g!] as const,
     );
     sharedParts.catch(() => {
       sharedParts = null;
@@ -131,17 +129,16 @@ export async function loadTheme(base: Kit, level: LevelDef): Promise<Theme | nul
   const single = singlePlans[level.id];
   if (single) {
     if (single.map.join('\n') !== level.map.join('\n')) return null;
-    const [[hall, doll, guest], [shop, tool]] = await Promise.all([loadShared(), loadSingleShop()]);
+    const [[hall, guest], [shop, tool]] = await Promise.all([loadShared(), loadSingleShop()]);
     return new Theme(base, level.id, single, {
       shop: { parts: shop, book: shops as unknown as Book },
       tools: { parts: tool, book: tools as unknown as Book },
       dining: { parts: hall, book: dining as unknown as Book },
-      dolls: { parts: doll, book: dolls as unknown as DollBook },
       guests: { parts: guest, book: guests as unknown as GuestBook },
     });
   }
   if (!Object.hasOwn(TWO_SCREEN_SHOPS, level.id)) return null;
-  const [[hall, doll, guest], table, shop] = await Promise.all([
+  const [[hall, guest], table, shop] = await Promise.all([
     loadShared(),
     loadTables(),
     loadTwoScreenShop(level.id),
@@ -151,7 +148,6 @@ export async function loadTheme(base: Kit, level: LevelDef): Promise<Theme | nul
     shop: { parts: shop.parts, book: shop.book },
     dining: { parts: hall, book: dining as unknown as Book },
     tables: table,
-    dolls: { parts: doll, book: dolls as unknown as DollBook },
     guests: { parts: guest, book: guests as unknown as GuestBook },
   });
 }

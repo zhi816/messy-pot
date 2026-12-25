@@ -102,9 +102,6 @@ export class Director {
   /** 每一關的新店面：還在下載就是沒有，下載不到或沒有新店面是 null */
   private readonly themes = new Map<string, Theme | null>();
   private readonly fetching = new Set<string>();
-  private lastLevel = '';
-  /** 結算時站出來的人穿的是哪一套 */
-  private lineTheme: Theme | null = null;
   private playing: { session: Session; level: string } | null = null;
   private readonly line = new Map<number, Chef>();
   private rug: ReturnType<Stage['mesh']> | null = null;
@@ -294,12 +291,6 @@ export class Director {
   }
 
   private lineUp(s: Extract<Scene, { kind: 'chefs' }>): void {
-    // 結算時站出來的是剛剛那幾個人；大廳和首頁還是舊的那套
-    const theme = s.spots ? (this.themes.get(this.lastLevel) ?? null) : null;
-    if (theme !== this.lineTheme) {
-      this.clearLine();
-      this.lineTheme = theme;
-    }
     if (!this.rug) {
       this.rug = this.stage.mesh(podium('#f3e8d1', '#a9bca4'));
       this.stage.scene.add(this.rug);
@@ -318,7 +309,7 @@ export class Director {
       const chef = this.line.get(a.seat);
       if (chef) chef.wear(a.look);
       else {
-        const made = new Chef(this.stage, this.kit!, a.look, theme?.doll(a.seat));
+        const made = new Chef(this.stage, this.kit!, a.look);
         this.stage.scene.add(made.root);
         made.jump();
         this.line.set(a.seat, made);
@@ -343,7 +334,6 @@ export class Director {
       this.play = new PlayView(this.stage, this.kit!, s.level, map, this.dressUp(s.level, map));
       this.cues.reset();
       this.cues.bind(s.level, map);
-      this.lastLevel = s.level.id;
       this.layout = createScreenLayout(s.level, map);
       const me = s.session.me.peek();
       const mine = s.session.chefs().find((c) => c.seat === me);

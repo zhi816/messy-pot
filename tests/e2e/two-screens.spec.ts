@@ -8,6 +8,7 @@ import { Cook, closeAll, gather, startLevel } from './cook.ts';
 
 /**
  * 雙畫面的大店從頭玩到尾，一個人和兩個人各一次。沒過的關卡不能從 release.ts 的鎖定名單拿掉。
+ * 星數不在這裡看：這裡的廚師點得比人慢，難度由 levels.py 和 tests/helpers/human.ts 模擬。
  * 一局 4–5 分鐘，平常不跑：E2E_SCREENS=1-5,4-6 npx playwright test tests/e2e/two-screens.spec.ts
  */
 test.afterEach(closeAll);
@@ -15,11 +16,20 @@ test.afterEach(closeAll);
 /** 一直點、卻這麼久沒有走動也沒有做成任何事，就是卡住了 */
 const STUCK_MS = 45_000;
 
-/** 每隔一下做一次 act，直到 ok；40 秒還不行就說是哪一步 */
-async function keep(step: string, ok: () => boolean, act: () => Promise<unknown>): Promise<void> {
+/** 每隔一下做一次 act，直到 ok；40 秒還不行就拍下兩個人的畫面，說是哪一步 */
+async function keep(
+  cooks: readonly Cook[],
+  step: string,
+  ok: () => boolean,
+  act: () => Promise<unknown>,
+): Promise<void> {
   const end = Date.now() + 40_000;
   while (!ok()) {
-    if (Date.now() > end) throw new Error(`做不到：${step}`);
+    if (Date.now() > end) {
+      for (const [n, c] of cooks.entries()) await c.shot(`stuck-${n + 1}`);
+      const at = cooks.map((c) => JSON.stringify(c.entity(`c${c.me}`))).join('／');
+      throw new Error(`做不到：${step} ${at}`);
+    }
     await act();
     for (let n = 0; n < 12 && !ok(); n++) await new Promise((r) => setTimeout(r, 200));
   }
@@ -51,12 +61,18 @@ for (const [i, levelId] of levels.entries())
         const inZone = (z: number, list: readonly Station[]) =>
           list.filter((s) => isStationInScreen(layout, z, s));
         const from = inZone(0, crates).length >= inZone(1, crates).length ? 0 : 1;
-        const pass = map.stations.filter(
+        // 傳菜的地方：兩邊都碰得到的檯面，或從這一區送到那一區的輸送帶
+        const both = map.stations.filter(
           (s) => s.kind === 'counter' && isStationInScreen(layout, 0, s) && isStationInScreen(layout, 1, s),
         );
-        expect(pass.length, '中間有兩邊都碰得到的檯面').toBeGreaterThan(0);
+        const belts = map.stations.filter((s) => s.kind === 'belt' && s.dir === (from === 0 ? 1 : 3));
+        const line = belts.filter((s) => s.y === belts[0]!.y).sort((a, b) => (a.x - b.x) * (from ? -1 : 1));
+        const mid = both[Math.floor(both.length / 2)];
+        const [put, take] = mid ? [mid, mid] : [line[0], line.at(-1)];
+        expect(put && take, '中間有兩邊都碰得到的檯面或輸送帶').toBeTruthy();
         const settled = (z: number) => host.screenIndex() === z && mate.screenIndex() === 1 - z;
         await keep(
+          cooks,
           '各走到一區',
           () => settled(from),
           async () => {
@@ -65,24 +81,28 @@ for (const [i, levelId] of levels.entries())
           },
         );
         const crate = inZone(from, crates)[0]!;
-        const desk = pass[Math.floor(pass.length / 2)]!;
         await keep(
+          cooks,
           '拿食材',
           () => Boolean(hold(host)),
           () => host.tap(crate.id),
         );
         await keep(
-          '放上中間的檯面',
+          cooks,
+          '放上中間',
           () => !hold(host),
-          () => host.tap(desk.id),
+          () => host.tap(put!.id),
         );
         await keep(
+          cooks,
           '另一區的人拿走',
           () => Boolean(hold(mate)),
-          () => mate.tap(desk.id),
+          () => mate.tap(take!.id),
         );
         expect(mate.screenIndex(), '拿到的時候還在自己那一區').toBe(1 - from);
-        console.log(`[${levelId} ${crew}人] 傳菜 ${crate.id} → ${desk.id}，第 ${host.tick} tick`);
+        console.log(
+          `[${levelId} ${crew}人] 傳菜 ${crate.id} → ${put!.id} → ${take!.id}，第 ${host.tick} tick`,
+        );
       }
 
       const seen = cooks.map(() => new Set<number>());
@@ -130,7 +150,6 @@ for (const [i, levelId] of levels.entries())
           `點了 ${cooks.map((c) => c.taps).join('／')} 下`,
       );
       expect(r.served).toBeGreaterThan(0);
-      expect(r.stars, '至少 1 顆星').toBeGreaterThanOrEqual(1);
       expect(new Set(seen.flatMap((s) => [...s])).size, '兩區都去過').toBe(2);
       for (const s of still) expect(s.worst, s.where).toBeLessThan(STUCK_MS);
       expect(cooks.flatMap((c) => c.errors)).toEqual([]);

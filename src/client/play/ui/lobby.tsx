@@ -2,12 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ROOM } from '../../../shared/config.ts';
 import { levelsOf, VENUES } from '../../../shared/levels/index.ts';
 import type { VenueDef } from '../../../shared/levels/types.ts';
-import { DEFAULT_LOOK, LOOK_OPTIONS, randomLook } from '../../../shared/look.ts';
+import { DEFAULT_LOOK, LOOK_OPTIONS, shuffleLook } from '../../../shared/look.ts';
 import type { RoomState } from '../../../shared/protocol.ts';
 import type { Session } from '../../contract.ts';
 import { hardOf, type LevelView, levelViews, menuOf } from '../model/hud.ts';
-import { hasHat, hatName, LOOK_ROWS, seatColor } from '../model/looks.ts';
-import { bodyPic, hatPic, scenePic, signatureOf, starPic } from '../model/pictures.ts';
+import { CHARACTERS, outfitName, seatColor } from '../model/looks.ts';
+import { bodyPic, facePic, scenePic, signatureOf, starPic } from '../model/pictures.ts';
 import { screen } from '../screen.ts';
 import type { Store } from '../store.ts';
 import { useShareLook } from './look.tsx';
@@ -20,7 +20,7 @@ const minutes = (seconds: number) => {
   return `${Number.isInteger(m) ? m : m.toFixed(1)} 分鐘`;
 };
 
-/** 大廳：左邊是自己、帽子和朋友，右邊往下捲選關。房主選關和開始，其他人看得到選了哪一關 */
+/** 大廳：左邊是自己、角色和朋友，右邊往下捲選關。房主選關和開始，其他人看得到選了哪一關 */
 export function Lobby({ store, session, room }: { store: Store; session: Session; room: RoomState }) {
   const me = session.me.value;
   const host = room.host === me;
@@ -211,7 +211,7 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
   );
 }
 
-/** 自己的角色和帽架。角色是後面的 3D 畫面，這裡只留一個窗口給它 */
+/** 自己的角色和角色架。角色是後面的 3D 畫面，這裡只留一個窗口給它 */
 function Myself({ store }: { store: Store }) {
   const { identity } = store.platform;
   const { look, name } = identity.profile.value;
@@ -230,12 +230,11 @@ function Myself({ store }: { store: Store }) {
     if (box) store.mirror.value = { x, y, w: box.offsetWidth, h: box.offsetHeight };
   }, [store, w, h, safe, u]);
 
-  const hats = LOOK_OPTIONS.hat;
-  const at = (step: number) => (look.hat + step + hats) % hats;
-  const labels = LOOK_ROWS.find((r) => r.key === 'hat')!.options;
-  const wear = (hat: number) => {
+  const all = LOOK_OPTIONS.who;
+  const at = (step: number) => (look.who + step + all) % all;
+  const be = (who: number) => {
     store.audio.ui('tap');
-    identity.update({ look: { ...look, hat } });
+    identity.update({ look: { ...look, who } });
   };
   return (
     <div class="me">
@@ -244,37 +243,37 @@ function Myself({ store }: { store: Store }) {
         <p class="tag">
           <b>{name}</b>
           <small>你</small>
-          <span>{hatName(look)}</span>
+          <span>{outfitName(look)}</span>
         </p>
         <div class="tools">
           <Button store={store} onClick={() => (store.sheet.value = 'look')} label="換造型">
             造型
           </Button>
-          <Button store={store} onClick={() => identity.update({ look: randomLook() })}>
+          <Button store={store} onClick={() => identity.update({ look: shuffleLook(look) })}>
             隨機
           </Button>
         </div>
       </div>
-      <section class="rack" aria-label="換帽子">
-        <button type="button" class="step" aria-label="上一頂帽子" onClick={() => wear(at(-1))}>
+      <section class="rack" aria-label="換角色">
+        <button type="button" class="step" aria-label="上一個角色" onClick={() => be(at(-1))}>
           <Icon name="left" />
         </button>
         {[-1, 0, 1].map((step) => {
-          const hat = at(step);
+          const who = at(step);
           return (
             <button
               type="button"
-              key={hat}
-              class={step === 0 ? 'hat on' : 'hat'}
-              aria-label={labels[hat]!.label}
+              key={who}
+              class={step === 0 ? 'face on' : 'face'}
+              aria-label={CHARACTERS[who]!.name}
               aria-pressed={step === 0}
-              onClick={() => wear(hat)}
+              onClick={() => be(who)}
             >
-              {hasHat(hat) ? <Pic store={store} id={hatPic(look, hat)} /> : <Icon name="none" />}
+              <Pic store={store} id={facePic({ ...look, who })} />
             </button>
           );
         })}
-        <button type="button" class="step" aria-label="下一頂帽子" onClick={() => wear(at(1))}>
+        <button type="button" class="step" aria-label="下一個角色" onClick={() => be(at(1))}>
           <Icon name="right" />
         </button>
       </section>

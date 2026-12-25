@@ -1,4 +1,4 @@
-import { DEFAULT_LOOK, type Look, randomLook } from '../../../shared/look.ts';
+import { DEFAULT_LOOK, type Look, randomParts } from '../../../shared/look.ts';
 import { type Paint, paintOf, wearsPart } from '../model/looks.ts';
 import type { Kit, Part } from './kit.ts';
 import { EMPTY, fuse, type Pose, put, recolor, rgb, type Shape } from './shape.ts';
@@ -58,8 +58,7 @@ const placed = (model: ChefModel, limb: Limb, turn: Partial<Pose> = {}): Shape =
 };
 
 /** 站著揮手的整個人，併成一塊，拍照用 */
-export function wholeChef(kit: Kit, look: Look): Shape {
-  const model = chefModel(kit, look);
+export function wholeBody(model: ChefModel): Shape {
   return fuse(...LIMBS.map((l) => placed(model, l, l === 'armR' ? { rx: -2.6, rz: -0.4 } : {})));
 }
 
@@ -79,7 +78,7 @@ const SHIRTS = ['#8fc7e8', '#f7c95b', '#f2a0a0', '#a8d5a2', '#c9b3ea', '#f6b27a'
 export function guestShape(kit: Kit, seed: number, stands = false): Shape {
   const look: Look = {
     ...DEFAULT_LOOK,
-    ...randomLook(() => {
+    ...randomParts(() => {
       seed = (seed * 16807) % 2147483647;
       return (seed & 0xffff) / 65536;
     }),

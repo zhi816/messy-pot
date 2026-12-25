@@ -1,5 +1,6 @@
 import type { VenueId } from '../../../shared/levels/types.ts';
 import type { Part as Parts } from '../../../shared/sim/types.ts';
+import type { Cast } from './cast.ts';
 import { type ColorBook, Library, type Source } from './library.ts';
 import { EMPTY, fuse, rgb, type Shape } from './shape.ts';
 
@@ -88,6 +89,8 @@ export class Kit {
   private readonly items: ReadonlyMap<string, Part>;
   private readonly itemShapes = new Map<string, Shape>();
   readonly chef: readonly Part[];
+  /** 玩家可以選的公仔 */
+  readonly cast: Cast;
   /** 盤子模型放大幾倍：半徑 0.2 公尺，剛好放得下披薩 */
   readonly plate: number = 1.2;
   private readonly manifest: Manifest;
@@ -102,12 +105,14 @@ export class Kit {
       chef: readonly Part[],
       manifest: Manifest,
       foods: Source<FoodBook>,
+      cast: Cast,
     ],
   ) {
-    const [kitchen, items, chef, manifest, foods] = made;
+    const [kitchen, items, chef, manifest, foods, cast] = made;
     this.foods = new Library(foods);
     this.foodBook = foods.book;
     this.chef = chef;
+    this.cast = cast;
     this.manifest = manifest;
     this.kitchen = new Map(kitchen.map((p) => [p.name, p]));
     this.items = new Map(items.map((p) => [p.name, p]));
