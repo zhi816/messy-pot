@@ -2,7 +2,7 @@
 
 > 摘要：一鍋亂的美術是「原創盲盒搪膠公仔風」的 3D：角色是 Q 版小廚師，每位有自己的帽子或頭飾，廚房、家具、食材、介面全部像同一套公仔玩具。所有形狀圓潤、有倒角、半霧面材質、柔和攝影棚光。做任何素材前先讀 §2 統一規則，做完用 §9「同一盒玩具」檢查。
 
-> 角色和配色的最新要求在 [REQUIREMENTS §5](../REQUIREMENTS.md)，3D 建模只由 Claude Code 做。
+> 角色和配色的最新要求在 [REQUIREMENTS §5](../REQUIREMENTS.md)，3D 建模照 [協作板](../AI_BOARD.md) 分工：角色由 Claude Code 做，已經定案的店面、道具、餐點可以由 Antigravity 做，Gemini、Grok、DeepSeek 不做（宇 2026-12-25）。
 
 狀態：方向已定（3D 搪膠公仔風，2026-12-22），細節數值為初始目標。技術預算見 [ASSETS.md](../tech/ASSETS.md)，引擎決定見 [ADR-0006](../decisions/0006-3d-threejs-blender.md)。
 

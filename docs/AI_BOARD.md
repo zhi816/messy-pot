@@ -6,7 +6,14 @@
 
 **開工前必讀 [REQUIREMENTS.md](REQUIREMENTS.md)**：宇要的是什麼。和其他文件不同時，以它為準。
 
-**2026-12-25 17:20：先上線測試。**宇決定先開 23 關給朋友玩，兩個畫面的七關（1-5、1-6、3-6、4-5、4-6、5-5、5-6）先鎖住。所以 **Antigravity 現在做 W34，再來 W35、W39，然後 W49**；六間大店（W47）上線後再做。鎖關由 #6 那個對話做，不要重做；還沒合併就先用現在的 `mac/browser-test` 測。上次交的 W36、W38、W42、W43、W48 都審過了，可以合併，沒有要退回重做的。工作在「可以領的工作」那張表，照順序做，看完就能開始，不用等人答應。
+**2026-12-25 17:45：你也可以做 3D 建模了。**宇同意 Antigravity 幫忙做**已經定案**的店面、道具和餐點，照定案的地圖、規格和做好的店來做，不能自己發揮。角色還是只由 Claude Code 做。
+
+遊戲已經上線。最新程式開放 23 關，兩個畫面的七關（1-5、1-6、3-6、4-5、4-6、5-5、5-6）先鎖著。你之前交的都審過、合併了，沒有要退回的。所以現在的順序是：
+1. **W47**：把做好的六間大店接進遊戲
+2. **W50**：做 5-6 的店面模型。**第一間做完就停，等審查通過再做下一間**
+3. 等審查的時候不要停，接著做 **W34 → W35 → W39 → W49 → W45**
+
+**Claude 可能好幾個小時不在，不用等人回覆**：每件做完就推上自己的分支、附圖、開草稿 PR，直接接下一件不靠「還沒審查」的工作。真的要停下來等的只有三個：第一間店 W50 的審查、5-3 的地圖大小（W53）、前面 15 關的設計（W55）。4-2、4-3、5-1、5-2 的店面等宇看過，先不要動。
 
 **1. 起點**
 - 程式從 `mac/browser-test` 開分支，自己的分支叫 `antigravity/<工作>`，草稿 PR 也以 `mac/browser-test` 為目標
@@ -17,7 +24,7 @@
 ```bash
 npm ci
 npm run preview                       # http://localhost:8787，一個一般視窗加一個無痕視窗就是兩個人
-npm run check                         # 格式、型別、1390 多個測試、建置。每個 PR 都要過
+npm run check                         # 格式、型別、1500 多個測試、建置。每個 PR 都要過
 npx playwright test situations rough  # 弱網路和斷線情境，用電腦上的 Chrome，需要有顯示卡的電腦
 ```
 
@@ -71,7 +78,7 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 
 | 進行中 | 誰 | 在哪裡 |
 |---|---|---|
-| 3D 角色、門、地板、食物；店面空間；客人造型 | Claude Code，三個對話同時做，分工見 [MODELLING_TEAM.md](art/MODELLING_TEAM.md) | `claude/festive-ritchie-eru18e` 和從它開出的分支 |
+| 3D 角色、門、地板、食物；4-2、4-3、5-1、5-2 的店面等宇看過 | Claude Code，分工見 [MODELLING_TEAM.md](art/MODELLING_TEAM.md) | `claude/festive-ritchie-eru18e` 和從它開出的分支 |
 | 12 張地圖重排，讓每個地方至少有兩條路 | Claude | `claude/two-routes`，等核准。會改 `docs/levels/data/` 的 1-3、1-4、2-5、3-4、4-1 到 4-3、5-1 到 5-4、5-6，`docs/levels/tools/levels.py`，`tests/unit/w5-check.test.ts`、`tests/unit/play/tags.test.ts`、`theme.test.ts` |
 
 進行中的檔案別人先不要改。
@@ -80,34 +87,33 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 
 **審查退回的修改**永遠最先做。
 
-做法和完成條件在下面「工作說明」。**寫「可以」的現在就能做，照順序；要等合併的先跳過，做後面寫「可以」的，合併後再回來。** W49、W45、W44、W47、W41 都會改 `play-view.ts`，一件接一件做：前一件還沒合併，就從前一件的分支開下一條，PR 寫明疊在哪一件上面。每件都從**最新的** `mac/browser-test` 開分支（11 張新地圖已經在裡面）。
+做法和完成條件在下面「工作說明」。**寫「可以」的現在就能做，照順序；要等合併的先跳過，做後面寫「可以」的，合併後再回來。** W47、W49、W45、W44、W41 都會改 `play-view.ts`，照這個順序一件接一件做：前一件還沒合併，就從前一件的分支開下一條，PR 寫明疊在哪一件上面。每件都從**最新的** `mac/browser-test` 開分支。**只有建模的 W50 到 W55 不一樣，從 `claude/shop-spaces-v1` 開**，見「[建模的共同規則](#建模的共同規則w50-到-w55)」。
 
 | 誰 | 順序 | 工作 | 會改的檔案 | 現在能做？ |
 |---|---|---|---|---|
-| **Antigravity** | 1 | **W34** 開放的 23 關都在真的 Chrome 兩個人玩完一次 | 新檔 `docs/playtest/all-levels.md`，不改程式 | **可以，先做這件** |
-| **Antigravity** | 2 | **W35** 四個人同一間房連玩六關，記憶體和畫面不能越來越重 | 新檔 `tests/e2e/soak.spec.ts`、`docs/playtest/soak.md` | 可以 |
-| **Antigravity** | 3 | **W39** 弱網路、斷線、順暢度，在新地圖上重跑一次 | `docs/playtest/late-network.md`、`late-performance.md` 各加一節，量測腳本放進 repo | 可以 |
-| **Antigravity** | 4 | **W49** 髒盤要一眼看得出來，硬幣不能壓在盤子上 | `scene/food.ts`、`scene/play-view.ts`、`tests/unit/play/eat-dirty.test.ts` | 可以，#70 還沒合併就從它的分支開 |
-| **Antigravity** | 5 | **W45** 把 W42 算好的擺法接到畫面，附前後對照圖 | `model/plates.ts`、`scene/play-view.ts`、`model/seats.ts`、`model/bubble-plan.ts` | 接在 W49 後面 |
-| **Antigravity** | 6 | **W44** 「該收去洗」的小圖示和一聲提示音 | 新檔 `model/clear.ts`，`scene/overlay.ts`、`audio/sfx.ts`、`audio/cues.ts` | 接在 W45 後面 |
-| **Antigravity** | 7 | **W37** 文件從 18 關改成 30 關（23 關開放、7 關先鎖住），過時的地方對齊現況 | `README.md` 狀態那幾行、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | 可以 |
-| **Antigravity** | 8 | **W40** 30 關星線用新的模擬玩家重看一次，只提建議 | 新檔 `docs/playtest/star-check.md` | 可以 |
-| **Antigravity** | 9 | **W47** 六間兩個畫面的店（1-5、1-6、3-6、4-5、4-6、5-5）和輕量版廚房設備接進遊戲 | 照 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md) | **上線後再做** |
-| **Antigravity** | 10 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 新檔 `scene/beans.ts`，`scene/theme-model.ts`、`scene/theme.ts`、`scene/play-view.ts`、`scene/director.ts` | 上線後再做，接在 W47 後面 |
-| **Antigravity** | 交件 | **W42** 盤子在桌上怎麼擺（#66） | 見 PR | **通過，等合併** |
-| **Antigravity** | 交件 | **W48** 暱稱輸入框打不進幾個表情符號（#69） | 見 PR | **通過，等合併** |
-| **Antigravity** | 交件 | **W36** 後期關卡會不會超過免費額度（#73） | 見 PR | **通過，等合併** |
-| **Antigravity** | 交件 | **W38** 精細版模型不能跟著遊戲下載（#71） | 見 PR | **通過，等合併** |
-| **Antigravity** | 交件 | **W43** 在吃、吃完、收走的畫面（#70） | 見 PR | **通過，等合併** |
-| **Claude** | | **等合併**：#66、#68、#69、#70、#71、#72、#73 都審過了，全部合在 `4e2fe5d` 上沒有衝突，1516 則測試全過 | 見各 PR | 由 #6 那個對話合併 |
-| **Claude** | | **已合進 `mac/browser-test`（aae4abd，1492 則測試全過）**：#54（W21）、#57（W30）、#59（W31）、#67（W46，已包含 #63）、#64（DS5）、#65（DS6）。所以 **W39、W40 可以開始了**，W48 直接從最新的 `mac/browser-test` 開。六件都不會和後期食物（#62）衝突 | 見各 PR | 完成 |
-| **Claude** | | **後期食物已合進 `mac/browser-test`**（#62，2346b37，1494 則測試全過，宇看過畫面同意）。`food.ts`、`play-view.ts` 空出來了 | 見 #62 | 完成 |
+| **Antigravity** | 1 | **W47** 六間兩個畫面的店（1-5、1-6、3-6、4-5、4-6、5-5）和輕量版廚房設備接進遊戲 | 照 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md) | **可以，先做這件** |
+| **Antigravity** | 2 | **W50** 店面模型 5-6 渡輪大餐（兩個畫面） | 新檔 `art/blender/shops_*.py`、`assets/glb/shops/<關卡>*`、`docs/art/shops-v1/<關卡>_*.jpg` | **可以**，W47 交出後就做，做完停下來等審查 |
+| **Antigravity** | 3 | **W34** 開放的 23 關都在真的 Chrome 兩個人玩完一次 | 新檔 `docs/playtest/all-levels.md`，不改程式 | 可以，W50 交出後就做，不用等審查 |
+| **Antigravity** | 4 | **W35** 四個人同一間房連玩六關，記憶體和畫面不能越來越重 | 新檔 `tests/e2e/soak.spec.ts`、`docs/playtest/soak.md` | 可以 |
+| **Antigravity** | 5 | **W39** 弱網路、斷線、順暢度，在新地圖上重跑一次 | `docs/playtest/late-network.md`、`late-performance.md` 各加一節，量測腳本放進 repo | 可以 |
+| **Antigravity** | 6 | **W49** 髒盤要一眼看得出來，硬幣不能壓在盤子上 | `scene/food.ts`、`scene/play-view.ts`、`tests/unit/play/eat-dirty.test.ts` | 接在 W47 後面，從 W47 的分支開 |
+| **Antigravity** | 7 | **W45** 把 W42 算好的擺法接到畫面，附前後對照圖 | `model/plates.ts`、`scene/play-view.ts`、`model/seats.ts`、`model/bubble-plan.ts` | 接在 W49 後面 |
+| **Antigravity** | 8 | **W53** 店面模型 5-3 花間小館 | 新檔 `art/blender/shops_*.py`、`assets/glb/shops/<關卡>*`、`docs/art/shops-v1/<關卡>_*.jpg` | **先不要做**，地圖可能會加大，等 Claude 在這裡寫「可以」 |
+| **Antigravity** | 9 | **W51** 店面模型 5-4 燈籠夜席 | 新檔 `art/blender/shops_*.py`、`assets/glb/shops/<關卡>*`、`docs/art/shops-v1/<關卡>_*.jpg` | W50 通過後。5-3 還不能做就先做這間 |
+| **Antigravity** | 10 | **W52** 店面模型 4-4 外帶專賣 | 新檔 `art/blender/shops_*.py`、`assets/glb/shops/<關卡>*`、`docs/art/shops-v1/<關卡>_*.jpg` | W51 通過後 |
+| **Antigravity** | 11 | **W55** 其他 15 關各做一間自己的店（1-1 到 1-4、2-1 到 2-6、3-1 到 3-5） | 設計草稿 [SHOPS_FRONT.md](levels/drafts/SHOPS_FRONT.md) | **先不要做**，設計還在等核准（DS14 查完資料後定案） |
+| **Antigravity** | 12 | **W54** 外帶披薩盒（打開、蓋上）、看得出培根的培根起司沙拉 | 新檔 `art/blender/takeaway.py`、`assets/glb/ingredients/takeaway-lite.glb`、`docs/art/takeaway/` | W50 通過後 |
+| **Antigravity** | 13 | **W44** 「該收去洗」的小圖示和一聲提示音 | 新檔 `model/clear.ts`，`scene/overlay.ts`、`audio/sfx.ts`、`audio/cues.ts` | 接在 W45 後面 |
+| **Antigravity** | 14 | **W37** 文件從 18 關改成 30 關（23 關開放、7 關先鎖住），過時的地方對齊現況 | `README.md` 狀態那幾行、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | 可以 |
+| **Antigravity** | 15 | **W40** 30 關星線用新的模擬玩家重看一次，只提建議 | 新檔 `docs/playtest/star-check.md` | 可以 |
+| **Antigravity** | 16 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 新檔 `scene/beans.ts`，`scene/theme-model.ts`、`scene/theme.ts`、`scene/play-view.ts`、`scene/director.ts` | 接在 W44 後面 |
+| **Claude** | | **已合進 `mac/browser-test`（ba59eef，1527 則測試全過）**：#54、#57、#59、#62、#64 到 #73，還有七關鎖住「即將開放」。`play-view.ts`、`food.ts` 現在沒有人在改 | 見各 PR | 完成 |
 
 W25 分工玩法提案（#48）已採用：披薩館＝中間共用配料台；海灣自助餐＝2-A；巷口小館＝3-A；早餐店＝4-B 雙面煎台；阿嬤自助餐＝5-A，再加一整批相同的便當。每關只有一種容器，所以同一關不要盤子和盒子混用。Gemini 和 Grok 目前沒有工作。
 
 - 一件工作一條分支、一個草稿 PR。兩邊的檔案不重疊，可以同時做
 - 每件要做到什麼和完成條件，在下面「工作說明」
-- **介面檔案**（`src/client/play/`）還是由 Claude 負責。例外只有 W30、W41 到 W45、W48、W49 在工作說明、W47 在交接文件寫明的檔案和範圍，W34 到 W40 都不用改 `src/`
+- **介面檔案**（`src/client/play/`）還是由 Claude 負責。例外只有 W30、W41 到 W45、W48、W49 在工作說明、W47 在交接文件寫明的檔案和範圍，W34 到 W40、W50 到 W55 都不改 `src/`
 
 Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客人頭上的訂單泡泡，1-4 最上排和 2-6 的防重疊測試還沒過。**由介面那邊評估沿用，Antigravity 不要領**。
 
@@ -125,9 +131,9 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 5. 選哪個預設值自己決定，寫在 PR；會改變玩法的寫成提議，不要直接改
 
 **6. 不能碰**
-- 3D 模型和 Blender 檔：`art/`、`assets/`、`src/client/play/scene/` 的造型。只由 Claude Code 做
+- 3D 角色、客人和做好的模型：不能改。`art/`、`assets/` 裡只能照 W50 到 W55 加**新檔**，其他都不要動，`src/client/play/scene/` 的造型也不要動
 - 介面和進遊戲流程：`src/client/play/ui/`、`screen.ts`、`styles.css`、`scene/overlay.ts`。由 Claude 做，發現問題寫在 #6。例外只有工作說明寫明的範圍（W30、W41 到 W45、W49、W47）
-- 任何配色
+- 任何配色。新店面自己的顏色照工作說明，用那間店的 `palette`
 - `main`、合併任何 PR、登入帳號、付費、部署
 - 別人的分支。PR #5 也不要動
 - 難度數值：`scoring.v1.json`、星線、耐心。可以提建議附理由，由 Claude 決定
@@ -179,7 +185,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - **在宇的 Mac 上跑**：照第一節的「同一台電腦」。自己 clone 到新資料夾，例如 `Documents/gemini-messy-pot`；預覽用別的連接埠，例如 `PORT=8817 WEB_PORT=5184`；只關自己開的程式；`Documents/` 裡現有的 `messy-pot*` 和其他 AI 的資料夾只能讀
 - **在雲端跑**：沒有這些限制，其他規則一樣
 
-**4. 不能碰**：和 Antigravity 第一節的「6. 不能碰」完全相同。3D 模型、介面、配色、難度數值、`main`、合併、登入、付費、部署、別人的分支。原作的聲音檔、截圖、名稱都不進任何分支
+**4. 不能碰**：和 Antigravity 第一節的「6. 不能碰」完全相同，而且**你不做建模**。3D 模型、介面、配色、難度數值、`main`、合併、登入、付費、部署、別人的分支。原作的聲音檔、截圖、名稱都不進任何分支
 
 分支、交接單、留言的完整規矩在 [AI_COLLAB.md](AI_COLLAB.md)。做到一半要停：先推上去，交接單寫「停在一半」和下一步。
 
@@ -204,14 +210,17 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 | DS2 | **補測試**：`party.test.ts` 沒測到的情況。和 DS1 同一個 PR，分支 `deepseek/ds1-party` | 新增 `tests/unit/party-edge.test.ts` | **DeepSeek** | **完成**（#56，已合併；修正在 #61） |
 | DS3 | **補測試**：暱稱、登入 ID、房號的輸入處理。`parseName`、`parseLogin`、`loginKey`、`normalizeRoomCode`、`randomCode` | 新增 `tests/unit/names-codes.test.ts` | **DeepSeek** | **完成**，測試寫得好（#63）。找到的三個錯由 Antigravity 修（W46），一起合併 |
 | DS4 | **核對文件數字**：`BENCHMARK.md` 和 `scoring.v1.json` | 對照表在 #6 | **DeepSeek** | **完成**。只有規則版次寫舊了，DS9 一起改 |
-| DS5 | **整理資料**：每一關的桌子、座位、每位最多幾道菜 | `docs/levels/drafts/TABLE_LOAD.md` | **DeepSeek** | **通過**（#64，等合併） |
-| DS6 | **核對需求**：`REQUIREMENTS.md` 每一條，程式有沒有做到 | `docs/playtest/requirements-gap.md` | **DeepSeek** | **通過**（#65，等合併） |
+| DS5 | **整理資料**：每一關的桌子、座位、每位最多幾道菜 | `docs/levels/drafts/TABLE_LOAD.md` | **DeepSeek** | **通過**（#64，已合併） |
+| DS6 | **核對需求**：`REQUIREMENTS.md` 每一條，程式有沒有做到 | `docs/playtest/requirements-gap.md` | **DeepSeek** | **通過**（#65，已合併） |
 | DS7 | **核對聲音清單**：`SOUND_LIST.md` 和 `src/client/audio/` | 對照表在 #6 | **DeepSeek** | **完成**，過時的地方由 DS9 改 |
-| DS11 | **第一次試玩的檢查清單**：朋友第一次用手機玩要準備什麼、看什麼、怎麼回報 | 新增 `docs/playtest/FIRST_TEST.md` | **DeepSeek** | **可以做，先做這件** |
-| DS12 | **改一個數字**：`free-plan.md` 的「Durable Objects SQL 讀取」是每天 5,000,000 列，不是 50,000,000。先看官方價格頁確認，再改 | `docs/playtest/free-plan.md` | **DeepSeek** | #73 合併後 |
+| DS11 | **第一次試玩的檢查清單**：朋友第一次用手機玩要準備什麼、看什麼、怎麼回報 | 新增 `docs/playtest/FIRST_TEST.md` | **DeepSeek** | 已交（#74），等審查，不用再改，直接做 DS12 |
+| DS12 | **改一個數字**：`free-plan.md` 的「Durable Objects SQL 讀取」是每天 5,000,000 列，不是 50,000,000。先看官方價格頁確認，再改 | `docs/playtest/free-plan.md` | **DeepSeek** | **可以做，先做這件** |
+| DS14 | **整理資料**：前面 15 關（1-1 到 1-4、2-1 到 2-6、3-1 到 3-5）的地圖事實，給設計店面用 | 新增 `docs/levels/drafts/SHOP_FACTS.md` | **DeepSeek** | **可以做**，接在 DS12 後面 |
+| DS16 | **整理資料**：建置後的檔案哪些最大，還剩多少空間，哪些檔案沒有人用 | 新增 `docs/tech/SIZE_BUDGET.md` | **DeepSeek** | **可以做**，接在 DS14 後面 |
+| DS15 | **審查** Antigravity 的 W47：六關的地圖、檔案、鎖關名單有沒有照規定 | 不改檔案，寫在 W47 的 PR 留言 | **DeepSeek** | W47 交出後就能做。還沒交先跳過 |
 | DS13 | **審查** Antigravity 的 W45：直徑用 0.338 × 1.2 重算一次，方法和 DS8 一樣，只看每一關真的最多幾道菜 | 不改檔案，寫在 W45 的 PR 留言 | **DeepSeek** | W45 交出後 |
-| DS9 | **更新文件**：把 DS7、DS4 找到的過時地方改對 | `docs/design/SOUND_LIST.md`；`docs/design/BENCHMARK.md` 只改兩處版次 | **DeepSeek** | **通過**（#68，等合併） |
-| DS10 | **算下載量**：每一關第一次進去要下載哪些模型、各多大（給 W38 核對） | 新增 `docs/tech/DOWNLOAD_SIZE.md` | **DeepSeek** | **通過**（#72，等合併） |
+| DS9 | **更新文件**：把 DS7、DS4 找到的過時地方改對 | `docs/design/SOUND_LIST.md`；`docs/design/BENCHMARK.md` 只改兩處版次 | **DeepSeek** | **通過**（#68，已合併） |
+| DS10 | **算下載量**：每一關第一次進去要下載哪些模型、各多大（給 W38 核對） | 新增 `docs/tech/DOWNLOAD_SIZE.md` | **DeepSeek** | **通過**（#72，已合併） |
 | DS8 | **審查** Antigravity 改好的 W42（#66）：自己另外寫算法核對，不要照抄它的測試。特別看同桌客人狀態不同的時候 | 不改檔案，寫在 #66 的留言 | **DeepSeek** | **完成**，2,706 種組合都不重疊 |
 
 **DS3 要做到**
@@ -251,6 +260,25 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 已經有 `docs/playtest/FRIENDS_TEST.md`（給朋友勾的長表）。這份是第一次的短版，不要整段照抄，最後連過去就好
 - 每一句先對照現在的程式，按鈕名稱和畫面上的一樣；還沒做的功能不要寫
 
+**DS14 要做到**
+- 一關一列：地圖寬高、可用格數（不是 `#` 的格子）、門在哪一格、客人站哪一邊、幾張桌子幾個座位、設備各幾個和在哪裡、菜色
+- 全部從 `docs/levels/data/<關卡>.json` 用程式算，解析用 `src/shared/levels/`，寫明欄位。每關把 `grid` 原樣貼上
+- 寫清楚哪些檯面緊鄰客人那一側，因為那一側的牆要開著
+- **只寫事實，不設計**：不寫外形、材質、顏色。算的腳本貼在 PR，不用提交
+- 做完再和 `claude/multi-ai-handoff` 的 `docs/levels/drafts/SHOPS_FRONT.md` 對一次，大小、格數、客人位置有不同的列在 PR，不要改那份
+
+**DS15 要做到**
+- 六關店面 JSON 的 `map` 和 `docs/levels/data/<關卡>.json` 的 `grid` 逐字比對
+- `src/shared/levels/release.ts` 沒有動，精細版模型和 `compare_*.jpg` 沒有被帶進來
+- 自己跑 `npm run check`，貼總大小和測試數。每關的檔案只有進那一關才下載：寫出檔案和行數
+- 交接文件的「完成條件」逐項寫：有證據、沒證據、不對
+
+**DS16 要做到**
+- 跑 `npm run build`，用和 `scripts/check-size.mjs` 一樣的壓縮方法量 `dist/client`，列最大的 25 個檔案和合計，離 5,120 KB 還差多少
+- 每個 `.glb`、聲音、字型：程式哪裡用到（檔案和行數）。找不到的列成「可能沒有人用」，不要刪
+- `shops-lite.glb` 裡五間店各佔多少，現在只有 4-1 有用到
+- 不改程式、不調上限
+
 **DS9 要做到**
 - `SOUND_LIST.md`：DS7 表 2、表 3 列的每一項改成現在的樣子，補上 `party` 事件（和換菜共用 `half`）。行號改成最新 `mac/browser-test` 的，每一個都打開檔案看過
 - `BENCHMARK.md`：第 6 行和第 241 行的規則版次改成 `scoring.v1.json` 現在的 5。其他字和數字都不動
@@ -265,7 +293,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 
 **交件**：跑 `npm run check`，推上自己的分支，開草稿 PR，說明放報告和 [AI_COLLAB.md](AI_COLLAB.md) 第 5 節的交接單。
 
-**不能碰**：和 Antigravity 第一節的「6. 不能碰」完全相同。3D 模型只給 Claude Code。表格裡沒有你可以做的工作就停下來，在 #6 留言「[DeepSeek] 目前沒有工作」。
+**不能碰**：和 Antigravity 第一節的「6. 不能碰」完全相同，而且**你不做建模**，W50 到 W55 不是給你的。表格裡沒有你可以做的工作就停下來，在 #6 留言「[DeepSeek] 目前沒有工作」。
 
 ---
 
@@ -455,7 +483,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 特別看 4-2 一個人、5-6 兩個人
 - 完成：`docs/playtest/star-check.md`，只列不符合的格子和建議數字、理由。**不改 `docs/levels/data/`、`scoring.v1.json`、耐心**，由 Claude 決定
 
-**W41 其他關卡的客人也換成豆豆人**（Antigravity；接在 W47 後面，不用再等 Claude）
+**W41 其他關卡的客人也換成豆豆人**（Antigravity；接在 W44 後面）
 - 現在只有有新店面的關卡（`theme.ts` 的 `loadTheme`）用豆豆人，其他關還是舊客人。模型在 `assets/glb/guests/guests-lite.glb`（160 KB），只接線，**不改模型**
 - 做法：把 `Theme` 裡管豆豆人的部分（`colorOf()`、`guest()` 和它們用到的資料）搬到新檔 `scene/beans.ts`，`Theme` 改成拿它來用。`play-view.ts` 的 `Guest` 改收這個，`theme` 只留給店面。`director.ts` 進任何一關都下載客人檔，載好以前先用舊客人，下載失敗就一直用舊的，照 `dressUp`、`redress` 的寫法
 - 要小心：舊椅子的椅面高度和新店面不同，現在有店面時 `Guest` 不用 `at.y`，換到舊店面要重新對，不能浮起來或陷進椅子。站著的、走進門的、靠鏡頭那一側的都要看
@@ -470,7 +498,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 不能比現在兩道菜時的 0.72 倍更小。放不下的不要再縮，把關卡和桌子列在 PR，由 Claude 決定
 - 完成：測試全過；把其中一張桌子故意改回舊的擺法，測試會失敗（輸出貼在 PR）；PR 附一張表：每種桌子、幾個人、幾份、多大
 
-**W49 髒盤一眼看得出來**（Antigravity；W39 之後，從 `mac/browser-test` 或 #70 的分支開）
+**W49 髒盤一眼看得出來**（Antigravity；接在 W47 後面，從它的分支開）
 - 為什麼：W43 的截圖放大看，在吃和吃完都是白盤子加一小塊咖啡色，分不出來。這是宇特別要求的
 - **吃完**（1、2 個髒盤）：盤子本身也要變色，用灰褐色，不要全白；醬汁抹開，蓋住盤面約六成，再加幾顆碎屑。用程式畫，不做模型
 - **在吃**：食物最小縮到 0.45 倍就停，不要縮到像一塊污漬。時間到了直接換成髒盤
@@ -508,8 +536,101 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 先看伺服器和資料庫有沒有別的長度限制，寫在 PR
 - 完成：`npm run check` 通過；PR 寫明包含 #63
 
-**W47 六間兩個畫面的店和輕量版設備**（Antigravity；上線後再做，接在 W44 後面）
+**W47 六間兩個畫面的店和輕量版設備**（Antigravity；現在第一件）
 - 做法、上限和完成條件都在 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md)。模型都做好了，不改模型
+- 鎖關名單 `src/shared/levels/release.ts` **不要動**。審查通過後由 Claude 決定哪一關打開
+
+### 建模的共同規則（W50 到 W55）
+宇的要求：照定案的東西做，不能亂做。**看起來是新的想法，就先寫在 PR 問，不要直接做進去。**
+
+**動手前要讀的，全部讀完**（店面分支上沒有的，用 `git show <分支>:<檔案>` 看）
+
+| 檔案 | 在哪條分支 | 看什麼 |
+|---|---|---|
+| [REQUIREMENTS.md](REQUIREMENTS.md) | `claude/multi-ai-handoff` | 「店面、檯面和盤子」「門口、座位、桌椅」、第 5 節美術 |
+| [ART_BIBLE.md](art/ART_BIBLE.md) | `claude/multi-ai-handoff` | 風格和配色 |
+| `docs/levels/drafts/SHOPS.md` | `mac/browser-test` | 「每一關」「共同規則」「照新地圖重做的店面」 |
+| `docs/art/shops-v1/README.md`、`TWO_SCREENS.md`、`KIT_LITE.md` | `claude/shop-spaces-v1` | 做好的店長什麼樣、零件清單、檢查、出圖的方法 |
+| `art/README.md` | `claude/shop-spaces-v1` | 怎麼重建、單位和顏色 |
+
+再把 `docs/art/shops-v1/` 裡做好的店的 `*_phone.jpg` 真的打開來看。看不到圖就先說看不到，不要照文字猜。**那個資料夾的五張 `compare_*.jpg` 有別人遊戲的截圖：不看、不複製、不照著做。**
+
+**分支和檔案**
+- 從 `origin/claude/shop-spaces-v1` 開 `antigravity/<編號>-<關卡>`，草稿 PR 的目標也是 `claude/shop-spaces-v1`。不要推到那條分支
+- 一間店一條分支、一個草稿 PR
+- **只加新檔**：Blender 程式（例如 `art/blender/shops_7.py`）、精細版和輕量版的 GLB、JSON、圖。原始程式一定要一起交，不能只交 GLB
+- **不改**：做好的店面、`kitchen-kit*`、桌椅、門、地板、角色、客人、`shops.glb`、`shops-lite.glb`、`shops.json`、`manifest.json`。登記新店和出圖需要在清單多加一行（`shops_late.py` 的 `LEVELS`、`shop_scenes_late.js`、`shop_sheets_late.py` 的 `NAMES`）可以，不要改別人的那幾行
+- 一個畫面的店也要一關一個檔案（`<關卡>-lite.glb`、`<關卡>.json`），另寫一支新的重建腳本，不要重新產生五間店共用的檔案
+- 不改 `src/`、不改地圖、不接進遊戲、不動鎖關名單
+
+**工具**
+- 需要 `bpy==5.3.1` 和 gltfpack 1.3.0，照 `art/README.md`。只裝在自己 clone 的資料夾裡的虛擬環境，不裝到整台電腦
+- 出圖腳本寫死了 Linux 的中文字型路徑，Mac 上改成找得到的那個。這一行可以改，但 Linux 上也還要能跑
+
+**地圖一格都不能動**
+- 照最新 `mac/browser-test` 的 `docs/levels/data/<關卡>.json`，JSON 的 `map` 要和它的 `grid` 一字不差，貼出比對結果
+- `=` 是能放東西的檯面，上面不放裝飾。`#` 不能看起來像檯面，做成牆、窗、柱子、高櫃，店外的做成街景
+- 走道從地面到頭頂都是空的。椅背、裝飾、植物都不能伸進來。盆栽要少
+- 後、左、右三面牆完整高度，前面矮牆收邊。客人站在店外的關，那一側要開著，看得到客人。手機畫面四個邊都不露空背景
+- 乾淨盤子、水槽、洗好的盤子放哪裡，一眼要看得懂
+
+**大小**
+
+| | 上限 |
+|---|---|
+| 輕量版店面外殼 | 每個畫面 14,500 個三角形（檢查程式的 `LIMIT`） |
+| 整個畫面：外殼、地板、門、桌椅、輕量版設備 | 40,000 個。做好的店是 14,760 到 22,004，盡量在 22,000 以內 |
+| 輕量版檔案，gzip 後 | 兩個畫面 140 KB，一個畫面 65 KB |
+
+精細版只給檢查和拍圖，不進遊戲。
+
+**都是我們自己的原創**：不照抄任何遊戲、店家或角色的圖案，不用現有品牌的標誌、字體、包裝。招牌用圖案，不寫別人的店名。
+
+**完成條件**
+- [ ] 檢查程式（`qa_zones.py`，一個畫面用 `qa_shops.py` 同一套）全過，貼出完整輸出。不能放寬數字，不能跳過
+- [ ] 手機橫向 852×393 的完整畫面，用遊戲的鏡頭角度：有客人和廚師的一張、空店面一張
+- [ ] 一張並排：左邊是工作說明指定的那間做好的店，右邊是這間，同樣大小、同樣角度
+- [ ] 小手機 667×375、動線圖（兩條不重疊的路）、精細版和輕量版對照
+- [ ] 精細版自己放大看過：沒有縫、破洞、穿模、閃爍、稜角
+- [ ] 三角形和檔案大小的表，每一欄都是量出來的
+- [ ] PR 最上面用自己的話寫理解的需求，10 行以內；沒做、沒看過的寫清楚
+- [ ] **交出後不要開下一間店**，先去做板子上其他工作。Claude 比對過，再給宇看，兩關都過才算好
+
+**W50 店面 5-6 渡輪大餐**（Antigravity；第一間，做完停）
+- 13×15，兩個畫面：`zones` 上面 `[0,0,13,8]` 是船艙客席，下面 `[0,7,13,8]` 是廚房，中間那一排兩區都看得到，做法照 `TWO_SCREENS.md`「兩區共用的那一排」
+- **照著做的店：5-5 炸物碼頭**（`shops_4.py`、`5-5_phone.jpg`）。同一家海灣自助餐，精細程度、牆高、光線、鏡頭都要一樣，外形和顏色不能像
+- 外形：船艙。四個角是圓的，上面那區兩側牆微微往內收。`SHOPS.md` 說的尖船頭是舊地圖的，不要做
+- 材質：奶油白船板牆、深藍腰線、淺柚木甲板地板、黃銅色窗框。5-5 是珊瑚色百葉窗和深色木棧板，這兩樣不要再用
+- 招牌物件：一排圓窗、船舵、救生圈，窗外是海面和遠處的岸。下面廚房加船上的白色通風管
+- 門在上面 `(8,0)`。小木桌 `(9,3)`，六人橢圓大桌 `(3,3)` 佔 3×2，用現有的 `tables-lite.glb`，不要自己做桌子
+- 新檔 `shops_7.py`，在 `shops_late.py` 登記 `5-6`，用 `SHOPS=5-6 ./build_late.sh` 重建
+
+**W51 店面 5-4 燈籠夜席**（Antigravity；W50 通過後）
+- 13×9，一個畫面，十字形的老屋，左右兩翼坐客人，中間是廚房。門在左牆 `(0,3)`。小木桌 `(2,5)`、`(10,5)`、`(6,6)`
+- **照著做的店：5-1 港邊第一盤**（`shops.py` 的 `shop_5_1`）。同一家店的桌椅和門，但這間是晚上
+- 材質：深胡桃木柱、米色灰泥牆、格子窗。招牌物件：一排紙燈籠。窗外是傍晚的巷子和暖色燈光，畫面不能暗到看不清楚菜
+- 不要做成巷口小館 1-6 的紅磚和紅白遮雨棚
+
+**W52 店面 4-4 外帶專賣**（Antigravity；W51 通過後）
+- 13×8，一個畫面，上面兩角斜切的窄店。沒有門、沒有座位，客人站在下面的街上
+- **照著做的店：4-1 開幕第一爐**的磚和磁磚做法，**客人站在店外的做法照 3-6 右邊那區**
+- 下面一整排是微微往外彎的外帶櫃檯，`P` 是出餐口，要看得出來。中間直的一座是三個烤箱加砧板
+- 材質：番茄紅和米白的遮雨棚、白磁磚、木櫃檯。招牌物件：屋簷上一個大披薩盒造型的招牌。街上有路燈和等外送的機車
+
+**W53 店面 5-3 花間小館**（Antigravity；**先不要做**）
+- 現在是 13×8，可用 84 格，比前一關 5-1 的 85 格小，地圖可能會加大。Claude 確定地圖後才開工
+- **照著做的店：5-2 草地俱樂部**。左邊廚房、右邊花園客席，直的長餐檯隔開。盆栽不能放進店裡，花都在窗外
+
+**W54 外帶披薩盒和培根起司沙拉**（Antigravity；W50 通過後）
+- `ware_pizza_box_open`（打開，看得到裡面的披薩）、`ware_pizza_box_closed`。大小要裝得下現在的披薩，也不能超出一格檯面。盒子上的圖案自己畫，不寫字
+- 培根起司沙拉：現在是切好的莫札瑞拉加切好的培根，幾乎全白。做一個新的 `dish_bacon_cheese_salad`，深紅色的培根要在最上面，縮到 22 px 還看得出兩種顏色
+- 先看 `mac/browser-test` 的 `docs/art/FOOD_MODELS_NEEDED.md` 和 `docs/art/late-foods/README.md`，再看 `claude/festive-ritchie-eru18e` 的 `art/blender/pizza.py`、`wares.py`。**這件從那條分支開**，草稿 PR 也以它為目標
+- 每件輕量版最多 1,100 個三角形，新檔 `takeaway-lite.glb` gzip 後 20 KB 以內。不重新產生 `foods-lite.glb`
+- 附圖：新舊並排，正常大小、40 px、22 px 各一張，旁邊放番茄起司沙拉
+
+**W55 前面 15 關各做一間自己的店**（Antigravity；**先不要做**，等設計核准）
+- 1-1 到 1-4、2-1 到 2-6、3-1 到 3-5 現在用程式畫的牆，沒有自己的店面
+- 設計草稿在 [SHOPS_FRONT.md](levels/drafts/SHOPS_FRONT.md)。核准後會拆成一關一件，順序寫在那份文件，同樣一間做完、通過才做下一間
 
 **W48 暱稱輸入框**（Antigravity；現在就能做，從 W46 的分支開）
 - `home.tsx` 的暱稱輸入框寫 `maxLength={ROOM.nameMaxLength}`（12），但瀏覽器把一個四人家庭表情符號算成 11 個字，打一個就快滿了
@@ -634,9 +755,9 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 ## 誰負責哪些檔案
 | 誰 | 在做 | 別人先不要改 |
 |---|---|---|
-| Claude Code（分成三個對話，見 [MODELLING_TEAM.md](art/MODELLING_TEAM.md)） | 3D 角色、客人、店面、設備、門、桌椅、地板、食物、擺飾；廚房和介面配色 | `art/`、`assets/`、`src/client/play/scene/` 的模型（`chef`、`food`、`kitchen`、`shape`）、`styles.css` 的顏色變數 |
+| Claude Code（見 [MODELLING_TEAM.md](art/MODELLING_TEAM.md)） | 3D 角色、客人、做好的店面、設備、門、桌椅、地板、食物、擺飾；廚房和介面配色 | `art/`、`assets/` 現有的檔案、`src/client/play/scene/` 的模型（`chef`、`food`、`kitchen`、`shape`）、`styles.css` 的顏色變數 |
 | Claude | 介面和進遊戲流程 | `src/client/play/ui/`、`screen.ts`、`styles.css`、`scene/overlay.ts` |
-| Antigravity | 規則、連線、測試、音效接線、文件（W34 到 W49） | 認領的那件工作列的檔案 |
+| Antigravity | 規則、連線、測試、音效接線、文件（W34 到 W49）；還沒做的店面和道具模型（W50 到 W55） | 認領的那件工作列的檔案 |
 | Gemini（宇的 Mac 上的 Gemini App） | 目前沒有工作。W15、W16、W17a、W25 已合併 | |
 | Claude Duet | 審查、難度定案、規格、這份板子 | `docs/AI_*.md`、`AGENTS.md`、`scoring.v1.json`、`BENCHMARK.md` |
 | Grok | 收尾中，不接新工作 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5，參考資料，由宇處理） |
@@ -646,6 +767,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。30 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-25 [Claude Duet] 宇 17:42 同意 Antigravity 做已經定案的建模。W47 提前到第一件，新增 W50 到 W55（還沒做的店面 5-6、5-3、5-4、4-4、前面 15 關的店、披薩盒和沙拉），寫好建模的共同規則。DeepSeek 新增 DS14 到 DS16。前面 15 關的設計草稿在 `docs/levels/drafts/SHOPS_FRONT.md`，等核准。七個 PR 都合併了，DS12 可以開始
 - 2026-12-25 [Claude Duet] 審查 8 件：W36、W38、W42、W43、W48、DS8、DS9、DS10 都通過。W43 還差「一眼看得出來」，另開 W49；W42 接畫面前要改直徑，寫在 W45。照宇「先上線測試」重排順序，新增 DS11 到 DS13。七條分支合在 `4e2fe5d` 上，1516 則測試全過
 - 2026-12-25 [Claude Duet] 審查 9 件：W21、W30、W31、W46、DS4 到 DS7 通過，W42 退回。新增 W48、DS9、DS10。五條分支合在最新的 `mac/browser-test` 上，1497 則測試全過；瀏覽器測試沒有重跑
 - 2026-12-25 [Claude Duet] 盤子和髒盤的新需求排成 W42 到 W45，另加 W46；六間大店是 W47；W41 寫好做法。DeepSeek 的 DS3 審過，加 DS5 到 DS8，交出後可以直接接下一件。`REQUIREMENTS.md` 更新到 12:27

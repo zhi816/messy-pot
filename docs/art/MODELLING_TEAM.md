@@ -1,6 +1,6 @@
 # 3D 建模分工和開工流程
 
-> 摘要：3D 建模同時有好幾個 Claude Code 對話在做。這頁寫開工前要做什麼、誰做哪一塊、哪些檔案不能同時改、怎麼合回來。**先讀需求，寫出自己的理解，再動手。** 3D 只由 Claude Code 做，其他 AI 不做也不改（宇的固定要求）。
+> 摘要：3D 建模同時有好幾個 Claude Code 對話在做。這頁寫開工前要做什麼、誰做哪一塊、哪些檔案不能同時改、怎麼合回來。**先讀需求，寫出自己的理解，再動手。** 3D 建模照 [協作板](../AI_BOARD.md) 分工：角色由 Claude Code 做，已經定案的店面、道具、餐點可以由 Antigravity 做，Gemini、Grok、DeepSeek 不做（宇 2026-12-25）。
 
 最新版看 `mac/browser-test` 分支上的這一份。
 
@@ -32,6 +32,7 @@ git show origin/mac/browser-test:docs/art/MODELLING_TEAM.md
 |---|---|---|---|---|
 | 小廚師 | 先做：加寬的門、海灣自助餐的門、內場和外場兩種地板、白飯修正。再做玩家角色：番茄、小芽（男生）、冰淇淋。做完停下來等宇看 | `claude/festive-ritchie-eru18e` | `doors.py`、`doll*.py`、`foods.py`、`dishes.py`、`dining.py`，地板用新檔 | `docs/art/dining-v1/`、`docs/art/redesign-v4/` |
 | 店面空間 | 店的外殼：三面牆、窗、轉角、斜的或弧形的檯面、光線。先做 `4-1` 和 `5-1` 兩間樣張，做完停 | 從 `claude/festive-ritchie-eru18e` 開自己的 `claude/` 分支 | 只加新檔，例如 `shops.py` | `docs/art/shops-v1/` |
+| Antigravity | 還沒做的店面、外帶披薩盒、培根起司沙拉，照協作板 W50 到 W55。做完第一間（5-6）停，等審查 | 店面從 `claude/shop-spaces-v1` 開 `antigravity/` 分支 | 只加新檔，例如 `shops_7.py`、`takeaway.py` | `docs/art/shops-v1/`、`docs/art/takeaway/` |
 | 客人造型 | 四款客人樣張：小鎮居民、豆豆人、木偶人、小動物客人。做完停，由宇選一款 | 從 `claude/festive-ritchie-eru18e` 開自己的 `claude/` 分支 | 只加新檔，例如 `guests.py` | `docs/art/customers-v1/` |
 
 表裡的 `.py` 都在 `art/blender/`。輸出的 GLB 也各放各的資料夾，例如 `assets/glb/shops/`、`assets/glb/guests/`。

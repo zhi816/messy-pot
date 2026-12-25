@@ -1,7 +1,7 @@
 # 交接：輕量版廚房設備＋六間兩個畫面的店面
 
 > 摘要：把做好的六間大店（1-5、1-6、3-6、4-5、4-6、5-5）和輕量版廚房設備接進遊戲。模型都做好了，這件只寫程式，不建模、不改模型。
-> 狀態：Claude 只查過資料，**一行程式都還沒寫**。後期食物（#62）已合進 `mac/browser-test`（2346b37）。開工條件：盤子的 W43 先做完，因為兩件都改 `play-view.ts`。
+> 狀態：Claude 只查過資料，**一行程式都還沒寫**。**現在就可以開工**：食物（#62）和盤子的 W43 都已合進 `mac/browser-test`（ba59eef），`play-view.ts` 沒有人在改。
 > 已經同意：六間店面和輕量版設備都可以放進遊戲。合併前要先交手機畫面。
 
 ## 從哪裡拿
@@ -10,7 +10,7 @@
 | 模型和說明 | 分支 `claude/shop-spaces-v1` 的 `cdc57ce`。只讀，不要推到那條分支 |
 | 店面接法 | 那條分支的 `docs/art/shops-v1/TWO_SCREENS.md` |
 | 設備接法 | 那條分支的 `docs/art/shops-v1/KIT_LITE.md` |
-| 起點 | 食物合併後最新的 `origin/mac/browser-test`，自己開 `antigravity/` 開頭的新分支，草稿 PR 的目標是 `mac/browser-test` |
+| 起點 | 最新的 `origin/mac/browser-test`，自己開 `antigravity/` 開頭的新分支，草稿 PR 的目標是 `mac/browser-test` |
 
 只拿這些檔案，用 `git checkout cdc57ce -- <檔案>`：
 - `assets/glb/kitchen/kitchen-kit-lite.glb`
@@ -29,7 +29,7 @@
 4. 這一步先單獨提交，拍一個舊關卡（建議 1-4，有湯鍋）前後對照。
 
 ## 第二步：接六間店
-地圖已核對：六關的 `map` 和 `mac/browser-test`（2311e12）的 `docs/levels/data` 一格都沒有不同。以後有一格不同就停下來講，不要硬接。
+地圖已核對：六關的 `map` 和 `mac/browser-test`（ba59eef）的 `docs/levels/data` 一格都沒有不同。以後有一格不同就停下來講，不要硬接。
 
 | 要改的地方 | 現在 | 要變成 |
 |---|---|---|
@@ -47,7 +47,7 @@
 - 爐子、飲料機、冰淇淋機已經做在店面模型裡，不要再放一次。食物要剛好落在爐面上，每種爐子都拍一張確認。
 
 ## 大小和面數的上限
-- `npm run build` 會跑大小檢查：`dist/client` **全部**檔案壓縮後加起來不能超過 5,120 KB，進關才下載的也算。食物合併後是 3,161.7 KB。六間店加大桌約多 1,200 KB，設備少約 76 KB，估計 4,300 KB 左右。上限不能調高。
+- `npm run build` 會跑大小檢查：`dist/client` **全部**檔案壓縮後加起來不能超過 5,120 KB，進關才下載的也算。現在約 3,164 KB。六間店加大桌、換輕量版設備，壓縮後約多 600 KB，估計 3,770 KB 左右。上限不能調高。
 - 每個畫面 40,000 個三角形以內。建模那邊算的是 14,760 到 22,004，不含人和食物。要在遊戲裡重新量，不要照抄。
 
 ## 完成條件
@@ -62,4 +62,8 @@
 拍畫面可以參考 `claude/late-foods-shots` 的 `tests/e2e/shots.spec.ts` 和 `node-chef.ts`：四位模擬玩家自己玩，每隔一段時間拍一張。那條分支只用來拍圖，不合併。
 
 ## 撞到別人的地方
-盤子的工作（桌上怎麼擺、吃完變髒盤）也會改 `play-view.ts` 和 `food.ts`。這件主要改 `theme.ts`、`theme-model.ts`、`director.ts`，但 `play-view.ts` 會重疊，所以**盤子先做完再開這件**，或同一個人接著做，不要兩邊同時改。
+盤子的工作（桌上怎麼擺、吃完變髒盤）也會改 `play-view.ts` 和 `food.ts`。這件主要改 `theme.ts`、`theme-model.ts`、`director.ts`，但 `play-view.ts` 會重疊，W43 已經合併。後面的 W49、W45 接在這件後面做，不要兩邊同時改。
+
+## 鎖關
+六關現在鎖著「即將開放」（`src/shared/levels/release.ts`）。**這件不要動那份名單**，瀏覽器測試裡鎖著的關也進得去。Claude 審過、宇看過畫面後，才由 Claude 另外打開。
+4-2、4-3、5-1、5-2 的店面還在等宇看，這件不要接。

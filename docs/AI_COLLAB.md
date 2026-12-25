@@ -49,7 +49,7 @@
 **固定有人負責的區塊**（別人可以讀、可以在 PR 提意見，不要改）
 | 區塊 | 負責 |
 |---|---|
-| 3D 角色、廚房模型與配色：`art/`、`assets/`、`src/client/play/scene/` 的模型、`src/client/play/styles.css` 開頭的顏色變數。**3D 建模只由 Claude Code 做，其他 AI 不做也不改 3D 模型和 Blender 檔（宇的固定要求）** | Claude Code |
+| 3D 角色、廚房模型與配色：`art/`、`assets/`、`src/client/play/scene/` 的模型、`src/client/play/styles.css` 開頭的顏色變數。**例外：Antigravity 可以照協作板的 W50 到 W55，用新檔做已經定案的店面、道具、餐點。角色和做好的模型不能改，其他 AI 不做 3D（宇 2026-12-25）** | Claude Code |
 | 房間與連線：`src/server/room.ts`、`src/server/room/`、`src/client/net/`、`src/shared/protocol.ts` | Antigravity（12/23 起；一個改動一個小 PR，改前改後都跑情境測試） |
 | 遊戲規則：`src/shared/sim/` | Antigravity（12/23 起） |
 | 音效：`src/client/audio/`、`tests/unit/audio/`、`mockups/sounds/` | Antigravity（12/25 起） |

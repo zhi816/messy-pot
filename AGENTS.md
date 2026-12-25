@@ -4,7 +4,7 @@
 >
 > **開工三步**：讀完需求 → 用自己的話寫出理解的需求（寫在 PR 說明或自己那塊的 README，10 行以內）→ 再動手。
 >
-> **做 3D 建模的**：接著讀 [docs/art/MODELLING_TEAM.md](docs/art/MODELLING_TEAM.md)，看自己做哪一塊、哪些檔案不能同時改。3D 只由 Claude Code 做。
+> **做 3D 建模的**：接著讀 [docs/art/MODELLING_TEAM.md](docs/art/MODELLING_TEAM.md)，看自己做哪一塊、哪些檔案不能同時改。3D 建模照 [協作板](docs/AI_BOARD.md) 分工：角色由 Claude Code 做，已經定案的店面、道具、餐點可以由 Antigravity 做，Gemini、Grok、DeepSeek 不做（宇 2026-12-25）。
 >
 > 給 AI 助手與開發者的入口。先讀這頁，需要細節時再依下表打開對應文件，不要一次全讀。
 >
