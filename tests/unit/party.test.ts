@@ -16,6 +16,7 @@ import {
   PARTY_SIGN_MIN_FONT,
   partySignText,
   partySignViews,
+  partyTableDirty,
   placePartySign,
 } from '../../src/client/play/model/party.ts';
 import { standsIn, wholeMap } from '../../src/client/play/model/seats.ts';
@@ -23,7 +24,7 @@ import { fitKitchen } from '../../src/client/play/model/view.ts';
 import { TICK_HZ } from '../../src/shared/config.ts';
 import type { Json } from '../../src/shared/entities.ts';
 import { type RawLevel, toLevel } from '../../src/shared/levels/data.ts';
-import { LEVELS } from '../../src/shared/levels/index.ts';
+import { LEVELS, levelById } from '../../src/shared/levels/index.ts';
 import { parseLevel } from '../../src/shared/levels/parse.ts';
 import type { LevelDef, PartyDef, ScreenRect } from '../../src/shared/levels/types.ts';
 import { Game, type GameSave } from '../../src/shared/sim/game.ts';
@@ -461,18 +462,21 @@ describe('W30：整桌客人的牌子、倒數、延後原因與擺位檢查', (
     until(dirtyGame, () => notice(dirtyGame) === undefined);
     expect(notice(dirtyGame)).toBeUndefined();
 
-    // 桌子已清空但場上其他客人太多：wait='busy'
-    const busyGame = quiet(TABLE, 4);
+    // 桌子已清空但場上其他客人太多：使用 4-5（4 張非大桌獨立椅子）不重複座位、實際走過 due 驗 wait='busy'
+    const level45 = levelById('4-5')!;
+    const busyGame = quiet(level45, 4);
     until(busyGame, () => notice(busyGame) !== undefined);
     const bDue = notice(busyGame)!.k1;
+    until(busyGame, () => busyGame.tick === bDue - 1);
     const bSave = busyGame.save();
-    bSave.tick = bDue;
-    const extraSeats = busyGame.map.stations.filter((s) => s.kind === 'chair' && s.table !== 1);
-    while (bSave.orders.length <= PARTY.othersMax(4)) {
-      const seat = extraSeats[bSave.orders.length % extraSeats.length]!;
+    const partyTable = level45.party![0]!.table;
+    const extraSeats = busyGame.map.stations.filter((s) => s.kind === 'chair' && s.table !== partyTable);
+    expect(extraSeats.length).toBeGreaterThan(PARTY.othersMax(4));
+    for (let i = 0; bSave.orders.length <= PARTY.othersMax(4); i++) {
+      const seat = extraSeats[i]!;
       bSave.orders.push({
-        id: 900 + bSave.orders.length,
-        r: ['tomato-soup'],
+        id: 900 + i,
+        r: ['margherita'],
         got: 0,
         b: bDue - 10,
         d: bDue + 1000,
@@ -481,14 +485,24 @@ describe('W30：整桌客人的牌子、倒數、延後原因與擺位檢查', (
         held: 0,
       });
     }
-    const busyLoaded = Game.load(TABLE, bSave);
+    const busyLoaded = Game.load(level45, bSave);
+    busyLoaded.step();
+    busyLoaded.step();
+    expect(busyLoaded.tick).toBeGreaterThan(bDue);
+    expect(notice(busyLoaded)?.in).toBe(0);
     expect(notice(busyLoaded)?.wait).toBe('busy');
+
+    // 後備檢查：有客人正走向大桌（w<id> arrivals）也算未空出
+    const map = parseLevel(TABLE);
+    const bigChair = map.stations.find((s) => s.kind === 'chair' && s.table === 1)!;
+    const walking = new Map<string, Json>([['w1', { at: bigChair.id } as unknown as Json]]);
+    expect(partyTableDirty(walking, map, 1)).toBe(true);
+    expect(partyTableDirty(new Map(), map, 1)).toBe(false);
 
     // 第一位客人進門後（in > 0）不再畫預告牌子
     const ent = new Map<string, Json>([
       ['t0', { table: 1, size: 6, k0: 100, k1: 400, in: 1 } as unknown as Json],
     ]);
-    const map = parseLevel(TABLE);
     const sight: Sight = {
       level: TABLE,
       map,

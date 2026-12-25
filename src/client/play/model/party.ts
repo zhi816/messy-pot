@@ -1,7 +1,13 @@
 import { TICK_HZ } from '../../../shared/config.ts';
 import type { Json } from '../../../shared/entities.ts';
 import type { LevelMap } from '../../../shared/levels/types.ts';
-import type { CallWire, OrderWire, PartyWire, StationWire } from '../../../shared/sim/types.ts';
+import type {
+  CallWire,
+  GuestWalkWire,
+  OrderWire,
+  PartyWire,
+  StationWire,
+} from '../../../shared/sim/types.ts';
 import { areaOf, asksOf, type Plan, planBubbles, type Sight, sceneryOf } from './bubble-plan.ts';
 import { type Box, BUBBLE, cover, faceOf, framed, hudBoxes } from './bubbles.ts';
 import { wholeMap } from './seats.ts';
@@ -43,9 +49,13 @@ export function partyTableDirty(
   const call = entities.get('n') as unknown as CallWire | undefined;
   if (call?.at && chairIds.has(call.at)) return true;
   for (const [key, value] of entities) {
-    if (key[0] !== 'o') continue;
-    const o = value as unknown as OrderWire;
-    if (o.at && chairIds.has(o.at)) return true;
+    if (key[0] === 'o') {
+      const o = value as unknown as OrderWire;
+      if (o.at && chairIds.has(o.at)) return true;
+    } else if (key[0] === 'w') {
+      const w = value as unknown as GuestWalkWire;
+      if (w.at && chairIds.has(w.at)) return true;
+    }
   }
   return false;
 }
