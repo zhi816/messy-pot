@@ -1,5 +1,6 @@
 import type { Group, Material, Mesh } from 'three';
 import type { Json } from '../../../shared/entities.ts';
+import { cellX, cellY } from '../../../shared/grid.ts';
 import type { Terrain } from '../../../shared/levels/terrain.ts';
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import { cookedPart, recipeOf } from '../../../shared/recipes.ts';
@@ -238,21 +239,82 @@ const frameOf = (hex: string): Shape => {
   );
 };
 
+/** 盤子實際半徑（公尺：ware_plate 0.338 × kit.plate 1.2 ÷ 2） */
+export const DIRTY_PLATE_RADIUS = (0.338 * 1.2) / 2;
+/** 三枚硬幣外緣半徑（公尺） */
+export const COIN_RADIUS = 0.125;
+/** 髒盤與硬幣兩中心最小距離（公尺） */
+export const MIN_DIRTY_TIP_GAP = 0.34;
+/** 桌子放不下時髒盤縮小下限 */
+export const MIN_DIRTY_SCALE = 0.72;
+
+const ROUND_TABLE_KINDS = new Set(['round', 'banquet', 'big-round']);
+
+function tableSpanFor(
+  level: LevelDef,
+  map: LevelMap,
+  station: Station,
+  plate: { x: number; z: number },
+): number {
+  const fallback = TILE - 0.08;
+  if (station.kind !== 'chair' || station.tableCell === undefined) return fallback;
+  const tx = cellX(map.grid, station.tableCell);
+  const ty = cellY(map.grid, station.tableCell);
+  const table = (level.tables ?? []).find(
+    (t) => tx >= t.at[0] && tx < t.at[0] + t.size[0] && ty >= t.at[1] && ty < t.at[1] + t.size[1],
+  );
+  if (!table) return fallback;
+  const [tw, th] = table.size;
+  if (ROUND_TABLE_KINDS.has(table.kind)) {
+    const r = Math.min(tw, th) * TILE * 0.45;
+    const lean = 0.22 * TILE;
+    return 2 * Math.sqrt(Math.max(0.04, r * r - lean * lean));
+  }
+  const tangentIsZ = Math.abs(plate.x) > Math.abs(plate.z);
+  return (tangentIsZ ? th : tw) * TILE - 0.08;
+}
+
 /**
- * 髒盤和小費同時在桌上時沿桌邊左右錯開（避免硬幣壓在髒盤上）；只有一樣時置中。
+ * 髒盤和小費同時在桌上時沿桌邊左右錯開，兩中心至少距離 0.34 m（不重疊）；
+ * 桌面放不下時把髒盤縮小（最小 0.72 倍）；只有一樣時置中。
  * 純計算、可重複驗證，重連後看到的位置完全一樣。
  */
 export function dirtyTipOffsets(
   plate: { x: number; z: number },
   hasDirty: boolean,
   hasTip: boolean,
-): { dirty: { x: number; z: number }; tip: { x: number; z: number } } {
-  if (!hasDirty || !hasTip) return { dirty: { x: plate.x, z: plate.z }, tip: { x: plate.x, z: plate.z } };
+  opts?: { baseScale?: number; maxSpan?: number },
+): { dirty: { x: number; z: number }; tip: { x: number; z: number }; dirtyScale: number } {
+  const baseScale = opts?.baseScale ?? 1;
+  if (!hasDirty || !hasTip) {
+    return {
+      dirty: { x: plate.x, z: plate.z },
+      tip: { x: plate.x, z: plate.z },
+      dirtyScale: baseScale,
+    };
+  }
+  let dirtyScale = baseScale;
+  if (
+    opts?.maxSpan !== undefined &&
+    DIRTY_PLATE_RADIUS * baseScale + MIN_DIRTY_TIP_GAP + COIN_RADIUS > opts.maxSpan
+  ) {
+    dirtyScale = Math.max(
+      MIN_DIRTY_SCALE,
+      (opts.maxSpan - MIN_DIRTY_TIP_GAP - COIN_RADIUS) / DIRTY_PLATE_RADIUS,
+    );
+  } else {
+    dirtyScale = Math.max(MIN_DIRTY_SCALE, baseScale);
+  }
+  const rDirty = DIRTY_PLATE_RADIUS * dirtyScale;
+  const dist = Math.max(MIN_DIRTY_TIP_GAP, rDirty + COIN_RADIUS + 0.012);
   const tangent = Math.abs(plate.x) > Math.abs(plate.z) ? { x: 0, z: 1 } : { x: 1, z: 0 };
-  const gap = 0.13;
+  // 依兩者外緣對稱置中，減少突出桌面邊緣的機會
+  const dirtyShift = -(dist + COIN_RADIUS - rDirty) / 2;
+  const tipShift = (dist + rDirty - COIN_RADIUS) / 2;
   return {
-    dirty: { x: plate.x - tangent.x * gap, z: plate.z - tangent.z * gap },
-    tip: { x: plate.x + tangent.x * gap, z: plate.z + tangent.z * gap },
+    dirty: { x: plate.x + tangent.x * dirtyShift, z: plate.z + tangent.z * dirtyShift },
+    tip: { x: plate.x + tangent.x * tipShift, z: plate.z + tangent.z * tipShift },
+    dirtyScale,
   };
 }
 
@@ -268,6 +330,8 @@ interface Spot {
   dishFood: Slot[];
   /** 菜、髒盤子和小費放在哪裡：坐椅子的客人，東西放在他面前的桌上 */
   plate: { x: number; z: number };
+  /** 該張桌子在切線方向的可用寬度（公尺） */
+  tableSpan: number;
 }
 
 export interface Frame {
@@ -302,12 +366,15 @@ export class PlayView {
   private readonly doorLeaf: Group | null = null;
   /** 新店面的門：門片各自的軸和開多大，以及門後的街景 */
   private readonly leaves: { pivot: Group; open: number }[] = [];
-  private readonly doorView: Mesh | null = null;
+  private doorView: Mesh | null = null;
   /** 除了 root 直接掛著的以外，要收掉的形狀 */
   private readonly extra: Mesh[] = [];
-  private readonly doorGlow: Mesh | null = null;
+  private doorGlow: Mesh | null = null;
   private doorOpen = 0;
-  private readonly wall: Mesh;
+  private readonly wall: Mesh | null = null;
+  /** 雙畫面店面的區域：每次只顯示鏡頭看著的那一區 */
+  readonly zoneGroups: Group[] = [];
+  private activeZone = 0;
   /** 換了新店面就用新店面那套料：場上的食物和小圖才會是同一個樣子 */
   private readonly kit: Kit;
   private readonly paint: Material;
@@ -330,12 +397,41 @@ export class PlayView {
     this.tracker = new GuestTracker(level, map);
     const shop = theme?.build(level, map);
     if (shop) {
-      this.wall = stage.mesh(shop.walls, stage.glaze);
-      this.wall.castShadow = false;
-      const glass = stage.mesh(shop.glass, stage.glass, false);
-      const shade = stage.mesh(shop.shade, stage.shade, false);
-      [shade.renderOrder, glass.renderOrder] = [1, 2];
-      this.root = stage.group(stage.mesh(shop.still, stage.glaze), this.wall, shade, glass);
+      this.root = stage.group();
+      shop.zones.forEach((zone, i) => {
+        const still = stage.mesh(zone.still, stage.glaze);
+        const walls = stage.mesh(zone.walls, stage.glaze);
+        walls.castShadow = false;
+        const glass = stage.mesh(zone.glass, stage.glass, false);
+        const shade = stage.mesh(zone.shade, stage.shade, false);
+        [shade.renderOrder, glass.renderOrder] = [1, 2];
+        const zg = stage.group(still, walls, shade, glass);
+        this.extra.push(still, walls, shade, glass);
+        if (zone.door) {
+          const { door } = zone;
+          const at = stage.group();
+          at.position.set(door.x, 0, door.z);
+          at.rotation.y = door.yaw;
+          for (const { shape, hinge, open } of door.leaves) {
+            const leaf = stage.mesh(shape, stage.glaze);
+            const pivot = stage.group(leaf);
+            pivot.position.set(...hinge);
+            at.add(pivot);
+            this.leaves.push({ pivot, open });
+            this.extra.push(leaf);
+          }
+          this.doorView = stage.mesh(door.view, stage.outside, false);
+          this.doorView.visible = false;
+          this.doorGlow = stage.mesh(door.glow, stage.shine, false);
+          this.doorGlow.visible = false;
+          at.add(this.doorView, this.doorGlow);
+          this.extra.push(this.doorView);
+          zg.add(at);
+        }
+        zg.visible = i === this.activeZone;
+        this.root.add(zg);
+        this.zoneGroups.push(zg);
+      });
     } else {
       const model = buildKitchen(kit, level, map);
       this.wall = stage.mesh(model.wall);
@@ -352,26 +448,7 @@ export class PlayView {
     this.tapMark.visible = this.aimMark.visible = false;
     this.root.add(this.tapMark, this.aimMark);
     const { w, h } = map.grid;
-    if (shop) {
-      const { door } = shop;
-      const at = stage.group();
-      at.position.set(door.x, 0, door.z);
-      for (const { shape, hinge, open } of door.leaves) {
-        const leaf = stage.mesh(shape, stage.glaze);
-        const pivot = stage.group(leaf);
-        pivot.position.set(...hinge);
-        at.add(pivot);
-        this.leaves.push({ pivot, open });
-        this.extra.push(leaf);
-      }
-      this.doorView = stage.mesh(door.view, stage.outside, false);
-      this.doorView.visible = false;
-      this.doorGlow = stage.mesh(door.glow, stage.shine, false);
-      this.doorGlow.visible = false;
-      at.add(this.doorView, this.doorGlow);
-      this.extra.push(this.doorView);
-      this.root.add(at);
-    } else if (map.entrance) {
+    if (!shop && map.entrance) {
       const e = map.entrance;
       const pivot = stage.group();
       pivot.position.set(worldX(w, e.x), 0, worldZ(h, e.y));
@@ -386,7 +463,7 @@ export class PlayView {
       this.doorGlow.position.set(worldX(w, e.x), 0, worldZ(h, e.y));
       this.doorGlow.visible = false;
       this.root.add(pivot, this.doorGlow);
-    } else if (level.lane?.[0]) {
+    } else if (!shop && level.lane?.[0]) {
       const [lx, ly] = level.lane[0];
       this.doorGlow = stage.mesh(put(ring(0.28, 0.04, '#ffe08a', 24), { y: 0.04 }), stage.glow, false);
       this.doorGlow.position.set(worldX(w, lx), 0, worldZ(h, ly));
@@ -404,6 +481,7 @@ export class PlayView {
     group.position.set(worldX(w, station.x), 0, worldZ(h, station.y));
     (station.mover ? this.movers.get(station.mover)! : this.root).add(group);
     const slot = () => new Slot(this.shelf, this.stage, group, this.paint);
+    const plate = plateOf(this.map, station);
     const spot: Spot = {
       station,
       group,
@@ -414,7 +492,8 @@ export class PlayView {
       extra: slot(),
       dishes: [slot(), slot(), slot()],
       dishFood: [slot(), slot(), slot()],
-      plate: plateOf(this.map, station),
+      plate,
+      tableSpan: tableSpanFor(this.level, this.map, station, plate),
     };
     const top = topHeight(station);
     spot.item.mesh.position.y = top;
@@ -432,10 +511,19 @@ export class PlayView {
     return spot;
   }
 
+  /** 雙畫面店面：只顯示鏡頭看著的那一區 */
+  showZone(index: number): void {
+    this.activeZone = index;
+    if (this.zoneGroups.length <= 1) return;
+    this.zoneGroups.forEach((g, i) => {
+      g.visible = i === index;
+    });
+  }
+
   /** 畫面變高變矮時，後牆露出多少跟著變；下半區不畫後牆 */
   fit(height: number, rect: ScreenRect = wholeMap(this.map)): void {
     // 新店面是一整間：四面牆固定高度，不沉下去
-    if (this.theme) return;
+    if (this.theme || !this.wall) return;
     if (rect[1] > 0) {
       this.wall.visible = false;
       return;
@@ -655,11 +743,18 @@ export class PlayView {
     } else spot.clean.hide();
     const dirty = wire.d ?? 0;
     const hasTip = Boolean(wire.tip && !wire.eat);
-    const offsets = dirtyTipOffsets(spot.plate, dirty > 0, hasTip);
+    const baseDirtyScale =
+      s.kind === 'sink' || s.kind === 'plates' ? (this.theme?.stack(s, true) ?? STACKED) : 1;
+    const offsets = dirtyTipOffsets(
+      spot.plate,
+      dirty > 0,
+      hasTip,
+      s.kind === 'sink' ? undefined : { baseScale: baseDirtyScale, maxSpan: spot.tableSpan },
+    );
     if (dirty > 0) {
       const n = Math.min(dirty, 4);
       spot.dirty.show(`dirty${n}`, () => dirtyShape(this.kit, this.ware, n));
-      spot.dirty.size = this.theme?.stack(s, true) ?? STACKED;
+      spot.dirty.size = s.kind === 'sink' ? baseDirtyScale : offsets.dirtyScale;
       if (s.kind !== 'sink') {
         spot.dirty.mesh.position.x = offsets.dirty.x;
         spot.dirty.mesh.position.z = offsets.dirty.z;

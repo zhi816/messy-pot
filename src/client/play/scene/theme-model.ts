@@ -1,4 +1,4 @@
-import type { LevelDef, LevelMap, Station, VenueId } from '../../../shared/levels/types.ts';
+import type { LevelDef, LevelMap, ScreenRect, Station, VenueId } from '../../../shared/levels/types.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing } from '../model/seats.ts';
 import { PEOPLE, worldX, worldZ } from '../model/view.ts';
@@ -6,7 +6,7 @@ import { type ChefModel, LIMBS, type Limb } from './chef-model.ts';
 import { foodShape } from './food.ts';
 import { Kit, type Palette, type Part } from './kit.ts';
 import { type ColorBook, type Colors, Library, type Source, shaded, type Triple } from './library.ts';
-import { EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
+import { box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
 
 /**
  * 新一套模型的上色和組裝。檔案怎麼來見 theme.ts，這裡只有計算，單元測試可以直接用。
@@ -21,6 +21,8 @@ type Gloss = Readonly<Record<string, number>>;
 export interface Book extends ColorBook {
   /** 桌椅才有：哪種桌子在哪個場地配哪張椅子 */
   seats?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** 大桌才有：哪種桌子（kind:wxh）在哪個場地用哪個節點 */
+  tables?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** 桌椅才有：每個場地的門 */
   doors?: Readonly<Record<string, DoorPlan>>;
 }
@@ -47,18 +49,39 @@ interface GuestPlan {
   lift: number;
   colors: Readonly<Record<string, { palette: Colors }>>;
 }
+export interface ShopDoorPlan {
+  front?: string;
+  cell: readonly [number, number];
+  zone?: number;
+  yaw?: number;
+}
+export interface ShopZonePlan {
+  node: string;
+  name: string;
+  rect: ScreenRect;
+  floor: readonly (readonly [string, number, number, number])[];
+}
 export interface ShopPlan {
   venue: string;
   map: readonly string[];
   cells: readonly [number, number];
-  door: { cell: readonly [number, number] };
-  floor: readonly (readonly [string, number, number, number])[];
+  door: ShopDoorPlan | null;
+  floor?: readonly (readonly [string, number, number, number])[];
+  zones?: readonly ShopZonePlan[];
+  /** 這間店蓋在場地預設色票上面的顏色 */
+  palette?: Colors;
+  /** 這一關的桌椅和地板蓋在 dining/tables 色票上面的顏色 */
+  hall?: Colors;
+  /** 客人站在地圖外等餐（3-6） */
+  stands?: boolean;
 }
 export interface Sources {
   shop: Source<Book>;
-  /** 第二版廚具：水龍頭和瀝水架、食材箱、砧板、盤架、垃圾桶 */
-  tools: Source<Book>;
+  /** 第二版廚具：水龍頭和瀝水架、食材箱、砧板、盤架、垃圾桶（4-1 用；雙畫面店改用輕量版 kitchen-kit-lite） */
+  tools?: Source<Book>;
   dining: Source<Book>;
+  /** 雙畫面店的大桌（5×1 長桌、3×2 橢圓大桌） */
+  tables?: Source<Book>;
   dolls: Source<DollBook>;
   guests: Source<GuestBook>;
 }
@@ -162,36 +185,69 @@ const PILE: Pile = [
   [0.13, 0.025, 0.11, 1.1],
   [0, 0.085, 0.01, 1.25],
 ];
+/** 雙畫面店面的食材箱：3 份鋪滿箱面，把省下的面數留給爐子 */
+const PILE_LITE: Pile = [
+  [-0.12, 0.025, -0.08, 1.15],
+  [0.12, 0.025, -0.08, 1.15],
+  [0, 0.045, 0.09, 1.25],
+];
+
+/** 雙畫面之間的門墊（和 kitchen.ts 的門墊一樣） */
+const doorMat = (): Shape => put(box(0.62, 0.018, 0.62, 0.008, '#d9a877'), { y: 0.01 });
+
+/** 雙畫面店面套到輕量版設備上的色票欄位，讓爐子、水槽、木箱和櫃子同色 */
+const KIT_MATCH_KEYS = ['cab', 'cabDoor', 'top', 'knob', 'wood', 'woodDark'] as const;
 
 /** 這一關用的素材：還沒有新模型的廚具換成和店面同一組顏色 */
 class ThemeKit extends Kit {
   constructor(
     base: Kit,
-    private readonly tools: Colors,
+    private readonly overrides: Colors,
+    private readonly bg?: string,
   ) {
     super(base.made);
   }
   override palette(venue: VenueId): Palette {
-    const { pal, light } = super.palette(venue);
-    const tools = Object.fromEntries(Object.entries(this.tools).map(([k, hex]) => [k, lit(hex)]));
-    return { pal: { ...pal, ...tools }, bg: '#8f9f76', light };
+    const base = super.palette(venue);
+    const overrides = Object.fromEntries(Object.entries(this.overrides).map(([k, hex]) => [k, lit(hex)]));
+    return { pal: { ...base.pal, ...overrides }, bg: this.bg ?? base.bg, light: base.light };
   }
 }
 
-export interface ShopModel {
+export interface ShopDoorModel {
+  x: number;
+  z: number;
+  yaw: number;
+  view: Shape;
+  glow: Shape;
+  leaves: readonly { shape: Shape; hinge: Triple; open: number }[];
+}
+export interface ShopZoneModel {
   /** 櫃子、地板、桌椅、設備 */
   still: Shape;
   /** 四面的牆：不投影，不然半間店都是暗的 */
   walls: Shape;
   glass: Shape;
   shade: Shape;
-  door: {
-    x: number;
-    z: number;
-    view: Shape;
-    glow: Shape;
-    leaves: readonly { shape: Shape; hinge: Triple; open: number }[];
-  };
+  door: ShopDoorModel | null;
+}
+export interface ShopModel {
+  zones: readonly ShopZoneModel[];
+}
+
+/** 輸送帶方向（0=上, 1=右, 2=下, 3=左）；kitchen-kit-lite 的 belt 預設朝 +Z（下） */
+const BELT_DIR = [Math.PI, Math.PI / 2, 0, -Math.PI / 2] as const;
+
+const inRect = ([rx, ry, rw, rh]: ScreenRect, x: number, y: number): boolean =>
+  x >= rx && x < rx + rw && y >= ry && y < ry + rh;
+
+/** 第一區多畫 3 格進另一區，才看得到欄杆或出餐口後面的設備與桌椅 */
+function ownRectOf(rect: ScreenRect, index: number, w: number, h: number): ScreenRect {
+  if (index > 0) return rect;
+  const [ox, oy, rw, rh] = rect;
+  if (rh < h) return [ox, oy, rw, Math.min(h - oy, rh + 3)];
+  if (rw < w) return [ox, oy, Math.min(w - ox, rw + 3), rh];
+  return rect;
 }
 
 /** 座位 → 公仔。玩家目前的造型裡沒有這幾個角色可以選，先照座位排，同一桌的人不會一樣 */
@@ -204,7 +260,8 @@ export class Theme {
   readonly tall = 0;
   private readonly shop: Library;
   private readonly hall: Library;
-  private readonly tools: Library;
+  private readonly tables: Library | null;
+  private readonly tools: Library | null;
   private readonly cast = new Map<string, Doll>();
   private readonly colors: string[];
   private readonly crowd = new Map<string, DollModel>();
@@ -216,10 +273,20 @@ export class Theme {
     private readonly plan: ShopPlan,
     private readonly from: Sources,
   ) {
-    this.kit = new ThemeKit(base, from.tools.book.palette);
-    this.tools = new Library(from.tools);
-    this.shop = new Library(from.shop, plan.venue);
-    this.hall = new Library(from.dining, plan.venue);
+    if (from.tools) {
+      this.kit = new ThemeKit(base, from.tools.book.palette, '#8f9f76');
+    } else {
+      const shopOverrides: Record<string, string> = {};
+      for (const k of KIT_MATCH_KEYS) {
+        const hex = plan.palette?.[k];
+        if (hex) shopOverrides[k] = hex;
+      }
+      this.kit = Object.keys(shopOverrides).length > 0 ? new ThemeKit(base, shopOverrides) : base;
+    }
+    this.tools = from.tools ? new Library(from.tools) : null;
+    this.shop = new Library(from.shop, plan.venue, plan.palette);
+    this.hall = new Library(from.dining, plan.venue, plan.hall);
+    this.tables = from.tables ? new Library(from.tables, plan.venue, plan.hall) : null;
     this.bean = from.guests.book.guests.bean!;
     this.colors = Object.keys(this.bean.colors);
   }
@@ -266,29 +333,65 @@ export class Theme {
     return s.kind === 'plates' ? 0.68 : 1;
   }
 
-  /** 櫃子本來就在店面裡，這裡只補上面的東西；水槽和垃圾桶是整座 */
-  private equipment(s: Station): Shape {
-    const { tools } = this;
-    const onTop = (name: string) => keepFaces(tools.get(name), (low, high) => low >= 0.5185 && high > 0.525);
+  /** 櫃子本來就在店面裡，這裡只補上面的東西；水槽、垃圾桶、輸送帶和未烘焙的爐子是整座 */
+  private equipment(s: Station, venue: VenueId): Shape {
+    const piece = (name: string) => (this.tools ? this.tools.get(name) : this.kit.piece(name, venue));
+    const onTop = (name: string) => keepFaces(piece(name), (low, high) => low >= 0.5185 && high > 0.525);
     switch (s.kind) {
       case 'board':
         return onTop('board');
       case 'box': {
         const food = foodShape(this.kit, s.item!);
+        const pile = this.tools ? PILE : PILE_LITE;
         return fuse(
           onTop('crate'),
-          ...PILE.map(([x, y, z, size], k) => put(food, { x, y: 0.565 + y, z, ry: k * 1.3, s: size })),
+          ...pile.map(([x, y, z, size], k) => put(food, { x, y: 0.565 + y, z, ry: k * 1.3, s: size })),
         );
       }
       case 'plates':
         return onTop('plate_rack');
       case 'sink':
-        return tools.get('sink');
+        return piece('sink');
       case 'trash':
-        return tools.get('bin');
+        return piece('bin');
+      case 'belt':
+        return this.tools ? EMPTY : this.kit.piece('belt', venue);
+      case 'stove': {
+        if (this.tools) return EMPTY;
+        const stove = {
+          boil: 'stove_pot',
+          stirfry: 'stove_wok',
+          grill: 'stove_grill',
+          fry: 'stove_fry',
+        }[s.item ?? ''];
+        return stove ? this.kit.piece(stove, venue) : EMPTY;
+      }
       default:
         return EMPTY;
     }
+  }
+
+  private doorOf(door: ShopDoorPlan, w: number, h: number): { front: Shape; model: ShopDoorModel } | null {
+    const doors = this.from.dining.book.doors;
+    const plan = doors?.[this.plan.venue] ?? Object.values(doors ?? {}).find((d) => d.front === door.front);
+    if (!plan) return null;
+    const [dx, dy] = door.cell;
+    const yaw = ((door.yaw ?? 0) * Math.PI) / 180;
+    return {
+      front: put(this.hall.get(plan.front), { x: worldX(w, dx), z: worldZ(h, dy), ry: yaw }),
+      model: {
+        x: worldX(w, dx),
+        z: worldZ(h, dy),
+        yaw,
+        view: this.hall.get(plan.view),
+        glow: this.hall.get(plan.glow),
+        leaves: plan.leaves.map((l) => ({
+          shape: this.hall.get(l.node),
+          hinge: l.hinge,
+          open: (l.open * Math.PI) / 180,
+        })),
+      },
+    };
   }
 
   build(level: LevelDef, map: LevelMap): ShopModel {
@@ -296,51 +399,79 @@ export class Theme {
     const { hall, plan, id, shop } = this;
     const place = (shape: Shape, x: number, y: number, ry = 0) =>
       put(shape, { x: worldX(w, x), z: worldZ(h, y), ry });
-    const wall = (name: string) => shop.get(`shop_${id}${name}`);
-    const still = [wall(''), wall('_out')];
-    for (const [name, x, z, yaw] of plan.floor)
-      still.push(put(hall.get(name), { x, z, ry: (yaw * Math.PI) / 180 }));
-    const kindAt = new Map<number, string>();
-    for (const t of level.tables ?? []) {
+    const tableAt = new Map<number, { kind: string; sizeKey: string }>();
+    const tableList = (level.tables ?? []).map((t) => {
       const [tx, ty] = t.at;
+      const sizeKey = `${t.kind}:${t.size[0]}x${t.size[1]}`;
       for (let dy = 0; dy < t.size[1]; dy++)
-        for (let dx = 0; dx < t.size[0]; dx++) kindAt.set((ty + dy) * w + tx + dx, t.kind);
-      still.push(place(hall.get(`table_${t.kind}`), tx + (t.size[0] - 1) / 2, ty + (t.size[1] - 1) / 2));
-    }
-    for (const s of map.stations) {
-      if (s.kind === 'chair') {
-        const kind = kindAt.get(s.tableCell ?? -1) ?? 'square';
-        const seat = this.from.dining.book.seats?.[kind]?.[plan.venue];
-        if (seat) still.push(place(hall.get(seat), s.x, s.y, seatFacingYaw(map, s)));
-      } else still.push(place(this.equipment(s), s.x, s.y, facing(map, s.x, s.y)));
-    }
-    const door = this.from.dining.book.doors![plan.venue]!;
-    const [dx, dy] = plan.door.cell;
-    still.push(place(hall.get(door.front), dx, dy));
-    const fade = shop.raw(`shop_${id}_shade`);
-    return {
-      still: fuse(...still),
-      walls: wall('_walls'),
-      glass: wall('_glass'),
-      shade: fade
-        ? {
-            p: fade.p,
-            n: fade.n,
-            i: fade.i,
-            c: fade.p.map((_, k) => fade.tag?.[Math.floor(k / 3) * 4] ?? 1),
-          }
-        : EMPTY,
-      door: {
-        x: worldX(w, dx),
-        z: worldZ(h, dy),
-        view: hall.get(door.view),
-        glow: hall.get(door.glow),
-        leaves: door.leaves.map((l) => ({
-          shape: hall.get(l.node),
-          hinge: l.hinge,
-          open: (l.open * Math.PI) / 180,
-        })),
-      },
-    };
+        for (let dx = 0; dx < t.size[0]; dx++)
+          tableAt.set((ty + dy) * w + tx + dx, { kind: t.kind, sizeKey });
+      const bigNode = this.from.tables?.book.tables?.[sizeKey]?.[plan.venue];
+      const shape = bigNode && this.tables ? this.tables.get(bigNode) : hall.get(`table_${t.kind}`);
+      return { t, shape };
+    });
+
+    const zonePlans: readonly ShopZonePlan[] = plan.zones ?? [
+      { node: `shop_${id}`, name: id, rect: [0, 0, w, h], floor: plan.floor ?? [] },
+    ];
+    const multi = zonePlans.length > 1;
+    const zones = zonePlans.map((z, k): ShopZoneModel => {
+      const own = multi ? ownRectOf(z.rect, k, w, h) : ([0, 0, w, h] as const);
+      const still = [shop.get(z.node), shop.get(`${z.node}_out`)];
+      for (const [name, x, zz, yaw] of z.floor)
+        still.push(put(hall.get(name), { x, z: zz, ry: (yaw * Math.PI) / 180 }));
+      if (multi && level.doors) {
+        for (const [mx, my] of level.doors) {
+          if (inRect(own, mx, my)) still.push(place(doorMat(), mx, my));
+        }
+      }
+      for (const { t, shape } of tableList) {
+        const [tx, ty] = t.at;
+        let visible = !multi;
+        for (let dy = 0; dy < t.size[1] && !visible; dy++)
+          for (let dx = 0; dx < t.size[0] && !visible; dx++)
+            if (inRect(own, tx + dx, ty + dy)) visible = true;
+        if (visible) still.push(place(shape, tx + (t.size[0] - 1) / 2, ty + (t.size[1] - 1) / 2));
+      }
+      for (const s of map.stations) {
+        if (multi && !inRect(own, s.x, s.y)) continue;
+        if (s.kind === 'chair') {
+          const info = tableAt.get(s.tableCell ?? -1) ?? { kind: 'square', sizeKey: 'square:1x1' };
+          const seat =
+            this.from.tables?.book.seats?.[info.sizeKey]?.[plan.venue] ??
+            this.from.dining.book.seats?.[info.kind]?.[plan.venue];
+          if (seat) still.push(place(hall.get(seat), s.x, s.y, seatFacingYaw(map, s)));
+        } else {
+          const eq = this.equipment(s, level.venue);
+          if (eq.i.length === 0) continue;
+          const ry = s.kind === 'belt' ? BELT_DIR[s.dir ?? 2]! : facing(map, s.x, s.y);
+          still.push(place(eq, s.x, s.y, ry));
+        }
+      }
+      let doorModel: ShopDoorModel | null = null;
+      if (plan.door && (plan.door.zone ?? 0) === k) {
+        const builtDoor = this.doorOf(plan.door, w, h);
+        if (builtDoor) {
+          still.push(builtDoor.front);
+          doorModel = builtDoor.model;
+        }
+      }
+      const fade = shop.raw(`${z.node}_shade`);
+      return {
+        still: fuse(...still),
+        walls: shop.get(`${z.node}_walls`),
+        glass: shop.get(`${z.node}_glass`),
+        shade: fade
+          ? {
+              p: fade.p,
+              n: fade.n,
+              i: fade.i,
+              c: fade.p.map((_, j) => fade.tag?.[Math.floor(j / 3) * 4] ?? 1),
+            }
+          : EMPTY,
+        door: doorModel,
+      };
+    });
+    return { zones };
   }
 }

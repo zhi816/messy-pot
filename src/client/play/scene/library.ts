@@ -49,9 +49,9 @@ export class Library {
   private readonly made = new Map<string, Shape>();
   private readonly table: { a: Triple; b: Triple; ga: number; gb: number }[];
 
-  constructor({ parts, book }: Source<ColorBook>, venue?: string) {
+  constructor({ parts, book }: Source<ColorBook>, venue?: string, extra?: Colors) {
     this.parts = new Map(parts.map((p) => [p.name, p]));
-    const pal = { ...book.palette, ...(venue && book.venues?.[venue]) };
+    const pal = { ...book.palette, ...(venue && book.venues?.[venue]), ...extra };
     this.table = book.slots.map((slot) => {
       const second = book.blend[slot];
       const ga = book.gloss[slot] ?? 0;

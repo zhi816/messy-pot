@@ -91,8 +91,10 @@ async function runFourPlayerLevel(levelId: string, withDisconnect: boolean) {
       reconnected = true;
       reconnectClient = await Client.join(code, players[3]!, savedSeat);
       trackSend(reconnectClient, 3);
-      const firstFull = reconnectClient.log.find((m) => m.t === 'snap' && m.f === 1);
-      catchupBytes = firstFull ? msgBytes(firstFull) : 0;
+      // 完整快照在進房回應之後才到，機器忙的時候會慢一點，要等到它來
+      const full = () => reconnectClient!.log.find((m) => m.t === 'snap' && m.f === 1);
+      await until(() => full() !== undefined, '重連後的完整快照');
+      catchupBytes = msgBytes(full());
       clients[3] = reconnectClient;
       bots[3] = {
         c: reconnectClient,
@@ -104,9 +106,10 @@ async function runFourPlayerLevel(levelId: string, withDisconnect: boolean) {
       };
     }
 
-    for (const b of bots) {
-      if (b.off) continue;
-      await b.c.ping();
+    // 四個人一起等回音；一個一個等，光是等待就佔掉整份測試大半的時間
+    const online = bots.filter((b) => !b.off);
+    await Promise.all(online.map((b) => b.c.ping()));
+    for (const b of online) {
       if (over() || --b.wait > 0 || b.c.ack < b.seq) continue;
       const id = b.bot.think({ level, map, tick: b.c.k, entities: b.c.entities });
       if (!id) continue;

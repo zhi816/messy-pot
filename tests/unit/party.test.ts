@@ -423,7 +423,8 @@ ${body}`;
     expect(JSON.parse(out)).toEqual(want);
   });
 
-  it('關卡工具會擋下寫錯的設定', () => {
+  // 要另外啟動 python 七次，忙碌的電腦會超過預設的 5 秒
+  it('關卡工具會擋下寫錯的設定', { timeout: 30_000 }, () => {
     const errors = (party: unknown) =>
       tool((raw) => {
         (raw as { party: unknown }).party = party;
