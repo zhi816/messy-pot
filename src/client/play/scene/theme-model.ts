@@ -303,7 +303,6 @@ export class Theme {
       case 'belt':
         return this.tools ? EMPTY : this.kit.piece('belt', venue);
       case 'stove': {
-        if (this.tools) return EMPTY;
         const stove = {
           boil: 'stove_pot',
           stirfry: 'stove_wok',
