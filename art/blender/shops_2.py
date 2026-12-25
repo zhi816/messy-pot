@@ -297,10 +297,10 @@ def beach(s, X):
 
 # ------------------------------------------------------------------ 5-2
 def shop_5_2():
-    """garden pavilion: an octagon, its four slanted sides all glass, a lawn outside. The kitchen is a half ring on the right, the buffet between the two a row of three round tops, like a cloud"""
-    rows = ['####E#D2=1###', '###,,,....3##', '#hth,,,....C#', '#,,,,h,a....F', '#,th,t,b....F', 'L,h,,h,c....Y', '#,,,,,,W...=#', '########=T=##']
+    """garden pavilion: an octagon, its four slanted sides all glass, a lawn outside. The kitchen is a half ring on the right, the buffet between the two a row of three round tops, like a cloud, and an island in the middle of the kitchen"""
+    rows = ['####E#D2=1###', '###,,,....3##', '#hth,,,....C#', '#,,,,h,a.=..F', '#,th,t,b.=..F', 'L,h,,h,c....Y', '#,,,,,,W....=', '########=T==#']
     a, b, z0, X = 4.5 - .600, 4.5 + .600, .134, .70
-    pts = [(b, z0, 0), (5.94, z0, 0), (5.94, -.03, 0), (10.17, -.03, 0), (13.03, 2.83, 0), (13.03, 6.17, 0), (11.17, 8.03, 0), (7.97, 8.03, 0), (7.97, 7.04, 0), (3.40, 7.04, 0), (.98, 7.04, 0), (-.03, 6.03, 0), (-.03, 4.97, 0), (X, 4.97, 0), (X, 1.86, 0), (X + 1.726, z0, 0), (a, z0, 0)]
+    pts = [(b, z0, 0), (5.94, z0, 0), (5.94, -.03, 0), (10.17, -.03, 0), (13.03, 2.83, 0), (13.03, 7.01, 0), (12.01, 8.03, 0), (7.97, 8.03, 0), (7.97, 7.04, 0), (3.40, 7.04, 0), (.98, 7.04, 0), (-.03, 6.03, 0), (-.03, 4.97, 0), (X, 4.97, 0), (X, 1.86, 0), (X + 1.726, z0, 0), (a, z0, 0)]
     s = Shop('5-2', 'bay-buffet', rows, pts, lambda x, z: np.full(np.shape(z), HIGH), dict(front='door_bay', cell=[4, 0]), dict(plates=[[6, 0]], wash=[7, 6], washed=[8, 7]),
              dict(wall='#f3f1e6', wallDeep='#d3d4c2', wain='#b4c6a3', wainB='#bfd0ae', wainDeep='#8ca37d', trim='#fbf8ee', trimDeep='#dcd8c6', reveal='#ecebdd', cap='#f1ecdc', capDeep='#c6c0ab', tile='#f4f1e4', tileB='#e3e3d2', grout='#c6c9b6', cab='#a8bd97', cabDeep='#7d9670', cabDoor='#b6c9a5',
                   top='#d3b48a', topDeep='#a98a61', wood='#c4a67e', woodDark='#967a58', woodPale='#dcc49d', lamp='#dcc08a', lampDeep='#a98c55', cloth='#e3a98c', kick='#5a5f52', grass='#a5c07e', grassDeep='#86a463', pave='#d8d2c0', paveB='#cbc5b2', paveDeep='#a9a592', leaf='#7ea568', leafDark='#547c4a', leafB='#97b777',
@@ -318,7 +318,7 @@ def shop_5_2():
     tiled = dict(low=None, tile=('tile', .50, 1.10), base=False)
     p = g(2); s.wall(p, holes=[W(s, p, 7.0, 0, .92, .62, 1.36, .30, (2, 2), 'trim'), W(s, p, 8.95, 0, .92, .62, 1.36, .30, (2, 2), 'trim')], **tiled)
     p = g(3); br = lights(p, 5, .56); s.wall(p, None, holes=br, base=False)
-    p = g(4); s.wall(p, holes=lights(p, 4, .62, 1.52, .16), **tiled)
+    p = g(4); s.wall(p, holes=lights(p, 5, .62, 1.52, .16), **tiled)
     for i in (5, 9, 10):
         s.wall(g(i), None, base=False, outer='wain', tall=.20)
     for i in (6, 7, 8):
@@ -328,7 +328,7 @@ def shop_5_2():
     p = g(14); bl = lights(p, 3); s.wall(p, None, holes=bl, base=False)
     s.wall(g(15), **low)
     s.lintel(1.24)
-    s.screen(g(5), .238, .60, 4, 'trim'); s.screen(g(9), .238, .54, 3, 'trim'); s.screen(g(10), .238, .54, 2, 'trim')
+    s.screen(g(5), .238, .60, 2, 'trim'); s.screen(g(9), .238, .54, 3, 'trim'); s.screen(g(10), .238, .54, 2, 'trim')
     for p, h in ((g(13), lf[0]), (g(13), lf[2]), (g(14), bl[1]), (g(3), br[3])):
         s.sun(p, h, (.70, .22))
     band = Q([(0, 0, 0, -1), (.018, 0, 1, -.4), (.022, .040, 1, 0), (.014, .060, .4, 1), (0, .060, 0, 1)], [(0, 0, 0, -1), (.020, 0, 1, -.3), (.018, .060, 1, .3), (0, .060, 0, 1)])
@@ -336,16 +336,22 @@ def shop_5_2():
     for i in (5, 6, 7, 8, 9, 10):                                              # upright boards on the outside of the low walls
         s.clad([g(i)], .0, (.20 if i in (5, 9, 10) else LOW) - .012, 'board', 3, 'wainDeep')
     q = .080 / T
-    for x, z, yaw in ((13.03 + q, 6.17 + .04, 0), (3.40, 7.04 + q, 0)):       # the last high posts on both sides
+    for x, z, yaw in ((13.03 + q, 7.01 + .04, 0), (3.40, 7.04 + q, 0)):       # the last high posts on both sides
         s.put(S.pillar(HIGH + .06 if x > 9 else .555, .20 if x > 9 else .16, 'trim', foot=False), x, z, 0, yaw)
     s.put(S.pillar(HIGH + .06, .20, 'trim', foot=False), -.03 - q, 6.03 + .088)
-    s.put(S.pillar(.64, .16, 'trim', foot=False), 11.17 + .02, 8.03 + q * .7); s.put(S.pillar(.555, .16, 'trim', foot=False), .98 - .02, 7.04 + q * .8)
+    s.put(S.pillar(.64, .16, 'trim', foot=False), 12.01 + .02, 8.03 + q * .7); s.put(S.pillar(.555, .16, 'trim', foot=False), .98 - .02, 7.04 + q * .8)
 
     # counters: the half ring
     s.counter([(6.0, -.025, 0), (6.0, 1.0, .05), (10.0, 1.0, WAIST), (10.0, 2.0, OUT), (11.0, 2.0, WAIST), (11.0, 3.0, OUT), (13.02, 3.0, 0), (13.02, 2.835, 0), (10.168, -.022, 0)],
               doors=[(x + .5, 1.0 - .034 / T, 0, .62) for x in (6, 7, 8)], joints=[((6.03, .34), (10.50, .34)), ((6.03, .67), (9.9, .67)), ((10.32, .67), (12.62, 2.97)), ((10.0, .80), (12.17, 2.97))])
-    s.counter([(13.02, 5.0, 0), (12.0, 5.0, .05), (12.0, 6.0, WAIST), (11.0, 6.0, OUT), (11.0, 7.0, WAIST), (10.0, 7.0, .12), (10.0, 8.022, 0), (11.165, 8.022, 0), (13.02, 6.165, 0)],
-              doors=[(12.0 + .034 / T, 5.36, -90, .44), (10.36, 7.0 + .034 / T, 180, .44)], joints=[((12.5, 5.03), (12.5, 6.05)), ((12.30, 6.10), (10.45, 7.95)), ((12.72, 6.42), (11.12, 8.0))])
+    s.counter([(13.02, 5.0, 0), (12.0, 5.0, .05), (12.0, 7.0, .22), (10.0, 7.0, .12), (10.0, 8.022, 0), (12.005, 8.022, 0), (13.02, 7.005, 0)],
+              doors=[(12.0 + .034 / T, 5.5, -90, .62), (12.0 + .034 / T, 6.4, -90, .56), (10.5, 7.0 + .034 / T, 180, .62), (11.4, 7.0 + .034 / T, 180, .56)], joints=[((12.5, 5.03), (12.5, 7.02)), ((10.03, 7.5), (12.02, 7.5)), ((12.06, 7.06), (12.27, 7.27))])
+    s.solid += S.corner([s.xy(13.02, 7.03), s.xy(12.03, 8.022), s.xy(12.03, 7.52), s.xy(12.52, 7.03)], 'cab', .62, 'trim')       # the corner behind it belongs to nobody: higher and white, not a counter
+    for x, z, sl in ((12.74, 7.19, 'red'), (12.47, 7.44, 'lamp'), (12.20, 7.72, 'leaf')):
+        s.put(S.jar(.036, .078, fill=sl), x, z, .62)
+    # the island, a long octagon like the house
+    s.counter([(9.0, 3.27, .08), (9.27, 3.0, .08), (9.73, 3.0, .08), (10.0, 3.27, .08), (10.0, 4.73, .08), (9.73, 5.0, .08), (9.27, 5.0, .08), (9.0, 4.73, .08)],
+              doors=[(9.5, 5.0 - .034 / T, 0, .28)], joints=[((9.34, 3.03), (9.34, 4.97)), ((9.66, 3.03), (9.66, 4.97))])
     s.counter([(8.0, 7.0, .12), (9.0, 7.0, .06), (9.0, 8.022, 0), (8.0, 8.022, 0)], doors=[(8.5, 7.0 + .034 / T, 180, .62)], joints=[((8.03, 7.34), (8.97, 7.34)), ((8.03, 7.68), (8.97, 7.68))])
     s.put(S.dredge(), 12.5, 5.5)
     s.counter([(-.025, 5.0, 0), (1.0, 5.0, .08), (1.0, 6.0, .08), (-.025, 6.022, 0)], doors=[(1.0 - .034 / T, 5.5, 90, .62)])
@@ -410,12 +416,12 @@ def garden(s):
         s.out.append(S.quad('grass', [(np.clip(x, -30, 30), y, z + .002) for x, y in q], (0, 0, 1), .34))
     B = lambda parts, x, zz, yaw=0, h=z: s.put(parts, x, zz, h, yaw, 'out')
     # a paved edge round the house, following every corner
-    ring = [(X_, z_) for X_, z_ in ((13.27, 2.73), (13.27, 6.27), (11.27, 8.27), (7.73, 8.27), (7.73, 7.28), (.88, 7.28), (-.13, 6.27), (-.27, 6.27), (-.27, 4.73), (.46, 4.73), (.46, 1.76), (2.33, -.11), (3.6, -.11))]
+    ring = [(X_, z_) for X_, z_ in ((13.27, 2.73), (13.27, 7.11), (12.11, 8.27), (7.73, 8.27), (7.73, 7.28), (.88, 7.28), (-.13, 6.27), (-.27, 6.27), (-.27, 4.73), (.46, 4.73), (.46, 1.76), (2.33, -.11), (3.6, -.11))]
     s.out += slabs(s, ring, .36, z + .005, .42, 0.0, seed=2)
     for i, (x, zz) in enumerate(((4.5, -.62), (4.42, -1.42), (4.62, -2.2), (4.9, -3.0))):
         B(S.stepping(5 + i % 3, .22), x, zz, i * 40)
     # beds and hedges
-    for x, zz, L, yaw, sd in ((14.35, 4.3, 1.9, 90, 1), (13.05, 8.05, 1.7, 45, 2), (-.55, 7.55, 1.3, -45, 3), (-.02, 3.2, 1.5, 90, 4), (.72, .02, 1.7, 45, 5), (12.62, .35, 2.3, -45, 6), (8.0, -.80, 2.6, 0, 7)):
+    for x, zz, L, yaw, sd in ((14.35, 4.3, 1.9, 90, 1), (13.52, 8.52, 1.4, 45, 2), (-.55, 7.55, 1.3, -45, 3), (-.02, 3.2, 1.5, 90, 4), (.72, .02, 1.7, 45, 5), (12.62, .35, 2.3, -45, 6), (8.0, -.80, 2.6, 0, 7)):
         bed(s, x, zz, L, yaw, sd, z + .004)
     B(S.hedge(5.2, .36, .40, seed=4), 9.6, -2.35); B(S.hedge(2.6, .36, .40, seed=6), 1.2, -2.35)
     B(S.picket(2.2), -2.35, .9, 90); B(S.picket(2.2), -2.35, 4.2, 90); B(S.picket(3.2), 16.0, 1.4, -90); B(S.picket(2.4), 16.0, 6.0, -90)
