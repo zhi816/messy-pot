@@ -36,7 +36,7 @@
 | | 原本的對話 | 建模對話（新開） |
 |---|---|---|
 | 做什麼 | 程式、接進遊戲、測試、文件 | 只做 3D 模型：店面、道具、餐點 |
-| 順序 | **W61 → W59 → W58 → W40 → W41**（W60 通過後 **W57**；W37 轉交 DeepSeek DS28；W44 暫緩留給 Claude） | **W60 → W54**，W60 通過後 **W51 → W52**，再來 **W55**（W53、W56 還不能做） |
+| 順序 | **W61 → W58 → W40 → W41**（W60 通過後 **W57**；W59 #89 已合併；W37 轉交 DeepSeek DS28；W44 暫緩留給 Claude） | **W60 → W54**，W60 通過後 **W51 → W52**，再來 **W55**（W53、W56 還不能做） |
 | 留言和 PR 標題開頭 | `[Antigravity]` | `[Antigravity 建模]` |
 | 資料夾 | 你自己原本 clone 的那一個 | `~/Documents/messy-pot-model`，自己 clone |
 | 連接埠 | `PORT=8797 WEB_PORT=5174`、`E2E_PORT=8798` | `PORT=8857 WEB_PORT=5204`、`E2E_PORT=8858` |
@@ -132,11 +132,11 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | 誰 | 順序 | 工作 | 會改的檔案 | 現在能做？ |
 |---|---|---|---|---|
 | **Antigravity** | 1 | **W61** 放大廚房裡的盤子（試玩問題 18）：新舊店面的盤架、廚房檯面、水槽盤子放大到一眼看清，**不動客人桌上的盤子** | `scene/play-view.ts`、`scene/theme-model.ts`、`tests/unit/play/` | **可以，最先做這件**（0.1.2 實機回報） |
-| **Antigravity** | 2 | **W59** 4-1 的店面拆成自己的檔案，進 4-1 不再多載四間沒用到的店 | `assets/glb/shops/4-1*`、`scene/theme.ts`、`tests/` 裡讀 `shops-lite` 的地方 | **可以**，接在 W61 後面 |
-| **Antigravity** | 3 | **W58** 換店時放掉上一間店的模型，再重跑 W35 | `scene/theme.ts`、`scene/director.ts`、`docs/playtest/soak.md` | **可以**，接在 W59 後面 |
-| **Antigravity** | 4 | **W40** 30 關星線用新的模擬玩家重看一次，只提建議 | 新檔 `docs/playtest/star-check.md` | **可以** |
-| **Antigravity** | 5 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 新檔 `scene/beans.ts`，`scene/theme-model.ts`、`scene/theme.ts`、`scene/play-view.ts`、`scene/director.ts` | **可以**，接在 W58／W40 後 |
-| **Antigravity** | 6 | **W57** 5-6 渡輪大餐的店面接進遊戲 | `scene/theme.ts`、`assets/glb/shops/5-6*`、`assets/glb/manifest.json`、W47 加的測試 | W60 通過，而且 #80 合併後 |
+| **Antigravity** | 2 | **W58** 換店時放掉上一間店的模型，再重跑 W35 | `scene/theme.ts`、`scene/director.ts`、`docs/playtest/soak.md` | **可以**（#89 已合併，已認領） |
+| **Antigravity** | 3 | **W40** 30 關星線用新的模擬玩家重看一次，只提建議 | 新檔 `docs/playtest/star-check.md` | **可以** |
+| **Antigravity** | 4 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 新檔 `scene/beans.ts`，`scene/theme-model.ts`、`scene/theme.ts`、`scene/play-view.ts`、`scene/director.ts` | **可以**，接在 W58／W40 後 |
+| **Antigravity** | 5 | **W57** 5-6 渡輪大餐的店面接進遊戲 | `scene/theme.ts`、`assets/glb/shops/5-6*`、`assets/glb/manifest.json`、W47 加的測試 | W60 通過，而且 #80 合併後 |
+| **Antigravity** | — | **W59** 4-1 的店面拆成自己的檔案 | #89 | **已完成**（`4b10bf5`，已合併，省 231.0 KB gzip） |
 | **DeepSeek** | — | **W37 → DS28**（已轉交 DeepSeek 分攤，見下面 DeepSeek 表格） | `README.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | 轉交 DeepSeek |
 | **Claude** | — | **W44** 「該收去洗」的小圖示和一聲提示音 | 新檔 `model/clear.ts`，`scene/overlay.ts`、`audio/sfx.ts`、`audio/cues.ts` | **暫緩（留給 Claude）**——宇 2026-12-25 21:41 指示有關 UI 的部分一律先交給 Claude 做，先不領 |
 | **Antigravity 建模** | 1 | **W60** 5-6 渡輪大餐裝潢重做：窗戶放大、每面牆有自己的主題 | `shops_7.py`、`assets/glb/shops/5-6*`、`docs/art/shops-v1/5-6*`，接著推到 #80 的分支 | **可以，先做這件** |
@@ -986,6 +986,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。30 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-25 22:19 [代理主管] 合併 #89（W59 拆分 4-1 店面）進 `mac/browser-test`（`4b10bf5`，64 檔／1,534 則全過，總大小 3,785.6→3,554.6 KB gzip，省 231.0 KB）。記錄宇 22:15 App 圖示新方向（動森溫馨可愛、還原自家角色、多角色同框），Wixel 免費額度剩 3 點只夠再做 1 張，已請宇挑選 D1／D2／D3
 - 2026-12-25 21:58 [代理主管] 登記試玩問題 18（廚房盤子太小找不到，只改廚房不動客人桌；原截圖含個資未進 repo），派 **W61** 為 Antigravity 原本對話最優先
 - 2026-12-25 21:46 [代理主管] 開始代班。宇 21:41 指示 UI 一律先交給 Claude（W44 暫緩、PR #87 剩餘 UI 留給 Claude）。合併 #85（W45）進 `mac/browser-test`（`203a6c4`，64 檔／1,533 則通過、3,785.6 KB）。退回 #86（DS19）補對齊最新 `REQUIREMENTS.md` 和 `mac/browser-test`。評估 DeepSeek 過往表現後擴充為 11 件可做任務（W37 轉 DS28，新增 DS27～DS30）。App 圖示（問題 6）已產出 3 款盲盒風候選圖給宇挑選
 - 2026-12-25 21:30 [Claude Duet] 新增代班手冊 LEAD.md、交班紀錄 LEAD_LOG.md 和「主代理對話」，只有宇親自叫才生效。5-3 決定加大成 13×9。建模順序改成 W60、W54、W51、W52、W55
