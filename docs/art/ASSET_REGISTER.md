@@ -18,7 +18,7 @@
 | `src/client/audio/sfx.ts`（`pizzaBox`、`cookOven`、`cookFryer`、`cookedOven`、`cookedFryer`、`impatient`、`step`）、`src/client/audio/index.ts`（`oven`、`fryer` 環境循環） | 音效（W17b 新增） | Web Audio 即時合成（`voices.ts`），沒有錄音或取樣，本專案製作 | 本專案所有 | 是：Antigravity 撰寫 | 沒有參考 `game-audio` skill（參考已確認授權之 `audio-design`、`plinkfx` 設計原則） |
 | `src/client/audio/song.ts` | 背景音樂（廚房、大廳兩首） | 原創旋律與和弦，程式即時演奏 | 本專案所有 | 是：Claude Code 譜寫 | |
 | `src/shared/levels/campaign.ts` | 關卡、菜名、文字 | 本專案製作 | 本專案所有 | 是：Claude Code 設計 | 菜色都是通用料理 |
-| `assets/glb/shops/shops-lite.glb`、`shops.json` | 3D 模型（店面） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用（11×9 加長版）；檔案裡還有 4-2、4-3、5-1、5-2，等那幾關組裝時用 |
+| `assets/glb/shops/4-1-lite.glb`、`4-1.json` | 3D 模型（店面） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模；W59（Antigravity）從 `shops-lite.glb`／`shops.json` 無損抽出 `shop_4-1*` 五個零件並壓縮 | 本專案所有 | 是：Claude Code 建模（W59 拆分） | 4-1 專用（11×9 加長版，從舊 `shops-lite.glb` 拆出，不含未使用的 4-2、4-3、5-1、5-2；原檔保留在店面分支） |
 | `assets/glb/dining/dining-lite.glb`、`dining.json` | 3D 模型（桌椅、門、地板） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用 |
 | `assets/glb/characters/dolls-lite.glb`、`dolls.json` | 3D 模型（公仔角色） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用，先照座位分配，還不能換裝 |
 | `assets/glb/guests/guests-lite.glb`、`guests.json` | 3D 模型（豆豆人客人） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用，六種顏色 |
@@ -33,6 +33,7 @@
 | `assets/glb/shops/4-6-lite.glb`、`4-6.json` | 3D 模型（4-6 商場美食廣場雙畫面店面） | Claude（AI）用 `art/blender/shops_4.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；測試版暫鎖（ADR-0048），只載進關才下載 |
 | `assets/glb/shops/5-5-lite.glb`、`5-5.json` | 3D 模型（5-5 炸物碼頭雙畫面店面） | Claude（AI）用 `art/blender/shops_5.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；測試版暫鎖（ADR-0048），只載進關才下載 |
 | `src/client/play/fonts/*.woff2` | 介面字型 | 昭源環方 Chiron GoRound TC，The Chiron GoRound TC Project Authors | SIL OFL 1.1（可商用，不能單獨賣字型） | 否 | 只留用得到的字；`ui-*` 是介面的字，`name-*` 是玩家名字的常用字，用到才下載 |
+| `public/apple-touch-icon.png`、`public/icon-192.png`、`public/icon-512.png`、`public/manifest.webmanifest` | 正式 App 主畫面圖示（問題 6） | 基於本專案原創第四版角色（香菇、番茄、荷包蛋、冰淇淋）生成，宇 2026-12-25 親選核准 | 本專案所有 | 是：依本專案角色圖 AI 生成 | 180×180／192×192／512×512 PNG；未包含任何第三方 IP |
 
 ## 待解決的授權問題
 | 項目 | 問題 | 狀態 |

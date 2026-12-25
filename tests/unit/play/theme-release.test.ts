@@ -1,0 +1,212 @@
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Cast, type DollBook } from '../../../src/client/play/scene/cast.ts';
+import type { Part } from '../../../src/client/play/scene/kit.ts';
+import { Kit, type Manifest } from '../../../src/client/play/scene/kit.ts';
+import { levelById } from '../../../src/shared/levels/index.ts';
+
+// 用真實 assets/glb 的內容來回傳，只統計每個 GLB 被 readParts 呼叫幾次，並可控制延遲解析時機
+const loadedUrls: string[] = [];
+const gates = new Map<string, () => void>();
+const pending = new Map<string, Promise<void>>();
+
+const realParts = new Map<string, Part[]>();
+
+async function loadRealFile(rel: string): Promise<Part[]> {
+  const hit = realParts.get(rel);
+  if (hit) return hit;
+  const { glbLoader, partsOf } = await vi.importActual<
+    typeof import('../../../src/client/play/scene/assets.ts')
+  >('../../../src/client/play/scene/assets.ts');
+  const buf = readFileSync(new URL(`../../../assets/glb/${rel}`, import.meta.url));
+  const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+  const parts = partsOf((await glbLoader().parseAsync(ab, '')).scene);
+  realParts.set(rel, parts);
+  return parts;
+}
+
+function fileFromUrl(url: string): string {
+  const match = url.match(/([0-9a-zA-Z_-]+(?:-lite)?\.glb)/);
+  if (!match) throw new Error(`無法辨識測試 URL: ${url}`);
+  const name = match[1]!;
+  if (name === 'dolls-lite.glb') return 'characters/dolls-lite.glb';
+  if (name === 'dining-lite.glb') return 'dining/dining-lite.glb';
+  if (name === 'guests-lite.glb') return 'guests/guests-lite.glb';
+  if (name === 'kitchen-kit-lite.glb') return 'kitchen/kitchen-kit-lite.glb';
+  if (name === 'items.glb') return 'ingredients/items.glb';
+  if (name === 'chef.glb') return 'characters/chef.glb';
+  if (name === 'foods-lite.glb') return 'ingredients/foods-lite.glb';
+  return `shops/${name}`;
+}
+
+vi.mock('../../../src/client/play/scene/assets.ts', async () => {
+  const actual = await vi.importActual<typeof import('../../../src/client/play/scene/assets.ts')>(
+    '../../../src/client/play/scene/assets.ts',
+  );
+  return {
+    ...actual,
+    readParts: async (url: string): Promise<Part[]> => {
+      const rel = fileFromUrl(url);
+      loadedUrls.push(rel);
+      const gate = pending.get(rel);
+      if (gate) {
+        await gate;
+        pending.delete(rel);
+      }
+      return loadRealFile(rel);
+    },
+  };
+});
+
+function defer(rel: string): () => void {
+  let resolve!: () => void;
+  const p = new Promise<void>((r) => {
+    resolve = r;
+  });
+  pending.set(rel, p);
+  gates.set(rel, resolve);
+  return () => {
+    resolve();
+    gates.delete(rel);
+  };
+}
+
+function countLoads(rel: string): number {
+  return loadedUrls.filter((u) => u === rel).length;
+}
+
+async function makeBaseKit(): Promise<Kit> {
+  const manifest = JSON.parse(
+    readFileSync(new URL('../../../assets/glb/manifest.json', import.meta.url), 'utf8'),
+  ) as Manifest;
+  const foods = JSON.parse(
+    readFileSync(new URL('../../../assets/glb/ingredients/foods.json', import.meta.url), 'utf8'),
+  );
+  const dolls = JSON.parse(
+    readFileSync(new URL('../../../assets/glb/characters/dolls.json', import.meta.url), 'utf8'),
+  ) as DollBook;
+  const [kitchen, items, chef, food, cast] = await Promise.all(
+    [
+      'kitchen/kitchen-kit-lite.glb',
+      'ingredients/items.glb',
+      'characters/chef.glb',
+      'ingredients/foods-lite.glb',
+      'characters/dolls-lite.glb',
+    ].map(loadRealFile),
+  );
+  return new Kit([
+    kitchen!,
+    items!,
+    chef!,
+    manifest,
+    { parts: food!, book: foods },
+    new Cast({ parts: cast!, book: dolls }),
+  ]);
+}
+
+describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
+  beforeEach(() => {
+    loadedUrls.length = 0;
+    gates.clear();
+    pending.clear();
+    vi.resetModules();
+  });
+
+  it('重玩同一關（4-1 → 4-1、1-5 → 1-5）不重新下載', async () => {
+    const theme = await import('../../../src/client/play/scene/theme.ts');
+    const kit = await makeBaseKit();
+    const lv41 = levelById('4-1')!;
+    const lv15 = levelById('1-5')!;
+
+    expect(await theme.loadTheme(kit, lv41)).not.toBeNull();
+    theme.releaseOtherShops('4-1');
+    expect(await theme.loadTheme(kit, lv41)).not.toBeNull();
+    expect(countLoads('shops/4-1-lite.glb')).toBe(1);
+    expect(countLoads('shops/tools.glb')).toBe(1);
+    expect(countLoads('dining/dining-lite.glb')).toBe(1);
+    // 公仔跟著基本模型（loadKit）載入一次，店面不再自己載
+    expect(countLoads('characters/dolls-lite.glb')).toBe(0);
+    expect(countLoads('guests/guests-lite.glb')).toBe(1);
+
+    expect(await theme.loadTheme(kit, lv15)).not.toBeNull();
+    theme.releaseOtherShops('1-5');
+    expect(await theme.loadTheme(kit, lv15)).not.toBeNull();
+    expect(countLoads('shops/1-5-lite.glb')).toBe(1);
+    expect(countLoads('shops/tables-lite.glb')).toBe(1);
+    expect(theme.cachedShopIds()).toEqual(['1-5']);
+    expect(theme.hasSharedCache()).toBe(true);
+  });
+
+  it('4-1 → 1-1（非主題關）：釋放 4-1 但保留共用桌椅、公仔、客人；回到 4-1 只重抓店面', async () => {
+    const theme = await import('../../../src/client/play/scene/theme.ts');
+    const kit = await makeBaseKit();
+    const lv41 = levelById('4-1')!;
+
+    await theme.loadTheme(kit, lv41);
+    expect(theme.cachedShopIds()).toEqual(['4-1']);
+    expect(theme.hasSharedCache()).toBe(true);
+
+    // 切到非主題關 1-1
+    theme.releaseOtherShops('1-1');
+    expect(theme.cachedShopIds()).toEqual([]);
+    expect(theme.hasSharedCache()).toBe(true);
+
+    // 再回到 4-1：只重載 4-1 與 tools，共用檔不重複下載
+    await theme.loadTheme(kit, lv41);
+    expect(countLoads('shops/4-1-lite.glb')).toBe(2);
+    expect(countLoads('shops/tools.glb')).toBe(2);
+    expect(countLoads('dining/dining-lite.glb')).toBe(1);
+    // 公仔跟著基本模型（loadKit）載入一次，店面不再自己載
+    expect(countLoads('characters/dolls-lite.glb')).toBe(0);
+    expect(countLoads('guests/guests-lite.glb')).toBe(1);
+  });
+
+  it('4-1 → 1-5 下載中仍保留 4-1，新店顯示完成後才放掉 4-1', async () => {
+    const theme = await import('../../../src/client/play/scene/theme.ts');
+    const kit = await makeBaseKit();
+    const lv41 = levelById('4-1')!;
+    const lv15 = levelById('1-5')!;
+
+    await theme.loadTheme(kit, lv41);
+    expect(theme.cachedShopIds()).toEqual(['4-1']);
+
+    const release15 = defer('shops/1-5-lite.glb');
+    const p15 = theme.loadTheme(kit, lv15);
+    await Promise.resolve();
+    // 1-5 尚未下載完成前，keep 同时含 4-1 與 1-5，不會誤放 4-1
+    theme.releaseOtherShops(new Set(['4-1', '1-5']));
+    expect(theme.cachedShopIds().sort()).toEqual(['1-5', '4-1']);
+
+    release15();
+    expect(await p15).not.toBeNull();
+    // 確認 1-5 顯示完成後放掉 4-1
+    theme.releaseOtherShops('1-5');
+    expect(theme.cachedShopIds()).toEqual(['1-5']);
+    expect(theme.hasSharedCache()).toBe(true);
+  });
+
+  it('大廳連換兩次關卡（4-1 → 1-5 載入中 → 1-6 載入完成）：不留過期店面', async () => {
+    const theme = await import('../../../src/client/play/scene/theme.ts');
+    const kit = await makeBaseKit();
+    const lv41 = levelById('4-1')!;
+    const lv15 = levelById('1-5')!;
+    const lv16 = levelById('1-6')!;
+
+    await theme.loadTheme(kit, lv41);
+    const release15 = defer('shops/1-5-lite.glb');
+    const p15 = theme.loadTheme(kit, lv15);
+    const p16 = theme.loadTheme(kit, lv16);
+
+    expect(await p16).not.toBeNull();
+    // 1-6 已顯示完成，1-5 仍在下載中先保留在 keep，4-1 放掉
+    theme.releaseOtherShops(new Set(['1-6', '1-5']));
+    expect(theme.cachedShopIds().sort()).toEqual(['1-5', '1-6']);
+
+    // 過期的 1-5 回來後立即釋放，最後只留 1-6 與共用模型
+    release15();
+    await p15;
+    theme.releaseOtherShops('1-6');
+    expect(theme.cachedShopIds()).toEqual(['1-6']);
+    expect(theme.hasSharedCache()).toBe(true);
+  });
+});

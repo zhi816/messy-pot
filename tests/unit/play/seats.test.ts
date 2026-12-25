@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { layoutTablePlates } from '../../../src/client/play/model/plates.ts';
 import {
   isStand,
   placeId,
   placesOf,
-  plateOf,
   seatOf,
   seatStations,
   shifted,
@@ -46,10 +46,10 @@ describe('客人在哪裡', () => {
 });
 
 describe('菜放在哪裡', () => {
-  it.each(cases)('%s：有桌子的椅子，菜落在桌子那一格，人面向桌子', (_, { map }) => {
+  it.each(cases)('%s：有桌子的椅子，菜落在桌子那一格，人面向桌子', (_, { level, map }) => {
     for (const s of map.stations) {
       if (s.kind !== 'chair' || s.tableCell === undefined) continue;
-      const plate = plateOf(map, s);
+      const plate = layoutTablePlates(level, map, s, 1)[0]!;
       const [x, y] = [s.x + plate.x / TILE, s.y + plate.z / TILE];
       expect(Math.round(y) * map.grid.w + Math.round(x)).toBe(s.tableCell);
       const { ry } = seatOf(map, s);
@@ -57,10 +57,13 @@ describe('菜放在哪裡', () => {
     }
   });
 
-  it.each(cases)('%s：同一張桌子坐幾個人，菜都不會放在同一處', (_, { map }) => {
+  it.each(cases)('%s：同一張桌子坐幾個人，菜都不會放在同一處', (_, { level, map }) => {
     const at = map.stations
       .filter((s) => s.kind === 'chair' && s.tableCell !== undefined)
-      .map((s) => ({ x: s.x * TILE + plateOf(map, s).x, z: s.y * TILE + plateOf(map, s).z }));
+      .map((s) => {
+        const p = layoutTablePlates(level, map, s, 1)[0]!;
+        return { x: s.x * TILE + p.x, z: s.y * TILE + p.z };
+      });
     for (const [i, a] of at.entries())
       for (const b of at.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.2);
   });

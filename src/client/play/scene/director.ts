@@ -102,6 +102,7 @@ export class Director {
   /** 每一關的新店面：還在下載就是沒有，下載不到或沒有新店面是 null */
   private readonly themes = new Map<string, Theme | null>();
   private readonly fetching = new Set<string>();
+  private themeMod: typeof import('./theme.ts') | null = null;
   private playing: { session: Session; level: string } | null = null;
   private readonly line = new Map<number, Chef>();
   private rug: ReturnType<Stage['mesh']> | null = null;
@@ -260,14 +261,39 @@ export class Director {
     if (!SHOP_LEVELS.has(level.id) || this.fetching.has(level.id)) return undefined;
     this.fetching.add(level.id);
     import('./theme.ts')
-      .then((m) => m.loadTheme(this.kit!, level))
+      .then((m) => {
+        this.themeMod = m;
+        return m.loadTheme(this.kit!, level);
+      })
       .then((theme) => {
+        this.fetching.delete(level.id);
         this.themes.set(level.id, theme);
-        if (theme && this.scene?.kind === 'kitchen' && this.play?.map === map) this.redress(theme);
+        if (this.scene?.kind === 'kitchen' && this.play?.map === map) {
+          if (theme) this.redress(theme);
+          // 等新店面已經換上畫面（或確定沒有新店面）之後，才放掉上一間店
+          this.releaseOtherThemes(level.id);
+        } else if (this.scene?.kind === 'kitchen' && this.playing && this.playing.level !== level.id) {
+          // 下載回來前玩家已經切去別的關：只丟掉這一份過期的店面，等當前關顯示完成後再清舊店
+          if (!SHOP_LEVELS.has(this.playing.level) || this.themes.has(this.playing.level)) {
+            this.releaseOtherThemes(this.playing.level);
+          } else {
+            this.themes.delete(level.id);
+            const keep = new Set<string>([this.playing.level, ...this.themes.keys(), ...this.fetching]);
+            this.themeMod?.releaseOtherShops(keep);
+          }
+        }
       })
       .catch((error) => console.warn('new shop models did not load', error))
       .finally(() => this.fetching.delete(level.id));
     return undefined;
+  }
+  /** 放掉除了 keepLevelId（以及還在下載中關卡）以外的店面快取，共用模型由 theme.ts 保留 */
+  private releaseOtherThemes(keepLevelId: string): void {
+    const keep = new Set<string>([keepLevelId, ...this.fetching]);
+    for (const id of [...this.themes.keys()]) {
+      if (!keep.has(id)) this.themes.delete(id);
+    }
+    this.themeMod?.releaseOtherShops(keep);
   }
   /** 同一局換上新的店面，其他東西（畫面切換、聲音、連線）都不動 */
   private redress(theme: Theme): void {
@@ -346,6 +372,10 @@ export class Director {
       this.screenIndex = at ? screenAfterReconnect(this.layout, at) : 0;
       this.prevLink = s.session.link.peek();
       this.playing = { session: s.session, level: s.level.id };
+      // 若這一關不需要下載新店面（非主題關或已快取），新畫面已就緒，立刻放掉別間店
+      if (!SHOP_LEVELS.has(s.level.id) || this.themes.has(s.level.id)) {
+        this.releaseOtherThemes(s.level.id);
+      }
       this.unlisten = [
         s.session.onEvent((e) => this.happened(e)),
         s.session.onEmote((seat, id) => {
@@ -581,5 +611,7 @@ export class Director {
     cancelAnimationFrame(this.frame);
     this.endPlay();
     this.clearLine();
+    this.themes.clear();
+    this.themeMod?.releaseOtherShops(null);
   }
 }
