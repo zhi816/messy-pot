@@ -158,7 +158,7 @@ if (WHAT === 'stills') {
     ['844x390', BIG, NOTCH],
   ] as const) {
     test(`首頁和鍵盤 ${label}`, async ({ browser }) => {
-      const c = await open(browser, size, { n: 0, safe, keyboard: true });
+      const c = await open(browser, size, { n: 0, safe, keyboard: true, who: 6 });
       const { page } = c;
       await page.goto('/');
       await dressed(page);
