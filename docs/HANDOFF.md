@@ -23,9 +23,9 @@ npm run preview
 ## 1. 部署到 Cloudflare（要宇本人做）
 第一次部署在 2026-12-25 完成，正式資料庫已經建好，`database_id` 也填進 `wrangler.jsonc` 了。
 
-**重新部署**：拉最新的 `mac/browser-test`，做第 1、4、5、6 步。**不要再做第 3 步**，重建資料庫會讓大家的紀錄不見；第 5 步沒有新的資料表時不會動到資料。
+**重新部署**：照 [deploy-messy-pot](../.claude/skills/deploy-messy-pot/SKILL.md) 做，不要照下面的步驟。每次上線的版本記在 [RELEASES.md](RELEASES.md)。
 
-下面是從頭部署的完整步驟，留著備查。指令在專案資料夾裡依序執行；需要 Node 22.19 以上。
+下面是第一次從頭部署的步驟，只留著備查。指令在專案資料夾裡依序執行；需要 Node 22.19 以上。
 
 1. 安裝套件
    ```bash
@@ -35,7 +35,7 @@ npm run preview
    ```bash
    npx wrangler login
    ```
-3. 建立存檔資料庫，放在亞太區
+3. **已經做過，不要再做**（重建資料庫會讓大家的紀錄不見）。建立存檔資料庫，放在亞太區
    ```bash
    npx wrangler d1 create messy-pot --location apac
    ```
