@@ -162,4 +162,41 @@ describe('W21：模擬玩家從最近的水槽或盤架拿洗好的盤子', () =
     expect(pick).not.toBe(plates.id);
     expect(pick).not.toBe(sink.id);
   });
+
+  it('freeClean：隊友前往 n=0 的盤架／水槽不會多扣一份乾淨盤子', () => {
+    const base = makeView({}, [5, 2]);
+    const order: Json = { r: ['tomato-cheese-salad'], got: 0, b: 0, d: 2000, n: 2000 };
+    const { bot, sink, view } = makeView(
+      {
+        o1: order,
+        [base.sink.id]: { n: 1 },
+        [base.plates.id]: { n: 0 },
+        [base.c1.id]: { i: { t: 'food', p: 'tomato+' } },
+        [base.c2.id]: { i: { t: 'food', p: 'mozzarella+' } },
+      },
+      [5, 2],
+      {
+        c0: { x: 256, y: 512, f: 0, g: base.plates.id },
+      },
+    );
+    expect(bot.think(view)).toBe(sink.id);
+  });
+
+  it('歸還空盤（nearestPlateReturn）：水槽較近就還水槽，盤架較近就還盤架', () => {
+    const nearSink = makeView(
+      {
+        c1: { x: 1 * 256, y: 5 * 256, f: 0, h: { t: 'plate', c: [] } },
+      },
+      [1, 5],
+    );
+    expect(nearSink.bot.think(nearSink.view)).toBe(nearSink.sink.id);
+
+    const nearPlates = makeView(
+      {
+        c1: { x: 9 * 256, y: 5 * 256, f: 0, h: { t: 'plate', c: [] } },
+      },
+      [9, 5],
+    );
+    expect(nearPlates.bot.think(nearPlates.view)).toBe(nearPlates.plates.id);
+  });
 });

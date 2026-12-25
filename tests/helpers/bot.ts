@@ -175,8 +175,8 @@ class Turn {
       if (goal?.kind === 'box') foods.push({ x: goal.item!, at: null });
       if (
         goal &&
-        (goal.kind === 'plates' ||
-          (goal.kind === 'sink' && (this.at(goal).d ?? 0) === 0 && (this.at(goal).n ?? 0) > 0))
+        (this.at(goal).n ?? 0) > 0 &&
+        (goal.kind === 'plates' || (goal.kind === 'sink' && (this.at(goal).d ?? 0) === 0))
       ) {
         plates.push({ x: [], at: null });
       }
@@ -404,8 +404,10 @@ class Turn {
       if (!m.g) continue;
       const goal = this.view.map.byId.get(m.g);
       if (!goal) continue;
+      const st = this.at(goal);
+      if ((st.n ?? 0) <= 0) continue;
       if (!m.h) {
-        if (goal.kind === 'plates' || (goal.kind === 'sink' && (this.at(goal).d ?? 0) === 0)) claimed++;
+        if (goal.kind === 'plates' || (goal.kind === 'sink' && (st.d ?? 0) === 0)) claimed++;
       } else if (m.h.t === 'food' && (goal.kind === 'plates' || goal.kind === 'sink')) {
         claimed++;
       }
