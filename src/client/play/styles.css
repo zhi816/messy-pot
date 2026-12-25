@@ -2456,6 +2456,10 @@ main.result {
   gap: 1rem;
   margin-top: auto;
 }
+
+.bill footer.wait {
+  visibility: hidden;
+}
 .bill footer .btn {
   height: max(4.9rem, 44px);
   padding: 0;
