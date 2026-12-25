@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   boardView,
   callView,
@@ -7,6 +7,7 @@ import {
   floatOf,
   itemName,
   levelViews,
+  MAX_STARS,
   menuOf,
   orderViews,
   partSteps,
@@ -18,6 +19,7 @@ import {
 import { LOOK_ROWS, missingLooks } from '../../../src/client/play/model/looks.ts';
 import type { Json } from '../../../src/shared/entities.ts';
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
+import { RELEASE } from '../../../src/shared/levels/release.ts';
 import { LOOK_OPTIONS } from '../../../src/shared/look.ts';
 import type { ResultInfo } from '../../../src/shared/protocol.ts';
 import { play } from '../../helpers/play.ts';
@@ -176,7 +178,25 @@ describe('提示與飄字', () => {
 });
 
 describe('選關與結算', () => {
-  it('沒過前一關就鎖住，並說要過哪一關；已有舊紀錄保持開啟', () => {
+  const testBuild = { ...RELEASE };
+  afterEach(() => {
+    Object.assign(RELEASE, testBuild);
+  });
+
+  it('測試版：沒做完的關顯示即將開放，其餘直接能選；星數上限不算鎖住的', () => {
+    const list = levelViews('corner-pizza', null, new Map());
+    expect(list.map((c) => c.open)).toEqual([true, true, true, true, false, false]);
+    expect(list.map((c) => c.soon)).toEqual([false, false, false, false, true, true]);
+    expect(list.map((c) => c.need)).toEqual(Array(6).fill(null));
+    expect(MAX_STARS).toBe(23 * 3);
+    // 房間裡以伺服器給的名單為準
+    const room = levelViews('corner-pizza', new Set(['4-1']), new Map());
+    expect(room[1]).toMatchObject({ open: false, soon: false });
+    expect(room[4]).toMatchObject({ open: false, soon: true });
+  });
+
+  it('正式版：沒過前一關就鎖住，並說要過哪一關；已有舊紀錄保持開啟', () => {
+    Object.assign(RELEASE, { openAll: false, soon: [] });
     const list = levelViews('corner-pizza', null, new Map());
     expect(list.map((l) => l.open)).toEqual([true, false, false, false, false, false]);
     expect(list[1]!.need).toBe(list[0]!.level.name);

@@ -1,5 +1,6 @@
 import { RULES } from '../sim/rules.ts';
 import { RAW_LEVELS, toLevel, VENUES } from './data.ts';
+import { isSoon, RELEASE } from './release.ts';
 import { SANDBOX } from './sandbox.ts';
 import type { LevelDef, VenueId } from './types.ts';
 
@@ -13,10 +14,12 @@ export const levelById = (id: string): LevelDef | undefined =>
 
 export const levelsOf = (venue: VenueId): readonly LevelDef[] => LEVELS.filter((l) => l.venue === venue);
 
-/** 同場地的下一關；最後一關回傳 null */
+/** 同場地的下一關，跳過還沒開放的；沒有了就回傳 null */
 export function nextLevel(id: string): string | null {
   const level = LEVELS.find((l) => l.id === id);
-  return level ? (levelsOf(level.venue)[level.index]?.id ?? null) : null;
+  return level
+    ? (levelsOf(level.venue).find((l) => l.index > level.index && !isSoon(l.id))?.id ?? null)
+    : null;
 }
 
 /** 要先過哪一關：同場地的前一關；下一個場地的第 1 關要先過前一個場地的第 2 關（BENCHMARK §7.2） */
@@ -26,7 +29,7 @@ export function gateOf(level: LevelDef): LevelDef | undefined {
   return venue && levelsOf(venue.id)[1];
 }
 
-/** 一位玩家解鎖了沒：前面那關拿到 1★，或失敗滿次數 */
+/** 正式版的解鎖規則。一位玩家解鎖了沒：前面那關拿到 1★，或失敗滿次數 */
 export function isUnlocked(
   level: LevelDef,
   stars: Readonly<Record<string, number>>,
@@ -37,3 +40,7 @@ export function isUnlocked(
   const before = gateOf(level);
   return !before || (stars[before.id] ?? 0) >= 1 || (fails[before.id] ?? 0) >= RULES.failsToUnlock;
 }
+
+/** 現在能不能選這一關：還沒做完的一律不行；測試版其餘全開，正式版照 isUnlocked（release.ts） */
+export const isOpen = (...[level, stars, fails]: Parameters<typeof isUnlocked>): boolean =>
+  !isSoon(level.id) && (RELEASE.openAll || isUnlocked(level, stars, fails));

@@ -54,6 +54,7 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
 
   const pickLevel = (c: LevelView) => {
     store.audio.ui(c.open ? 'tap' : 'nope');
+    if (c.soon) return store.say(`「${c.level.name}」還在準備，即將開放`);
     if (!c.open) return store.say(`先在「${c.need ?? '前一關'}」拿到 1 顆星`);
     if (host) session.pick(c.level.id);
     else store.say(`等${hostName}選關`);
@@ -110,7 +111,7 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
                 <span class="tally">
                   <Pic store={store} id={starPic(true)} />
                   {cards.reduce((sum, c) => sum + c.stars, 0)}
-                  <small>/{cards.length * 3}</small>
+                  <small>/{cards.filter((c) => !c.soon).length * 3}</small>
                 </span>
                 <button
                   type="button"
@@ -320,11 +321,12 @@ function Friend(p: { store: Store; s: Seat; host: number; onKick?: ((s: Seat) =>
 
 function Card(p: { store: Store; c: LevelView; on: boolean; onPick: (c: LevelView) => void }) {
   const { store, c, on, onPick } = p;
+  const state = c.open ? `${c.stars} 顆星` : c.soon ? '即將開放' : '還沒解鎖';
   return (
     <button
       type="button"
       class={`card ${on ? 'on' : ''} ${c.open ? '' : 'shut'}`}
-      aria-label={`${c.level.name}，${hardOf(c.level)}，${c.open ? `${c.stars} 顆星` : '還沒解鎖'}`}
+      aria-label={`${c.level.name}，${hardOf(c.level)}，${state}`}
       aria-pressed={on}
       onClick={() => onPick(c)}
     >
@@ -336,7 +338,9 @@ function Card(p: { store: Store; c: LevelView; on: boolean; onPick: (c: LevelVie
       <Pic store={store} id={scenePic(c.level)} class="thumb" />
       <span class="label">
         <b>{c.level.name}</b>
-        <small class={`hard h${c.level.index}`}>{c.open ? hardOf(c.level) : '先過前一關'}</small>
+        <small class={`hard h${c.level.index}`}>
+          {c.open ? hardOf(c.level) : c.soon ? '即將開放' : '先過前一關'}
+        </small>
       </span>
     </button>
   );

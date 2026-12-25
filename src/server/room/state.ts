@@ -1,4 +1,4 @@
-import { isUnlocked, LEVELS } from '../../shared/levels/index.ts';
+import { isOpen, LEVELS } from '../../shared/levels/index.ts';
 import type { Look } from '../../shared/look.ts';
 import type { ClockInfo, PauseInfo, Phase, ResultInfo, RoomState } from '../../shared/protocol.ts';
 import type { Progress } from '../db/players.ts';
@@ -105,11 +105,11 @@ export function hostOf(data: RoomData): number {
   return host?.i ?? -1;
 }
 
-/** 在場所有人解鎖的聯集。只斷線的人仍算在場，免得清單忽長忽短 */
+/** 現在能選的關：在場所有人解鎖的聯集，不含還沒開放的。只斷線的人仍算在場，免得清單忽長忽短 */
 export function unlockedLevels(data: RoomData): string[] {
   const present = data.seats.filter((s) => !s.left).map((s) => data.progress[s.pid]);
   return LEVELS.filter(
-    (level) => isUnlocked(level, {}, {}) || present.some((p) => p && isUnlocked(level, p.stars, p.fails)),
+    (level) => isOpen(level, {}, {}) || present.some((p) => p && isOpen(level, p.stars, p.fails)),
   ).map((l) => l.id);
 }
 

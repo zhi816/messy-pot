@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { NET } from '../shared/config.ts';
 import { levelById } from '../shared/levels/index.ts';
+import { isSoon } from '../shared/levels/release.ts';
 import { LOOK_KEYS, type Look } from '../shared/look.ts';
 import {
   type ClientMsg,
@@ -105,6 +106,7 @@ export class GameRoom extends DurableObject<Env> {
     this.flow = this.newFlow(this.data);
     this.flow.restore(kv.get<string>('game'), now);
     this.markLateSeats();
+    this.fixLevel(); // 重新部署後，停在大廳的房間可能選著剛鎖住的關
     this.wasIdle = isIdle(this.data);
     for (const conn of this.conns.values()) {
       const seat = this.seatOf(conn);
@@ -494,7 +496,13 @@ export class GameRoom extends DurableObject<Env> {
         if (isHost && lobby && unlockedLevels(data).includes(data.level)) flow.start(now, true);
         break;
       case 'again':
-        if (isHost && data.phase === 'result') flow.start(now, false);
+        if (!isHost || data.phase !== 'result') break;
+        if (!isSoon(data.level)) flow.start(now, false);
+        else {
+          // 玩到一半剛好重新部署、這關被鎖起來：回去選別關
+          flow.toLobby(now);
+          this.fixLevel();
+        }
         break;
       case 'quit':
         if (isHost && playing && !lobby) flow.toLobby(now);
@@ -551,7 +559,7 @@ export class GameRoom extends DurableObject<Env> {
     this.roomDirty = true;
   }
 
-  /** 解鎖那一關的人走了：退回同一個場地裡大家還能選的最後一關 */
+  /** 解鎖那一關的人走了，或那一關被鎖住：退回同一個場地裡大家還能選的最後一關 */
   private fixLevel(): void {
     const { data } = this;
     if (data?.phase !== 'lobby') return;
