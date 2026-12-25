@@ -173,7 +173,13 @@ class Turn {
       if (m === this.me) continue;
       const goal = m.h || !m.g ? undefined : this.view.map.byId.get(m.g);
       if (goal?.kind === 'box') foods.push({ x: goal.item!, at: null });
-      if (goal?.kind === 'plates') plates.push({ x: [], at: null });
+      if (
+        goal &&
+        (this.at(goal).n ?? 0) > 0 &&
+        (goal.kind === 'plates' || (goal.kind === 'sink' && (this.at(goal).d ?? 0) === 0))
+      ) {
+        plates.push({ x: [], at: null });
+      }
     }
     for (const s of this.stations) {
       const st = this.at(s);
@@ -385,6 +391,46 @@ class Turn {
     return this.stations.filter((s) => s.kind === 'counter' && !this.at(s).i).length;
   }
 
+  /** 廚房裡還沒被隊友預訂走的乾淨容器數（盤架和水槽共用同一疊 kitchen.clean，取最大值不重複加總） */
+  private get freeClean(): number {
+    let total = 0;
+    for (const s of this.stations) {
+      if (s.kind === 'plates' || s.kind === 'sink') {
+        total = Math.max(total, this.at(s).n ?? 0);
+      }
+    }
+    let claimed = 0;
+    for (const m of this.mates) {
+      if (!m.g) continue;
+      const goal = this.view.map.byId.get(m.g);
+      if (!goal) continue;
+      const st = this.at(goal);
+      if ((st.n ?? 0) <= 0) continue;
+      if (!m.h) {
+        if (goal.kind === 'plates' || (goal.kind === 'sink' && (st.d ?? 0) === 0)) claimed++;
+      } else if (m.h.t === 'food' && (goal.kind === 'plates' || goal.kind === 'sink')) {
+        claimed++;
+      }
+    }
+    return Math.max(0, total - claimed);
+  }
+
+  /** 最近的乾淨盤子來源（盤架或水槽）。空手去水槽時必須沒有髒盤，不然會變成洗盤 */
+  private nearestClean(allowDirtySink: boolean): string | null {
+    if (this.freeClean <= 0) return null;
+    return this.nearest(
+      (s, st) =>
+        (s.kind === 'plates' || (s.kind === 'sink' && (allowDirtySink || (st.d ?? 0) === 0))) &&
+        (st.n ?? 0) > 0,
+      true,
+    );
+  }
+
+  /** 最近的空盤歸還點（盤架或水槽都收乾淨空盤） */
+  private nearestPlateReturn(): string | null {
+    return this.nearest((s) => s.kind === 'plates' || s.kind === 'sink', true);
+  }
+
   private putAway(): string | null {
     return (this.freeCounters > 2 ? this.counter() : null) ?? this.nearest((s) => s.kind === 'trash', true);
   }
@@ -418,7 +464,7 @@ class Turn {
     const plate = needed.find((d) => d.plate?.at && d.recipe.container && !d.plate.x.includes(p));
     if (plate && this.go(plate.plate!.at)) return plate.plate!.at!.id;
     if (needed.length > 0) {
-      const rack = this.nearest((s, st) => s.kind === 'plates' && (st.n ?? 0) > 0, true);
+      const rack = this.nearestClean(true);
       if (rack) return rack;
     }
     for (const { recipe, rest } of this.dishes) {
@@ -470,7 +516,7 @@ class Turn {
         (s) => this.isSeat(s) && this.orders.some((o) => o.at === s.id && o.buf?.s === 'plate' && !o.buf.p),
       );
       if (table) return table;
-      return this.nearest((s) => s.kind === 'plates', true) ?? this.counter();
+      return this.nearestPlateReturn() ?? this.counter();
     }
     const dish = c.length > 0 ? this.menu.dishOf(c) : null;
     if (dish) return this.deliverTo(dish) ?? this.counter() ?? this.nearest((s) => s.kind === 'trash', true);
@@ -483,7 +529,7 @@ class Turn {
         if (spot) return spot;
       }
     }
-    if (c.length === 0) return this.nearest((s) => s.kind === 'plates', true) ?? this.counter();
+    if (c.length === 0) return this.nearestPlateReturn() ?? this.counter();
     return this.counter();
   }
 
@@ -518,7 +564,7 @@ class Turn {
     if (table) return table;
 
     // 料都好了的菜：拿容器去裝；已經裝到一半的就去拿那個
-    const clean = this.nearest((s, st) => s.kind === 'plates' && (st.n ?? 0) > 0, true);
+    const clean = this.nearestClean(false);
     if (this.view.level.service === 'buffet') {
       const needsPlate = this.orders.some((o) => o.buf?.s === 'plate' && !o.buf.p);
       if (needsPlate && clean) return clean;
