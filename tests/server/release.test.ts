@@ -11,10 +11,10 @@ beforeAll(async () => {
 });
 
 describe('測試版的關卡（ADR-0048）', () => {
-  it('新玩家一進房就能選 23 關，每一關都選得到', async () => {
+  it('新玩家一進房就能選 5 關，每一關都選得到', async () => {
     const a = await Client.join(await newRoom());
     expect(a.room?.unlocked).toEqual(OPEN);
-    expect(OPEN).toHaveLength(23);
+    expect(OPEN).toEqual(['4-1', '4-2', '4-3', '5-1', '5-2']);
     for (const level of OPEN) {
       a.send({ t: 'pick', level });
       await a.ping();
@@ -22,7 +22,7 @@ describe('測試版的關卡（ADR-0048）', () => {
     }
   });
 
-  it('鎖住的 7 關：直接送訊息也選不到，有舊紀錄也一樣', async () => {
+  it('鎖住的 25 關：直接送訊息也選不到，有舊紀錄也一樣', async () => {
     const code = await newRoom();
     const a = await Client.join(code);
     await inside(code, (room) => {

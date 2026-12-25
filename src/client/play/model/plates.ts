@@ -1,24 +1,38 @@
+import foodsJson from '../../../../assets/glb/ingredients/foods.json' with { type: 'json' };
 import type { LevelDef, LevelMap, Station, TableDef } from '../../../shared/levels/types.ts';
+import { recipeOf } from '../../../shared/recipes.ts';
 import { TILE } from './view.ts';
 
 /**
  * 餐桌上的盤子、髒盤與小費位置計算。純計算，不碰 three.js。
- * 尺寸取自實際模型（assets/glb/ingredients/foods.json）與 scene/play-view.ts 的 coins()，
+ * 尺寸取自實際模型（assets/glb/ingredients/foods.json × kit.plate 1.2）與 scene/play-view.ts 的 coins()，
  * 桌面範圍對齊 scene/kitchen.ts 的 multiTableShape() / tableShape()。
  *
  * 每張桌子先依所有座位做固定分區（Voronoi 交集桌面 V_i ∩ T）：
  * 每個座位的 1 道、2 道、髒盤＋小費都只排在自己的分區內（含半徑邊距），
  * 所以不管鄰座現在是什麼狀態，同桌任意組合都不會互撞、也不會超出桌面。
+ * 唯一例外是相鄰兩邊共坐 1×1 方桌（如 5-2#2），各點 2 道時排成 2×2（斜對角離兩位客人一樣遠）。
  */
 
-/** ware_plate 實測直徑（公尺，foods.json size[0]） */
-export const PLATE_DIAMETER = 0.338;
-/** ware_plates_dirty 實測直徑（公尺，foods.json size[0]） */
-export const DIRTY_PLATE_DIAMETER = 0.392;
+/** 盤子畫到場上時的縮放倍率（與 scene/kit.ts 的 kit.plate 相同） */
+export const PLATE_SCALE = 1.2;
+/** ware_plate 實際畫出直徑（公尺：foods.json size[0] 0.338 × 1.2 = 0.4056） */
+export const PLATE_DIAMETER = foodsJson.items.ware_plate.size[0]! * PLATE_SCALE;
+/** 兩層髒盤疊放時的外緣直徑（公尺：比單盤偏移約 0.0124） */
+export const DIRTY_PAIR_DIAMETER = PLATE_DIAMETER + 0.0124;
+/** ware_plates_dirty 實際畫出直徑（公尺：foods.json size[0] 0.392 × 1.2 = 0.4704） */
+export const DIRTY_STACK_DIAMETER = foodsJson.items.ware_plates_dirty.size[0]! * PLATE_SCALE;
+/** 向後相容別名：3 個以上髒盤的直徑 */
+export const DIRTY_PLATE_DIAMETER = DIRTY_STACK_DIAMETER;
+/** 依髒盤數量回傳實際畫出的直徑（公尺） */
+export const dirtyDiameter = (count: number): number =>
+  count >= 3 ? DIRTY_STACK_DIAMETER : count === 2 ? DIRTY_PAIR_DIAMETER : PLATE_DIAMETER;
 /** coins() 三枚半徑 0.075 硬幣排在 x = ±0.05，外緣半徑 = 0.05 + 0.075 */
 export const TIP_RADIUS = 0.125;
-/** 桌上盤子最小縮放（不得比原本兩道菜的 0.72 倍更小） */
+/** 一般桌子盤子最小縮放（不得比原本兩道菜的 0.72 倍更小） */
 export const MIN_TABLE_PLATE_SCALE = 0.72;
+/** 極窄 1×1 雙人桌（1-6#0 小圓桌、5-2#2 相鄰邊方桌）允許的最小縮放 */
+export const TIGHT_TABLE_PLATE_SCALE = 0.65;
 /** 桌上單道菜最大縮放 */
 export const MAX_TABLE_PLATE_SCALE = 0.95;
 
@@ -26,11 +40,32 @@ const ROUND_KINDS = new Set(['round', 'banquet', 'big-round']);
 /** 圓桌／矩形桌邊緣內縮與盤間最小縫隙（公尺） */
 const EDGE_MARGIN = 0.002;
 const PLATE_GAP = 0.004;
-/** 由大到小嘗試的候選縮放（多人多菜不會低於 MIN_TABLE_PLATE_SCALE） */
+/** 由大到小嘗試的候選縮放（一般桌不低於 MIN_TABLE_PLATE_SCALE；緊桌可到 TIGHT_TABLE_PLATE_SCALE） */
 const MULTI_SCALES = [0.85, 0.8, 0.76, MIN_TABLE_PLATE_SCALE] as const;
+const TIGHT_MULTI_SCALES = [0.85, 0.8, 0.76, MIN_TABLE_PLATE_SCALE, 0.68, TIGHT_TABLE_PLATE_SCALE] as const;
 const SINGLE_SCALES = [MAX_TABLE_PLATE_SCALE, 0.9, 0.85, 0.8, 0.76, MIN_TABLE_PLATE_SCALE] as const;
 const EPS = 1e-6;
 const CHECK_EPS = 1e-4;
+
+/** 這一關單張訂單最多幾道菜（含飲料，對應 TABLE_LOAD.md 的「每位最多幾道」） */
+export function maxOrderDishes(level: LevelDef): number {
+  let max = 1;
+  for (const order of [...level.cycle, ...(level.change?.orderCycle ?? [])]) {
+    if (order.length > max) max = order.length;
+  }
+  return max;
+}
+
+/** 這一關單張訂單在桌上實際佔幾個盤子（自助餐同位合拼 1 盤；不含飲料／冰淇淋等無容器項目） */
+export function maxPlateCount(level: LevelDef): number {
+  let max = 1;
+  for (const order of [...level.cycle, ...(level.change?.orderCycle ?? [])]) {
+    const plated = order.filter((id) => recipeOf(id).container !== null).length;
+    const count = level.service === 'buffet' ? Math.min(1, plated) : plated;
+    if (count > max) max = count;
+  }
+  return max;
+}
 
 export interface TableSurface {
   kind: 'ellipse' | 'rect';
@@ -437,16 +472,80 @@ function findPairInZone(
   return best ? [best.p0, best.p1] : null;
 }
 
+/** 1×1 小圓桌且坐兩人以上（如 1-6#0） */
+export function isTightSmallRound(surface: TableSurface, seatCount: number): boolean {
+  return surface.kind === 'ellipse' && Math.min(surface.rx, surface.rz) < 0.36 && seatCount >= 2;
+}
+
+/** 1×1 方桌且兩人坐在相鄰兩邊（如 5-2#2，新舊地圖皆適用） */
+export function isAdjacentCornerPair(surface: TableSurface, allBases: readonly SeatBasis[]): boolean {
+  if (surface.kind !== 'rect' || Math.min(surface.rx, surface.rz) >= 0.36 || allBases.length !== 2) {
+    return false;
+  }
+  const dot = allBases[0]!.nx * allBases[1]!.nx + allBases[0]!.nz * allBases[1]!.nz;
+  return Math.abs(dot) < 0.2;
+}
+
+/** 在 1×1 相鄰邊雙人方桌上把 4 個圓排成 2×2，每人拿「正對自己那角＋斜對角其中一角」 */
+function cornerGridFor(
+  surface: TableSurface,
+  allBases: readonly SeatBasis[],
+  owner: SeatBasis,
+  r0: number,
+  r1: number,
+  margin: number,
+): [{ x: number; z: number }, { x: number; z: number }] | null {
+  const b0 = allBases[0]!;
+  const b1 = allBases[1]!;
+  const other = owner === b0 ? b1 : b0;
+  const rMax = Math.max(r0, r1);
+  const offX = surface.rx - rMax - margin;
+  const offZ = surface.rz - rMax - margin;
+  if (offX < rMax - CHECK_EPS || offZ < rMax - CHECK_EPS) return null;
+
+  // 正對自己的那一角：遠離鄰座那條邊、靠近自己那條邊（距離自己嚴格最近）
+  const ownX = owner.nx !== 0 ? -Math.sign(owner.nx) : Math.sign(other.nx);
+  const ownZ = owner.nz !== 0 ? -Math.sign(owner.nz) : Math.sign(other.nz);
+  // 斜對角兩格（離兩位客人距離相同）一人拿一格
+  const farX = Math.sign(b0.nx + b1.nx);
+  const farZ = Math.sign(b0.nz + b1.nz);
+  const diagX = owner === b0 ? farX : -farX;
+  const diagZ = owner === b0 ? farZ : -farZ;
+  return [
+    { x: surface.cx + ownX * offX, z: surface.cz + ownZ * offZ },
+    { x: surface.cx + diagX * offX, z: surface.cz + diagZ * offZ },
+  ];
+}
+
 function solveSeatPlates(
   surface: TableSurface,
   owner: SeatBasis,
   allBases: readonly SeatBasis[],
   count: number,
 ): { spots: { x: number; z: number }[]; scale: number } {
-  const candidates = count <= 1 ? SINGLE_SCALES : MULTI_SCALES;
+  const adjacent = isAdjacentCornerPair(surface, allBases);
+  const tight = isTightSmallRound(surface, allBases.length) || adjacent;
+  const candidates =
+    count <= 1
+      ? adjacent
+        ? [0.85, 0.8, 0.76, MIN_TABLE_PLATE_SCALE]
+        : SINGLE_SCALES
+      : tight
+        ? TIGHT_MULTI_SCALES
+        : MULTI_SCALES;
   const bias = awayFromAdjacentCorner(owner, allBases);
   let relaxedHalf: { spots: { x: number; z: number }[]; scale: number } | null = null;
   let fallback: { spots: { x: number; z: number }[]; scale: number } | null = null;
+
+  if (adjacent) {
+    for (const scale of candidates) {
+      const r = (PLATE_DIAMETER * scale) / 2;
+      const grid =
+        cornerGridFor(surface, allBases, owner, r, r, EDGE_MARGIN) ??
+        cornerGridFor(surface, allBases, owner, r, r, 0);
+      if (grid) return { spots: count <= 1 ? [grid[0]] : grid, scale };
+    }
+  }
 
   for (const scale of candidates) {
     const radius = (PLATE_DIAMETER * scale) / 2;
@@ -509,13 +608,33 @@ function solveSeatExtras(
   surface: TableSurface,
   owner: SeatBasis,
   allBases: readonly SeatBasis[],
+  dirtyCount = 1,
 ): { dirty: { x: number; z: number }; tip: { x: number; z: number }; scale: number } {
+  const adjacent = isAdjacentCornerPair(surface, allBases);
+  const tight =
+    isTightSmallRound(surface, allBases.length) ||
+    adjacent ||
+    (dirtyCount >= 3 && Math.min(surface.rx, surface.rz) < 0.36 && allBases.length >= 2);
+  const candidates = tight ? TIGHT_MULTI_SCALES : MULTI_SCALES;
+  const diam = dirtyDiameter(dirtyCount);
   const bias = awayFromAdjacentCorner(owner, allBases);
   let fallback: { dirty: { x: number; z: number }; tip: { x: number; z: number }; scale: number } | null =
     null;
 
-  for (const scale of MULTI_SCALES) {
-    const dirtyR = (DIRTY_PLATE_DIAMETER * scale) / 2;
+  if (adjacent) {
+    for (const scale of candidates) {
+      const dirtyR = (diam * scale) / 2;
+      const grid =
+        cornerGridFor(surface, allBases, owner, dirtyR, TIP_RADIUS, EDGE_MARGIN) ??
+        cornerGridFor(surface, allBases, owner, dirtyR, TIP_RADIUS, 0);
+      if (grid) {
+        return { dirty: grid[0], tip: grid[1], scale };
+      }
+    }
+  }
+
+  for (const scale of candidates) {
+    const dirtyR = (diam * scale) / 2;
     const minDist = dirtyR + TIP_RADIUS;
     for (const [gap, margin, side, angle] of [
       [PLATE_GAP, EDGE_MARGIN, 1, 0],
@@ -645,12 +764,13 @@ export function layoutFullTablePlates(
 
 /**
  * 計算同一張桌子上每位座位的髒盤與小費位置（各自在固定分區 V_i ∩ T 內並排、互不重疊）。
- * 髒盤最小縮放一樣不低於 MIN_TABLE_PLATE_SCALE (0.72)。
+ * 髒盤最小縮放一樣不低於 MIN_TABLE_PLATE_SCALE (0.72)；極窄桌／3 個以上髒盤可縮到 0.65。
  */
 export function layoutFullTableExtras(
   level: LevelDef,
   map: LevelMap,
   seat: Station,
+  dirtyCount = 1,
 ): Map<string, TableExtras> {
   const surface = tableSurface(level, map, seat);
   const seats = tableSeats(map, seat);
@@ -658,7 +778,7 @@ export function layoutFullTableExtras(
   const result = new Map<string, TableExtras>();
   for (let si = 0; si < seats.length; si++) {
     const s = seats[si]!;
-    const solved = solveSeatExtras(surface, bases[si]!, bases);
+    const solved = solveSeatExtras(surface, bases[si]!, bases, dirtyCount);
     const sx = s.x * TILE;
     const sz = s.y * TILE;
     result.set(s.id, {
@@ -670,7 +790,12 @@ export function layoutFullTableExtras(
 }
 
 /** 單一座位版本的髒盤與小費位置（與 layoutFullTableExtras 同一組結果） */
-export function layoutTableExtras(level: LevelDef, map: LevelMap, seat: Station): TableExtras {
+export function layoutTableExtras(
+  level: LevelDef,
+  map: LevelMap,
+  seat: Station,
+  dirtyCount = 1,
+): TableExtras {
   const surface = tableSurface(level, map, seat);
   const seats = tableSeats(map, seat);
   const bases = seats.map((s) => seatBasis(map, surface, s));
@@ -678,7 +803,7 @@ export function layoutTableExtras(level: LevelDef, map: LevelMap, seat: Station)
     0,
     seats.findIndex((s) => s.id === seat.id),
   );
-  const solved = solveSeatExtras(surface, bases[seatIndex]!, bases);
+  const solved = solveSeatExtras(surface, bases[seatIndex]!, bases, dirtyCount);
   const sx = seat.x * TILE;
   const sz = seat.y * TILE;
   return {
