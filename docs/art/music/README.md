@@ -1,15 +1,15 @@
 # 背景音樂
 
-> 摘要：十一首原創曲：大廳一首、五家店各一首主曲，每家店再一首最後 30 秒的快版。用 CC0 的真樂器錄音離線合成，不是即時電子音。宇 2026-12-25 選定「每一家店一首」。**曲子做完，還沒接進遊戲**，下一步見最後一節。
+> 摘要：十一首原創曲：大廳一首、五家店各一首主曲，每家店再一首最後 30 秒的快版。用 CC0 的真樂器錄音離線合成，不是即時電子音。宇 2026-12-25 選定「每一家店一首」。已接進遊戲，播放方式見 [ADR-0050](../../decisions/0050-shop-music.md)。
 
 ## 曲目
-| 編號 | 用在哪 | 曲風 | 調、速度 | 長度 | 遊戲用大小（AAC 96 kbps） |
+| 編號 | 用在哪 | 曲風 | 調、速度 | 長度 | 遊戲用大小（AAC 112 kbps） |
 |---|---|---|---|---|---|
-| 1 開店前的咖啡 | 大廳 | 巴薩諾瓦，鐵琴、長笛、吉他 | F，112 | 68.6 秒 | 843 KB |
-| 2 麵團在天上轉 | 街角披薩 | 搖擺小樂團，豎笛、吉他，中段轉小調換撥弦 | G，136 | 56.5 秒 | 696 KB |
-| 3 海風補菜 | 港邊自助餐 | 海島風，長笛、木琴 | D，106 | 54.3 秒 | 669 KB |
-| 4 巷子裡的熱湯 | 巷口小館 | 五聲音階配輕放克，古箏類撥弦（越南箏）、直笛 | C，94 | 61.3 秒 | 755 KB |
-| 5 披薩館換檔 | 最後 30 秒 | 第 2 首升一個全音、加快，加木琴和拍手 | A，168 | 22.9 秒 | 280 KB |
+| 1 開店前的咖啡 | 大廳 | 巴薩諾瓦，鐵琴、長笛、吉他 | F，112 | 68.6 秒 | 966 KB |
+| 2 麵團在天上轉 | 街角披薩 | 搖擺小樂團，豎笛、吉他，中段轉小調換撥弦 | G，136 | 56.5 秒 | 803 KB |
+| 3 海風補菜 | 港邊自助餐 | 海島風，長笛、木琴 | D，106 | 54.3 秒 | 767 KB |
+| 4 巷子裡的熱湯 | 巷口小館 | 五聲音階配輕放克，古箏類撥弦（越南箏）、直笛 | C，94 | 61.3 秒 | 870 KB |
+| 5 披薩館換檔 | 最後 30 秒 | 第 2 首升一個全音、加快，加木琴和拍手 | A，168 | 22.9 秒 | 325 KB |
 
 一間店一首，進店才下載那一首，不算進第一次載入的 5 MB。
 
@@ -18,11 +18,13 @@
 2. `tools/music/songs.py`：曲譜和編曲，每個音都寫在程式裡
 3. `tools/music/engine.py`：依樂器起音快慢提早下弓、下槌，加人手的鬆緊、小房間殘響、混音、母帶；所有處理都繞圈計算，所以頭尾接得起來
 4. `tools/music/render.py` 輸出循環 WAV 和量測，`tools/music/audition.py` 做試聽檔（播完一圈再接回開頭 14 秒，聽得到接點）
+5. `tools/music/encode.py`：無損循環轉成 `assets/music/` 的 m4a
 
 ```
 python3 -I tools/music/bank.py <錄音資料夾> <樂器庫資料夾>
 python3 tools/music/render.py <樂器庫資料夾> <WAV 資料夾>
 python3 tools/music/audition.py <WAV 資料夾> <試聽資料夾>
+python3 tools/music/encode.py <WAV 資料夾> assets/music
 ```
 需要 `numpy`、`scipy`、`soundfile` 和 `ffmpeg`。錄音原檔很大，不放進倉庫。
 
@@ -60,13 +62,10 @@ python3 tools/music/audition.py <WAV 資料夾> <試聽資料夾>
 | `breakfast-shop-rush` | 早安早餐店快版 | 25.60 | +5.2 dB |
 | `granny-buffet-rush` | 阿嬤自助餐快版 | 29.09 | +3.9 dB，偏低，先聽再決定要不要調 |
 
-## 接進遊戲的做法（還沒動工）
-給接手的人；檔名就是場地代號（`VenueId`），快版加 `-rush`，所以每首能單獨換。
-1. **轉檔**：AAC 96 kbps。每個檔前後各多接一小段循環（約 0.2 秒），播放時設 `loopStart` 在前段裡面、`loopEnd = loopStart + 循環秒數`，這樣編碼器在開頭塞多少空白都不影響接點。
-2. **對照表**：場地 → 主曲、快版、循環秒數、速度，放同一個檔。
-3. **播放**：換掉 `src/client/audio/index.ts` 的 `createPlayer`，用 `AudioBufferSourceNode` 循環。音樂音量大於 0 而且進了那家店才下載；先載主曲再載快版；只留目前這一家的解碼資料（一分鐘約 23 MB）；下載失敗就安靜。
-4. **場景**：`store.ts` 呼叫 `audio.scene` 時帶上場地；`rush` 事件在下一拍淡接快版，快版還沒下載好就繼續播主曲。
-5. **大小**：`scripts/check-size.mjs` 現在把 `dist/client` 全算成首次載入，音樂要另外列、另外設上限。
-6. **清掉舊的**：`song.ts` 和它的測試；`voices.ts`、音效檔不動。
-7. **文件**：新的 ADR、[ASSET_REGISTER.md](../ASSET_REGISTER.md)、[THIRD_PARTY_NOTICES.md](../../../THIRD_PARTY_NOTICES.md)、[SOUND_LIST.md](../../design/SOUND_LIST.md) §2.6。
-8. 預設關閉、和音效分開調、`ambient` 不打斷通話，都照 ADR-0025。
+## 換一首
+檔名就是場地代號（`VenueId`），快版加 `-rush`，每首能單獨換。
+1. 改 `tools/music/songs.py` 的曲子，跑 `render.py`、`encode.py`（或用別的循環檔，前後各多接 0.25 秒）
+2. 把印出來的秒數和速度填進 `src/client/audio/tracks.ts`
+3. 來源和授權寫進 [ASSET_REGISTER.md](../ASSET_REGISTER.md)
+
+播放在 `src/client/audio/music.ts`，測試在 `tests/unit/audio/music.test.ts`。整體音量在 `src/client/audio/index.ts` 的 `musicGain`。

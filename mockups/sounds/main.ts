@@ -1,10 +1,13 @@
-import { type Ambience, createLoops, createPlayer, MUSIC_ON, type MusicScene } from '../../src/client/audio/index.ts';
+import { type Ambience, createLoops, MUSIC_ON, musicGain as musicLevel } from '../../src/client/audio/index.ts';
+import { createMusic, type Music } from '../../src/client/audio/music.ts';
 import { playChatter, playSfx, SFX_NAMES, type SfxName } from '../../src/client/audio/sfx.ts';
+import { TRACKS } from '../../src/client/audio/tracks.ts';
 import type { Voice } from '../../src/client/audio/voices.ts';
 import { SOUND_GROUPS, SOUND_LABELS, type SoundGroupId } from './labels.ts';
 
 type LoopKey = 'chop' | 'water' | 'pan' | 'oven' | 'fryer' | 'flame';
-type MusicKey = 'lobby' | 'kitchen' | 'rush';
+type Place = keyof typeof TRACKS;
+type MusicKey = `${Place}/${'main' | 'rush'}`;
 
 const ALL_LOOPS: readonly LoopKey[] = ['chop', 'water', 'pan', 'oven', 'fryer', 'flame'];
 
@@ -15,7 +18,7 @@ class SoundPreviewEngine {
   private sfxGain: GainNode | null = null;
   private musicGain: GainNode | null = null;
   private loops: ((a: Ambience) => void) | null = null;
-  private player: ReturnType<typeof createPlayer> | null = null;
+  private player: Music | null = null;
   private chopTimer: number | null = null;
   private sfxVol = 0.6;
   private musicVol = MUSIC_ON;
@@ -46,9 +49,9 @@ class SoundPreviewEngine {
       this.ctx = ctx;
       this.sfxGain = sfxGain;
       this.musicGain = musicGain;
-      // 直接共用遊戲的 createLoops 與 createPlayer（W17a）
+      // 直接共用遊戲的 createLoops 與 createMusic
       this.loops = createLoops(ctx, sfxGain);
-      this.player = createPlayer(ctx, musicGain);
+      this.player = createMusic(ctx, musicGain);
       this.applyVolumes();
     }
     if (this.ctx.state !== 'running') {
@@ -60,7 +63,7 @@ class SoundPreviewEngine {
   private applyVolumes(): void {
     if (!this.ctx || !this.sfxGain || !this.musicGain) return;
     this.sfxGain.gain.setTargetAtTime(this.sfxVol ** 2 * 0.9, this.ctx.currentTime, 0.02);
-    this.musicGain.gain.setTargetAtTime(this.musicVol ** 2 * 0.55, this.ctx.currentTime, 0.04);
+    this.musicGain.gain.setTargetAtTime(musicLevel(this.musicVol), this.ctx.currentTime, 0.04);
     this.player?.hear(this.musicVol > 0);
   }
 
@@ -118,9 +121,8 @@ class SoundPreviewEngine {
 
   setMusic(key: MusicKey | null): void {
     this.ensure();
-    const scene: MusicScene = key ?? 'none';
-    this.player?.hear(this.musicVol > 0 && scene !== 'none');
-    this.player?.play(scene);
+    const [place, kind] = (key ?? '/').split('/') as [Place, string];
+    this.player?.play(key ? TRACKS[place] : null, kind === 'rush');
   }
 
   stopAll(): void {
@@ -185,6 +187,19 @@ const stopSequence = () => {
   }
 };
 
+const PLACES: Record<Place, string> = {
+  lobby: '大廳',
+  'corner-pizza': '街角披薩',
+  'bay-buffet': '港邊自助餐',
+  'alley-diner': '巷口小館',
+  'breakfast-shop': '早安早餐店',
+  'granny-buffet': '阿嬤自助餐',
+};
+const musicDefs = (Object.keys(PLACES) as Place[]).flatMap((place): { id: MusicKey; label: string }[] => [
+  { id: `${place}/main`, label: `${PLACES[place]}音樂` },
+  ...(TRACKS[place].rush ? [{ id: `${place}/rush` as const, label: `${PLACES[place]}最後 30 秒` }] : []),
+]);
+
 const syncToggleUi = () => {
   for (const key of ALL_LOOPS) {
     const btn = toggleButtons.get(key);
@@ -194,7 +209,7 @@ const syncToggleUi = () => {
     const st = btn.querySelector('.state');
     if (st) st.textContent = on ? '開' : '關';
   }
-  for (const key of ['lobby', 'kitchen', 'rush'] as const) {
+  for (const { id: key } of musicDefs) {
     const btn = toggleButtons.get(`music:${key}`);
     if (!btn) continue;
     const on = activeMusic === key;
@@ -268,12 +283,6 @@ for (const def of loopDefs) {
   loopsEl.appendChild(btn);
   toggleButtons.set(def.id, btn);
 }
-
-const musicDefs: Array<{ id: MusicKey; label: string }> = [
-  { id: 'lobby', label: '大廳音樂' },
-  { id: 'kitchen', label: '廚房音樂' },
-  { id: 'rush', label: '廚房音樂（衝刺）' },
-];
 
 for (const def of musicDefs) {
   const btn = document.createElement('button');

@@ -12,7 +12,6 @@ import {
   WARN_DUCK_SEC,
 } from '../../../src/client/audio/gate.ts';
 import { chatterSpec, DOOR_GAIN, loudness, SFX_NAMES, sfxFor } from '../../../src/client/audio/sfx.ts';
-import { KITCHEN, LOBBY, notesAt, SONG_STEPS } from '../../../src/client/audio/song.ts';
 import type { Json } from '../../../src/shared/entities.ts';
 import {
   guestPathToChair,
@@ -581,28 +580,5 @@ describe('音效', () => {
     gate.suppressEntrance(20.0);
     expect(gate.decide(guest(8, 170), 19.5)).toEqual([]);
     expect(gate.decide(guest(9, 100), 21.0)).toEqual([]);
-  });
-});
-
-describe.each([
-  ['廚房', KITCHEN],
-  ['大廳', LOBBY],
-])('音樂：%s', (_, song) => {
-  it('旋律和和弦小節數相同，音高都在舒服的範圍，音不會超出小節', () => {
-    expect(song.lead).toHaveLength(song.chords.length);
-    for (const bar of song.lead) {
-      for (const [at, n, len] of bar) {
-        expect(at).toBeGreaterThanOrEqual(0);
-        expect(at + len).toBeLessThanOrEqual(17);
-        expect(n).toBeGreaterThanOrEqual(65);
-        expect(n).toBeLessThanOrEqual(88);
-      }
-    }
-  });
-
-  it('循環無縫接回開頭；同時發聲數量有上限', () => {
-    const steps = SONG_STEPS(song);
-    expect(notesAt(song, steps)).toEqual(notesAt(song, 0));
-    for (let s = 0; s < steps; s++) expect(notesAt(song, s, true).length).toBeLessThanOrEqual(12);
   });
 });

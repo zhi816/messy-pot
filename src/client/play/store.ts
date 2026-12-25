@@ -97,7 +97,7 @@ export class Store {
         this.lastPhase = phase;
       }
       if (phase !== 'playing' && phase !== 'countdown') this.audio.scene('lobby');
-      else this.audio.scene('kitchen');
+      else this.audio.scene('kitchen', levelById(room?.level ?? '')?.venue);
     });
     // 模型和地圖都好了，再看一下今日菜單，才告訴伺服器可以開始
     const reading = computed(() => {
