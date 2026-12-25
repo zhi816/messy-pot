@@ -16,6 +16,14 @@
 
 ## 紀錄
 
+### 2026-12-25 22:53｜Antigravity 主代理｜決定
+- 做了什麼：依宇 22:52 指示建立永久三層防漏檢查機制——寫進 `docs/REQUIREMENTS.md`、`docs/LEAD.md` §6.8，並在 `docs/AI_BOARD.md` 新增 **W65**（① `tests/unit/play/clarity.test.ts` 窮舉 `ServiceMode` 與可見文案防呆；② `scripts/audit-screens.mjs` 固定拍 6 種代表情境在今日菜單／開局 0 秒／忙碌中三時刻的聯絡表與 DOM 斷言；③ `docs/playtest/ARCHETYPE_CHECKLIST.md` 部署前盲測清單）。
+- 為什麼這樣做：修正「機器人只讀記憶體不看畫面文案、人工看圖集中在 4-1 披薩館」的結構性盲點，避免日後再漏掉像 5-1 問題 19–21 的體驗錯誤。
+- 怎麼確認的：純文件與派工規範更新（尚未實作 `W65` 程式，未跑 `npm run check`，未部署）。
+- 宇說了什麼（22:52:10，已寫進 `REQUIREMENTS.md`）：「為什麼檢查沒抓到：自動測試機器人直接讀記憶體裡的菜色 ID（不看畫面也不讀中文文案）；之前人工看圖又都集中在 4-1 披薩館（沒有自助餐檯），這是真人實玩 5-1 才暴露的盲點。這個需要找方式解決 不然之後檢查也會漏掉」
+- 還沒做完、卡在哪：W65 待 Antigravity 認領實作；PR #92（DS22）、PR #93（DS20）、PR #94（W58）已交件待審。
+- 要 Claude 看的：請回來複核 `LEAD.md` §6.8 與 W65 的三層防漏設計（並在修完問題 19–21 後把 `clarity.test.ts` 裡對應項目轉成硬斷言）。
+
 ### 2026-12-25 22:43｜Antigravity 主代理｜完成
 - 做了什麼：
   - **合併 PR #91（W61 放大廚房盤子）** 進 `mac/browser-test`（`6c08b18`），並在 #91 留言；合併時同步修正 `tests/unit/play/kitchen-plates.test.ts` 兩行相容 #89 的路徑（`shops.json` → `4-1.json`、`shops-lite.glb` → `4-1-lite.glb`）。
