@@ -17,7 +17,7 @@
 - `assets/glb/shops/<關卡>-lite.glb` 和 `<關卡>.json`，六關各一組（JSON 檔名沒有 `-lite`）
 - `assets/glb/shops/tables-lite.glb`、`tables.json`
 
-**不要帶進來**：精細版（`<關卡>.glb`、`shops.glb`、`tables.glb`、舊的 `kitchen-kit.glb` 新版）、`fillers.glb`、`fillers-2.glb`，還有五張 `docs/art/shops-v1/compare_*.jpg`。4-1、4-2、4-3、5-1、5-2 的店面正在重做，相關檔案不要動。
+**不要帶進來**：精細版（`<關卡>.glb`、`shops.glb`、`tables.glb`、那條分支的 `kitchen-kit.glb`）、`fillers.glb`、`fillers-2.glb`，還有五張 `docs/art/shops-v1/compare_*.jpg`。4-1、4-2、4-3、5-1、5-2 的店面正在重做，相關檔案不要動。
 
 ## 第一步：換輕量版設備
 1. `src/client/play/scene/assets.ts` 的 `kitchenUrl` 換成 `kitchen-kit-lite.glb?url`，用不到的 `kitchen-kit.glb` 刪掉。
