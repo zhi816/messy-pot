@@ -24,7 +24,7 @@ export default defineConfig({
         : ['--enable-gpu', '--mute-audio'],
     },
     viewport: { width: 667, height: 375 },
-    deviceScaleFactor: 2,
+    deviceScaleFactor: process.env.E2E_GL ? 1 : 2,
     isMobile: true,
     hasTouch: true,
     locale: 'zh-TW',
