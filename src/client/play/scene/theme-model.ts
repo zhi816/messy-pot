@@ -234,7 +234,12 @@ export class Theme {
     private readonly from: Sources,
   ) {
     if (from.tools) {
-      this.kit = new ThemeKit(base, from.tools.book.palette, '#8f9f76');
+      const overrides: Record<string, string> = { ...from.tools.book.palette };
+      for (const k of KIT_MATCH_KEYS) {
+        const hex = plan.palette?.[k];
+        if (hex) overrides[k] = hex;
+      }
+      this.kit = new ThemeKit(base, overrides, '#8f9f76');
     } else {
       const shopOverrides: Record<string, string> = {};
       for (const k of KIT_MATCH_KEYS) {
