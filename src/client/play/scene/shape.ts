@@ -270,9 +270,6 @@ export const keepFaces = (s: Shape, test: (low: number, high: number) => boolean
     const ys = tri.map((v) => s.p[v * 3 + 1]!);
     return test(Math.min(...ys), Math.max(...ys));
   });
-/** 只留下離 (x, z) 這根柱子 r 以內的面 */
-export const keepNear = (s: Shape, x: number, z: number, r: number): Shape =>
-  pickFaces(s, (tri) => tri.every((v) => Math.hypot(s.p[v * 3]! - x, s.p[v * 3 + 2]! - z) < r));
 
 function pickFaces(s: Shape, test: (tri: readonly number[]) => boolean): Shape {
   const at = new Map<number, number>();

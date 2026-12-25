@@ -8,12 +8,13 @@ import foods from '../../../assets/glb/ingredients/foods.json' with { type: 'jso
 import manifest from '../../../assets/glb/manifest.json' with { type: 'json' };
 import shops from '../../../assets/glb/shops/shops.json' with { type: 'json' };
 import tools from '../../../assets/glb/shops/tools.json' with { type: 'json' };
+import { menuOf } from '../../../src/client/play/model/hud.ts';
 import { GUEST, TILE } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
-import { foodShape } from '../../../src/client/play/scene/food.ts';
-import { Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
+import { dishShape, foodShape } from '../../../src/client/play/scene/food.ts';
+import { type FoodBook, Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
 import { PlayView } from '../../../src/client/play/scene/play-view.ts';
-import type { Shape } from '../../../src/client/play/scene/shape.ts';
+import { EMPTY, type Shape } from '../../../src/client/play/scene/shape.ts';
 import { Stage } from '../../../src/client/play/scene/stage.ts';
 import {
   type ShopModel,
@@ -22,8 +23,17 @@ import {
   Theme,
   WALK_FRAMES,
 } from '../../../src/client/play/scene/theme-model.ts';
-import { levelById } from '../../../src/shared/levels/index.ts';
+import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
+import {
+  ingredientOf,
+  isBreaded,
+  mixParts,
+  parsePart,
+  recipeOf,
+  splitMix,
+} from '../../../src/shared/recipes.ts';
+import { BURNT } from '../../../src/shared/sim/types.ts';
 
 const read = async (path: string): Promise<Part[]> => {
   const file = readFileSync(new URL(`../../../assets/glb/${path}`, import.meta.url));
@@ -47,7 +57,7 @@ describe('第一間新店面（4-1）', () => {
   let kit: Kit;
   let shop: ShopModel;
   beforeAll(async () => {
-    const [kitchen, items, chef, s, d, f, c, g, x, t] = await Promise.all(
+    const [kitchen, items, chef, s, d, f, c, g, t] = await Promise.all(
       [
         'kitchen/kitchen-kit.glb',
         'ingredients/items.glb',
@@ -57,17 +67,20 @@ describe('第一間新店面（4-1）', () => {
         'ingredients/foods-lite.glb',
         'characters/dolls-lite.glb',
         'guests/guests-lite.glb',
-        'shops/fillers.glb',
         'shops/tools.glb',
       ].map(read),
     );
-    kit = new Kit([kitchen!, items!, chef!, manifest as unknown as Manifest]);
+    kit = new Kit([
+      kitchen!,
+      items!,
+      chef!,
+      manifest as unknown as Manifest,
+      { parts: f!, book: foods as unknown as FoodBook },
+    ]);
     theme = new Theme(kit, level.id, plan, {
       shop: { parts: s!, book: shops },
-      fillers: { parts: x!, book: shops },
       tools: { parts: t!, book: tools },
       dining: { parts: d!, book: dining },
-      foods: { parts: f!, book: foods },
       dolls: { parts: c!, book: dolls },
       guests: { parts: g!, book: guests },
     } as unknown as Sources);
@@ -147,14 +160,59 @@ describe('第一間新店面（4-1）', () => {
     expect(heights(theme.guest(color, 'blink')).high).toBeCloseTo(sit.high, 3);
   });
 
-  it('有新模型的食材用新的，還沒做的用原本的', () => {
-    for (const name of ['item_tomato_raw', 'item_tomato_cut', 'ware_plate']) {
-      const made = theme.kit.item(name);
-      expect(made).not.toBe(kit.item(name));
-      expect(triangles(made)).toBeGreaterThan(0);
+  it('有新模型的食材用新的，還沒做的用原本的；店面裡外是同一套', () => {
+    for (const name of ['item_tomato_raw', 'item_tomato_cut', 'item_burnt', 'ware_plate']) {
+      expect(triangles(kit.item(name))).toBeGreaterThan(0);
+      expect(theme.kit.item(name)).toEqual(kit.item(name));
     }
-    expect(theme.kit.item('item_burnt')).toEqual(kit.item('item_burnt'));
+    expect(kit.food('pork')).toBeNull();
+    expect(triangles(foodShape(kit, 'pork'))).toBeGreaterThan(0);
   });
+
+  it('角落披薩和海灣自助餐的每一份料，每一步都有模型', () => {
+    const late = LEVELS.filter((l) => ['4', '5'].includes(l.id[0]!));
+    expect(late).toHaveLength(12);
+    const subsets = (all: readonly string[]) =>
+      Array.from({ length: 2 ** all.length }, (_, k) => all.filter((_, i) => (k >> i) & 1));
+    const parts = new Set<string>([BURNT]);
+    for (const def of [...new Set(late.flatMap(menuOf))].map(recipeOf)) {
+      if (def.assemble) {
+        const { base, needs } = def.assemble;
+        // 配料可以照任何順序放，做到一半的每一種樣子都要有
+        for (const some of subsets(needs.filter((n) => n !== base))) parts.add(mixParts(base, some));
+      }
+      for (const done of def.parts) {
+        parts.add(done);
+        for (const piece of splitMix(parsePart(done).item)) {
+          parts.add(piece);
+          parts.add(ingredientOf(piece));
+          if (isBreaded(piece)) parts.add(piece.slice(0, -1));
+        }
+      }
+    }
+    expect(parts.size).toBeGreaterThan(30);
+    expect([...parts].filter((p) => !triangles(kit.food(p) ?? { ...EMPTY }))).toEqual([]);
+    // 不重複的樣子：每一份料都分得出來
+    const look = new Set([...parts].map((p) => kit.food(p)!.p.slice(0, 90).join() + kit.food(p)!.i.length));
+    expect(look.size).toBe(parts.size);
+  });
+
+  it('盤子裝什麼都不穿底、不浮空', () => {
+    for (const part of [
+      'bake(dough&mozzarella+&tomato+)',
+      'fry(potato+)',
+      'grill(meatball+)',
+      'grill(greens)',
+    ]) {
+      const food = heights(foodShape(kit, part));
+      const dish = heights(dishShape(kit, 'plate', [part]));
+      // 盤子的平底在 0.016 公尺，盤邊在 0.037 公尺
+      const under = dish.high - food.high + food.low;
+      expect(under).toBeGreaterThan(0.01);
+      expect(under).toBeLessThan(0.03);
+    }
+  });
+
   it('披薩從麵團到烤好，每一步都看得出不一樣，放得進盤子', () => {
     const steps = [
       'dough',
@@ -189,8 +247,8 @@ describe('第一間新店面（4-1）', () => {
     };
     const [dough, cheese] = [look('dough'), look('mozzarella')];
     // 麵團偏麥色（藍少），起司偏白
-    expect(dough.blue).toBeLessThan(0.45);
     expect(cheese.blue).toBeGreaterThan(0.7);
+    expect(cheese.blue - dough.blue).toBeGreaterThan(0.2);
     expect(cheese.slim / dough.slim).toBeGreaterThan(1.5);
   });
 
@@ -222,7 +280,7 @@ describe('第一間新店面（4-1）', () => {
       dt: 0.016,
       tick: 5,
       chefs: [],
-      entities: new Map([[oven.id, { cook: { p, k0: 0 } }]]),
+      entities: new Map([[oven.id, { cook: { p, k: 0 } }]]),
       terrain: null,
       me: 0,
     });

@@ -56,6 +56,9 @@ class Shelf {
   }
 }
 
+/** 原本的水槽和盤架比較小，疊著的盤子跟著縮一點 */
+const STACKED = 0.85;
+
 /** 一個位置上的東西：換了就彈一下，沒有就藏起來 */
 class Slot {
   readonly mesh: Mesh;
@@ -618,13 +621,13 @@ export class PlayView {
     if (clean > 0 && (s.kind === 'plates' || s.kind === 'sink')) {
       const n = Math.min(clean, 5);
       spot.clean.show(`stack${n}`, () => stackShape(this.kit, this.ware, n));
-      spot.clean.size = this.theme?.stack(s, false) ?? 1;
+      spot.clean.size = this.theme?.stack(s, false) ?? STACKED;
     } else spot.clean.hide();
     const dirty = wire.d ?? 0;
     if (dirty > 0) {
       const n = Math.min(dirty, 4);
       spot.dirty.show(`dirty${n}`, () => dirtyShape(this.kit, this.ware, n));
-      spot.dirty.size = this.theme?.stack(s, true) ?? 1;
+      spot.dirty.size = this.theme?.stack(s, true) ?? STACKED;
     } else spot.dirty.hide();
 
     if (wire.fire) {

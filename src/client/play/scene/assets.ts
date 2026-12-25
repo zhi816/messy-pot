@@ -10,11 +10,13 @@ import {
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import chefUrl from '../../../../assets/glb/characters/chef.glb?url';
+import foods from '../../../../assets/glb/ingredients/foods.json' with { type: 'json' };
+import foodsUrl from '../../../../assets/glb/ingredients/foods-lite.glb?url';
 import itemsUrl from '../../../../assets/glb/ingredients/items.glb?url';
 import kitchenUrl from '../../../../assets/glb/kitchen/kitchen-kit.glb?url';
 import manifest from '../../../../assets/glb/manifest.json' with { type: 'json' };
 import { fixFace } from './face-lines.ts';
-import { Kit, type Manifest, type Part } from './kit.ts';
+import { type FoodBook, Kit, type Manifest, type Part } from './kit.ts';
 
 type Attribute = BufferAttribute | InterleavedBufferAttribute;
 
@@ -80,15 +82,21 @@ export const glbLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder
 
 /** progress：載了多少，0–1 */
 export async function loadKit(progress: (part: number) => void = () => {}): Promise<Kit> {
-  const parts = [0, 0, 0];
+  const parts = [0, 0, 0, 0];
   const loader = glbLoader();
-  const [kitchen, items, chef] = await Promise.all(
-    [kitchenUrl, itemsUrl, chefUrl].map((url, i, all) =>
+  const [kitchen, items, chef, food] = await Promise.all(
+    [kitchenUrl, itemsUrl, chefUrl, foodsUrl].map((url, i, all) =>
       readParts(url, loader, (part) => {
         parts[i] = part;
         progress(parts.reduce((sum, n) => sum + n, 0) / all.length);
       }),
     ),
   );
-  return new Kit([kitchen!, items!, chef!.map(fixFace), manifest as unknown as Manifest]);
+  return new Kit([
+    kitchen!,
+    items!,
+    chef!.map(fixFace),
+    manifest as unknown as Manifest,
+    { parts: food!, book: foods as unknown as FoodBook },
+  ]);
 }

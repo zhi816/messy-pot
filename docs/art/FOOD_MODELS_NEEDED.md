@@ -1,8 +1,7 @@
 # 還缺的食物模型（4-1 到 5-6）
 
-> 摘要：給做 3D 的對話照著做的清單。每一樣列出模型名稱、程式用的 key、需要的狀態和用在哪幾關。
-> 現在這些料在畫面上不是米色小球，就是一直停在生的樣子，分不出來。先做 A（披薩、飲料），再做 B、C。
-> 模型只由 Claude Code 的建模對話做；放進檔案後，程式那邊的對照由組裝的對話接，建模不用改 `src/`。
+> 摘要：A、B、C 和焦掉的 32 件都做好也接進遊戲了（2026-12-25），圖和面數見 [late-foods/README.md](late-foods/README.md)。只剩外帶披薩盒。
+> 下面留著當規格：要加新食材時，照同樣的名稱、狀態和尺寸做。表裡「現在的樣子」是做之前的情況。
 
 核對日期 2026-12-25，工作分支 `mac/browser-test` 的 `2111887`。菜單包含半場換的菜。
 
@@ -18,8 +17,8 @@
 | `bake(…)`、`fry(…)`、`grill(…)` | 烤好、炸好、煎好 | `fry(potato+)` |
 | `burnt` | 焦掉，不分哪一樣 | `burnt` |
 
-2. `src/client/play/scene/food.ts` 的 `foodShape()` 依這個順序找：`burnt` 用 `item_burnt`；再問這家店自己的 `ThemeKit.food()`（`theme-model.ts`，現在只有 4-1）；再查 `FOOD` 對照表；都沒有就退回同一樣料「生的」那個；連生的都沒有就畫一顆米色小球。
-3. 對照表再用**模型名稱**去檔案裡拿：先找 `assets/glb/ingredients/foods-lite.glb`，沒有才找舊的 `items.glb`。`foods-lite.glb` 目前只有 4-1 會載入，其他關由組裝的對話接上。
+2. `src/client/play/scene/food.ts` 的 `foodShape()` 先用 key 查 `foods.json` 的 `parts`，裡面列的模型疊在同一個原點；沒有才查程式裡的 `FOOD` 對照表；都沒有就退回同一樣料「生的」那個；連生的都沒有就畫一顆米色小球。
+3. `foods-lite.glb` 每一關都會載入，所以有新模型的食材在每一關都是新的。**加新食材只要改 `foods-lite.glb` 和 `foods.json`，不用改程式。** 放在盤子上要墊高的寫在 `items` 的 `lift`。
 
 所以建模只要做到：**名稱照下表、放進 `foods-lite.glb`**。盤子由程式另外加，裝盤的樣子就是「煮好」的模型放在 `ware_plate` 上，**不用另做帶盤子的版本**。同一個模型會用在箱子、手上、檯面、鍋裡、盤子、餐檯、食譜欄和訂單泡泡。
 
@@ -84,7 +83,7 @@
 所有食物共用一個 `item_burnt`（key `burnt`），現在是舊模型，請重做一個新質感的。拿起來以後程式只知道「焦了」，不知道原本是什麼，所以**不用每樣各做一個**；做成一塊焦黑、冒一點裂紋、看得出不能吃的樣子就好。飲料機的東西不會焦。
 
 ## 已經有的，不要重做
-`foods-lite.glb` 裡的 `item_tomato_raw`、`item_tomato_cut`、`item_mushroom_raw`、`item_mushroom_cut`、`ware_plate`、`ware_plates_2`、`ware_plates_4`、`ware_plates_dirty`。4-4、4-6 的蘑菇現在還是小球，是程式還沒接，不是缺模型。
+`foods-lite.glb` 裡的 `item_tomato_raw`、`item_tomato_cut`、`item_mushroom_raw`、`item_mushroom_cut`、`ware_plate`、`ware_plates_2`、`ware_plates_4`、`ware_plates_dirty`。
 
 毛豆（`edamame`）在食材表裡，但 4-1 到 5-6 都沒有用到，先不做。
 
@@ -93,4 +92,4 @@
 - 披薩窯、紅色可樂機、冰淇淋櫃、裹粉台、自助餐檯：店面那邊已經有或正在做的就用店面的，這裡不重複
 
 ## 做完以後
-推到建模自己的分支，附一張全部食物的對照圖（正常大小加 22 px 小圖），在這一頁把做好的打勾或刪掉。組裝的對話會接上對照、更新測試、拍實際畫面。
+推到建模自己的分支，附一張全部食物的對照圖（正常大小加 22 px 小圖）。`tests/unit/play/theme.test.ts` 會檢查 4-1 到 5-6 每一份料的每一步都有模型，漏掉會失敗。
