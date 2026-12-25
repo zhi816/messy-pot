@@ -408,6 +408,7 @@ if (WHAT === 'stills') {
             `時間 ${t}`,
             `單 ${busy()}`,
             `分 ${a.score()}`,
+            a.room!.phase,
           ),
         );
     }, 10_000);

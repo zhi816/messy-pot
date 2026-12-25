@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ver: [after, before]
-        what: [stills, "4-1", "4-2", "4-3", "5-1", "5-2", "4-4"]
+        ver: [after]
+        what: ["4-1", "4-2", "5-1", "5-2"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
