@@ -226,7 +226,7 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     const l16 = levelById('1-6')!;
     expect(l16.change?.text).toBe('換菜單：陽春麵收掉，換成牛肉麵');
 
-    const b = new Bench({ ...l16, teach: false, secondRoundEvery: 1 }, 2);
+    const b = new Bench({ ...l16, teach: false, secondRoundEvery: 1, party: [] }, 2);
     const first = ordersOf(b.game)[0]![1];
     const seatId = first.at!;
     for (const r of first.r) {
@@ -296,7 +296,7 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
 
   it('續點桌子與櫃檯指名結帳：四種狀態欄位完整、p 不提前冒出 n、存檔還原完全一致', () => {
     // 1. 桌邊續點：o → eat+again → 空檔(無eat仍有again) → 第二張單(again清除)
-    const l16 = { ...levelById('1-6')!, teach: false, secondRoundEvery: 1 };
+    const l16 = { ...levelById('1-6')!, teach: false, secondRoundEvery: 1, party: [] };
     const bt = new Bench(l16, 2);
     const first = ordersOf(bt.game)[0]![1];
     const seatId = first.at!;

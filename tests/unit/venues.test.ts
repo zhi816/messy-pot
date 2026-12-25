@@ -95,7 +95,8 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
   });
 
   it('續點的客人吃完留在原位，下一張單是他的', () => {
-    const b = new Bench(level('1-5'), 1);
+    // 不放整桌客人：留桌之後那一桌不續點（party-edge.test.ts）
+    const b = new Bench({ ...level('1-5'), party: [] }, 1);
     let guest = b.orders.find((o) => o.again);
     for (let i = 0; i < 20 && !guest; i++) {
       const next = b.orders[0];
