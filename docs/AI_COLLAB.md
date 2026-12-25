@@ -51,7 +51,7 @@
 | 3D 角色、廚房模型與配色：`art/`、`assets/`、`src/client/play/scene/` 的模型、`src/client/play/styles.css` 開頭的顏色變數。**3D 建模只由 Claude Code 做，其他 AI 不做也不改 3D 模型和 Blender 檔（宇的固定要求）** | Claude Code |
 | 房間與連線：`src/server/room.ts`、`src/server/room/`、`src/client/net/`、`src/shared/protocol.ts` | Antigravity（12/23 起；一個改動一個小 PR，改前改後都跑情境測試） |
 | 遊戲規則：`src/shared/sim/` | Antigravity（12/23 起） |
-| 音效：`src/client/audio/`、`tests/unit/audio/`、`mockups/sounds/` | Gemini（12/24 起） |
+| 音效：`src/client/audio/`、`tests/unit/audio/`、`mockups/sounds/` | Antigravity（12/25 起） |
 | 分數、星線、難度：`docs/design/scoring.v1.json`、`BENCHMARK.md` | Claude Duet 定案，其他 AI 提建議附理由 |
 | 介面和進遊戲流程：`src/client/play/ui/`、`screen.ts`、`styles.css`、`scene/overlay.ts` | Claude（12/23 起） |
 | 其他（關卡、測試、文件、工具） | 誰認領誰負責 |
