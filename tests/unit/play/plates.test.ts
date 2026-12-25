@@ -6,6 +6,7 @@ import {
   DIRTY_PLATE_DIAMETER,
   layoutFullTableExtras,
   layoutFullTablePlates,
+  layoutTableExtras,
   layoutTablePlates,
   MIN_TABLE_PLATE_SCALE,
   PLATE_DIAMETER,
@@ -247,5 +248,155 @@ describe('餐桌盤子擺放 model/plates.ts', () => {
         );
       }
     }
+  });
+
+  // 逐張桌子檢查所有混合狀態組合（每座各取：1 道、2 道（若該關有）、髒盤＋小費）
+  function checkMixedStates(lv: LevelDef, labelPrefix: string): string[] {
+    const map = parseLevel(lv);
+    const maxDishes = maxOrderLength(lv);
+    const states: ('one' | 'two' | 'extras')[] =
+      maxDishes >= 2 ? ['one', 'two', 'extras'] : ['one', 'extras'];
+    const failures: string[] = [];
+
+    for (let ti = 0; ti < lv.tables!.length; ti++) {
+      const def = lv.tables![ti]!;
+      const chairs = tableChairs(map, ti);
+      const surface = tableSurface(lv, map, chairs[0]!);
+      // 先預算出每個座位各狀態的圓盤集合（固定分區下各座只算一次）
+      const perChair = chairs.map((c) => {
+        const mapState = (st: 'one' | 'two' | 'extras') => {
+          if (st === 'one' || st === 'two') {
+            const count = st === 'one' ? 1 : 2;
+            return layoutTablePlates(lv, map, c, count).map((p) => ({
+              label: `${c.id}:${st}`,
+              wx: c.x * TILE + p.x,
+              wz: c.y * TILE + p.z,
+              r: (PLATE_DIAMETER * p.scale) / 2,
+              scale: p.scale,
+              isPlate: true,
+              owner: c,
+            }));
+          }
+          const ex = layoutTableExtras(lv, map, c);
+          return [
+            {
+              label: `${c.id}:dirty`,
+              wx: c.x * TILE + ex.dirty.x,
+              wz: c.y * TILE + ex.dirty.z,
+              r: (DIRTY_PLATE_DIAMETER * ex.dirty.scale) / 2,
+              scale: ex.dirty.scale,
+              isPlate: false,
+              owner: c,
+            },
+            {
+              label: `${c.id}:tip`,
+              wx: c.x * TILE + ex.tip.x,
+              wz: c.y * TILE + ex.tip.z,
+              r: TIP_RADIUS,
+              scale: 1,
+              isPlate: false,
+              owner: c,
+            },
+          ];
+        };
+        return states.map((st) => ({ st, disks: mapState(st) }));
+      });
+
+      // 先檢查每個座位自己的每一種狀態都在桌內、>= 0.72×、離主人最近
+      for (const list of perChair) {
+        for (const { st, disks } of list) {
+          for (const d of disks) {
+            if (d.scale < MIN_TABLE_PLATE_SCALE - EPS) {
+              failures.push(`${labelPrefix}${lv.id}#${ti}(${def.kind}) ${d.label}: scale ${d.scale} < 0.72`);
+            }
+            if (!circleInsideTable(surface, d.wx, d.wz, d.r, EPS)) {
+              failures.push(`${labelPrefix}${lv.id}#${ti}(${def.kind}) ${d.label}: outside table (${st})`);
+            }
+            if (d.isPlate) {
+              const ownDist = Math.hypot(d.wx - d.owner.x * TILE, d.wz - d.owner.y * TILE);
+              for (const other of chairs) {
+                if (other.id === d.owner.id) continue;
+                const od = Math.hypot(d.wx - other.x * TILE, d.wz - other.y * TILE);
+                if (od < ownDist - EPS) {
+                  failures.push(
+                    `${labelPrefix}${lv.id}#${ti}(${def.kind}) ${d.label}: closer to ${other.id}`,
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // 窮舉所有座位狀態組合（最多 3^6 = 729 組），檢查所有圓盤不重疊
+      const totalCombos = states.length ** chairs.length;
+      const reported = new Set<string>();
+      for (let combo = 0; combo < totalCombos; combo++) {
+        let code = combo;
+        const disks = [];
+        const desc: string[] = [];
+        for (let ci = 0; ci < chairs.length; ci++) {
+          const pick = perChair[ci]![code % states.length]!;
+          code = Math.floor(code / states.length);
+          desc.push(pick.st);
+          for (const d of pick.disks) disks.push(d);
+        }
+        for (let i = 0; i < disks.length; i++) {
+          for (let j = i + 1; j < disks.length; j++) {
+            const a = disks[i]!;
+            const b = disks[j]!;
+            const dist = Math.hypot(a.wx - b.wx, a.wz - b.wz);
+            const need = a.r + b.r;
+            if (dist < need - EPS) {
+              const key = `${lv.id}#${ti}:${a.label}/${b.label}`;
+              if (!reported.has(key)) {
+                reported.add(key);
+                failures.push(
+                  `${labelPrefix}${lv.id}#${ti}(${def.kind}) [${desc.join(',')}] overlap ${a.label}/${b.label}: dist=${dist.toFixed(4)} < need=${need.toFixed(4)}`,
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+    return failures;
+  }
+
+  it('全部 40 張桌：同桌每位客人各自任取 1 道、2 道、髒盤＋小費，所有組合都不重疊、不超桌、不低於 0.72 倍', () => {
+    const failures = tableLevels.flatMap((lv) => checkMixedStates(lv, ''));
+    expect(failures, failures.join('\n')).toEqual([]);
+  });
+
+  it('5-2 新地圖提案（claude/shop-spaces-v1:docs/art/shops-v1/5-2_map.json）全部 3 張桌混合狀態都通過', () => {
+    const base52 = LEVELS.find((l) => l.id === '5-2')!;
+    // 來自 origin/claude/shop-spaces-v1:docs/art/shops-v1/5-2_map.json
+    const proposedGrid = [
+      '####E#D2=1###',
+      '###,,,....3##',
+      '#hth,,,....C#',
+      '#,,,,h,a.=..F',
+      '#,th,t,b.=..F',
+      'L,h,,h,c....Y',
+      '#,,,,,,W....=',
+      '########=T==#',
+    ];
+    const proposed52: LevelDef = {
+      ...base52,
+      map: proposedGrid,
+      tables: [
+        { kind: 'cafe', at: [2, 2], size: [1, 1] },
+        { kind: 'cafe', at: [5, 4], size: [1, 1] },
+        { kind: 'cafe', at: [2, 4], size: [1, 1] },
+      ],
+      spawns: [
+        [9, 1],
+        [9, 2],
+        [10, 4],
+        [9, 5],
+      ],
+    };
+    const failures = checkMixedStates(proposed52, '[5-2_map] ');
+    expect(failures, failures.join('\n')).toEqual([]);
   });
 });

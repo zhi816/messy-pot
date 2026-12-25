@@ -5,6 +5,10 @@ import { TILE } from './view.ts';
  * 餐桌上的盤子、髒盤與小費位置計算。純計算，不碰 three.js。
  * 尺寸取自實際模型（assets/glb/ingredients/foods.json）與 scene/play-view.ts 的 coins()，
  * 桌面範圍對齊 scene/kitchen.ts 的 multiTableShape() / tableShape()。
+ *
+ * 每張桌子先依所有座位做固定分區（Voronoi 交集桌面 V_i ∩ T）：
+ * 每個座位的 1 道、2 道、髒盤＋小費都只排在自己的分區內（含半徑邊距），
+ * 所以不管鄰座現在是什麼狀態，同桌任意組合都不會互撞、也不會超出桌面。
  */
 
 /** ware_plate 實測直徑（公尺，foods.json size[0]） */
@@ -26,6 +30,7 @@ const PLATE_GAP = 0.004;
 const MULTI_SCALES = [0.85, 0.8, 0.76, MIN_TABLE_PLATE_SCALE] as const;
 const SINGLE_SCALES = [MAX_TABLE_PLATE_SCALE, 0.9, 0.85, 0.8, 0.76, MIN_TABLE_PLATE_SCALE] as const;
 const EPS = 1e-6;
+const CHECK_EPS = 1e-4;
 
 export interface TableSurface {
   kind: 'ellipse' | 'rect';
@@ -57,7 +62,7 @@ interface SeatBasis {
   /** 桌邊理想錨點（公尺，從座位往桌心方向切進桌面內緣） */
   ex: number;
   ez: number;
-  /** 由座位指向桌子的單位向量 */
+  /** 由座位指向桌子的單位向量（正交軸） */
   nx: number;
   nz: number;
   /** 沿著座位面前桌邊的切向量（左→右） */
@@ -66,19 +71,11 @@ interface SeatBasis {
 }
 
 interface DiskBody {
-  seatIndex: number;
-  itemIndex: number;
-  /** 若 true，為小費硬幣（不參與同組左右順序彈力） */
-  isTip: boolean;
-  /** 當前桌面上位置（公尺） */
   x: number;
   z: number;
-  /** 理想初始位置（公尺） */
   ix: number;
   iz: number;
   radius: number;
-  /** 是否允許為了讓位給鄰桌盤子，沿切線稍微往遠離共角移動 */
-  tangentBias: number;
 }
 
 const colRow = (map: LevelMap, cell: number): [number, number] => [
@@ -125,7 +122,7 @@ export function circleInsideTable(
   wx: number,
   wz: number,
   radius: number,
-  eps = 1e-4,
+  eps = CHECK_EPS,
 ): boolean {
   const dx = wx - surface.cx;
   const dz = wz - surface.cz;
@@ -149,7 +146,7 @@ function clampCircleIntoTable(
   wx: number,
   wz: number,
   radius: number,
-  margin = EDGE_MARGIN,
+  margin: number,
 ): { x: number; z: number } {
   const r = radius + margin;
   if (surface.kind === 'rect') {
@@ -160,14 +157,13 @@ function clampCircleIntoTable(
       z: surface.cz + Math.max(-maxZ, Math.min(maxZ, wz - surface.cz)),
     };
   }
-  // 橢圓：若已在內部則不動；否則沿指向桌心的方向二分縮放至圓周剛好落在橢圓內
   const effMargin = margin > 0 && circleInsideTable(surface, surface.cx, surface.cz, r, 0) ? r : radius;
   if (circleInsideTable(surface, wx, wz, effMargin, 0)) return { x: wx, z: wz };
   const dx = wx - surface.cx;
   const dz = wz - surface.cz;
   let lo = 0;
   let hi = 1;
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 12; i++) {
     const mid = (lo + hi) * 0.5;
     if (circleInsideTable(surface, surface.cx + dx * mid, surface.cz + dz * mid, effMargin, 0)) lo = mid;
     else hi = mid;
@@ -206,120 +202,150 @@ function seatBasis(map: LevelMap, surface: TableSurface, seat: Station): SeatBas
     dx = surface.cx - sx;
     dz = surface.cz - sz;
   }
-  // 椅子的桌面格方向為正交軸（上／下／左／右）
   const len = Math.hypot(dx, dz) || 1;
-  const nx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0;
-  const nz = Math.abs(dx) >= Math.abs(dz) ? 0 : Math.sign(dz);
-  const ux = len > EPS ? nx : 0;
-  const uz = len > EPS ? nz : 1;
-  // 切向量（從客人面向桌子往左→右）
-  const tx = -uz;
-  const tz = ux;
+  const nx = len > EPS ? (Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0) : 0;
+  const nz = len > EPS ? (Math.abs(dx) >= Math.abs(dz) ? 0 : Math.sign(dz)) : 1;
+  const tx = -nz;
+  const tz = nx;
 
-  // 從座位桌格往外緣推到桌面邊界（rect 直接用 rx/rz，ellipse 算射線交點）
   let ex: number;
   let ez: number;
   if (surface.kind === 'rect') {
     ex =
-      ux !== 0
-        ? surface.cx - ux * surface.rx
+      nx !== 0
+        ? surface.cx - nx * surface.rx
         : Math.max(surface.cx - surface.rx, Math.min(surface.cx + surface.rx, sx));
     ez =
-      uz !== 0
-        ? surface.cz - uz * surface.rz
+      nz !== 0
+        ? surface.cz - nz * surface.rz
         : Math.max(surface.cz - surface.rz, Math.min(surface.cz + surface.rz, sz));
   } else {
-    // 沿座位座標投影到橢圓上距離座位最近那一側的邊界
     const baseDx = Math.max(-surface.rx * 0.92, Math.min(surface.rx * 0.92, sx - surface.cx));
     const baseDz = Math.max(-surface.rz * 0.92, Math.min(surface.rz * 0.92, sz - surface.cz));
-    if (ux !== 0) {
+    if (nx !== 0) {
       const ratioZ = Math.min(0.92, Math.abs(baseDz) / surface.rz);
-      ex = surface.cx - ux * surface.rx * Math.sqrt(Math.max(0.04, 1 - ratioZ * ratioZ));
+      ex = surface.cx - nx * surface.rx * Math.sqrt(Math.max(0.04, 1 - ratioZ * ratioZ));
       ez = surface.cz + baseDz;
     } else {
       const ratioX = Math.min(0.92, Math.abs(baseDx) / surface.rx);
       ex = surface.cx + baseDx;
-      ez = surface.cz - uz * surface.rz * Math.sqrt(Math.max(0.04, 1 - ratioX * ratioX));
+      ez = surface.cz - nz * surface.rz * Math.sqrt(Math.max(0.04, 1 - ratioX * ratioX));
     }
   }
-  return { seat, sx, sz, ex, ez, nx: ux, nz: uz, tx, tz };
+  return { seat, sx, sz, ex, ez, nx, nz, tx, tz };
 }
 
-/** 投影到「離主人比離其他座位更近」的半空間內（只對相異桌邊的座位） */
-function keepCloserToOwner(body: DiskBody, bases: readonly SeatBasis[], margin = 0.002): void {
-  const owner = bases[body.seatIndex]!;
-  for (let j = 0; j < bases.length; j++) {
-    if (j === body.seatIndex) continue;
-    const other = bases[j]!;
+/**
+ * 檢查半徑 radius 的圓是否整個落在該座位的固定分區（V_i ∩ T）內。
+ * 與鄰座的中垂線保持至少 radius 的距離，保證同桌任何狀態組合都不會跨區互撞。
+ */
+function circleInSeatZone(
+  surface: TableSurface,
+  owner: SeatBasis,
+  allBases: readonly SeatBasis[],
+  wx: number,
+  wz: number,
+  radius: number,
+  eps = CHECK_EPS,
+): boolean {
+  if (!circleInsideTable(surface, wx, wz, radius, eps)) return false;
+  for (const other of allBases) {
+    if (other === owner) continue;
     const vx = other.sx - owner.sx;
     const vz = other.sz - owner.sz;
     const vLen = Math.hypot(vx, vz);
     if (vLen < EPS) continue;
     const mx = (owner.sx + other.sx) * 0.5;
     const mz = (owner.sz + other.sz) * 0.5;
-    // (p - m)·(other - owner) 必須 <= -margin * vLen，代表 p 嚴格比較靠近 owner
-    const dot = (body.x - mx) * (vx / vLen) + (body.z - mz) * (vz / vLen);
-    if (dot > -margin) {
-      const push = dot + margin;
-      body.x -= (vx / vLen) * push;
-      body.z -= (vz / vLen) * push;
-    }
+    const signed = ((wx - mx) * vx + (wz - mz) * vz) / vLen;
+    if (signed > -radius + eps) return false;
   }
+  return true;
 }
 
-function checkLayoutValid(
+/** 把圓心交替投影回每個中垂線半空間與桌面內，使整顆圓落在 V_i ∩ T */
+function clampCircleIntoSeatZone(
   surface: TableSurface,
-  bases: readonly SeatBasis[],
-  bodies: readonly DiskBody[],
-  requireStrictOwner: boolean,
-): { inside: boolean; noOverlap: boolean; ownerOk: boolean; ownHalfOk: boolean; worstOverlap: number } {
-  let inside = true;
-  let ownerOk = true;
-  let ownHalfOk = true;
-  let worstOverlap = 0;
-  for (const b of bodies) {
-    if (!circleInsideTable(surface, b.x, b.z, b.radius, 1e-4)) inside = false;
-    const owner = bases[b.seatIndex]!;
-    // 讓盤子尽量待在主人那一側的半張桌內，不要漂到對面（沿主人面向桌心反方向 >= 0）
-    const toOwner = (b.x - surface.cx) * -owner.nx + (b.z - surface.cz) * -owner.nz;
-    if (toOwner < -0.01) ownHalfOk = false;
-    if (requireStrictOwner) {
-      const od = Math.hypot(b.x - owner.sx, b.z - owner.sz);
-      for (let j = 0; j < bases.length; j++) {
-        if (j === b.seatIndex) continue;
-        const other = bases[j]!;
-        if (Math.hypot(b.x - other.sx, b.z - other.sz) < od - 1e-4) ownerOk = false;
+  owner: SeatBasis,
+  allBases: readonly SeatBasis[],
+  wx: number,
+  wz: number,
+  radius: number,
+  margin: number,
+): { x: number; z: number } {
+  let x = wx;
+  let z = wz;
+  const need = radius + margin;
+  for (let iter = 0; iter < 6; iter++) {
+    let moved = false;
+    for (const other of allBases) {
+      if (other === owner) continue;
+      const vx = other.sx - owner.sx;
+      const vz = other.sz - owner.sz;
+      const vLen = Math.hypot(vx, vz);
+      if (vLen < EPS) continue;
+      const ux = vx / vLen;
+      const uz = vz / vLen;
+      const mx = (owner.sx + other.sx) * 0.5;
+      const mz = (owner.sz + other.sz) * 0.5;
+      const signed = (x - mx) * ux + (z - mz) * uz;
+      if (signed > -need) {
+        const push = signed + need;
+        x -= ux * push;
+        z -= uz * push;
+        moved = true;
       }
     }
+    const clamped = clampCircleIntoTable(surface, x, z, radius, margin);
+    if (Math.abs(clamped.x - x) > 1e-5 || Math.abs(clamped.z - z) > 1e-5) moved = true;
+    x = clamped.x;
+    z = clamped.z;
+    if (!moved) break;
+  }
+  return { x, z };
+}
+
+function bodiesValidInZone(
+  surface: TableSurface,
+  owner: SeatBasis,
+  allBases: readonly SeatBasis[],
+  bodies: readonly DiskBody[],
+): { ok: boolean; ownHalfOk: boolean } {
+  let ownHalfOk = true;
+  for (const b of bodies) {
+    if (!circleInSeatZone(surface, owner, allBases, b.x, b.z, b.radius, CHECK_EPS)) {
+      return { ok: false, ownHalfOk: false };
+    }
+    const toOwner = (b.x - surface.cx) * -owner.nx + (b.z - surface.cz) * -owner.nz;
+    if (toOwner < -0.01) ownHalfOk = false;
   }
   for (let i = 0; i < bodies.length; i++) {
     for (let j = i + 1; j < bodies.length; j++) {
       const a = bodies[i]!;
       const b = bodies[j]!;
-      const need = a.radius + b.radius;
-      const dist = Math.hypot(a.x - b.x, a.z - b.z);
-      if (dist < need - 1e-4) worstOverlap = Math.max(worstOverlap, need - dist);
+      if (Math.hypot(a.x - b.x, a.z - b.z) < a.radius + b.radius - CHECK_EPS) {
+        return { ok: false, ownHalfOk: false };
+      }
     }
   }
-  return { inside, noOverlap: worstOverlap === 0, ownerOk, ownHalfOk, worstOverlap };
+  return { ok: true, ownHalfOk };
 }
 
-function relaxBodies(
+function relaxInSeatZone(
   surface: TableSurface,
-  bases: readonly SeatBasis[],
+  owner: SeatBasis,
+  allBases: readonly SeatBasis[],
   bodies: DiskBody[],
   gap: number,
-  enforceOwner: boolean,
+  margin: number,
 ): void {
-  const iters = 90;
-  for (let iter = 0; iter < iters; iter++) {
-    const pull = iter < 50 ? 0.08 : 0.0;
-    // 1. 輕拉回自己桌邊的理想位置，維持左右排與靠邊感
+  for (let iter = 0; iter < 80; iter++) {
+    const pull = iter < 40 ? 0.08 : 0.0;
     for (const b of bodies) {
       b.x += (b.ix - b.x) * pull;
       b.z += (b.iz - b.z) * pull;
     }
-    // 2. 推開重疊的盤子（若相鄰邊共角，加上輕微切線讓位）
+    let overlapped = false;
     for (let i = 0; i < bodies.length; i++) {
       for (let j = i + 1; j < bodies.length; j++) {
         const a = bodies[i]!;
@@ -329,10 +355,10 @@ function relaxBodies(
         let dz = b.z - a.z;
         let dist = Math.hypot(dx, dz);
         if (dist >= minDist) continue;
+        overlapped = true;
         if (dist < EPS) {
-          const ba = bases[a.seatIndex]!;
-          dx = ba.tx;
-          dz = ba.tz;
+          dx = owner.tx;
+          dz = owner.tz;
           dist = 1;
         }
         const push = (minDist - dist) * 0.52;
@@ -342,25 +368,14 @@ function relaxBodies(
         a.z -= uz * push;
         b.x += ux * push;
         b.z += uz * push;
-        if (a.seatIndex !== b.seatIndex && iter < 40) {
-          const ba = bases[a.seatIndex]!;
-          const bb = bases[b.seatIndex]!;
-          if (Math.abs(ba.nx * bb.nx + ba.nz * bb.nz) < 0.2) {
-            a.x += ba.tx * a.tangentBias * 0.008;
-            a.z += ba.tz * a.tangentBias * 0.008;
-            b.x += bb.tx * b.tangentBias * 0.008;
-            b.z += bb.tz * b.tangentBias * 0.008;
-          }
-        }
       }
     }
-    // 3. 限制在主人那一側，並夾回桌面內
     for (const b of bodies) {
-      if (enforceOwner && bases.length > 1) keepCloserToOwner(b, bases, 0.002);
-      const clamped = clampCircleIntoTable(surface, b.x, b.z, b.radius, gap > 0 ? EDGE_MARGIN : 0);
+      const clamped = clampCircleIntoSeatZone(surface, owner, allBases, b.x, b.z, b.radius, margin);
       b.x = clamped.x;
       b.z = clamped.z;
     }
+    if (!overlapped && iter >= 4 && bodiesValidInZone(surface, owner, allBases, bodies).ok) break;
   }
 }
 
@@ -369,7 +384,6 @@ function awayFromAdjacentCorner(basis: SeatBasis, all: readonly SeatBasis[]): nu
   let bias = 0;
   for (const other of all) {
     if (other === basis) continue;
-    // 正交（相鄰兩邊）
     if (Math.abs(basis.nx * other.nx + basis.nz * other.nz) > 0.2) {
       const toOther = (other.sx - basis.sx) * basis.tx + (other.sz - basis.sz) * basis.tz;
       bias -= Math.sign(toOther);
@@ -378,104 +392,210 @@ function awayFromAdjacentCorner(basis: SeatBasis, all: readonly SeatBasis[]): nu
   return Math.sign(bias);
 }
 
-function buildPlateBodies(
+/**
+ * 在該座位固定分區 V_i ∩ T 內做確定性網格備援搜尋（只給兩個圓的緊空間使用）。
+ * 優先挑選離主人桌邊最近、且兩圓中心盡量貼近理想切線的組合。
+ */
+function findPairInZone(
   surface: TableSurface,
-  bases: readonly SeatBasis[],
-  counts: readonly number[],
-  scale: number,
-  spreadExtra: number,
-): DiskBody[] {
-  const radius = (PLATE_DIAMETER * scale) / 2;
-  const step = radius * 2 + spreadExtra;
-  const bodies: DiskBody[] = [];
-  for (let si = 0; si < bases.length; si++) {
-    const b = bases[si]!;
-    const n = counts[si] ?? 0;
-    if (n <= 0) continue;
-    const bias = awayFromAdjacentCorner(b, bases);
-    // 沿桌邊向桌心內縮一個半徑 + 邊距
-    const anchor = clampCircleIntoTable(
-      surface,
-      b.ex + b.nx * (radius + EDGE_MARGIN),
-      b.ez + b.nz * (radius + EDGE_MARGIN),
-      radius,
-      EDGE_MARGIN,
-    );
-    // 平行於桌邊的左右偏移：n=2 為 [-step/2, +step/2]；有相鄰共角時整體往遠離共角側預偏一點
-    const shiftCorner = bias * Math.min(0.06, radius * 0.6);
-    for (let i = 0; i < n; i++) {
-      const along = (i - (n - 1) / 2) * step + shiftCorner;
-      const target = clampCircleIntoTable(
-        surface,
-        anchor.x + b.tx * along,
-        anchor.z + b.tz * along,
-        radius,
-        EDGE_MARGIN,
-      );
-      bodies.push({
-        seatIndex: si,
-        itemIndex: i,
-        isTip: false,
-        x: target.x,
-        z: target.z,
-        ix: target.x,
-        iz: target.z,
-        radius,
-        tangentBias: bias,
-      });
+  owner: SeatBasis,
+  allBases: readonly SeatBasis[],
+  r0: number,
+  r1: number,
+  requireOwnHalf: boolean,
+): [{ x: number; z: number }, { x: number; z: number }] | null {
+  const anchor = clampCircleIntoTable(surface, owner.ex, owner.ez, Math.min(r0, r1), 0);
+  const steps = 14;
+  const pts0: { x: number; z: number; cost: number }[] = [];
+  const pts1: { x: number; z: number; cost: number }[] = [];
+  for (let ix = -steps; ix <= steps; ix++) {
+    for (let iz = -steps; iz <= steps; iz++) {
+      const x = surface.cx + (ix / steps) * surface.rx;
+      const z = surface.cz + (iz / steps) * surface.rz;
+      if (requireOwnHalf && (x - surface.cx) * -owner.nx + (z - surface.cz) * -owner.nz < -0.01) continue;
+      const cost = Math.hypot(x - anchor.x, z - anchor.z);
+      if (circleInSeatZone(surface, owner, allBases, x, z, r0, 0)) pts0.push({ x, z, cost });
+      if (circleInSeatZone(surface, owner, allBases, x, z, r1, 0)) pts1.push({ x, z, cost });
     }
   }
-  return bodies;
+  if (pts0.length === 0 || pts1.length === 0) return null;
+  pts0.sort((a, b) => a.cost - b.cost);
+  pts1.sort((a, b) => a.cost - b.cost);
+  const minDist = r0 + r1;
+  let best: { p0: { x: number; z: number }; p1: { x: number; z: number }; score: number } | null = null;
+  const lim0 = Math.min(pts0.length, 100);
+  const lim1 = Math.min(pts1.length, 100);
+  for (let i = 0; i < lim0; i++) {
+    const a = pts0[i]!;
+    for (let j = 0; j < lim1; j++) {
+      const b = pts1[j]!;
+      if (Math.hypot(a.x - b.x, a.z - b.z) < minDist) continue;
+      const score = a.cost + b.cost;
+      if (!best || score < best.score) best = { p0: { x: a.x, z: a.z }, p1: { x: b.x, z: b.z }, score };
+    }
+  }
+  return best ? [best.p0, best.p1] : null;
 }
 
-/**
- * 針對這張桌子與每位座位的菜數，求解一個不會重疊、在桌內且離主人最近的擺法。
- * 若該縮放排得下，回傳 { bodies, scale }；都排不下則回傳最小縮放（0.72）下的最佳放鬆結果。
- */
-function solveTablePlates(
+function solveSeatPlates(
   surface: TableSurface,
-  bases: readonly SeatBasis[],
-  counts: readonly number[],
-): { bodies: DiskBody[]; scale: number } {
-  const maxCount = Math.max(0, ...counts);
-  const candidates = maxCount <= 1 ? SINGLE_SCALES : MULTI_SCALES;
-  let fallback: { bodies: DiskBody[]; scale: number; score: number } | null = null;
-  let relaxedOwnerHalf: { bodies: DiskBody[]; scale: number } | null = null;
+  owner: SeatBasis,
+  allBases: readonly SeatBasis[],
+  count: number,
+): { spots: { x: number; z: number }[]; scale: number } {
+  const candidates = count <= 1 ? SINGLE_SCALES : MULTI_SCALES;
+  const bias = awayFromAdjacentCorner(owner, allBases);
+  let relaxedHalf: { spots: { x: number; z: number }[]; scale: number } | null = null;
+  let fallback: { spots: { x: number; z: number }[]; scale: number } | null = null;
 
   for (const scale of candidates) {
-    for (const [gap, owner] of [
-      [PLATE_GAP, true],
-      [0, true],
-      [0, false],
+    const radius = (PLATE_DIAMETER * scale) / 2;
+    for (const [gap, margin] of [
+      [PLATE_GAP, EDGE_MARGIN],
+      [0, 0],
     ] as const) {
-      const bodies = buildPlateBodies(surface, bases, counts, scale, Math.max(gap, 0.01));
-      relaxBodies(surface, bases, bodies, gap, owner);
-      const check = checkLayoutValid(surface, bases, bodies, true);
-      if (check.inside && check.noOverlap && check.ownerOk && check.ownHalfOk) {
-        return { bodies, scale };
+      const step = radius * 2 + Math.max(gap, 0.01);
+      const anchor = clampCircleIntoSeatZone(
+        surface,
+        owner,
+        allBases,
+        owner.ex + owner.nx * (radius + margin),
+        owner.ez + owner.nz * (radius + margin),
+        radius,
+        margin,
+      );
+      const shiftCorner = count > 1 ? bias * Math.min(0.06, radius * 0.6) : 0;
+      const bodies: DiskBody[] = [];
+      for (let i = 0; i < count; i++) {
+        const along = (i - (count - 1) / 2) * step + shiftCorner;
+        const target = clampCircleIntoSeatZone(
+          surface,
+          owner,
+          allBases,
+          anchor.x + owner.tx * along,
+          anchor.z + owner.tz * along,
+          radius,
+          margin,
+        );
+        bodies.push({ x: target.x, z: target.z, ix: target.x, iz: target.z, radius });
       }
-      if (!relaxedOwnerHalf && check.inside && check.noOverlap && check.ownerOk) {
-        relaxedOwnerHalf = { bodies, scale };
+      relaxInSeatZone(surface, owner, allBases, bodies, gap, margin);
+      const check = bodiesValidInZone(surface, owner, allBases, bodies);
+      if (check.ok && check.ownHalfOk) {
+        return { spots: bodies.map((b) => ({ x: b.x, z: b.z })), scale };
       }
-      const score =
-        (check.inside ? 0 : 10) +
-        check.worstOverlap * 100 +
-        (check.ownerOk ? 0 : 2) +
-        (check.ownHalfOk ? 0 : 0.5);
-      if (!fallback || score < fallback.score) {
-        fallback = { bodies, scale, score };
+      if (check.ok && !relaxedHalf) {
+        relaxedHalf = { spots: bodies.map((b) => ({ x: b.x, z: b.z })), scale };
       }
+      if (!fallback) fallback = { spots: bodies.map((b) => ({ x: b.x, z: b.z })), scale };
+    }
+
+    // 緊空間備援：直接在該座位分區 V_i ∩ T 裡找不重疊且最靠桌邊的兩個位置
+    if (count === 2) {
+      const pairOwnHalf = findPairInZone(surface, owner, allBases, radius, radius, true);
+      if (pairOwnHalf) {
+        return { spots: pairOwnHalf, scale };
+      }
+      if (!relaxedHalf) {
+        const pairAny = findPairInZone(surface, owner, allBases, radius, radius, false);
+        if (pairAny) relaxedHalf = { spots: pairAny, scale };
+      }
+    }
+  }
+  return relaxedHalf ?? fallback ?? { spots: [], scale: MIN_TABLE_PLATE_SCALE };
+}
+
+function solveSeatExtras(
+  surface: TableSurface,
+  owner: SeatBasis,
+  allBases: readonly SeatBasis[],
+): { dirty: { x: number; z: number }; tip: { x: number; z: number }; scale: number } {
+  const bias = awayFromAdjacentCorner(owner, allBases);
+  let fallback: { dirty: { x: number; z: number }; tip: { x: number; z: number }; scale: number } | null =
+    null;
+
+  for (const scale of MULTI_SCALES) {
+    const dirtyR = (DIRTY_PLATE_DIAMETER * scale) / 2;
+    const minDist = dirtyR + TIP_RADIUS;
+    for (const [gap, margin, side, angle] of [
+      [PLATE_GAP, EDGE_MARGIN, 1, 0],
+      [0, 0, 1, 0],
+      [0, 0, -1, 0],
+      [0, 0, 1, 0.5],
+      [0, 0, -1, 0.5],
+      [0, 0, 1, -0.5],
+    ] as const) {
+      const anchor = clampCircleIntoSeatZone(
+        surface,
+        owner,
+        allBases,
+        owner.ex + owner.nx * (dirtyR + margin),
+        owner.ez + owner.nz * (dirtyR + margin),
+        dirtyR,
+        margin,
+      );
+      const sep = minDist + gap;
+      const dirtyTarget = clampCircleIntoSeatZone(
+        surface,
+        owner,
+        allBases,
+        anchor.x - owner.tx * (side * sep * 0.42) + owner.tx * bias * 0.04,
+        anchor.z - owner.tz * (side * sep * 0.42) + owner.tz * bias * 0.04,
+        dirtyR,
+        margin,
+      );
+      const tipTarget = clampCircleIntoSeatZone(
+        surface,
+        owner,
+        allBases,
+        dirtyTarget.x + owner.tx * (side * Math.cos(angle) * sep) + owner.nx * (Math.sin(angle) * sep),
+        dirtyTarget.z + owner.tz * (side * Math.cos(angle) * sep) + owner.nz * (Math.sin(angle) * sep),
+        TIP_RADIUS,
+        margin,
+      );
+      const bodies: DiskBody[] = [
+        { x: dirtyTarget.x, z: dirtyTarget.z, ix: dirtyTarget.x, iz: dirtyTarget.z, radius: dirtyR },
+        { x: tipTarget.x, z: tipTarget.z, ix: tipTarget.x, iz: tipTarget.z, radius: TIP_RADIUS },
+      ];
+      relaxInSeatZone(surface, owner, allBases, bodies, gap, margin);
+      if (bodiesValidInZone(surface, owner, allBases, bodies).ok) {
+        return {
+          dirty: { x: bodies[0]!.x, z: bodies[0]!.z },
+          tip: { x: bodies[1]!.x, z: bodies[1]!.z },
+          scale,
+        };
+      }
+      if (!fallback) {
+        fallback = {
+          dirty: { x: bodies[0]!.x, z: bodies[0]!.z },
+          tip: { x: bodies[1]!.x, z: bodies[1]!.z },
+          scale,
+        };
+      }
+    }
+
+    // 緊空間備援：在固定分區 V_i ∩ T 內搜尋髒盤與小費位置
+    const pairOwn = findPairInZone(surface, owner, allBases, dirtyR, TIP_RADIUS, true);
+    if (pairOwn) {
+      return { dirty: pairOwn[0], tip: pairOwn[1], scale };
+    }
+    const pairAny = findPairInZone(surface, owner, allBases, dirtyR, TIP_RADIUS, false);
+    if (pairAny) {
+      return { dirty: pairAny[0], tip: pairAny[1], scale };
     }
   }
   return (
-    relaxedOwnerHalf ?? { bodies: fallback?.bodies ?? [], scale: fallback?.scale ?? MIN_TABLE_PLATE_SCALE }
+    fallback ?? {
+      dirty: { x: owner.ex, z: owner.ez },
+      tip: { x: owner.ex, z: owner.ez },
+      scale: MIN_TABLE_PLATE_SCALE,
+    }
   );
 }
 
 /**
  * 計算這張座位上 `count` 道菜的擺放位置與縮放。
- * 會同時考量同一張桌上所有座位，避免對坐或相鄰兩邊的盤子撞在一起，也不會超出真實桌面。
- * 單張訂單只有 1 道菜時，仍以整桌最多菜的鄰座基準保證混搭時不會互撞。
+ * 只在該座位的固定分區（V_i ∩ T）內計算，不依賴鄰座現在點了幾道或是否在吃／吃完。
  */
 export function layoutTablePlates(level: LevelDef, map: LevelMap, seat: Station, count: number): PlateSpot[] {
   if (count <= 0) return [];
@@ -486,15 +606,10 @@ export function layoutTablePlates(level: LevelDef, map: LevelMap, seat: Station,
     0,
     seats.findIndex((s) => s.id === seat.id),
   );
-  // 若同桌有人點 1 道、有人點最多道，全部用同桌最大需求量一起檢查最保險
-  const counts = seats.map((_, i) => (i === seatIndex ? count : Math.max(count, 1)));
-  const solved = solveTablePlates(surface, bases, counts);
+  const solved = solveSeatPlates(surface, bases[seatIndex]!, bases, count);
   const sx = seat.x * TILE;
   const sz = seat.y * TILE;
-  return solved.bodies
-    .filter((b) => b.seatIndex === seatIndex)
-    .sort((a, b) => a.itemIndex - b.itemIndex)
-    .map((b) => ({ x: b.x - sx, z: b.z - sz, scale: solved.scale }));
+  return solved.spots.map((p) => ({ x: p.x - sx, z: p.z - sz, scale: solved.scale }));
 }
 
 /**
@@ -515,25 +630,21 @@ export function layoutFullTablePlates(
   }
   const surface = tableSurface(level, map, seat);
   const bases = seats.map((s) => seatBasis(map, surface, s));
-  const counts = seats.map(() => countPerSeat);
-  const solved = solveTablePlates(surface, bases, counts);
   for (let si = 0; si < seats.length; si++) {
     const s = seats[si]!;
+    const solved = solveSeatPlates(surface, bases[si]!, bases, countPerSeat);
     const sx = s.x * TILE;
     const sz = s.y * TILE;
     result.set(
       s.id,
-      solved.bodies
-        .filter((b) => b.seatIndex === si)
-        .sort((a, b) => a.itemIndex - b.itemIndex)
-        .map((b) => ({ x: b.x - sx, z: b.z - sz, scale: solved.scale })),
+      solved.spots.map((p) => ({ x: p.x - sx, z: p.z - sz, scale: solved.scale })),
     );
   }
   return result;
 }
 
 /**
- * 計算同一張桌子上每位座位的髒盤與小費位置（並排、互不重疊、不與鄰座重疊、都在桌內）。
+ * 計算同一張桌子上每位座位的髒盤與小費位置（各自在固定分區 V_i ∩ T 內並排、互不重疊）。
  * 髒盤最小縮放一樣不低於 MIN_TABLE_PLATE_SCALE (0.72)。
  */
 export function layoutFullTableExtras(
@@ -544,97 +655,15 @@ export function layoutFullTableExtras(
   const surface = tableSurface(level, map, seat);
   const seats = tableSeats(map, seat);
   const bases = seats.map((s) => seatBasis(map, surface, s));
-
-  let fallback: { bodies: DiskBody[]; scale: number; score: number } | null = null;
-  let chosen: { bodies: DiskBody[]; scale: number } | null = null;
-
-  for (const scale of MULTI_SCALES) {
-    const dirtyR = (DIRTY_PLATE_DIAMETER * scale) / 2;
-    const makeBodies = (flipSide: boolean, offsetAngle: number): DiskBody[] => {
-      const bodies: DiskBody[] = [];
-      for (let si = 0; si < bases.length; si++) {
-        const b = bases[si]!;
-        const bias = awayFromAdjacentCorner(b, bases);
-        const side = flipSide ? -1 : 1;
-        const anchor = clampCircleIntoTable(
-          surface,
-          b.ex + b.nx * (dirtyR + EDGE_MARGIN),
-          b.ez + b.nz * (dirtyR + EDGE_MARGIN),
-          dirtyR,
-          EDGE_MARGIN,
-        );
-        const gap = dirtyR + TIP_RADIUS + PLATE_GAP;
-        const dirtyPos = clampCircleIntoTable(
-          surface,
-          anchor.x - b.tx * (side * gap * 0.42) + b.tx * bias * 0.04,
-          anchor.z - b.tz * (side * gap * 0.42) + b.tz * bias * 0.04,
-          dirtyR,
-          EDGE_MARGIN,
-        );
-        const tipX =
-          dirtyPos.x + b.tx * (side * Math.cos(offsetAngle) * gap) + b.nx * (Math.sin(offsetAngle) * gap);
-        const tipZ =
-          dirtyPos.z + b.tz * (side * Math.cos(offsetAngle) * gap) + b.nz * (Math.sin(offsetAngle) * gap);
-        const tipPos = clampCircleIntoTable(surface, tipX, tipZ, TIP_RADIUS, EDGE_MARGIN);
-        bodies.push({
-          seatIndex: si,
-          itemIndex: 0,
-          isTip: false,
-          x: dirtyPos.x,
-          z: dirtyPos.z,
-          ix: dirtyPos.x,
-          iz: dirtyPos.z,
-          radius: dirtyR,
-          tangentBias: bias,
-        });
-        bodies.push({
-          seatIndex: si,
-          itemIndex: 1,
-          isTip: true,
-          x: tipPos.x,
-          z: tipPos.z,
-          ix: tipPos.x,
-          iz: tipPos.z,
-          radius: TIP_RADIUS,
-          tangentBias: -bias,
-        });
-      }
-      return bodies;
-    };
-
-    for (const [gap, owner, flip, angle] of [
-      [PLATE_GAP, true, false, 0],
-      [0, true, false, 0],
-      [0, true, true, 0],
-      [0, true, false, 0.5],
-      [0, false, false, 0],
-      [0, false, false, 0.8],
-      [0, false, false, -0.8],
-    ] as const) {
-      const bodies = makeBodies(flip, angle);
-      relaxBodies(surface, bases, bodies, gap, owner);
-      const check = checkLayoutValid(surface, bases, bodies, false);
-      if (check.inside && check.noOverlap) {
-        chosen = { bodies, scale };
-        break;
-      }
-      const score = (check.inside ? 0 : 10) + check.worstOverlap * 100;
-      if (!fallback || score < fallback.score) fallback = { bodies, scale, score };
-    }
-    if (chosen) break;
-  }
-
-  const final = chosen ?? { bodies: fallback?.bodies ?? [], scale: fallback?.scale ?? MIN_TABLE_PLATE_SCALE };
   const result = new Map<string, TableExtras>();
   for (let si = 0; si < seats.length; si++) {
     const s = seats[si]!;
+    const solved = solveSeatExtras(surface, bases[si]!, bases);
     const sx = s.x * TILE;
     const sz = s.y * TILE;
-    const dirty = final.bodies.find((b) => b.seatIndex === si && !b.isTip)!;
-    const tip = final.bodies.find((b) => b.seatIndex === si && b.isTip)!;
     result.set(s.id, {
-      dirty: { x: dirty.x - sx, z: dirty.z - sz, scale: final.scale },
-      tip: { x: tip.x - sx, z: tip.z - sz },
+      dirty: { x: solved.dirty.x - sx, z: solved.dirty.z - sz, scale: solved.scale },
+      tip: { x: solved.tip.x - sx, z: solved.tip.z - sz },
     });
   }
   return result;
@@ -642,7 +671,20 @@ export function layoutFullTableExtras(
 
 /** 單一座位版本的髒盤與小費位置（與 layoutFullTableExtras 同一組結果） */
 export function layoutTableExtras(level: LevelDef, map: LevelMap, seat: Station): TableExtras {
-  return layoutFullTableExtras(level, map, seat).get(seat.id)!;
+  const surface = tableSurface(level, map, seat);
+  const seats = tableSeats(map, seat);
+  const bases = seats.map((s) => seatBasis(map, surface, s));
+  const seatIndex = Math.max(
+    0,
+    seats.findIndex((s) => s.id === seat.id),
+  );
+  const solved = solveSeatExtras(surface, bases[seatIndex]!, bases);
+  const sx = seat.x * TILE;
+  const sz = seat.y * TILE;
+  return {
+    dirty: { x: solved.dirty.x - sx, z: solved.dirty.z - sz, scale: solved.scale },
+    tip: { x: solved.tip.x - sx, z: solved.tip.z - sz },
+  };
 }
 
 /** 給 bubble-plan.ts 避讓用：回傳該座位整組盤子外框半寬／半深與中心位移（相對座位格中心，公尺） */
