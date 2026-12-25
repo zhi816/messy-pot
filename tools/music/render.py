@@ -1,4 +1,4 @@
-"""用法：python3 render.py <快取資料夾> <輸出資料夾> [曲名開頭…]
+"""用法：python3 render.py <快取資料夾> <輸出資料夾> [檔名開頭…]
 每首輸出一個無縫循環的 WAV，外加一行量測。試聽檔另外由 audition.py 做。"""
 import os
 import sys
@@ -41,7 +41,7 @@ def audit(song, ch, leads):
 
 def run(args):
     name, bank, out = args
-    s, ch, leads = SONGS[name](Bank(bank))
+    s, ch, leads = SONGS[name][1](Bank(bank))
     y, st = s.mix()
     sf.write(f'{out}/{name}.wav', y, SR, subtype='PCM_24')
     lead = sum(st[k] for k in leads if k in st)

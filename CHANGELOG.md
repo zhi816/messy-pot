@@ -5,7 +5,7 @@
 ## [Unreleased]
 ### Added
 <<<<<<< HEAD
-- 背景音樂試聽五首（大廳、街角披薩、港邊自助餐、巷口小館、最後 30 秒），用 CC0 真樂器錄音離線合成，還沒進遊戲，等選方向（[music](docs/art/music/README.md)）
+- 背景音樂十一首（大廳、五家店各一首主曲、各一首最後 30 秒的快版），用 CC0 真樂器錄音離線合成，還沒接進遊戲（[music](docs/art/music/README.md)）
 =======
 - 接上輕量版廚房設備 `kitchen-kit-lite.glb`（35 件，取代舊版 `kitchen-kit.glb` 省約 76 KB）與六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）＋ `tables-lite.glb` 大桌（W47）。進關才各自下載，換區只顯示當前區域，補上跨區門墊與未烘焙爐具（`stove_pot`、`stove_wok`、`stove_grill`、`stove_fry`）及 `belt` 輸送帶，12 區靜態面數皆在 15,775–32,451（< 40,000），`dist/client` gzip 為 3,782.1 KB。7 關鎖關狀態維持不變（ADR-0048）
 >>>>>>> origin/mac/browser-test

@@ -1,6 +1,6 @@
-# 背景音樂：試聽版
+# 背景音樂
 
-> 摘要：五首原創試聽曲（大廳、街角披薩、港邊自助餐、巷口小館、最後 30 秒），用 CC0 的真樂器錄音離線合成，不是即時電子音。**還沒進遊戲**，等宇選方向；選定後才登記到 [ASSET_REGISTER.md](../ASSET_REGISTER.md) 和 [THIRD_PARTY_NOTICES.md](../../../THIRD_PARTY_NOTICES.md)。
+> 摘要：十一首原創曲：大廳一首、五家店各一首主曲，每家店再一首最後 30 秒的快版。用 CC0 的真樂器錄音離線合成，不是即時電子音。宇 2026-12-25 選定「每一家店一首」。**曲子做完，還沒接進遊戲**，下一步見最後一節。
 
 ## 曲目
 | 編號 | 用在哪 | 曲風 | 調、速度 | 長度 | 遊戲用大小（AAC 96 kbps） |
@@ -47,3 +47,26 @@ python3 tools/music/audition.py <WAV 資料夾> <試聽資料夾>
 | [sfzinstruments/karoryfer.big-rusty-drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums) | f07ce00 | 鼓 |
 
 作曲方法參考兩個 MIT 授權的 skill（[owoevan-dev/music-skill](https://github.com/owoevan-dev/music-skill)、[hanos1987/game-composer-skill](https://github.com/hanos1987/game-composer-skill)），只讀說明，沒有執行裡面的程式，也沒有放進倉庫。`KaleLjl/music-skill` 沒有授權，沒用。旋律、和弦安排和編曲由 Claude Code 譜寫。
+
+## 新增六首的量測（2026-12-25）
+全部 −16 LUFS（±0.2）、峰值不超過 −1.8 dBFS，接點落差都比曲子裡一般的取樣落差小。沒有人用耳朵聽過，只有量測。
+
+| 檔名 | 內容 | 秒數 | 手機頻段旋律比伴奏 |
+|---|---|---|---|
+| `breakfast-shop` | 早安早餐店：長笛短音和鋼琴，撥弦跑八分音符 | 46.45 | +7.1 dB |
+| `granny-buffet` | 阿嬤自助餐：吉他主奏，中段弱音小號，低音管回話 | 57.60 | +5.4 dB |
+| `bay-buffet-rush` | 港邊自助餐快版 | 28.66 | +5.0 dB |
+| `alley-diner-rush` | 巷口小館快版 | 31.48 | +5.1 dB |
+| `breakfast-shop-rush` | 早安早餐店快版 | 25.60 | +5.2 dB |
+| `granny-buffet-rush` | 阿嬤自助餐快版 | 29.09 | +3.9 dB，偏低，先聽再決定要不要調 |
+
+## 接進遊戲的做法（還沒動工）
+給接手的人；檔名就是場地代號（`VenueId`），快版加 `-rush`，所以每首能單獨換。
+1. **轉檔**：AAC 96 kbps。每個檔前後各多接一小段循環（約 0.2 秒），播放時設 `loopStart` 在前段裡面、`loopEnd = loopStart + 循環秒數`，這樣編碼器在開頭塞多少空白都不影響接點。
+2. **對照表**：場地 → 主曲、快版、循環秒數、速度，放同一個檔。
+3. **播放**：換掉 `src/client/audio/index.ts` 的 `createPlayer`，用 `AudioBufferSourceNode` 循環。音樂音量大於 0 而且進了那家店才下載；先載主曲再載快版；只留目前這一家的解碼資料（一分鐘約 23 MB）；下載失敗就安靜。
+4. **場景**：`store.ts` 呼叫 `audio.scene` 時帶上場地；`rush` 事件在下一拍淡接快版，快版還沒下載好就繼續播主曲。
+5. **大小**：`scripts/check-size.mjs` 現在把 `dist/client` 全算成首次載入，音樂要另外列、另外設上限。
+6. **清掉舊的**：`song.ts` 和它的測試；`voices.ts`、音效檔不動。
+7. **文件**：新的 ADR、[ASSET_REGISTER.md](../ASSET_REGISTER.md)、[THIRD_PARTY_NOTICES.md](../../../THIRD_PARTY_NOTICES.md)、[SOUND_LIST.md](../../design/SOUND_LIST.md) §2.6。
+8. 預設關閉、和音效分開調、`ambient` 不打斷通話，都照 ADR-0025。
