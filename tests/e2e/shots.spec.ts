@@ -102,7 +102,7 @@ test('拍 4-1', async ({ browser }) => {
     }
   };
   // 散開：一人端菜到外場，一人切菜，其他兩人在走道兩邊
-  await Promise.all([goto(carrier, 6, 2), goto(others[0]!, 8, low - 1), goto(others[1] ?? carrier, 5, low - 2)]);
+  await Promise.all([goto(carrier, 7, 3), goto(others[0]!, 8, low - 1), goto(others[1] ?? carrier, 5, low - 2)]);
   await chop('2-spread');
   // 擠在砧板旁
   await Promise.all([goto(carrier, 5, low), goto(others[0]!, 3, low), goto(others[1] ?? carrier, 6, low)]);
