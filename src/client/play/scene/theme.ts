@@ -148,12 +148,13 @@ function loadShop(id: string, spec: ShopSpec): Promise<ShopFile> {
 
 /**
  * 換店並確認新畫面顯示完成後，釋放非本關的店面模型快取。
+ * 單畫面共用廚具（tools.glb）在 keep 仍有任一單畫面店時保留，沒有任何一間屬於 SINGLE_SCREEN_SHOPS 時放掉。
  * 共用的桌椅、公仔、客人（sharedParts）與大桌（tablesData）保留，避免下次切回重複下載。
  */
 export function releaseOtherShops(keepIds: string | ReadonlySet<string> | null): void {
   const keep =
     keepIds === null ? new Set<string>() : typeof keepIds === 'string' ? new Set([keepIds]) : keepIds;
-  if (!keep.has('4-1')) singleParts = null;
+  if (![...keep].some((id) => Object.hasOwn(SINGLE_SCREEN_SHOPS, id))) toolsParts = null;
   for (const id of [...shopCache.keys()]) {
     if (!keep.has(id)) shopCache.delete(id);
   }
@@ -161,10 +162,7 @@ export function releaseOtherShops(keepIds: string | ReadonlySet<string> | null):
 
 /** 目前仍留在快取裡的店面關卡 ID（供單元測試檢查） */
 export function cachedShopIds(): string[] {
-  const ids: string[] = [];
-  if (singleParts !== null) ids.push('4-1');
-  for (const id of shopCache.keys()) ids.push(id);
-  return ids;
+  return [...shopCache.keys()];
 }
 
 /** 共用桌椅、公仔、客人是否仍在快取中（供單元測試檢查） */
