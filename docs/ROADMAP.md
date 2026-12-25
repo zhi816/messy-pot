@@ -1,6 +1,6 @@
 # ROADMAP — 路線圖與待辦
 
-> 摘要：v1 程式在分支 `build/v1` 開發中。18 關在本機都能玩，下一步是部署、手機實測、真人試玩。細項待辦之後改用 GitHub Issues 追蹤，這裡只列里程碑與待決事項。
+> 摘要：v1 測試版 **0.1.2** 已部署（[RELEASES.md](RELEASES.md)）；五個場地共 **30 關**（經典 12 關排最前面；測試版 **5 關開放、25 關先鎖住**，開放 4-1、4-2、4-3、5-1、5-2，見 [levels/README.md](levels/README.md) 與 [release.ts](../src/shared/levels/release.ts)）。2026-12-25 最近一次 `npm run check`：**67 個測試檔、1557 項通過**，建置 **4107.2 KB / 5120 KB**。下一步是朋友真人試玩與手機其他平台實測。細項待辦之後改用 GitHub Issues 追蹤，這裡只列里程碑與待決事項。
 
 ## 待決事項
 - [ ] 美術細節數值：色票、倒角、材質（方向已定為 3D 公仔風，[ART_BIBLE.md](art/ART_BIBLE.md)）
@@ -39,7 +39,7 @@
 - [x] 伺服器權威與衝突處理
 - [x] 斷線重連、座位保留；其他人繼續玩，沒人連著才暫停
 - [x] 自己角色預測＋校正、他人插值
-- [x] 內建弱網路模擬器；四種網路都在 Chrome 玩完整局（換網路、背景、鎖螢幕只用模擬測過，手機還沒試）
+- [x] 內建弱網路模擬器；四種網路都在 Chrome 玩完整局；W39 新地圖弱網與順暢度複測通過（22/22，[late-network](playtest/late-network.md)、[late-performance](playtest/late-performance.md)）；換網路、背景、鎖螢幕只用模擬測過；iPhone 0.1.1 實機回報見 [ISSUES.md](ISSUES.md)，Android／Messenger 還沒試
 
 ### M3 存檔與角色
 - [x] 匿名 ID、暱稱、D1 存檔
@@ -47,13 +47,13 @@
 - [x] 角色自訂
 
 ### M4 內容與上線
-- [x] 18 關的地圖、星線與模擬（[levels/README.md](levels/README.md)）
-- [x] 每個場地第 1–3 關可玩（9 關，在 Mac 的 Chrome 測過）
-- [x] 每個場地第 4–6 關可玩（共 18 關），含指名結帳
-- [ ] 宇和朋友試玩，用真人分數校正星線
+- [x] 30 關的地圖、星線與模擬（[levels/README.md](levels/README.md)；五個場地，經典 12 關排最前面）
+- [x] 測試版 5 關開放（4-1、4-2、4-3、5-1、5-2）、25 關先鎖住（[release.ts](../src/shared/levels/release.ts)）；W34 當時開放的 23 關在 Mac 的 Chrome 實測全過（含現在的 5 開放與 W62 先鎖 18 關，[all-levels](playtest/all-levels.md)）
+- [x] 30 關由機器人模擬（1–4 人）；目前 25 鎖關（含原本 7 關雙畫面）尚未在現行測試版 Chrome／真人實測；W58 soak 記憶體 125.0–125.4% 仍未過 120% 門檻（[soak](playtest/soak.md)）
+- [ ] 宇和朋友真人試玩，用真人分數校正星線（宇已用 iPhone 玩過 0.1.1 並回報，見 [ISSUES.md](ISSUES.md)）
 - [x] 音樂音效（程式合成，還沒有人仔細聽過）
-- [ ] 在 iPhone、Android、Messenger 內建瀏覽器實機測試，通過「邊通話邊玩」發佈檢查（[NETWORK.md](tech/NETWORK.md) §11.6）
-- [ ] 正式部署
+- [ ] 在 iPhone、Android、Messenger 內建瀏覽器實機測試，通過「邊通話邊玩」發佈檢查（[NETWORK.md](tech/NETWORK.md) §11.6；iPhone 0.1.1 已試玩回報，Android／Messenger 內建／通話實測還沒做）
+- [x] 測試版部署（0.1.2，[RELEASES.md](RELEASES.md)）
 
 ### M5 上架其他平台（最後才做）
 - [ ] 重新查證 Facebook Instant Games 與 Discord Activities 的規定
