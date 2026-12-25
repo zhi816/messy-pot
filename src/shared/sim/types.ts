@@ -9,6 +9,7 @@ import type { ChefStats } from '../protocol.ts';
  *   s<格子>     StationWire   有動態內容的工作站（沒有內容時不出現）
  *   o<編號>     OrderWire     訂單
  *   w<編號>     GuestWalkWire   正在走進門的客人
+ *   t<第幾次>   PartyWire       預告中、還沒全部進門的整桌客人（只有用到的關卡才有）
  *   p           PendingCallWire 櫃檯客人拿到餐後、還沒開始指名結帳前的 2 秒仍在站位
  *   n           CallWire        正在指名結帳的客人（一次最多一位）
  *   g           BoardWire     分數與計時
@@ -126,6 +127,8 @@ export interface OrderWire {
   at?: string;
   /** 櫃檯模式：客人站在第幾個 stand */
   stand?: number;
+  /** 是第幾次整桌客人的一位（level.party 的索引） */
+  party?: number;
   /** 1 = 坐下了但還沒有人去點餐，畫面顯示「!」而不是菜 */
   ask?: 1;
   /** 1 = 趕時間的客人 */
@@ -158,6 +161,22 @@ export interface GuestWalkWire {
   k0: number;
   /** 入座（耐心開始）的 tick */
   k1: number;
+  /** 是第幾次整桌客人的一位（level.party 的索引） */
+  party?: number;
+}
+
+/** 整桌客人的預告：這一桌先留著，時間到就開門 */
+export interface PartyWire {
+  /** LevelDef.tables 的第幾張桌子 */
+  table: number;
+  /** 會來幾位 */
+  size: number;
+  /** 開始預告的 tick */
+  k0: number;
+  /** 預定開門的 tick；桌子還沒空出來時會晚一點 */
+  k1: number;
+  /** 已經進門幾位；0 = 門還沒開 */
+  in: number;
 }
 
 /** 客人指名結帳：只有被叫到的人能收，太慢會少收 */
@@ -223,6 +242,8 @@ export interface EventMap {
   order: { r: string[] };
   /** 門打開、新客人開始走進來（ENTRANCE.md §3） */
   guest: { id: number; at?: string; stand?: number; open: number; seat: number };
+  /** 預告整桌客人：第幾次、坐哪一桌、幾位、預定開門的 tick */
+  party: { party: number; table: number; size: number; open: number };
   /** 出餐：r 食譜、pay 這樣的菜價、tip 小費、mood 耐心等級、more 這張單還差幾樣 */
   serve: { r: string; pay: number; tip: number; mood: 'green' | 'yellow' | 'red'; more: number };
   /** 自助餐檯補菜／客人自己夾菜 */

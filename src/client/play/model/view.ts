@@ -166,11 +166,11 @@ export const PEOPLE = 0.9;
 export const GUEST = { head: 0.9, chin: 0.42, half: 0.32 } as const;
 /**
  * 客人站在地圖外時，那一側多留多少給他的泡泡（ENTRANCE.md §2.6）。
- * under：站在下緣時頭上就是出餐口，泡泡放在下巴底下；寬的場地上下有空，多留一層。
+ * under：站在下緣時頭上就是出餐口，泡泡放在下巴底下，有空就再低一點，不蓋到頭；寬的場地上下有空，多留一層。
  * beside：左右至少留 56，有空位時留多一點，泡泡才不會被左邊的按鈕擠進廚房。
  * 後面的數字只在格子幾乎不會變小時才用
  */
-const ROOM = { over: 40, under: [34, 72], beside: [56, 80, 104, 132] } as const;
+const ROOM = { over: 40, under: [34, 48, 72], beside: [56, 80, 104, 132] } as const;
 
 /** 後牆露出多高。客人站在上面時不放牆，不然會被擋住；下面多站一排客人的大場地矮一點，很矮的畫面就不放 */
 export function wallFor(height: number, rows: number, stands: readonly { y: number }[]): number {

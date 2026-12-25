@@ -1,0 +1,51 @@
+{
+  "id": "5-5",
+  "venue": "bay-buffet",
+  "index": 5,
+  "name": "炸物碼頭",
+  "service": "buffet",
+  "grid": [
+    "######E#####",
+    "#,,,,,,,,,,#",
+    "#,h,h,,hth,I",
+    "#,ttt,,,,,,I",
+    "#,ttt,,abcd#",
+    "#,h,h,=....=",
+    "D..........D",
+    "#..=======.#",
+    "G..........W",
+    "G..........=",
+    "=..........T",
+    "4....F.....C",
+    "4....F.....1",
+    "#....F.....#",
+    "#3Y3=#2CYC1#"
+  ],
+  "crates": {"1": "potato", "2": "shrimp", "3": "drumstick", "4": "greens"},
+  "buffet": {"a": {"dish": "fries", "cap": 5, "start": 1}, "b": {"dish": "fried-shrimp", "cap": 3, "start": 1}, "c": {"dish": "fried-drumstick", "cap": 3, "start": 1}, "d": {"dish": "sauteed-greens", "cap": 3, "start": 1}},
+  "tables": [{"kind": "cafe", "at": [8, 2], "size": [1, 1]}, {"kind": "big-round", "at": [2, 3], "size": [3, 2]}],
+  "spawns": [[2, 6], [8, 6], [3, 9], [8, 9]],
+  "screens": [[0, 0, 12, 8], [0, 7, 12, 8]],
+  "doors": [[1, 7], [2, 7], [10, 7]],
+  "zones": [{"name": "棧橋客席", "cell": [5, 1]}, {"name": "廚房", "cell": [5, 8]}],
+  "features": {"wash": true, "fire": true},
+  "orderCycle": [["fries", "ice-cream"], ["sauteed-greens", "fried-shrimp"], ["fried-drumstick", "fries"]],
+  "rush": [{"fromSec": 150, "toSec": 185, "gapFactor": 0.65}],
+  "party": [{"table": 1, "size": 4, "atSec": 80}],
+  "teaches": "中島接力：廚房炸好放中島，外場拿去補餐檯；第一次有 4 位客人整桌一起到",
+  "size": [12, 15],
+  "loadAdjust": {"1": 0.6},
+  "starTune": {"1": [0.524, 1.286, 2.0], "2": [0.372, 0.641, 1.115], "3": [0.323, 0.635, 0.979], "4": [0.358, 0.7, 1.075]},
+  "generated": {
+    "rulesVersion": 5,
+    "levelSec": 240,
+    "players": {
+      "1": {"intervalSec": 104.6, "orders": 2, "fullScore": 105, "stars": [55, 135, 210]},
+      "2": {"intervalSec": 34.9, "orders": 7, "fullScore": 390, "stars": [145, 250, 435]},
+      "3": {"intervalSec": 26.1, "orders": 9, "fullScore": 480, "stars": [155, 305, 470]},
+      "4": {"intervalSec": 22.4, "orders": 11, "fullScore": 600, "stars": [215, 420, 645]}
+    },
+    "workSec": {"fries": 37.538, "ice-cream": 5.914, "sauteed-greens": 31.581, "fried-shrimp": 38.4, "fried-drumstick": 33.49},
+    "patienceSec": [97.8, 135.0, 135.0]
+  }
+}

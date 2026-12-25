@@ -240,7 +240,21 @@ describe('半場變化', () => {
   const toHalf = (b: Bench) => b.run(b.board.half! - b.game.tick - 1);
 
   it('晚開的桌子半場前不能用、沒有客人，半場後開放並換菜單', () => {
-    const b = new Bench(level('1-6'), 4);
+    // 目前的桌邊關卡沒有晚開的桌子，借 1-6 的地圖讓小圓桌半場才開
+    const base = level('1-6');
+    const lv: LevelDef = {
+      ...base,
+      party: undefined,
+      change: {
+        ...base.change!,
+        opens: [
+          [8, 2],
+          [10, 2],
+          [9, 2],
+        ],
+      },
+    };
+    const b = new Bench(lv, 4);
     const late = b.game.map.stations.filter((s) => s.late);
     expect(late).toHaveLength(3);
     expect(b.station(late[0]!.id).off).toBe(1);

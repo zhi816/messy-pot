@@ -467,8 +467,7 @@ class Turn {
   private withPlate(c: Part[]): string | null {
     if (this.view.level.service === 'buffet' && c.length === 0) {
       const table = this.nearest(
-        (s) =>
-          s.kind === 'table' && this.orders.some((o) => o.at === s.id && o.buf?.s === 'plate' && !o.buf.p),
+        (s) => this.isSeat(s) && this.orders.some((o) => o.at === s.id && o.buf?.s === 'plate' && !o.buf.p),
       );
       if (table) return table;
       return this.nearest((s) => s.kind === 'plates', true) ?? this.counter();

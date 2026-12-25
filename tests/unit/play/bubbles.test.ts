@@ -17,7 +17,7 @@ import {
   placeOne,
   within,
 } from '../../../src/client/play/model/bubbles.ts';
-import { isStand, standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
+import { guestsBelow, isStand, standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
 import { cellPixels, fitKitchen, railHeight } from '../../../src/client/play/model/view.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
@@ -66,6 +66,8 @@ describe('泡泡放哪裡', () => {
     const b = place([guest('a', 300, 200)], { keep: [window] }).get('a')!;
     expect(b.side).toBe('below');
     expect(b.y).toBeGreaterThan(faceOf(guest('a', 300, 200), 1).y + faceOf(guest('a', 300, 200), 1).h - 2);
+    // 底下有空就再低一點，從後面看客人的頭是整顆的
+    expect(b.y).toBeGreaterThanOrEqual(200 + 22 + 10);
     const low = place([guest('a', 300, 270)], { keep: [{ ...window, y: 220 }] }).get('a')!;
     expect(['left', 'right']).toContain(low.side);
     expect(low.y + low.h).toBeLessThanOrEqual(area.y + area.h);
@@ -134,12 +136,6 @@ const SCREENS = [
   { name: '667×325', width: 667, height: 325, notch: 0, cell: 36 },
   { name: '852×393 有瀏海', width: 852, height: 393, notch: 59, cell: 40 },
 ] as const;
-/** 現在就知道排不下的。4-4 換成定案的新地圖時一起拿掉（docs/levels/drafts/SHOPS.md） */
-const KNOWN: Readonly<Record<string, readonly string[]>> = {
-  '667×375 4-4 整張': ['s28 蓋到 s26 的臉'],
-  '667×325 4-4 整張': ['s28 蓋到 s26 的臉', 's31 蓋到 s33 的臉'],
-  '852×393 有瀏海 4-4 整張': ['s28 蓋到 s26 的臉'],
-};
 const cases = LEVELS.flatMap((level) => {
   const map = parseLevel(level);
   const parts: readonly ScreenRect[] = level.screens ?? [wholeMap(map)];
@@ -149,10 +145,10 @@ const cases = LEVELS.flatMap((level) => {
   });
 });
 
-describe.each(SCREENS)('$name 客人坐滿', ({ name, width, height, notch, cell }) => {
+describe.each(SCREENS)('$name 客人坐滿', ({ width, height, notch, cell }) => {
   const u = Math.min(1.8, Math.max(0.9, Math.min(width / 667, height / 375)));
   const safe = { top: 0, right: notch, bottom: notch ? 21 : 0, left: notch };
-  it.each(cases)('%s 泡泡不重疊，不蓋放菜的格子、出餐口、別人的臉、門和按鈕', (id, c) => {
+  it.each(cases)('%s 泡泡不重疊，不蓋放菜的格子、出餐口、別人的臉、門和按鈕', (_id, c) => {
     const { level, map, rect } = c;
     const view = fitKitchen(width, height, u, safe, [rect[2], rect[3]], standsIn(level, rect));
     // 4-1 的豆豆客人坐著時高 8 公分
@@ -162,7 +158,7 @@ describe.each(SCREENS)('$name 客人坐滿', ({ name, width, height, notch, cell
 
     const asks = asksOf(sight);
     const plan = planBubbles(sight);
-    const { plates, door } = sceneryOf(sight);
+    const { plates, door, stocks } = sceneryOf(sight);
     const hud = hudBoxes(width, u, safe);
     expect(plan.orders.size).toBe(asks.length);
     for (const a of asks) {
@@ -180,12 +176,15 @@ describe.each(SCREENS)('$name 客人坐滿', ({ name, width, height, notch, cell
       for (const a of asks)
         if (a.id !== b.id && cover(box, faceOf(a, u)) > 0) wrong.push(`${mine} 蓋到 ${a.id} 的臉`);
       if (door && cover(box, door) > 0) wrong.push(`${mine} 蓋到門`);
+      // 最常見的手機大小一定看得到；更窄的畫面排不下時，先保住臉和門
+      if (cell === 40 && !notch && stocks.some((k) => cover(box, k) > 0))
+        wrong.push(`${mine} 蓋到餐檯還剩幾份`);
       if (hud.some((k) => cover(box, k) > 0)) wrong.push(`${mine} 蓋到按鈕`);
       if (box.x < safe.left || box.x + box.w > width - safe.right || box.y < 0) wrong.push(`${mine} 出界`);
       if (box.y + box.h > height - safe.bottom - railHeight(u)) wrong.push(`${mine} 進食譜欄`);
     };
     for (const b of plan.orders.values()) check(b, b.id);
-    expect(wrong).toEqual(KNOWN[`${name} ${id}`] ?? []);
+    expect(wrong).toEqual([]);
     expect(touching(plan.orders.values(), u)).toBe(0);
 
     // 其中一位改成叫人結帳：一樣不能蓋到別人的泡泡
@@ -199,6 +198,19 @@ describe.each(SCREENS)('$name 客人坐滿', ({ name, width, height, notch, cell
       expect(isStand(at)).toBe(true);
       expect(touching([spare, ...plan.orders.values()], u)).toBe(0);
     }
-    expect(wrong).toEqual(KNOWN[`${name} ${id}`] ?? []);
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe('換菜單、有人斷線的提示（styles.css 的 .news）', () => {
+  it.each(cases)('%s 不蓋到客人的訂單', (_id, { level, map, rect }) => {
+    const safe = { top: 0, right: 0, bottom: 0, left: 0 };
+    const view = fitKitchen(667, 375, 1, safe, [rect[2], rect[3]], standsIn(level, rect));
+    const [one, two] = level.screens ?? [];
+    const stacked = one && two && one[1] !== two[1];
+    const y = guestsBelow(level) ? 37 : 375 - 48 - (stacked ? 46 : 18) - 27;
+    const news = { x: 208, y, w: 250, h: 27 };
+    const { orders } = planBubbles({ level, map, view, u: 1, safe, rect });
+    expect([...orders.values()].filter((b) => cover(b, news) > 0).map((b) => b.id)).toEqual([]);
   });
 });

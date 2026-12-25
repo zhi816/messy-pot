@@ -8,6 +8,7 @@ import {
   type Box,
   BUBBLE,
   cover,
+  faceOf,
   framed,
   hudBoxes,
   orderWidth,
@@ -16,6 +17,7 @@ import {
   waitingBox,
   within,
 } from '../model/bubbles.ts';
+import { alertPlaces, clearOfHud } from '../model/hints.ts';
 import { type CallView, callView, EMOTES, moodOf, type OrderView, orderViews } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
 import { COIN, facePic } from '../model/pictures.ts';
@@ -23,6 +25,7 @@ import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
 import { boardTops, placeTags } from '../model/tags.ts';
 import {
+  cellPixels,
   type Insets,
   type Point,
   project,
@@ -182,12 +185,12 @@ export class Overlay {
     const [ox, oy, rw, rh] = rect;
     const inRect = (x: number, y: number, margin = 0) =>
       x >= ox - margin && x <= ox + rw - 1 + margin && y >= oy - margin && y <= oy + rh - 1 + margin;
-    const spot = (s: Station, y = badgeHeight(s)) => project(f.view, worldX(w, s.x), y, worldZ(h, s.y));
+    const cell = cellPixels(f.view);
 
     for (const s of f.map.stations) {
       if (!inRect(s.x, s.y)) continue;
       const wire = f.entities.get(s.id) as StationWire | undefined;
-      if (wire) this.station(s, wire, f.tick, spot(s), f.u);
+      if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell);
     }
     const orders = orderViews(f.entities, f.tick);
     const call = callView(f.entities, f.tick);
@@ -340,18 +343,25 @@ export class Overlay {
   }
 
   // ───────── 工作站 ─────────
-  private station(s: Station, wire: StationWire, tick: number, at: Point, u: number): void {
+  /** 火候、進度、存量畫在哪裡：東西正上方，被分數擋到就讓開 */
+  private badgeAt(f: OverlayFrame, s: Station): Point {
+    const { w, h } = f.map.grid;
+    return clearOfHud(project(f.view, worldX(w, s.x), badgeHeight(s), worldZ(h, s.y)), f);
+  }
+
+  private station(s: Station, wire: StationWire, tick: number, at: Point, u: number, cell: number): void {
     if (s.kind === 'buffet' && wire.buf) {
       const { stock, cap } = wire.buf;
       const empty = stock === 0;
       const low = stock === 1;
       const label = empty ? `! 0/${cap}` : `${stock}/${cap}`;
       const pulse = empty ? 1 + Math.sin(this.t * 10) * 0.08 : 1;
-      const pw = (empty ? 46 : 38) * u * pulse;
+      // 餐檯一格挨著一格，牌子不能比一格寬
+      const pw = Math.min((empty ? 46 : 38) * u * pulse, cell - 4);
       const ph = 20 * u * pulse;
       const py = at.y - 6 * u;
       this.capsule(at.x, py, pw, ph, empty ? MOOD.red : low ? HEAT : CREAM, empty ? CREAM : INK);
-      this.text(label, at.x, py + 0.5 * u, 12 * u, empty ? CREAM : INK);
+      this.text(label, at.x, py + 0.5 * u, Math.min(12 * u, pw * 0.29), empty ? CREAM : INK);
       return;
     }
     if (wire.fire) {
@@ -429,7 +439,9 @@ export class Overlay {
     for (const o of orders) {
       const at = placeId(o.table ?? undefined, o.stand);
       taken.add(at);
-      const w = o.asking ? BUBBLE.ask : orderWidth(o.dishes.length);
+      const w = o.asking
+        ? BUBBLE.ask
+        : orderWidth(o.dishes.reduce((n, d) => n + (d.more === undefined ? 1 : 2), 0));
       put(o.key, plan.orders.get(at), plan.places.get(at), w);
     }
     if (!call) return;
@@ -443,12 +455,12 @@ export class Overlay {
   }
 
   /** 「客人叫你收錢」那一條放哪裡：上緣或食譜欄上面，挑沒蓋到客人、泡泡和爐火的地方，盡量靠上面中間 */
-  private stripAt({ view, map, u, safe }: OverlayFrame): Box {
-    const { w, h } = map.grid;
+  private stripAt(f: OverlayFrame): Box {
+    const { view, map, u, safe } = f;
     const size = { w: 134 * u, h: 27 * u };
     const rings = map.stations
       .filter((s) => s.kind === 'stove')
-      .map((s) => project(view, worldX(w, s.x), badgeHeight(s), worldZ(h, s.y)))
+      .map((s) => this.badgeAt(f, s))
       .map((p) => ({ x: p.x - 16, y: p.y - 16, w: 32, h: 32 }));
     const avoid = [...rings];
     for (const { box, head } of this.now.values())
@@ -581,15 +593,20 @@ export class Overlay {
     if (o.asking) {
       this.text('點餐', b.x + 46 * u, y + 0.5 * u, 15 * u, INK);
     } else {
-      o.dishes.forEach((d, i) => {
-        const x = b.x + (43 + i * BUBBLE.more) * u;
+      let x = b.x + 43 * u;
+      for (const d of o.dishes) {
         this.c.globalAlpha = d.done ? 0.35 : 1;
         this.picture(d.id, x, y, 31 * u, 28 * u);
         this.c.globalAlpha = 1;
-        if (!d.done) return;
-        this.dot({ x, y }, 8 * u, MOOD.green, CREAM);
-        this.tickMark({ x, y }, 4 * u);
-      });
+        if (d.done) {
+          this.dot({ x, y }, 8 * u, MOOD.green, CREAM);
+          this.tickMark({ x, y }, 4 * u);
+        }
+        x += BUBBLE.more * u;
+        if (d.more === undefined) continue;
+        if (d.more > 0) this.text(`×${d.more}`, x, y + 0.5 * u, 17 * u, INK);
+        x += BUBBLE.more * u;
+      }
     }
     if (!o.hurry) return;
     const { c } = this;
@@ -707,10 +724,8 @@ export class Overlay {
   /** 另一區邊緣提示：畫在對應邊緣，點擊區最少 44×44 px */
   private drawAlerts(f: OverlayFrame, alerts: readonly OffScreenAlert[]): void {
     const { c } = this;
-    const { view, u, safe } = f;
+    const { u } = f;
     const edge = alerts[0]!.edge;
-    const h = Math.max(26 * u, 28);
-    const gap = 6 * u;
     const chev = 10 * u;
     c.font = `900 ${12 * u}px ${FONT}`;
     const widths = alerts.map((a) => c.measureText(a.label).width + chev + 22 * u);
@@ -732,7 +747,7 @@ export class Overlay {
       c.restore();
     };
 
-    const drawOne = (a: OffScreenAlert, x: number, y: number, w: number) => {
+    const drawOne = (a: OffScreenAlert, { x, y, w, h }: Box) => {
       const pulse = a.urgent || a.kind === 'burn' ? Math.sin(this.t * 10) * 1.4 : 0;
       const bx = x + (edge === 'left' || edge === 'right' ? pulse : 0);
       const by = y + (edge === 'top' || edge === 'bottom' ? pulse : 0);
@@ -761,37 +776,18 @@ export class Overlay {
       });
     };
 
-    if (edge === 'top' || edge === 'bottom') {
-      const totalW = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, alerts.length - 1);
-      let x = Math.max(safe.left + 8 * u, (view.width - totalW) / 2);
-      const y = edge === 'top' ? safe.top + 6 * u : view.height - safe.bottom - railHeight(u) - h - 8 * u;
-      alerts.forEach((a, i) => {
-        const w = widths[i]!;
-        drawOne(a, x, y, w);
-        x += w + gap;
-      });
-      return;
-    }
-
-    const totalH = alerts.length * h + gap * Math.max(0, alerts.length - 1);
-    const playH = view.height - safe.top - safe.bottom - railHeight(u);
-    let y = safe.top + Math.max(44 * u, (playH - totalH) / 2);
-    alerts.forEach((a, i) => {
-      const w = widths[i]!;
-      const x = edge === 'left' ? safe.left + 8 * u : view.width - safe.right - w - 8 * u;
-      drawOne(a, x, y, w);
-      y += h + gap;
-    });
+    const places = alertPlaces(widths, edge, f, this.strip);
+    for (const [i, a] of alerts.entries()) drawOne(a, places[i]!);
   }
 
   /** 正在顯示火候、進度或餐檯存量的工作站，名牌不要蓋住 */
-  private badges({ view, map, entities }: OverlayFrame): Box[] {
-    const { w, h } = map.grid;
+  private badges(f: OverlayFrame): Box[] {
+    const { map, entities } = f;
     const out: Box[] = [];
     for (const s of map.stations) {
       const wire = entities.get(s.id) as StationWire | undefined;
       if (!wire?.cook && !(s.kind === 'buffet' && wire?.buf)) continue;
-      const p = project(view, worldX(w, s.x), badgeHeight(s), worldZ(h, s.y));
+      const p = this.badgeAt(f, s);
       out.push({ x: p.x - 20, y: p.y - 14, w: 40, h: 28 });
     }
     return out;
@@ -801,7 +797,7 @@ export class Overlay {
   private tags(f: OverlayFrame): void {
     const { u, view } = f;
     const taken: Box[] = [
-      ...[...this.now.values()].map((b) => framed(b.box, BUBBLE.edge * u)),
+      ...[...this.now.values()].flatMap(({ box, head }) => [framed(box, BUBBLE.edge * u), faceOf(head, u)]),
       ...(this.strip ? [this.strip] : []),
       ...hudBoxes(view.width, u, f.safe),
       ...this.badges(f),

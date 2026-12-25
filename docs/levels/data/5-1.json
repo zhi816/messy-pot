@@ -1,0 +1,40 @@
+{
+  "id": "5-1",
+  "venue": "bay-buffet",
+  "index": 1,
+  "name": "港邊第一盤",
+  "service": "buffet",
+  "grid": [
+    "#####E####",
+    "#,h,,,,,h#",
+    "D,t,hth,t#",
+    "#,h,,,,,,#",
+    "T.=a=b==.D",
+    "1........W",
+    "=........=",
+    "2........=",
+    "#C=C=Y=FF#"
+  ],
+  "tables": [{"kind": "cafe", "at": [2, 2], "size": [1, 1]}, {"kind": "cafe", "at": [5, 2], "size": [1, 1]}, {"kind": "cafe", "at": [8, 2], "size": [1, 1]}],
+  "crates": {"1": "potato", "2": "drumstick"},
+  "buffet": {"a": {"dish": "fries", "cap": 5}, "b": {"dish": "fried-drumstick", "cap": 3}},
+  "spawns": [[2, 5], [6, 5], [2, 6], [6, 6]],
+  "features": {"wash": true, "fire": false},
+  "orderCycle": [["fries"], ["fries", "fried-drumstick"]],
+  "teaches": "自助餐：客人先等空盤，拿到盤子自己去夾；我們負責補菜",
+  "tutorial": true,
+  "size": [10, 9],
+  "starTune": {"1": [0.111, 0.722, 1.833], "2": [0.381, 0.667, 1.167], "3": [0.333, 0.667, 1.037], "4": [0.278, 0.542, 0.833]},
+  "generated": {
+    "rulesVersion": 5,
+    "levelSec": 180,
+    "players": {
+      "1": {"intervalSec": 67.3, "orders": 2, "fullScore": 90, "stars": [10, 65, 165]},
+      "2": {"intervalSec": 37.4, "orders": 5, "fullScore": 210, "stars": [80, 140, 245]},
+      "3": {"intervalSec": 28.0, "orders": 6, "fullScore": 270, "stars": [90, 180, 280]},
+      "4": {"intervalSec": 24.0, "orders": 8, "fullScore": 360, "stars": [100, 195, 300]}
+    },
+    "workSec": {"fries": 32.562, "fried-drumstick": 29.038},
+    "patienceSec": [97.7, 180.0]
+  }
+}

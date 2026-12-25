@@ -26,6 +26,7 @@ import {
   type StationWire,
 } from '../../../shared/sim/types.ts';
 import type { LevelRecord } from '../../contract.ts';
+import { groupDishes } from './bubbles.ts';
 
 /** 把遊戲狀態換成畫面要顯示的內容。純函式，不碰 DOM；玩家看到的字都在這裡或 ui/ */
 
@@ -228,7 +229,8 @@ export const moodOf = (left: number): Mood => RULES.tips.find((t) => left > t.pa
 
 export interface OrderView {
   key: string;
-  dishes: { id: string; name: string; done: boolean }[];
+  /** more：一批一樣的東西還差幾份，畫成「×幾」；一份一份的沒有 */
+  dishes: { id: string; name: string; done: boolean; more?: number }[];
   /** 剩餘耐心 0–1；教學關還沒開始倒數時是 1 */
   left: number;
   mood: Mood;
@@ -252,7 +254,10 @@ export function orderViews(entities: Entities, tick: number): OrderView[] {
       n: Number(key.slice(1)),
       view: {
         key,
-        dishes: o.r.map((id, i) => ({ id, name: recipeOf(id).name, done: ((o.got >> i) & 1) === 1 })),
+        dishes: groupDishes(o.r).map(({ id, at }) => {
+          const more = at.filter((i) => ((o.got >> i) & 1) === 0).length;
+          return { id, name: recipeOf(id).name, done: more === 0, ...(at.length > 1 && { more }) };
+        }),
         left,
         mood: moodOf(left),
         asking: o.ask === 1,
@@ -384,6 +389,8 @@ export function toastOf(e: GameEvent, me: number, nameOf: (seat: number) => stri
       return '著火了！走過去滅火';
     case 'rush':
       return '最後 30 秒！';
+    case 'party':
+      return `一桌 ${Number(x.size)} 位客人快到了，先把大桌收好`;
     case 'collect': {
       const late = Number(x.late ?? 0);
       return mine && late > 0 ? `來晚了，少收 $${late}` : null;

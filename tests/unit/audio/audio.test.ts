@@ -17,6 +17,7 @@ describe('音效', () => {
     for (const level of LEVELS) for (const e of play(level, 3).events) seen.set(e.e, e);
     expect(seen.size).toBeGreaterThan(8);
     for (const e of seen.values()) expect(SFX_NAMES, e.e).toContain(sfxFor(e));
+    expect(sfxFor({ k: 0, e: 'party' })).toBe('half');
     for (const e of ['fire', 'out', 'miss', 'leave', 'warn', 'rush', 'burnt', 'trash']) {
       expect(sfxFor({ k: 0, e })).toBe(e);
     }

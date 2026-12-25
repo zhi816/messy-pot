@@ -22,7 +22,7 @@
   "teaches": "套餐：主餐和飲料都送到，這張單才算完成",
   "starTune": {"1": [0.118, 0.301, 0.753], "2": [0.284, 0.426, 0.864], "3": [0.313, 0.553, 0.94], "4": [0.34, 0.599, 1.019]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 25.9, "orders": 9, "fullScore": 465, "stars": [55, 140, 350]},

@@ -7,32 +7,32 @@
   "grid": [
     "#=PP=PP==#",
     "D........D",
-    "=..=CC=..=",
-    "1..=CC=..3",
-    "=........=",
+    "=...CC...=",
+    "1...CC...3",
+    "=...==...=",
     "2........=",
     "#KKK=SS=T#"
   ],
   "crates": {"1": "cabbage", "2": "braised-egg", "3": "cabbage"},
-  "spawns": [[2, 1], [7, 1], [2, 5], [7, 5]],
+  "spawns": [[2, 2], [6, 2], [2, 3], [6, 3]],
   "service": "counter",
   "features": {"wash": false, "fire": false},
   "orderCycle": [["tray-cabbage", "tray-cabbage"], ["tray-egg"], ["tray-cabbage"], ["tray-egg", "tray-egg"]],
   "tutorial": true,
   "teaches": "補滿餐檯：一張單要兩份，剛好一鍋",
-  "starTune": {"1": [0.23, 0.402, 0.793], "2": [0.319, 0.5, 0.963], "3": [0.344, 0.646, 1.038], "4": [0.385, 0.749, 1.154]},
+  "starTune": {"1": [0.23, 0.437, 0.816], "2": [0.325, 0.519, 0.975], "3": [0.335, 0.633, 1.014], "4": [0.371, 0.723, 1.113]},
+  "lane": [[9, -1], [0, -1]],
+  "stand": [[0, -1], [2, -1], [4, -1], [6, -1], [8, -1]],
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 20.4, "orders": 11, "fullScore": 435, "stars": [100, 175, 345]},
-      "2": {"intervalSec": 11.3, "orders": 20, "fullScore": 800, "stars": [255, 400, 770]},
-      "3": {"intervalSec": 8.5, "orders": 26, "fullScore": 1045, "stars": [360, 675, 1085]},
-      "4": {"intervalSec": 7.3, "orders": 31, "fullScore": 1235, "stars": [475, 925, 1425]}
+      "1": {"intervalSec": 19.9, "orders": 11, "fullScore": 435, "stars": [100, 190, 355]},
+      "2": {"intervalSec": 11.1, "orders": 20, "fullScore": 800, "stars": [260, 415, 780]},
+      "3": {"intervalSec": 8.3, "orders": 27, "fullScore": 1075, "stars": [360, 680, 1090]},
+      "4": {"intervalSec": 7.1, "orders": 32, "fullScore": 1280, "stars": [475, 925, 1425]}
     },
-    "workSec": {"tray-cabbage": 12.331, "tray-egg": 11.579},
-    "patienceSec": [61.7, 45.0, 45.0, 57.9]
-  },
-  "lane": [[9, -1], [0, -1]],
-  "stand": [[0, -1], [2, -1], [4, -1], [6, -1], [8, -1]]
+    "workSec": {"tray-cabbage": 11.938, "tray-egg": 11.448},
+    "patienceSec": [59.7, 45.0, 45.0, 57.2]
+  }
 }

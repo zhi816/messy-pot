@@ -5,33 +5,34 @@
   "name": "靠海的窗邊",
   "service": "table",
   "grid": [
-    "#12=3#######",
-    "C....=,,,ht#",
-    "C....=,h,,t#",
-    "=.....,t,ht#",
-    "O....=,h,,t#",
-    "O....=,,,ht#",
-    "=.....,,,,,E",
-    "#D=W=TL=####"
+    "#1=2T3=######",
+    "C.....,,,,ht#",
+    "C.....,,,,,t#",
+    "O....=,h,,ht#",
+    "O....W,t,,,t#",
+    "=....=,h,,ht#",
+    "=....=,,,,,,#",
+    "##=D==,,,,,,E",
+    "######L==####"
   ],
-  "tables": [{"kind": "bar", "at": [10, 1], "size": [1, 5]}, {"kind": "square", "at": [7, 3], "size": [1, 1]}],
+  "tables": [{"kind": "bar", "at": [11, 1], "size": [1, 5]}, {"kind": "square", "at": [7, 4], "size": [1, 1]}],
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella"},
-  "spawns": [[2, 2], [4, 2], [2, 5], [4, 5]],
+  "spawns": [[1, 3], [4, 3], [1, 4], [4, 4]],
   "features": {"wash": true, "fire": false},
   "orderCycle": [["tomato-cheese-salad"], ["margherita"], ["tomato-cheese-salad", "cola"]],
   "teaches": "沙拉：同樣的番茄和起司，不進烤箱就能上桌，趁披薩在烤時做",
-  "size": [12, 8],
+  "size": [13, 9],
+  "starTune": {"1": [0.276, 0.431, 0.862], "2": [0.263, 0.447, 0.789], "3": [0.282, 0.503, 0.859], "4": [0.299, 0.505, 0.902]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 43.9, "orders": 5, "fullScore": 290, "stars": [80, 140, 250]},
-      "2": {"intervalSec": 24.4, "orders": 10, "fullScore": 570, "stars": [150, 275, 460]},
-      "3": {"intervalSec": 18.3, "orders": 12, "fullScore": 700, "stars": [215, 380, 645]},
-      "4": {"intervalSec": 15.7, "orders": 15, "fullScore": 875, "stars": [280, 485, 840]}
+      "1": {"intervalSec": 43.4, "orders": 5, "fullScore": 290, "stars": [80, 125, 250]},
+      "2": {"intervalSec": 24.1, "orders": 10, "fullScore": 570, "stars": [150, 255, 450]},
+      "3": {"intervalSec": 18.1, "orders": 13, "fullScore": 745, "stars": [210, 375, 640]},
+      "4": {"intervalSec": 15.5, "orders": 16, "fullScore": 920, "stars": [275, 465, 830]}
     },
-    "workSec": {"tomato-cheese-salad": 32.962, "margherita": 42.457, "cola": 7.638},
-    "patienceSec": [82.4, 106.1, 101.5]
-  },
-  "starTune": {"1": [0.276, 0.483, 0.862], "2": [0.263, 0.482, 0.807], "3": [0.307, 0.543, 0.921], "4": [0.32, 0.554, 0.96]}
+    "workSec": {"tomato-cheese-salad": 30.867, "margherita": 44.029, "cola": 8.686},
+    "patienceSec": [77.2, 110.1, 98.9]
+  }
 }

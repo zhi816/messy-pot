@@ -21,7 +21,7 @@
   "tutorial": true,
   "starTune": {"1": [0.167, 0.476, 0.976], "2": [0.333, 0.641, 1.026], "3": [0.333, 0.667, 1.02], "4": [0.349, 0.69, 1.063]},
   "generated": {
-    "rulesVersion": 4,
+    "rulesVersion": 5,
     "levelSec": 180,
     "players": {
       "1": {"intervalSec": 22.6, "orders": 7, "fullScore": 210, "stars": [35, 100, 205]},

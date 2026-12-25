@@ -1,6 +1,6 @@
 {
   "_說明": "計分、時間、難度的 v1 設定，說明見 BENCHMARK.md §4–§6。全部是我們自訂的起始值，靠試玩調整。改數字就要改 rulesVersion。",
-  "rulesVersion": 4,
+  "rulesVersion": 5,
   "maxPlayers": 4,
   "price": { "perIngredient": 10, "perStep": 5 },
   "tip": [
@@ -45,9 +45,20 @@
     "shrink": { "everySec": 3, "amount": 5, "floorRatio": 0.5 }
   },
   "customerTypes": {
-    "_說明": "關卡檔用 hurryEvery、secondRoundEvery、serveTogether 開啟，見 docs/levels/README.md。",
+    "_說明": "關卡檔用 hurryEvery、secondRoundEvery、serveTogether、party 開啟，見 docs/levels/README.md。",
     "hurry": { "patienceFactor": 0.75 },
-    "together": { "withinSec": 12 }
+    "together": { "withinSec": 12 },
+    "batch": {
+      "_說明": "一批訂單，見 BENCHMARK.md §4.7。關卡檔的一張單寫 3 到 4 份一樣的東西就是一批，幾人玩時最多留 byCrew 份。",
+      "byCrew": { "1": 2, "2": 2, "3": 3, "4": 4 }
+    },
+    "party": {
+      "_說明": "整桌客人一起到，見 BENCHMARK.md §4.6。開門前 holdSec 秒起不再讓別人坐那一桌，前 warnSec 秒才預告給玩家看；同桌只點 dishKinds 種；每點完一位，還沒點到的人耐心多加 patienceStep 倍。sizeByCrew 是幾人玩時來幾成的客人，othersMax 是開門時場上最多還有幾位別的客人。空不出桌子就最多等 giveUpSec 秒，之後改成平常一位一位來；結束前 lastEntrySec 秒也不再來。",
+      "holdSec": 55, "warnSec": 15, "dishKinds": 2, "patienceStep": { "1": 0.6, "2": 0.3, "3": 0.2, "4": 0.2 },
+      "sizeByCrew": { "1": 0.34, "2": 0.67, "3": 1, "4": 1 }, "minSize": 2,
+      "othersMax": { "1": 1, "2": 1, "3": 2, "4": 2 },
+      "doorGapSec": 0.4, "giveUpSec": 60, "lastEntrySec": 70
+    }
   },
   "stationSec": { "chop": 3, "cook": 10, "warnAfterDone": 6, "burnAfterDone": 14, "fireAfterBurnt": 10, "extinguish": 3, "wash": 3 },
   "table": { "eatSec": 8, "tipStaysSec": 20 },
