@@ -59,7 +59,7 @@ describe('第一間新店面（4-1）', () => {
   beforeAll(async () => {
     const [kitchen, items, chef, s, d, f, c, g, t] = await Promise.all(
       [
-        'kitchen/kitchen-kit.glb',
+        'kitchen/kitchen-kit-lite.glb',
         'ingredients/items.glb',
         'characters/chef.glb',
         'shops/shops-lite.glb',

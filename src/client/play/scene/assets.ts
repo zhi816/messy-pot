@@ -13,7 +13,7 @@ import chefUrl from '../../../../assets/glb/characters/chef.glb?url';
 import foods from '../../../../assets/glb/ingredients/foods.json' with { type: 'json' };
 import foodsUrl from '../../../../assets/glb/ingredients/foods-lite.glb?url';
 import itemsUrl from '../../../../assets/glb/ingredients/items.glb?url';
-import kitchenUrl from '../../../../assets/glb/kitchen/kitchen-kit.glb?url';
+import kitchenUrl from '../../../../assets/glb/kitchen/kitchen-kit-lite.glb?url';
 import manifest from '../../../../assets/glb/manifest.json' with { type: 'json' };
 import { fixFace } from './face-lines.ts';
 import { type FoodBook, Kit, type Manifest, type Part } from './kit.ts';
