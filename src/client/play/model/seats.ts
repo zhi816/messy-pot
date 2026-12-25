@@ -57,16 +57,6 @@ export function seatOf(map: LevelMap, s: Station): Seat {
   return { x: Math.sin(back) * far, y: near ? -0.24 : 0.08, z: Math.cos(back) * far, ry: face };
 }
 
-/** 菜往椅子那一側靠多少（格）：同一張桌子坐兩個人時，各放各的 */
-const PLATE_LEAN = 0.22;
-/** 這位客人的菜、髒盤子和小費放在哪裡，相對他那一格（公尺）。有桌子的椅子放在桌子上 */
-export function plateOf(map: LevelMap, s: Station): { x: number; z: number } {
-  if (s.kind !== 'chair' || s.tableCell === undefined) return { x: 0, z: 0 };
-  const [tx, ty] = colRow(map, s.tableCell);
-  const reach = (1 - PLATE_LEAN) * TILE;
-  return { x: (tx - s.x) * reach, z: (ty - s.y) * reach };
-}
-
 const sideOf = (ry: number): Side => {
   const [dx, dz] = [Math.sin(ry), Math.cos(ry)];
   if (Math.abs(dx) > Math.abs(dz)) return dx > 0 ? 'right' : 'left';

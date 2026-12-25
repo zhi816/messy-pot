@@ -1,6 +1,5 @@
 import type { Group, Material, Mesh } from 'three';
 import type { Json } from '../../../shared/entities.ts';
-import { cellX, cellY } from '../../../shared/grid.ts';
 import type { Terrain } from '../../../shared/levels/terrain.ts';
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import { cookedPart, recipeOf } from '../../../shared/recipes.ts';
@@ -18,13 +17,13 @@ import type { ChefPose } from '../../contract.ts';
 import { stepAside } from '../model/crowd.ts';
 import { GuestTracker, nudgeGuestsFromChefs } from '../model/guests.ts';
 import { seatColor } from '../model/looks.ts';
+import { layoutTableExtras, layoutTablePlates, type PlateSpot, type TableExtras } from '../model/plates.ts';
 import {
   facing,
   isStand,
   type Place,
   placeId,
   placesOf,
-  plateOf,
   type Seat,
   shifted,
   standsIn,
@@ -248,32 +247,6 @@ export const MIN_DIRTY_TIP_GAP = 0.34;
 /** 桌子放不下時髒盤縮小下限 */
 export const MIN_DIRTY_SCALE = 0.72;
 
-const ROUND_TABLE_KINDS = new Set(['round', 'banquet', 'big-round']);
-
-function tableSpanFor(
-  level: LevelDef,
-  map: LevelMap,
-  station: Station,
-  plate: { x: number; z: number },
-): number {
-  const fallback = TILE - 0.08;
-  if (station.kind !== 'chair' || station.tableCell === undefined) return fallback;
-  const tx = cellX(map.grid, station.tableCell);
-  const ty = cellY(map.grid, station.tableCell);
-  const table = (level.tables ?? []).find(
-    (t) => tx >= t.at[0] && tx < t.at[0] + t.size[0] && ty >= t.at[1] && ty < t.at[1] + t.size[1],
-  );
-  if (!table) return fallback;
-  const [tw, th] = table.size;
-  if (ROUND_TABLE_KINDS.has(table.kind)) {
-    const r = Math.min(tw, th) * TILE * 0.45;
-    const lean = 0.22 * TILE;
-    return 2 * Math.sqrt(Math.max(0.04, r * r - lean * lean));
-  }
-  const tangentIsZ = Math.abs(plate.x) > Math.abs(plate.z);
-  return (tangentIsZ ? th : tw) * TILE - 0.08;
-}
-
 /**
  * 髒盤和小費同時在桌上時沿桌邊左右錯開，兩中心至少距離 0.34 m（不重疊）；
  * 桌面放不下時把髒盤縮小（最小 0.72 倍）；只有一樣時置中。
@@ -328,10 +301,10 @@ interface Spot {
   extra: Slot;
   dishes: Slot[];
   dishFood: Slot[];
-  /** 菜、髒盤子和小費放在哪裡：坐椅子的客人，東西放在他面前的桌上 */
-  plate: { x: number; z: number };
-  /** 該張桌子在切線方向的可用寬度（公尺） */
-  tableSpan: number;
+  /** 預先由 model/plates.ts 算好的各數量擺盤位置與縮放（索引 0..3） */
+  dishLayouts: readonly (readonly PlateSpot[])[];
+  /** 預先由 model/plates.ts 算好的髒盤與硬幣並排位置（依髒盤數 1..3） */
+  dirtyExtras: Readonly<Record<1 | 2 | 3, TableExtras>>;
 }
 
 export interface Frame {
@@ -481,7 +454,24 @@ export class PlayView {
     group.position.set(worldX(w, station.x), 0, worldZ(h, station.y));
     (station.mover ? this.movers.get(station.mover)! : this.root).add(group);
     const slot = () => new Slot(this.shelf, this.stage, group, this.paint);
-    const plate = plateOf(this.map, station);
+    const isSeat = station.kind === 'chair' || station.kind === 'table';
+    const center: PlateSpot = { x: 0, z: 0, scale: 0.95 };
+    const dishLayouts: readonly (readonly PlateSpot[])[] = isSeat
+      ? [
+          [],
+          layoutTablePlates(this.level, this.map, station, 1),
+          layoutTablePlates(this.level, this.map, station, 2),
+          layoutTablePlates(this.level, this.map, station, 3),
+        ]
+      : [[], [center], [center, center], [center, center, center]];
+    const fallbackExtras: TableExtras = { dirty: { x: 0, z: 0, scale: STACKED }, tip: { x: 0, z: 0 } };
+    const dirtyExtras: Record<1 | 2 | 3, TableExtras> = isSeat
+      ? {
+          1: layoutTableExtras(this.level, this.map, station, 1),
+          2: layoutTableExtras(this.level, this.map, station, 2),
+          3: layoutTableExtras(this.level, this.map, station, 3),
+        }
+      : { 1: fallbackExtras, 2: fallbackExtras, 3: fallbackExtras };
     const spot: Spot = {
       station,
       group,
@@ -492,8 +482,8 @@ export class PlayView {
       extra: slot(),
       dishes: [slot(), slot(), slot()],
       dishFood: [slot(), slot(), slot()],
-      plate,
-      tableSpan: tableSpanFor(this.level, this.map, station, plate),
+      dishLayouts,
+      dirtyExtras,
     };
     const top = topHeight(station);
     spot.item.mesh.position.y = top;
@@ -506,8 +496,11 @@ export class PlayView {
     spot.clean.mesh.position.set(sink ? 0.2 : 0, sink ? 0.6 : top, sink ? -0.12 : 0);
     spot.dirty.mesh.position.set(sink ? -0.1 : 0, sink ? 0.46 : top, sink ? 0.08 : 0);
     spot.extra.mesh.position.y = top;
-    spot.dirty.mesh.position.x += spot.plate.x;
-    spot.dirty.mesh.position.z += spot.plate.z;
+    const single = dishLayouts[1]![0] ?? center;
+    if (!sink) {
+      spot.dirty.mesh.position.x = single.x;
+      spot.dirty.mesh.position.z = single.z;
+    }
     return spot;
   }
 
@@ -743,21 +736,24 @@ export class PlayView {
     } else spot.clean.hide();
     const dirty = wire.d ?? 0;
     const hasTip = Boolean(wire.tip && !wire.eat);
-    const baseDirtyScale =
-      s.kind === 'sink' || s.kind === 'plates' ? (this.theme?.stack(s, true) ?? STACKED) : 1;
-    const offsets = dirtyTipOffsets(
-      spot.plate,
-      dirty > 0,
-      hasTip,
-      s.kind === 'sink' ? undefined : { baseScale: baseDirtyScale, maxSpan: spot.tableSpan },
-    );
+    const single = spot.dishLayouts[1]![0] ?? { x: 0, z: 0, scale: 0.95 };
+    const isTable = s.kind === 'chair' || s.kind === 'table';
+    const ex = spot.dirtyExtras[Math.min(3, Math.max(1, dirty)) as 1 | 2 | 3];
+    const dirtyAt = isTable
+      ? hasTip
+        ? ex.dirty
+        : { x: single.x, z: single.z, scale: ex.dirty.scale }
+      : null;
+    const tipAt = isTable ? (dirty > 0 ? ex.tip : { x: single.x, z: single.z }) : { x: 0, z: 0 };
     if (dirty > 0) {
       const n = Math.min(dirty, 4);
       spot.dirty.show(`dirty${n}`, () => dirtyShape(this.kit, this.ware, n));
-      spot.dirty.size = s.kind === 'sink' ? baseDirtyScale : offsets.dirtyScale;
-      if (s.kind !== 'sink') {
-        spot.dirty.mesh.position.x = offsets.dirty.x;
-        spot.dirty.mesh.position.z = offsets.dirty.z;
+      if (dirtyAt) {
+        spot.dirty.size = dirtyAt.scale;
+        spot.dirty.mesh.position.x = dirtyAt.x;
+        spot.dirty.mesh.position.z = dirtyAt.z;
+      } else {
+        spot.dirty.size = this.theme?.stack(s, true) ?? STACKED;
       }
     } else spot.dirty.hide();
 
@@ -769,8 +765,8 @@ export class PlayView {
     else if (hasTip) spot.extra.show('tip', coins);
     else spot.extra.hide();
     const tip = wire.tip !== undefined && !wire.off && !wire.fire;
-    spot.extra.mesh.position.x = tip ? offsets.tip.x : 0;
-    spot.extra.mesh.position.z = tip ? offsets.tip.z : 0;
+    spot.extra.mesh.position.x = tip ? tipAt.x : 0;
+    spot.extra.mesh.position.z = tip ? tipAt.z : 0;
 
     if (s.kind === 'buffet') {
       const buf = wire.buf;
@@ -788,27 +784,69 @@ export class PlayView {
     } else {
       const on = wire.on ?? [];
       const foodScale = eatFoodScale(wire.eat, f.tick);
+      // 自助餐一位客人只拿一個盤子：所有非飲料的菜合在同一盤，避免疊成好幾盤
+      type Entry =
+        | { kind: 'buffet-plate'; key: string; parts: readonly string[] }
+        | {
+            kind: 'dish';
+            id: string;
+            container: ReturnType<typeof recipeOf>['container'];
+            parts: readonly string[];
+          };
+      const entries: Entry[] = [];
+      if (this.level.service === 'buffet') {
+        const plated = on.filter((id) => recipeOf(id).container !== null);
+        if (plated.length > 0) {
+          const key = [...plated].sort().join('+');
+          entries.push({
+            kind: 'buffet-plate',
+            key,
+            parts: plated.flatMap((id) => recipeOf(id).parts),
+          });
+        }
+        for (const id of on) {
+          const r = recipeOf(id);
+          if (r.container === null) entries.push({ kind: 'dish', id, container: null, parts: r.parts });
+        }
+      } else {
+        for (const id of on) {
+          const r = recipeOf(id);
+          entries.push({ kind: 'dish', id, container: r.container, parts: r.parts });
+        }
+      }
+      const layout = spot.dishLayouts[Math.min(3, entries.length)]!;
       spot.dishes.forEach((slot, i) => {
         const foodSlot = spot.dishFood[i]!;
-        const id = on[i];
-        if (id === undefined) {
+        const entry = entries[i];
+        if (!entry) {
           slot.hide();
           foodSlot.hide();
           return;
         }
-        const r = recipeOf(id);
-        const a = (i / Math.max(1, on.length)) * Math.PI * 2;
-        const far = on.length > 1 ? 0.14 : 0;
-        const px = spot.plate.x + Math.sin(a) * far;
-        const pz = spot.plate.z + Math.cos(a) * far;
-        const dishSize = on.length > 1 ? 0.72 : 0.95;
-        if (r.container !== null) {
-          slot.show(`dish-base:${id}`, () => dishBaseShape(this.kit, r.container, r.parts));
-          slot.mesh.position.set(px, topHeight(s), pz);
+        const pos = layout[i] ?? single;
+        const dishSize = pos.scale;
+        if (entry.kind === 'buffet-plate') {
+          slot.show(`dish-base:buffet`, () => dishBaseShape(this.kit, 'plate', entry.parts));
+          slot.mesh.position.set(pos.x, topHeight(s), pos.z);
           slot.size = dishSize;
           if (foodScale > 0) {
-            foodSlot.show(`dish-food:${id}`, () => dishFoodShape(this.kit, r.container, r.parts));
-            foodSlot.mesh.position.set(px, topHeight(s) + 0.018 * dishSize * (1 - foodScale), pz);
+            foodSlot.show(`dish-food:buffet:${entry.key}`, () =>
+              dishFoodShape(this.kit, 'plate', entry.parts),
+            );
+            foodSlot.mesh.position.set(pos.x, topHeight(s) + 0.018 * dishSize * (1 - foodScale), pos.z);
+            foodSlot.size = dishSize * foodScale;
+          } else {
+            foodSlot.hide();
+          }
+        } else if (entry.container !== null) {
+          slot.show(`dish-base:${entry.id}`, () => dishBaseShape(this.kit, entry.container, entry.parts));
+          slot.mesh.position.set(pos.x, topHeight(s), pos.z);
+          slot.size = dishSize;
+          if (foodScale > 0) {
+            foodSlot.show(`dish-food:${entry.id}`, () =>
+              dishFoodShape(this.kit, entry.container, entry.parts),
+            );
+            foodSlot.mesh.position.set(pos.x, topHeight(s) + 0.018 * dishSize * (1 - foodScale), pos.z);
             foodSlot.size = dishSize * foodScale;
           } else {
             foodSlot.hide();
@@ -816,8 +854,8 @@ export class PlayView {
         } else {
           slot.hide();
           if (foodScale > 0) {
-            foodSlot.show(`dish:${id}`, () => dishShape(this.kit, null, r.parts));
-            foodSlot.mesh.position.set(px, topHeight(s), pz);
+            foodSlot.show(`dish:${entry.id}`, () => dishShape(this.kit, null, entry.parts));
+            foodSlot.mesh.position.set(pos.x, topHeight(s), pos.z);
             foodSlot.size = dishSize * foodScale;
           } else {
             foodSlot.hide();
