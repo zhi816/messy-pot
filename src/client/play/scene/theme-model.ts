@@ -1,12 +1,12 @@
 import type { LevelDef, LevelMap, Station, VenueId } from '../../../shared/levels/types.ts';
-import { parsePart, splitMix } from '../../../shared/recipes.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing } from '../model/seats.ts';
 import { PEOPLE, worldX, worldZ } from '../model/view.ts';
 import { type ChefModel, LIMBS, type Limb } from './chef-model.ts';
 import { foodShape } from './food.ts';
 import { Kit, type Palette, type Part } from './kit.ts';
-import { EMPTY, fuse, keepFaces, keepNear, put, rgb, type Shape } from './shape.ts';
+import { type ColorBook, type Colors, Library, type Source, shaded, type Triple } from './library.ts';
+import { EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
 
 /**
  * 新一套模型的上色和組裝。檔案怎麼來見 theme.ts，這裡只有計算，單元測試可以直接用。
@@ -15,17 +15,10 @@ import { EMPTY, fuse, keepFaces, keepNear, put, rgb, type Shape } from './shape.
  * - 公仔、客人：（暗角, 往第二個顏色混多少），色票寫在零件名稱旁邊
  */
 
-type Colors = Readonly<Record<string, string>>;
 type Gloss = Readonly<Record<string, number>>;
-type Triple = readonly [number, number, number];
 
-/** 店面、桌椅、食物的色票本 */
-export interface Book {
-  slots: readonly string[];
-  palette: Colors;
-  blend: Colors;
-  gloss: Gloss;
-  venues?: Readonly<Record<string, Colors>>;
+/** 店面和桌椅的色票本 */
+export interface Book extends ColorBook {
   /** 桌椅才有：哪種桌子在哪個場地配哪張椅子 */
   seats?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** 桌椅才有：每個場地的門 */
@@ -61,83 +54,13 @@ export interface ShopPlan {
   door: { cell: readonly [number, number] };
   floor: readonly (readonly [string, number, number, number])[];
 }
-interface Source<B> {
-  parts: readonly Part[];
-  book: B;
-}
 export interface Sources {
   shop: Source<Book>;
-  /** 店面那邊做來擺著看的披薩、麵團、起司；正式的食材做好前先用 */
-  fillers: Source<Book>;
   /** 第二版廚具：水龍頭和瀝水架、食材箱、砧板、盤架、垃圾桶 */
   tools: Source<Book>;
   dining: Source<Book>;
-  foods: Source<Book>;
   dolls: Source<DollBook>;
   guests: Source<GuestBook>;
-}
-
-/** 照不到光的地方偏暖，不是偏灰 */
-const DARK: Triple = [0.68, 0.51, 0.46];
-
-/** 一塊零件上色。of：這個頂點的兩個顏色、兩個亮度、混多少 */
-function shaded(
-  part: Part,
-  of: (v: number) => { a: Triple; b: Triple; ga: number; gb: number; mix: number },
-): Shape {
-  const n = part.p.length / 3;
-  const c = new Float32Array(n * 3);
-  const g = new Float32Array(n);
-  for (let v = 0; v < n; v++) {
-    const open = part.tag?.[v * 4] ?? 1;
-    const { a, b, ga, gb, mix } = of(v);
-    for (let k = 0; k < 3; k++)
-      c[v * 3 + k] = (a[k]! + (b[k]! - a[k]!) * mix) * (DARK[k]! + (1 - DARK[k]!) * open);
-    g[v] = ga + (gb - ga) * mix;
-  }
-  return { p: part.p, n: part.n, i: part.i, c, g };
-}
-
-/** 店面、桌椅、食物：上好色的零件，要用到才算 */
-class Library {
-  private readonly parts: ReadonlyMap<string, Part>;
-  private readonly made = new Map<string, Shape>();
-  private readonly table: { a: Triple; b: Triple; ga: number; gb: number }[];
-
-  constructor({ parts, book }: Source<Book>, venue?: string) {
-    this.parts = new Map(parts.map((p) => [p.name, p]));
-    const pal = { ...book.palette, ...(venue && book.venues?.[venue]) };
-    this.table = book.slots.map((slot) => {
-      const second = book.blend[slot];
-      const ga = book.gloss[slot] ?? 0;
-      return {
-        a: rgb(pal[slot] ?? '#ff00ff'),
-        b: rgb(pal[second ?? slot] ?? '#ff00ff'),
-        ga,
-        gb: second ? (book.gloss[second] ?? ga) : ga,
-      };
-    });
-  }
-  has(name: string): boolean {
-    return this.parts.has(name);
-  }
-  raw(name: string): Part | undefined {
-    return this.parts.get(name);
-  }
-  get(name: string): Shape {
-    let shape = this.made.get(name);
-    if (!shape) {
-      const part = this.parts.get(name);
-      shape = part
-        ? shaded(part, (v) => ({
-            ...this.table[Math.round((part.tag?.[v * 4 + 1] ?? 0) * 63)]!,
-            mix: part.tag?.[v * 4 + 2] ?? 0,
-          }))
-        : EMPTY;
-      this.made.set(name, shape);
-    }
-    return shape;
-  }
 }
 
 /** 公仔和客人的一塊零件：整塊兩個顏色 */
@@ -230,25 +153,8 @@ const lit = (hex: string): string =>
     })
     .join('')}`;
 
-/** 麵團是烤前的麥色、起司是亮白色，箱子裡和食譜欄都要一眼分得出來 */
-const DOUGH: Colors = { petalB: '#dcae6c', gold: '#c48a45' };
-const CHEESE: Colors = { trim: '#ffffff', trimDeep: '#dfe6e6' };
-/** 食材箱裡怎麼擺：[x, y, z, 大小]。麵團是幾塊扁的大餅，起司是一堆小圓球 */
+/** 食材箱裡怎麼擺：[x, y, z, 大小] */
 type Pile = readonly (readonly [number, number, number, number])[];
-const PILES: Readonly<Record<string, Pile>> = {
-  dough: [
-    [-0.13, 0, -0.1, 1.15],
-    [0.13, 0, -0.1, 1.15],
-    [-0.13, 0, 0.11, 1.15],
-    [0.13, 0, 0.11, 1.15],
-    [0, 0.06, 0.01, 1.25],
-  ],
-  mozzarella: [
-    ...[-0.19, 0, 0.19].flatMap((x) => [-0.13, 0.13].map((z) => [x, 0.01, z, 0.98] as const)),
-    [-0.095, 0.05, 0, 0.98],
-    [0.095, 0.05, 0, 0.98],
-  ],
-};
 const PILE: Pile = [
   [-0.13, 0.025, -0.1, 1.1],
   [0.13, 0.025, -0.1, 1.1],
@@ -257,56 +163,18 @@ const PILE: Pile = [
   [0, 0.085, 0.01, 1.25],
 ];
 
-/** 披薩的半徑本來是 0.2 公尺，縮到盤子和窯都放得下 */
-const PIZZA = 0.85;
-/** 三片排成一圈的第 k 片 */
-const spot = (k: number, far: number, y: number) => {
-  const t = (k / 3) * Math.PI * 2 + 0.5;
-  return { x: Math.cos(t) * far, y, z: Math.sin(t) * far };
-};
-
-/** 這一關用的素材：有新模型的用新的，其他照舊 */
+/** 這一關用的素材：還沒有新模型的廚具換成和店面同一組顏色 */
 class ThemeKit extends Kit {
   constructor(
     base: Kit,
-    private readonly foods: Library,
-    private readonly fillers: Library,
     private readonly tools: Colors,
   ) {
     super(base.made);
   }
-  /** 端在手上和桌上的盤子：半徑 0.2 公尺，剛好放得下披薩 */
-  override readonly plate = 1.2;
   override palette(venue: VenueId): Palette {
     const { pal, light } = super.palette(venue);
     const tools = Object.fromEntries(Object.entries(this.tools).map(([k, hex]) => [k, lit(hex)]));
     return { pal: { ...pal, ...tools }, bg: '#8f9f76', light };
-  }
-  /** 披薩相關的料。整箱那幾塊裡挑一塊出來當單顆 */
-  override food(part: string): Shape | null {
-    const { process, item } = parsePart(part);
-    const [base, ...toppings] = splitMix(item);
-    if (base === 'mozzarella') return this.one('fill_cheese', 0.95);
-    if (base === 'mozzarella+') {
-      const slice = put(this.one('fill_cheese', 0.95), { s: [0.72, 0.3, 0.72] });
-      return fuse(...[0, 1, 2].map((k) => put(slice, spot(k, 0.052, k * 0.008))));
-    }
-    if (base !== 'dough') return null;
-    if (toppings.length > 1 || process)
-      return put(this.fillers.get(process ? 'fill_pizza' : 'fill_pizza_raw'), { s: PIZZA });
-    const dough = this.one('fill_dough', 1);
-    if (toppings.length === 0) return put(dough, { s: [1.3, 0.72, 1.3] });
-    // 還沒放齊：壓平的麵團，上面是放好的那樣料
-    return fuse(put(dough, { s: [2.1, 0.3, 2.1] }), put(foodShape(this, toppings[0]!), { y: 0.028 }));
-  }
-  /** 那一箱左前方的那一塊，移到正中間 */
-  private one(name: string, spread: number): Shape {
-    const [x, z] = [-0.1 * spread, 0.09 * spread];
-    const near = keepNear(this.fillers.get(name), x, z, 0.0745);
-    return put(near, { x: -x, z: -z });
-  }
-  override item(name: string): Shape {
-    return this.foods.has(name) ? this.foods.get(name) : super.item(name);
   }
 }
 
@@ -348,14 +216,7 @@ export class Theme {
     private readonly plan: ShopPlan,
     private readonly from: Sources,
   ) {
-    const { parts, book } = from.fillers;
-    const fillers = { ...book, palette: { ...book.palette, ...DOUGH, ...CHEESE } };
-    this.kit = new ThemeKit(
-      base,
-      new Library(from.foods),
-      new Library({ parts, book: fillers }, plan.venue),
-      from.tools.book.palette,
-    );
+    this.kit = new ThemeKit(base, from.tools.book.palette);
     this.tools = new Library(from.tools);
     this.shop = new Library(from.shop, plan.venue);
     this.hall = new Library(from.dining, plan.venue);
@@ -414,10 +275,9 @@ export class Theme {
         return onTop('board');
       case 'box': {
         const food = foodShape(this.kit, s.item!);
-        const pile = PILES[s.item!] ?? PILE;
         return fuse(
           onTop('crate'),
-          ...pile.map(([x, y, z, size], k) => put(food, { x, y: 0.565 + y, z, ry: k * 1.3, s: size })),
+          ...PILE.map(([x, y, z, size], k) => put(food, { x, y: 0.565 + y, z, ry: k * 1.3, s: size })),
         );
       }
       case 'plates':

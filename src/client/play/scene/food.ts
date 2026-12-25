@@ -1,10 +1,10 @@
 import { type Container, parsePart } from '../../../shared/recipes.ts';
-import { BURNT, type Item, type Part } from '../../../shared/sim/types.ts';
+import type { Item, Part } from '../../../shared/sim/types.ts';
 import type { Kit } from './kit.ts';
 import { ball, box, dice, disc, EMPTY, fuse, pill, put, ring, type Shape } from './shape.ts';
 
 /**
- * 每一種食材、料理和容器的樣子。底部在 y=0、放在半徑約 0.12 公尺的圈裡。
+ * 每一種食材、料理和容器的樣子。有新模型的（披薩、炸物、番茄、蛋…）從 foods-lite.glb 來，其他的在這裡畫。底部在 y=0、放在半徑約 0.12 公尺的圈裡。
  * 俯看也要分得出來：生的保留整顆的外形，切好的散成小塊，煮好的顏色變深。
  */
 type Build = (kit: Kit) => Shape;
@@ -69,8 +69,6 @@ function teaCup(tea: string | null): Shape {
 
 const FOOD: Readonly<Record<string, Build>> = {
   // ── 番茄、麵、蔥、小黃瓜 ──
-  tomato: (k) => k.item('item_tomato_raw'),
-  'tomato+': (k) => k.item('item_tomato_cut'),
   'boil(tomato+)': () =>
     fuse(
       disc(0.082, 0.016, '#e5533d', 0.006),
@@ -176,27 +174,6 @@ const FOOD: Readonly<Record<string, Build>> = {
   'grill(fish+)': (k) => put(k.item('item_fish_cooked'), { s: 1.25 }),
 
   // ── 青菜 ──
-  greens: () =>
-    fuse(
-      ...[-1.5, -0.5, 0.5, 1.5].map((i) =>
-        fuse(
-          put(pill(0.015, 0.1, '#e4f2c4', 8), {
-            x: i * 0.022,
-            y: 0.022,
-            z: 0.06,
-            rx: Math.PI / 2,
-            ry: i * 0.12,
-          }),
-          put(ball(0.05, i % 1 > 0 ? '#58a14f' : '#6cb65c', 10), {
-            x: i * 0.042,
-            y: 0.034,
-            z: -0.045,
-            s: [0.75, 0.38, 1.35],
-            ry: -i * 0.18,
-          }),
-        ),
-      ),
-    ),
   'greens+': () => mound(['#6cb65c', '#8fce78', '#e4f2c4'], 21, 12),
   'stirfry(greens+)': () => mound(['#3f8a45', '#57a653', '#b9d98a'], 22, 16),
   cabbage: () =>
@@ -260,8 +237,6 @@ const FOOD: Readonly<Record<string, Build>> = {
       disc(0.112, 0.014, '#f0c274', 0.006, 0.112, 24),
       scatter(10, 32, 0.09, () => put(disc(0.014, 0.003, '#c98433', 0.001, 0.014, 8), { y: 0.0135 })),
     ),
-  egg: (k) => k.item('item_egg_raw'),
-  'grill(egg)': (k) => put(k.item('item_egg_cooked'), { s: 1.1 }),
   cup: () => teaCup(null),
   'pour(cup)': () => teaCup('#c98f5f'),
   bun: () =>
@@ -307,19 +282,15 @@ function memo(kit: Kit, key: string, make: () => Shape): Shape {
   return shape;
 }
 
-/** 有沒有替這份料做過模型；測試用它確認沒有漏掉的 */
-export const hasFood = (part: Part): boolean => part === BURNT || part in FOOD;
-
 export function foodShape(kit: Kit, part: Part): Shape {
   return memo(kit, part, () => {
-    if (part === BURNT) return put(kit.item('item_burnt'), { s: 1.15 });
     const own = kit.food(part);
     if (own) return own;
     const build = FOOD[part];
     if (build) return build(kit);
     // 新食材還沒有模型：先用同一種食材的生料或一顆球頂著，不讓畫面壞掉
     const { item } = parsePart(part);
-    return FOOD[item]?.(kit) ?? put(ball(0.07, '#d9c3a5'), { y: 0.07 });
+    return kit.food(item) ?? FOOD[item]?.(kit) ?? put(ball(0.07, '#d9c3a5'), { y: 0.07 });
   });
 }
 
@@ -385,11 +356,19 @@ function spread(kit: Kit, parts: readonly Part[], y: number, far: number, size: 
   );
 }
 
+/** 盤子的平底離桌面多高：一份料放在平底上，幾份分開放會靠近盤邊，墊高一點才不會陷進去 */
+const PLATE = 0.0165;
+const onPlate = (kit: Kit, parts: readonly Part[]): number =>
+  parts.length > 1 ? 0.02 : (kit.foodLift(parts[0] ?? '') ?? PLATE);
+
 export function wareShape(kit: Kit, ware: Ware, parts: readonly Part[]): Shape {
   return memo(kit, `${ware}[${parts.join()}]`, () => {
     if (ware === 'plate') {
       if (inBowl(parts)) return bowl(kit, parts);
-      return fuse(put(kit.item('ware_plate'), { s: kit.plate }), spread(kit, parts, 0.034, 0.062, 0.75));
+      return fuse(
+        put(kit.item('ware_plate'), { s: kit.plate }),
+        spread(kit, parts, onPlate(kit, parts), 0.062, 0.75),
+      );
     }
     if (ware === 'bag' || ware === 'box') {
       // 攤開的防油紙，俯看才看得到裡面包了什麼
@@ -425,11 +404,12 @@ export function wareShape(kit: Kit, ware: Ware, parts: readonly Part[]): Shape {
 /** 用過的容器，疊 n 個 */
 export function dirtyShape(kit: Kit, ware: Ware, n: number): Shape {
   const count = Math.min(6, Math.max(1, n));
+  const y = ware === 'plate' ? PLATE : 0.034;
   return memo(kit, `${ware}:dirty${count}`, () => {
     const one = fuse(
       wareShape(kit, ware, []),
-      put(ball(0.05, '#9c6238', 10), { x: 0.02, y: 0.034, z: 0.01, s: [1.1, 0.12, 0.8] }),
-      put(ball(0.022, '#7dbb6f', 8), { x: -0.05, y: 0.036, z: -0.03, s: [1, 0.25, 1] }),
+      put(ball(0.05, '#9c6238', 10), { x: 0.02, y, z: 0.01, s: [1.1, 0.12, 0.8] }),
+      put(ball(0.022, '#7dbb6f', 8), { x: -0.05, y: y + 0.002, z: -0.03, s: [1, 0.25, 1] }),
     );
     return fuse(
       ...Array.from({ length: count }, (_, k) => put(one, { x: (k % 2) * 0.012, y: k * 0.03, ry: k * 0.7 })),

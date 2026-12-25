@@ -21,12 +21,12 @@
 |---|---|
 | `shops/shops-lite.glb`（含還沒用的 4-2、4-3、5-1、5-2） | 480 KB |
 | `characters/dolls-lite.glb` | 348 KB |
-| `shops/fillers.glb`（暫用的披薩、麵團、起司） | 186 KB |
 | `guests/guests-lite.glb` | 160 KB |
-| `ingredients/foods-lite.glb` | 101 KB |
 | `dining/dining-lite.glb` | 77 KB |
 | `shops/tools.glb`（水槽、食材箱、砧板、盤架、垃圾桶） | 54 KB |
-| 合計 | 約 1.41 MB，另外加 34 KB 程式 |
+| 合計 | 約 1.12 MB，另外加 34 KB 程式 |
+
+食物（`ingredients/foods-lite.glb`，249 KB）從 2026-12-25 起每一關都用，算在首次載入裡；暫用的 `shops/fillers.glb` 已經拿掉。
 
 ## 面數
 | 東西 | 三角面 |
@@ -37,7 +37,6 @@
 
 ## 還缺的模型
 缺的先用現成的頂著，等建模那邊做好再換。
-- 正式的麵團、莫札瑞拉（整顆、切好）、生的和烤好的瑪格麗特披薩：現在用店面預覽圖的示意模型
 - 烤焦的披薩：現在用舊的通用焦黑模型
 - 食譜欄的刀和砧板、烤盤小圖：還是舊模型
 - 公仔面數再少一點，回到 5,000 以下
