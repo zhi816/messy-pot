@@ -318,9 +318,7 @@ if (WHAT === 'stills') {
     await dressed(page);
     await settle(page);
     await both(page, '主畫面版_直的_大廳轉90度');
-    await c
-      .button(new RegExp(`^${levelById('4-1')!.name}，`))
-      .tap();
+    await c.button(new RegExp(`^${levelById('4-1')!.name}，`)).tap();
     await expect.poll(() => c.room!.level, { timeout: 20_000 }).toBe('4-1');
     await c.button(/^開始/).tap();
     await page.locator('.today').waitFor({ timeout: 90_000 });
@@ -328,8 +326,10 @@ if (WHAT === 'stills') {
     await both(page, '主畫面版_直的_今日菜單轉90度');
     await c
       .button(/^看好了/)
-      .tap({ timeout: 5000 })
-      .catch(() => {});
+      .tap({ timeout: after ? 60_000 : 5000 })
+      .catch((e) => {
+        if (after) throw e;
+      });
     await c.phase('playing', 40_000);
     await settle(page, 2600);
     await both(page, `主畫面版_直的_遊戲轉90度_${c.room!.level}`);
@@ -372,9 +372,12 @@ if (WHAT === 'stills') {
     await pair('1今日菜單');
     await a
       .button(/^看好了/)
-      .tap({ timeout: 5000 })
-      .catch(() => {});
+      .tap({ timeout: after ? 60_000 : 5000 })
+      .catch((e) => {
+        if (after) throw e;
+      });
     if (after) {
+      await expect.poll(() => a.room!.seats.filter((x) => x.loaded).length, { timeout: 10_000 }).toBe(3);
       await settle(a.page, 6500);
       console.log('CHECK', `${id} 少一個人按，等 6.5 秒後的階段`, a.room!.phase);
       await shoot(a.page, `${id}_2等其他人_667x325`);
