@@ -518,7 +518,7 @@ describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）'
 });
 
 describe('W63：單畫面新店面', () => {
-  const SINGLE_IDS = ['4-2'] as const;
+  const SINGLE_IDS = ['4-2', '4-3'] as const;
   let baseKit: Kit;
   let sharedDining: Part[];
   let sharedGuests: Part[];
