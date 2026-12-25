@@ -298,6 +298,8 @@ export interface OrderView {
   table: string | null;
   /** 櫃檯模式：站在第幾個站位 */
   stand: number | undefined;
+  /** 哪個 tick 出現的 */
+  born: number;
 }
 
 export function orderViews(entities: Entities, tick: number): OrderView[] {
@@ -321,6 +323,7 @@ export function orderViews(entities: Entities, tick: number): OrderView[] {
         again: o.again === 1,
         table: o.at ?? null,
         stand: o.stand,
+        born: o.b,
       },
     });
   }

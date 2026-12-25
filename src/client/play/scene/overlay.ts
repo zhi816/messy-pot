@@ -18,6 +18,7 @@ import {
   waitingBox,
   within,
 } from '../model/bubbles.ts';
+import { walkingIn } from '../model/guests.ts';
 import { alertPlaces, clearOfHud } from '../model/hints.ts';
 import { type CallView, callView, EMOTES, moodOf, type OrderView, orderViews } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
@@ -207,7 +208,8 @@ export class Overlay {
       const wire = f.entities.get(s.id) as StationWire | undefined;
       if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell);
     }
-    const orders = orderViews(f.entities, f.tick);
+    // 剛開工的客人還在走進來，坐好了泡泡才出來
+    const orders = orderViews(f.entities, f.tick).filter((o) => !walkingIn({ b: o.born }, f.tick));
     const call = callView(f.entities, f.tick);
     this.arrange(f, orders, call, rect);
     this.partySigns = partySignViews(

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'preact/hooks';
 import { levelById, VENUES } from '../../../shared/levels/index.ts';
 import type { LevelDef } from '../../../shared/levels/types.ts';
-import type { RoomState } from '../../../shared/protocol.ts';
+import type { RoomState, SeatInfo } from '../../../shared/protocol.ts';
 import { recipeOf } from '../../../shared/recipes.ts';
 import type { Session } from '../../contract.ts';
 import { howTo, marksOf, menuOf, partSteps, tipsFor, wareName } from '../model/hud.ts';
+import { type MenuFit, menuFit } from '../model/menu-fit.ts';
 import { facePic, rawPic, scenePic, starPic, toolPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { Button, Icon, Pic, useBeat } from './parts.tsx';
 
-/** 按下開始到動手之間：提示卡（還在載入）→ 今日菜單 → 3、2、1 → 開工 */
+/** 按下開始到動手之間：提示卡（還在載入）→ 今日菜單 → 開工 */
 
 type Props = { store: Store; session: Session; room: RoomState };
 
@@ -71,6 +72,14 @@ export function Tip({ store, room, wait }: Omit<Props, 'session'> & { wait: bool
   );
 }
 
+/** 牌子排法交給樣式表 */
+const sizes = (f: MenuFit) => ({
+  '--card': `${f.card}rem`,
+  '--dish': `${f.dish}rem`,
+  '--icon': `${f.icon}rem`,
+  '--name': `${f.name}rem`,
+});
+
 /** 每道菜掛一塊牌子：成品、名字、食材和廚具 */
 function Plate({ store, id }: { store: Store; id: string }) {
   const { name, batch } = recipeOf(id);
@@ -98,23 +107,29 @@ function Plate({ store, id }: { store: Store; id: string }) {
   );
 }
 
-/** 今日菜單，蓋在廚房上。看完（或時間到）才跟伺服器說準備好了 */
+/**
+ * 今日菜單，蓋在廚房上。連著的人全部按了「看好了」才開工（ADR-0051）：
+ * 不會自己開始，房主也不能先開；還差誰看頭像上的勾
+ */
 export function Menu({ store, session, room }: Props) {
-  useBeat(250);
   const [read, setRead] = useState(false);
   const level = levelById(room.level);
   if (!level) return null;
   const dishes = menuOf(level);
+  const fit = menuFit(dishes);
   const marks = marksOf(session.entities);
   const here = room.seats.filter((s) => !s.wait);
   const mine = here.find((s) => s.i === session.me.value);
   const done = read || mine?.loaded;
-  const slow = here.filter((s) => s.on && !s.loaded && s.i !== mine?.i).map((s) => s.name);
-  const auto = store.readLeft();
-  const limit = store.loadLeft();
+  const online = here.filter((s) => s.on);
+  const ok = (s: SeatInfo) => (s.i === mine?.i ? done : s.loaded);
+  const ready = online.filter(ok).length;
+  const slow = online.filter((s) => !ok(s)).map((s) => s.name);
+  const count = `${ready}/${online.length} 看好了`;
+  const host = room.host === mine?.i;
   return (
     <main class="today">
-      <div class={`hanger n${dishes.length}`}>
+      <div class={fit.rows === 2 ? 'hanger two' : 'hanger'} style={sizes(fit)}>
         <header class="signboard">
           <Pic store={store} id={scenePic(level)} class="thumb" />
           <Place level={level} />
@@ -145,27 +160,45 @@ export function Menu({ store, session, room }: Props) {
         </ul>
       </div>
       <footer>
-        <Button store={store} icon="back" label="離開房間" kind="quiet" back onClick={() => store.leave()} />
+        {host ? (
+          // 有人一直不按時，房主可以帶大家回去選別關
+          <Button
+            store={store}
+            icon="back"
+            label="回選關"
+            kind="quiet"
+            back
+            onClick={() => session.quitLevel()}
+          />
+        ) : (
+          <Button
+            store={store}
+            icon="back"
+            label="離開房間"
+            kind="quiet"
+            back
+            onClick={() => store.leave()}
+          />
+        )}
         <p>{howTo(level).map((t, i) => (i % 2 ? <b key={t}>{t}</b> : t))}</p>
-        <ul class="crew">
-          {here.map((s) => {
-            const ok = s.i === mine?.i ? done : s.loaded;
-            return (
-              <li key={s.i} class={s.on ? (ok ? 'ok' : '') : 'off'}>
+        {here.length > 1 && (
+          <ul class="crew">
+            {here.map((s) => (
+              <li key={s.i} class={s.on ? (ok(s) ? 'ok' : '') : 'off'}>
                 <Pic store={store} id={facePic(s.look)} />
-                {s.on && ok && <Icon name="check" />}
+                {s.on && ok(s) && <Icon name="check" />}
                 <span class="spoken">
                   {s.name}
-                  {s.on ? (ok ? '好了' : '還沒好') : '斷線了'}
+                  {s.on ? (ok(s) ? '看好了' : '還沒看好') : '斷線了'}
                 </span>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        )}
         {done ? (
           <p class="hold" role="status">
-            <b>{slow.length > 0 ? `等${slow.length > 1 ? `${slow.length} 位朋友` : slow[0]}` : '準備開工'}</b>
-            {slow.length > 0 && limit !== null && <small>最多再等 {limit} 秒</small>}
+            <b>{slow.length > 0 ? '等其他人' : '準備開工'}</b>
+            {slow.length > 0 && <small>{count}</small>}
           </p>
         ) : (
           <Button
@@ -178,7 +211,7 @@ export function Menu({ store, session, room }: Props) {
             }}
           >
             看好了
-            {auto !== null && <small>{auto} 秒後自動開始</small>}
+            {online.length > 1 && <small>{count}</small>}
           </Button>
         )}
       </footer>
@@ -193,19 +226,12 @@ export const Shout = ({ text }: { text: string }) => (
   </div>
 );
 
-/** 3、2、1 → 開工！廚房已經在後面，看得到自己站在哪裡 */
+/** 開工！廚房已經在後面，看得到自己站在哪裡 */
 export function Count({ store, session, room }: Props) {
   useBeat(100);
-  const left = room.startAt === undefined ? 0 : Math.ceil((room.startAt - session.serverNow()) / 1000);
-  // 時鐘還沒對準時可能多算一秒，不要跑出 4
-  const text =
-    room.phase === 'countdown' && left > 0
-      ? String(Math.min(3, left))
-      : session.tick() < OPENING_TICKS && !room.pause
-        ? '開工！'
-        : null;
+  const opening = session.tick() < OPENING_TICKS && !room.pause;
   useEffect(() => {
-    if (text) store.audio.ui(text === '開工！' ? 'go' : 'count');
-  }, [store, text]);
-  return text && <Shout text={text} />;
+    if (opening) store.audio.ui('go');
+  }, [store, opening]);
+  return opening && <Shout text="開工！" />;
 }

@@ -38,10 +38,13 @@ test('第一次來的人：開房、朋友從邀請連結進來、玩完一關�
   await host.shot('04-lobby');
 
   await host.button(/^開始/).tap();
-  // 今日菜單：朋友先看好了，房主等時間到自己開始
+  // 今日菜單：朋友先看好了，房主還沒按就不會開始
   await guest.button(/^看好了/).tap();
   await expect(host.page.getByRole('heading', { name: '今日菜單' })).toBeVisible();
+  await host.page.waitForTimeout(8000);
+  expect(host.room!.phase).toBe('loading');
   await host.shot('05-menu');
+  await host.button(/^看好了/).tap();
   for (const c of [host, guest]) await c.phase('playing', 40_000);
   await host.shot('05-start');
   const cooking = Promise.all([host.cookUntil(), guest.cookUntil()]);

@@ -334,7 +334,6 @@ export interface Frame {
   entities: ReadonlyMap<string, Json>;
   terrain: Terrain | null;
   me: number;
-  countdownProgress?: number;
 }
 
 /** 一關的 3D 畫面：每個畫格把伺服器的狀態擺到位 */
@@ -642,8 +641,7 @@ export class PlayView {
     const { w, h } = this.map.grid;
     const here = new Set<string>();
     const taken = new Set<string>();
-    const opts = f.countdownProgress !== undefined ? { countdownProgress: f.countdownProgress } : undefined;
-    const poses = nudgeGuestsFromChefs(this.tracker.update(f.entities, f.tick, opts), f.chefs, this.map.grid);
+    const poses = nudgeGuestsFromChefs(this.tracker.update(f.entities, f.tick), f.chefs, this.map.grid);
     const leaving = new Set(poses.filter((p) => p.phase === 'leaving').map((p) => p.seed));
     for (const p of poses) {
       here.add(p.key);

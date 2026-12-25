@@ -1,5 +1,4 @@
 import { signal } from '@preact/signals';
-import { ROOM } from '../../../shared/config.ts';
 import { cellOf } from '../../../shared/grid.ts';
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
@@ -493,10 +492,6 @@ export class Director {
         }
       }
     }
-    const countdownProgress =
-      room?.phase === 'countdown' && room.startAt !== undefined
-        ? Math.min(1, Math.max(0, 1 - (room.startAt - session.serverNow()) / ROOM.countdownMs))
-        : undefined;
     play.update({
       dt,
       tick,
@@ -504,7 +499,6 @@ export class Director {
       entities: session.entities,
       terrain: session.terrain.peek(),
       me,
-      ...(countdownProgress !== undefined ? { countdownProgress } : {}),
     });
     if (!this.view) return;
     const people: Person[] = [];

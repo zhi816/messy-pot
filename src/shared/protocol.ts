@@ -33,7 +33,7 @@ export type LobbyMsg =
   | { t: 'ready'; on: boolean }
   | { t: 'pick'; level: string }
   | { t: 'start' }
-  /** 素材載完，可以倒數 */
+  /** 今日菜單看好了，可以開工 */
   | { t: 'loaded' }
   | { t: 'pause'; on: boolean }
   /** onDisconnect = 'wait' 時：不等了，繼續 */
@@ -63,7 +63,7 @@ export interface SeatInfo {
   wait?: boolean;
 }
 
-export type Phase = 'lobby' | 'loading' | 'countdown' | 'playing' | 'result';
+export type Phase = 'lobby' | 'loading' | 'playing' | 'result';
 
 export interface PauseInfo {
   /** user = 有人按暫停；empty = 沒有人連著；wait = 等斷線的人（ROOM.onDisconnect = 'wait' 時） */
@@ -134,8 +134,6 @@ export interface RoomState {
   crew: number;
   /** 可以選的關卡：在場所有人解鎖的聯集 */
   unlocked: string[];
-  /** countdown 階段：開始的伺服器時間 */
-  startAt?: number;
   result?: ResultInfo;
 }
 

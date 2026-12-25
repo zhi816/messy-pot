@@ -336,7 +336,7 @@ function Card(p: { store: Store; c: LevelView; on: boolean; onPick: (c: LevelVie
       </span>
       <Pic store={store} id={scenePic(c.level)} class="thumb" />
       <span class="label">
-        <b>{c.level.name}</b>
+        <b class={c.level.name.length > 5 ? 'long' : ''}>{c.level.name}</b>
         <small class={`hard h${c.level.index}`}>
           {c.open ? hardOf(c.level) : c.soon ? '即將開放' : '先過前一關'}
         </small>

@@ -114,7 +114,7 @@ for (const [i, levelId] of levels.entries())
         const key = `${wire?.x},${wire?.y},${JSON.stringify(wire?.h)},${did}`;
         const s = still[n]!;
         const now = Date.now();
-        // 暫停或開場倒數不算
+        // 暫停或看今日菜單不算
         if (key !== s.key || c.room?.pause) Object.assign(s, { key, at: now });
         else if (now - s.at > s.worst) {
           s.worst = now - s.at;
