@@ -32,6 +32,7 @@
 | [docs/art/ART_BIBLE.md](docs/art/ART_BIBLE.md) | 要做任何角色、場景、食材、介面素材時 |
 | [docs/art/KITCHEN_V2.md](docs/art/KITCHEN_V2.md) | 要擺放、替換廚房設備或盆栽，或要把新版廚房接進遊戲時 |
 | [docs/art/dining-v1/README.md](docs/art/dining-v1/README.md) | 要擺客人桌椅、店門，或要把它們接進遊戲時 |
+| [docs/art/late-foods/README.md](docs/art/late-foods/README.md) | 要用披薩館、海灣自助餐的食物模型，或要查食材代號對到哪個模型時 |
 | [docs/design/UI_LAYOUT.md](docs/design/UI_LAYOUT.md) | 要做任何畫面版面、按鈕、觸控時（手機橫向最優先） |
 | [docs/tech/ASSETS.md](docs/tech/ASSETS.md) | 要建模、匯出、載入 3D 素材，或檢查檔案大小時 |
 | [docs/tech/ARCHITECTURE.md](docs/tech/ARCHITECTURE.md) | 要寫前端、伺服器、通訊協定或資料庫時 |
