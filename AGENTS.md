@@ -78,6 +78,9 @@
 | `docs/HANDOFF.md`（只在程式分支） | 要部署，或想知道還有什麼等宇處理時。這份是給宇的清單，不是 AI 之間的交接單 |
 | `docs/playtest/`（只在程式分支） | 想看實際畫面、每一關在瀏覽器玩過的結果時 |
 | [docs/devlog/](docs/devlog/README.md) | 想知道最近做了什麼時 |
+| [docs/ISSUES.md](docs/ISSUES.md) | 想知道宇試玩遇到哪些問題、修到哪、誰在做時（修好並確認的在 [ISSUES_CLOSED.md](docs/ISSUES_CLOSED.md)） |
+| [docs/RELEASES.md](docs/RELEASES.md) | 想知道線上是哪一版、每一版改了什麼，或要定新版本號時 |
+| [deploy-messy-pot](.claude/skills/deploy-messy-pot/SKILL.md) | 宇說要部署、更新線上版或退回上一版時（每次都要宇當場說可以） |
 | [CHANGELOG.md](CHANGELOG.md) | 發佈或合併改動時 |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 加入任何第三方程式、字型、素材時 |
 | [docs/art/ASSET_REGISTER.md](docs/art/ASSET_REGISTER.md) | 每加一個會發佈的素材時（必填） |
