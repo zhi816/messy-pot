@@ -16,6 +16,26 @@
 
 ## 紀錄
 
+### 2026-12-25 23:15｜Antigravity 主代理｜完成（0.1.2 已部署上線）
+- 做了什麼：
+  - 逐一審查、各自跑完 `npm run check` 並 `--no-ff` 合併 6 個 PR 進 `mac/browser-test`：#92（DS22 `a2413b0`）、#93（DS20 `a62eae2`）、#95（DS21 `5db353a`）、#97（DS23 `715cff9`）、#94（W58 `130169c`）、#96（W62 `a23d085`）。
+  - 接入宇 22:58 定案的正式 App 圖示：`public/apple-touch-icon.png`（180×180）、`icon-192.png`、`icon-512.png`、`public/manifest.webmanifest`、更新 `play.html` 與 `docs/art/ASSET_REGISTER.md`（`2ab3065`）。
+  - 升版 `0.1.2`（`20eacc2`），依 `.claude/skills/deploy-messy-pot/SKILL.md` 在獨立資料夾 `~/Documents/messy-pot-deploy-ag` 完成部署。
+  - 更新 `docs/RELEASES.md`（雙分支 `mac/browser-test` `d528f68` 與 `claude/multi-ai-handoff`）、`docs/ISSUES.md`、`docs/AI_BOARD.md`，並在 PR #6 公告。
+- 為什麼這樣做：宇 22:58 明確指示「趕快把可以先合併的都合併 直接0.1.2了因為你額度也要沒了」並提供定案 App 圖示原圖。
+- 怎麼確認的：
+  - 親看 PR #92 截圖（4-3 瑪格麗特披薩溢出與店名）與 PR #96 `w62-level-select.jpg`（25 關即將開放／5 關開放／無個資）。
+  - 部署資料夾 `npm run check`：**67/67 測試檔、1,557/1,557 則全過**，最壞合計 gzip **4,107.2 KB / 5,120.0 KB**。
+  - 資料庫遷移檢查：`No migrations to apply!`；D1 紀錄前後筆數 `[17, 1, 7] → [17, 1, 7]`（**OK 紀錄沒有少**）；暫存清單 `/tmp/messy-pot-deploy` 已刪除。
+  - 線上驗證：JS 雜湊前後一致（`play-92eH3msJ.js`）、圖示 180/192/512 與 `manifest.webmanifest` 全回 HTTP 200；Playwright（`667×375`）雙人實測開房、邀請加入、確認 `SOON_COUNT=25`、5 關開放、開始 `4-1`、`CONSOLE_ERRORS: 0 []`。
+  - 沒測的：還沒用實體 iPhone Safari 實測重新加到主畫面看新圖示。
+- Version ID：
+  - 新版（0.1.2）：`f3eb279b-73bc-4eb2-a842-3fcfe6fcdcc2`（commit `20eacc2`）
+  - 舊版（0.1.1，退回用）：`4f3df05d-cc69-49fa-a2e3-da795b500e9c`（commit `09d65be`）
+- 宇說了什麼（22:58:42）：「給你了（定案 App 圖示原圖） 然後趕快把可以先合併的都合併 直接0.1.2了因為你額度也要沒了」
+- 還沒做完、卡在哪：待其他對話續做 W63／W64（4-2、4-3、5-1、5-2 店面接進遊戲）、W65（防漏稽核網）、PR #87（選 8 隻公仔＋問題 2/3/4/8/12/14/16/19/20/21）、`claude/home-redesign`（主頁重設＋問題 5/17）、`deepseek/ds28-docs-30`（剛推上來還沒審）。
+- 要 Claude 看的：0.1.2 部署結果與所有 6 個合併 commit；`public/icon-512.png`（404 KB）讓總 gzip 到 4,107.2 KB（仍低於 5,120 KB，之後有需要可轉最佳化 PNG/壓縮）。
+
 ### 2026-12-25 22:53｜Antigravity 主代理｜決定
 - 做了什麼：依宇 22:52 指示建立永久三層防漏檢查機制——寫進 `docs/REQUIREMENTS.md`、`docs/LEAD.md` §6.8，並在 `docs/AI_BOARD.md` 新增 **W65**（① `tests/unit/play/clarity.test.ts` 窮舉 `ServiceMode` 與可見文案防呆；② `scripts/audit-screens.mjs` 固定拍 6 種代表情境在今日菜單／開局 0 秒／忙碌中三時刻的聯絡表與 DOM 斷言；③ `docs/playtest/ARCHETYPE_CHECKLIST.md` 部署前盲測清單）。
 - 為什麼這樣做：修正「機器人只讀記憶體不看畫面文案、人工看圖集中在 4-1 披薩館」的結構性盲點，避免日後再漏掉像 5-1 問題 19–21 的體驗錯誤。

@@ -36,7 +36,7 @@
 | | 原本的對話 | 建模對話（新開） |
 |---|---|---|
 | 做什麼 | 程式、接進遊戲、測試、文件 | 只做 3D 模型：店面、道具、餐點 |
-| 順序 | **W62（鎖起未建新款 18 關）→ W63（4-2/4-3/5-1 接進遊戲）→ W64（5-2 與中島地圖同步接進遊戲）→ W65（防漏體驗與畫面自動稽核網）→ W58（進行中）→ W57（已解鎖）→ W40 → W41**（W61 #91、W59 #89 已合併；W37 轉交 DeepSeek DS28；W44 暫緩留給 Claude） | **W54 → W51（已解鎖）→ W52 → W55**（W60 已通過；W53、W56 還不能做） |
+| 順序 | **W63（4-2/4-3/5-1 接進遊戲）→ W64（5-2 與中島地圖同步接進遊戲）→ W65（防漏體驗與畫面自動稽核網）→ W57（已解鎖）→ W40 → W41**（W62 #96、W58 #94、W61 #91、W59 #89 已合併並上線 0.1.2；W37 轉交 DeepSeek DS28；W44 暫緩留給 Claude） | **W54 → W51（已解鎖）→ W52 → W55**（W60 已通過；W53、W56 還不能做） |
 | 留言和 PR 標題開頭 | `[Antigravity]` | `[Antigravity 建模]` |
 | 資料夾 | 你自己原本 clone 的那一個 | `~/Documents/messy-pot-model`，自己 clone |
 | 連接埠 | `PORT=8797 WEB_PORT=5174`、`E2E_PORT=8798` | `PORT=8857 WEB_PORT=5204`、`E2E_PORT=8858` |
@@ -131,14 +131,14 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 
 | 誰 | 順序 | 工作 | 會改的檔案 | 現在能做？ |
 |---|---|---|---|---|
-| **Antigravity** | 1 | **W62** 鎖起還沒建新款的 18 關（宇 22:32 指示，排進 0.1.2） | `src/shared/levels/release.ts`、`tests/unit/levels.test.ts`、`docs/decisions/0048-test-build-locks.md` | **可以，最先做這件** |
-| **Antigravity** | 2 | **W63** 把宇核准的 4-2、4-3、5-1 店面拆成獨立檔並接進遊戲（排進 0.1.2） | `assets/glb/shops/{4-2,4-3,5-1}*`、`assets/glb/manifest.json`、`model/view.ts`、`scene/theme.ts`、相關測試 | **可以，接在 W62 後** |
-| **Antigravity** | 3 | **W64** 把宇核准的 5-2 店面與 `5-2_map.json` 同步接進遊戲（排進 0.1.2） | `docs/levels/data/5-2.json`、`assets/glb/shops/5-2*`、`assets/glb/manifest.json`、`model/view.ts`、`scene/theme.ts`、相關測試 | **可以，接在 W63 後** |
-| **Antigravity** | 4 | **W65** 建立三層防漏體驗與畫面自動稽核網（宇 22:52 指示） | 新增 `tests/unit/play/clarity.test.ts`、`scripts/audit-screens.mjs`、`docs/playtest/ARCHETYPE_CHECKLIST.md`、`package.json`（加 `audit:screens`） | **可以，獨立進行（不碰 UI 程式碼）** |
-| **Antigravity** | 5 | **W58** 換店時放掉上一間店的模型，再重跑 W35 | `scene/theme.ts`、`scene/director.ts`、`docs/playtest/soak.md` | **可以**（#89 已合併，已認領） |
-| **Antigravity** | 6 | **W40** 30 關星線用新的模擬玩家重看一次，只提建議 | 新檔 `docs/playtest/star-check.md` | **可以** |
-| **Antigravity** | 7 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 新檔 `scene/beans.ts`，`scene/theme-model.ts`、`scene/theme.ts`、`scene/play-view.ts`、`scene/director.ts` | **可以**，接在 W58／W40 後 |
-| **Antigravity** | 8 | **W57** 5-6 渡輪大餐的店面接進遊戲 | `scene/theme.ts`、`assets/glb/shops/5-6*`、`assets/glb/manifest.json`、W47 加的測試 | **可以做**（W60 已通過；#80 代班不合併，請從 `origin/antigravity/w50-shop-5-6` `85321fc` 複製 `5-6-lite.glb` 和 `5-6.json`） |
+| **Antigravity** | — | **W62** 鎖起還沒建新款的 18 關（共鎖 25 關，開放 5 關） | #96 | **已完成**（`a23d085`，已合併並上線 0.1.2） |
+| **Antigravity** | 1 | **W63** 把宇核准的 4-2、4-3、5-1 店面拆成獨立檔並接進遊戲 | `assets/glb/shops/{4-2,4-3,5-1}*`、`assets/glb/manifest.json`、`model/view.ts`、`scene/theme.ts`、相關測試 | **可以，最先做這件** |
+| **Antigravity** | 2 | **W64** 把宇核准的 5-2 店面與 `5-2_map.json` 同步接進遊戲 | `docs/levels/data/5-2.json`、`assets/glb/shops/5-2*`、`assets/glb/manifest.json`、`model/view.ts`、`scene/theme.ts`、相關測試 | **可以，接在 W63 後** |
+| **Antigravity** | 3 | **W65** 建立三層防漏體驗與畫面自動稽核網（宇 22:52 指示） | 新增 `tests/unit/play/clarity.test.ts`、`scripts/audit-screens.mjs`、`docs/playtest/ARCHETYPE_CHECKLIST.md`、`package.json`（加 `audit:screens`） | **可以，獨立進行（不碰 UI 程式碼）** |
+| **Antigravity** | — | **W58** 換店時放掉上一間店的模型，再重跑 W35 | #94 | **已完成**（`130169c`，已合併並上線 0.1.2，141.5%→125.0%） |
+| **Antigravity** | 4 | **W40** 30 關星線用新的模擬玩家重看一次，只提建議 | 新檔 `docs/playtest/star-check.md` | **可以** |
+| **Antigravity** | 5 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 新檔 `scene/beans.ts`，`scene/theme-model.ts`、`scene/theme.ts`、`scene/play-view.ts`、`scene/director.ts` | **可以**，接在 W64／W40 後 |
+| **Antigravity** | 6 | **W57** 5-6 渡輪大餐的店面接進遊戲 | `scene/theme.ts`、`assets/glb/shops/5-6*`、`assets/glb/manifest.json`、W47 加的測試 | **可以做**（W60 已通過；#80 代班不合併，請從 `origin/antigravity/w50-shop-5-6` `85321fc` 複製 `5-6-lite.glb` 和 `5-6.json`） |
 | **Antigravity** | — | **W61** 放大廚房裡的盤子（試玩問題 18） | #91 | **已完成**（`6c08b18`，已合併，65/65 檔／1,537 則全過） |
 | **Antigravity** | — | **W59** 4-1 的店面拆成自己的檔案 | #89 | **已完成**（`4b10bf5`，已合併，省 231.0 KB gzip） |
 | **DeepSeek** | — | **W37 → DS28**（已轉交 DeepSeek 分攤，見下面 DeepSeek 表格） | `README.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | 轉交 DeepSeek |
@@ -268,10 +268,10 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 | DS13 | **審查** Antigravity 的 W45 | 不改檔案 | **DeepSeek** | **不用做了**。Claude 審 #85 時已經另外算過，40 張桌子 143,379 種組合都不重疊 |
 | DS19 | **更新需求對照**：併入最新 `mac/browser-test`，重讀最新 `REQUIREMENTS.md` 更新 | `docs/playtest/requirements-gap.md` | **DeepSeek** | **通過**（#86，已合併 `13e3062`） |
 | DS17 | **更新大小表**：六間大店和 W45 都進來了，重算全部檔案和每一關的下載量 | `docs/tech/SIZE_BUDGET.md`、`docs/tech/DOWNLOAD_SIZE.md` | **DeepSeek** | **通過**（#90，已合併 `bb1cc8d`） |
-| DS22 | **算表**：今日菜單每一關幾張卡、每張幾個步驟圖示，哪些會超出卡片；還有哪些店名會超出選關的卡片（試玩問題 14、16；不改 UI，給 Claude 直接照修） | 新增 `docs/playtest/menu-overflow.md` | **DeepSeek** | **進行中**（已認領） |
-| DS20 | **列測試情況**：「所有人按了才開始」和「先備料、客人晚點來」的新規則，每種情況要怎麼試、該看到什麼 | 新增 `docs/playtest/READY_PREP_CASES.md` | **DeepSeek** | **4. 可以做** |
-| DS21 | **算表**：30 關現在的客人幾秒來、幾位、大桌什麼時候到，1 到 4 人各一份 | 新增 `docs/levels/drafts/ARRIVALS_NOW.md` | **DeepSeek** | **5. 可以做** |
-| DS23 | **補測試**：個人紀錄的讀取和合併，目前一則測試都沒有 | 新增 `tests/unit/platform/records.test.ts` | **DeepSeek** | **6. 可以做** |
+| DS22 | **算表**：今日菜單每一關幾張卡、每張幾個步驟圖示，哪些會超出卡片；還有哪些店名會超出選關的卡片（試玩問題 14、16；不改 UI，給 Claude 直接照修） | 新增 `docs/playtest/menu-overflow.md` | **DeepSeek** | **通過**（#92，已合併 `a2413b0`） |
+| DS20 | **列測試情況**：「所有人按了才開始」和「先備料、客人晚點來」的新規則，每種情況要怎麼試、該看到什麼 | 新增 `docs/playtest/READY_PREP_CASES.md` | **DeepSeek** | **通過**（#93，已合併 `a62eae2`） |
+| DS21 | **算表**：30 關現在的客人幾秒來、幾位、大桌什麼時候到，1 到 4 人各一份 | 新增 `docs/levels/drafts/ARRIVALS_NOW.md` | **DeepSeek** | **通過**（#95，已合併 `5db353a`） |
+| DS23 | **補測試**：個人紀錄的讀取和合併，目前一則測試都沒有 | 新增 `tests/unit/platform/records.test.ts` | **DeepSeek** | **通過**（#97，已合併 `715cff9`） |
 | DS27 | **算表**：5-3 加大成 13×9 的前置量化檢查（不改地圖、不改 `src/`、不重算星線） | 新增 `docs/levels/drafts/5-3_SIZE_CHECK.md` | **DeepSeek** | **7. 可以做** |
 | DS28 | **文件對齊 30 關**（原 W37 轉交分攤）：待 W62 合併後對齊最新鎖關狀態（5 關開放、25 關先鎖住） | `README.md` 狀態那幾行、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | **DeepSeek** | **8. 可以做**（待 W62 合併後對齊最新鎖關數） |
 | DS29 | **補測試**：`profile.ts` 與 `storage.ts` 的壞資料、缺欄、造型／ID 回退與讀寫邊界 | 新增 `tests/unit/platform/profile-storage.test.ts` | **DeepSeek** | **9. 可以做** |
@@ -1024,6 +1024,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。30 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-25 23:14 [代理主管] 合併 #92（DS22 `a2413b0`）、#93（DS20 `a62eae2`）、#95（DS21 `5db353a`）、#97（DS23 `715cff9`）、#94（W58 `130169c`）、#96（W62 `a23d085`）進 `mac/browser-test`（逐一跑過 `npm run check`，67/67 檔、1,557/1,557 則全過）；接上宇定案的正式 App 圖示與 `manifest.webmanifest`（`2ab3065`，問題 6），升版 `0.1.2`（`20eacc2`，4,107.2 KB / 5,120.0 KB），依 `deploy-messy-pot` skill 正式部署上線（Version ID：`f3eb279b-73bc-4eb2-a842-3fcfe6fcdcc2`，舊：`4f3df05d-cc69-49fa-a2e3-da795b500e9c`，D1 紀錄 `[17, 1, 7] → [17, 1, 7]` 零遺失，線上雙人實測 25 關鎖定／5 關開放／零 console error）。
 - 2026-12-25 22:53 [代理主管] 依宇 22:52 要求建立永久三層防漏檢查機制：更新 `REQUIREMENTS.md`、`LEAD.md` §6.8（合併／部署前須涵蓋受影響的玩法代表關與今日菜單／開局 0 秒／忙碌中三時刻），並在協作板新增 **W65**（`tests/unit/play/clarity.test.ts` + `scripts/audit-screens.mjs` + `docs/playtest/ARCHETYPE_CHECKLIST.md`）
 - 2026-12-25 22:43 [代理主管] 合併 #91（W61 放大廚房盤子）進 `mac/browser-test`（`6c08b18`，修 2 行相容 #89 的 `4-1.json`/`4-1-lite.glb` 測試路徑；親看 667/852 前後圖通過；`npm run check` 65/65 檔、1,537/1,537 則全過，gzip 3,554.7 KB）。記錄宇 22:32 核准 4 店（`4-2`、`4-3`、`5-1`、`5-2`）與 3 男生（`辣椒`、`飯糰`、`炸蝦`）及鎖 18 關未建新款指示，派發 **W62→W63→W64**（取消 DS30）。登記試玩 **問題 19–21**（附裁切去狀態列 `docs/issues/19.jpg`）並新增 **DS31** 盤點 30 關缺口表。產出 App 圖示 V4（D1 Wixel／D2 Nano）；記下宇 22:39–22:40 放大特寫錯落方向（V5 遇 503 且 Wixel 免費額度已用完，零花費）與 22:42 主頁重設計交由 Claude Opus 5.5 對話。
 - 2026-12-25 22:25 [代理主管] 5-6（W60 / PR #80 `85321fc`）獲宇 22:20 核准通過（#80 代班不合併），解鎖 **W51（5-4）** 與 **W57（5-6 接進遊戲）**。合併 DeepSeek **#86（DS19）**（`13e3062`）與 **#90（DS17）**（`bb1cc8d`）進 `mac/browser-test`（逐一跑 `npm run check`：64 檔／1,534 則全過，3,554.6 KB gzip）
