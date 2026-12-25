@@ -51,7 +51,7 @@ export class KitchenCueTracker {
   private readonly occupiedSeats = new Set<string>();
   private readonly occupiedStands = new Set<number>();
   private readonly suppressedSeats = new Map<string, number>();
-  private suppressedCounterUntilTick = Number.NEGATIVE_INFINITY;
+  private suppressedCounterExits: number[] = [];
   private pendingExits: number[] = [];
   private prevTick: number | null = null;
   private suppressUntilSec = Number.NEGATIVE_INFINITY;
@@ -85,7 +85,7 @@ export class KitchenCueTracker {
     this.occupiedSeats.clear();
     this.occupiedStands.clear();
     this.suppressedSeats.clear();
-    this.suppressedCounterUntilTick = Number.NEGATIVE_INFINITY;
+    this.suppressedCounterExits = [];
     this.pendingExits = [];
     this.prevTick = null;
     this.suppressUntilSec = Number.NEGATIVE_INFINITY;
@@ -98,6 +98,7 @@ export class KitchenCueTracker {
   /** 重連或切回前景後，在此時間之前靜默更新狀態、不補播 */
   suppress(untilSec: number): void {
     this.suppressUntilSec = Math.max(this.suppressUntilSec, untilSec);
+    this.suppressedCounterExits = [];
     this.pendingExits = [];
     this.stepAcc = 0;
   }
@@ -106,11 +107,7 @@ export class KitchenCueTracker {
   noteEvent(e: GameEvent): void {
     if (e.e !== 'miss' && e.e !== 'leave') return;
     if (e.id) this.suppressedSeats.set(e.id, e.k + NON_PAYING_SUPPRESS_TICKS);
-    else
-      this.suppressedCounterUntilTick = Math.max(
-        this.suppressedCounterUntilTick,
-        e.k + NON_PAYING_SUPPRESS_TICKS,
-      );
+    else this.suppressedCounterExits.push(e.k + NON_PAYING_SUPPRESS_TICKS);
   }
 
   update(input: KitchenCueInput): KitchenCue[] {
@@ -161,6 +158,7 @@ export class KitchenCueTracker {
     for (const [seatId, untilTick] of this.suppressedSeats) {
       if (tick > untilTick) this.suppressedSeats.delete(seatId);
     }
+    this.suppressedCounterExits = this.suppressedCounterExits.filter((untilTick) => tick <= untilTick);
 
     // 2. 客人快離開：每位客人只提醒一次；首幀、重連跳轉、壓制期間靜默標記
     if (jumped || suppressed || !playing) {
@@ -181,6 +179,7 @@ export class KitchenCueTracker {
     // 3. 付完錢走出門的輕微關門聲：首幀、重連跳轉、壓制期間只同步不播
     if (jumped || suppressed) {
       this.pendingExits = [];
+      this.suppressedCounterExits = [];
     } else if (playing) {
       for (const seatId of this.occupiedSeats) {
         if (seatsNow.has(seatId)) continue;
@@ -194,7 +193,10 @@ export class KitchenCueTracker {
       }
       for (const stand of this.occupiedStands) {
         if (standsNow.has(stand)) continue;
-        if (tick <= this.suppressedCounterUntilTick) continue;
+        if (this.suppressedCounterExits.length > 0) {
+          this.suppressedCounterExits.shift();
+          continue;
+        }
         const walkTicks = this.standWalkTicks.get(stand) ?? 0;
         this.pendingExits.push(tick + walkTicks);
       }

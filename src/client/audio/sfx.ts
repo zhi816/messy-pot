@@ -319,9 +319,11 @@ export function sfxFor(e: GameEvent, ctx?: AudioEventContext): SfxName | null {
       }
       return 'take';
     }
-    case 'plate':
-      if (ctx?.container === 'box') return 'pizzaBox';
-      return (e.x as EventMap['plate'] | undefined)?.dish ? 'dish' : 'plate';
+    case 'plate': {
+      const dish = (e.x as EventMap['plate'] | undefined)?.dish;
+      if (ctx?.container === 'box' && dish) return 'pizzaBox';
+      return dish ? 'dish' : 'plate';
+    }
     case 'cook':
       if (ctx?.stationItem === 'bake') return 'cookOven';
       if (ctx?.stationItem === 'fry') return 'cookFryer';

@@ -51,8 +51,8 @@
 | 燒焦（`burnt`） | 食物燒焦扣分 | 有：`sfx.ts:46-49`（`burnt`） | 有：`game.ts:1215`；`director.ts:226`（PR #15 為 `director.ts:269`） | 焦黑外觀與紅字飄字 `−N`（`hud.ts:346-347`） | 無 | 查不到 |
 | 著火（`fire` + 持續） | 爐子起火 | 有：`sfx.ts:50-53`（`fire`）＋持續火焰音軌（`index.ts:205,221`），壓低 `chatter` | 有：`game.ts:1193`；`director.ts:226,292,299`（PR #15 為 `director.ts:269,359`） | 火焰特效＋上方提示「著火了！走過去滅火」（`hud.ts:318-319`）；**還沒有**另一區邊緣提示（`model/screens.ts` 尚未接到畫面） | 畫面缺另一區邊緣提示 | 查不到 |
 | 滅火（`out`） | 火焰被滅掉 | 有：`sfx.ts:54-56`（`out`） | 有：`game.ts:1155`；`director.ts:226`（PR #15 為 `director.ts:269`） | 火焰消失 | 無 | 查不到 |
-| 裝盤（`plate` 無 `dish`） | 把部分食材放進容器 | 有：`sfx.ts`（`plate`，隊友 0.3×） | 有：`director.ts:408`（`container === 'box'` 改播 `pizzaBox`） | 盤子內多出食材 | 已補（W17b） | 查不到 |
-| 湊成一道菜（`plate` 有 `dish` → `dish`） | 食材剛好湊成完整一道菜 | 有：`sfx.ts`（`dish`），`sfx.ts:306` 分流 | 有：`director.ts:408`（`container === 'box'` 改播 `pizzaBox`） | 成品外觀 | 已補（W17b） | 查不到 |
+| 裝盤（`plate` 無 `dish`） | 把部分食材放進容器 | 有：`sfx.ts`（`plate`，隊友 0.3×） | 有：`director.ts:408`（未成菜前仍播 `plate`） | 盤子內多出食材 | 已補（W17b） | 查不到 |
+| 湊成一道菜（`plate` 有 `dish` → `dish`／`pizzaBox`） | 食材剛好湊成完整一道菜 | 有：`sfx.ts`（`dish`／`pizzaBox`），`sfx.ts:323` 分流 | 有：`director.ts:408`（`container === 'box'` 且有 `dish` 時播 `pizzaBox`） | 成品外觀 | 已補（W17b） | 查不到 |
 | 出餐（`serve`） | 送到客人手中 | 有：`sfx.ts:71-81,99`（依 `mood` 播 `serveGreen`／`serveYellow`／`serveRed`；`more > 0` 播 `tip`），`sfx.ts:234-238` | 有：`game.ts:554,761,934`；`director.ts:226`（PR #15 為 `director.ts:269`） | 綠字飄字 `+N`（`hud.ts:340-341`）＋角色跳一下（`director.ts:227-228`） | 無 | 查不到 |
 | 做不到的動作（`nope`） | 不能放、拿錯、還沒好、點未解鎖關卡 | 有：`sfx.ts:111-114`（`nope`，隊友靜音 0×） | 有：`game.ts:430,445,486,597,703,778`、`ui/lobby.tsx:84`（點未解鎖關卡，PR #15 為 `lobby.tsx:56`）；`director.ts:226`（PR #15 為 `director.ts:269`） | 提示文字（`hud.ts:316-317`） | 無 | 查不到 |
 | 丟垃圾（`trash`） | 把東西丟進垃圾桶 | 有：`sfx.ts:57-60`（`trash`，隊友 0.3×） | 有：`game.ts:473`；`director.ts:226`（PR #15 為 `director.ts:269`） | 物品消失 | 無 | 查不到 |

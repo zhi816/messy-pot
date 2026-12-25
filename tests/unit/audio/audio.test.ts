@@ -14,7 +14,14 @@ import {
 import { chatterSpec, DOOR_GAIN, loudness, SFX_NAMES, sfxFor } from '../../../src/client/audio/sfx.ts';
 import { KITCHEN, LOBBY, notesAt, SONG_STEPS } from '../../../src/client/audio/song.ts';
 import type { Json } from '../../../src/shared/entities.ts';
-import { LEVELS } from '../../../src/shared/levels/index.ts';
+import {
+  guestPathToChair,
+  guestPathToStand,
+  guestWalkTicksForDistance,
+  pathDistance,
+} from '../../../src/shared/levels/guest-path.ts';
+import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
+import { parseLevel } from '../../../src/shared/levels/parse.ts';
 import type { GameEvent, RoomState } from '../../../src/shared/protocol.ts';
 import { play } from '../../helpers/play.ts';
 
@@ -96,7 +103,7 @@ describe('音效', () => {
     }
 
     expect(sfxFor({ k: 1, e: 'plate', x: { dish: 'margherita' } }, { container: 'box' })).toBe('pizzaBox');
-    expect(sfxFor({ k: 1, e: 'plate' }, { container: 'box' })).toBe('pizzaBox');
+    expect(sfxFor({ k: 1, e: 'plate' }, { container: 'box' })).toBe('plate');
     expect(sfxFor({ k: 1, e: 'plate', x: { dish: 'margherita' } }, { container: 'plate' })).toBe('dish');
     expect(sfxFor({ k: 1, e: 'plate' }, { container: 'plate' })).toBe('plate');
 
@@ -281,6 +288,151 @@ describe('音效', () => {
         myMoving: true,
       }),
     ).toEqual([]);
+  });
+
+  it('W17b 櫃檯 miss 只抑制一位離場，其他付完錢的櫃檯客人仍播關門聲', () => {
+    const tracker = new KitchenCueTracker();
+    const standOrder = (stand: number): Json =>
+      ({ r: ['cola'], got: 0, b: 100, d: 300, n: 200, stand }) as unknown as Json;
+    const entities = (map: Record<string, Json>) => new Map<string, Json>(Object.entries(map));
+
+    // 首幀兩位客人同時在櫃檯 stand 0、1
+    tracker.update({
+      entities: entities({ o1: standOrder(0), o2: standOrder(1) }),
+      tick: 100,
+      nowSec: 1,
+      dt: 0.05,
+      playing: true,
+      myMoving: false,
+    });
+    // stand 0 因 miss（不帶 id）離開：只壓制 1 位離場，stand 0 不播關門聲
+    tracker.noteEvent({ k: 105, e: 'miss' });
+    expect(
+      tracker.update({
+        entities: entities({ o2: standOrder(1) }),
+        tick: 105,
+        nowSec: 2,
+        dt: 0.05,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([]);
+    // 5 ticks 後 stand 1 付完錢離開：不可被前一次 miss 的 40-tick 全域視窗壓掉
+    expect(
+      tracker.update({
+        entities: entities({}),
+        tick: 110,
+        nowSec: 3,
+        dt: 0.05,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([{ name: 'leave' }]);
+  });
+
+  it('W17b KitchenCueTracker.bind：依真實地圖步行距離延後關門聲（桌邊與櫃檯）', () => {
+    const diningLevel = levelById('1-4')!;
+    const diningMap = parseLevel(diningLevel);
+    const chair = diningMap.stations.find((s) => s.kind === 'chair')!;
+    const chairWalk = guestWalkTicksForDistance(pathDistance(guestPathToChair(diningMap, chair)));
+    expect(chairWalk).toBeGreaterThan(2);
+
+    const diningTracker = new KitchenCueTracker();
+    diningTracker.bind(diningLevel, diningMap);
+    const entities = (map: Record<string, Json>) => new Map<string, Json>(Object.entries(map));
+    const seatOrder = (at: string): Json =>
+      ({ r: ['tomato-salad'], got: 0, b: 100, d: 400, n: 300, at }) as unknown as Json;
+
+    diningTracker.update({
+      entities: entities({ o1: seatOrder(chair.id) }),
+      tick: 100,
+      nowSec: 1,
+      dt: 0.05,
+      playing: true,
+      myMoving: false,
+    });
+    // 剛離開座位時還沒走到門口，不可立刻播關門聲
+    expect(
+      diningTracker.update({
+        entities: entities({}),
+        tick: 101,
+        nowSec: 2,
+        dt: 0.05,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([]);
+    expect(
+      diningTracker.update({
+        entities: entities({}),
+        tick: 101 + chairWalk - 1,
+        nowSec: 2.5,
+        dt: 0.05,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([]);
+    // 走到門口（tick = 101 + chairWalk）時播一次關門聲
+    expect(
+      diningTracker.update({
+        entities: entities({}),
+        tick: 101 + chairWalk,
+        nowSec: 3,
+        dt: 0.05,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([{ name: 'leave' }]);
+
+    // 櫃檯關：bind 後同樣依 stand 到門口的步行距離延後關門聲
+    const counterLevel = levelById('2-1')!;
+    const counterMap = parseLevel(counterLevel);
+    const standWalk = guestWalkTicksForDistance(
+      pathDistance(guestPathToStand(counterLevel.lane!, counterLevel.stand![0]!)),
+    );
+    expect(standWalk).toBeGreaterThan(2);
+
+    const counterTracker = new KitchenCueTracker();
+    counterTracker.bind(counterLevel, counterMap);
+    const standOrder: Json = { r: ['cola'], got: 0, b: 100, d: 400, n: 300, stand: 0 } as unknown as Json;
+    counterTracker.update({
+      entities: entities({ o1: standOrder }),
+      tick: 100,
+      nowSec: 1,
+      dt: 0.05,
+      playing: true,
+      myMoving: false,
+    });
+    expect(
+      counterTracker.update({
+        entities: entities({}),
+        tick: 101,
+        nowSec: 2,
+        dt: 0.05,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([]);
+    expect(
+      counterTracker.update({
+        entities: entities({}),
+        tick: 101 + standWalk - 1,
+        nowSec: 2.5,
+        dt: 0.05,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([]);
+    expect(
+      counterTracker.update({
+        entities: entities({}),
+        tick: 101 + standWalk,
+        nowSec: 3,
+        dt: 0.05,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([{ name: 'leave' }]);
   });
 
   it('W17b 房間進出與準備（RoomAudioTracker）：剛進房與重連不補播', () => {
