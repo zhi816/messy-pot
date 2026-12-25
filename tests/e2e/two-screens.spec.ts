@@ -47,7 +47,7 @@ for (const [i, levelId] of levels.entries())
 
       if (mate) {
         // 一人站一區，把一樣食材放上中間的檯面，另一區的人拿走
-        const crates = map.stations.filter((s) => s.kind === 'crate');
+        const crates = map.stations.filter((s) => s.kind === 'box');
         const inZone = (z: number, list: readonly Station[]) =>
           list.filter((s) => isStationInScreen(layout, z, s));
         const from = inZone(0, crates).length >= inZone(1, crates).length ? 0 : 1;
