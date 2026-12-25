@@ -34,6 +34,7 @@ let urls: (string | null)[];
 let refreshed: number;
 let told: number;
 let awake: string[];
+let uiSfx: string[];
 let create: () => Promise<{ ok: true; code: string } | { ok: false; why: string }>;
 let store: Store;
 
@@ -51,7 +52,7 @@ const room = (patch: Partial<RoomState> = {}): RoomState =>
 
 beforeEach(async () => {
   page = new FakePage();
-  [made, urls, refreshed, told, awake] = [[], [], 0, 0, []];
+  [made, urls, refreshed, told, awake, uiSfx] = [[], [], 0, 0, [], []];
   vi.stubGlobal('document', page);
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal('navigator', {
@@ -93,7 +94,7 @@ beforeEach(async () => {
       rooms: { create: () => create() },
       invite: { setUrl: (code: string | null) => void urls.push(code) },
     } as unknown as Platform,
-    { scene: () => {}, ui: () => {} } as unknown as GameAudio,
+    { scene: () => {}, ui: (name: string) => void uiSfx.push(name) } as unknown as GameAudio,
     { show: () => {}, state: signal('ready') } as unknown as Director,
     connect as never,
   );
@@ -241,6 +242,32 @@ describe('在房間裡', () => {
     s.room.value = room({ phase: 'playing', pause: { why: 'user', seats: [0] } });
     await settle();
     expect(awake).toEqual(['on', 'off']);
+  });
+
+  it('朋友進房、離開與大廳準備會播一次音效；剛進房與重連後不補播', () => {
+    const seat = (i: number, on: boolean, ready: boolean) =>
+      ({ i, name: `P${i}`, look: DEFAULT_LOOK, on, ready }) as RoomState['seats'][number];
+    // 模擬剛進房：先帶著已在場的座位與 me 一起進入房間，不補播
+    store.join('AB2C', false);
+    const s = made.at(-1)!;
+    s.room.value = room({ seats: [seat(0, true, false), seat(1, true, true)] });
+    s.me.value = 0;
+    expect(uiSfx).toEqual([]);
+
+    s.room.value = room({ seats: [seat(0, true, false), seat(1, true, true), seat(2, true, false)] });
+    expect(uiSfx).toEqual(['join']);
+
+    s.room.value = room({ seats: [seat(0, true, false), seat(1, true, true), seat(2, true, true)] });
+    expect(uiSfx).toEqual(['join', 'ready']);
+
+    s.room.value = room({ seats: [seat(0, true, false), seat(1, true, true)] });
+    expect(uiSfx).toEqual(['join', 'ready', 'gone']);
+
+    // 斷線再重連，即使座位狀態變了也不補播
+    (s.link as Signal<string>).value = 'reconnecting';
+    s.room.value = room({ seats: [seat(0, true, false), seat(3, true, true)] });
+    (s.link as Signal<string>).value = 'online';
+    expect(uiSfx).toEqual(['join', 'ready', 'gone']);
   });
 });
 

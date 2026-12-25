@@ -1,6 +1,15 @@
+import type { StationKind } from '../../shared/levels/types.ts';
 import type { GameEvent } from '../../shared/protocol.ts';
+import type { Container } from '../../shared/recipes.ts';
 import type { EventMap } from '../../shared/sim/types.ts';
 import { mallet, noise, pluck, tone, type Voice } from './voices.ts';
+
+/** 觸發音效時已知的設備與關卡資訊，用來區分機器與檯面、設備種類與包裝容器 */
+export interface AudioEventContext {
+  stationKind?: StationKind;
+  stationItem?: string;
+  container?: Container;
+}
 
 /** 每個音效都短而且頻率錯開人聲（約 300–3000 Hz 的能量放輕），通話時才聽得清楚朋友說話。 */
 const SFX = {
@@ -38,11 +47,30 @@ const SFX = {
   dish: (v: Voice) => {
     for (const [i, n] of [79, 83, 86].entries()) mallet({ ...v, t: v.t + i * 0.06 }, n, 0.35, 0.5);
   },
+  pizzaBox: (v: Voice) => {
+    // 外帶披薩盒：紙盒蓋折合脆響＋輕壓收邊＋柔和完成小音（與瓷盤 plate / dish 區分）
+    noise(v, { freq: 1800, to: 1100, len: 0.08, gain: 0.24, filter: 'bandpass', q: 0.9 });
+    noise(v, { freq: 4200, len: 0.04, gain: 0.16, filter: 'highpass', delay: 0.045 });
+    tone(v, { freq: 180, to: 110, len: 0.09, gain: 0.34, delay: 0.05 });
+    mallet({ ...v, t: v.t + 0.095 }, 81, 0.16, 0.24);
+  },
   cooked: (v: Voice) => {
     for (const [i, n] of [88, 88].entries()) {
       tone(v, { freq: 440 * 2 ** ((n - 69) / 12), len: 0.45, gain: 0.32, delay: i * 0.14 });
       tone(v, { freq: 880 * 2 ** ((n - 69) / 12), len: 0.2, gain: 0.1, delay: i * 0.14 });
     }
+  },
+  cookedOven: (v: Voice) => {
+    // 披薩烤爐出爐：機械計時器單下清脆響鈴（與平底鍋雙音 cooked 區分）
+    noise(v, { freq: 3800, len: 0.018, gain: 0.14, filter: 'highpass' });
+    tone(v, { freq: 1568, len: 0.65, gain: 0.32, attack: 0.002 });
+    tone(v, { freq: 1568 * 2.4, len: 0.28, gain: 0.11, attack: 0.002 });
+  },
+  cookedFryer: (v: Voice) => {
+    // 炸鍋起鍋：濾籃抬離油面輕嘶＋上行雙音清脆提示
+    noise(v, { freq: 3800, to: 5200, len: 0.12, gain: 0.16, filter: 'highpass' });
+    mallet({ ...v, t: v.t + 0.03 }, 86, 0.24, 0.4);
+    mallet({ ...v, t: v.t + 0.12 }, 93, 0.34, 0.44);
   },
   warn: (v: Voice) => {
     for (let i = 0; i < 3; i++) {
@@ -110,6 +138,16 @@ const SFX = {
     pluck({ ...v, t: v.t + 0.08 }, 79, 0.2, 0.45);
   },
   cook: (v: Voice) => noise(v, { freq: 2400, to: 1500, len: 0.28, gain: 0.22, q: 0.8, attack: 0.03 }),
+  cookOven: (v: Voice) => {
+    // 烤爐入爐：輕扣爐門＋低溫熱風悶響（與平底鍋滋滋 cook 區分）
+    tone(v, { freq: 220, to: 140, len: 0.075, gain: 0.3 });
+    noise(v, { freq: 900, to: 420, len: 0.26, gain: 0.2, filter: 'lowpass', attack: 0.025 });
+  },
+  cookFryer: (v: Voice) => {
+    // 炸鍋下籃：油面短促爆發泡聲＋細微金屬籃響
+    noise(v, { freq: 3400, to: 2200, len: 0.32, gain: 0.24, filter: 'bandpass', q: 0.9, attack: 0.015 });
+    tone(v, { freq: 1450, len: 0.045, gain: 0.08, delay: 0.01 });
+  },
   // 指名結帳：像店裡的服務鈴，連按兩下，和訂單聲明顯不同
   call: (v: Voice) => {
     for (let i = 0; i < 2; i++) {
@@ -126,6 +164,14 @@ const SFX = {
   half: (v: Voice) => {
     for (const [i, n] of [72, 76, 79, 76, 84].entries()) mallet({ ...v, t: v.t + i * 0.11 }, n, 0.5, 0.5);
   },
+  impatient: (v: Voice) => {
+    // 客人快離開：低頻輕敲兩下＋微弱嘆氣，避開人聲與 warn（990Hz 急促三連嗶）
+    tone(v, { freq: 250, to: 195, type: 'sine', attack: 0.012, len: 0.12, gain: 0.26 });
+    noise(v, { freq: 620, len: 0.03, gain: 0.08, filter: 'bandpass', q: 1.4 });
+    tone(v, { freq: 215, to: 165, type: 'sine', attack: 0.014, len: 0.15, gain: 0.24, delay: 0.18 });
+    noise(v, { freq: 540, len: 0.035, gain: 0.07, filter: 'bandpass', q: 1.4, delay: 0.18 });
+  },
+  step: (v: Voice) => playStep(v, 0),
   miss: (v: Voice) => {
     tone(v, { freq: 330, to: 294, type: 'triangle', len: 0.22, gain: 0.45 });
     tone(v, { freq: 262, to: 208, type: 'triangle', len: 0.38, gain: 0.45, delay: 0.18 });
@@ -247,10 +293,17 @@ export function playChatter(v: Voice, guestId: number): void {
   }
 }
 
+/** 播放自己的極輕腳步聲；parity 讓左右腳音高微幅交替，減少機械感 */
+export function playStep(v: Voice, parity = 0): void {
+  const shift = parity % 2 === 0 ? 1 : 1.06;
+  tone(v, { freq: 125 * shift, to: 78 * shift, type: 'sine', attack: 0.004, len: 0.045, gain: 0.09 });
+  noise(v, { freq: 3400 * shift, len: 0.025, gain: 0.03, filter: 'highpass' });
+}
+
 export const playSfx = (name: SfxName, v: Voice): void => SFX[name](v);
 
 /** 遊戲事件 → 音效；null 表示這個事件不出聲 */
-export function sfxFor(e: GameEvent): SfxName | null {
+export function sfxFor(e: GameEvent, ctx?: AudioEventContext): SfxName | null {
   const name = e.e as keyof EventMap;
   switch (name) {
     case 'guest':
@@ -258,13 +311,25 @@ export function sfxFor(e: GameEvent): SfxName | null {
     case 'party':
       return 'half'; // 整桌客人的預告：和換菜單同一段提醒，大事都用這一段
     case 'take': {
-      const p = (e.x as EventMap['take'] | undefined)?.p;
-      if (p === 'cola') return 'drink';
-      if (p === 'ice-cream') return 'iceCream';
+      // 只有從飲料機／冰淇淋櫃取用才響專屬音；從檯面拿起改回一般拿取聲
+      if (ctx?.stationKind === 'dispenser') {
+        const p = (e.x as EventMap['take'] | undefined)?.p;
+        if (p === 'cola') return 'drink';
+        if (p === 'ice-cream') return 'iceCream';
+      }
       return 'take';
     }
     case 'plate':
+      if (ctx?.container === 'box') return 'pizzaBox';
       return (e.x as EventMap['plate'] | undefined)?.dish ? 'dish' : 'plate';
+    case 'cook':
+      if (ctx?.stationItem === 'bake') return 'cookOven';
+      if (ctx?.stationItem === 'fry') return 'cookFryer';
+      return 'cook';
+    case 'cooked':
+      if (ctx?.stationItem === 'bake') return 'cookedOven';
+      if (ctx?.stationItem === 'fry') return 'cookedFryer';
+      return 'cooked';
     case 'serve': {
       const { mood, more } = e.x as unknown as EventMap['serve'];
       if (more) return 'tip'; // 這位客人還有別的菜沒到：先給輕輕的金幣聲
@@ -280,6 +345,7 @@ const PERSONAL: ReadonlySet<SfxName> = new Set([
   'take',
   'put',
   'plate',
+  'pizzaBox',
   'cut',
   'bread',
   'washed',
@@ -287,12 +353,15 @@ const PERSONAL: ReadonlySet<SfxName> = new Set([
   'nope',
   'ask',
   'cook',
+  'cookOven',
+  'cookFryer',
   'stock',
   'drink',
   'iceCream',
+  'step',
 ]);
 
 export function loudness(name: SfxName, mine: boolean): number {
   if (mine || !PERSONAL.has(name)) return 1;
-  return name === 'nope' ? 0 : 0.3;
+  return name === 'nope' || name === 'step' ? 0 : 0.3;
 }

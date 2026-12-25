@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  IMPATIENT_RATIO,
+  KitchenCueTracker,
+  RoomAudioTracker,
+  STEP_INTERVAL_SEC,
+} from '../../../src/client/audio/cues.ts';
+import {
   CHATTER_DEDUPE_SEC,
   DOOR_DEDUPE_SEC,
   EntranceAudioGate,
@@ -7,8 +13,9 @@ import {
 } from '../../../src/client/audio/gate.ts';
 import { chatterSpec, DOOR_GAIN, loudness, SFX_NAMES, sfxFor } from '../../../src/client/audio/sfx.ts';
 import { KITCHEN, LOBBY, notesAt, SONG_STEPS } from '../../../src/client/audio/song.ts';
+import type { Json } from '../../../src/shared/entities.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
-import type { GameEvent } from '../../../src/shared/protocol.ts';
+import type { GameEvent, RoomState } from '../../../src/shared/protocol.ts';
 import { play } from '../../helpers/play.ts';
 
 describe('音效', () => {
@@ -31,9 +38,16 @@ describe('音效', () => {
     expect(sfxFor({ k: 10, e: 'bread', x: { p: 'drumstick' } })).toBe('bread');
     expect(sfxFor({ k: 11, e: 'stock', x: { r: 'fries', n: 1, cap: 5 } })).toBe('stock');
     expect(sfxFor({ k: 12, e: 'pick', x: { r: 'fries' } })).toBe('pick');
-    expect(sfxFor({ k: 13, e: 'take', x: { p: 'cola' } })).toBe('drink');
-    expect(sfxFor({ k: 14, e: 'take', x: { p: 'ice-cream' } })).toBe('iceCream');
+    expect(sfxFor({ k: 13, e: 'take', x: { p: 'cola' } }, { stationKind: 'dispenser' })).toBe('drink');
+    expect(sfxFor({ k: 14, e: 'take', x: { p: 'ice-cream' } }, { stationKind: 'dispenser' })).toBe(
+      'iceCream',
+    );
     expect(sfxFor({ k: 15, e: 'take', x: { p: 'tomato' } })).toBe('take');
+    // 從檯面／輸送帶拿起或缺少設備類型時，不能再誤響機器聲
+    expect(sfxFor({ k: 16, e: 'take', x: { p: 'cola' } }, { stationKind: 'counter' })).toBe('take');
+    expect(sfxFor({ k: 17, e: 'take', x: { p: 'ice-cream' } }, { stationKind: 'counter' })).toBe('take');
+    expect(sfxFor({ k: 18, e: 'take', x: { p: 'cola' } }, { stationKind: 'belt' })).toBe('take');
+    expect(sfxFor({ k: 19, e: 'take', x: { p: 'cola' } })).toBe('take');
 
     for (const name of ['bread', 'stock', 'drink', 'iceCream'] as const) {
       expect(loudness(name, true)).toBe(1);
@@ -55,16 +69,309 @@ describe('音效', () => {
 
     for (const { e, expectSfx } of cases) {
       const gate = new EntranceAudioGate();
+      const ctx = e.e === 'take' ? { stationKind: 'dispenser' as const } : undefined;
       // 第一次發生響一次
-      expect(gate.decide(e, 10.0).map((c) => c.name)).toEqual([expectSfx]);
+      expect(gate.decide(e, 10.0, false, ctx).map((c) => c.name)).toEqual([expectSfx]);
       // 同一事件重複送達不重複響
-      expect(gate.decide(e, 10.1)).toEqual([]);
+      expect(gate.decide(e, 10.1, false, ctx)).toEqual([]);
       // 重連壓制期間不補播
       gate.suppressEntrance(20.0);
-      expect(gate.decide({ ...e, k: e.k + 1 }, 19.5)).toEqual([]);
+      expect(gate.decide({ ...e, k: e.k + 1 }, 19.5, false, ctx)).toEqual([]);
       // 壓制結束後但 tick 過期（重連補發）不補播
-      expect(gate.decide({ ...e, k: e.k - 20 }, 21.0)).toEqual([]);
+      expect(gate.decide({ ...e, k: e.k - 20 }, 21.0, false, ctx)).toEqual([]);
     }
+  });
+
+  it('W17b 設備分音與包披薩盒：對應、音量、響一次／不重複響／重連不補播', () => {
+    for (const name of [
+      'pizzaBox',
+      'cookOven',
+      'cookFryer',
+      'cookedOven',
+      'cookedFryer',
+      'impatient',
+      'step',
+    ] as const) {
+      expect(SFX_NAMES).toContain(name);
+    }
+
+    expect(sfxFor({ k: 1, e: 'plate', x: { dish: 'margherita' } }, { container: 'box' })).toBe('pizzaBox');
+    expect(sfxFor({ k: 1, e: 'plate' }, { container: 'box' })).toBe('pizzaBox');
+    expect(sfxFor({ k: 1, e: 'plate', x: { dish: 'margherita' } }, { container: 'plate' })).toBe('dish');
+    expect(sfxFor({ k: 1, e: 'plate' }, { container: 'plate' })).toBe('plate');
+
+    expect(sfxFor({ k: 2, e: 'cook', x: { p: 'dough' } }, { stationItem: 'bake' })).toBe('cookOven');
+    expect(sfxFor({ k: 2, e: 'cook', x: { p: 'fries' } }, { stationItem: 'fry' })).toBe('cookFryer');
+    expect(sfxFor({ k: 2, e: 'cook', x: { p: 'pork+' } }, { stationItem: 'grill' })).toBe('cook');
+    expect(sfxFor({ k: 2, e: 'cook', x: { p: 'pork+' } }, { stationItem: 'boil' })).toBe('cook');
+
+    expect(sfxFor({ k: 3, e: 'cooked' }, { stationItem: 'bake' })).toBe('cookedOven');
+    expect(sfxFor({ k: 3, e: 'cooked' }, { stationItem: 'fry' })).toBe('cookedFryer');
+    expect(sfxFor({ k: 3, e: 'cooked' }, { stationItem: 'grill' })).toBe('cooked');
+
+    // 腳步聲只有自己的，隊友靜音；設備開始聲隊友小聲；出爐／快離開／關門維持正常
+    expect(loudness('step', true)).toBe(1);
+    expect(loudness('step', false)).toBe(0);
+    for (const name of ['pizzaBox', 'cookOven', 'cookFryer'] as const) {
+      expect(loudness(name, true)).toBe(1);
+      expect(loudness(name, false)).toBeLessThan(0.5);
+    }
+    for (const name of ['cookedOven', 'cookedFryer', 'impatient', 'leave'] as const) {
+      expect(loudness(name, true)).toBe(1);
+      expect(loudness(name, false)).toBe(1);
+    }
+
+    const cases = [
+      {
+        e: { k: 200, e: 'plate', seat: 0, id: 's1', x: { dish: 'margherita' } } as GameEvent,
+        ctx: { container: 'box' as const },
+        expectSfx: 'pizzaBox',
+      },
+      {
+        e: { k: 201, e: 'cook', seat: 0, id: 'o1', x: { p: 'dough' } } as GameEvent,
+        ctx: { stationItem: 'bake' },
+        expectSfx: 'cookOven',
+      },
+      {
+        e: { k: 202, e: 'cook', seat: 0, id: 'f1', x: { p: 'potato+' } } as GameEvent,
+        ctx: { stationItem: 'fry' },
+        expectSfx: 'cookFryer',
+      },
+      {
+        e: { k: 203, e: 'cooked', id: 'o1' } as GameEvent,
+        ctx: { stationItem: 'bake' },
+        expectSfx: 'cookedOven',
+      },
+      {
+        e: { k: 204, e: 'cooked', id: 'f1' } as GameEvent,
+        ctx: { stationItem: 'fry' },
+        expectSfx: 'cookedFryer',
+      },
+    ];
+    for (const { e, ctx, expectSfx } of cases) {
+      const gate = new EntranceAudioGate();
+      expect(gate.decide(e, 10.0, false, ctx).map((c) => c.name)).toEqual([expectSfx]);
+      expect(gate.decide(e, 10.1, false, ctx)).toEqual([]);
+      gate.suppressEntrance(20.0);
+      expect(gate.decide({ ...e, k: e.k + 1 }, 19.5, false, ctx)).toEqual([]);
+      expect(gate.decide({ ...e, k: e.k - 20 }, 21.0, false, ctx)).toEqual([]);
+    }
+  });
+
+  it('W17b 客人快離開、付完錢關門、自己的腳步：響一次、不重複、重連不補播', () => {
+    const tracker = new KitchenCueTracker();
+    const order = (d: number, n = 100, at = 's1'): Json =>
+      ({ r: ['tomato-salad'], got: 0, b: d - n, d, n, at }) as unknown as Json;
+    const entities = (map: Record<string, Json>) => new Map<string, Json>(Object.entries(map));
+
+    // 首幀就算已經低於門檻也不補播
+    const first = entities({ o1: order(100 + Math.floor(IMPATIENT_RATIO * 100), 100) });
+    expect(
+      tracker.update({ entities: first, tick: 100, nowSec: 1, dt: 0.05, playing: true, myMoving: false }),
+    ).toEqual([]);
+
+    // 正常遊玩：剛跨過門檻響一次，同一位客人不再重複（每步 tick 間隔小於 CUE_JUMP_TICKS=60）
+    const ok = entities({ o2: order(200, 100) });
+    expect(
+      tracker.update({ entities: ok, tick: 110, nowSec: 2, dt: 0.05, playing: true, myMoving: false }),
+    ).toEqual([]);
+    expect(
+      tracker.update({ entities: ok, tick: 150, nowSec: 2.5, dt: 0.05, playing: true, myMoving: false }),
+    ).toEqual([]);
+    expect(
+      tracker.update({ entities: ok, tick: 175, nowSec: 3, dt: 0.05, playing: true, myMoving: false }),
+    ).toEqual([{ name: 'impatient' }]);
+    expect(
+      tracker.update({ entities: ok, tick: 185, nowSec: 4, dt: 0.05, playing: true, myMoving: false }),
+    ).toEqual([]);
+
+    // 付完錢離開座位：產生一次輕關門聲
+    expect(
+      tracker.update({
+        entities: entities({}),
+        tick: 190,
+        nowSec: 5,
+        dt: 0.05,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([{ name: 'leave' }]);
+    expect(
+      tracker.update({
+        entities: entities({}),
+        tick: 191,
+        nowSec: 5.5,
+        dt: 0.05,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([]);
+
+    // miss / leave 事件後的座位離場不會再重複響關門聲
+    const missed = entities({ o3: order(260, 100, 's2') });
+    tracker.update({ entities: missed, tick: 200, nowSec: 6, dt: 0.05, playing: true, myMoving: false });
+    tracker.noteEvent({ k: 201, e: 'miss', id: 's2' });
+    expect(
+      tracker.update({
+        entities: entities({}),
+        tick: 202,
+        nowSec: 7,
+        dt: 0.05,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([]);
+
+    // 重連壓制期間不補播 impatient / leave / step
+    tracker.suppress(15);
+    const lowAfterReconnect = entities({ o4: order(230, 100, 's3') });
+    expect(
+      tracker.update({
+        entities: lowAfterReconnect,
+        tick: 220,
+        nowSec: 10,
+        dt: STEP_INTERVAL_SEC,
+        playing: true,
+        myMoving: true,
+      }),
+    ).toEqual([]);
+    expect(
+      tracker.update({
+        entities: lowAfterReconnect,
+        tick: 225,
+        nowSec: 16,
+        dt: 0.05,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([]);
+
+    // 腳步聲：移動時依間隔響且左右腳交替；停下或暫停立即不響
+    const steps: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const cues = tracker.update({
+        entities: lowAfterReconnect,
+        tick: 226 + i,
+        nowSec: 17 + i * 0.15,
+        dt: 0.15,
+        playing: true,
+        myMoving: true,
+      });
+      for (const c of cues) if (c.name === 'step') steps.push(c.parity);
+    }
+    expect(steps.length).toBeGreaterThanOrEqual(2);
+    expect(steps[0]).not.toBe(steps[1]);
+    expect(
+      tracker.update({
+        entities: lowAfterReconnect,
+        tick: 235,
+        nowSec: 19,
+        dt: STEP_INTERVAL_SEC,
+        playing: true,
+        myMoving: false,
+      }),
+    ).toEqual([]);
+    expect(
+      tracker.update({
+        entities: lowAfterReconnect,
+        tick: 236,
+        nowSec: 20,
+        dt: STEP_INTERVAL_SEC,
+        playing: false,
+        myMoving: true,
+      }),
+    ).toEqual([]);
+  });
+
+  it('W17b 房間進出與準備（RoomAudioTracker）：剛進房與重連不補播', () => {
+    const tracker = new RoomAudioTracker();
+    const roomWith = (
+      seats: Array<{ i: number; on: boolean; ready: boolean }>,
+      phase: RoomState['phase'] = 'lobby',
+    ): RoomState => ({ code: 'AB2C', phase, level: '1-1', host: 0, unlocked: ['1-1'], seats }) as RoomState;
+
+    // 剛進房看到已在場的朋友：不補播
+    expect(
+      tracker.update(
+        roomWith([
+          { i: 0, on: true, ready: false },
+          { i: 1, on: true, ready: true },
+        ]),
+        0,
+        true,
+      ),
+    ).toEqual([]);
+    // 朋友加入
+    expect(
+      tracker.update(
+        roomWith([
+          { i: 0, on: true, ready: false },
+          { i: 1, on: true, ready: true },
+          { i: 2, on: true, ready: false },
+        ]),
+        0,
+        true,
+      ),
+    ).toEqual(['join']);
+    // 重複相同狀態不重複響
+    expect(
+      tracker.update(
+        roomWith([
+          { i: 0, on: true, ready: false },
+          { i: 1, on: true, ready: true },
+          { i: 2, on: true, ready: false },
+        ]),
+        0,
+        true,
+      ),
+    ).toEqual([]);
+    // 朋友按準備
+    expect(
+      tracker.update(
+        roomWith([
+          { i: 0, on: true, ready: false },
+          { i: 1, on: true, ready: true },
+          { i: 2, on: true, ready: true },
+        ]),
+        0,
+        true,
+      ),
+    ).toEqual(['ready']);
+    // 取消準備不響
+    expect(
+      tracker.update(
+        roomWith([
+          { i: 0, on: true, ready: false },
+          { i: 1, on: true, ready: true },
+          { i: 2, on: true, ready: false },
+        ]),
+        0,
+        true,
+      ),
+    ).toEqual([]);
+    // 朋友離開
+    expect(
+      tracker.update(
+        roomWith([
+          { i: 0, on: true, ready: false },
+          { i: 1, on: true, ready: true },
+        ]),
+        0,
+        true,
+      ),
+    ).toEqual(['gone']);
+    // 斷線重連後人數變化：靜默對齊、不補播
+    expect(tracker.update(roomWith([{ i: 0, on: true, ready: false }]), 0, false)).toEqual([]);
+    expect(
+      tracker.update(
+        roomWith([
+          { i: 0, on: true, ready: false },
+          { i: 3, on: true, ready: true },
+        ]),
+        0,
+        true,
+      ),
+    ).toEqual([]);
   });
 
   it('隊友的小動作放小聲，做不到的提示只有自己聽到', () => {

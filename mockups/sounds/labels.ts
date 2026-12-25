@@ -30,11 +30,17 @@ export const SOUND_LABELS: Record<SfxName, SoundMeta> = {
   order: { group: 'guest', label: '亮出訂單', when: '客人入座或到櫃檯顯示訂單' },
   pick: { group: 'guest', label: '客人夾菜', when: '自助餐客人自己從餐檯夾菜（保持很小聲）' },
   miss: { group: 'guest', label: '客人氣走', when: '等不到而離開並扣分' },
-  leave: { group: 'guest', label: '隊友斷線離開', when: '隊友斷線，多出的客人不扣分離開' },
+  impatient: { group: 'guest', label: '客人快離開', when: '耐心進入低點紅區時提醒一次（避開快燒焦）' },
+  leave: {
+    group: 'guest',
+    label: '客人出門關門',
+    when: '客人付完錢走出門，或隊友斷線多出的客人離開（輕輕關門聲）',
+  },
 
   // 廚房
-  take: { group: 'kitchen', label: '拿起', when: '拿起食材或器具' },
+  take: { group: 'kitchen', label: '拿起', when: '拿起食材、器具或從檯面拿飲料／冰淇淋' },
   put: { group: 'kitchen', label: '放下', when: '把物品放到檯面或桌面' },
+  step: { group: 'kitchen', label: '走路腳步', when: '自己角色移動時的極輕腳步聲（只聽自己的，左右腳交替）' },
   chop: { group: 'kitchen', label: '切菜（單下）', when: '切菜進行中重複觸發的一下音效' },
   cut: { group: 'kitchen', label: '切好', when: '一份食材切完' },
   bread: { group: 'kitchen', label: '沾粉', when: '雞腿／蝦子在沾粉碗沾粉完成' },
@@ -45,14 +51,19 @@ export const SOUND_LABELS: Record<SfxName, SoundMeta> = {
   nope: { group: 'kitchen', label: '不能做', when: '拿錯、沒空位、還沒開放或材料不足' },
 
   // 設備
-  cook: { group: 'station', label: '開始煮', when: '食材放進鍋、烤爐或炸鍋' },
-  cooked: { group: 'station', label: '煮好', when: '烹煮進度滿' },
+  cook: { group: 'station', label: '開始煮（平底鍋）', when: '食材放進平底鍋、炒鍋、湯鍋或舊飲料機' },
+  cookOven: { group: 'station', label: '烤爐開始烤', when: '披薩放進烤爐開始烘烤' },
+  cookFryer: { group: 'station', label: '炸鍋下油鍋', when: '食材放進炸鍋開始油炸' },
+  cooked: { group: 'station', label: '煮好（平底鍋）', when: '平底鍋、炒鍋或湯鍋烹煮進度滿' },
+  cookedOven: { group: 'station', label: '烤爐烤好', when: '披薩烤爐烘烤完成出爐' },
+  cookedFryer: { group: 'station', label: '炸鍋炸好', when: '炸鍋油炸完成起鍋' },
   warn: { group: 'station', label: '快燒焦', when: '煮好後進入燒焦倒數警告' },
   burnt: { group: 'station', label: '燒焦', when: '食物燒焦並扣分' },
   fire: { group: 'station', label: '著火', when: '爐子起火' },
   out: { group: 'station', label: '滅火', when: '火焰被滅掉' },
   drink: { group: 'station', label: '飲料機', when: '從飲料機取得可樂等飲料' },
   iceCream: { group: 'station', label: '冰淇淋櫃', when: '從冰淇淋櫃取得冰淇淋' },
+  pizzaBox: { group: 'station', label: '包披薩盒', when: '把烤好的披薩裝進外帶披薩盒' },
   stock: { group: 'station', label: '自助餐補菜', when: '把做好的菜補上自助餐檯' },
 
   // 結帳

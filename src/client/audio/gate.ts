@@ -1,5 +1,5 @@
 import type { GameEvent } from '../../shared/protocol.ts';
-import { type SfxName, sfxFor } from './sfx.ts';
+import { type AudioEventContext, type SfxName, sfxFor } from './sfx.ts';
 
 /**
  * 客人進門與說話音效的去重與讓開閘道（ENTRANCE.md §4）。
@@ -23,7 +23,19 @@ export interface AudioCue {
 }
 
 const WARNING_EVENTS: ReadonlySet<string> = new Set(['call', 'fire', 'warn']);
-const DEDUPED_SFX: ReadonlySet<SfxName> = new Set(['bread', 'stock', 'pick', 'drink', 'iceCream']);
+const DEDUPED_SFX: ReadonlySet<SfxName> = new Set([
+  'bread',
+  'stock',
+  'pick',
+  'drink',
+  'iceCream',
+  'pizzaBox',
+  'cookOven',
+  'cookFryer',
+  'cookedOven',
+  'cookedFryer',
+  'leave',
+]);
 
 function guestIdOf(e: GameEvent): number {
   if (typeof e.x === 'object' && e.x !== null && !Array.isArray(e.x)) {
@@ -56,7 +68,7 @@ export class EntranceAudioGate {
   }
 
   /** 決定一個遊戲事件當下該播放哪些音效 */
-  decide(e: GameEvent, nowSec: number, activeWarning = false): AudioCue[] {
+  decide(e: GameEvent, nowSec: number, activeWarning = false, ctx?: AudioEventContext): AudioCue[] {
     if (WARNING_EVENTS.has(e.e)) {
       this.duckUntilSec = Math.max(this.duckUntilSec, nowSec + WARN_DUCK_SEC);
     }
@@ -80,7 +92,7 @@ export class EntranceAudioGate {
       return cues;
     }
 
-    const name = sfxFor(e);
+    const name = sfxFor(e, ctx);
     if (name && DEDUPED_SFX.has(name)) {
       const stale = this.latestTick >= 0 && this.latestTick - e.k > STALE_EVENT_TICKS;
       if (e.k > this.latestTick) this.latestTick = e.k;
