@@ -888,7 +888,8 @@ export class Overlay {
       // 名牌上面，斷線的字再上去
       const up = Math.max(4, at.y - (p.on ? 26 : 38) * u - SHOUT_H * u);
       const head = { x: at.x, y: at.y - (p.on ? 17 : 29) * u, chin: at.y };
-      this.shout(p, { id: String(p.seat), side: 'above', x: left, y: up, w: wide, h: SHOUT_H * u }, head, u);
+      const box: Placed = { id: String(p.seat), side: 'above', x: left, y: up, w: wide, h: SHOUT_H * u };
+      for (const words of [false, true]) this.shout(p, box, head, u, words);
     }
     this.hush();
   }
@@ -929,23 +930,32 @@ export class Overlay {
         },
         this.shoutSpots,
       );
-      for (const [i, p] of loud.entries()) {
+      const heads = loud.map((p) => {
         const top = project(view, p.x, 1.02 * size, p.z);
         const foot = project(view, p.x, 0, p.z);
-        this.shout(p, placed[i]!, { ...top, chin: top.y + (foot.y - top.y) * 0.62 }, u);
-      }
+        return { ...top, chin: top.y + (foot.y - top.y) * 0.62 };
+      });
+      // 先畫全部的尖角，再把泡泡蓋上去：擠在一起時，別人的尖角才不會劃過字
+      for (const words of [false, true])
+        for (const [i, p] of loud.entries()) this.shout(p, placed[i]!, heads[i]!, u, words);
     }
     this.hush();
   }
 
-  /** 一句喊話：座位顏色的外框，尖角指著說話的人，最後淡掉 */
-  private shout(p: Person, box: Placed, head: Head, u: number): void {
+  /** 一句喊話：座位顏色的外框，尖角指著說話的人，最後淡掉。words 是第二遍：只畫泡泡本身和字 */
+  private shout(p: Person, box: Placed, head: Head, u: number, words: boolean): void {
     const label = this.says(p);
     if (!label) return;
     this.c.save();
     this.c.globalAlpha = Math.min(1, this.bubbles.get(p.seat)!.left / 0.3);
+    if (words) {
+      const edge = 2.5 * u;
+      this.c.beginPath();
+      this.c.roundRect(box.x - edge, box.y - edge, box.w + edge * 2, box.h + edge * 2, box.h / 2 + edge);
+      this.c.clip();
+    }
     this.shell(box, box.side, head, seatColor(p.seat), CREAM, u);
-    this.text(label, box.x + box.w / 2, box.y + box.h / 2 + 0.5 * u, 13 * u, INK);
+    if (words) this.text(label, box.x + box.w / 2, box.y + box.h / 2 + 0.5 * u, 13 * u, INK);
     this.c.restore();
   }
   private hush(): void {
