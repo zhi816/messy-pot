@@ -47,7 +47,7 @@ import type { Kit } from './kit.ts';
 import { buildKitchen, CHAIR, topHeight } from './kitchen.ts';
 import { box, disc, EMPTY, fuse, lathe, put, ring, type Shape } from './shape.ts';
 import { geometryOf, type Stage } from './stage.ts';
-import { type GuestPose, type Theme, WALK_FRAMES } from './theme-model.ts';
+import { type GuestPose, KITCHEN_PLATE_SCALE, type Theme, WALK_FRAMES } from './theme-model.ts';
 
 /** 模型 → 顯示卡裡的形狀，同樣的東西只做一份 */
 class Shelf {
@@ -66,8 +66,28 @@ class Shelf {
   }
 }
 
-/** 原本的水槽和盤架比較小，疊著的盤子跟著縮一點 */
+/** 舊版店面水槽比較小，疊著的盤子跟著縮一點（盤架和廚房檯面另用 KITCHEN_PLATE_SCALE） */
 const STACKED = 0.85;
+/** 新店面盤架內凹（底 0.526、框緣 0.554），放大後的盤子墊高到框緣之上避免穿模 */
+const PLATE_RACK_TOP = 0.54;
+
+/** 廚房格位上盤子的縮放倍率；客人桌與非盤子容器維持原比例（客人桌另由 model/plates.ts 計算） */
+export function kitchenPlateScale(
+  s: Pick<Station, 'kind'>,
+  ware: Ware,
+  dirty: boolean,
+  theme?: Pick<Theme, 'stack'>,
+): number {
+  if (ware !== 'plate' || s.kind === 'chair' || s.kind === 'table') return 1;
+  if (s.kind === 'sink') return theme?.stack(s as Station, dirty) ?? STACKED;
+  return theme?.stack(s as Station, dirty) ?? KITCHEN_PLATE_SCALE;
+}
+
+/** 廚房格位上單一物品（spot.item）的縮放倍率：只有非客人桌上的盤子放大 */
+export function kitchenItemScale(s: Pick<Station, 'kind'>, ware: Ware, item: Item | undefined): number {
+  if (ware !== 'plate' || s.kind === 'chair' || s.kind === 'table') return 1;
+  return item?.t === 'plate' ? KITCHEN_PLATE_SCALE : 1;
+}
 
 /** 一個位置上的東西：換了就彈一下，沒有就藏起來 */
 class Slot {
@@ -493,8 +513,9 @@ export class PlayView {
       station.item === 'pour' ? 0.14 : 0,
     );
     const sink = station.kind === 'sink';
-    spot.clean.mesh.position.set(sink ? 0.2 : 0, sink ? 0.6 : top, sink ? -0.12 : 0);
-    spot.dirty.mesh.position.set(sink ? -0.1 : 0, sink ? 0.46 : top, sink ? 0.08 : 0);
+    const rackTop = this.theme && this.ware === 'plate' && station.kind === 'plates' ? PLATE_RACK_TOP : top;
+    spot.clean.mesh.position.set(sink ? 0.2 : 0, sink ? 0.6 : rackTop, sink ? -0.12 : 0);
+    spot.dirty.mesh.position.set(sink ? -0.1 : 0, sink ? 0.46 : rackTop, sink ? 0.08 : 0);
     spot.extra.mesh.position.y = top;
     const single = dishLayouts[1]![0] ?? center;
     if (!sink) {
@@ -698,9 +719,11 @@ export class PlayView {
 
   private place(spot: Spot, f: Frame): void {
     const { station: s } = spot;
+    const isTable = s.kind === 'chair' || s.kind === 'table';
     const wire = (f.entities.get(s.id) ?? {}) as StationWire;
 
     this.hold(spot.item, wire.i);
+    spot.item.size = kitchenItemScale(s, this.ware, wire.i);
     if (s.kind === 'belt') {
       // 東西從上一格滑進來
       const late = wire.m === undefined ? 0 : 1 - Math.min(1, (f.tick - wire.m) / (RULES.beltTicks * 0.6));
@@ -732,12 +755,16 @@ export class PlayView {
     if (clean > 0 && (s.kind === 'plates' || s.kind === 'sink')) {
       const n = Math.min(clean, 5);
       spot.clean.show(`stack${n}`, () => stackShape(this.kit, this.ware, n));
-      spot.clean.size = this.theme?.stack(s, false) ?? STACKED;
+      spot.clean.size =
+        this.ware === 'plate'
+          ? kitchenPlateScale(s, this.ware, false, this.theme)
+          : s.kind === 'sink' && this.theme
+            ? this.theme.stack(s, false)
+            : STACKED;
     } else spot.clean.hide();
     const dirty = wire.d ?? 0;
     const hasTip = Boolean(wire.tip && !wire.eat);
     const single = spot.dishLayouts[1]![0] ?? { x: 0, z: 0, scale: 0.95 };
-    const isTable = s.kind === 'chair' || s.kind === 'table';
     const ex = spot.dirtyExtras[Math.min(3, Math.max(1, dirty)) as 1 | 2 | 3];
     const dirtyAt = isTable
       ? hasTip
@@ -753,7 +780,12 @@ export class PlayView {
         spot.dirty.mesh.position.x = dirtyAt.x;
         spot.dirty.mesh.position.z = dirtyAt.z;
       } else {
-        spot.dirty.size = this.theme?.stack(s, true) ?? STACKED;
+        spot.dirty.size =
+          this.ware === 'plate'
+            ? kitchenPlateScale(s, this.ware, true, this.theme)
+            : s.kind === 'sink' && this.theme
+              ? this.theme.stack(s, true)
+              : STACKED;
       }
     } else spot.dirty.hide();
 

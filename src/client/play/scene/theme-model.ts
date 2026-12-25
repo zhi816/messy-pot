@@ -250,6 +250,12 @@ function ownRectOf(rect: ScreenRect, index: number, w: number, h: number): Scree
   return rect;
 }
 
+/** 廚房盤架／檯面上盤子的放大倍率（不動 kit.plate 1.2 與客人桌基準 1.0） */
+export const KITCHEN_PLATE_SCALE = 1.3;
+/** 新店面水槽內盤子的縮放上限，避免穿過水龍頭、水面與瀝水架邊框 */
+export const SINK_CLEAN_SCALE = 0.59;
+export const SINK_DIRTY_SCALE = 0.68;
+
 /** 座位 → 公仔。玩家目前的造型裡沒有這幾個角色可以選，先照座位排，同一桌的人不會一樣 */
 const CAST = ['egg', 'mushroom', 'tomato', 'sprout', 'icecream'] as const;
 
@@ -327,10 +333,10 @@ export class Theme {
     return posed(this.bean, model, pose, this.people);
   }
 
-  /** 疊著的盤子比端在手上的小，水龍頭、水面和瀝水架才露得出來 */
+  /** 疊著的盤子：水槽受水龍頭和瀝水架限制；盤架與其他廚房檯面放大，手機畫面才一眼找得到 */
   stack(s: Station, dirty: boolean): number {
-    if (s.kind === 'sink') return dirty ? 0.62 : 0.57;
-    return s.kind === 'plates' ? 0.68 : 1;
+    if (s.kind === 'sink') return dirty ? SINK_DIRTY_SCALE : SINK_CLEAN_SCALE;
+    return KITCHEN_PLATE_SCALE;
   }
 
   /** 櫃子本來就在店面裡，這裡只補上面的東西；水槽、垃圾桶、輸送帶和未烘焙的爐子是整座 */
