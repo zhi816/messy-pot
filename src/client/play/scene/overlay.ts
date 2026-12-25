@@ -7,6 +7,7 @@ import { headOf, type Plan, planBubbles } from '../model/bubble-plan.ts';
 import {
   type Box,
   BUBBLE,
+  coachBox,
   cover,
   faceOf,
   framed,
@@ -114,6 +115,10 @@ export interface OverlayFrame {
   size?: number;
   alerts?: readonly OffScreenAlert[];
 }
+
+/** 上緣中間那一條字：等下一關的人看到還剩多久，教學關看到下一步 */
+const topNotes = ({ waits, level, u, safe }: OverlayFrame, width: number): Box[] =>
+  waits ? [waitingBox(width, u, safe)] : level.teach ? [coachBox(width, u, safe)] : [];
 
 /** 叫人結帳的泡泡在名單裡的代號，其他的是單號 */
 const PAYER = 'pay';
@@ -371,15 +376,23 @@ export class Overlay {
     if (s.kind === 'buffet' && wire.buf) {
       const { stock, cap } = wire.buf;
       const empty = stock === 0;
-      const low = stock === 1;
-      const label = empty ? `! 0/${cap}` : `${stock}/${cap}`;
-      const pulse = empty ? 1 + Math.sin(this.t * 10) * 0.08 : 1;
-      // 餐檯一格挨著一格，牌子不能比一格寬
-      const pw = Math.min((empty ? 46 : 38) * u * pulse, cell - 4);
+      const { dish } = wire.buf;
+      // 空的時候檯面上沒有菜：先畫出這一格要補哪一道，牌子疊在上面
+      if (empty) {
+        const size = Math.min(28 * u, cell * 0.66);
+        this.dot({ x: at.x, y: at.y + size * 0.62 }, size / 2, CREAM, MOOD.red);
+        this.picture(dish, at.x, at.y + size * 0.62, size * 0.88, size * 0.88);
+      }
+      const pulse = empty ? 1 + Math.sin(this.t * 10) * 0.06 : 1;
+      // 餐檯一格挨著一格，牌子不能比一格寬。左邊是菜的小圖，右邊是還剩幾份
+      const pw = Math.min(46 * u, cell - 4) * pulse;
       const ph = 20 * u * pulse;
       const py = at.y - 6 * u;
-      this.capsule(at.x, py, pw, ph, empty ? MOOD.red : low ? HEAT : CREAM, empty ? CREAM : INK);
-      this.text(label, at.x, py + 0.5 * u, Math.min(12 * u, pw * 0.29), empty ? CREAM : INK);
+      this.capsule(at.x, py, pw, ph, empty ? MOOD.red : stock === 1 ? HEAT : CREAM, empty ? CREAM : INK);
+      const pic = Math.min(20 * u, pw * 0.48);
+      this.picture(dish, at.x - pw / 2 + pic * 0.56, py, pic, pic);
+      const size = Math.min(13 * u, pw * 0.31);
+      this.text(`${stock}/${cap}`, at.x + pic * 0.44, py + 0.5 * u, size, empty ? CREAM : INK);
       return;
     }
     if (wire.fire) {
@@ -442,7 +455,7 @@ export class Overlay {
       [this.key, this.planned] = [key, view];
       this.plan = planBubbles(
         { level: f.level, map: f.map, view, u, safe, rect, tall },
-        waits ? [waitingBox(view.width, u, safe)] : [],
+        topNotes(f, view.width),
       );
       this.strip = null;
       this.partySpots.clear();
@@ -810,7 +823,8 @@ export class Overlay {
       const wire = entities.get(s.id) as StationWire | undefined;
       if (!wire?.cook && !(s.kind === 'buffet' && wire?.buf)) continue;
       const p = this.badgeAt(f, s);
-      out.push({ x: p.x - 20, y: p.y - 14, w: 40, h: 28 });
+      const empty = wire.buf?.stock === 0;
+      out.push({ x: p.x - 20, y: p.y - 14, w: 40, h: empty ? 46 : 28 });
     }
     return out;
   }
@@ -823,6 +837,7 @@ export class Overlay {
       ...this.partySigns.map((s) => framed(s.box, BUBBLE.edge * u)),
       ...(this.strip ? [this.strip] : []),
       ...hudBoxes(view.width, u, f.safe),
+      ...topNotes(f, view.width),
       ...this.badges(f),
     ];
     const mine = (p: Person) => Number(p.seat === f.me);

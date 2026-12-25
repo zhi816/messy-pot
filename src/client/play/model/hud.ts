@@ -176,6 +176,57 @@ function coachMix(entities: Entities, level: LevelDef, recipe: string, held: Ite
   return `點${name(next)}箱，拿一份${name(next)}`;
 }
 
+/** 自助餐：先給坐下的客人空盤，再把餐檯補滿 */
+function coachBuffet(entities: Entities, held: Item | undefined): string {
+  const stock: { dish: string; stock: number }[] = [];
+  const out: Part[] = [];
+  const cooked: Part[] = [];
+  const cooking: Part[] = [];
+  let waits = false;
+  for (const [key, value] of entities) {
+    if (key[0] === 'o') {
+      const { buf } = value as unknown as OrderWire;
+      if (buf?.s === 'plate' && !buf.p) waits = true;
+    }
+    if (key[0] !== 's') continue;
+    const s = value as unknown as StationWire;
+    if (s.buf) stock.push(s.buf);
+    if (s.cook) (s.cook.k === undefined ? cooked : cooking).push(s.cook.p);
+    if (s.i?.t === 'food' && s.i.p !== BURNT) out.push(s.i.p);
+  }
+  const dishes = stock.map(({ dish, stock }) => {
+    const { name, parts } = recipeOf(dish);
+    const { process, item } = parsePart(parts[0]!);
+    const raw = ingredientOf(item);
+    return { name, done: parts[0]!, process, item, raw, food: INGREDIENTS[raw] ?? raw, stock };
+  });
+  const fill = (part: Part) => {
+    const d = dishes.find((x) => x.done === part);
+    return d ? `點餐檯，把${d.name}補上去` : '現在用不到，拿去垃圾桶';
+  };
+  if (held?.t === 'plate') {
+    if (held.d) return '拿去水槽洗';
+    if (held.c.length > 0) return fill(held.c[0]!);
+    return waits ? '把空盤端給坐下的客人，他會自己去夾' : '等下一位客人坐下，再把空盤給他';
+  }
+  if (held?.t === 'food') {
+    if (held.p === BURNT) return '燒焦了，拿去垃圾桶丟掉';
+    if (parsePart(held.p).process) return fill(held.p);
+    const d = dishes.find((x) => x.raw === ingredientOf(held.p));
+    if (d && isCut(d.item) && !isCut(held.p)) return '點砧板，會自動切好';
+    return d?.process ? `點${WHERE[d.process]}，放進去${STEPS[d.process]}` : fill(held.p);
+  }
+  if (waits) return '點盤子堆，拿一個空盤給坐下的客人';
+  const ready = dishes.find((d) => cooked.includes(d.item));
+  if (ready?.process) return `點${WHERE[ready.process]}，拿起${STEPS[ready.process]}好的${ready.name}`;
+  const cut = dishes.find((d) => isCut(d.item) && out.includes(d.item));
+  if (cut) return `點砧板，拿起切好的${cut.food}`;
+  // 先做最缺、而且還沒有人在煮的
+  const busy = (d: (typeof dishes)[number]) => Number(cooking.includes(d.item));
+  const [next] = [...dishes].sort((a, b) => busy(a) - busy(b) || a.stock - b.stock);
+  return next ? `點${next.food}箱，做${next.name}來補餐檯` : '看哪一格餐檯空了，先補那一道';
+}
+
 /**
  * 教學關的一句提示：下一步點哪裡。只看場上狀態，不記進度，所以誰做、先做哪一步都不會講錯。
  * 送出第一道菜之後就不再提示。
@@ -185,6 +236,10 @@ export function coachLine(entities: Entities, level: LevelDef, me: number): stri
   const recipe = level.cycle[0]?.[0];
   const chef = read<ChefWire>(entities, `c${me}`);
   if (!level.teach || !recipe || !chef || !board || board.served > 0) return null;
+  if (level.service === 'buffet') return coachBuffet(entities, chef.h);
+  if (level.service === 'table' && !chef.h)
+    for (const [key, value] of entities)
+      if (key[0] === 'o' && (value as unknown as OrderWire).ask) return '點客人的桌子，先幫他點餐';
   if (recipeOf(recipe).assemble) return coachMix(entities, level, recipe, chef.h);
   const { parts, container } = recipeOf(recipe);
   const part = parts[0]!;
@@ -323,10 +378,13 @@ export const marksOf = (entities: Entities): readonly number[] | null =>
   read<BoardWire>(entities, 'g')?.marks ?? null;
 
 /** 這一關怎麼做生意，一句話。單數位置（第 2、4…段）是要加粗的動作 */
-export const howTo = (level: LevelDef): string[] =>
-  level.service === 'table'
-    ? ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子']
-    : ['看客人', '頭上的單', '，做好', '端到出餐口'];
+export const howTo = (level: LevelDef): string[] => {
+  if (level.service === 'table') return ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子'];
+  if (level.service === 'buffet') return ['客人坐下先給', '空盤', '，他會自己夾菜，我們要', '把餐檯補滿'];
+  const { container } = level;
+  const pack = container === 'bag' || container === 'box' ? `，做好裝進${WARE[container]}，` : '，做好';
+  return ['看客人', '頭上的單', pack, '端到出餐口'];
+};
 
 /** 載入時看的提示，挑一句 */
 export const tipsFor = (level: LevelDef): string[] => [

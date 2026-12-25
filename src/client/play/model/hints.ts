@@ -72,3 +72,9 @@ export function alertPlaces(
     return box;
   });
 }
+
+/** 教學提示出現幾秒就淡掉；同一步卡了這麼久再出現一次 */
+export const COACH_SHOWS = 6;
+export const COACH_AGAIN = 14;
+/** 這一句說了 seconds 秒，現在看不看得到 */
+export const coachSeen = (seconds: number): boolean => seconds % COACH_AGAIN < COACH_SHOWS;

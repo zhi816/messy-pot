@@ -2030,9 +2030,30 @@ main.today {
   font-size: 1.4rem;
   font-weight: 700;
 }
-.news .coach {
-  background: var(--ink);
-  color: var(--enamel);
+/* 教學提示：上緣正中間，半透明，幾秒後淡掉（model/bubbles.ts 的 coachBox 要對齊） */
+.coach {
+  position: absolute;
+  top: 0.8rem;
+  left: 50%;
+  max-width: 25.6rem;
+  height: 2.7rem;
+  padding: 0 1.2rem;
+  border-radius: 1.35rem;
+  background: rgb(69 49 31 / 0.72);
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 2.7rem;
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
+  transition:
+    opacity 0.5s,
+    visibility 0.5s;
+}
+.coach.off {
+  opacity: 0;
+  visibility: hidden;
 }
 /* 中途才來：上緣中間（model/bubbles.ts 的 waitingBox 要對齊），泡泡會避開 */
 .meanwhile {
