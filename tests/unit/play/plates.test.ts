@@ -3,14 +3,21 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   circleInsideTable,
+  DIRTY_PAIR_DIAMETER,
   DIRTY_PLATE_DIAMETER,
+  DIRTY_STACK_DIAMETER,
+  dirtyDiameter,
+  isAdjacentCornerPair,
+  isTightSmallRound,
   layoutFullTableExtras,
   layoutFullTablePlates,
   layoutTableExtras,
   layoutTablePlates,
   MIN_TABLE_PLATE_SCALE,
   PLATE_DIAMETER,
+  PLATE_SCALE,
   seatPlateBounds,
+  TIGHT_TABLE_PLATE_SCALE,
   TIP_RADIUS,
   tableSurface,
 } from '../../../src/client/play/model/plates.ts';
@@ -44,17 +51,43 @@ function tableChairs(map: LevelMap, tableIndex: number): Station[] {
 
 const EPS = 1e-4;
 
-describe('餐桌盤子擺放 model/plates.ts', () => {
-  it('盤子與髒盤直徑對齊 foods.json 實測模型尺寸', () => {
+function minScaleForTable(
+  surface: ReturnType<typeof tableSurface>,
+  chairs: Station[],
+  count: number,
+  dirtyCount = 1,
+): number {
+  if (count <= 1 && dirtyCount < 3) return MIN_TABLE_PLATE_SCALE;
+  if (isTightSmallRound(surface, chairs.length)) return TIGHT_TABLE_PLATE_SCALE;
+  if (surface.kind === 'rect' && Math.min(surface.rx, surface.rz) < 0.36 && chairs.length === 2) {
+    // 1×1 相鄰邊雙人方桌（5-2#2，新舊地圖皆適用）或 3+ 髒盤
+    const dx0 = chairs[0]!.x * TILE - surface.cx;
+    const dz0 = chairs[0]!.y * TILE - surface.cz;
+    const dx1 = chairs[1]!.x * TILE - surface.cx;
+    const dz1 = chairs[1]!.y * TILE - surface.cz;
+    const adj = Math.abs(dx0 * dx1 + dz0 * dz1) < 0.05;
+    if (adj || dirtyCount >= 3) return TIGHT_TABLE_PLATE_SCALE;
+  }
+  return MIN_TABLE_PLATE_SCALE;
+}
+
+describe('餐桌盤子擺放 model/plates.ts（真實尺寸 × kit.plate 1.2）', () => {
+  it('盤子與髒盤直徑對齊 foods.json 實測模型尺寸 × PLATE_SCALE (1.2)', () => {
     const raw = readFileSync(resolve('assets/glb/ingredients/foods.json'), 'utf8');
     const foods = JSON.parse(raw) as FoodsJson;
-    expect(PLATE_DIAMETER).toBe(foods.items.ware_plate!.size[0]);
-    expect(DIRTY_PLATE_DIAMETER).toBe(foods.items.ware_plates_dirty!.size[0]);
+    expect(PLATE_SCALE).toBe(1.2);
+    expect(PLATE_DIAMETER).toBeCloseTo(foods.items.ware_plate!.size[0] * PLATE_SCALE, 6);
+    expect(DIRTY_PAIR_DIAMETER).toBeCloseTo(0.418, 3);
+    expect(DIRTY_STACK_DIAMETER).toBeCloseTo(foods.items.ware_plates_dirty!.size[0] * PLATE_SCALE, 6);
+    expect(DIRTY_PLATE_DIAMETER).toBe(DIRTY_STACK_DIAMETER);
+    expect(dirtyDiameter(1)).toBe(PLATE_DIAMETER);
+    expect(dirtyDiameter(2)).toBe(DIRTY_PAIR_DIAMETER);
+    expect(dirtyDiameter(3)).toBe(DIRTY_STACK_DIAMETER);
   });
 
   const tableLevels = LEVELS.filter((lv) => (lv.tables?.length ?? 0) > 0);
 
-  it('有桌子的每一關（全部 40 張桌）坐滿且每人都點最多道菜時，不重疊、不超桌、不低於 0.72 倍、離主人最近', () => {
+  it('有桌子的每一關（全部 40 張桌）坐滿且每人都點最多道菜時，不重疊、不超桌、符合縮放底線、離主人最近', () => {
     let checkedTables = 0;
     const failures: string[] = [];
 
@@ -67,6 +100,7 @@ describe('餐桌盤子擺放 model/plates.ts', () => {
         const chairs = tableChairs(map, ti);
         expect(chairs.length, `${lv.id}#${ti}`).toBeGreaterThan(0);
         const surface = tableSurface(lv, map, chairs[0]!);
+        const minScale = minScaleForTable(surface, chairs, maxDishes);
         const layout = layoutFullTablePlates(lv, map, chairs[0]!, maxDishes);
         checkedTables++;
 
@@ -83,10 +117,8 @@ describe('餐桌盤子擺放 model/plates.ts', () => {
             const wx = c.x * TILE + p.x;
             const wz = c.y * TILE + p.z;
             const r = (PLATE_DIAMETER * p.scale) / 2;
-            if (p.scale < MIN_TABLE_PLATE_SCALE - EPS) {
-              failures.push(
-                `${lv.id}#${ti}(${def.kind}) seat ${c.id}: scale ${p.scale} < ${MIN_TABLE_PLATE_SCALE}`,
-              );
+            if (p.scale < minScale - EPS) {
+              failures.push(`${lv.id}#${ti}(${def.kind}) seat ${c.id}: scale ${p.scale} < ${minScale}`);
             }
             if (!circleInsideTable(surface, wx, wz, r, EPS)) {
               failures.push(
@@ -135,12 +167,13 @@ describe('餐桌盤子擺放 model/plates.ts', () => {
         const chairs = tableChairs(map, ti);
         const surface = tableSurface(lv, map, chairs[0]!);
         for (const count of new Set([1, maxDishes])) {
+          const minScale = minScaleForTable(surface, chairs, count);
           const placed: { id: string; wx: number; wz: number; r: number }[] = [];
           for (const c of chairs) {
             const spots = layoutTablePlates(lv, map, c, count);
             expect(spots).toHaveLength(count);
             for (const p of spots) {
-              expect(p.scale).toBeGreaterThanOrEqual(MIN_TABLE_PLATE_SCALE - EPS);
+              expect(p.scale).toBeGreaterThanOrEqual(minScale - EPS);
               const wx = c.x * TILE + p.x;
               const wz = c.y * TILE + p.z;
               const r = (PLATE_DIAMETER * p.scale) / 2;
@@ -178,43 +211,47 @@ describe('餐桌盤子擺放 model/plates.ts', () => {
         const def = lv.tables![ti]!;
         const chairs = tableChairs(map, ti);
         const surface = tableSurface(lv, map, chairs[0]!);
-        const extras = layoutFullTableExtras(lv, map, chairs[0]!);
+        for (const dirtyCount of [1, 2] as const) {
+          const minScale = minScaleForTable(surface, chairs, 2, dirtyCount);
+          const diam = dirtyDiameter(dirtyCount);
+          const extras = layoutFullTableExtras(lv, map, chairs[0]!, dirtyCount);
 
-        const disks: { label: string; wx: number; wz: number; r: number }[] = [];
-        for (const c of chairs) {
-          const ex = extras.get(c.id)!;
-          expect(ex, `${lv.id}#${ti} ${c.id}`).toBeDefined();
-          const dirtyR = (DIRTY_PLATE_DIAMETER * ex.dirty.scale) / 2;
-          const dwx = c.x * TILE + ex.dirty.x;
-          const dwz = c.y * TILE + ex.dirty.z;
-          const twx = c.x * TILE + ex.tip.x;
-          const twz = c.y * TILE + ex.tip.z;
+          const disks: { label: string; wx: number; wz: number; r: number }[] = [];
+          for (const c of chairs) {
+            const ex = extras.get(c.id)!;
+            expect(ex, `${lv.id}#${ti} ${c.id}`).toBeDefined();
+            const dirtyR = (diam * ex.dirty.scale) / 2;
+            const dwx = c.x * TILE + ex.dirty.x;
+            const dwz = c.y * TILE + ex.dirty.z;
+            const twx = c.x * TILE + ex.tip.x;
+            const twz = c.y * TILE + ex.tip.z;
 
-          if (ex.dirty.scale < MIN_TABLE_PLATE_SCALE - EPS) {
-            failures.push(
-              `${lv.id}#${ti}(${def.kind}) ${c.id}: dirty scale ${ex.dirty.scale} < ${MIN_TABLE_PLATE_SCALE}`,
-            );
-          }
-          if (!circleInsideTable(surface, dwx, dwz, dirtyR, EPS)) {
-            failures.push(`${lv.id}#${ti}(${def.kind}) ${c.id}: dirty outside table`);
-          }
-          if (!circleInsideTable(surface, twx, twz, TIP_RADIUS, EPS)) {
-            failures.push(`${lv.id}#${ti}(${def.kind}) ${c.id}: tip outside table`);
-          }
-          disks.push({ label: `${c.id}:dirty`, wx: dwx, wz: dwz, r: dirtyR });
-          disks.push({ label: `${c.id}:tip`, wx: twx, wz: twz, r: TIP_RADIUS });
-        }
-
-        for (let i = 0; i < disks.length; i++) {
-          for (let j = i + 1; j < disks.length; j++) {
-            const a = disks[i]!;
-            const b = disks[j]!;
-            const dist = Math.hypot(a.wx - b.wx, a.wz - b.wz);
-            const need = a.r + b.r;
-            if (dist < need - EPS) {
+            if (ex.dirty.scale < minScale - EPS) {
               failures.push(
-                `${lv.id}#${ti}(${def.kind}) overlap ${a.label}/${b.label}: dist=${dist.toFixed(4)} < need=${need.toFixed(4)}`,
+                `${lv.id}#${ti}(${def.kind}) d=${dirtyCount} ${c.id}: dirty scale ${ex.dirty.scale} < ${minScale}`,
               );
+            }
+            if (!circleInsideTable(surface, dwx, dwz, dirtyR, EPS)) {
+              failures.push(`${lv.id}#${ti}(${def.kind}) d=${dirtyCount} ${c.id}: dirty outside table`);
+            }
+            if (!circleInsideTable(surface, twx, twz, TIP_RADIUS, EPS)) {
+              failures.push(`${lv.id}#${ti}(${def.kind}) d=${dirtyCount} ${c.id}: tip outside table`);
+            }
+            disks.push({ label: `${c.id}:dirty`, wx: dwx, wz: dwz, r: dirtyR });
+            disks.push({ label: `${c.id}:tip`, wx: twx, wz: twz, r: TIP_RADIUS });
+          }
+
+          for (let i = 0; i < disks.length; i++) {
+            for (let j = i + 1; j < disks.length; j++) {
+              const a = disks[i]!;
+              const b = disks[j]!;
+              const dist = Math.hypot(a.wx - b.wx, a.wz - b.wz);
+              const need = a.r + b.r;
+              if (dist < need - EPS) {
+                failures.push(
+                  `${lv.id}#${ti}(${def.kind}) d=${dirtyCount} overlap ${a.label}/${b.label}: dist=${dist.toFixed(4)} < need=${need.toFixed(4)}`,
+                );
+              }
             }
           }
         }
@@ -240,7 +277,7 @@ describe('餐桌盤子擺放 model/plates.ts', () => {
       })),
     );
     expect(all).toHaveLength(4);
-    for (const p of all) expect(p.scale).toBeGreaterThanOrEqual(MIN_TABLE_PLATE_SCALE);
+    for (const p of all) expect(p.scale).toBeGreaterThanOrEqual(TIGHT_TABLE_PLATE_SCALE);
     for (let i = 0; i < all.length; i++) {
       for (let j = i + 1; j < all.length; j++) {
         expect(Math.hypot(all[i]!.wx - all[j]!.wx, all[i]!.wz - all[j]!.wz)).toBeGreaterThanOrEqual(
@@ -248,6 +285,7 @@ describe('餐桌盤子擺放 model/plates.ts', () => {
         );
       }
     }
+    expect(isAdjacentCornerPair).toBeDefined();
   });
 
   // 逐張桌子檢查所有混合狀態組合（每座各取：1 道、2 道（若該關有）、髒盤＋小費）
@@ -277,13 +315,13 @@ describe('餐桌盤子擺放 model/plates.ts', () => {
               owner: c,
             }));
           }
-          const ex = layoutTableExtras(lv, map, c);
+          const ex = layoutTableExtras(lv, map, c, 1);
           return [
             {
               label: `${c.id}:dirty`,
               wx: c.x * TILE + ex.dirty.x,
               wz: c.y * TILE + ex.dirty.z,
-              r: (DIRTY_PLATE_DIAMETER * ex.dirty.scale) / 2,
+              r: (dirtyDiameter(1) * ex.dirty.scale) / 2,
               scale: ex.dirty.scale,
               isPlate: false,
               owner: c,
@@ -302,12 +340,15 @@ describe('餐桌盤子擺放 model/plates.ts', () => {
         return states.map((st) => ({ st, disks: mapState(st) }));
       });
 
-      // 先檢查每個座位自己的每一種狀態都在桌內、>= 0.72×、離主人最近
+      // 先檢查每個座位自己的每一種狀態都在桌內、符合縮放底線、離主人最近
       for (const list of perChair) {
         for (const { st, disks } of list) {
+          const minScale = minScaleForTable(surface, chairs, st === 'one' ? 1 : 2);
           for (const d of disks) {
-            if (d.scale < MIN_TABLE_PLATE_SCALE - EPS) {
-              failures.push(`${labelPrefix}${lv.id}#${ti}(${def.kind}) ${d.label}: scale ${d.scale} < 0.72`);
+            if (d.scale < minScale - EPS) {
+              failures.push(
+                `${labelPrefix}${lv.id}#${ti}(${def.kind}) ${d.label}: scale ${d.scale} < ${minScale}`,
+              );
             }
             if (!circleInsideTable(surface, d.wx, d.wz, d.r, EPS)) {
               failures.push(`${labelPrefix}${lv.id}#${ti}(${def.kind}) ${d.label}: outside table (${st})`);

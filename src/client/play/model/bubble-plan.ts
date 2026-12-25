@@ -13,7 +13,8 @@ import {
   placeBubbles,
   placeOne,
 } from './bubbles.ts';
-import { isStand, type Place, placesOf, plateOf, shifted, wholeMap } from './seats.ts';
+import { maxPlateCount, seatPlateBounds } from './plates.ts';
+import { isStand, type Place, placesOf, shifted, wholeMap } from './seats.ts';
 import {
   cellPixels,
   GUEST,
@@ -76,8 +77,8 @@ export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight):
     if (s.kind === 'serve') return [{ id: s.id, box: top(s) }];
     if (s.kind !== 'chair') return [];
     const [x, z] = at(s);
-    const plate = plateOf(map, s);
-    return [{ id: s.id, box: lying(view, x + plate.x, z + plate.z, 0.42, 0.17, 0.17) }];
+    const bounds = seatPlateBounds(level, map, s, maxPlateCount(level));
+    return [{ id: s.id, box: lying(view, x + bounds.x, z + bounds.z, 0.42, bounds.rx, bounds.rz) }];
   });
   const gate = here.find((s) => s.kind === 'entrance');
   const lane = level.lane?.[0];
