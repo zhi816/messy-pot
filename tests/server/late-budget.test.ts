@@ -1,0 +1,193 @@
+import { env } from 'cloudflare:test';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { TICK_MS } from '../../src/shared/config.ts';
+import { levelById } from '../../src/shared/levels/index.ts';
+import { Bot } from '../helpers/bot.ts';
+import { Client, inside, migrate, newPlayer, newRoom, play, register, skip, until } from './helpers.ts';
+
+beforeAll(migrate);
+
+const LATE_LEVELS = ['3-6', '1-6', '4-6', '5-6'] as const;
+
+/** 數房間 DO storage 寫入列數（put / delete / setAlarm 各算一列） */
+const attachWriteCounter = (code: string, counter: { n: number }) =>
+  inside(code, (_, { storage }) => {
+    const { kv } = storage;
+    for (const [target, name] of [
+      [kv, 'put'],
+      [kv, 'delete'],
+      [storage, 'setAlarm'],
+    ] as const) {
+      const original = (target as unknown as Record<string, (...args: unknown[]) => unknown>)[name]!;
+      Object.defineProperty(target, name, {
+        configurable: true,
+        value: (...args: unknown[]) => {
+          counter.n++;
+          return original.apply(target, args);
+        },
+      });
+    }
+  });
+
+const timerOf = (code: string) => inside(code, (r) => (r as unknown as { timer: unknown }).timer);
+
+async function countTableRows(table: 'runs' | 'level_records'): Promise<number> {
+  const row = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>();
+  return Number(row?.n ?? 0);
+}
+
+const msgBytes = (msg: unknown): number => new TextEncoder().encode(JSON.stringify(msg)).length;
+
+async function runFourPlayerLevel(levelId: string, withDisconnect: boolean) {
+  const players = [];
+  for (let i = 0; i < 4; i++) players.push(await register(newPlayer(`機器人${i + 1}`)));
+  const code = await newRoom();
+  const clients: Client[] = [];
+  for (const p of players) clients.push(await Client.join(code, p));
+
+  const sentCounts = [0, 0, 0, 0];
+  const trackSend = (c: Client, idx: number) => {
+    const orig = c.send.bind(c);
+    c.send = (m) => {
+      sentCounts[idx] = (sentCounts[idx] ?? 0) + 1;
+      orig(m);
+    };
+  };
+  for (const [i, c] of clients.entries()) trackSend(c, i);
+
+  const writes = { n: 0 };
+  await attachWriteCounter(code, writes);
+  const runsBefore = await countTableRows('runs');
+  const recordsBefore = await countTableRows('level_records');
+
+  const level = levelById(levelId)!;
+  await play(code, clients, levelId);
+  const map = await inside(code, (r) => r.flow!.game!.map);
+  const bots = clients.map((c, i) => ({ c, i, bot: new Bot(c.me, level), seq: 0, wait: 0, off: false }));
+
+  // 清除大廳階段的訊息紀錄，只量這局遊戲中到結算收完
+  const startLogLen = clients.map((c) => c.log.length);
+  const startSent = [...sentCounts];
+  const activeStartMs = Date.now();
+  let disconnectDone = false;
+  let reconnected = false;
+  let reconnectStart = 0;
+  let catchupBytes = 0;
+  let reconnectClient: Client | null = null;
+  const savedSeat = clients[3]!.seat;
+
+  const over = () => clients[0]!.room?.phase === 'result';
+  for (let n = 0; n < 3000 && !over(); n++) {
+    skip(4 * TICK_MS);
+    const curTick = clients[0]!.k;
+
+    // 選一關中途讓 4 號玩家斷線 15 秒再重連，量補快照大小
+    if (withDisconnect && !disconnectDone && curTick >= 400) {
+      disconnectDone = true;
+      reconnectStart = curTick;
+      bots[3]!.off = true;
+      await clients[3]!.close();
+    } else if (withDisconnect && disconnectDone && !reconnected && curTick >= reconnectStart + 300) {
+      reconnected = true;
+      reconnectClient = await Client.join(code, players[3]!, savedSeat);
+      trackSend(reconnectClient, 3);
+      const firstFull = reconnectClient.log.find((m) => m.t === 'snap' && m.f === 1);
+      catchupBytes = firstFull ? msgBytes(firstFull) : 0;
+      clients[3] = reconnectClient;
+      bots[3] = {
+        c: reconnectClient,
+        i: 3,
+        bot: new Bot(reconnectClient.me, level),
+        seq: 0,
+        wait: 0,
+        off: false,
+      };
+    }
+
+    for (const b of bots) {
+      if (b.off) continue;
+      await b.c.ping();
+      if (over() || --b.wait > 0 || b.c.ack < b.seq) continue;
+      const id = b.bot.think({ level, map, tick: b.c.k, entities: b.c.entities });
+      if (!id) continue;
+      b.c.send({ t: 'it', s: ++b.seq, k: b.c.k, id });
+      b.wait = 2;
+    }
+  }
+
+  expect(over()).toBe(true);
+  await until(
+    () => clients.filter((_, i) => !bots[i]!.off).every((c) => c.room?.result?.save === 'saved'),
+    '寫入紀錄',
+  );
+  const timerAfter = await timerOf(code);
+  const wallMs = Date.now() - activeStartMs;
+  const gameTick = await inside(code, (r) => r.flow!.game!.tick);
+  const runsDelta = (await countTableRows('runs')) - runsBefore;
+  const recordsDelta = (await countTableRows('level_records')) - recordsBefore;
+
+  // 統計每台收到的訊息數與位元組
+  const recvMsgs = clients.map((c, i) =>
+    i === 3 && reconnected ? c.log.length : c.log.length - startLogLen[i]!,
+  );
+  const recvBytes = clients.map((c, i) => {
+    const slice = i === 3 && reconnected ? c.log : c.log.slice(startLogLen[i]!);
+    return slice.reduce((sum, m) => sum + msgBytes(m), 0);
+  });
+  const totalInMsgs = sentCounts.reduce((s, v, i) => s + (v - startSent[i]!), 0);
+  const totalRecvKb = recvBytes.reduce((s, b) => s + b, 0) / 1024;
+  const maxRecvKb = Math.max(...recvBytes) / 1024;
+  const avgRecvMsgs = recvMsgs.reduce((s, m) => s + m, 0) / 4;
+  const result = clients[0]!.room!.result!;
+
+  console.log(
+    `[W36] ${levelId}${withDisconnect ? ' (+15s斷線)' : ''}: ` +
+      `tick=${gameTick} (${((gameTick * TICK_MS) / 1000).toFixed(0)}s, sim=${wallMs}ms) ` +
+      `score=${result.score} stars=${result.stars} served=${result.served} | ` +
+      `DO寫入=${writes.n} D1新增=${runsDelta}runs+${recordsDelta}rec | ` +
+      `上行WS=${totalInMsgs}則 下行平均=${avgRecvMsgs.toFixed(0)}則/人 最大=${maxRecvKb.toFixed(1)}KB/人 合計=${totalRecvKb.toFixed(1)}KB` +
+      (withDisconnect ? ` | 斷線重連完整快照=${(catchupBytes / 1024).toFixed(2)}KB` : ''),
+  );
+
+  for (const c of clients) await c.close();
+  return {
+    levelId,
+    gameSec: Math.round((gameTick * TICK_MS) / 1000),
+    doWrites: writes.n,
+    runsDelta,
+    recordsDelta,
+    totalInMsgs,
+    maxRecvKb,
+    totalRecvKb,
+    catchupBytes,
+    timerAfter,
+    served: result.served,
+    score: result.score,
+    stars: result.stars,
+  };
+}
+
+describe('W36：後期關卡四人免費額度實測', () => {
+  it.each(LATE_LEVELS)(
+    '%s 四人玩完整局：DO 寫入 < 150 列、結算後無計時器',
+    { timeout: 60_000 },
+    async (levelId) => {
+      const stats = await runFourPlayerLevel(levelId, false);
+      expect(stats.served).toBeGreaterThanOrEqual(1);
+      expect(stats.doWrites).toBeGreaterThan(10);
+      expect(stats.doWrites).toBeLessThan(150);
+      expect(stats.runsDelta).toBe(1);
+      expect(stats.recordsDelta).toBe(4);
+      expect(stats.timerAfter).toBeNull();
+    },
+  );
+
+  it('5-6 四人中途斷線 15 秒再重連：補資料快照小、DO 寫入仍 < 150 列', { timeout: 60_000 }, async () => {
+    const stats = await runFourPlayerLevel('5-6', true);
+    expect(stats.doWrites).toBeGreaterThan(10);
+    expect(stats.doWrites).toBeLessThan(150);
+    expect(stats.catchupBytes).toBeGreaterThan(0);
+    expect(stats.catchupBytes).toBeLessThan(32 * 1024);
+    expect(stats.timerAfter).toBeNull();
+  });
+});
