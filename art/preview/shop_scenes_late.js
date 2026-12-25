@@ -76,4 +76,16 @@ export const SCENES = {
     people: [{ who: 'sprout', at: [2, 2], yaw: 0, sit: 1, order: ['fries', 'ice'] }, { who: 'tomato', at: [4, 2], yaw: 0, sit: 1, order: ['chicken'] }, { who: 'egg', at: [2, 5], yaw: 180, sit: 1 }, { who: 'icecream', at: [4, 5], yaw: 180, sit: 1 }, { who: 'mushroom', at: [7, 2], yaw: 90, sit: 1 }, { who: 'tomato', at: [9, 2], yaw: -90, sit: 1, order: ['shrimp', 'ice'] },
       { who: 'mushroom', at: [6.1, 1.05], yaw: 5, walk: 1.2 }, { who: 'egg', at: [8.4, 3.0], yaw: 0 }, { who: 'icecream', at: [9.4, 5.1], yaw: 180 }, { who: 'sprout', at: [3.2, 6.0], yaw: 80, walk: .9 }, { who: 'tomato', at: [1.2, 8.5], yaw: -90 }, { who: 'mushroom', at: [6.1, 11.6], yaw: -90 }, { who: 'egg', at: [3.0, 13], yaw: 0 }, { who: 'icecream', at: [9.6, 9.4], yaw: 60, walk: 2.2 }, { who: 'sprout', at: [8.4, 13], yaw: 0 }],
   },
+  '5-6': {
+    size: .9,
+    kit: { ...BOARD, cab: '#3c6387', cabDoor: '#4d769b', top: '#d8b88c', baseDark: '#2e3944', bin: '#294666', binLid: '#1d334d', stove: '#4d769b', stoveTop: '#e3e2da' },
+    machines: [['plate_rack', 0, 6, 90], ['plate_rack', 12, 6, -90], ['sink', 0, 8, 90, 1], ['bin', 12, 8, 0, 1], ['crate', 0, 10, 90], ['board', 0, 11, 90], ['stove_grill', 4, 11, 90, 1], ['stove_grill', 4, 12, 90, 1], ['stove_fry', 8, 11, -90, 1], ['stove_fry', 8, 12, -90, 1], ['stove_fry', 8, 13, -90, 1], ['crate', 12, 11, -90], ['crate', 12, 12, -90],
+      ['board', 2, 14, 180], ['crate', 3, 14, 180], ['crate', 5, 14, 180], ['board', 6, 14, 180], ['crate', 7, 14, 180], ['crate', 9, 14, 180], ['board', 10, 14, 180]],
+    tables: [['table_big_deck', 4, 3.5], ['seat_cafe', 3, 2, 0], ['seat_cafe', 5, 2, 0], ['seat_cafe', 2, 3, 90], ['seat_cafe', 6, 3, -90], ['seat_cafe', 3, 5, 180], ['seat_cafe', 5, 5, 180], ['table_cafe', 9, 3], ['seat_cafe', 8, 3, 90], ['seat_cafe', 10, 3, -90]],
+    food: [['ware_plates_4', 0, 6, .53], ['ware_plates_4', 12, 6, .53], ['ware_plates_2', 0, 9, .52], ['fill_tomato', 0, 10, .565], ['item_tomato_cut', 0, 11, .555], ['fill_drum', 12, 11, .565], ['fill_drum', 12, 12, .565], ['fill_tomato', 3, 14, .565], ['fill_potato', 5, 14, .565], ['fill_greens', 7, 14, .565], ['fill_shrimp', 9, 14, .565],
+      ['fill_fries', 9, 5, .524], ['fill_chicken', 10, 5, .524], ['dish_stir_fried_greens', 11, 5, .53], ['fill_fries', 5, 7, .525, 0, .75], ['fill_chicken', 7, 7, .525, 0, .75],
+      ['fill_fries', 3, 3, .40, 0, .5], ['fill_chicken', 5, 3, .40, 30, .5], ['fill_ice', 4, 3.5, .40, 0, 1, .15], ['fill_shrimp_fried', 9, 3, .40, 0, .5, -.12], ['fill_cola', 9, 3, .40, 0, 1, .16, .08]],
+    people: [{ who: 'sprout', at: [3, 2], yaw: 0, sit: 1, order: ['fries', 'cola'] }, { who: 'tomato', at: [5, 2], yaw: 0, sit: 1, order: ['chicken'] }, { who: 'egg', at: [2, 3], yaw: 90, sit: 1 }, { who: 'icecream', at: [6, 3], yaw: -90, sit: 1 }, { who: 'mushroom', at: [3, 5], yaw: 180, sit: 1 }, { who: 'tomato', at: [5, 5], yaw: 180, sit: 1 }, { who: 'egg', at: [8, 3], yaw: 90, sit: 1, order: ['shrimp', 'ice'] }, { who: 'icecream', at: [10, 3], yaw: -90, sit: 1 },
+      { who: 'mushroom', at: [8.1, 1.1], yaw: 5, walk: 1.2 }, { who: 'sprout', at: [1.8, 6.0], yaw: 60, walk: .9 }, { who: 'tomato', at: [1.6, 8.8], yaw: -90 }, { who: 'mushroom', at: [5.4, 11.4], yaw: -90 }, { who: 'egg', at: [6.5, 13.0], yaw: 0 }, { who: 'icecream', at: [10.4, 10.6], yaw: 70, walk: 2.0 }],
+  },
 };

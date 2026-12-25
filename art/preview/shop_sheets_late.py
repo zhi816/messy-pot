@@ -14,9 +14,11 @@ from PIL import Image, ImageDraw, ImageFont
 SRC, OUT = sys.argv[1:3]
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')
 DATA = {k: json.load(open(os.path.join(ROOT, f'assets/glb/shops/{k}.json')))['shops'][k] for k in KEYS}
-NAMES = {'4-5': '4-5 露台晚餐', '4-6': '4-6 商場美食廣場', '5-5': '5-5 炸物碼頭', '1-5': '1-5 樓中樓', '1-6': '1-6 巷口辦桌', '3-6': '3-6 校慶午餐'}
+NAMES = {'4-5': '4-5 露台晚餐', '4-6': '4-6 商場美食廣場', '5-5': '5-5 炸物碼頭', '5-6': '5-6 渡輪大餐', '1-5': '1-5 樓中樓', '1-6': '1-6 巷口辦桌', '3-6': '3-6 校慶午餐'}
 BG, INK, SOFT = (250, 246, 238), (74, 56, 44), (130, 112, 98)
-font = lambda s: ImageFont.truetype('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc', s)
+_FONTS = ('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc', '/System/Library/Fonts/PingFang.ttc', '/System/Library/Fonts/Hiragino Sans GB.ttc', '/System/Library/Fonts/STHeiti Medium.ttc')
+_FONT = next(p for p in _FONTS if os.path.exists(p))
+font = lambda s: ImageFont.truetype(_FONT, s)
 load = lambda n: Image.open(os.path.join(SRC, n + '.png')).convert('RGB')
 def save(im, n): im.save(os.path.join(OUT, n + '.jpg'), quality=88, optimize=True, subsampling=0); print(n, im.size, os.path.getsize(os.path.join(OUT, n + '.jpg')) // 1024, 'KB')
 
