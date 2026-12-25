@@ -2,7 +2,7 @@ import { type Container, parsePart } from '../../../shared/recipes.ts';
 import { RULES } from '../../../shared/sim/rules.ts';
 import type { Item, Part } from '../../../shared/sim/types.ts';
 import type { Kit } from './kit.ts';
-import { ball, box, dice, disc, EMPTY, fuse, pill, put, ring, type Shape } from './shape.ts';
+import { ball, box, dice, disc, EMPTY, fuse, pill, put, recolor, ring, type Shape } from './shape.ts';
 
 /**
  * 每一種食材、料理和容器的樣子。有新模型的（披薩、炸物、番茄、蛋…）從 foods-lite.glb 來，其他的在這裡畫。底部在 y=0、放在半徑約 0.12 公尺的圈裡。
@@ -341,8 +341,12 @@ const PLATE = 0.0165;
 const onPlate = (kit: Kit, parts: readonly Part[]): number =>
   parts.length > 1 ? 0.02 : (kit.foodLift(parts[0] ?? '') ?? PLATE);
 
+/** 客人正在吃飯時，食物縮放的下限（不能縮到像一塊污漬） */
+export const MIN_EAT_FOOD_SCALE = 0.45;
+
 /**
  * 客人正在吃飯時，食物要縮成原本的幾倍（盤子不縮）。
+ * 最小停在 0.45 倍；時間到（eat <= tick）直接回 0 換成髒盤。
  * 依伺服器絕對 tick 計算，重連後會看到完全一樣的大小。
  */
 export function eatFoodScale(
@@ -352,7 +356,7 @@ export function eatFoodScale(
 ): number {
   if (eat === undefined) return 1;
   const left = Math.max(0, Math.min(1, (eat - tick) / Math.max(1, totalTicks)));
-  return left <= 0 ? 0 : 0.12 + 0.88 * left;
+  return left <= 0 ? 0 : MIN_EAT_FOOD_SCALE + (1 - MIN_EAT_FOOD_SCALE) * left;
 }
 
 function bowlParts(kit: Kit, parts: readonly Part[]): { base: Shape; food: Shape } {
@@ -448,19 +452,34 @@ export function dirtyShape(kit: Kit, ware: Ware, n: number): Shape {
   }
   const y = ware === 'plate' ? PLATE : 0.034;
   return memo(kit, `${ware}:dirty${count}`, () => {
-    // 1、2 個髒盤先用程式畫明顯醬汁與殘渣，讓玩家一眼分得出和乾淨盤子不同
-    const stain =
-      ware === 'plate'
-        ? fuse(
-            put(ball(0.068, '#8a4f2a', 10), { x: 0.015, y, z: 0.01, s: [1.15, 0.14, 0.85] }),
-            put(ball(0.042, '#5c3118', 8), { x: -0.025, y: y + 0.002, z: -0.015, s: [1.1, 0.14, 0.8] }),
-            put(ball(0.028, '#6ca95c', 8), { x: -0.055, y: y + 0.003, z: -0.038, s: [1.1, 0.25, 0.9] }),
-            put(ball(0.02, '#d46b3e', 8), { x: 0.06, y: y + 0.003, z: -0.03, s: [1, 0.25, 1] }),
-          )
-        : fuse(
-            put(ball(0.05, '#9c6238', 10), { x: 0.02, y, z: 0.01, s: [1.1, 0.12, 0.8] }),
-            put(ball(0.022, '#7dbb6f', 8), { x: -0.05, y: y + 0.002, z: -0.03, s: [1, 0.25, 1] }),
-          );
+    // 1、2 個髒盤：盤身改灰褐色、醬汁抹開蓋住約六成盤面、再加明顯碎屑，與乾淨白盤一眼分得出來
+    if (ware === 'plate') {
+      const soiledPlate = recolor(wareShape(kit, 'plate', []), '#8f7d68');
+      const stain = fuse(
+        // 醬汁抹開覆蓋約六成盤面（半徑約 0.203m）
+        put(ball(0.118, '#5a3018', 12), { x: 0.016, y: y + 0.002, z: 0.012, s: [1.22, 0.09, 1.04] }),
+        put(ball(0.088, '#7c3d1e', 10), { x: -0.048, y: y + 0.004, z: 0.032, s: [1.14, 0.09, 0.92] }),
+        put(ball(0.068, '#9e4124', 10), { x: 0.052, y: y + 0.005, z: -0.044, s: [1.12, 0.09, 0.86] }),
+        put(ball(0.052, '#3f2111', 8), { x: -0.018, y: y + 0.006, z: -0.025, s: [1.2, 0.09, 0.72] }),
+        // 碎屑（金黃炸屑、菜葉碎片、深色殘渣）
+        put(ball(0.021, '#c6934d', 8), { x: -0.088, y: y + 0.011, z: -0.042, s: [1.2, 0.52, 0.9] }),
+        put(ball(0.017, '#4f7e38', 8), { x: 0.086, y: y + 0.011, z: 0.048, s: [1.3, 0.45, 0.85] }),
+        put(ball(0.018, '#3d2314', 8), { x: -0.012, y: y + 0.012, z: 0.086, s: [1.15, 0.5, 1.0] }),
+        put(ball(0.015, '#d6c49e', 8), { x: 0.072, y: y + 0.012, z: -0.082, s: [1.1, 0.55, 0.95] }),
+        put(ball(0.016, '#b47b3a', 8), { x: -0.056, y: y + 0.012, z: 0.068, s: [1.05, 0.5, 1.15] }),
+        put(ball(0.014, '#689949', 8), { x: 0.024, y: y + 0.013, z: -0.068, s: [1.25, 0.45, 0.8] }),
+      );
+      const one = fuse(soiledPlate, stain);
+      return fuse(
+        ...Array.from({ length: count }, (_, k) =>
+          put(one, { x: k * 0.02, y: k * 0.036, z: k * -0.012, ry: k * 0.85 }),
+        ),
+      );
+    }
+    const stain = fuse(
+      put(ball(0.05, '#9c6238', 10), { x: 0.02, y, z: 0.01, s: [1.1, 0.12, 0.8] }),
+      put(ball(0.022, '#7dbb6f', 8), { x: -0.05, y: y + 0.002, z: -0.03, s: [1, 0.25, 1] }),
+    );
     const one = fuse(wareShape(kit, ware, []), stain);
     return fuse(
       ...Array.from({ length: count }, (_, k) => put(one, { x: (k % 2) * 0.012, y: k * 0.03, ry: k * 0.7 })),
