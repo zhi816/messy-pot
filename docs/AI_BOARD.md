@@ -192,9 +192,9 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 
 | 編號 | 做什麼 | 會改的檔案 | 誰 | 狀態 |
 |---|---|---|---|---|
-| DS1 | **審查**整桌客人和整批訂單的規則：對照 [ADR-0046](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/decisions/0046-party-tables.md)、[ADR-0047](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/decisions/0047-batch-orders.md) 和 `src/shared/sim/`，找做錯、漏做、斷線或 1 到 4 人時會出錯的地方 | 不改檔案，報告寫在 PR 說明 | **DeepSeek** | 可以做 |
-| DS2 | **補測試**：`party.test.ts` 沒測到的情況。和 DS1 同一個 PR，分支 `deepseek/ds1-party` | 新增 `tests/unit/party-edge.test.ts` | **DeepSeek** | 可以做 |
-| DS3 | **補測試**：暱稱、登入 ID、房號的輸入處理。`parseName`、`parseLogin`、`loginKey`、`normalizeRoomCode`、`randomCode` | 新增 `tests/unit/names-codes.test.ts` | **DeepSeek** | DS1、DS2 審過再做 |
+| DS1 | **審查**整桌客人和整批訂單的規則：對照 [ADR-0046](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/decisions/0046-party-tables.md)、[ADR-0047](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/decisions/0047-batch-orders.md) 和 `src/shared/sim/`，找做錯、漏做、斷線或 1 到 4 人時會出錯的地方 | 不改檔案，報告寫在 PR 說明 | **DeepSeek** | **完成**（#56，已合併；修正在 #61） |
+| DS2 | **補測試**：`party.test.ts` 沒測到的情況。和 DS1 同一個 PR，分支 `deepseek/ds1-party` | 新增 `tests/unit/party-edge.test.ts` | **DeepSeek** | **完成**（#56，已合併；修正在 #61） |
+| DS3 | **補測試**：暱稱、登入 ID、房號的輸入處理。`parseName`、`parseLogin`、`loginKey`、`normalizeRoomCode`、`randomCode` | 新增 `tests/unit/names-codes.test.ts` | **DeepSeek** | 可以做 |
 | DS4 | **核對文件數字**：`docs/design/BENCHMARK.md` 裡的數值和 `docs/design/scoring.v1.json` 是不是一樣 | 不改檔案，對照表寫在 PR #6 的留言 | **DeepSeek** | DS3 之後 |
 
 **DS3 要做到**
@@ -209,7 +209,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 只列兩邊都有的數字：項目、文件寫多少（行號）、資料寫多少（欄位）、一不一樣
 - 不一樣的不用判斷哪邊對，Claude 決定
 
-**寫報告的規矩**：每個問題寫檔案和行數、怎麼重現、嚴重程度。沒有把握的標「推測」。沒找到就說沒找到，不要湊數。寫「通過」就要是自己真的跑過的，把結果貼上來。
+**寫報告的規矩**：每個問題寫檔案和行數、怎麼重現、嚴重程度。寫了建議修法，就先在本機套用跑一次，確定真的修好（不要提交），再寫進報告：#56 有一條建議照做會讓整桌客人永遠不來。沒有把握的標「推測」。沒找到就說沒找到，不要湊數。寫「通過」就要是自己真的跑過的，把結果貼上來。
 
 **交件**：跑 `npm run check`，推上自己的分支，開草稿 PR，說明放報告和 [AI_COLLAB.md](AI_COLLAB.md) 第 5 節的交接單。
 
