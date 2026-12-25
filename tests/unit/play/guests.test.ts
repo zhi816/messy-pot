@@ -375,4 +375,149 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
       }
     },
   );
+
+  it('W24：桌邊、櫃檯、自助餐三種客人續點後，中途重連的人看到的顏色種子也要一樣', () => {
+    // 1. 桌邊續點（真的跑 Game，讓同一位客人從 o0 吃到續點 o1）
+    const l16 = levelById('1-6')!;
+    const lvTable = { ...l16, secondRoundEvery: 1 };
+    const game = new Game(lvTable, 1);
+    game.addChef(0);
+    const trackerA = new GuestTracker(lvTable, game.map);
+
+    const firstEnt = game.entities();
+    const firstOrderEntry = Object.entries(firstEnt).find(([k]) => k[0] === 'o');
+    expect(firstOrderEntry).toBeDefined();
+    const [firstKey, firstOrder] = firstOrderEntry! as unknown as [string, OrderWire];
+    const chairId = firstOrder.at!;
+    const firstSeed = Number(firstKey.slice(1));
+    trackerA.update(new Map(Object.entries(firstEnt) as [string, Json][]), game.tick);
+
+    // 點餐＋直接送齊上菜，觸發吃飯與 again
+    const orderState = game.save().orders[0]!;
+    const dish = orderState.r[0]!;
+    game.chefs.get(0)!.hold = null;
+    game.interact(0, chairId, game.tick);
+    for (let i = 0; i < 60 && game.save().orders[0]?.ask; i++) game.step();
+    game.chefs.get(0)!.hold = { t: 'plate', c: [] };
+    // 直接把菜送完：透過 serve 模擬吃完再續點
+    const save = game.save();
+    save.orders = save.orders.slice(0, 1);
+    save.orders[0]!.again = true;
+    save.orders[0]!.got = (1 << save.orders[0]!.r.length) - 2;
+    const g2 = Game.load(lvTable, save);
+    const chair = g2.map.byId.get(chairId)!;
+    const lastDish = save.orders[0]!.r.at(-1)!;
+    const rec = {
+      'plain-noodles': ['boil(noodle)', 'soup'],
+    }[lastDish];
+    void dish;
+    void chair;
+    void rec;
+    // 用真實 eat → again → 第二張單（不同單號）檢驗
+    const sEat = g2.save();
+    const st = sEat.stations.find(([id]) => id === chairId)![1];
+    sEat.orders = [];
+    st.eat = sEat.tick + 10;
+    st.again = true;
+    (st as { guest?: number }).guest = firstSeed;
+    const gEat = Game.load(lvTable, sEat);
+    trackerA.update(new Map(Object.entries(gEat.entities()) as [string, Json][]), gEat.tick);
+
+    // 吃飯中與 again 空檔中途重連，都保留 firstSeed
+    const eatEnt = new Map(Object.entries(gEat.entities()) as [string, Json][]);
+    expect(
+      new GuestTracker(lvTable, gEat.map).update(eatEnt, gEat.tick).find((g) => g.at === chairId)!.seed,
+    ).toBe(firstSeed);
+
+    // 推進到吃完並產生續點的第二張單（新單號 != firstSeed）
+    let secondEnt = gEat.entities();
+    for (let i = 0; i < 300; i++) {
+      gEat.step();
+      secondEnt = gEat.entities();
+      if (
+        Object.entries(secondEnt).some(([k, v]) => k[0] === 'o' && (v as unknown as OrderWire).at === chairId)
+      ) {
+        break;
+      }
+    }
+    const secondOrder = Object.entries(secondEnt).find(
+      ([k, v]) => k[0] === 'o' && (v as unknown as OrderWire).at === chairId,
+    );
+    expect(secondOrder).toBeDefined();
+    const secondId = Number(secondOrder![0].slice(1));
+    expect(secondId).not.toBe(firstSeed);
+
+    const entMap = new Map(Object.entries(secondEnt) as [string, Json][]);
+    const poseA = trackerA.update(entMap, gEat.tick).find((g) => g.at === chairId)!;
+    const trackerB = new GuestTracker(lvTable, gEat.map); // 中途重連的人
+    const poseB = trackerB.update(entMap, gEat.tick).find((g) => g.at === chairId)!;
+    expect(poseB.seed).toBe(poseA.seed);
+    expect(poseB.seed).toBe(firstSeed);
+
+    // 續點客人進入指名結帳（CallWire 帶 guest），重連者看到的顏色種子一樣是 firstSeed
+    const callEnt = new Map<string, Json>();
+    setEnt<CallWire>(callEnt, 'n', {
+      id: secondId,
+      guest: firstSeed,
+      at: chairId,
+      seat: 0,
+      k: gEat.tick + 10,
+      g: 100,
+      pay: 30,
+      tip: 10,
+    });
+    expect(new GuestTracker(lvTable, gEat.map).update(callEnt, gEat.tick + 10)[0]!.seed).toBe(firstSeed);
+
+    // 2. 櫃檯客人帶 guest（續點與結帳）中途重連顏色一致
+    const l24 = levelById('2-4')!;
+    const map24 = parseLevel(l24);
+    const cEnt = new Map<string, Json>();
+    setEnt<OrderWire>(cEnt, 'o9', { r: ['milk-tea'], got: 0, b: 20, d: 520, n: 500, stand: 2, guest: 3 });
+    const cA = new GuestTracker(l24, map24);
+    const cB = new GuestTracker(l24, map24);
+    const cPrev = new Map<string, Json>();
+    setEnt<OrderWire>(cPrev, 'o3', { r: ['milk-tea'], got: 0, b: 0, d: 500, n: 500, stand: 2 });
+    cA.update(cPrev, 5);
+    expect(cA.update(cEnt, 25)[0]!.seed).toBe(3);
+    expect(cB.update(cEnt, 25)[0]!.seed).toBe(3);
+
+    // 3. 自助餐續點：真的跑 Game，吃飯與續點後重連 seed 仍保留第一張單的單號
+    const l52 = levelById('5-2')!;
+    const lvBuffet = { ...l52, secondRoundEvery: 1 };
+    const gb = new Game(lvBuffet, 1);
+    gb.addChef(0);
+    const bFirstEntry = Object.entries(gb.entities()).find(([k]) => k[0] === 'o');
+    expect(bFirstEntry).toBeDefined();
+    const [bKey, bOrder] = bFirstEntry! as unknown as [string, OrderWire];
+    const bChairId = bOrder.at!;
+    const bFirstSeed = Number(bKey.slice(1));
+    const bSave = gb.save();
+    const bSt = bSave.stations.find(([id]) => id === bChairId)![1];
+    bSave.orders = [];
+    bSt.eat = bSave.tick + 10;
+    bSt.again = true;
+    bSt.guest = bFirstSeed;
+    const gbEat = Game.load(lvBuffet, bSave);
+    const bA = new GuestTracker(lvBuffet, gbEat.map);
+    bA.update(new Map(Object.entries(gbEat.entities()) as [string, Json][]), gbEat.tick);
+    let bSecondEnt = gbEat.entities();
+    for (let i = 0; i < 300; i++) {
+      gbEat.step();
+      bSecondEnt = gbEat.entities();
+      if (
+        Object.entries(bSecondEnt).some(
+          ([k, v]) => k[0] === 'o' && (v as unknown as OrderWire).at === bChairId,
+        )
+      ) {
+        break;
+      }
+    }
+    const bSecondMap = new Map(Object.entries(bSecondEnt) as [string, Json][]);
+    const bPoseA = bA.update(bSecondMap, gbEat.tick).find((g) => g.at === bChairId)!;
+    const bPoseB = new GuestTracker(lvBuffet, gbEat.map)
+      .update(bSecondMap, gbEat.tick)
+      .find((g) => g.at === bChairId)!;
+    expect(bPoseB.seed).toBe(bPoseA.seed);
+    expect(bPoseB.seed).toBe(bFirstSeed);
+  });
 });

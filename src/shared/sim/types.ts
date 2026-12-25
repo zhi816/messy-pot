@@ -77,6 +77,8 @@ export interface StationWire {
   tip?: { pay: number; d: number };
   /** 1 = 客人吃完要續點，第二張單還沒來之前座位仍有人 */
   again?: 1;
+  /** 桌子：吃飯或等續點期間保留客人原始單號，讓重連的人看到的顏色一致 */
+  guest?: number;
   /** 1 = 半場才開放，現在還不能用 */
   off?: 1;
   /** 著火中（w 是滅火進度） */
@@ -123,6 +125,8 @@ export interface OrderWire {
   d: number | null;
   /** 耐心總長（tick） */
   n: number;
+  /** 續點時保留第一張單的單號，讓重連的人看到的客人顏色一致；第一輪省略 */
+  guest?: number;
   /** 桌邊模式：客人在哪張桌子 */
   at?: string;
   /** 櫃檯模式：客人站在第幾個 stand */
@@ -183,6 +187,8 @@ export interface PartyWire {
 export interface CallWire {
   /** 對應原本訂單的客人編號，讓客戶端維持同一位客人外觀 */
   id?: number;
+  /** 續點客人進入指名結帳時保留第一張單的單號 */
+  guest?: number;
   /** 客人在哪張桌子或哪個出餐口 */
   at: string;
   /** 櫃檯模式：客人站在第幾個 stand */
