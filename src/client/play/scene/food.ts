@@ -1,4 +1,5 @@
 import { type Container, parsePart } from '../../../shared/recipes.ts';
+import { RULES } from '../../../shared/sim/rules.ts';
 import type { Item, Part } from '../../../shared/sim/types.ts';
 import type { Kit } from './kit.ts';
 import { ball, box, dice, disc, EMPTY, fuse, pill, put, ring, type Shape } from './shape.ts';
@@ -303,27 +304,6 @@ const inBowl = (parts: readonly Part[]) =>
 /** 鋪在最底下的料 */
 const BASE = ['boil(tomato+)', 'boil(noodle)', 'rice', 'grill(wrap)'];
 
-function bowl(kit: Kit, parts: readonly Part[]): Shape {
-  const base = parts.filter((p) => BASE.includes(p));
-  const top = parts.filter((p) => !BASE.includes(p));
-  const cup = put(kit.item('ware_bowl'), { s: 1.5 });
-  const beef = parts.includes('boil(beef+)');
-  const lift = parts.includes('rice') ? 0.165 : 0.14;
-  const soup = parts.includes('boil(noodle)')
-    ? put(disc(0.118, 0.01, beef ? '#a8552f' : '#f3d08f', 0.004), { y: 0.11 })
-    : EMPTY;
-  return fuse(
-    cup,
-    soup,
-    ...base.map((p) => put(foodShape(kit, p), p === 'rice' ? { y: 0.05, s: 1.25 } : { y: 0.118, s: 1.35 })),
-    ...top.map((p, k) => {
-      const t = (k / Math.max(1, top.length)) * Math.PI * 2 + 0.6;
-      const far = top.length === 1 && !beef ? 0.02 : 0.05;
-      return put(foodShape(kit, p), { x: Math.cos(t) * far, y: lift, z: Math.sin(t) * far, s: 0.72 });
-    }),
-  );
-}
-
 function burger(kit: Kit, parts: readonly Part[]): Shape {
   const layers: Shape[] = [disc(0.092, 0.035, '#e9ad57', 0.014)];
   let y = 0.035;
@@ -361,56 +341,127 @@ const PLATE = 0.0165;
 const onPlate = (kit: Kit, parts: readonly Part[]): number =>
   parts.length > 1 ? 0.02 : (kit.foodLift(parts[0] ?? '') ?? PLATE);
 
-export function wareShape(kit: Kit, ware: Ware, parts: readonly Part[]): Shape {
-  return memo(kit, `${ware}[${parts.join()}]`, () => {
-    if (ware === 'plate') {
-      if (inBowl(parts)) return bowl(kit, parts);
-      return fuse(
-        put(kit.item('ware_plate'), { s: kit.plate }),
-        spread(kit, parts, onPlate(kit, parts), 0.062, 0.75),
-      );
-    }
-    if (ware === 'bag' || ware === 'box') {
-      // 攤開的防油紙，俯看才看得到裡面包了什麼
-      const paper = fuse(
-        put(box(0.29, 0.014, 0.25, 0.006, '#e6c793'), { y: 0.008 }),
-        put(box(0.25, 0.008, 0.21, 0.004, '#fff4dc'), { y: 0.016 }),
-        ...[-1, 1].map((side) =>
-          put(box(0.022, 0.05, 0.25, 0.009, '#d8b278'), { x: side * 0.143, y: 0.028, rz: side * -0.35 }),
-        ),
-      );
-      return fuse(
-        paper,
-        parts.includes('bun') ? put(burger(kit, parts), { y: 0.02 }) : spread(kit, parts, 0.021, 0.062, 0.8),
-      );
-    }
-    const steel = '#c9d3d6';
-    const tray = fuse(
-      put(box(0.36, 0.016, 0.26, 0.007, '#aebbc0'), { y: 0.01 }),
-      ...[-1, 1].map((s) => put(box(0.36, 0.05, 0.02, 0.009, steel), { y: 0.03, z: s * 0.125 })),
-      ...[-1, 1].map((s) => put(box(0.02, 0.05, 0.26, 0.009, steel), { x: s * 0.175, y: 0.03 })),
-    );
-    if (parts.length === 0) return tray;
-    // 自助餐是一整盤同一道菜，左右各鋪一堆才有份量
-    return fuse(
-      tray,
-      ...[-0.08, 0.08].map((x, k) =>
-        put(spread(kit, parts, 0, 0.05, 0.8), { x, y: 0.018, ry: k * 2.4, s: 0.98 }),
+/**
+ * 客人正在吃飯時，食物要縮成原本的幾倍（盤子不縮）。
+ * 依伺服器絕對 tick 計算，重連後會看到完全一樣的大小。
+ */
+export function eatFoodScale(
+  eat: number | undefined,
+  tick: number,
+  totalTicks: number = RULES.eatTicks,
+): number {
+  if (eat === undefined) return 1;
+  const left = Math.max(0, Math.min(1, (eat - tick) / Math.max(1, totalTicks)));
+  return left <= 0 ? 0 : 0.12 + 0.88 * left;
+}
+
+function bowlParts(kit: Kit, parts: readonly Part[]): { base: Shape; food: Shape } {
+  const base = parts.filter((p) => BASE.includes(p));
+  const top = parts.filter((p) => !BASE.includes(p));
+  const cup = put(kit.item('ware_bowl'), { s: 1.5 });
+  const beef = parts.includes('boil(beef+)');
+  const lift = parts.includes('rice') ? 0.165 : 0.14;
+  const soup = parts.includes('boil(noodle)')
+    ? put(disc(0.118, 0.01, beef ? '#a8552f' : '#f3d08f', 0.004), { y: 0.11 })
+    : EMPTY;
+  const food = fuse(
+    soup,
+    ...base.map((p) => put(foodShape(kit, p), p === 'rice' ? { y: 0.05, s: 1.25 } : { y: 0.118, s: 1.35 })),
+    ...top.map((p, k) => {
+      const t = (k / Math.max(1, top.length)) * Math.PI * 2 + 0.6;
+      const far = top.length === 1 && !beef ? 0.02 : 0.05;
+      return put(foodShape(kit, p), { x: Math.cos(t) * far, y: lift, z: Math.sin(t) * far, s: 0.72 });
+    }),
+  );
+  return { base: cup, food };
+}
+
+function wareParts(kit: Kit, ware: Ware, parts: readonly Part[]): { base: Shape; food: Shape } {
+  if (ware === 'plate') {
+    if (inBowl(parts)) return bowlParts(kit, parts);
+    return {
+      base: put(kit.item('ware_plate'), { s: kit.plate }),
+      food: parts.length > 0 ? spread(kit, parts, onPlate(kit, parts), 0.062, 0.75) : EMPTY,
+    };
+  }
+  if (ware === 'bag' || ware === 'box') {
+    // 攤開的防油紙，俯看才看得到裡面包了什麼
+    const paper = fuse(
+      put(box(0.29, 0.014, 0.25, 0.006, '#e6c793'), { y: 0.008 }),
+      put(box(0.25, 0.008, 0.21, 0.004, '#fff4dc'), { y: 0.016 }),
+      ...[-1, 1].map((side) =>
+        put(box(0.022, 0.05, 0.25, 0.009, '#d8b278'), { x: side * 0.143, y: 0.028, rz: side * -0.35 }),
       ),
     );
+    const food =
+      parts.length === 0
+        ? EMPTY
+        : parts.includes('bun')
+          ? put(burger(kit, parts), { y: 0.02 })
+          : spread(kit, parts, 0.021, 0.062, 0.8);
+    return { base: paper, food };
+  }
+  const steel = '#c9d3d6';
+  const tray = fuse(
+    put(box(0.36, 0.016, 0.26, 0.007, '#aebbc0'), { y: 0.01 }),
+    ...[-1, 1].map((s) => put(box(0.36, 0.05, 0.02, 0.009, steel), { y: 0.03, z: s * 0.125 })),
+    ...[-1, 1].map((s) => put(box(0.02, 0.05, 0.26, 0.009, steel), { x: s * 0.175, y: 0.03 })),
+  );
+  // 自助餐是一整盤同一道菜，左右各鋪一堆才有份量
+  const food =
+    parts.length === 0
+      ? EMPTY
+      : fuse(
+          ...[-0.08, 0.08].map((x, k) =>
+            put(spread(kit, parts, 0, 0.05, 0.8), { x, y: 0.018, ry: k * 2.4, s: 0.98 }),
+          ),
+        );
+  return { base: tray, food };
+}
+
+/** 只有容器（盤子、碗、紙盒、餐盤），給「在吃」狀態保持容器原大小 */
+export function dishBaseShape(kit: Kit, ware: Ware | null, parts: readonly Part[]): Shape {
+  if (!ware) return EMPTY;
+  const tag = ware === 'plate' && inBowl(parts) ? 'bowl' : ware;
+  return memo(kit, `base:${tag}`, () => wareParts(kit, ware, parts).base);
+}
+
+/** 只有食物部分（不含容器），給「在吃」狀態隨時間縮小 */
+export function dishFoodShape(kit: Kit, ware: Ware | null, parts: readonly Part[]): Shape {
+  if (!ware) return parts[0] ? foodShape(kit, parts[0]) : EMPTY;
+  if (parts.length === 0) return EMPTY;
+  return memo(kit, `food:${ware}[${parts.join()}]`, () => wareParts(kit, ware, parts).food);
+}
+
+export function wareShape(kit: Kit, ware: Ware, parts: readonly Part[]): Shape {
+  return memo(kit, `${ware}[${parts.join()}]`, () => {
+    const { base, food } = wareParts(kit, ware, parts);
+    return food === EMPTY ? base : fuse(base, food);
   });
 }
 
-/** 用過的容器，疊 n 個 */
+/** 用過的容器，疊 n 個。盤子 3 個以上改用 foods-lite.glb 做好的 ware_plates_dirty */
 export function dirtyShape(kit: Kit, ware: Ware, n: number): Shape {
   const count = Math.min(6, Math.max(1, n));
+  if (ware === 'plate' && count >= 3) {
+    return memo(kit, 'plate:dirty3+', () => put(kit.item('ware_plates_dirty'), { s: kit.plate }));
+  }
   const y = ware === 'plate' ? PLATE : 0.034;
   return memo(kit, `${ware}:dirty${count}`, () => {
-    const one = fuse(
-      wareShape(kit, ware, []),
-      put(ball(0.05, '#9c6238', 10), { x: 0.02, y, z: 0.01, s: [1.1, 0.12, 0.8] }),
-      put(ball(0.022, '#7dbb6f', 8), { x: -0.05, y: y + 0.002, z: -0.03, s: [1, 0.25, 1] }),
-    );
+    // 1、2 個髒盤先用程式畫明顯醬汁與殘渣，讓玩家一眼分得出和乾淨盤子不同
+    const stain =
+      ware === 'plate'
+        ? fuse(
+            put(ball(0.068, '#8a4f2a', 10), { x: 0.015, y, z: 0.01, s: [1.15, 0.14, 0.85] }),
+            put(ball(0.042, '#5c3118', 8), { x: -0.025, y: y + 0.002, z: -0.015, s: [1.1, 0.14, 0.8] }),
+            put(ball(0.028, '#6ca95c', 8), { x: -0.055, y: y + 0.003, z: -0.038, s: [1.1, 0.25, 0.9] }),
+            put(ball(0.02, '#d46b3e', 8), { x: 0.06, y: y + 0.003, z: -0.03, s: [1, 0.25, 1] }),
+          )
+        : fuse(
+            put(ball(0.05, '#9c6238', 10), { x: 0.02, y, z: 0.01, s: [1.1, 0.12, 0.8] }),
+            put(ball(0.022, '#7dbb6f', 8), { x: -0.05, y: y + 0.002, z: -0.03, s: [1, 0.25, 1] }),
+          );
+    const one = fuse(wareShape(kit, ware, []), stain);
     return fuse(
       ...Array.from({ length: count }, (_, k) => put(one, { x: (k % 2) * 0.012, y: k * 0.03, ry: k * 0.7 })),
     );

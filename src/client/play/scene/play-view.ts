@@ -32,7 +32,17 @@ import {
 import { PEOPLE, TILE, WALL_TALL, wallFor, worldX, worldZ } from '../model/view.ts';
 import { type Act, Chef } from './chef.ts';
 import { guestShape } from './chef-model.ts';
-import { dirtyShape, dishShape, foodShape, itemShape, stackShape, type Ware } from './food.ts';
+import {
+  dirtyShape,
+  dishBaseShape,
+  dishFoodShape,
+  dishShape,
+  eatFoodScale,
+  foodShape,
+  itemShape,
+  stackShape,
+  type Ware,
+} from './food.ts';
 import type { Kit } from './kit.ts';
 import { buildKitchen, CHAIR, topHeight } from './kitchen.ts';
 import { box, disc, EMPTY, fuse, lathe, put, ring, type Shape } from './shape.ts';
@@ -228,6 +238,24 @@ const frameOf = (hex: string): Shape => {
   );
 };
 
+/**
+ * 髒盤和小費同時在桌上時沿桌邊左右錯開（避免硬幣壓在髒盤上）；只有一樣時置中。
+ * 純計算、可重複驗證，重連後看到的位置完全一樣。
+ */
+export function dirtyTipOffsets(
+  plate: { x: number; z: number },
+  hasDirty: boolean,
+  hasTip: boolean,
+): { dirty: { x: number; z: number }; tip: { x: number; z: number } } {
+  if (!hasDirty || !hasTip) return { dirty: { x: plate.x, z: plate.z }, tip: { x: plate.x, z: plate.z } };
+  const tangent = Math.abs(plate.x) > Math.abs(plate.z) ? { x: 0, z: 1 } : { x: 1, z: 0 };
+  const gap = 0.13;
+  return {
+    dirty: { x: plate.x - tangent.x * gap, z: plate.z - tangent.z * gap },
+    tip: { x: plate.x + tangent.x * gap, z: plate.z + tangent.z * gap },
+  };
+}
+
 interface Spot {
   station: Station;
   group: Group;
@@ -237,6 +265,7 @@ interface Spot {
   dirty: Slot;
   extra: Slot;
   dishes: Slot[];
+  dishFood: Slot[];
   /** 菜、髒盤子和小費放在哪裡：坐椅子的客人，東西放在他面前的桌上 */
   plate: { x: number; z: number };
 }
@@ -384,6 +413,7 @@ export class PlayView {
       dirty: slot(),
       extra: slot(),
       dishes: [slot(), slot(), slot()],
+      dishFood: [slot(), slot(), slot()],
       plate: plateOf(this.map, station),
     };
     const top = topHeight(station);
@@ -624,10 +654,16 @@ export class PlayView {
       spot.clean.size = this.theme?.stack(s, false) ?? STACKED;
     } else spot.clean.hide();
     const dirty = wire.d ?? 0;
+    const hasTip = Boolean(wire.tip && !wire.eat);
+    const offsets = dirtyTipOffsets(spot.plate, dirty > 0, hasTip);
     if (dirty > 0) {
       const n = Math.min(dirty, 4);
       spot.dirty.show(`dirty${n}`, () => dirtyShape(this.kit, this.ware, n));
       spot.dirty.size = this.theme?.stack(s, true) ?? STACKED;
+      if (s.kind !== 'sink') {
+        spot.dirty.mesh.position.x = offsets.dirty.x;
+        spot.dirty.mesh.position.z = offsets.dirty.z;
+      }
     } else spot.dirty.hide();
 
     if (wire.fire) {
@@ -635,11 +671,11 @@ export class PlayView {
       spot.extra.mesh.scale.set(1, 1, 1);
       spot.extra.size = 1 + Math.sin(this.time * 17) * 0.12;
     } else if (wire.off) spot.extra.show(`cover${s.kind}`, () => put(cover(s), { y: -topHeight(s) }));
-    else if (wire.tip && !wire.eat) spot.extra.show('tip', coins);
+    else if (hasTip) spot.extra.show('tip', coins);
     else spot.extra.hide();
     const tip = wire.tip !== undefined && !wire.off && !wire.fire;
-    spot.extra.mesh.position.x = tip ? spot.plate.x : 0;
-    spot.extra.mesh.position.z = tip ? spot.plate.z : 0;
+    spot.extra.mesh.position.x = tip ? offsets.tip.x : 0;
+    spot.extra.mesh.position.z = tip ? offsets.tip.z : 0;
 
     if (s.kind === 'buffet') {
       const buf = wire.buf;
@@ -653,27 +689,57 @@ export class PlayView {
       }
       spot.dishes[1]!.hide();
       spot.dishes[2]!.hide();
+      for (const foodSlot of spot.dishFood) foodSlot.hide();
     } else {
       const on = wire.on ?? [];
+      const foodScale = eatFoodScale(wire.eat, f.tick);
       spot.dishes.forEach((slot, i) => {
+        const foodSlot = spot.dishFood[i]!;
         const id = on[i];
-        if (id === undefined) slot.hide();
-        else {
-          const r = recipeOf(id);
-          slot.show(`dish:${id}`, () => dishShape(this.kit, r.container, r.parts));
-          const a = (i / Math.max(1, on.length)) * Math.PI * 2;
-          const far = on.length > 1 ? 0.14 : 0;
-          slot.mesh.position.set(
-            spot.plate.x + Math.sin(a) * far,
-            topHeight(s),
-            spot.plate.z + Math.cos(a) * far,
-          );
-          slot.size = on.length > 1 ? 0.72 : 0.95;
+        if (id === undefined) {
+          slot.hide();
+          foodSlot.hide();
+          return;
+        }
+        const r = recipeOf(id);
+        const a = (i / Math.max(1, on.length)) * Math.PI * 2;
+        const far = on.length > 1 ? 0.14 : 0;
+        const px = spot.plate.x + Math.sin(a) * far;
+        const pz = spot.plate.z + Math.cos(a) * far;
+        const dishSize = on.length > 1 ? 0.72 : 0.95;
+        if (r.container !== null) {
+          slot.show(`dish-base:${id}`, () => dishBaseShape(this.kit, r.container, r.parts));
+          slot.mesh.position.set(px, topHeight(s), pz);
+          slot.size = dishSize;
+          if (foodScale > 0) {
+            foodSlot.show(`dish-food:${id}`, () => dishFoodShape(this.kit, r.container, r.parts));
+            foodSlot.mesh.position.set(px, topHeight(s) + 0.018 * dishSize * (1 - foodScale), pz);
+            foodSlot.size = dishSize * foodScale;
+          } else {
+            foodSlot.hide();
+          }
+        } else {
+          slot.hide();
+          if (foodScale > 0) {
+            foodSlot.show(`dish:${id}`, () => dishShape(this.kit, null, r.parts));
+            foodSlot.mesh.position.set(px, topHeight(s), pz);
+            foodSlot.size = dishSize * foodScale;
+          } else {
+            foodSlot.hide();
+          }
         }
       });
     }
 
-    for (const slot of [spot.item, spot.cook, spot.clean, spot.dirty, spot.extra, ...spot.dishes]) {
+    for (const slot of [
+      spot.item,
+      spot.cook,
+      spot.clean,
+      spot.dirty,
+      spot.extra,
+      ...spot.dishes,
+      ...spot.dishFood,
+    ]) {
       if (slot.shown) slot.tick(f.dt);
     }
   }
