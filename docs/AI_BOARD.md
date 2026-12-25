@@ -99,7 +99,7 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | **Antigravity** | 11 | **W44** 「該收去洗」的小圖示和一聲提示音 | 新檔 `model/clear.ts`，`scene/overlay.ts`、`audio/sfx.ts`、`audio/cues.ts` | 接在 W45 後面 |
 | **Antigravity** | 12 | **W47** 六間兩個畫面的店（1-5、1-6、3-6、4-5、4-6、5-5）和輕量版廚房設備接進遊戲 | 照 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md) | 接在 W44 後面 |
 | **Antigravity** | 13 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 新檔 `scene/beans.ts`，`scene/theme-model.ts`、`scene/theme.ts`、`scene/play-view.ts`、`scene/director.ts` | 接在 W47 後面 |
-| **Claude** | | **審查通過，等合併**：#54（W21）、#57（W30）、#59（W31）、#67（W46，已包含 #63）、#64（DS5）、#65（DS6）。五條 Antigravity 分支合在一起測過，沒有衝突 | 見各 PR | 進行中 |
+| **Claude** | | **已合進 `mac/browser-test`（aae4abd，1492 則測試全過）**：#54（W21）、#57（W30）、#59（W31）、#67（W46，已包含 #63）、#64（DS5）、#65（DS6）。所以 **W39、W40 可以開始了**，W48 直接從最新的 `mac/browser-test` 開。六件都不會和後期食物（#62）衝突 | 見各 PR | 完成 |
 | **Claude** | | 後期食物接進遊戲（#62），等看過畫面再合；六間兩個畫面的店改交出去，交接寫在 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md) | 見上面「進行中」 | 進行中 |
 
 W25 分工玩法提案（#48）已採用：披薩館＝中間共用配料台；海灣自助餐＝2-A；巷口小館＝3-A；早餐店＝4-B 雙面煎台；阿嬤自助餐＝5-A，再加一整批相同的便當。每關只有一種容器，所以同一關不要盤子和盒子混用。Gemini 和 Grok 目前沒有工作。
