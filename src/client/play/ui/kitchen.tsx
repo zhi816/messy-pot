@@ -117,11 +117,7 @@ export function Hud({ store, session, room }: Props) {
       )}
       <div class="clock">
         <Signal session={session} />
-        {board && (
-          <b class={board.rush ? 'time rush' : 'time'}>
-            {board.seconds === null ? '--:--' : clock(board.seconds)}
-          </b>
-        )}
+        {board && <b class={board.rush ? 'time rush' : 'time'}>{clock(board.seconds)}</b>}
       </div>
       <Button store={store} icon="pause" label="暫停" class="pause" onClick={() => session.pause(true)} />
 

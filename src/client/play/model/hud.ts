@@ -277,7 +277,7 @@ export function orderViews(entities: Entities, tick: number): OrderView[] {
 export interface BoardView {
   score: number;
   /** 剩餘秒數；還沒開始計時是 null */
-  seconds: number | null;
+  seconds: number;
   stars: number;
   /** 下一顆星要幾分；已經三星是 null */
   next: number | null;
@@ -303,16 +303,16 @@ export function boardView(entities: Entities, tick: number, level?: LevelDef): B
   if (!g) return null;
   const [one, two, three] = g.marks;
   const stars = g.score >= three ? 3 : g.score >= two ? 2 : g.score >= one ? 1 : 0;
-  const left = g.end === null ? null : Math.max(0, g.end - tick);
+  const left = Math.max(0, g.end - tick);
   const toHalf = g.half === undefined ? null : (g.half - tick) / TICK_HZ;
   const warn = level?.change?.warnSec ?? 10;
   return {
     score: g.score,
-    seconds: left === null ? null : Math.ceil(left / TICK_HZ),
+    seconds: Math.ceil(left / TICK_HZ),
     stars,
     next: (g.marks as readonly number[])[stars] ?? null,
     fill: climb(g.score, g.marks),
-    rush: left !== null && left <= RULES.rushTicks,
+    rush: left <= RULES.rushTicks,
     easy: g.easy === 1,
     half: toHalf !== null && toHalf > 0 && toHalf <= warn ? Math.ceil(toHalf) : null,
   };

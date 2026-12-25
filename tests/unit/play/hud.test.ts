@@ -27,7 +27,7 @@ import { play } from '../../helpers/play.ts';
 const world = (o: Record<string, unknown>) =>
   new Map(Object.entries(o)) as unknown as ReadonlyMap<string, Json>;
 const first = levelById('1-1')!;
-const board = { score: 0, end: null, len: 3600, marks: [50, 100, 150], served: 0, missed: 0 };
+const board = { score: 0, end: 3600, len: 3600, marks: [50, 100, 150], served: 0, missed: 0 };
 
 describe('訂單', () => {
   it('照出現順序排，耐心變少就換顏色', () => {
@@ -44,7 +44,7 @@ describe('訂單', () => {
     expect(orderViews(e, 990)[1]!.mood).toBe('red');
     expect(orderViews(e, 5000)[1]!.left).toBe(0);
   });
-  it('教學關還沒開始倒數時耐心是滿的', () => {
+  it('客人自己去夾菜的路上（不計時）耐心是滿的', () => {
     expect(
       orderViews(world({ o1: { r: ['tomato-soup'], got: 0, b: 0, d: null, n: 900 } }), 9999)[0]!.left,
     ).toBe(1);
@@ -63,7 +63,6 @@ describe('分數與時間', () => {
     expect(at(50, 0).fill).toBeCloseTo(1 / 3);
     expect(at(125, 0).fill).toBeCloseTo(2.5 / 3);
     expect(at(-20, 0).fill).toBe(0);
-    expect(boardView(world({ g: board }), 50)!.seconds).toBeNull();
     expect([clock(180), clock(65), clock(5)]).toEqual(['3:00', '1:05', '0:05']);
   });
   it('指名結帳的剩餘時間', () => {
