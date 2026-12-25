@@ -21,7 +21,11 @@ npm run preview
 **舊的畫面**：`Documents/messy-pot` 裡有一份還沒提交的舊畫面（`index.html`、`src/client/{ui,render,dev}`），照舊的 28 關規則寫，已經被現在這份取代。沒有動它，要不要留由宇決定。
 
 ## 1. 部署到 Cloudflare（要宇本人做）
-程式只在本機跑過，還沒有部署。以下指令在專案資料夾裡依序執行；需要 Node 22.19 以上。
+第一次部署在 2026-12-25 完成，正式資料庫已經建好，`database_id` 也填進 `wrangler.jsonc` 了。
+
+**重新部署**：拉最新的 `mac/browser-test`，做第 1、4、5、6 步。**不要再做第 3 步**，重建資料庫會讓大家的紀錄不見；第 5 步沒有新的資料表時不會動到資料。
+
+下面是從頭部署的完整步驟，留著備查。指令在專案資料夾裡依序執行；需要 Node 22.19 以上。
 
 1. 安裝套件
    ```bash
@@ -35,7 +39,7 @@ npm run preview
    ```bash
    npx wrangler d1 create messy-pot --location apac
    ```
-   畫面會印出 `database_id`。打開 `wrangler.jsonc`，把 `00000000-0000-0000-0000-000000000000` 換成它。問要不要自動加到設定檔時選「否」，免得重複。這個 ID 不是密碼，可以提交。
+   畫面會印出 `database_id`。打開 `wrangler.jsonc`，把 `database_id` 換成它。問要不要自動加到設定檔時選「否」，免得重複。這個 ID 不是密碼，可以提交。
 4. 部署前完整檢查（測試、型別、大小）
    ```bash
    npm run check
