@@ -269,6 +269,28 @@ ul {
   top: auto;
   bottom: 0.9rem;
 }
+/* 版本號：字小，點的範圍夠大。放在單子下面的空地 */
+.version {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0;
+  display: grid;
+  place-items: center end;
+  min-width: 7rem;
+  height: max(4rem, 40px);
+  padding: 0 0.6rem;
+  border: 0;
+  background: none;
+}
+.version span {
+  padding: 0.3rem 0.9rem 0.4rem;
+  border-radius: 1rem;
+  background: rgb(255 250 241 / 0.86);
+  color: var(--ink-2);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
 .account {
   gap: 0.5rem;
   max-width: 21rem;
@@ -593,6 +615,60 @@ input::placeholder {
 .dialog form {
   display: grid;
   gap: 1rem;
+}
+.notes > ol {
+  display: grid;
+  gap: 1.4rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.6rem 0.6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  list-style: none;
+}
+.notes h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+.notes small {
+  color: var(--ink-2);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.notes em {
+  padding: 0.2rem 0.9rem 0.3rem;
+  border-radius: 1rem;
+  background: var(--main);
+  color: #fff;
+  font-size: 1.2rem;
+  font-style: normal;
+}
+.notes ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notes ul li {
+  display: grid;
+  grid-template-columns: 4.6rem 1fr;
+  gap: 0.8rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.notes ul b {
+  align-self: start;
+  border-radius: 0.8rem;
+  background: var(--cream-2);
+  color: var(--ink-2);
+  text-align: center;
 }
 .who {
   display: flex;

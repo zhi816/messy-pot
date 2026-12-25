@@ -19,6 +19,9 @@ export const CHARACTERS: readonly { id: string | null; name: string }[] = [
   { id: 'tomato', name: '番茄' },
   { id: 'sprout', name: '小芽' },
   { id: 'icecream', name: '冰淇淋' },
+  { id: 'chili', name: '辣椒' },
+  { id: 'onigiri', name: '飯糰' },
+  { id: 'shrimp', name: '炸蝦' },
 ];
 /** 這個造型是哪一個公仔；自己搭配的是 null */
 export const castId = (look: Look): string | null => CHARACTERS[look.who]!.id;

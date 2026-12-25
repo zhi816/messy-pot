@@ -32,7 +32,7 @@ const COME_BACK: ReadonlySet<ErrorCode> = new Set(['full', 'version', 'auth']);
 const OPEN_AGAIN_MS = 3000;
 const OPEN_TRIES = 10;
 
-export type Sheet = 'login' | 'look' | 'sound';
+export type Sheet = 'login' | 'look' | 'sound' | 'notes';
 
 /** 整個客戶端的狀態。畫面（ui/）只讀這裡的 signal、呼叫這裡的方法 */
 export class Store {

@@ -10,6 +10,7 @@ import { Hud, Waiting } from './kitchen.tsx';
 import { Lobby } from './lobby.tsx';
 import { Login } from './login.tsx';
 import { LookEditor } from './look.tsx';
+import { Notes } from './notes.tsx';
 import { Button, Icon, Toast } from './parts.tsx';
 import { Result } from './result.tsx';
 import { Sound } from './sound.tsx';
@@ -147,6 +148,7 @@ export function App({ store }: { store: Store }) {
         {!upright && <Page store={store} />}
         {store.sheet.value === 'login' && <Login store={store} />}
         {store.sheet.value === 'sound' && <Sound store={store} />}
+        {store.sheet.value === 'notes' && <Notes store={store} />}
         {!upright && model !== 'ready' && !inLevel && (
           <Dressing
             store={store}

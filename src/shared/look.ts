@@ -20,7 +20,7 @@ export const LOOK_OPTIONS = {
   /** 配件（0 = 沒有） */
   extra: 5,
   /** 哪一個角色（0 = 自己搭配，用上面那些選項拼；其他是做好的公仔） */
-  who: 6,
+  who: 9,
 } as const;
 
 export type LookKey = keyof typeof LOOK_OPTIONS;

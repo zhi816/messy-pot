@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 ### Added
+- 首頁右下角顯示版本號，點開是「更新內容」：文字在建置時從 `docs/RELEASES.md` 帶進來，只有一份；版本號取自 `package.json`，沒寫這一版的紀錄測試就不過（問題 17）
+- 三個新角色：辣椒、飯糰、炸蝦，大廳、換造型和廚房都是同一份輕量版（每個不到 5,000 個三角形）
 - 第一次用手機打開時，圖解教人加到主畫面（從圖示打開才會滿版）；步驟跟著瀏覽器變，邀請連結進來的人會看到房號，轉向提示也能再打開（[ADR-0050](docs/decisions/0050-home-screen.md)）
 - 造型多了「角色」：可以選荷包蛋、菇菇、番茄、小芽、冰淇淋，或照舊自己搭配。以前存的造型不變
 - 試玩問題清單（`docs/ISSUES.md`、`docs/ISSUES_CLOSED.md`）、上線版本紀錄（`docs/RELEASES.md`）、部署用的 skill（`deploy-messy-pot`，Claude 和 Antigravity 都能照做）

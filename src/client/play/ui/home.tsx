@@ -6,6 +6,7 @@ import { parseName } from '../../../shared/name.ts';
 import type { Session } from '../../contract.ts';
 import type { Box } from '../model/bubbles.ts';
 import { MAX_STARS, totalStars } from '../model/hud.ts';
+import { VERSION } from '../model/notes.ts';
 import { starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { Button, Pic, useTyping } from './parts.tsx';
@@ -131,6 +132,17 @@ export function Home({ store }: { store: Store }) {
           換造型
         </Button>
       </div>
+      <button
+        type="button"
+        class="version"
+        aria-label={`目前版本 ${VERSION}，看更新內容`}
+        onClick={() => {
+          store.audio.ui('tap');
+          store.sheet.value = 'notes';
+        }}
+      >
+        <span>v{VERSION}</span>
+      </button>
       <Counter>
         {invited && <h2>朋友找你一起煮</h2>}
         <NameField store={store} />

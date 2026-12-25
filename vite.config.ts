@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
+import { readNotes, readVersion } from './scripts/release-notes.mjs';
 
 const parsePort = (raw: string | undefined, fallback: number, name: string): number => {
   if (!raw) return fallback;
@@ -41,6 +42,7 @@ const playAtRoot: Plugin = {
 
 export default defineConfig({
   plugins: [playAtRoot],
+  define: { __VERSION__: JSON.stringify(readVersion()), __NOTES__: JSON.stringify(readNotes()) },
   build: {
     outDir: 'dist/client',
     target: ['es2022', 'safari16'],
