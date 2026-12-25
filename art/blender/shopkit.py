@@ -63,7 +63,7 @@ class Arc(Line):
         return s.c - n[..., :2] * s.side * s.r + n[..., :2] * d[..., None] + t[..., :2] * w[..., None]
 
     def steps(s, h):
-        k = max(int(math.ceil(s.L / h)), int(math.ceil(s.L / s.r / math.radians(Q(7, 15)))), 1)
+        k = max(int(math.ceil(s.L / h)), int(math.ceil(s.L / s.r / math.radians(Q(7, getattr(s, 'deg', 15))))), 1)
         return np.linspace(0, s.L, k + 1)
 
 

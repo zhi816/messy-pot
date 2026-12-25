@@ -1,7 +1,8 @@
 """Pictures of the levels with two screens, with the level and the room written on them. python3 -I art/preview/shop_sheets_late.py stillsDir docs/art/shops-v1 4-5,4-6
 stillsDir: output of shop_shots.mjs with the jobs of `python3 art/preview/shop_sheets_late.py jobs 4-5,4-6 > jobs.json` (DPR 2)"""
 import json, os, sys
-from collections import deque
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from two_ways import FOOT, ways
 KEYS = sys.argv[-1].split(',')
 if sys.argv[1] == 'jobs':
     o = []
@@ -28,46 +29,6 @@ def sheet(rows, title, w=1800, gap=24):
     S = Image.new('RGB', (w, y), BG); d = ImageDraw.Draw(S); d.text((gap, 22), title, INK, font(38))
     for im, label, x, yy in out: S.paste(im, (x, yy)); d.text((x + 2, yy + im.height + 10), label, SOFT, font(25))
     return S
-
-# ---------------- two ways everywhere
-FOOT = '.,'
-def ways(rows, a, b, walls=()):
-    """up to two walks from any cell of a to any cell of b that share no cell (Suurballe on a small grid: find one, turn it round, find another)"""
-    H, W = len(rows), len(rows[0]); free = lambda c: 0 <= c[1] < H and 0 <= c[0] < W and (rows[c[1]][c[0]] in FOOT) and c not in walls
-    near = lambda c: [(c[0] + i, c[1] + j) for i, j in ((1, 0), (0, 1), (-1, 0), (0, -1)) if free((c[0] + i, c[1] + j))]
-    used = {}                                                               # used[u] = v : the walk goes from u to v
-    ends = []
-    for _ in range(2):
-        q, seen = deque(), {}
-        for s in a:
-            if s not in used and s not in ends and (s, 1) not in seen: seen[(s, 1)] = None; q.append((s, 1))                    # (cell, 1) = on it and free to leave; (cell, 0) = arrived on a cell the other walk uses: only back along it
-        back = {v: u for u, v in used.items()}; hit = None
-        while q and hit is None:
-            c, out = q.popleft()
-            if out and c in b and c not in ends: hit = (c, out); break
-            nxt = [(back[c], 1)] if not out and c in back else []
-            if out:
-                for n in near(c):
-                    if used.get(c) == n: continue
-                    nxt.append((n, 0 if n in used or n in ends else 1))
-                if c in used and c in back: nxt.append((back[c], 1))
-            for n in nxt:
-                if n not in seen: seen[n] = (c, out); q.append(n)
-        if hit is None: break
-        p = [hit]
-        while seen[p[-1]] is not None: p.append(seen[p[-1]])
-        p = [c for c, _ in p[::-1]]
-        for u, v in zip(p, p[1:]):
-            if used.get(v) == u: del used[v]
-        for u, v in zip(p, p[1:]):
-            if back.get(u) != v: used[u] = v
-        ends.append(hit[0])
-    out, starts = [], [u for u in used if u not in used.values()] + [c for c in a if c in ends and c not in used]
-    for s in starts:
-        p = [s]
-        while p[-1] in used: p.append(used[p[-1]])
-        out.append(p)
-    return out
 
 def routes(k):
     s, C = DATA[k], 46; rows = s['map']; H, W = len(rows), len(rows[0]); im = Image.new('RGB', (W * C * 2, H * C * 2), BG); d = ImageDraw.Draw(im); c2 = C * 2

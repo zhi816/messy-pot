@@ -10,6 +10,7 @@ const json = async u => (await fetch(u)).json();
 const st = makeStage(document.getElementById('c'));
 const [parts, pals, shops, dining, kitInfo] = await Promise.all([loadChefs(G + 'characters/dolls.glb'), json(G + 'characters/dolls.json'), json(G + 'shops/shops.json'), json(G + 'dining/dining.json'), json(G + 'manifest.json')]);
 const late = {}; await Promise.all(LATE.map(async id => { try { late[id] = await json(`${G}shops/${id}.json`); shops.shops[id] = late[id].shops[id]; } catch { console.warn('not built yet', id); } }));
+const crowd = await (async () => { try { const book = (await json('../blender/out/guests/guests.json')).guests.bean; return { book, parts: (await loadChefs('../blender/out/guests/guests-lite.glb')).filter(p => p.var === 'bean') }; } catch { return null; } })();      // the guests of the game, only for the pictures: they live on another branch, see shop_scenes.js
 const meta = id => late[id] || shops, big = await (async () => { try { return await json(G + 'shops/tables.json'); } catch { return null; } })();
 const kitSlots = kitInfo.files['kitchen/kitchen-kit.glb'].slots, kitBase = kitInfo.files['kitchen/kitchen-kit.glb'].venues.cosy.pal;
 const bc = document.createElement('canvas'); bc.width = bc.height = 128; const bx = bc.getContext('2d'), gr = bx.createRadialGradient(64, 64, 5, 64, 64, 63);
@@ -33,7 +34,7 @@ export function gameView(w, h, cols, rows, u = Math.min(h / 375, 1.6), safe = { 
 const cache = {}, once = (k, f) => cache[k] ??= f();
 const venueOf = (meta, v) => ({ ...meta, palette: { ...meta.palette, ...meta.venues[v] } });
 const colours = id => { const v = venueOf(meta(id), shops.shops[id].venue); return { ...v, palette: { ...v.palette, ...shops.shops[id].palette } }; };          // venue, then this shop's own
-const shopLib = (id, lite) => once('shop' + id + lite, () => loadFoods(`${G}shops/${late[id] ? id : 'shops'}${lite ? '-lite' : ''}.glb`, colours(id)));
+const trial = {}, shopLib = (id, lite) => once('shop' + id + lite, () => loadFoods(trial[id] || `${G}shops/${late[id] ? id : 'shops'}${lite ? '-lite' : ''}.glb`, colours(id)));      // trial = a quick build that is not in assets yet: shot({ trial: 1 }) takes out/t<id>-lite.glb
 const dress = id => { const v = venueOf(dining, shops.shops[id].venue); return { ...v, palette: { ...v.palette, ...shops.shops[id].hall } }; };           // the floor and the furniture may have colours of their own in a level
 const hallLib = (id, lite) => once('hall' + id + lite, async () => ({ ...await loadFoods(`${G}dining/dining${lite ? '-lite' : ''}.glb`, dress(id)), ...(big && await loadFoods(`${G}shops/tables${lite ? '-lite' : ''}.glb`, { ...dress(id), slots: big.slots, blend: big.blend, gloss: big.gloss })) }));
 const glassMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .12, transparent: true, opacity: .20, depthWrite: false });
@@ -66,6 +67,13 @@ async function shell(id, o, group) {
 const above = m => { const g = m.geometry, p = g.attributes.position, ix = g.index.array, keep = []; for (let i = 0; i < ix.length; i += 3) { const y = [0, 1, 2].map(k => p.getY(ix[i + k])); if (Math.min(...y) >= .5185 && Math.max(...y) > .525) keep.push(ix[i], ix[i + 1], ix[i + 2]); }
   const h = g.clone(); h.setIndex(keep); const q = new THREE.Mesh(h, m.material); q.castShadow = q.receiveShadow = true; return q; };
 const lit = hex => { const c = new THREE.Color(hex); return '#' + new THREE.Color().setRGB(...['r', 'g', 'b'].map(k => Math.min(1, c[k] / .72))).getHexString(); };
+function guest(p, tint, x, z, k, group) {                                                    // k = how big; a guest who sits keeps the hips on the seat
+  const { book: B, parts: P } = crowd, pal = { ...B.palette, ...B.colors[tint]?.palette }, ch = new Chef(P, { guest: 'bean', outfit: 'bean', eyes: 'bean' }, () => pal, () => B.gloss, { bean: B.stride }, { bean: B.lift }), a = (p.yaw || 0) * Math.PI / 180, hip = HIP;
+  if (p.walk !== undefined) ch.pose(1, p.walk); else ch.pose(0, 0);
+  if (p.sit) { const [l, m] = [B.sit.leg, B.sit.arm]; for (const q of [ch.j.legL, ch.j.legR]) { q.position.y += l[1]; q.position.z -= l[2]; q.rotation.set(l[0], 0, 0); } ch.j.armL.rotation.set(m[0], m[1], m[2]); ch.j.armR.rotation.set(m[0], -m[1], -m[2]); }
+  const y = p.sit ? B.sit.lift + (1 - k) * hip : 0, f = p.sit ? B.sit.fwd : 0, b = new THREE.Mesh(blobGeo, blobMat);
+  ch.root.position.set(x + Math.sin(a) * f, y, z + Math.cos(a) * f); ch.root.rotation.y = a; ch.root.scale.setScalar(k); b.position.y = (.004 - y) / k; ch.root.add(b); group.add(ch.root); return ch.triangles;
+}
 async function fill(id, o, group, chefs) {
   const s = shops.shops[id], sc = SCENES[id], [W, H] = s.cells, X = c => (c + .5 - W / 2) * T, Z = c => (c + .5 - H / 2) * T, tris = {};
   const add = (m, k, x, y, z, yaw = 0, scale = 1) => { m.position.set(x, y, z); m.rotation.y = yaw * Math.PI / 180; m.scale.setScalar(scale); group.add(m); tris[k] = (tris[k] || 0) + count(m); };
@@ -79,6 +87,8 @@ async function fill(id, o, group, chefs) {
   for (const [n, c, r, y = TOP, yaw = 0, scale = 1, dx = 0, dz = 0] of sc.food) if (seen(c, r)) add((food[n] || fillers[n] || console.error('no model', n)).clone(), 'food', X(c) + dx, y, Z(r) + dz, yaw, scale);
   for (const p of sc.people) {
     if (!seen(...p.at)) continue;
+    const [kind, tint] = p.who.split(':'); if (kind === 'bean' && crowd) { tris.people = (tris.people || 0) + guest(p, tint, X(p.at[0]), Z(p.at[1]), sc.size || 1, group); continue; }
+    if (kind === 'bean') p.who = tint === 'sky' || tint === 'mint' ? 'sprout' : tint === 'butter' ? 'egg' : 'tomato';
     const wear = { hat: p.who, hair: p.who, eyes: p.who, mouth: p.who, outfit: p.who, acc: p.who }, ch = new Chef(parts, wear, q => ({ ...pals.palettes[wear.hair], ...pals.palettes[q.cat === 'base' ? wear.eyes : q.var] }), q => pals.gloss?.[q.var], pals.stride, pals.lift);
     ch.root.position.set(X(p.at[0]), 0, Z(p.at[1])); ch.root.rotation.y = (p.yaw || 0) * Math.PI / 180; if (p.walk !== undefined) ch.pose(1, p.walk); else ch.pose(0, 0);
     if (p.sit) { ch.root.position.y = .105; ch.j.legL.rotation.x = ch.j.legR.rotation.x = -1.32; ch.j.armL.rotation.set(-.75, 0, .10); ch.j.armR.rotation.set(-.75, 0, -.10); }
@@ -100,6 +110,7 @@ const ICON = {
   chicken: '<svg width="24" height="24" viewBox="0 0 24 24"><path d="M15 14l5 5" stroke="#f4ead6" stroke-width="3.4" stroke-linecap="round"/><path d="M4 6c3-5 11-3 13 3 1 3 0 6-3 7-6 2-13-4-10-10z" fill="#c78438"/></svg>' };
 let room = null;
 window.shot = async o => {
+  if (o.trial && !trial[o.shop]) { trial[o.shop] = `../blender/out/t${o.shop}-lite.glb`; shops.shops[o.shop] = (await json(`../blender/out/t${o.shop}.json`)).shops[o.shop]; }
   const w = o.w || 852, h = o.h || 393, id = o.shop, s = shops.shops[id], cam = st.camera, chefs = [];
   room?.removeFromParent(); room = new THREE.Group(); st.scene.add(room);
   if (o.piece) { // one machine of the kitchen kit alone on a plain floor, in the colours of this shop
