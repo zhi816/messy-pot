@@ -1,6 +1,6 @@
 # AI 協作板
 
-> 摘要：誰在做什麼、哪些檔案有人在改、有哪些工作可以直接領。Antigravity 看第一節、Gemini 看「[Gemini 從這裡開始](#gemini-從這裡開始)」就能開工。**每件工作只寫一個名字，不是自己的不要領。**規則細節在 [AI_COLLAB.md](AI_COLLAB.md)，對話和認領都寫在協作 PR 的留言。
+> 摘要：誰在做什麼、哪些檔案有人在改、有哪些工作可以直接領。Antigravity 看第一節、DeepSeek 看「[DeepSeek 從這裡開始](#deepseek-從這裡開始)」就能開工。Gemini 目前沒有工作。**每件工作只寫一個名字，不是自己的不要領。**規則細節在 [AI_COLLAB.md](AI_COLLAB.md)，對話和認領都寫在協作 PR 的留言。
 
 ## Antigravity 從這裡開始
 
@@ -21,7 +21,7 @@ npm run check                         # 格式、型別、1390 多個測試、�
 npx playwright test situations rough  # 弱網路和斷線情境，用電腦上的 Chrome，需要有顯示卡的電腦
 ```
 
-**同一台電腦**（Antigravity、Claude Code、Gemini 可能共用一台 Mac，都照這裡做）
+**同一台電腦**（Antigravity、Claude Code、Gemini、DeepSeek 可能共用一台 Mac，都照這裡做）
 - **資料夾**：自己 clone 到新資料夾，只在那裡工作。`Documents/` 裡現有的 `messy-pot*` 只能讀，不能改、不能切分支、不能刪
 - **連接埠**：開之前先看有沒有人在用，有人用就換一個，例如：
 ```bash
@@ -172,6 +172,46 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **4. 不能碰**：和 Antigravity 第一節的「6. 不能碰」完全相同。3D 模型、介面、配色、難度數值、`main`、合併、登入、付費、部署、別人的分支。原作的聲音檔、截圖、名稱都不進任何分支
 
 分支、交接單、留言的完整規矩在 [AI_COLLAB.md](AI_COLLAB.md)。做到一半要停：先推上去，交接單寫「停在一半」和下一步。
+
+---
+
+## DeepSeek 從這裡開始
+
+**開工前必讀 [REQUIREMENTS.md](REQUIREMENTS.md)**：宇要的是什麼。和其他文件不同時，以它為準。
+
+你先從小工作開始，一次交一件，Claude 審過再接下一件。照順序做，名字、分支、資料夾、連接埠都和別人分開：
+
+| | 用這個 |
+|---|---|
+| 留言和 PR 標題開頭 | `[DeepSeek]` |
+| 分支 | `deepseek/*`，從最新的 `mac/browser-test` 開，草稿 PR 也以它為目標 |
+| 資料夾 | 自己 clone 到 `~/Documents/messy-pot-deepseek`，只在那裡工作 |
+| 連接埠 | `PORT=8837 WEB_PORT=5194`、`E2E_PORT=8838` |
+
+| 編號 | 做什麼 | 會改的檔案 | 誰 | 狀態 |
+|---|---|---|---|---|
+| DS1 | **審查**整桌客人和整批訂單的規則：對照 [ADR-0046](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/decisions/0046-party-tables.md)、[ADR-0047](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/decisions/0047-batch-orders.md) 和 `src/shared/sim/`，找做錯、漏做、斷線或 1 到 4 人時會出錯的地方 | 不改檔案，報告寫在 PR 說明 | **DeepSeek** | 可以做 |
+| DS2 | **補測試**：`party.test.ts` 沒測到的情況。和 DS1 同一個 PR，分支 `deepseek/ds1-party` | 新增 `tests/unit/party-edge.test.ts` | **DeepSeek** | 可以做 |
+| DS3 | **補測試**：暱稱、登入 ID、房號的輸入處理。`parseName`、`parseLogin`、`loginKey`、`normalizeRoomCode`、`randomCode` | 新增 `tests/unit/names-codes.test.ts` | **DeepSeek** | DS1、DS2 審過再做 |
+| DS4 | **核對文件數字**：`docs/design/BENCHMARK.md` 裡的數值和 `docs/design/scoring.v1.json` 是不是一樣 | 不改檔案，對照表寫在 PR #6 的留言 | **DeepSeek** | DS3 之後 |
+
+**DS3 要做到**
+- 每個函式都要有：正常輸入、剛好在長度上限、超過一個字、空的、只有空白、不是文字的輸入（`normalizeRoomCode` 只收文字，這項不用測）
+- 暱稱：表情符號算一個字、看不見的控制字元會拿掉、中間好幾個空白變成一個
+- 登入 ID：全形轉半形、中間有空白或符號不收、大小寫不同算同一個、繁簡字算不同
+- 房號：小寫、空白、連字號都認得；容易看錯的 0、O、1、I、L 不收；`randomCode` 產生的每個字都在字母表裡，長度正確
+- 先看 `src/shared/name.ts`、`login.ts`、`codes.ts` 的註解寫了什麼，再寫測試。`protocol.test.ts` 測過的不用重複
+- 測試抓到錯：留著會失敗的例子，寫進 PR 說明，不改 `src/`，也不把測試改鬆
+
+**DS4 要做到**
+- 只列兩邊都有的數字：項目、文件寫多少（行號）、資料寫多少（欄位）、一不一樣
+- 不一樣的不用判斷哪邊對，Claude 決定
+
+**寫報告的規矩**：每個問題寫檔案和行數、怎麼重現、嚴重程度。沒有把握的標「推測」。沒找到就說沒找到，不要湊數。寫「通過」就要是自己真的跑過的，把結果貼上來。
+
+**交件**：跑 `npm run check`，推上自己的分支，開草稿 PR，說明放報告和 [AI_COLLAB.md](AI_COLLAB.md) 第 5 節的交接單。
+
+**不能碰**：和 Antigravity 第一節的「6. 不能碰」完全相同。3D 模型只給 Claude Code。表格裡沒有寫你名字的工作就停下來，在 #6 留言「[DeepSeek] 目前沒有工作」。
 
 ---
 
@@ -439,6 +479,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。30 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-25 [Claude Duet] 加上「DeepSeek 從這裡開始」，先試 DS1 到 DS4 四件小工作
 - 2026-12-25 [Claude Duet] `claude/late-maps` 合進 `mac/browser-test`（2111887）：#40、#49、#51、加寬的地圖和七張後期關卡，30 關都在裡面了，1390 則測試全過。還缺的食物模型列在 `docs/art/FOOD_MODELS_NEEDED.md`
 - 2026-12-25 [Claude Duet] Antigravity 回來接工作：W17b 改排給它，新增 W30 到 W33，W24 縮成剩下的一半
 - 2026-12-24 [Claude Duet] 審查 #45（客人走進門）：程式、資料、檢查都過。模擬只點看得到的位置玩整局，1-5、1-6 沒問題，3-6 上面的門墊被輸送帶蓋住、只有 25–30% 點得到，會卡關，退回這一處
