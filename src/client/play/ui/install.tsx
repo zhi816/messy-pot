@@ -193,11 +193,9 @@ export function HomeGuide({ store }: { store: Store }) {
       <ol>
         {steps.map((s, i) => (
           <li key={s.text}>
+            <b>{i + 1}</b>
             {s.pic}
-            <p>
-              <b>{i + 1}</b>
-              {s.text}
-            </p>
+            <p>{s.text}</p>
           </li>
         ))}
       </ol>

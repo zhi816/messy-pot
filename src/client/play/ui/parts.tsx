@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { recipeOf } from '../../../shared/recipes.ts';
 import { partName, partSteps, wareName } from '../model/hud.ts';
+import { pinned } from '../model/keyboard.ts';
 import { rawPic } from '../model/pictures.ts';
 import { typing } from '../screen.ts';
 import type { Store } from '../store.ts';
@@ -90,7 +91,7 @@ export function useTyping<T extends HTMLElement>() {
   return {
     ref,
     'data-typing': mine,
-    style: mine ? { left: area.x, top: area.y, width: area.w, height: area.h } : undefined,
+    style: mine ? pinned(area) : undefined,
     // 按按鈕時先不要讓輸入框放開：一放開這一列就搬回去，手指下面的按鈕也不見了
     onMouseDown: (e: Event) => {
       if (mine && (e.target as Element).closest('button')) e.preventDefault();

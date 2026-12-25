@@ -25,3 +25,11 @@ export function clearArea(
     h: Math.max(0, Math.min(box.y + box.h, h - safe.bottom) - top),
   };
 }
+
+/** 搬過去的位置。Preact 11 不會幫數字補 px，少寫的那幾項瀏覽器會直接不理 */
+export const pinned = (b: Box) => ({
+  left: `${b.x}px`,
+  top: `${b.y}px`,
+  width: `${b.w}px`,
+  height: `${b.h}px`,
+});
