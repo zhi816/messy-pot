@@ -73,7 +73,6 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 |---|---|---|
 | 3D 角色、門、地板、食物；店面空間；客人造型 | Claude Code，三個對話同時做，分工見 [MODELLING_TEAM.md](art/MODELLING_TEAM.md) | `claude/festive-ritchie-eru18e` 和從它開出的分支 |
 | 12 張地圖重排，讓每個地方至少有兩條路 | Claude | `claude/two-routes`，等核准。會改 `docs/levels/data/` 的 1-3、1-4、2-5、3-4、4-1 到 4-3、5-1 到 5-4、5-6，`docs/levels/tools/levels.py`，`tests/unit/w5-check.test.ts`、`tests/unit/play/tags.test.ts`、`theme.test.ts` |
-| 後期關卡的食物模型接進遊戲 | Claude | 接著做。會改 `src/client/play/scene/` 的 `food.ts`、`assets.ts`、`pictures.ts`、`theme-model.ts`，`assets/glb/`，`scripts/check-size.mjs`，和它們的測試 |
 
 進行中的檔案別人先不要改。
 
@@ -94,13 +93,13 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | **Antigravity** | 6 | **W37** 文件從 18 關改成 30 關，過時的地方對齊現況 | `README.md` 狀態那幾行、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | 可以 |
 | **Antigravity** | 7 | **W39** 弱網路、斷線、順暢度，在新地圖上重跑一次 | `docs/playtest/late-network.md`、`late-performance.md` 各加一節，量測腳本放進 repo | #59 合併後（已通過，等合併） |
 | **Antigravity** | 8 | **W40** 30 關星線用新的模擬玩家重看一次，只提建議 | 新檔 `docs/playtest/star-check.md` | #54 合併後（已通過，等合併） |
-| **Antigravity** | 9 | **W43** 在吃、吃完、收走，畫面上看得出差別；換上做好的髒盤模型 | `scene/food.ts`、`scene/play-view.ts` | #62、#57 合併後（#57 已通過；#62 等宇看過畫面） |
+| **Antigravity** | 9 | **W43** 在吃、吃完、收走，畫面上看得出差別；換上做好的髒盤模型 | `scene/food.ts`、`scene/play-view.ts` | **可以**，從最新的 `mac/browser-test` 開（食物 #62 已合併，2346b37） |
 | **Antigravity** | 10 | **W45** 把 W42 算好的擺法接到畫面，附前後對照圖 | `scene/play-view.ts`、`model/seats.ts`、`model/bubble-plan.ts` | 接在 W43 後面，W42 要先通過 |
 | **Antigravity** | 11 | **W44** 「該收去洗」的小圖示和一聲提示音 | 新檔 `model/clear.ts`，`scene/overlay.ts`、`audio/sfx.ts`、`audio/cues.ts` | 接在 W45 後面 |
-| **Antigravity** | 12 | **W47** 六間兩個畫面的店（1-5、1-6、3-6、4-5、4-6、5-5）和輕量版廚房設備接進遊戲 | 照 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md) | 接在 W44 後面 |
+| **Antigravity** | 12 | **W47** 六間兩個畫面的店（1-5、1-6、3-6、4-5、4-6、5-5）和輕量版廚房設備接進遊戲 | 照 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md) | **W43 做完就可以**（兩件都改 `play-view.ts`，先 W43 再 W47，不要同時做）。W45 或 W44 已經開工的話，接在它們後面 |
 | **Antigravity** | 13 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 新檔 `scene/beans.ts`，`scene/theme-model.ts`、`scene/theme.ts`、`scene/play-view.ts`、`scene/director.ts` | 接在 W47 後面 |
 | **Claude** | | **已合進 `mac/browser-test`（aae4abd，1492 則測試全過）**：#54（W21）、#57（W30）、#59（W31）、#67（W46，已包含 #63）、#64（DS5）、#65（DS6）。所以 **W39、W40 可以開始了**，W48 直接從最新的 `mac/browser-test` 開。六件都不會和後期食物（#62）衝突 | 見各 PR | 完成 |
-| **Claude** | | 後期食物接進遊戲（#62），等看過畫面再合；六間兩個畫面的店改交出去，交接寫在 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md) | 見上面「進行中」 | 進行中 |
+| **Claude** | | **後期食物已合進 `mac/browser-test`**（#62，2346b37，1494 則測試全過，宇看過畫面同意）。`food.ts`、`play-view.ts` 空出來了 | 見 #62 | 完成 |
 
 W25 分工玩法提案（#48）已採用：披薩館＝中間共用配料台；海灣自助餐＝2-A；巷口小館＝3-A；早餐店＝4-B 雙面煎台；阿嬤自助餐＝5-A，再加一整批相同的便當。每關只有一種容器，所以同一關不要盤子和盒子混用。Gemini 和 Grok 目前沒有工作。
 
@@ -458,7 +457,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 不能比現在兩道菜時的 0.72 倍更小。放不下的不要再縮，把關卡和桌子列在 PR，由 Claude 決定
 - 完成：測試全過；把其中一張桌子故意改回舊的擺法，測試會失敗（輸出貼在 PR）；PR 附一張表：每種桌子、幾個人、幾份、多大
 
-**W43 在吃、吃完、收走看得出差別**（Antigravity；#62、#57 合併後）
+**W43 在吃、吃完、收走看得出差別**（Antigravity；#62、#57 已合併，現在就能做）
 - 規則已經有，不用改 `src/shared/sim/`：`wire.on` 是桌上的菜，`wire.eat` 是正在吃，`wire.d` 是髒盤數
 - **在吃**：食物隨時間變少（只縮食物，盤子不變）。**吃完**：變成髒盤。**收走**：桌面清空，只留小費
 - 髒盤用 `foods-lite.glb` 裡做好的 `ware_plates_dirty`（三個疊在一起），取代 `food.ts` 的 `dirtyShape` 自己畫的，3 個以上用它，桌上、手上、水槽都一樣。1、2 個時先用原本的畫法，但要和乾淨的盤子一眼分得出來。容器不是盤子的關卡維持原樣
@@ -485,7 +484,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 先看伺服器和資料庫有沒有別的長度限制，寫在 PR
 - 完成：`npm run check` 通過；PR 寫明包含 #63
 
-**W47 六間兩個畫面的店和輕量版設備**（Antigravity；接在 W44 後面）
+**W47 六間兩個畫面的店和輕量版設備**（Antigravity；W43 做完就能做；W45 或 W44 已開工就接在它們後面）
 - 做法、上限和完成條件都在 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md)。模型都做好了，不改模型
 
 **W48 暱稱輸入框**（Antigravity；現在就能做，從 W46 的分支開）
