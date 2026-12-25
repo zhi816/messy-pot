@@ -7,10 +7,10 @@
   "grid": [
     "########E##L#",
     "#,,,,,,,,,,,L",
-    "#,,h,h,,,hth#",
-    "#,httth,,,,,I",
-    "#,,ttt,,abcd#",
-    "#=,h,h,=....=",
+    "#,,h,h,,,,,,#",
+    "#,httth,hth,I",
+    "#,,ttt,,,,,,#",
+    "#=,h,h,=abcd#",
     "D...........D",
     "#..=======..#",
     "W...........T",
@@ -23,7 +23,7 @@
   ],
   "crates": {"1": "tomato", "2": "potato", "3": "drumstick", "4": "greens", "5": "shrimp"},
   "buffet": {"a": {"dish": "grilled-tomato", "cap": 4, "start": 1}, "b": {"dish": "fries", "cap": 5, "start": 1}, "c": {"dish": "fried-drumstick", "cap": 3, "start": 1}, "d": {"dish": "sauteed-greens", "cap": 3, "start": 1}},
-  "tables": [{"kind": "cafe", "at": [10, 2], "size": [1, 1]}, {"kind": "big-round", "at": [3, 3], "size": [3, 2]}],
+  "tables": [{"kind": "cafe", "at": [9, 3], "size": [1, 1]}, {"kind": "big-round", "at": [3, 3], "size": [3, 2]}],
   "spawns": [[3, 6], [9, 6], [3, 9], [9, 9]],
   "screens": [[0, 0, 13, 8], [0, 7, 13, 8]],
   "doors": [[1, 7], [2, 7], [10, 7], [11, 7]],
@@ -36,17 +36,17 @@
   "teaches": "總驗收：6 位的大圓桌先整桌一起到，半場薯條換成炸蝦，最後一波人潮",
   "size": [13, 15],
   "loadAdjust": {"1": 0.6},
-  "starTune": {"1": [0.276, 0.655, 1.172], "2": [0.169, 0.468, 0.883], "3": [0.303, 0.495, 0.939], "4": [0.268, 0.521, 0.81]},
+  "starTune": {"1": [0.31, 0.724, 1.207], "2": [0.156, 0.494, 0.896], "3": [0.323, 0.535, 1.01], "4": [0.293, 0.579, 0.887]},
   "generated": {
     "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 87.8, "orders": 3, "fullScore": 145, "stars": [40, 95, 170]},
-      "2": {"intervalSec": 29.3, "orders": 8, "fullScore": 385, "stars": [65, 180, 340]},
-      "3": {"intervalSec": 21.9, "orders": 10, "fullScore": 495, "stars": [150, 245, 465]},
-      "4": {"intervalSec": 18.8, "orders": 13, "fullScore": 710, "stars": [190, 370, 575]}
+      "1": {"intervalSec": 87.2, "orders": 3, "fullScore": 145, "stars": [45, 105, 175]},
+      "2": {"intervalSec": 29.1, "orders": 8, "fullScore": 385, "stars": [60, 190, 345]},
+      "3": {"intervalSec": 21.8, "orders": 10, "fullScore": 495, "stars": [160, 265, 500]},
+      "4": {"intervalSec": 18.7, "orders": 13, "fullScore": 665, "stars": [195, 385, 590]}
     },
-    "workSec": {"fries": 37.276, "cola": 5.39, "grilled-tomato": 36.49, "ice-cream": 6.438, "fried-drumstick": 33.49, "sauteed-greens": 34.724, "fried-shrimp": 38.662},
-    "patienceSec": [85.3, 85.9, 120.0, 120.0]
+    "workSec": {"fries": 37.014, "cola": 5.39, "grilled-tomato": 36.229, "ice-cream": 6.438, "fried-drumstick": 33.229, "sauteed-greens": 34.462, "fried-shrimp": 38.4},
+    "patienceSec": [84.8, 85.3, 120.0, 120.0]
   }
 }

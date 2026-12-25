@@ -6,12 +6,12 @@
   "size": [13, 8],
   "grid": [
     "#1C2C##E#####",
-    "3.....,,,,ht#",
-    "S....=,,h,,h#",
-    "S....=,,t,,,#",
-    "S....=,,h,h,#",
-    "K....=,,,,t,#",
-    "T.....,,,,h,W",
+    "3.....,,,,,,#",
+    "S....=,,hth,#",
+    "S....=,,,,,,#",
+    "S....=hth,t,#",
+    "K....=,,,,h,#",
+    "T.....,,,,,,W",
     "#4=D=##D=####"
   ],
   "crates": {"1": "rice", "2": "pork", "3": "tomato", "4": "greens"},
@@ -22,18 +22,18 @@
   "doors": [[5, 1], [5, 6]],
   "zones": [{"name": "廚房", "cell": [2, 3]}, {"name": "外場", "cell": [7, 3]}],
   "teaches": "第一次分區：左邊廚房，右邊外場。菜從中間那排檯面遞過去，外場的人端給客人、收盤子來洗",
-  "starTune": {"1": [0.095, 0.333, 0.833], "2": [0.226, 0.369, 0.869], "3": [0.324, 0.543, 0.971], "4": [0.349, 0.643, 1.063]},
+  "starTune": {"1": [0.071, 0.333, 0.833], "2": [0.238, 0.405, 0.881], "3": [0.333, 0.552, 1.0], "4": [0.365, 0.667, 1.095]},
   "generated": {
     "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 36.6, "orders": 6, "fullScore": 210, "stars": [20, 70, 175]},
-      "2": {"intervalSec": 20.4, "orders": 12, "fullScore": 420, "stars": [95, 155, 365]},
-      "3": {"intervalSec": 15.3, "orders": 15, "fullScore": 525, "stars": [170, 285, 510]},
-      "4": {"intervalSec": 13.1, "orders": 18, "fullScore": 630, "stars": [220, 405, 670]}
+      "1": {"intervalSec": 36.6, "orders": 6, "fullScore": 210, "stars": [15, 70, 175]},
+      "2": {"intervalSec": 20.4, "orders": 12, "fullScore": 420, "stars": [100, 170, 370]},
+      "3": {"intervalSec": 15.3, "orders": 15, "fullScore": 525, "stars": [175, 290, 525]},
+      "4": {"intervalSec": 13.1, "orders": 18, "fullScore": 630, "stars": [230, 420, 690]}
     },
     "workSec": {"braised-pork-rice": 32.867, "tomato-soup": 30.619, "stir-fried-greens": 33.238},
     "patienceSec": [78.1, 72.7, 78.9]
   },
-  "tables": [{"kind": "round", "at": [8, 3], "size": [1, 1]}, {"kind": "round", "at": [11, 1], "size": [1, 1]}, {"kind": "round", "at": [10, 5], "size": [1, 1]}]
+  "tables": [{"kind": "round", "at": [9, 2], "size": [1, 1]}, {"kind": "round", "at": [7, 4], "size": [1, 1]}, {"kind": "round", "at": [10, 4], "size": [1, 1]}]
 }
