@@ -2,7 +2,7 @@ import { computed, effect, signal } from '@preact/signals';
 import { ROOM } from '../../shared/config.ts';
 import { levelById } from '../../shared/levels/index.ts';
 import type { ErrorCode, GameEvent, Phase } from '../../shared/protocol.ts';
-import { createAudio, type GameAudio } from '../audio/index.ts';
+import { createAudio, type GameAudio, RoomAudioTracker } from '../audio/index.ts';
 import type { Platform, Session } from '../contract.ts';
 import { createSession } from '../net/session.ts';
 import { createWebPlatform } from '../platform/web.ts';
@@ -170,8 +170,13 @@ export class Store {
     this.sheet.value = null;
     this.session.value = session;
     let saved = false;
+    const roomAudio = new RoomAudioTracker();
     this.stop = [
       session.onEvent((e) => this.happened(session, e)),
+      effect(() => {
+        const cues = roomAudio.update(session.room.value, session.me.value, session.link.value === 'online');
+        for (const name of cues) this.audio.ui(name);
+      }),
       session.error.subscribe((why) => {
         if (!why) return;
         // 連不上時留在「進入房間」的畫面繼續試，網路回來就自動進去

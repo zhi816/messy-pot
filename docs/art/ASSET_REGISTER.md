@@ -15,6 +15,7 @@
 | `src/client/ui/**`、`public/**` 的圖示 | 介面圖示、網站圖示 | 用程式碼畫的 SVG，本專案製作 | 本專案所有 | 是：Claude Code 撰寫 | |
 | `src/client/audio/sfx.ts` | 音效 | Web Audio 即時合成，沒有錄音或取樣，本專案製作 | 本專案所有 | 是：Claude Code 撰寫 | 沒有參考 `game-audio` skill |
 | `src/client/audio/sfx.ts`（`bread`、`stock`、`pick`、`drink`、`iceCream`） | 音效（W17a 新增） | Web Audio 即時合成（`voices.ts`），沒有錄音或取樣，本專案製作 | 本專案所有 | 是：Gemini 撰寫 | 沒有參考 `game-audio` skill |
+| `src/client/audio/sfx.ts`（`pizzaBox`、`cookOven`、`cookFryer`、`cookedOven`、`cookedFryer`、`impatient`、`step`）、`src/client/audio/index.ts`（`oven`、`fryer` 環境循環） | 音效（W17b 新增） | Web Audio 即時合成（`voices.ts`），沒有錄音或取樣，本專案製作 | 本專案所有 | 是：Antigravity 撰寫 | 沒有參考 `game-audio` skill（參考已確認授權之 `audio-design`、`plinkfx` 設計原則） |
 | `src/client/audio/song.ts` | 背景音樂（廚房、大廳兩首） | 原創旋律與和弦，程式即時演奏 | 本專案所有 | 是：Claude Code 譜寫 | |
 | `src/shared/levels/campaign.ts` | 關卡、菜名、文字 | 本專案製作 | 本專案所有 | 是：Claude Code 設計 | 菜色都是通用料理 |
 | `assets/glb/shops/shops-lite.glb`、`shops.json` | 3D 模型（店面） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用（11×9 加長版）；檔案裡還有 4-2、4-3、5-1、5-2，等那幾關組裝時用 |
