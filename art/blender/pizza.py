@@ -108,7 +108,8 @@ def sauce(z=FLOOR, r=.132, thick=.0045, seg=44):
 
 SLICES = [(.50, .090), (2.30, .094), (4.35, .090), (3.30, .034)]        # rounds of tomato, half sunk into the sauce
 CHEESE = [(1.40, .092), (3.30, .100), (5.45, .092), (.30, .022)]           # cheese goes in between
-THIRD = [(1.03, .070), (2.10, .066), (3.14, .070), (4.18, .076), (5.22, .062), (6.24, .068)]      # and the third topping lies across both, just high enough
+THIRD = [(1.03, .070), (2.10, .066), (3.14, .070), (4.18, .076), (5.22, .062), (6.24, .068)]      # mushrooms lie across both, just high enough
+STRIPS = [(-.006, .000, 2.27), (.102, -.024, 1.57), (.066, .084, 2.62), (-.042, .096, .52), (-.102, -.036, 1.92), (.006, -.108, .18)]      # bacon (x, y, turn): one in the middle, five outside, clear of every mushroom
 
 
 def on_tomato():
@@ -270,10 +271,9 @@ def bacon_cut():
 
 def on_bacon():
     out = []
-    for i, (a, r) in enumerate(THIRD):
-        yaw = a * 2.7 + .7
+    for i, (x, y, yaw) in enumerate(STRIPS):
         d = V(math.cos(yaw), math.sin(yaw))
-        p = at(a, r)[:2]
+        p = V(x, y)
         c, n = wave(p - d * .031, p + d * .031, .0022, 1.0, FLOOR + .0108, N(13, 6), i * 2.1)
         out += rasher(c, n, .0185, .0036, RAW if i % 2 else RAW2, i * 1.9, short=True)
     return out
@@ -536,12 +536,11 @@ def book():
     from itertools import combinations
     on = {'tomato+': 'item_pizza_top_tomato', 'mozzarella+': 'item_pizza_top_mozzarella', 'mushroom+': 'item_pizza_top_mushroom', 'bacon+': 'item_pizza_top_bacon'}
     out = {'dough': ['item_dough_raw'], 'mozzarella': ['item_mozzarella_raw'], 'mozzarella+': ['item_mozzarella_cut'], 'bacon': ['item_bacon_raw'], 'bacon+': ['item_bacon_cut'], 'cola': ['dish_cola']}
+    for k in range(1, len(on) + 1):                                 # whatever a player puts on, in any order, also what no recipe asks for
+        for mix in combinations(on, k):
+            out['&'.join(['dough', *sorted(mix)])] = ['item_pizza_base'] + [on[q] for q in mix]
     for third, done in ((None, 'dish_pizza_margherita'), ('mushroom+', 'dish_pizza_mushroom'), ('bacon+', 'dish_pizza_bacon')):
-        full = ['tomato+', 'mozzarella+'] + ([third] if third else [])
-        for k in range(1, len(full) + 1):                           # every stage on the way: toppings in any order
-            for mix in combinations(full, k):
-                out['&'.join(['dough', *sorted(mix)])] = ['item_pizza_base'] + [on[q] for q in full if q in mix]
-        out['bake(' + '&'.join(['dough', *sorted(full)]) + ')'] = [done]
+        out['bake(' + '&'.join(['dough', *sorted(['tomato+', 'mozzarella+'] + ([third] if third else []))]) + ')'] = [done]
     return out
 
 

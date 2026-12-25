@@ -15335,7 +15335,7 @@
    }
   },
   "ingredients/foods.glb": {
-   "bytes": 1148700,
+   "bytes": 1148388,
    "note": "Fourth look (samples, not in the game yet): same node names, sizes and slot decoding as items.glb, plus COLOR_0.b = blend and gloss per slot. Also three finished dishes (dish_*) and their empty bowls and plate (ware_*).",
    "extensions": [
     "KHR_mesh_quantization",
@@ -16193,8 +16193,8 @@
     "item_pizza_top_bacon": {
      "tris": 1224,
      "size": [
-      0.195,
-      0.197,
+      0.249,
+      0.256,
       0.011
      ],
      "floor": 0.0179
@@ -16403,7 +16403,7 @@
    }
   },
   "ingredients/foods-lite.glb": {
-   "bytes": 255688,
+   "bytes": 248932,
    "note": "foods.glb for the game: about 490 triangles per ingredient, 1100-1400 per dish, nothing underneath (the camera looks down); same nodes, same foods.json.",
    "extensions": [
     "KHR_mesh_quantization",
@@ -17027,9 +17027,9 @@
     "item_pizza_top_mozzarella": 280,
     "item_pizza_top_mushroom": 330,
     "item_pizza_top_bacon": 360,
-    "dish_pizza_margherita": 1400,
-    "dish_pizza_mushroom": 1400,
-    "dish_pizza_bacon": 1400,
+    "dish_pizza_margherita": 1099,
+    "dish_pizza_mushroom": 1100,
+    "dish_pizza_bacon": 1100,
     "dish_cola": 688,
     "item_potato_raw": 489,
     "item_potato_cut": 299,

@@ -479,8 +479,8 @@
   "item_pizza_top_bacon": {
    "tris": 1224,
    "size": [
-    0.195,
-    0.197,
+    0.249,
+    0.256,
     0.011
    ],
    "floor": 0.0179
@@ -732,27 +732,43 @@
    "item_pizza_base",
    "item_pizza_top_mozzarella"
   ],
+  "dough&mushroom+": [
+   "item_pizza_base",
+   "item_pizza_top_mushroom"
+  ],
+  "dough&bacon+": [
+   "item_pizza_base",
+   "item_pizza_top_bacon"
+  ],
   "dough&mozzarella+&tomato+": [
    "item_pizza_base",
    "item_pizza_top_tomato",
    "item_pizza_top_mozzarella"
-  ],
-  "bake(dough&mozzarella+&tomato+)": [
-   "dish_pizza_margherita"
-  ],
-  "dough&mushroom+": [
-   "item_pizza_base",
-   "item_pizza_top_mushroom"
   ],
   "dough&mushroom+&tomato+": [
    "item_pizza_base",
    "item_pizza_top_tomato",
    "item_pizza_top_mushroom"
   ],
+  "dough&bacon+&tomato+": [
+   "item_pizza_base",
+   "item_pizza_top_tomato",
+   "item_pizza_top_bacon"
+  ],
   "dough&mozzarella+&mushroom+": [
    "item_pizza_base",
    "item_pizza_top_mozzarella",
    "item_pizza_top_mushroom"
+  ],
+  "dough&bacon+&mozzarella+": [
+   "item_pizza_base",
+   "item_pizza_top_mozzarella",
+   "item_pizza_top_bacon"
+  ],
+  "dough&bacon+&mushroom+": [
+   "item_pizza_base",
+   "item_pizza_top_mushroom",
+   "item_pizza_top_bacon"
   ],
   "dough&mozzarella+&mushroom+&tomato+": [
    "item_pizza_base",
@@ -760,28 +776,36 @@
    "item_pizza_top_mozzarella",
    "item_pizza_top_mushroom"
   ],
-  "bake(dough&mozzarella+&mushroom+&tomato+)": [
-   "dish_pizza_mushroom"
-  ],
-  "dough&bacon+": [
-   "item_pizza_base",
-   "item_pizza_top_bacon"
-  ],
-  "dough&bacon+&tomato+": [
-   "item_pizza_base",
-   "item_pizza_top_tomato",
-   "item_pizza_top_bacon"
-  ],
-  "dough&bacon+&mozzarella+": [
-   "item_pizza_base",
-   "item_pizza_top_mozzarella",
-   "item_pizza_top_bacon"
-  ],
   "dough&bacon+&mozzarella+&tomato+": [
    "item_pizza_base",
    "item_pizza_top_tomato",
    "item_pizza_top_mozzarella",
    "item_pizza_top_bacon"
+  ],
+  "dough&bacon+&mushroom+&tomato+": [
+   "item_pizza_base",
+   "item_pizza_top_tomato",
+   "item_pizza_top_mushroom",
+   "item_pizza_top_bacon"
+  ],
+  "dough&bacon+&mozzarella+&mushroom+": [
+   "item_pizza_base",
+   "item_pizza_top_mozzarella",
+   "item_pizza_top_mushroom",
+   "item_pizza_top_bacon"
+  ],
+  "dough&bacon+&mozzarella+&mushroom+&tomato+": [
+   "item_pizza_base",
+   "item_pizza_top_tomato",
+   "item_pizza_top_mozzarella",
+   "item_pizza_top_mushroom",
+   "item_pizza_top_bacon"
+  ],
+  "bake(dough&mozzarella+&tomato+)": [
+   "dish_pizza_margherita"
+  ],
+  "bake(dough&mozzarella+&mushroom+&tomato+)": [
+   "dish_pizza_mushroom"
   ],
   "bake(dough&bacon+&mozzarella+&tomato+)": [
    "dish_pizza_bacon"

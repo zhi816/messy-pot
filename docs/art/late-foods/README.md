@@ -41,7 +41,7 @@
 | 莫札瑞拉 | `item_mozzarella_raw` 2,376 → 490<br>`item_mozzarella_cut` 1,908 → 290 |
 | 培根 | `item_bacon_raw` 1,188 → 387<br>`item_bacon_cut` 1,248 → 387 |
 | 披薩底和四種料 | `item_pizza_base` 1,152 → 286<br>`item_pizza_top_tomato` 3,724 → 356<br>`item_pizza_top_mozzarella` 1,152 → 280<br>`item_pizza_top_mushroom` 3,936 → 330<br>`item_pizza_top_bacon` 1,224 → 360 |
-| 烤好的披薩 | `dish_pizza_margherita` 7,540 → 1,400<br>`dish_pizza_mushroom` 8,240 → 1,400<br>`dish_pizza_bacon` 5,551 → 1,400 |
+| 烤好的披薩 | `dish_pizza_margherita` 7,540 → 1,099<br>`dish_pizza_mushroom` 8,240 → 1,100<br>`dish_pizza_bacon` 5,551 → 1,100 |
 | 可樂、冰淇淋 | `dish_cola` 4,998 → 688<br>`dish_ice_cream` 5,086 → 1,097 |
 | 馬鈴薯 | `item_potato_raw` 2,598 → 489<br>`item_potato_cut` 1,408 → 299<br>`item_potato_cooked` 2,944 → 489 |
 | 雞腿 | `item_drumstick_raw` 2,319 → 490<br>`item_drumstick_breaded` 2,918 → 469<br>`item_drumstick_cooked` 3,119 → 476 |
@@ -50,9 +50,7 @@
 | 肉丸 | `item_meatball_raw` 4,560 → 488<br>`item_meatball_cut` 3,147 → 441<br>`item_meatball_cooked` 3,635 → 487 |
 | 焦掉 | `item_burnt` 2,839 → 489 |
 
-比清單的上限高的地方：
-- 三種烤好的披薩各 1,400 面。清單寫 1,100，這次的任務寫一道菜最多 1,400，照後者
-- 待烤的披薩：放三樣料（食譜最多就是三樣）是 1,252 到 1,282 面，清單希望 1,100 以內；如果玩家把四樣全放上去是 1,612 面
+每件都在清單的上限以內（`item_` 490、`dish_` 1,100）。只有待烤的披薩疊起來會超過「盡量 1,100」：放三樣料（食譜最多就是三樣）是 1,252 到 1,282 面，四樣全放是 1,612 面。
 
 ## 接進遊戲時怎麼查
 `foods.json` 的 `parts` 用遊戲自己的食材代號查，例如：
@@ -64,7 +62,7 @@
 | `dough&mozzarella+&tomato+` | `item_pizza_base`、`item_pizza_top_tomato`、`item_pizza_top_mozzarella` 三塊放在同一個原點 |
 | `bake(dough&mozzarella+&tomato+)` | `dish_pizza_margherita` |
 
-- 還沒放齊的披薩也都有：放料的每一種組合都列在表裡，料的先後不影響
+- 待烤的披薩，四種料的 15 種組合都列在表裡（食譜沒有的搭配也有），料的先後不影響
 - 食物都不連盤子。披薩放在遊戲的盤子上時（`ware_plate` 放大 1.2 倍），高度用 `items` 裡的 `lift`
 - 番茄起司沙拉、培根起司沙拉沒有自己的模型：盤子上直接放切好的料
 - 蘑菇（`mushroom`、`mushroom+`）以前就做好了，只是程式還沒對到，所以現在在遊戲裡也是圓球
