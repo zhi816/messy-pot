@@ -95,8 +95,8 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | **Antigravity** | 6 | **W39** 弱網路、斷線、順暢度，在新地圖上重跑一次 | `docs/playtest/late-network.md`、`late-performance.md` 各加一節，量測腳本放進 repo | W31、W32 合併後 |
 | **Antigravity** | 7 | **W40** 30 關星線用新的模擬玩家重看一次，只提建議 | 新檔 `docs/playtest/star-check.md` | W21 合併後 |
 | **Antigravity** | 8 | **W41** 還沒有新店面的關卡，客人也換成豆豆人 | 開工前由 Claude 寫明 | 後期食物和六間大店合併後 |
-| **Claude** | | 合併審查通過的 **W17b**（#52）、**W33**（#55）、**W24**（#58）、**W32**（#60），一個一個合進 `mac/browser-test` | 各自的 PR | 可以合併。四個一起合到 eddeac2 沒有衝突，單元 1273、伺服器 144 則全過 |
-| **Claude** | | 12 張地圖重排、後期食物接進遊戲、審查所有 PR | 見上面「進行中」 | 進行中 |
+| **Claude** | | 合併審查通過的 **W17b**（#52）、**W33**（#55）、**W24**（#58）、**W32**（#60） | 各自的 PR | **完成**，`mac/browser-test` 2311e12，每合一個都重跑完整檢查，最後 1417 則全過。W39 只差 W31 |
+| **Claude** | | 後期食物接進遊戲（#62），等看過畫面再合；六間兩個畫面的店改交出去，交接寫在 [HANDOFF_TWO_SCREEN_SHOPS.md](tech/HANDOFF_TWO_SCREEN_SHOPS.md) | 見上面「進行中」 | 進行中 |
 
 W25 分工玩法提案（#48）已採用：披薩館＝中間共用配料台；海灣自助餐＝2-A；巷口小館＝3-A；早餐店＝4-B 雙面煎台；阿嬤自助餐＝5-A，再加一整批相同的便當。每關只有一種容器，所以同一關不要盤子和盒子混用。Gemini 和 Grok 目前沒有工作。
 
