@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Json } from '../../src/shared/entities.ts';
 import { LEVELS } from '../../src/shared/levels/index.ts';
 import { parseLevel } from '../../src/shared/levels/parse.ts';
+import type { LevelDef } from '../../src/shared/levels/types.ts';
 import { Game } from '../../src/shared/sim/game.ts';
 import { Bot } from '../helpers/bot.ts';
 import { plateCount } from '../helpers/count.ts';
@@ -54,108 +55,120 @@ describe('機器人試玩每一關（BENCHMARK §6 驗收：1–4 人都至少�
 });
 
 describe('W21：模擬玩家從最近的水槽或盤架拿洗好的盤子', () => {
+  const TEST_LEVEL: LevelDef = {
+    id: 'test-w21-sink',
+    venue: 'corner-pizza',
+    index: 1,
+    name: 'W21 測試',
+    blurb: '水槽與盤架距離測試',
+    seconds: 180,
+    map: ['########', '#W.=.=D#', '#......#', '#1..@..#', '########'],
+    crates: { '1': 'tomato' },
+    spawns: [
+      [1, 2],
+      [2, 2],
+      [5, 2],
+      [6, 2],
+    ],
+    service: 'counter',
+    container: 'plate',
+    cycle: [['tomato-cheese-salad']],
+    work: { 'tomato-cheese-salad': 20 },
+    wash: true,
+    legend: {
+      '@': { kind: 'serve' },
+    },
+  };
+  const TEST_MAP = parseLevel(TEST_LEVEL);
+  const sink = TEST_MAP.stations.find((s) => s.kind === 'sink')!;
+  const plates = TEST_MAP.stations.find((s) => s.kind === 'plates')!;
+  const counters = TEST_MAP.stations.filter((s) => s.kind === 'counter');
+  const c1 = counters[0]!;
+  const c2 = counters[1]!;
+
   const makeView = (
     entities: Record<string, Json>,
     chefAt: [number, number],
     mates: Record<string, Json> = {},
+    hold?: Json,
   ) => {
-    const level = {
-      ...LEVELS.find((l) => l.id === '1-3')!,
-      service: 'counter' as const,
-      menu: ['tomato-cheese-salad'],
-      grid: ['########', '#W.=.=D#', '#......#', '#T..@..#', '########'],
-      legend: {
-        W: { kind: 'sink' },
-        D: { kind: 'plates' },
-        '=': { kind: 'counter' },
-        T: { kind: 'box', item: 'tomato' },
-        '@': { kind: 'serve' },
-      },
-    };
-    const map = parseLevel(level as never);
-    const sink = map.stations.find((s) => s.kind === 'sink')!;
-    const plates = map.stations.find((s) => s.kind === 'plates')!;
-    const counters = map.stations.filter((s) => s.kind === 'counter');
-    const c1 = counters[0]!;
-    const c2 = counters[1]!;
     const mapEntities = new Map<string, Json>(
       Object.entries({
-        c1: { x: chefAt[0] * 256, y: chefAt[1] * 256, f: 0 },
+        c1: { x: chefAt[0] * 256, y: chefAt[1] * 256, f: 0, ...(hold ? { h: hold } : {}) },
         ...mates,
         ...entities,
       }),
     );
     return {
-      bot: new Bot(1, level as never),
-      sink,
-      plates,
-      c1,
-      c2,
-      view: { level: level as never, map, tick: 100, entities: mapEntities },
+      bot: new Bot(1, TEST_LEVEL),
+      view: { level: TEST_LEVEL, map: TEST_MAP, tick: 100, entities: mapEntities },
     };
   };
 
+  it('測試關卡使用獨立的 8×5 小地圖，不依賴任何正式關卡', () => {
+    expect([TEST_MAP.grid.w, TEST_MAP.grid.h]).toEqual([8, 5]);
+    expect([sink.x, sink.y]).toEqual([1, 1]);
+    expect([plates.x, plates.y]).toEqual([6, 1]);
+  });
+
   it('空手時水槽更近且沒有髒盤：直接去水槽拿乾淨盤子', () => {
-    const base = makeView({}, [1, 2]);
     const order: Json = { r: ['tomato-cheese-salad'], got: 0, b: 0, d: 2000, n: 2000 };
-    const { bot, sink, view } = makeView(
+    const { bot, view } = makeView(
       {
         o1: order,
-        [base.sink.id]: { n: 2 },
-        [base.plates.id]: { n: 2 },
-        [base.c1.id]: { i: { t: 'food', p: 'tomato+' } },
-        [base.c2.id]: { i: { t: 'food', p: 'mozzarella+' } },
+        [sink.id]: { n: 2 },
+        [plates.id]: { n: 2 },
+        [c1.id]: { i: { t: 'food', p: 'tomato+' } },
+        [c2.id]: { i: { t: 'food', p: 'mozzarella+' } },
       },
-      [1, 2],
+      [sink.x, sink.y + 1],
     );
     expect(bot.think(view)).toBe(sink.id);
   });
 
   it('空手時水槽還有髒盤：不去水槽搶洗盤，改去盤架拿乾淨盤子', () => {
-    const base = makeView({}, [1, 2]);
     const order: Json = { r: ['tomato-cheese-salad'], got: 0, b: 0, d: 2000, n: 2000 };
-    const { bot, plates, view } = makeView(
+    const { bot, view } = makeView(
       {
         o1: order,
-        [base.sink.id]: { n: 2, d: 1 },
-        [base.plates.id]: { n: 2 },
-        [base.c1.id]: { i: { t: 'food', p: 'tomato+' } },
-        [base.c2.id]: { i: { t: 'food', p: 'mozzarella+' } },
+        [sink.id]: { n: 2, d: 1 },
+        [plates.id]: { n: 2 },
+        [c1.id]: { i: { t: 'food', p: 'tomato+' } },
+        [c2.id]: { i: { t: 'food', p: 'mozzarella+' } },
       },
-      [1, 2],
+      [sink.x, sink.y + 1],
     );
     expect(bot.think(view)).toBe(plates.id);
   });
 
   it('手上拿著熟料／切好的料：就算水槽有髒盤，只要更近且有乾淨盤子就直接去水槽裝盤', () => {
-    const base = makeView({}, [1, 2]);
     const order: Json = { r: ['tomato-cheese-salad'], got: 0, b: 0, d: 2000, n: 2000 };
-    const { bot, sink, view } = makeView(
+    const { bot, view } = makeView(
       {
-        c1: { x: 256, y: 512, f: 0, h: { t: 'food', p: 'tomato+' } },
         o1: order,
-        [base.sink.id]: { n: 1, d: 2 },
-        [base.plates.id]: { n: 1 },
+        [sink.id]: { n: 1, d: 2 },
+        [plates.id]: { n: 1 },
       },
-      [1, 2],
+      [sink.x, sink.y + 1],
+      {},
+      { t: 'food', p: 'tomato+' },
     );
     expect(bot.think(view)).toBe(sink.id);
   });
 
   it('乾淨盤子不會重複計算：盤架和水槽都顯示 n=1，隊友已去水槽拿空盤時不再去盤架空跑', () => {
-    const base = makeView({}, [5, 2]);
     const order: Json = { r: ['tomato-cheese-salad'], got: 0, b: 0, d: 2000, n: 2000 };
-    const { bot, plates, sink, view } = makeView(
+    const { bot, view } = makeView(
       {
         o1: order,
-        [base.sink.id]: { n: 1 },
-        [base.plates.id]: { n: 1 },
-        [base.c1.id]: { i: { t: 'food', p: 'tomato+' } },
-        [base.c2.id]: { i: { t: 'food', p: 'mozzarella+' } },
+        [sink.id]: { n: 1 },
+        [plates.id]: { n: 1 },
+        [c1.id]: { i: { t: 'food', p: 'tomato+' } },
+        [c2.id]: { i: { t: 'food', p: 'mozzarella+' } },
       },
-      [5, 2],
+      [plates.x, plates.y + 1],
       {
-        c0: { x: 256, y: 512, f: 0, g: base.sink.id },
+        c0: { x: sink.x * 256, y: (sink.y + 1) * 256, f: 0, g: sink.id },
       },
     );
     const pick = bot.think(view);
@@ -164,39 +177,28 @@ describe('W21：模擬玩家從最近的水槽或盤架拿洗好的盤子', () =
   });
 
   it('freeClean：隊友前往 n=0 的盤架／水槽不會多扣一份乾淨盤子', () => {
-    const base = makeView({}, [5, 2]);
     const order: Json = { r: ['tomato-cheese-salad'], got: 0, b: 0, d: 2000, n: 2000 };
-    const { bot, sink, view } = makeView(
+    const { bot, view } = makeView(
       {
         o1: order,
-        [base.sink.id]: { n: 1 },
-        [base.plates.id]: { n: 0 },
-        [base.c1.id]: { i: { t: 'food', p: 'tomato+' } },
-        [base.c2.id]: { i: { t: 'food', p: 'mozzarella+' } },
+        [sink.id]: { n: 1 },
+        [plates.id]: { n: 0 },
+        [c1.id]: { i: { t: 'food', p: 'tomato+' } },
+        [c2.id]: { i: { t: 'food', p: 'mozzarella+' } },
       },
-      [5, 2],
+      [sink.x + 2, sink.y + 1],
       {
-        c0: { x: 256, y: 512, f: 0, g: base.plates.id },
+        c0: { x: plates.x * 256, y: (plates.y + 1) * 256, f: 0, g: plates.id },
       },
     );
     expect(bot.think(view)).toBe(sink.id);
   });
 
   it('歸還空盤（nearestPlateReturn）：水槽較近就還水槽，盤架較近就還盤架', () => {
-    const nearSink = makeView(
-      {
-        c1: { x: 1 * 256, y: 5 * 256, f: 0, h: { t: 'plate', c: [] } },
-      },
-      [1, 5],
-    );
-    expect(nearSink.bot.think(nearSink.view)).toBe(nearSink.sink.id);
+    const nearSink = makeView({}, [sink.x, sink.y + 1], {}, { t: 'plate', c: [] });
+    expect(nearSink.bot.think(nearSink.view)).toBe(sink.id);
 
-    const nearPlates = makeView(
-      {
-        c1: { x: 9 * 256, y: 5 * 256, f: 0, h: { t: 'plate', c: [] } },
-      },
-      [9, 5],
-    );
-    expect(nearPlates.bot.think(nearPlates.view)).toBe(nearPlates.plates.id);
+    const nearPlates = makeView({}, [plates.x, plates.y + 1], {}, { t: 'plate', c: [] });
+    expect(nearPlates.bot.think(nearPlates.view)).toBe(plates.id);
   });
 });
