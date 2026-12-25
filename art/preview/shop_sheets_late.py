@@ -74,7 +74,7 @@ def routes(k):
     tone = {'.': (238, 232, 218), ',': (247, 226, 196), '#': (214, 205, 194), 't': (166, 118, 84), 'h': (226, 158, 120), 'E': (120, 150, 120)}
     for r, row in enumerate(rows):
         for c, ch in enumerate(row): d.rectangle([c * c2 + 1, r * c2 + 1, c * c2 + c2 - 2, r * c2 + c2 - 2], tone.get(ch, (150, 128, 108)))
-    label = {'O': '窯', 'W': '水槽', 'D': '盤架', 'T': '垃圾', 'C': '切', 'F': '炸', 'G': '煎', 'S': '湯', 'K': '炒', 'L': '可樂', 'I': '冰', 'E': '門', 'Y': '裹粉', 'P': '出餐'}
+    label = {'O': '窯', 'W': '水槽', 'D': '盤架', 'T': '垃圾', 'C': '切', 'F': '炸', 'G': '煎', 'S': '湯', 'K': '炒', 'L': '可樂', 'I': '冰', 'E': '門', 'Y': '裹粉', 'P': '出餐', '>': '▶', '<': '◀'}
     for r, row in enumerate(rows):
         for c, ch in enumerate(row):
             t = label.get(ch, '料' if ch.isdigit() else '餐' if ch in 'abcd' else '')
@@ -93,11 +93,13 @@ def routes(k):
     dc = s['door'] and tuple(s['door']['cell'])
     if dc:                                                                   # the one cell in front of the door and the last one beside a chair do not count
         first = beside([dc]); want += [('門口到桌子', {n for c in first for n in beside([c])} , w[2]) for w in want]
-    if not tables: want = [('兩區之間', beside(ovens), beside([(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == 'P']))]
+    if not tables:                                                           # guests stand outside: from the stoves of the first room over to the windows and to the sink of the second one
+        cells = lambda s: [(c, r) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch in s]; far_side = lambda q: {c for c in q if c[0 if side else 1] >= seam}
+        cook = beside([q for q in ovens if q[0 if side else 1] < seam]) - far_side(beside(ovens)); want = [(f'第一區爐子到{n}', cook, far_side(beside(cells(ch)))) for n, ch in (('出餐口', 'P'), ('水槽', 'W'))]
     res = [(n, ways(rows, a, b)) for n, a, b in want]
     for n, p in res:
         if len(p) < 2: bad.append(n)
-    far = max((q for q in res if q[0] != '門口到桌子'), key=lambda q: sum(map(len, q[1])))
+    far = res[0] if not tables else max((q for q in res if q[0] != '門口到桌子'), key=lambda q: sum(map(len, q[1])))
     for p, col, off in zip(far[1], ((206, 74, 58), (54, 128, 196)), (-7, 7)): draw(p, col, off)
     return im, len(res), bad
 
@@ -109,5 +111,5 @@ for k in KEYS:
         save(sheet([[(load(f'{k}_{q}_empty'), f'{name}｜{n}')] for q, n in zip('ab', z)], f'{name}：空店面', 1704), k + '_empty')
         save(sheet([[(load(f'{k}_{q}_{v}'), f'{n}｜{t} {sum(DATA[k]["zones"][i]["tris" if v == "fine" else "light"].values()):,} 面') for v, t in (('fine', '精細版'), ('empty', '遊戲用簡化版'))] for i, (q, n) in enumerate(zip('ab', z))], f'{name}：精細版和簡化版（面數只算店面）', 2100), k + '_fine_light')
         save(sheet([[(load(f'{k}_{q}_{v}'), f'{n}｜{t}') for q, n in zip('ab', z)] for v, t in (('small', '小手機 667×375'), ('tablet', '平板 4:3'))], f'{name}：小手機和平板', 1900), k + '_screens')
-    im, n, bad = routes(k); P.append((im, f'{name}：{"門口、廚房到每張桌子" if DATA[k]["door"] else "廚房到出餐口"}都有兩條不重疊的路（查了 {n} 組）' if not bad else f'{name}：只有一條路：{bad}')); print(k, 'routes', n, bad or 'all have two ways')
-for i, (im, t) in enumerate(P): save(sheet([[(im, '紅線、藍線＝走最遠那張桌子的兩條路，中間不共用任何一格；紫線＝兩個畫面的分界')]], t, 1300), KEYS[i] + '_routes')
+    im, n, bad = routes(k); P.append((im, f'{name}：{"門口、廚房到每張桌子" if DATA[k]["door"] else "爐子到出餐口、水槽"}都有兩條不重疊的路（查了 {n} 組）' if not bad else f'{name}：只有一條路：{bad}')); print(k, 'routes', n, bad or 'all have two ways')
+for i, (im, t) in enumerate(P): save(sheet([[(im, f'紅線、藍線＝{"走最遠那張桌子" if DATA[KEYS[i]]["door"] else "從左邊爐子到出餐口"}的兩條路，中間不共用任何一格；紫線＝兩個畫面的分界')]], t, 1300), KEYS[i] + '_routes')

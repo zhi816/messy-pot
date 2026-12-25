@@ -120,6 +120,8 @@ def check(job):
     if 'zone' in info:
         ch = np.where((cz >= zone['own'][1]) & (cz < zone['own'][1] + zone['own'][3]) & (cx >= zone['own'][0]) & (cx < zone['own'][0] + zone['own'][2]), ch, '#')
     m = (o[:, 2] > .005) & (cx > .02) & (cx < W - .02) & (cz > .02) & (cz < H) & ~np.isin(ch, ['#', 'E'])
+    if 'zone' in info and zone['rect'][0] + zone['rect'][2] < W or 'zone' in info and zone['rect'][0] > 0:         # rooms side by side: the roof of the next room lies over that room, higher than its walls
+        m &= ~((o[:, 2] > 1.9) & ((cx < zone['rect'][0]) | (cx > zone['rect'][0] + zone['rect'][2])))
     if m.any():
         bad += 1; q = o[m]; say.append(f'STREET {m.sum()} points of the outside are in the room, e.g. ({cx[m][0]:.2f}, {cz[m][0]:.2f}) h {q[0, 2]:.2f}')
     dc, side = info['door']['cell'] if info['door'] else (-99, -99), info['door'].get('yaw', 0) if info['door'] else 0; left = side == 90

@@ -129,7 +129,7 @@ def main():
                 p = Part(zone['node'] + part, 'body', 'shop', 'shop', '', v, f, nn)
                 p.color, p.extras = c, dict(item=p.name)
                 parts.setdefault((key, lite), []).append(p); n[part[1:] or 'inside'] = len(f)
-            q = info.setdefault(key, {**shop, 'door': LEVELS[key]['door'], 'places': LEVELS[key]['places'], 'zones': [None, None]})
+            q = info.setdefault(key, {**shop, 'door': LEVELS[key]['door'], 'places': LEVELS[key]['places'], 'stands': LEVELS[key].get('stands', False), 'zones': [None, None]})
             q['palette'], q['hall'] = shop['palette'], shop['hall']
             z = q['zones'][i] or zone; z['light' if lite else 'tris'] = n; q['zones'][i] = z
             print(zone['node'], 'light' if lite else 'fine', n, sum(n.values()), flush=True)

@@ -18,7 +18,7 @@ def jobs(out, only):
                 more = []
                 if k:                                                                                          # one step through every doorway
                     more = [[c, y - 1] for c in range(W) if rows[y][c] in '.,' and rows[y - 1][c] in '.,'] if y else [[x - 1, r] for r in range(H) if rows[r][x] in '.,' and rows[r][x - 1] in '.,']
-                zone = dict(rect=z['rect'], own=own, gates=z['gates'], more=more, stands=i.get('stands'))
+                zone = dict(rect=z['rect'], own=own, gates=z['gates'], more=more, stands=bool(k and i.get('stands')))
                 for lite in (True, False):
                     p = os.path.join(out, f'{key}{"-lite" if lite else ""}.glb')
                     if os.path.exists(p) and not (os.environ.get('FAST') and not lite):
