@@ -146,6 +146,32 @@ function loadShop(id: string, spec: ShopSpec): Promise<ShopFile> {
   return entry;
 }
 
+/**
+ * 換店並確認新畫面顯示完成後，釋放非本關的店面模型快取。
+ * 共用的桌椅、公仔、客人（sharedParts）與大桌（tablesData）保留，避免下次切回重複下載。
+ */
+export function releaseOtherShops(keepIds: string | ReadonlySet<string> | null): void {
+  const keep =
+    keepIds === null ? new Set<string>() : typeof keepIds === 'string' ? new Set([keepIds]) : keepIds;
+  if (!keep.has('4-1')) singleParts = null;
+  for (const id of [...shopCache.keys()]) {
+    if (!keep.has(id)) shopCache.delete(id);
+  }
+}
+
+/** 目前仍留在快取裡的店面關卡 ID（供單元測試檢查） */
+export function cachedShopIds(): string[] {
+  const ids: string[] = [];
+  if (singleParts !== null) ids.push('4-1');
+  for (const id of shopCache.keys()) ids.push(id);
+  return ids;
+}
+
+/** 共用桌椅、公仔、客人是否仍在快取中（供單元測試檢查） */
+export function hasSharedCache(): boolean {
+  return sharedParts !== null;
+}
+
 /** 這一關的新店面。地圖和店面對不起來就不用，免得牆蓋在走道上 */
 export async function loadTheme(base: Kit, level: LevelDef): Promise<Theme | null> {
   if (Object.hasOwn(SINGLE_SCREEN_SHOPS, level.id)) {
