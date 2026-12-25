@@ -43,11 +43,15 @@ describe('W5 (2/3) 伺服器：客人走進門、暫停、延遲一致性與斷�
       walking = walksIn(a)[0];
     }
     expect(walking).toBeDefined();
-    const pausedTick = await tickOf(code);
 
-    // 暫停 5 秒：tick 凍結、w<id> 仍存在、o<id> 尚未出現
+    // 等暫停真的生效後再記下 tick，避免暫停指令抵達前伺服器多走 1 格
     a.send({ t: 'pause', on: true });
     await until(() => a.room?.pause?.why === 'user', '進入暫停');
+    const pausedTick = await tickOf(code);
+    expect(a.entities.get(`w${walking!.id}`)).toBeDefined();
+    expect(a.entities.get(`o${walking!.id}`)).toBeUndefined();
+
+    // 暫停 5 秒：tick 嚴格凍結、w<id> 仍存在、o<id> 尚未出現
     skip(5000);
     await a.ping();
     await b.ping();

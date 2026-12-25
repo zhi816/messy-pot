@@ -338,6 +338,24 @@ def _bubble_width(lv):
     if lv['service'] == 'buffet': n = max([1] + [1 + sum(d in ('cola', 'ice-cream') for d in o) for o in cyc])
     return B_PIE + B_EDGE + B_ITEM * max(n, 2 if lv['index'] >= NC['fromLevelIndex'] else 1)
 
+# 已經重排好、在等新店面的關，先不檢查「至少兩條路」。換上新地圖時從這裡拿掉
+WAIT_SHOP = {'4-1'}
+
+def _one_way(floor, busy):
+    """只有一條路的地方：回傳 [(卡住的那一格, 被切開的格子)]。
+
+    拿掉一格地板，其餘地板就分成兩塊，代表兩塊之間只有這一條路（等於找不到兩條不共用格子的路）。
+    例外：切開的只有一格，而且那一格旁邊是椅子或設備（busy），只是站著坐下或做事的位置，沒有人要穿過去。
+    """
+    out = []
+    for p in sorted(floor):
+        rest = floor - {p}; parts = []
+        while rest:
+            z = set(_flood(next(iter(rest)), rest)); rest = rest - z; parts.append(z)
+        for z in sorted(parts, key=len)[:-1]:
+            if len(z) > 1 or not any(n in busy for c in z for n in _near(c)): out.append((p, sorted(z)))
+    return out
+
 def check(lv):
     e = []; g = lv['grid']; W = len(g[0]); H = len(g)
     if any(len(r) != W for r in g): return [f'每列長度不同：{[len(r) for r in g]}']
@@ -371,6 +389,12 @@ def check(lv):
         if len([s for s in views if any(inside(p, s) for p in of('hE') - both)]) > 1: e.append('客人只能在同一個畫面裡走')
     m = Map(lv); start = next(iter(m.floor))
     if set(m.dist[start]) != m.floor: e.append('地板沒有全部連通：有人會被困住')
+    else:
+        # 每個地方至少兩條路：門到座位、廚房到桌子、客席到廚房、廚房兩半之間（REQUIREMENTS.md「客人那邊的座位和走道」）
+        lone = _one_way(m.floor, {p for p, c in at.items() if c not in '#.,'})
+        if lone and lv.get('id') not in WAIT_SHOP:
+            p, z = max(lone, key=lambda v: len(v[1]))
+            e.append(f'只有一條路：{len(lone)} 格沒有第二條路可繞，例如 {p} 一擋住就到不了 {z[0]} 那邊的 {len(z)} 格')
     for p, (k, _) in m.st.items():
         if not m.acc[p] and k not in ('counter', 'belt', 'table', 'entrance'): e.append(f'{k} {p} 沒有人站得到')
     for p, (q, _) in m.belts.items():
