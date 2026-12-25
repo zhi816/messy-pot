@@ -26,7 +26,7 @@
 | Durable Objects 請求數 | 100,000 requests／日（上行 WebSocket 訊息以 **20:1** 折算請求；下行免費） | [Durable Objects Pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
 | Durable Objects 執行時間 | 13,000 GB-s／日（每個 DO 記憶體固定按 128 MB = 0.128 GB 計） | [Durable Objects Pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
 | Durable Objects SQL 寫入 | 100,000 rows written／日 | [Durable Objects Pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
-| Durable Objects SQL 讀取 | 50,000,000 rows read／日 | [Durable Objects Pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
+| Durable Objects SQL 讀取 | 5,000,000 rows read／日 | [Durable Objects Pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
 | D1 寫入／讀取 | 100,000 rows written／日、5,000,000 rows read／日 | [D1 Pricing](https://developers.cloudflare.com/d1/platform/pricing/) |
 | Workers 請求數 | 100,000 requests／日 | [Workers Pricing](https://developers.cloudflare.com/workers/platform/pricing/) |
 
