@@ -159,6 +159,16 @@ interface PartyState {
   came: number;
 }
 
+/** 放棄後的整桌客人短暫顯示紀錄（純顯示用，不擋平常客人入座） */
+interface PartyGoneState {
+  i: number;
+  table: number;
+  size: number;
+  k0: number;
+  k1: number;
+  until: number;
+}
+
 /** 存檔欄位有變就加一；舊格式的局會放棄，不會載入到一半才壞 */
 const SAVE_VERSION = 7;
 
@@ -180,8 +190,8 @@ export interface GameSave {
   missed: number;
   /** 出單進度，見 Game.queue */
   queue: OrderQueue;
-  /** 整桌客人：下一次是第幾次、現在正要來的那一桌 */
-  party: { next: number; now: PartyState | null };
+  /** 整桌客人：下一次是第幾次、現在正要來的那一桌、以及剛放棄要短暫顯示「不來了」的紀錄 */
+  party: { next: number; now: PartyState | null; gone?: PartyGoneState };
   /** 燒焦已扣的分，等對應的客人離開時抵掉 */
   credits: BurntCredit[];
   /** 隊友斷線、正在補償的時間（tick），依當時的在線人數分開記 */
@@ -1519,12 +1529,20 @@ export class Game {
     );
   }
 
+  /** 這張大桌上是否真的有髒盤需要收（不含還在點餐、用餐或場上其他客人太多） */
+  private partyTableHasDirty(table: number): boolean {
+    return this.tables.some(
+      (t) => t.table === table && !this.kitchen.closed(t) && this.kitchen.at(t.id).dirty > 0,
+    );
+  }
+
   /** 先預告並留桌，時間到、桌子空了才開門，一位接一位走進來 */
   private stepParty(): void {
     const defs = this.level.party;
     if (!defs || this.start === null) return;
     const rules = RULES.party;
     const p = this.party;
+    if (p.gone && this.tick >= p.gone.until) delete p.gone;
     if (!p.now) {
       const def = defs[p.next];
       const due = def ? this.start + Math.round(def.atSec * TICK_HZ) : 0;
@@ -1533,6 +1551,19 @@ export class Game {
     }
 
     const now = p.now;
+    const giveUp = () => {
+      if (now.warned !== null) {
+        p.gone = {
+          i: now.i,
+          table: now.table,
+          size: now.size,
+          k0: now.warned,
+          k1: now.due,
+          until: this.tick + 4 * TICK_HZ,
+        };
+      }
+      p.now = null; // 桌子一直空不出來：不來了，名額還給平常的客人
+    };
     const chairs = this.tables.filter((t) => t.table === now.table && !this.kitchen.closed(t));
     if (!now.door) {
       // 留桌之後，那一桌的客人吃完就走，不再點第二輪；不然桌子空不出來
@@ -1556,7 +1587,7 @@ export class Game {
       if (this.tick < now.due) return;
       const left = this.start + this.length - this.tick;
       if (this.tick >= now.due + rules.giveUpTicks || left < rules.lastEntryTicks) {
-        p.now = null; // 桌子一直空不出來：不來了，名額還給平常的客人
+        giveUp();
         return;
       }
       const others = this.orders.length + this.arrivals.length;
@@ -1572,7 +1603,7 @@ export class Game {
       );
       const work = Math.max(...menu.map((r) => orderWork(this.level, r))) * TICK_HZ;
       if (left < lastSeat + work) {
-        p.now = null;
+        giveUp();
         return;
       }
       now.door = { k: this.tick, first: q.next, chairs: seats.map((t) => t.id), menu };
@@ -1913,9 +1944,9 @@ export class Game {
     if (group && group.warned !== null) {
       const delayed = group.came === 0 && this.tick >= group.due;
       const wait: PartyWire['wait'] = delayed
-        ? this.partyFreeChairs(group.table).length < group.size
+        ? this.partyTableHasDirty(group.table)
           ? 'clean'
-          : 'busy'
+          : 'wait'
         : undefined;
       out[`t${group.i}`] = {
         table: group.table,
@@ -1924,6 +1955,17 @@ export class Game {
         k1: group.due,
         in: group.came,
         ...(wait ? { wait } : {}),
+      };
+    }
+    const gone = this.party.gone;
+    if (gone && this.tick < gone.until && !out[`t${gone.i}`]) {
+      out[`t${gone.i}`] = {
+        table: gone.table,
+        size: gone.size,
+        k0: gone.k0,
+        k1: gone.k1,
+        in: 0,
+        gone: 1,
       };
     }
     if (this.call?.on) {

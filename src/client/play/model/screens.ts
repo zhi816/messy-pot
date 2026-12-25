@@ -318,7 +318,7 @@ export function offScreenAlerts(
 
   const counts: Record<AlertKind, number> = { burn: 0, call: 0, order: 0, party: 0, guest: 0 };
   let callUrgent = false;
-  const partyAlerts: Array<{ clear: boolean; size: number; seconds: number }> = [];
+  const partyAlerts: Array<{ urgent: boolean; label: string }> = [];
 
   const call = entities.get('n') as unknown as CallWire | undefined;
   if (call) {
@@ -363,9 +363,15 @@ export function offScreenAlerts(
       const cx = tbl.at[0] + (tbl.size[0] - 1) / 2;
       const cy = tbl.at[1] + (tbl.size[1] - 1) / 2;
       if (isStrictlyOther(cx, cy)) {
-        const seconds = Math.max(0, Math.ceil((p.k1 - tick) / TICK_HZ));
-        const clear = tick >= p.k1 && p.wait === 'clean';
-        partyAlerts.push({ clear, size: p.size, seconds });
+        if (p.gone === 1) {
+          partyAlerts.push({ urgent: false, label: `${zone}　不來了` });
+        } else if (tick >= p.k1) {
+          const clean = p.wait === 'clean';
+          partyAlerts.push({ urgent: clean, label: `${zone}　${clean ? '先收桌' : '等位中'}` });
+        } else {
+          const seconds = Math.max(0, Math.ceil((p.k1 - tick) / TICK_HZ));
+          partyAlerts.push({ urgent: false, label: `${zone}　${p.size} 位 ${seconds}` });
+        }
         counts.party++;
       }
     } else if (tag === 'w') {
@@ -388,15 +394,15 @@ export function offScreenAlerts(
     const count = counts[kind];
     if (count === 0) continue;
     if (kind === 'party') {
-      const first = partyAlerts.find((a) => a.clear) ?? partyAlerts[0]!;
+      const first = partyAlerts.find((a) => a.urgent) ?? partyAlerts[0]!;
       out.push({
         screen: otherScreen,
         zone,
         edge,
         kind,
         count,
-        urgent: first.clear,
-        label: first.clear ? `${zone}　先收桌` : `${zone}　${first.size} 位 ${first.seconds}`,
+        urgent: first.urgent,
+        label: first.label,
       });
       continue;
     }

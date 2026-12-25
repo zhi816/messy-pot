@@ -20,7 +20,7 @@ import {
 import { alertPlaces, clearOfHud } from '../model/hints.ts';
 import { type CallView, callView, EMOTES, moodOf, type OrderView, orderViews } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
-import { type PartySignView, partySignViews } from '../model/party.ts';
+import { type PartySignView, type PartySpotCache, partySignViews } from '../model/party.ts';
 import { COIN, facePic } from '../model/pictures.ts';
 import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
@@ -138,8 +138,9 @@ export class Overlay {
   private strip: Box | null = null;
   /** 另一區邊緣提示的點擊熱區（最少 44×44 px） */
   private alertBoxes: Box[] = [];
-  /** 大桌預告牌子 */
+  /** 大桌預告牌子與快取位置（跟著 arrange 的 key 重算） */
   private partySigns: readonly PartySignView[] = [];
+  private readonly partySpots: PartySpotCache = new Map();
   /** 泡泡出現多久了：剛出現時彈一下 */
   private readonly ages = new Map<string, number>();
   private readonly spots = new Map<number, number>();
@@ -177,6 +178,7 @@ export class Overlay {
     this.strip = null;
     this.alertBoxes = [];
     this.partySigns = [];
+    this.partySpots.clear();
     this.c.setTransform(1, 0, 0, 1, 0, 0);
     this.c.clearRect(0, 0, this.canvas.width, this.canvas.height);
   }
@@ -204,6 +206,7 @@ export class Overlay {
       f.entities,
       f.tick,
       this.plan,
+      this.partySpots,
     );
     if (call?.seat === f.me && this.now.has(PAYER)) this.arrow(f);
     const visiblePeople = f.people.filter((p) =>
@@ -442,6 +445,7 @@ export class Overlay {
         waits ? [waitingBox(view.width, u, safe)] : [],
       );
       this.strip = null;
+      this.partySpots.clear();
     }
     const { plan } = this;
     this.now.clear();

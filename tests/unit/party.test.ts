@@ -14,10 +14,12 @@ import {
 import { BUBBLE, cover, faceOf, framed, hudBoxes } from '../../src/client/play/model/bubbles.ts';
 import {
   PARTY_SIGN_MIN_FONT,
+  type PartySpotCache,
   partySignText,
   partySignViews,
   partyTableDirty,
   placePartySign,
+  tableBounds,
 } from '../../src/client/play/model/party.ts';
 import { standsIn, wholeMap } from '../../src/client/play/model/seats.ts';
 import { fitKitchen } from '../../src/client/play/model/view.ts';
@@ -272,8 +274,11 @@ describe('預告和進門', () => {
     game.kitchen.at(chair.id).dirty = 1; // 沒有人收盤子
     until(game, () => notice(game) !== undefined);
     const { k1 } = notice(game)!;
-    until(game, () => notice(game) === undefined);
+    until(game, () => game.save().party.now === null);
     expect(game.tick).toBe(k1 + PARTY.giveUpTicks);
+    expect(notice(game)?.gone).toBe(1);
+    until(game, () => notice(game) === undefined);
+    expect(game.tick).toBe(k1 + PARTY.giveUpTicks + 4 * TICK_HZ);
     expect(guestCount(game)).toBe(0);
     expect(game.save().queue.next).toBe(quiet(TABLE, 4).save().queue.next);
   });
@@ -443,20 +448,22 @@ ${body}`;
 });
 
 describe('W30：整桌客人的牌子、倒數、延後原因與擺位檢查', () => {
-  it('重連後快照仍保留 t0；桌子未收好顯示 wait=clean／先收桌；太多客人顯示 wait=busy；放棄或進門後隱藏', () => {
+  it('重連後快照仍保留 t0；有髒盤才寫先收桌、其他等待寫等位中；放棄後顯示不來了 4 秒再消失；倒數與狀態切換位置不動', () => {
     // 預告期間存檔重連：t0 欄位完整保留
     const live = quiet(TABLE, 4);
     until(live, () => notice(live) !== undefined);
     const before = notice(live)!;
     const loaded = Game.load(TABLE, JSON.parse(JSON.stringify(live.save())) as GameSave);
     expect(notice(loaded)).toEqual(before);
+    const secs = Math.ceil((before.k1 - loaded.tick) / TICK_HZ);
     expect(partySignText(before, loaded.tick)).toEqual({
-      text: `${before.size} 位 ${Math.ceil((before.k1 - loaded.tick) / TICK_HZ)}`,
-      seconds: Math.ceil((before.k1 - loaded.tick) / TICK_HZ),
+      text: `${before.size} 位 ${secs}`,
+      seconds: secs,
+      state: 'count',
       clear: false,
     });
 
-    // 倒數結束但桌子上有髒盤：wait='clean'，文案變成「先收桌」
+    // 倒數結束且桌上真的有髒盤：wait='clean'，文案變成「先收桌」
     const dirtyGame = quiet(TABLE, 4);
     until(dirtyGame, () => notice(dirtyGame) !== undefined);
     const chair = dirtyGame.map.stations.find((s) => s.kind === 'chair' && s.table === 1)!;
@@ -465,14 +472,43 @@ describe('W30：整桌客人的牌子、倒數、延後原因與擺位檢查', (
     until(dirtyGame, () => dirtyGame.tick === due);
     const delayedClean = notice(dirtyGame)!;
     expect(delayedClean.wait).toBe('clean');
-    expect(partySignText(delayedClean, dirtyGame.tick).text).toBe('先收桌');
-    expect(partySignText(delayedClean, dirtyGame.tick).clear).toBe(true);
+    expect(partySignText(delayedClean, dirtyGame.tick)).toEqual({
+      text: '先收桌',
+      seconds: 0,
+      state: 'clean',
+      clear: true,
+    });
 
-    // 放棄之後 t0 消失
+    // 放棄後快照保留 gone=1（「不來了」）約 4 秒，接著自動消失，且不影響之後平常客人
+    until(dirtyGame, () => notice(dirtyGame)?.gone === 1);
+    const goneWire = notice(dirtyGame)!;
+    expect(partySignText(goneWire, dirtyGame.tick)).toEqual({
+      text: '不來了',
+      seconds: 0,
+      state: 'gone',
+      clear: false,
+    });
+    const goneStart = dirtyGame.tick;
     until(dirtyGame, () => notice(dirtyGame) === undefined);
-    expect(notice(dirtyGame)).toBeUndefined();
+    expect(dirtyGame.tick - goneStart).toBe(4 * TICK_HZ);
 
-    // 桌子已清空但場上其他客人太多：使用 4-5（4 張非大桌獨立椅子）不重複座位、實際走過 due 驗 wait='busy'
+    // 桌上沒有髒盤但還有人坐著用餐：wait='wait'，文案是「等位中」（不是「先收桌」）
+    const eatGame = quiet(TABLE, 4);
+    until(eatGame, () => notice(eatGame) !== undefined);
+    const eatChair = eatGame.map.stations.find((s) => s.kind === 'chair' && s.table === 1)!;
+    const eatDue = notice(eatGame)!.k1;
+    eatGame.kitchen.at(eatChair.id).eat = eatDue + 100;
+    until(eatGame, () => eatGame.tick === eatDue);
+    const delayedEat = notice(eatGame)!;
+    expect(delayedEat.wait).toBe('wait');
+    expect(partySignText(delayedEat, eatGame.tick)).toEqual({
+      text: '等位中',
+      seconds: 0,
+      state: 'wait',
+      clear: false,
+    });
+
+    // 桌子已清空但場上其他客人太多：使用 4-5（4 張非大桌獨立椅子）不重複座位、實際走過 due 驗 wait='wait'
     const level45 = levelById('4-5')!;
     const busyGame = quiet(level45, 4);
     until(busyGame, () => notice(busyGame) !== undefined);
@@ -500,26 +536,54 @@ describe('W30：整桌客人的牌子、倒數、延後原因與擺位檢查', (
     busyLoaded.step();
     expect(busyLoaded.tick).toBeGreaterThan(bDue);
     expect(notice(busyLoaded)?.in).toBe(0);
-    expect(notice(busyLoaded)?.wait).toBe('busy');
+    expect(notice(busyLoaded)?.wait).toBe('wait');
+    expect(partySignText(notice(busyLoaded)!, busyLoaded.tick).text).toBe('等位中');
 
-    // 後備檢查：有客人正走向大桌（w<id> arrivals）也算未空出
+    // 後備檢查：只有真的有髒盤才回 true；有人走來（w<id>）不當成髒盤
     const map = parseLevel(TABLE);
     const bigChair = map.stations.find((s) => s.kind === 'chair' && s.table === 1)!;
     const walking = new Map<string, Json>([['w1', { at: bigChair.id } as unknown as Json]]);
-    expect(partyTableDirty(walking, map, 1)).toBe(true);
+    const dirtyEnt = new Map<string, Json>([[bigChair.id, { d: 1 } as unknown as Json]]);
+    expect(partyTableDirty(walking, map, 1)).toBe(false);
+    expect(partyTableDirty(dirtyEnt, map, 1)).toBe(true);
     expect(partyTableDirty(new Map(), map, 1)).toBe(false);
+
+    // 同一桌所有狀態（兩位數倒數、一位數倒數、先收桌、等位中、不來了）共用快取且位置完全不變
+    const sight: Sight = {
+      level: TABLE,
+      map,
+      view: fitKitchen(
+        852,
+        393,
+        1,
+        { top: 0, right: 59, bottom: 21, left: 59 },
+        [map.grid.w, map.grid.h],
+        [],
+      ),
+      u: 1,
+      safe: { top: 0, right: 59, bottom: 21, left: 59 },
+    };
+    const cache: PartySpotCache = new Map();
+    const states: Array<[Json, number, string]> = [
+      [{ table: 1, size: 6, k0: 100, k1: 400, in: 0 } as unknown as Json, 160, '6 位 12'],
+      [{ table: 1, size: 6, k0: 100, k1: 400, in: 0 } as unknown as Json, 220, '6 位 9'],
+      [{ table: 1, size: 6, k0: 100, k1: 400, in: 0, wait: 'clean' } as unknown as Json, 410, '先收桌'],
+      [{ table: 1, size: 6, k0: 100, k1: 400, in: 0, wait: 'wait' } as unknown as Json, 410, '等位中'],
+      [{ table: 1, size: 6, k0: 100, k1: 400, in: 0, gone: 1 } as unknown as Json, 410, '不來了'],
+    ];
+    const boxes = states.map(([wire, t, wantText]) => {
+      const views = partySignViews(sight, new Map([['t0', wire]]), t, undefined, cache);
+      expect(views).toHaveLength(1);
+      expect(views[0]!.text).toBe(wantText);
+      return views[0]!.box;
+    });
+    for (const b of boxes) expect(b).toEqual(boxes[0]);
+    expect(cache.size).toBe(1);
 
     // 第一位客人進門後（in > 0）不再畫預告牌子
     const ent = new Map<string, Json>([
       ['t0', { table: 1, size: 6, k0: 100, k1: 400, in: 1 } as unknown as Json],
     ]);
-    const sight: Sight = {
-      level: TABLE,
-      map,
-      view: fitKitchen(667, 375, 1, { top: 0, right: 0, bottom: 0, left: 0 }, [map.grid.w, map.grid.h], []),
-      u: 1,
-      safe: { top: 0, right: 0, bottom: 0, left: 0 },
-    };
     expect(partySignViews(sight, ent, 410)).toEqual([]);
   });
 
@@ -527,17 +591,23 @@ describe('W30：整桌客人的牌子、倒數、延後原因與擺位檢查', (
   const SCREENS = [
     { name: '667×375', width: 667, height: 375, notch: 0 },
     { name: '667×325', width: 667, height: 325, notch: 0 },
+    { name: '844×390 無瀏海', width: 844, height: 390, notch: 0 },
+    { name: '844×390 有瀏海', width: 844, height: 390, notch: 59 },
+    { name: '852×393 無瀏海', width: 852, height: 393, notch: 0 },
     { name: '852×393 有瀏海', width: 852, height: 393, notch: 59 },
+    { name: '932×430 無瀏海', width: 932, height: 430, notch: 0 },
+    { name: '932×430 有瀏海', width: 932, height: 430, notch: 59 },
   ] as const;
 
-  describe.each(SCREENS)('$name 整桌牌子不蓋住任何重要元素', ({ width, height, notch }) => {
+  describe.each(SCREENS)('$name 整桌牌子不蓋住元素且留在大桌上', ({ width, height, notch }) => {
     const u = Math.min(1.8, Math.max(0.9, Math.min(width / 667, height / 375)));
     const safe = { top: 0, right: notch, bottom: notch ? 21 : 0, left: notch };
 
-    it.each(PARTY_LEVELS.map((l) => [l.id, l] as const))('%s（倒數與先收桌兩種文案）', (_id, level) => {
+    it.each(PARTY_LEVELS.map((l) => [l.id, l] as const))('%s', (_id, level) => {
       const map = parseLevel(level);
       const tableIndex = level.party![0]!.table;
       const tbl = level.tables![tableIndex]!;
+      const size = level.party![0]!.size;
       const gx = tbl.at[0] + (tbl.size[0] - 1) / 2;
       const gy = tbl.at[1] + (tbl.size[1] - 1) / 2;
       const rects: readonly ScreenRect[] = level.screens ?? [wholeMap(map)];
@@ -551,33 +621,41 @@ describe('W30：整桌客人的牌子、倒數、延後原因與擺位檢查', (
       const { plates, door, stocks } = sceneryOf(sight);
       const hud = hudBoxes(width, u, safe);
       const area = areaOf(sight);
+      const bounds = tableBounds(sight, tableIndex)!;
+      const smallTable = tbl.size[0] <= 2 && tbl.size[1] <= 2;
+      const allowPad = smallTable ? Math.min(bounds.w, bounds.h) * 0.45 : 0;
 
-      for (const label of [`${level.party![0]!.size} 位 12`, '先收桌']) {
-        const placed = placePartySign(sight, tableIndex, label, plan);
-        expect(placed, `${level.id} ${label}`).not.toBeNull();
-        if (width === 667 && height === 375) {
-          expect(placed!.fontSize).toBeGreaterThanOrEqual(PARTY_SIGN_MIN_FONT);
-        }
-        const outer = framed(placed!.box, BUBBLE.edge * u);
-        expect(outer.x).toBeGreaterThanOrEqual(area.x);
-        expect(outer.x + outer.w).toBeLessThanOrEqual(area.x + area.w);
-        expect(outer.y).toBeGreaterThanOrEqual(area.y);
-        expect(outer.y + outer.h).toBeLessThanOrEqual(area.y + area.h);
+      const placed = placePartySign(sight, tableIndex, size, plan);
+      expect(placed, `${level.id}`).not.toBeNull();
+      expect(placed!.fontSize).toBeGreaterThanOrEqual(PARTY_SIGN_MIN_FONT);
 
-        const hits: string[] = [];
-        for (const a of asks) if (cover(outer, faceOf(a, u)) > 0) hits.push(`臉 ${a.id}`);
-        for (const pl of plates) if (cover(outer, pl.box) > 0) hits.push(`盤子 ${pl.id}`);
-        if (door && cover(outer, door) > 0) hits.push('門');
-        for (const st of stocks) if (cover(outer, st) > 0) hits.push('餐檯存量');
-        for (const h of hud) if (cover(outer, h) > 0) hits.push('按鈕');
-        for (const b of plan.orders.values())
-          if (cover(outer, framed(b, BUBBLE.edge * u)) > 0) hits.push(`訂單泡泡 ${b.id}`);
-        for (const b of plan.pays.values())
-          if (cover(outer, framed(b, BUBBLE.edge * u)) > 0) hits.push(`結帳泡泡 ${b.id}`);
-        for (const b of plan.spares.values())
-          if (cover(outer, framed(b, BUBBLE.edge * u)) > 0) hits.push(`備用泡泡 ${b.id}`);
-        expect(hits, `${level.id} ${label}`).toEqual([]);
-      }
+      // 中心必須留在大桌範圍內（2×2 小大桌最多貼著桌邊）
+      const cx = placed!.box.x + placed!.box.w / 2;
+      const cy = placed!.box.y + placed!.box.h / 2;
+      expect(cx, `${level.id} center x`).toBeGreaterThanOrEqual(bounds.x - allowPad - 1);
+      expect(cx, `${level.id} center x`).toBeLessThanOrEqual(bounds.x + bounds.w + allowPad + 1);
+      expect(cy, `${level.id} center y`).toBeGreaterThanOrEqual(bounds.y - allowPad - 1);
+      expect(cy, `${level.id} center y`).toBeLessThanOrEqual(bounds.y + bounds.h + allowPad + 1);
+
+      const outer = framed(placed!.box, BUBBLE.edge * u);
+      expect(outer.x).toBeGreaterThanOrEqual(area.x);
+      expect(outer.x + outer.w).toBeLessThanOrEqual(area.x + area.w);
+      expect(outer.y).toBeGreaterThanOrEqual(area.y);
+      expect(outer.y + outer.h).toBeLessThanOrEqual(area.y + area.h);
+
+      const hits: string[] = [];
+      for (const a of asks) if (cover(placed!.box, faceOf(a, u)) > 0) hits.push(`臉 ${a.id}`);
+      for (const pl of plates) if (cover(placed!.box, pl.box) > 0) hits.push(`盤子 ${pl.id}`);
+      if (door && cover(placed!.box, door) > 0) hits.push('門');
+      for (const st of stocks) if (cover(placed!.box, st) > 0) hits.push('餐檯存量');
+      for (const h of hud) if (cover(placed!.box, h) > 0) hits.push('按鈕');
+      for (const b of plan.orders.values())
+        if (cover(placed!.box, framed(b, BUBBLE.edge * u)) > 0) hits.push(`訂單泡泡 ${b.id}`);
+      for (const b of plan.pays.values())
+        if (cover(placed!.box, framed(b, BUBBLE.edge * u)) > 0) hits.push(`結帳泡泡 ${b.id}`);
+      for (const b of plan.spares.values())
+        if (cover(placed!.box, framed(b, BUBBLE.edge * u)) > 0) hits.push(`備用泡泡 ${b.id}`);
+      expect(hits, `${level.id}`).toEqual([]);
     });
   });
 });
