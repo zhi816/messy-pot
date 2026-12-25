@@ -77,7 +77,8 @@ const OLD_13 = {
 };
 
 describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）', () => {
-  it('現有 30 關全部通過 levels.py check', () => {
+  // 要另外啟動 python 算 30 張地圖，忙碌的電腦會超過預設的 5 秒
+  it('現有 30 關全部通過 levels.py check', { timeout: 30_000 }, () => {
     const ids = fs
       .readdirSync(DATA)
       .filter((f) => /^\d+-\d+\.json$/.test(f))

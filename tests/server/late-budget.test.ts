@@ -104,9 +104,10 @@ async function runFourPlayerLevel(levelId: string, withDisconnect: boolean) {
       };
     }
 
-    for (const b of bots) {
-      if (b.off) continue;
-      await b.c.ping();
+    // 四個人一起等回音；一個一個等，光是等待就佔掉整份測試大半的時間
+    const online = bots.filter((b) => !b.off);
+    await Promise.all(online.map((b) => b.c.ping()));
+    for (const b of online) {
       if (over() || --b.wait > 0 || b.c.ack < b.seq) continue;
       const id = b.bot.think({ level, map, tick: b.c.k, entities: b.c.entities });
       if (!id) continue;
