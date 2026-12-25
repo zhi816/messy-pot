@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { type Look, randomLook } from '../../../shared/look.ts';
-import { hasHat, LOOK_ROWS } from '../model/looks.ts';
-import { hatPic } from '../model/pictures.ts';
+import { type Look, shuffleLook } from '../../../shared/look.ts';
+import { hasHat, rowsFor } from '../model/looks.ts';
+import { facePic, hatPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { NameField } from './home.tsx';
 import { Button, Icon, Pic } from './parts.tsx';
@@ -51,11 +51,11 @@ export function LookEditor({ store }: { store: Store }) {
         <Button store={store} icon="back" back onClick={close}>
           好了
         </Button>
-        <Button store={store} icon="dice" label="隨機" onClick={() => set(randomLook())} />
+        <Button store={store} icon="dice" label="隨機" onClick={() => set(shuffleLook(look))} />
       </div>
       <section class="side scroll">
         <NameField store={store} />
-        {LOOK_ROWS.map((row) => (
+        {rowsFor(look).map((row) => (
           <section class="pick" key={row.key} aria-label={row.title}>
             <h3>{row.title}</h3>
             <div class="choices">
@@ -63,7 +63,7 @@ export function LookEditor({ store }: { store: Store }) {
                 <button
                   type="button"
                   key={o.label}
-                  class={`${o.swatch ? 'swatch' : row.key === 'hat' ? 'chip cap' : 'chip'} ${look[row.key] === i ? 'on' : ''}`}
+                  class={`${o.swatch ? 'swatch' : row.key === 'who' ? 'chip cap' : row.key === 'hat' ? 'chip cap' : 'chip'} ${look[row.key] === i ? 'on' : ''}`}
                   style={o.swatch ? { background: o.swatch } : undefined}
                   aria-label={o.label}
                   aria-pressed={look[row.key] === i}
@@ -72,7 +72,9 @@ export function LookEditor({ store }: { store: Store }) {
                     set({ ...look, [row.key]: i });
                   }}
                 >
-                  {row.key === 'hat' ? (
+                  {row.key === 'who' ? (
+                    <Pic store={store} id={facePic({ ...look, who: i })} />
+                  ) : row.key === 'hat' ? (
                     hasHat(i) ? (
                       <Pic store={store} id={hatPic(look, i)} />
                     ) : (

@@ -832,7 +832,7 @@ input::placeholder {
   height: 2.4rem;
   stroke-width: 3.4;
 }
-.rack .hat {
+.rack .face {
   flex: 1;
   min-width: 44px;
   padding-bottom: 0.4rem;
@@ -841,7 +841,7 @@ input::placeholder {
   width: 4.2rem;
   height: 3.6rem;
 }
-.rack .hat.on {
+.rack .face.on {
   margin: 0.2rem 0 0.3rem;
   padding: 0;
   border-radius: 1rem;

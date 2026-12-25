@@ -2,7 +2,8 @@ import { levelById } from '../../../shared/levels/index.ts';
 import { DEFAULT_LOOK, type Look } from '../../../shared/look.ts';
 import { recipeById } from '../../../shared/recipes.ts';
 import { BURNT } from '../../../shared/sim/types.ts';
-import { chefModel, hatShape, wholeChef } from './chef-model.ts';
+import { lookOf } from '../model/pictures.ts';
+import { chefModel, hatShape, wholeBody } from './chef-model.ts';
 import { dioramaShape } from './diorama.ts';
 import { dishShape, foodShape, type Ware, wareShape } from './food.ts';
 import type { Kit } from './kit.ts';
@@ -16,11 +17,14 @@ export interface Shot {
   pitch?: number;
   /** 固定拍這個範圍（中心高度、半徑，公尺）；沒寫就拍整個再裁到剛好 */
   frame?: { y: number; r: number };
-  /** 人臉用皮膚的材質 */
-  skin?: boolean;
+  /** 人臉用皮膚的材質；公仔和廚房裡一樣，每個地方亮度不同 */
+  material?: 'skin' | 'glaze';
   /** 一整個場景：鏡頭放哪裡、看哪裡、寬是高的幾倍。有影子，不裁邊 */
   scene?: { eye: readonly [number, number, number]; at: readonly [number, number, number]; ratio: number };
 }
+
+/** 公仔的大頭照拍多大：帽子最高的也放得下 */
+const DOLL_FACE = { y: 0.68, r: 0.4 };
 
 const coin = (): Shape =>
   put(
@@ -32,9 +36,23 @@ const coin = (): Shape =>
   );
 
 const face = (kit: Kit, look: Look): Shot => {
-  const { head, eyes } = chefModel(kit, look);
+  const doll = kit.cast.of(look);
+  const { head, eyes } = doll?.model ?? chefModel(kit, look);
   const at = (part: typeof head) => put(part.shape, { x: part.pivot[0], y: part.pivot[1], z: part.pivot[2] });
-  return { shape: fuse(at(head), at(eyes)), pitch: 0.05, frame: { y: 0.68, r: 0.4 }, skin: true };
+  return {
+    shape: fuse(at(head), at(eyes)),
+    pitch: 0.05,
+    frame: doll ? DOLL_FACE : { y: 0.68, r: 0.4 },
+    material: doll ? 'glaze' : 'skin',
+  };
+};
+const body = (kit: Kit, look: Look): Shot => {
+  const doll = kit.cast.of(look);
+  return {
+    shape: wholeBody(doll?.model ?? chefModel(kit, look)),
+    pitch: 0.08,
+    material: doll ? 'glaze' : 'skin',
+  };
 };
 
 /** 小圖的名字（model/pictures.ts）→ 要拍什麼 */
@@ -55,9 +73,9 @@ export function shotOf(kit: Kit, key: string): Shot {
     case 'star':
       return { shape: star(0.5, 0.2, name === 'on' ? '#f6b93b' : '#d8c6a8'), pitch: 0.18 };
     case 'face':
-      return face(kit, JSON.parse(name) as Look);
+      return face(kit, lookOf(name));
     case 'body':
-      return { shape: wholeChef(kit, JSON.parse(name) as Look), pitch: 0.08, skin: true };
+      return body(kit, lookOf(name));
     case 'hat': {
       const [hat, hatColor] = name.split('-').map(Number) as [number, number];
       return { shape: hatShape(kit, { ...DEFAULT_LOOK, hat, hatColor }), pitch: 0.2 };

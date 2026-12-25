@@ -1,6 +1,6 @@
 import { LEVELS, levelsOf } from '../../../shared/levels/index.ts';
 import type { LevelDef, VenueId } from '../../../shared/levels/types.ts';
-import type { Look } from '../../../shared/look.ts';
+import { DEFAULT_LOOK, type Look, parseLook } from '../../../shared/look.ts';
 import { ingredientOf, parsePart, recipeOf, splitMix } from '../../../shared/recipes.ts';
 import { BURNT, type Item } from '../../../shared/sim/types.ts';
 import type { Box } from './bubbles.ts';
@@ -13,9 +13,15 @@ import { menuOf, partSteps } from './hud.ts';
 export const rawPic = (ingredient: string): string => `raw:${ingredient}`;
 export const toolPic = (step: string): string => `tool:${step}`;
 export const warePic = (ware: string): string => `ware:${ware}`;
-export const facePic = (look: Look): string => `face:${JSON.stringify(look)}`;
+/** 造型寫進小圖的名字。公仔只看是哪一個，身上藏著的零件選項不同也是同一張圖 */
+const lookKey = (look: Look): string => (look.who === 0 ? JSON.stringify(look) : String(look.who));
+export function lookOf(key: string): Look {
+  const saved: unknown = JSON.parse(key);
+  return typeof saved === 'number' ? { ...DEFAULT_LOOK, who: saved } : parseLook(saved);
+}
+export const facePic = (look: Look): string => `face:${lookKey(look)}`;
 /** 整個人，朋友格用 */
-export const bodyPic = (look: Look): string => `body:${JSON.stringify(look)}`;
+export const bodyPic = (look: Look): string => `body:${lookKey(look)}`;
 export const hatPic = (look: Look, hat: number): string => `hat:${hat}-${look.hatColor}`;
 /** 關卡縮圖 */
 export const scenePic = (level: LevelDef): string => `scene:${level.id}`;
