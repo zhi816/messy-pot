@@ -25,7 +25,7 @@ import { type PartySignView, type PartySpotCache, partySignViews } from '../mode
 import { COIN, facePic } from '../model/pictures.ts';
 import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
-import { boardTops, placeTags } from '../model/tags.ts';
+import { boardTops, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
 import {
   cellPixels,
   type Insets,
@@ -33,6 +33,7 @@ import {
   project,
   railHeight,
   TILE,
+  TOP,
   type View,
   worldX,
   worldZ,
@@ -149,6 +150,7 @@ export class Overlay {
   /** 泡泡出現多久了：剛出現時彈一下 */
   private readonly ages = new Map<string, number>();
   private readonly spots = new Map<number, number>();
+  private readonly shoutSpots = new Map<number, number>();
   private t = 0;
   private step = 0;
   icons: Icons = new Map();
@@ -166,7 +168,8 @@ export class Overlay {
     this.floats.push({ text, good, x, y: y + crowd * 0.2, z, age: 0 });
   }
   emote(seat: number, id: number): void {
-    this.bubbles.set(seat, { id, left: 2.4 });
+    this.bubbles.set(seat, { id, left: 2.6 });
+    this.shoutSpots.delete(seat);
   }
   /** 點在畫布上的座標是否落在邊緣提示上 */
   hitAlert(at: Point): boolean {
@@ -177,6 +180,7 @@ export class Overlay {
     this.bubbles.clear();
     this.ages.clear();
     this.spots.clear();
+    this.shoutSpots.clear();
     this.now.clear();
     this.plan = NO_PLAN;
     this.key = '';
@@ -218,7 +222,7 @@ export class Overlay {
       inRect(p.x / TILE + (w - 1) / 2, p.z / TILE + (h - 1) / 2, 0.6),
     );
     const filteredFrame = { ...f, people: visiblePeople };
-    this.tags(filteredFrame);
+    const tags = this.tags(filteredFrame);
     for (const sign of this.partySigns) {
       const { box } = sign;
       this.capsule(box.x + box.w / 2, box.y + box.h / 2, box.w, box.h, sign.clear ? HEAT : CREAM, INK);
@@ -235,7 +239,7 @@ export class Overlay {
     for (const id of this.ages.keys()) if (!this.now.has(id)) this.ages.delete(id);
     if (this.strip) this.called(this.strip, f);
     if (f.alerts && f.alerts.length > 0) this.drawAlerts(f, f.alerts);
-    this.shouts(filteredFrame);
+    this.shouts(filteredFrame, tags);
     this.rise(f);
   }
 
@@ -829,10 +833,10 @@ export class Overlay {
     return out;
   }
 
-  /** 廚房裡的名牌：平常在腳下，被泡泡或別人擋到就換到頭上或旁邊 */
-  private tags(f: OverlayFrame): void {
+  /** 名牌和喊話都要讓開的東西 */
+  private busy(f: OverlayFrame): Box[] {
     const { u, view } = f;
-    const taken: Box[] = [
+    return [
       ...[...this.now.values()].flatMap(({ box, head }) => [framed(box, BUBBLE.edge * u), faceOf(head, u)]),
       ...this.partySigns.map((s) => framed(s.box, BUBBLE.edge * u)),
       ...(this.strip ? [this.strip] : []),
@@ -840,6 +844,11 @@ export class Overlay {
       ...topNotes(f, view.width),
       ...this.badges(f),
     ];
+  }
+
+  /** 廚房裡的名牌：平常在腳下，被泡泡或別人擋到就換到頭上或旁邊 */
+  private tags(f: OverlayFrame): Box[] {
+    const { u, view } = f;
     const mine = (p: Person) => Number(p.seat === f.me);
     const people = [...f.people].sort((a, b) => mine(b) - mine(a));
     const labels = people.map((p) =>
@@ -848,13 +857,21 @@ export class Overlay {
     this.c.font = `900 ${11 * u}px ${FONT}`;
     const boxes = placeTags(
       people.map((p, i) => ({ ...p, w: this.c.measureText(labels[i]!).width + 10 * u })),
-      { view, u, bottom: f.safe.bottom, size: f.size ?? 1, taken, boards: boardTops(view, f.map) },
+      {
+        view,
+        u,
+        bottom: f.safe.bottom,
+        size: f.size ?? 1,
+        taken: this.busy(f),
+        boards: boardTops(view, f.map),
+      },
       this.spots,
     );
     for (const [i, p] of people.entries()) {
       const box = boxes[i]!;
       this.tag(box.x + box.w / 2, box.y, labels[i]!, box.w, p, p.seat === f.me, u);
     }
+    return boxes;
   }
 
   /** 大廳和結算：站成一排，名牌在頭上 */
@@ -868,32 +885,79 @@ export class Overlay {
       const x = Math.min(v.width - w / 2 - 2, Math.max(w / 2 + 2, at.x));
       this.tag(x, at.y - 16 * u, label, w, p, p.seat === me, u);
       if (!p.on) this.text('斷線', x, at.y - 24 * u, 11 * u, INK, CREAM);
-      this.shout(v, p, { x: at.x, y: at.y - 14 * u });
+      const says = this.says(p);
+      if (!says) continue;
+      const wide = this.saysWidth(says, u);
+      const left = Math.min(v.width - wide - 4, Math.max(4, at.x - wide / 2));
+      // 名牌上面，斷線的字再上去
+      const up = Math.max(4, at.y - (p.on ? 26 : 38) * u - SHOUT_H * u);
+      const head = { x: at.x, y: at.y - (p.on ? 17 : 29) * u, chin: at.y };
+      this.shout(p, { id: String(p.seat), side: 'above', x: left, y: up, w: wide, h: SHOUT_H * u }, head, u);
     }
     this.hush();
   }
 
   // ───────── 喊話 ─────────
-  private shouts(f: OverlayFrame): void {
-    for (const p of f.people) this.shout(f.view, p, project(f.view, p.x, 1.02 * (f.size ?? 1), p.z));
+  private says(p: Person): string | null {
+    const e = EMOTES[this.bubbles.get(p.seat)?.id ?? -1];
+    return e ? `${e.icon} ${e.text}` : null;
+  }
+  private saysWidth(label: string, u: number): number {
+    this.c.font = `900 ${13 * u}px ${FONT}`;
+    return this.c.measureText(label).width + 22 * u;
+  }
+
+  /** 廚房裡的喊話：讓開名牌、訂單、按鈕、別人和食材箱 */
+  private shouts(f: OverlayFrame, tags: readonly Box[]): void {
+    const { u, view, safe, map } = f;
+    const size = f.size ?? 1;
+    const loud = f.people.filter((p) => this.says(p));
+    if (loud.length > 0) {
+      const cell = cellPixels(view);
+      const crates = map.stations
+        .filter((s) => s.kind === 'box')
+        .map((s) => project(view, worldX(map.grid.w, s.x), TOP, worldZ(map.grid.h, s.y)))
+        .map((p) => ({ x: p.x - cell * 0.4, y: p.y - cell * 0.5, w: cell * 0.8, h: cell * 0.8 }));
+      const placed = placeShouts(
+        loud.map((p) => ({ ...p, w: this.saysWidth(this.says(p)!, u) })),
+        f.people.map((p) => ({ ...p, w: 0 })),
+        {
+          view,
+          u,
+          size,
+          bottom: safe.bottom,
+          left: safe.left,
+          right: safe.right,
+          taken: [...this.busy(f), ...tags],
+          crates,
+        },
+        this.shoutSpots,
+      );
+      for (const [i, p] of loud.entries()) {
+        const top = project(view, p.x, 1.02 * size, p.z);
+        const foot = project(view, p.x, 0, p.z);
+        this.shout(p, placed[i]!, { ...top, chin: top.y + (foot.y - top.y) * 0.62 }, u);
+      }
+    }
     this.hush();
   }
-  private shout(v: View, p: Person, at: Point): void {
-    const b = this.bubbles.get(p.seat);
-    const e = b && EMOTES[b.id];
-    if (!b || !e) return;
-    const label = `${e.icon} ${e.text}`;
-    this.c.font = `900 14px ${FONT}`;
-    const w = this.c.measureText(label).width + 22;
-    const x = Math.min(v.width - w / 2 - 6, Math.max(w / 2 + 6, at.x));
-    const y = Math.max(20, at.y - 28);
-    this.capsule(x, y, w, 28, CREAM, seatColor(p.seat), Math.max(6, at.y - (y + 14)), at.x);
-    this.text(label, x, y + 1, 14, INK);
+
+  /** 一句喊話：座位顏色的外框，尖角指著說話的人，最後淡掉 */
+  private shout(p: Person, box: Placed, head: Head, u: number): void {
+    const label = this.says(p);
+    if (!label) return;
+    this.c.save();
+    this.c.globalAlpha = Math.min(1, this.bubbles.get(p.seat)!.left / 0.3);
+    this.shell(box, box.side, head, seatColor(p.seat), CREAM, u);
+    this.text(label, box.x + box.w / 2, box.y + box.h / 2 + 0.5 * u, 13 * u, INK);
+    this.c.restore();
   }
   private hush(): void {
     for (const [seat, b] of this.bubbles) {
       b.left -= this.step;
-      if (b.left <= 0) this.bubbles.delete(seat);
+      if (b.left > 0) continue;
+      this.bubbles.delete(seat);
+      this.shoutSpots.delete(seat);
     }
   }
 

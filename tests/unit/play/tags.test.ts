@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { type Box, cover } from '../../../src/client/play/model/bubbles.ts';
-import { boardTops, bodyBox, placeTags, type Tagged } from '../../../src/client/play/model/tags.ts';
-import { fitKitchen, worldX, worldZ } from '../../../src/client/play/model/view.ts';
+import { type Box, coachBox, cover, hudBoxes } from '../../../src/client/play/model/bubbles.ts';
+import {
+  boardTops,
+  bodyBox,
+  placeShouts,
+  placeTags,
+  type Tagged,
+} from '../../../src/client/play/model/tags.ts';
+import { fitKitchen, project, TOP, worldX, worldZ } from '../../../src/client/play/model/view.ts';
 import { levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
 
@@ -59,5 +65,70 @@ describe('名牌', () => {
     const [first] = place(people, spots);
     expect(spots.get(0)).toBe(0);
     expect(place(people, spots)[0]).toEqual(first);
+  });
+});
+
+describe('喊話的泡泡', () => {
+  /** 最長的一句「🍽️ 給我盤子」在 13 px 下大約這麼寬 */
+  const wide = 92;
+  const cases = ['4-1', '4-2', '4-3', '5-1', '5-2'].flatMap((id) =>
+    [
+      [667, 325],
+      [667, 375],
+      [844, 390],
+    ].map(([sw, sh]) => [id, sw!, sh!] as const),
+  );
+  it.each(cases)('%s 在 %i×%i：四個人一起喊，不碰到名牌、按鈕、別人的臉，也不出界', (id, sw, sh) => {
+    const m = parseLevel(levelById(id)!);
+    const { w: gw, h: gh } = m.grid;
+    const u = Math.max(0.9, Math.min(1.8, sh / 375));
+    const v = fitKitchen(sw, sh, u, safe, [gw, gh]);
+    const crates = m.stations
+      .filter((s) => s.kind === 'box')
+      .map((s) => project(v, worldX(gw, s.x), TOP, worldZ(gh, s.y)))
+      .map((p) => ({ x: p.x - 14, y: p.y - 18, w: 28, h: 28 }));
+    const taken = [...hudBoxes(sw, u, safe), coachBox(sw, u, safe)];
+    // 走得到的格子裡，每一組站在一起的四格都試
+    const walk = (x: number, y: number) => m.grid.walk[y * gw + x] === 1;
+    const bad: string[] = [];
+    let tried = 0;
+    for (let y = 0; y < gh - 1; y++)
+      for (let x = 0; x < gw - 1; x++) {
+        const cells = [
+          [x, y],
+          [x + 1, y],
+          [x, y + 1],
+          [x + 1, y + 1],
+        ].filter(([a, b]) => walk(a!, b!));
+        if (cells.length < 2) continue;
+        tried++;
+        const people = cells.map(([a, b], seat) => ({
+          seat,
+          x: worldX(gw, a!),
+          z: worldZ(gh, b!),
+          w: 36 * u,
+        }));
+        const scene = { view: v, u, size, bottom: 0 };
+        const tags = placeTags(people, { ...scene, taken, boards: boardTops(v, m) }, new Map());
+        const shouts = placeShouts(
+          people.map((p) => ({ ...p, w: wide * u })),
+          people,
+          { ...scene, left: 0, right: 0, taken: [...taken, ...tags], crates },
+          new Map(),
+        );
+        for (const [i, s] of shouts.entries()) {
+          const say = (what: string, much: number, limit = 0) => {
+            if (much > limit) bad.push(`(${x},${y}) ${i} ${what} ${much.toFixed(2)}`);
+          };
+          for (const t of tags) say('名牌', over(t, s), 0.12);
+          for (const k of taken) say('按鈕', over(s, k), 0.05);
+          for (const o of shouts.slice(0, i)) say('疊在一起', over(s, o), 0.05);
+          expect(s.x).toBeGreaterThanOrEqual(0);
+          expect(s.x + s.w).toBeLessThanOrEqual(sw);
+          expect(s.y).toBeGreaterThanOrEqual(0);
+        }
+      }
+    expect(tried).toBeGreaterThan(5);
+    expect(bad).toEqual([]);
   });
 });
