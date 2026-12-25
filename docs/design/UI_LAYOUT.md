@@ -19,7 +19,7 @@
 - 瀏海或動態島會依手機轉的方向出現在**左邊或右邊**，兩邊都要處理
 - Home 條在下緣，下緣按鈕要留出距離
 - Messenger 內建瀏覽器和 Safari 都有自己的工具列，可用高度會變：用 `dvh` 與 `visualViewport` 計算，不寫死高度
-- iPhone Safari 不支援全螢幕 API；可提示「加到主畫面」取得全螢幕（選用）
+- iPhone Safari 不支援全螢幕 API；第一次來時圖解教人加到主畫面，從圖示打開才會滿版（[ADR-0050](../decisions/0050-home-screen.md)）
 
 ## 3. 區域劃分
 ```

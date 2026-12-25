@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import { device } from './install.ts';
 import type { Box } from './model/bubbles.ts';
 import { clearArea, keyboardOpen } from './model/keyboard.ts';
 import type { Insets, Point } from './model/view.ts';
@@ -22,6 +23,8 @@ export interface Screen {
   u: number;
 }
 
+/** 主畫面版直著拿時，最上面至少空這麼多（px） */
+const STATUS_STRIP = 24;
 const NONE: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 export const screen = signal<Screen>({
   w: 667,
@@ -41,7 +44,7 @@ let rest = { w: 0, h: 0 };
 let probe: HTMLElement | null = null;
 
 function edges(): Insets {
-  if (!probe) return NONE;
+  if (!probe) return { ...NONE };
   const s = getComputedStyle(probe);
   const read = (v: string) => Number.parseFloat(v) || 0;
   return {
@@ -75,6 +78,9 @@ function fit(vw: number, vh: number): void {
   const portrait = vh > vw;
   const on = turned && portrait;
   const e = edges();
+  // iPhone 主畫面版直著拿時，系統可能在最上面蓋一條模糊帶，又不告訴網頁（WebKit 301994）：
+  // 轉 90° 玩時那裡是遊戲的左緣，按鈕和資訊離遠一點
+  if (portrait && device.standalone) e.top = Math.max(e.top, STATUS_STRIP);
   const [w, h] = on ? [vh, vw] : [vw, vh];
   screen.value = {
     w,
@@ -93,7 +99,15 @@ export function watchScreen(): void {
   document.body.append(probe);
   measure();
   addEventListener('resize', measure);
-  addEventListener('orientationchange', () => setTimeout(measure, 250));
+  // 轉的動畫播完之前，iPhone 報的大小常常還是舊的；主畫面版從背景回來也會這樣（WebKit 313800）
+  const settle = () => {
+    for (const ms of [0, 250, 600, 1200]) setTimeout(measure, ms);
+  };
+  addEventListener('orientationchange', settle);
+  addEventListener('pageshow', settle);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') settle();
+  });
   document.addEventListener('focusin', measure);
   document.addEventListener('focusout', () =>
     setTimeout(() => {

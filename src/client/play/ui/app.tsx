@@ -1,13 +1,16 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { device, guiding } from '../install.ts';
+import { homeGuide } from '../model/install.ts';
 import { screen, toGame, turnScreen } from '../screen.ts';
 import type { Store } from '../store.ts';
 import { Dressing, Enter, Home } from './home.tsx';
+import { HomeGuide } from './install.tsx';
 import { Count, Menu, Tip } from './intro.tsx';
 import { Hud, Waiting } from './kitchen.tsx';
 import { Lobby } from './lobby.tsx';
 import { Login } from './login.tsx';
 import { LookEditor } from './look.tsx';
-import { Button, Toast } from './parts.tsx';
+import { Button, Icon, Toast } from './parts.tsx';
 import { Result } from './result.tsx';
 import { Sound } from './sound.tsx';
 
@@ -59,6 +62,15 @@ function RotateHint({ store }: { store: Store }) {
       <Button store={store} kind="main" onClick={turnScreen}>
         直接橫著玩
       </Button>
+      {homeGuide(device, true).how !== 'none' && (
+        <div class="full">
+          <p>網頁版會留著網址列，從主畫面的圖示打開才會滿版</p>
+          <Button store={store} onClick={() => (guiding.value = true)}>
+            <Icon name="plus" />
+            加到主畫面
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -150,6 +162,7 @@ export function App({ store }: { store: Store }) {
         <Toast store={store} />
       </div>
       {upright && <RotateHint store={store} />}
+      <HomeGuide store={store} />
     </>
   );
 }
