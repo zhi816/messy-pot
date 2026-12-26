@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { type Look, shuffleLook } from '../../../shared/look.ts';
 import { CHARACTERS } from '../model/looks.ts';
-import { facePic } from '../model/pictures.ts';
+import { bodyPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { NameField } from './home.tsx';
 import { Button, Pic } from './parts.tsx';
@@ -68,7 +68,7 @@ export function LookEditor({ store }: { store: Store }) {
                 set({ who: i + 1 });
               }}
             >
-              <Pic store={store} id={facePic({ who: i + 1 })} />
+              <Pic store={store} id={bodyPic({ who: i + 1 })} />
               <span>{c.name}</span>
             </button>
           ))}

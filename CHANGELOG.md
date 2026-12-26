@@ -3,6 +3,9 @@
 > 摘要：記錄每個版本的重要改動，格式依 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依 [語意化版本](https://semver.org/lang/zh-TW/)。
 
 ## [Unreleased]
+### Removed
+- 舊的拼裝小廚師和它的膚色、臉、髮型、帽子、圍裙、配件整個拿掉，換造型只剩八個角色。存過舊造型的人（手機裡、資料庫裡、房間裡）自動換成固定的一個新角色，首頁、大廳、廚房、喊話頭像、結算都是同一個，可以再改；分數和星數不動（問題 29、[ADR-0055](docs/decisions/0055-remove-assembled-chef.md)）。首次載入少約 181 KB
+
 ### Added
 - 背景音樂十一首（大廳、五家店各一首主曲、各一首最後 30 秒的快版），用 CC0 真樂器錄音做成，取代原本兩首電子音。預設關；首頁、大廳和暫停畫面都有音樂開關；遊戲暫停時音樂也停，繼續時接著播；打開音樂、進店才下載，不算首次載入（[music](docs/art/music/README.md)、[ADR-0052](docs/decisions/0052-shop-music.md)）
 - 首頁右下角顯示版本號，點開是「更新內容」：文字在建置時從 `docs/RELEASES.md` 帶進來，只有一份；版本號取自 `package.json`，沒寫這一版的紀錄測試就不過（問題 17）
