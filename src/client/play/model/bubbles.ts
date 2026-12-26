@@ -79,13 +79,13 @@ export const framed = (b: Box, edge: number = BUBBLE.edge): Box => ({
   h: b.h + edge * 2,
 });
 
-/** 遊戲中角落的分數、按鈕、時間、暫停，泡泡和名牌要避開（和 styles.css 的 .score .hands .clock .pause 對齊） */
+/** 遊戲中角落的分數、按鈕、時間、暫停，泡泡和名牌要避開（和 styles.css 的 .score .hands .clock .pause 對齊）。「放下」在 hold.ts */
 export function hudBoxes(width: number, u: number, safe: Insets): Box[] {
   const right = width - safe.right;
   const [x, y] = [safe.left + 6 * u, safe.top + 6 * u];
   return [
     { x, y, w: 92 * u, h: 54 * u },
-    { x, y: y + 60 * u, w: 44 * u, h: 100 * u },
+    { x, y: y + 60 * u, w: 44 * u, h: 50 * u },
     { x: right - 92 * u, y, w: 86 * u, h: 38 * u },
     { x: right - 50 * u, y: y + 46 * u, w: 44 * u, h: 50 * u },
   ];
