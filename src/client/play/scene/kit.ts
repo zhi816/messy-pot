@@ -6,7 +6,7 @@ import { EMPTY, fuse, rgb, type Shape } from './shape.ts';
 
 /**
  * 從 GLB 讀進來的零件。檔案裡沒有顏色，只有「這塊是什麼」：
- * 廚房和食材的頂點帶著（烘焙好的明暗, 色票編號 / 63），角色的零件整塊同一個色票。
+ * 廚房和食材的頂點帶著（烘焙好的明暗, 色票編號 / 63），舊客人的零件整塊同一個色票。
  */
 export interface Part {
   name: string;
@@ -88,7 +88,8 @@ export class Kit {
   private readonly kitchen: ReadonlyMap<string, Part>;
   private readonly items: ReadonlyMap<string, Part>;
   private readonly itemShapes = new Map<string, Shape>();
-  readonly chef: readonly Part[];
+  /** 舊客人的零件（old-guests.ts） */
+  readonly oldGuests: readonly Part[];
   /** 玩家可以選的公仔 */
   readonly cast: Cast;
   /** 盤子模型放大幾倍：半徑 0.2 公尺，剛好放得下披薩 */
@@ -102,16 +103,16 @@ export class Kit {
     readonly made: readonly [
       kitchen: readonly Part[],
       items: readonly Part[],
-      chef: readonly Part[],
+      oldGuests: readonly Part[],
       manifest: Manifest,
       foods: Source<FoodBook>,
       cast: Cast,
     ],
   ) {
-    const [kitchen, items, chef, manifest, foods, cast] = made;
+    const [kitchen, items, oldGuests, manifest, foods, cast] = made;
     this.foods = new Library(foods);
     this.foodBook = foods.book;
-    this.chef = chef;
+    this.oldGuests = oldGuests;
     this.cast = cast;
     this.manifest = manifest;
     this.kitchen = new Map(kitchen.map((p) => [p.name, p]));

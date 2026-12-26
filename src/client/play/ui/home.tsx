@@ -2,16 +2,17 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { normalizeRoomCode } from '../../../shared/codes.ts';
 import { ROOM } from '../../../shared/config.ts';
-import { DEFAULT_LOOK } from '../../../shared/look.ts';
 import { parseName } from '../../../shared/name.ts';
 import type { Session } from '../../contract.ts';
 import type { Box } from '../model/bubbles.ts';
 import { MAX_STARS, totalStars } from '../model/hud.ts';
+import { SHADOW } from '../model/looks.ts';
 import { VERSION } from '../model/notes.ts';
 import { bodyPic, starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { Button, Pic, useTyping } from './parts.tsx';
 import { MusicSwitch } from './sound.tsx';
+import { UpdateNotice } from './update.tsx';
 
 const NAME_SEGMENTER = new Intl.Segmenter('zh-Hant', { granularity: 'grapheme' });
 /** 最長 12 個家庭 ZWJ 表情符號（與 src/shared/name.ts 相同上限） */
@@ -94,8 +95,8 @@ export function NameField({ store }: { store: Store }) {
   );
 }
 
-/** 首頁、邀請連結、進房中共用：上面一塊招牌，下面一張單子 */
-function Counter({ children }: { children: ComponentChildren }) {
+/** 首頁、邀請連結、進房中共用：上面一塊招牌，下面一張單子。below 放單子下面、版本號左邊的空地 */
+function Counter({ children, below }: { children: ComponentChildren; below?: ComponentChildren }) {
   return (
     <section class="side">
       <h1 class="logo signboard" aria-label="一鍋亂">
@@ -104,6 +105,7 @@ function Counter({ children }: { children: ComponentChildren }) {
         <b>亂</b>
       </h1>
       <div class="ticket">{children}</div>
+      {below}
     </section>
   );
 }
@@ -116,7 +118,7 @@ export function Home({ store }: { store: Store }) {
   const stars = totalStars(records.value);
   const row = useTyping<HTMLFormElement>();
   // 大廳的空位和還沒拍好的朋友都用這張剪影，在首頁先拍好
-  useEffect(() => store.director.want([bodyPic(DEFAULT_LOOK), starPic(false)], true), [store]);
+  useEffect(() => store.director.want([bodyPic(SHADOW), starPic(false)], true), [store]);
 
   return (
     <main class="home">
@@ -148,7 +150,7 @@ export function Home({ store }: { store: Store }) {
       >
         <span>v{VERSION}</span>
       </button>
-      <Counter>
+      <Counter below={<UpdateNotice store={store} />}>
         {invited && <h2>朋友找你一起煮</h2>}
         <NameField store={store} />
         {invited ? (

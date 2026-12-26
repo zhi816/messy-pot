@@ -468,13 +468,13 @@ describe('座位', () => {
     const code = await newRoom();
     const a = await Client.join(code);
     const b = await Client.join(code);
-    b.send({ t: 'look', name: '阿寶', look: { ...a.room!.seats[0]!.look, hat: 3 } });
+    b.send({ t: 'look', name: '阿寶', look: { who: 3 } });
     b.send({ t: 'ready', on: true });
     b.send({ t: 'emote', id: 2 });
     b.send({ t: 'emote', id: 3 });
     await b.ping();
     await a.ping();
-    expect(a.seatInfo(1)).toMatchObject({ name: '阿寶', ready: true, look: { hat: 3 } });
+    expect(a.seatInfo(1)).toMatchObject({ name: '阿寶', ready: true, look: { who: 3 } });
     expect(a.log.filter((m) => m.t === 'emote')).toEqual([{ t: 'emote', seat: 1, id: 2 }]);
   });
 });

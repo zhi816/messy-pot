@@ -1,5 +1,5 @@
 import type { LevelMap } from '../../../shared/levels/types.ts';
-import { type Box, freest, type Placed, type Side } from './bubbles.ts';
+import { type Box, cover, freest, type Placed, type Side } from './bubbles.ts';
 import { cellPixels, type Point, project, railHeight, TILE, TOP, type View, worldX, worldZ } from './view.ts';
 
 /** 名牌多高（還沒乘介面倍率） */
@@ -43,8 +43,14 @@ export function bodyBox(view: View, x: number, z: number, size: number): Box {
   return { x: foot.x - half, y: top.y, w: half * 2, h: foot.y - top.y };
 }
 
+/** 前幾個備選位置緊貼著本人，選過就留著；更遠的只在擠的時候用，一有空位就回來 */
+const NEAR = 9;
+
+const middle = (b: Box): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+
 /**
  * 每個人的名牌放哪裡：平常在腳下，擋到砧板、泡泡、別人時換到頭上或旁邊。
+ * 名牌之間不互疊（字疊字就分不出誰是誰）。
  * people 照先後順序挑位子，自己排第一個。spots 記住上次選的，名牌才不會跳來跳去
  */
 export function placeTags(people: readonly Tagged[], s: TagScene, spots: Map<number, number>): Box[] {
@@ -52,7 +58,6 @@ export function placeTags(people: readonly Tagged[], s: TagScene, spots: Map<num
   const h = TAG_H * u;
   const floor = view.height - s.bottom - railHeight(u) - h - 2;
   const bodies = people.map((p) => bodyBox(view, p.x, p.z, size));
-  const middle = (b: Box): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
   const placed: Box[] = [];
   for (const [i, p] of people.entries()) {
     const foot = project(view, p.x, 0, p.z + 0.27 * size);
@@ -75,15 +80,63 @@ export function placeTags(people: readonly Tagged[], s: TagScene, spots: Map<num
       at(top.x - 20 * u, top.y - 29 * u),
       at(top.x + 20 * u, top.y - 29 * u),
     ];
+    // 四個人擠在一起、名字又長時，上面幾個會全部撞到別人的名牌：照名牌寬度往外再找
+    const body = bodies[i]!;
+    const beside = (body.w + p.w) / 2 + 2 * u;
+    const row = h + 3 * u;
+    for (const way of [-1, 1]) boxes.push(at(foot.x + way * beside, body.y + body.h * 0.4));
+    for (const way of [-1, 1]) boxes.push(at(foot.x + way * (p.w / 2 + 2 * u), foot.y + row));
+    for (const lift of [1, 2])
+      for (const lean of [0, -0.6, 0.6, -1.1, 1.1])
+        boxes.push(at(top.x + lean * p.w, top.y - 29 * u - lift * row));
+    for (const way of [-1, 1]) boxes.push(at(foot.x + way * (beside + p.w), foot.y));
     const others = bodies.filter((_, k) => k !== i);
     // 砧板和別人的身體算兩倍，寧可離自己遠一點也不要蓋住
     const solid = [...s.boards, ...others];
-    const avoid = [...s.taken, ...placed, ...placed, ...solid, ...solid];
-    const k = freest(boxes, avoid, spots.get(p.seat), middle(bodies[i]!), others.map(middle));
+    const avoid = [...s.taken, ...solid, ...solid];
+    const all = boxes.map((_, k) => k);
+    const clear = all.filter((k) => placed.every((tag) => cover(boxes[k]!, tag, u) === 0));
+    const open = clear.length > 0 ? clear : all;
+    const was = spots.get(p.seat) ?? -1;
+    const roomy = open.some((k) => k < NEAR && avoid.every((b) => cover(boxes[k]!, b) === 0));
+    const best = freest(
+      open.map((k) => boxes[k]!),
+      avoid,
+      was < NEAR || !roomy ? open.indexOf(was) : -1,
+      middle(body),
+      others.map(middle),
+    );
+    const k = open[best]!;
     spots.set(p.seat, k);
     placed.push(boxes[k]!);
   }
   return placed;
+}
+
+/** 名牌離本人多遠算「沒貼著」（還沒乘介面倍率）。平常腳下的位置本來就隔 8 到 14 */
+const LOOSE = 16;
+
+/**
+ * 名牌被擠開、看不出是誰的時候，拉一條線指回本人。回傳線的兩端；貼著本人就是 null。
+ * 線指到頭：前面的人擋住後面的人時，露出來的是頭
+ */
+export function leaderOf(
+  tag: Box,
+  own: Box,
+  others: readonly Box[],
+  u: number,
+): { from: Point; to: Point } | null {
+  const to = { x: own.x + own.w / 2, y: own.y + own.h * 0.3 };
+  const from = {
+    x: Math.min(tag.x + tag.w, Math.max(tag.x, to.x)),
+    y: Math.min(tag.y + tag.h, Math.max(tag.y, to.y)),
+  };
+  const gapX = Math.max(0, own.x - tag.x - tag.w, tag.x - own.x - own.w);
+  const gapY = Math.max(0, own.y - tag.y - tag.h, tag.y - own.y - own.h);
+  const at = middle(tag);
+  const far = (b: Box) => Math.hypot(at.x - middle(b).x, at.y - middle(b).y);
+  const loose = Math.hypot(gapX, gapY) > LOOSE * u || others.some((o) => far(o) < far(own));
+  return loose && (from.x !== to.x || from.y !== to.y) ? { from, to } : null;
 }
 
 /** 喊話的泡泡多高（還沒乘介面倍率）；尖角留多長 */

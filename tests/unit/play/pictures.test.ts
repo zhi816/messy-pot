@@ -12,7 +12,6 @@ import {
   signatureOf,
 } from '../../../src/client/play/model/pictures.ts';
 import { LEVELS, levelsOf, VENUES } from '../../../src/shared/levels/index.ts';
-import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import { recipeOf } from '../../../src/shared/recipes.ts';
 
 const level = (id: string) => LEVELS.find((l) => l.id === id)!;
@@ -82,7 +81,7 @@ describe('小圖', () => {
     expect(heldPic({ t: 'food', p: 'bake(dough&tomato+)' }, at)).toBe('raw:dough');
   });
   it.each(LEVELS.map((l) => [l.id, l] as const))('%s 手上拿得到的東西都在開局前拍好', (_, l) => {
-    const ready = new Set(levelPics(l, [DEFAULT_LOOK]));
+    const ready = new Set(levelPics(l, [{ who: 1 }]));
     for (const key of ready) {
       if (key.includes(':') || key === 'burnt' || key === 'coin') continue;
       const { parts } = recipeOf(key);

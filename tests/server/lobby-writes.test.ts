@@ -1,7 +1,6 @@
 import { evictDurableObject } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SERVER } from '../../src/server/config.ts';
-import { DEFAULT_LOOK } from '../../src/shared/look.ts';
 import { Client, HOME, inside, migrate, newPlayer, newRoom, skip, stubOf } from './helpers.ts';
 
 beforeAll(migrate);
@@ -41,7 +40,7 @@ describe('大廳操作的寫入', () => {
     await count(code);
     writes.n = 0;
 
-    const look = { name: guest.player.name, look: { ...DEFAULT_LOOK } };
+    const look = { name: guest.player.name, look: { who: 1 } };
     for (let i = 0; i < 20; i++) {
       guest.send({ t: 'look', ...look });
       guest.send({ t: 'ready', on: false });
@@ -51,7 +50,7 @@ describe('大廳操作的寫入', () => {
     await host.ping();
 
     expect(writes.n).toBe(0);
-    expect(guest.seatInfo(guest.me)).toMatchObject({ name: look.name, ready: false, look: DEFAULT_LOOK });
+    expect(guest.seatInfo(guest.me)).toMatchObject({ name: look.name, ready: false, look: { who: 1 } });
     expect(host.room?.level).toBe(HOME[0]);
   });
 
@@ -64,13 +63,13 @@ describe('大廳操作的寫入', () => {
     await count(code);
     writes.n = 0;
 
-    const nextLook = { ...DEFAULT_LOOK, hat: 3 };
+    const nextLook = { who: 3 };
     guest.send({ t: 'look', name: '阿寶', look: nextLook });
     guest.send({ t: 'ready', on: true });
     await guest.ping();
     await host.ping();
     expect(writes.n).toBeGreaterThan(0);
-    expect(host.seatInfo(guest.me)).toMatchObject({ name: '阿寶', ready: true, look: { hat: 3 } });
+    expect(host.seatInfo(guest.me)).toMatchObject({ name: '阿寶', ready: true, look: { who: 3 } });
 
     writes.n = 0;
     guest.send({ t: 'look', name: '阿寶', look: nextLook });
@@ -80,10 +79,10 @@ describe('大廳操作的寫入', () => {
     await host.ping();
     expect(writes.n).toBe(0);
 
-    for (let hat = 0; hat < 8; hat++) guest.send({ t: 'look', name: '阿寶', look: { ...nextLook, hat } });
+    for (let who = 1; who <= 8; who++) guest.send({ t: 'look', name: '阿寶', look: { who } });
     await guest.ping();
     await host.ping();
-    expect(host.seatInfo(guest.me)?.look.hat).toBe(7);
+    expect(host.seatInfo(guest.me)?.look.who).toBe(8);
     expect(writes.n).toBeLessThanOrEqual(1);
 
     skip(SERVER.lookSaveMs);
@@ -95,7 +94,7 @@ describe('大廳操作的寫入', () => {
     await count(code);
     await host.ping();
     await guest.ping();
-    expect(host.seatInfo(guest.me)).toMatchObject({ name: '阿寶', ready: true, look: { hat: 7 } });
+    expect(host.seatInfo(guest.me)).toMatchObject({ name: '阿寶', ready: true, look: { who: 8 } });
     expect(await inside(code, (room) => room.data?.level)).toBe(HOME[0]);
   });
 
@@ -109,12 +108,12 @@ describe('大廳操作的寫入', () => {
     writes.n = 0;
 
     for (let i = 0; i < 20; i++) {
-      guest.send({ t: 'look', name: '阿寶', look: { ...DEFAULT_LOOK, hat: i % 8 } });
+      guest.send({ t: 'look', name: '阿寶', look: { who: 1 + (i % 8) } });
     }
     await guest.ping();
     await host.ping();
     // 廣播不延遲
-    expect(host.seatInfo(guest.me)?.look.hat).toBe(19 % 8);
+    expect(host.seatInfo(guest.me)?.look.who).toBe(1 + (19 % 8));
     // 20 次換造型只排一次合併寫入，還沒到時間前不瘋狂寫儲存
     expect(writes.n).toBe(0);
 
@@ -126,6 +125,6 @@ describe('大廳操作的寫入', () => {
     await evictDurableObject(stubOf(code));
     await host.ping();
     await guest.ping();
-    expect(host.seatInfo(guest.me)?.look.hat).toBe(19 % 8);
+    expect(host.seatInfo(guest.me)?.look.who).toBe(1 + (19 % 8));
   });
 });

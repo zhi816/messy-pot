@@ -1,10 +1,10 @@
 import type { LevelDef, LevelMap, ScreenRect, Station, VenueId } from '../../../shared/levels/types.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing } from '../model/seats.ts';
-import { PEOPLE, worldX, worldZ } from '../model/view.ts';
+import { PEOPLE, TOP, worldX, worldZ } from '../model/view.ts';
 import { type DollModel, type Gloss, jointed, painted } from './cast.ts';
 import type { Limb } from './chef-model.ts';
-import { foodShape } from './food.ts';
+import { breadingShape, foodShape } from './food.ts';
 import { Kit, type Palette } from './kit.ts';
 import { type ColorBook, type Colors, Library, type Source, type Triple } from './library.ts';
 import { box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
@@ -234,7 +234,12 @@ export class Theme {
     private readonly from: Sources,
   ) {
     if (from.tools) {
-      this.kit = new ThemeKit(base, from.tools.book.palette, '#8f9f76');
+      const overrides: Record<string, string> = { ...from.tools.book.palette };
+      for (const k of KIT_MATCH_KEYS) {
+        const hex = plan.palette?.[k];
+        if (hex) overrides[k] = hex;
+      }
+      this.kit = new ThemeKit(base, overrides, '#8f9f76');
     } else {
       const shopOverrides: Record<string, string> = {};
       for (const k of KIT_MATCH_KEYS) {
@@ -289,6 +294,8 @@ export class Theme {
       }
       case 'plates':
         return onTop('plate_rack');
+      case 'breading':
+        return put(breadingShape(this.kit), { y: TOP });
       case 'sink':
         return piece('sink');
       case 'trash':

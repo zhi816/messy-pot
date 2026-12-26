@@ -269,6 +269,66 @@ ul {
   top: auto;
   bottom: 0.9rem;
 }
+/* 遊戲更新了，請大家重新整理。大廳是選關清單最上面一條；首頁在單子下面的空地，不蓋角色也不碰版本號 */
+.update .btn {
+  padding: 0 0.7rem 0.2rem 1.4rem;
+  background: var(--mist-deep);
+  color: var(--enamel);
+  font-size: 1.5rem;
+}
+.update b {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  font-weight: 900;
+}
+.update span {
+  padding: 0.5rem 1.1rem 0.6rem;
+  border-radius: 1.1rem;
+  background: var(--enamel);
+  color: var(--ink);
+}
+.levels > .update .btn {
+  width: 100%;
+  border-radius: 0;
+}
+/* 空地很矮：看得到的牌子小一點，點得到的範圍往下留滿 44 px */
+.side > .update {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 0.8rem;
+}
+/* 有提醒時招牌和單子收緊一點，邀請頁多一行字也放得下 */
+.home .side:has(> .update) .logo {
+  margin-top: 1.4rem;
+}
+.home .side:has(> .update) .ticket {
+  gap: 0.6rem;
+  margin-top: 1.4rem;
+  padding-top: 1.3rem;
+  padding-bottom: 1.4rem;
+}
+.side > .update .btn {
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.side > .update b {
+  height: 3.6rem;
+  padding: 0 0.5rem 0.1rem 1.2rem;
+  border-radius: 1.2rem;
+  background: var(--mist-deep);
+  box-shadow: 0 0.3rem 0 var(--wood-dark);
+}
+.side > .update span {
+  padding: 0.35rem 1rem 0.45rem;
+  border-radius: 0.9rem;
+  font-size: 1.4rem;
+}
 /* 版本號：字小，點的範圍夠大。放在單子下面的空地 */
 /* 字貼著最下面，才不會碰到單子；可以點的範圍往上多留一些 */
 .version {
@@ -733,23 +793,30 @@ input::placeholder {
   overscroll-behavior: contain;
   touch-action: pan-y;
 }
-.pick h3 {
-  font-size: 1.3rem;
-  margin-bottom: 0.4rem;
-  color: var(--ink-2);
-}
-.choices {
-  display: flex;
-  flex-wrap: wrap;
+/* 八個角色排四欄兩列，把名字欄以下的空間填滿 */
+.cast {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 0.8rem;
 }
-.chip,
-.swatch {
+.chip {
   position: relative;
-  min-width: 4.4rem;
-  height: 4.4rem;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.2rem 0.6rem;
   border: 0.3rem solid transparent;
-  border-radius: 2.2rem;
+  border-radius: 1.6rem;
   background: #fff;
   box-shadow:
     inset 0 -0.3rem 0 rgb(69 49 31 / 0.14),
@@ -757,35 +824,17 @@ input::placeholder {
   font-size: 1.4rem;
   font-weight: 700;
 }
-.chip {
-  padding: 0 1.3rem;
-}
-/* 小手機上看起來不到 44 px：點得到的範圍往外加到兩顆中間，外觀不變 */
-.chip::after,
-.swatch::after {
-  content: "";
-  position: absolute;
-  inset: -0.7rem;
-}
-.chip.cap {
-  display: grid;
-  place-items: center;
-  width: 6.4rem;
-  height: 5.2rem;
-  padding: 0 0 0.3rem;
-  border-radius: 1.3rem;
-}
-.cap .pic {
-  width: 4.6rem;
-  height: 4rem;
-}
-.chip.on,
-.swatch.on {
-  border-color: var(--main);
-  box-shadow: inset 0 0 0 0.25rem #fff;
+/* 頭像跟著格子大小縮放；小圖只拍 160px，不放到超過它 */
+.chip .pic {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-height: 8rem;
 }
 .chip.on {
+  border-color: var(--main);
   background: var(--sage-light);
+  box-shadow: inset 0 0 0 0.25rem #fff;
 }
 
 /* ───────── 大廳 ───────── */
@@ -2516,17 +2565,14 @@ main.result {
   translate: -50% 0;
   animation: rise 0.2s ease-out;
 }
-/* 遊戲中：在食譜欄和教學提示的上面，兩個都不蓋到 */
+/* 遊戲中：蓋在食譜欄那一帶。食譜欄以上整片是廚房，人、名牌、訂單泡泡哪裡都可能在（問題 26） */
 .hud ~ .toast {
-  bottom: calc(max(4.8rem, 44px) + 5.6rem + var(--low, 0px));
-}
-/* 上下兩區的關卡，下面多一排邊緣提示 */
-.hud.stacked ~ .toast {
-  bottom: calc(max(4.8rem, 44px) + 8.4rem + var(--low, 0px));
-}
-.hud.below ~ .toast {
-  top: 7rem;
-  bottom: auto;
+  bottom: calc(var(--low, 0px) + 0.2rem);
+  display: flex;
+  align-items: center;
+  height: calc(max(4.8rem, 44px) - 0.4rem);
+  padding-block: 0;
+  white-space: nowrap;
 }
 .lost {
   position: absolute;

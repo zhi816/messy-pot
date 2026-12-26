@@ -7,6 +7,7 @@ import { screen, tryLandscape, watchScreen } from './screen.ts';
 import { createStore, type Store } from './store.ts';
 import './styles.css';
 import { App } from './ui/app.tsx';
+import { watchUpdate } from './update.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const app = get('app');
@@ -41,6 +42,8 @@ if (store) begin(store);
 
 function begin(store: Store): void {
   render(<App store={store} />, get('ui'));
+
+  watchUpdate(() => (store.session.peek()?.room.peek()?.phase ?? 'lobby') === 'lobby');
 
   // 瀏覽器規定要先碰過畫面才能出聲；切回分頁後也可能要再叫醒一次。有的瀏覽器放開手指那一下才算數
   for (const type of ['pointerdown', 'pointerup', 'click']) {

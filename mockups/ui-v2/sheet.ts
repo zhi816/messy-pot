@@ -2,7 +2,6 @@ import { loadKit } from '../../src/client/play/scene/assets.ts';
 import { Chef } from '../../src/client/play/scene/chef.ts';
 import { dishShape, foodShape } from '../../src/client/play/scene/food.ts';
 import { Stage } from '../../src/client/play/scene/stage.ts';
-import { DEFAULT_LOOK } from '../../src/shared/look.ts';
 import { recipeOf } from '../../src/shared/recipes.ts';
 import catalog from '../../docs/levels/data/catalog.json';
 import { dress, loadPieces, newChef } from './cast.ts';
@@ -17,7 +16,7 @@ const add = (url: string, name: string) => {
 const pieces = await loadPieces('./.cache/chefs.glb');
 const meta = await (await fetch('./.cache/chefs.json')).json();
 for (const s of Object.keys(meta.palettes)) {
-  const c = new Chef(stage, kit, DEFAULT_LOOK);
+  const c = new Chef(stage, kit, { who: 1 });
   dress(c, newChef(pieces, meta.palettes, s));
   add(portrait(stage, c, 220, 220), s);
 }
