@@ -278,55 +278,16 @@ describe('今日菜單', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
-  const load = (level: string) => {
+
+  it('不會自己說「看好了」：放再久、換關卡都要等人按', () => {
     const s = enter();
-    s.room.value = room({ phase: 'loading', level });
-    return s;
-  };
-
-  it('廚房好了才開始算，看完才說準備好了；朋友好了也不會重算', () => {
-    const s = load('1-1');
-    vi.advanceTimersByTime(10_000);
-    expect([told, store.kitchen.value, store.readLeft(), store.loadLeft()]).toEqual([0, false, null, 10]);
+    s.room.value = room({ phase: 'loading', level: '4-1' });
     s.map.value = {} as never;
-    expect([store.kitchen.value, store.readLeft()]).toEqual([true, 6]);
-    vi.advanceTimersByTime(4000);
-    s.room.value = room({ phase: 'loading', host: 1 });
-    vi.advanceTimersByTime(1900);
+    expect(store.kitchen.value).toBe(true);
+    vi.advanceTimersByTime(600_000);
+    s.room.value = room({ phase: 'loading', level: '5-1', host: 1 });
+    vi.advanceTimersByTime(600_000);
     expect(told).toBe(0);
-    vi.advanceTimersByTime(200);
-    expect(told).toBe(1);
-  });
-
-  it('玩過的關卡看得短一點；倒數開始了就不用再說', () => {
-    load('1-2').map.value = {} as never;
-    expect(store.readLeft()).toBe(3);
-    made.at(-1)!.room.value = room({ phase: 'countdown', level: '1-2' });
-    vi.advanceTimersByTime(5000);
-    expect(told).toBe(0);
-  });
-
-  it('載入到一半才進來的人不知道等了多久，不寫秒數', () => {
-    store.join('AB2C', false);
-    made.at(-1)!.room.value = room({ phase: 'loading' });
-    expect(store.loadLeft()).toBeNull();
-  });
-
-  it('載入中斷線後直接回到下一關載入：地圖沒換也會重新倒數並回報載入好了', () => {
-    const s = load('1-1');
-    s.map.value = {} as never;
-    vi.advanceTimersByTime(6000);
-    expect(told).toBe(1);
-    // 斷線重連直接落在下一關 loading，沒有經過 lobby／playing，kitchen 一直維持 true
-    s.room.value = room({ phase: 'loading', level: '1-2' });
-    vi.advanceTimersByTime(2900);
-    expect(told).toBe(1);
-    vi.advanceTimersByTime(200);
-    expect(told).toBe(2);
-    // 同一關的隊友更新不重算
-    s.room.value = room({ phase: 'loading', level: '1-2', host: 1 });
-    vi.advanceTimersByTime(5000);
-    expect(told).toBe(2);
   });
 });
 

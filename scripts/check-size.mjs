@@ -1,5 +1,5 @@
 // 檢查首次載入大小（gzip 後）。上限來自 ADR-0007：5 MB；目標 3 MB。
-// 背景音樂打開後、進到那家店才下載，不算首次載入，另外設上限（ADR-0050）。
+// 背景音樂打開後、進到那家店才下載，不算首次載入，另外設上限（ADR-0052）。
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';

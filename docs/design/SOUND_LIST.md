@@ -14,7 +14,7 @@
   - 客人快離開（`impatient`，每位只提醒一次，避開 `warn`）、客人付完錢走出門的輕微關門聲（`leave`）、自己的走路腳步聲（`step`，左右腳微幅變調、不播隊友）已由 `src/client/audio/cues.ts`（`KitchenCueTracker`）接到 `src/client/play/scene/director.ts:548-559`。
   - `join`、`gone`、`ready` 已由 `src/client/audio/cues.ts`（`RoomAudioTracker`）接到 `src/client/play/store.ts:176-178`（剛進房與重連不補播）。
   - 兩個已掃描確認授權的音效 skill（`audio-design`、`plinkfx`）已補進 `.claude/skills/README.md`。
-- `count`（倒數）、`go`（開工）已在 #15 合併後於 `src/client/play/ui/intro.tsx:199-208` 接上。
+- `go`（開工）在 `src/client/play/ui/intro.tsx` 的 `Count` 接上。`count`（倒數）從 0.1.3 起沒有地方用到，聲音先留著。
 - 客人坐下同一刻就會發 `order`，所以「入座」不另加音效，以免疊在一起。
 - 整桌客人預告（`party`）沒有獨立音效，`sfxFor` 讓它和半場換菜共用 `half`（`src/client/audio/sfx.ts:311-312`）。
 
@@ -78,7 +78,7 @@
 |---|---|---|---|---|---|---|
 | 半場換菜（`half`） | 關卡進行到一半換菜單／開新區 | 有：`src/client/audio/sfx.ts:164-166`（`half`；`party` 預告也共用此音，`sfx.ts:311-312`） | 有：`src/shared/sim/game.ts:1168`；`src/client/play/scene/director.ts:408-411` | `src/client/play/store.ts:258-261` 跳 `level.change.text` 提示 | 無（待宇試聽） | 查不到 |
 | 最後 30 秒（`rush`） | 剩餘 30 秒，音樂換成那家店的快版 | 有：`src/client/audio/sfx.ts:187-192`（`rush`）＋`src/client/audio/music.ts` | 有：`src/shared/sim/game.ts:1800`；`src/client/play/store.ts:255` 切 `rush` 場景 | 提示文字「最後 30 秒！」（`src/client/play/model/hud.ts:390-391`）＋倒數變紅 | 無（待宇試聽） | 查不到 |
-| 倒數（`count`） | 開局 3、2、1 | 有：`src/client/audio/sfx.ts:214`（`count`） | 有：`src/client/play/ui/intro.tsx:199-208` | 畫面大字 3、2、1 | 待宇試聽 | 查不到 |
+| 倒數（`count`） | 0.1.3 起開局不倒數，沒用到 | 有：`src/client/audio/sfx.ts:214`（`count`） | 無 | 無 | 待宇試聽 | 查不到 |
 | 開工（`go`） | 倒數結束「開工！」 | 有：`src/client/audio/sfx.ts:215-217`（`go`） | 有：`src/client/play/ui/intro.tsx:199-208` | 畫面大字「開工！」 | 待宇試聽 | 查不到 |
 | 時間到（`end`） | 關卡結束 | 有：`src/client/audio/sfx.ts:193-197`（`end`） | 有：`src/shared/sim/game.ts:1819`；`src/client/play/scene/director.ts:408-411` | 跳結算畫面 | 無（待宇試聽） | 查不到 |
 | 結算逐顆星星（`star`） | 結算時一顆一顆亮星 | 有：`src/client/audio/sfx.ts:218-221`（`star`） | 有：`src/client/play/ui/result.tsx:32-38`（`star` 在 `:37`） | 星星逐顆點亮動畫 | 無（待宇試聽） | 查不到 |
@@ -106,7 +106,7 @@
 
 | 音軌 | 什麼時候響 | `src/client/audio/` 有沒有 | 程式有沒有真的觸發（檔案:行號） | 預設狀態 | 備註 |
 |---|---|---|---|---|---|
-| 大廳音樂（`lobby`） | 非進行中畫面 | 有：`src/client/audio/tracks.ts`、`music.ts` | 有：`src/client/play/store.ts` 的 `audio.scene('lobby')` | 預設關閉（`src/client/audio/index.ts` 的 `DEFAULTS`，`music: 0`） | 符合 ADR-0025、ADR-0050 |
+| 大廳音樂（`lobby`） | 非進行中畫面 | 有：`src/client/audio/tracks.ts`、`music.ts` | 有：`src/client/play/store.ts` 的 `audio.scene('lobby')` | 預設關閉（`src/client/audio/index.ts` 的 `DEFAULTS`，`music: 0`） | 符合 ADR-0025、ADR-0052 |
 | 五家店主曲（檔名＝場地代號） | 倒數與進行中 | 有：同上 | 有：`audio.scene('kitchen', 場地)` | 預設關閉 | 打開音樂、進店才下載 |
 | 五家店快版（`-rush`） | 最後 30 秒，對到下一拍換 | 有：同上 | 有：`rush` 事件 → `audio.scene('rush')` | 預設關閉 | 沒下載好就繼續播主曲 |
 

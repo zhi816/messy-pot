@@ -78,8 +78,6 @@ export const RULES = {
   /** 剩下不到這麼久就不收新單（或這道菜的 W，取較長的） */
   lastOrderSec: scoring.lastOrderSec,
   rushTicks: sec(30),
-  /** 教學關太久沒送出第一道菜也要開始計時，免得先囤一堆菜 */
-  teachStartTicks: sec(scoring.teachStartMaxSec),
   patience: scoring.patience,
 
   /** 指名結帳（BENCHMARK §4.5） */

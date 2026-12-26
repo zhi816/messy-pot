@@ -1,5 +1,4 @@
 import { signal } from '@preact/signals';
-import { ROOM } from '../../../shared/config.ts';
 import { cellOf } from '../../../shared/grid.ts';
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
@@ -8,7 +7,7 @@ import type { StationWire } from '../../../shared/sim/types.ts';
 import { type GameAudio, KitchenCueTracker } from '../../audio/index.ts';
 import type { LinkState, Session } from '../../contract.ts';
 import { floatOf } from '../model/hud.ts';
-import { COIN, layOut, levelPics, photoSize } from '../model/pictures.ts';
+import { COIN, layOut, levelPics, PhotoQueue, photoSize } from '../model/pictures.ts';
 import {
   createScreenLayout,
   crossViaNearestMat,
@@ -103,9 +102,6 @@ export class Director {
   private readonly themes = new Map<string, Theme | null>();
   private readonly fetching = new Set<string>();
   private themeMod: typeof import('./theme.ts') | null = null;
-  private lastLevel = '';
-  /** 結算時站出來的人穿的是哪一套 */
-  private lineTheme: Theme | null = null;
   private playing: { session: Session; level: string } | null = null;
   private readonly line = new Map<number, Chef>();
   private rug: ReturnType<Stage['mesh']> | null = null;
@@ -115,10 +111,9 @@ export class Director {
   private screenIndex = 0;
   private prevLink: LinkState | null = null;
   private readonly pictures = new Map<string, HTMLImageElement>();
-  private queue: string[] = [];
+  private readonly queue = new PhotoQueue();
   /** 用新模型拍的小圖；換到別的關要用舊的重拍 */
   private themedPics = new Set<string>();
-  private asked = new Set<string>();
   private unlisten: (() => void)[] = [];
   private last = 0;
   private frame = 0;
@@ -244,13 +239,9 @@ export class Director {
     return true;
   }
 
-  /** 請它拍這些小圖（拍過的會略過），每個畫格拍幾張 */
-  want(keys: Iterable<string>): void {
-    for (const key of keys) {
-      if (this.asked.has(key)) continue;
-      this.asked.add(key);
-      this.queue.push(key);
-    }
+  /** 請它拍這些小圖（拍過的會略過），每個畫格拍幾張。soon：現在沒有要用，先準備著 */
+  want(keys: Iterable<string>, soon = false): void {
+    for (const key of keys) this.queue.want(key, soon);
   }
 
   // ───────── 一排角色 ─────────
@@ -314,18 +305,11 @@ export class Director {
       if (key === COIN || key.startsWith('star:') || themed === this.themedPics.has(key)) continue;
       if (themed) this.themedPics.add(key);
       else this.themedPics.delete(key);
-      this.asked.add(key);
-      if (!this.queue.includes(key)) this.queue.push(key);
+      this.queue.retake(key);
     }
   }
 
   private lineUp(s: Extract<Scene, { kind: 'chefs' }>): void {
-    // 結算時站出來的是剛剛那幾個人；大廳和首頁還是舊的那套
-    const theme = s.spots ? (this.themes.get(this.lastLevel) ?? null) : null;
-    if (theme !== this.lineTheme) {
-      this.clearLine();
-      this.lineTheme = theme;
-    }
     if (!this.rug) {
       this.rug = this.stage.mesh(podium('#f3e8d1', '#a9bca4'));
       this.stage.scene.add(this.rug);
@@ -344,7 +328,7 @@ export class Director {
       const chef = this.line.get(a.seat);
       if (chef) chef.wear(a.look);
       else {
-        const made = new Chef(this.stage, this.kit!, a.look, theme?.doll(a.seat));
+        const made = new Chef(this.stage, this.kit!, a.look);
         this.stage.scene.add(made.root);
         made.jump();
         this.line.set(a.seat, made);
@@ -357,7 +341,6 @@ export class Director {
     this.rug?.removeFromParent();
     this.rug?.geometry.dispose();
     this.rug = null;
-    this.lineTheme = null;
     this.spin = 0;
   }
 
@@ -370,7 +353,6 @@ export class Director {
       this.play = new PlayView(this.stage, this.kit!, s.level, map, this.dressUp(s.level, map));
       this.cues.reset();
       this.cues.bind(s.level, map);
-      this.lastLevel = s.level.id;
       this.layout = createScreenLayout(s.level, map);
       const me = s.session.me.peek();
       const mine = s.session.chefs().find((c) => c.seat === me);
@@ -504,10 +486,6 @@ export class Director {
         }
       }
     }
-    const countdownProgress =
-      room?.phase === 'countdown' && room.startAt !== undefined
-        ? Math.min(1, Math.max(0, 1 - (room.startAt - session.serverNow()) / ROOM.countdownMs))
-        : undefined;
     play.update({
       dt,
       tick,
@@ -515,7 +493,6 @@ export class Director {
       entities: session.entities,
       terrain: session.terrain.peek(),
       me,
-      ...(countdownProgress !== undefined ? { countdownProgress } : {}),
     });
     if (!this.view) return;
     const people: Person[] = [];
@@ -593,8 +570,8 @@ export class Director {
 
   private photograph(): void {
     const { kit, queue, stage } = this;
-    if (!kit || queue.length === 0) return;
-    const sizes = queue.slice(0, PER_FRAME).map(photoSize);
+    if (!kit || queue.size === 0) return;
+    const sizes = queue.next(PER_FRAME).map(photoSize);
     const { w, h } = stage.room(sizes[0]![0], sizes[0]![1]);
     const taken: string[] = [];
     const themed = this.themedPics;
@@ -603,7 +580,7 @@ export class Director {
     const jobs = function* () {
       for (const box of layOut(sizes, w, h)) {
         if (taken.length > 0 && performance.now() - started > PHOTO_MS) return;
-        const key = queue.shift()!;
+        const key = queue.take();
         taken.push(key);
         yield { shot: shotOf(themed.has(key) ? own : kit, key), box };
       }

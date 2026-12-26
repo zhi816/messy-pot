@@ -2,7 +2,9 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { recipeOf } from '../../../shared/recipes.ts';
 import { partName, partSteps, wareName } from '../model/hud.ts';
+import { pinned } from '../model/keyboard.ts';
 import { rawPic } from '../model/pictures.ts';
+import { typing } from '../screen.ts';
 import type { Store } from '../store.ts';
 
 /** 到處都用得到的小零件 */
@@ -81,11 +83,38 @@ export function Button(p: {
   );
 }
 
+/**
+ * 手機打字時，鍵盤會蓋掉大半個畫面。把這些放在輸入框和它的按鈕外面那一層，
+ * 正在打的那一列就會移到看得到的地方，按鈕也跟著。
+ */
+export function useTyping<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const area = typing.value;
+  const mine = area !== null && ref.current?.contains(document.activeElement) === true;
+  return {
+    ref,
+    'data-typing': mine,
+    style: mine ? pinned(area) : undefined,
+    // 按按鈕時先不要讓輸入框放開：一放開這一列就搬回去，手指下面的按鈕也不見了
+    onMouseDown: (e: Event) => {
+      if (mine && (e.target as Element).closest('button')) e.preventDefault();
+    },
+  };
+}
+
 /** 小圖：直接用遊戲裡的模型拍的，還沒拍好時留空位。名字見 model/pictures.ts */
-export function Pic({ store, id, class: name = '' }: { store: Store; id: string; class?: string }) {
-  useEffect(() => store.director.want([id]), [store, id]);
-  const picture = store.director.icons.value.get(id);
-  return <span class={`pic ${name}`}>{picture && <img src={picture.url} alt="" draggable={false} />}</span>;
+/** shade：這張還沒拍好時，先放另一張的灰色剪影 */
+export function Pic(p: { store: Store; id: string; class?: string; shade?: string }) {
+  const { store, id, class: name = '', shade } = p;
+  useEffect(() => store.director.want(shade ? [shade, id] : [id]), [store, id, shade]);
+  const icons = store.director.icons.value;
+  const own = icons.get(id);
+  const picture = own ?? (shade && icons.get(shade));
+  return (
+    <span class={`pic ${name} ${shade && !own ? 'shade' : ''}`}>
+      {picture && <img src={picture.url} alt="" draggable={false} />}
+    </span>
+  );
 }
 
 /** 一道菜的做法：番茄 切→煮，裝盤子 */

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { type Mesh, MeshBasicMaterial, Scene } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -9,10 +10,15 @@ import manifest from '../../../assets/glb/manifest.json' with { type: 'json' };
 import shops from '../../../assets/glb/shops/4-1.json' with { type: 'json' };
 import tools from '../../../assets/glb/shops/tools.json' with { type: 'json' };
 import { menuOf } from '../../../src/client/play/model/hud.ts';
+import { CHARACTERS } from '../../../src/client/play/model/looks.ts';
+import { facePic } from '../../../src/client/play/model/pictures.ts';
 import { GUEST, SHOP_LEVELS, TILE } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
+import { Cast, type Doll, type DollBook } from '../../../src/client/play/scene/cast.ts';
+import { Chef } from '../../../src/client/play/scene/chef.ts';
 import { dishShape, foodShape } from '../../../src/client/play/scene/food.ts';
 import { type FoodBook, Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
+import { shotOf } from '../../../src/client/play/scene/pictures.ts';
 import { PlayView } from '../../../src/client/play/scene/play-view.ts';
 import { EMPTY, type Shape } from '../../../src/client/play/scene/shape.ts';
 import { Stage } from '../../../src/client/play/scene/stage.ts';
@@ -26,6 +32,7 @@ import {
 } from '../../../src/client/play/scene/theme-model.ts';
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
+import { DEFAULT_LOOK, type Look } from '../../../src/shared/look.ts';
 import {
   ingredientOf,
   isBreaded,
@@ -46,6 +53,13 @@ const heights = (s: Shape) => {
   return { low: ys.reduce((a, b) => Math.min(a, b)), high: ys.reduce((a, b) => Math.max(a, b)) };
 };
 const triangles = (...shapes: Shape[]) => shapes.reduce((sum, s) => sum + s.i.length / 3, 0);
+
+/** 找不到顏色的點：全亮的洋紅 */
+const lost = (s: Shape): number => {
+  let n = 0;
+  for (let i = 0; i < s.c.length; i += 3) if (s.c[i]! > 0.4 && s.c[i + 1]! < 0.01 && s.c[i + 2]! > 0.3) n++;
+  return n;
+};
 
 /** 盤子模型的半徑 */
 const foodsPlate = 0.169;
@@ -77,12 +91,12 @@ describe('第一間新店面（4-1）', () => {
       chef!,
       manifest as unknown as Manifest,
       { parts: f!, book: foods as unknown as FoodBook },
+      new Cast({ parts: c!, book: dolls as unknown as DollBook }),
     ]);
     theme = new Theme(kit, level.id, plan, {
       shop: { parts: s!, book: shops },
       tools: { parts: t!, book: tools },
       dining: { parts: d!, book: dining },
-      dolls: { parts: c!, book: dolls },
       guests: { parts: g!, book: guests },
     } as unknown as Sources);
     shop = theme.build(level, parseLevel(level));
@@ -115,10 +129,7 @@ describe('第一間新店面（4-1）', () => {
       expect(triangles(s)).toBeGreaterThan(0);
       expect(s.p.every(Number.isFinite)).toBe(true);
       // 找不到的顏色是全亮的洋紅
-      let missing = 0;
-      for (let i = 0; i < s.c.length; i += 3)
-        if (s.c[i]! > 0.4 && s.c[i + 1]! < 0.01 && s.c[i + 2]! > 0.3) missing++;
-      expect(missing).toBe(0);
+      expect(lost(s)).toBe(0);
     }
     expect(zone.still.g).toHaveLength(zone.still.p.length / 3);
   });
@@ -130,13 +141,59 @@ describe('第一間新店面（4-1）', () => {
     expect(triangles(zone.still, zone.walls, zone.glass, zone.shade, ...doorShapes)).toBeLessThan(40_000);
   });
 
-  it('四個人是四個不同的公仔，第五個以後從頭輪', () => {
-    const four = [0, 1, 2, 3].map((seat) => theme.doll(seat));
-    expect(new Set(four).size).toBe(4);
-    expect(theme.doll(5)).toBe(four[0]);
-    for (const { model } of four)
-      for (const part of ['body', 'head', 'eyes', 'lids', 'armL', 'armR', 'legL', 'legR'] as const)
+  it('選了哪個造型，首頁、舊店面、新店面、頭像都是同一個人，坐哪個位子都一樣', () => {
+    // 2026-12-25 宇在手機上看到：外面選的和進去不一樣。以前新店面照座位派公仔，不看造型
+    const stage = makeHeadlessStage();
+    const old = levelById('1-1')!;
+    const custom: Look = { ...DEFAULT_LOOK, face: 1, hair: 3, hat: 4, apron: 5, extra: 1 };
+    const looks = CHARACTERS.map((_, who): Look => ({ ...custom, who }));
+    const heads = new Set<string>();
+    // 頭和身體的形狀、顏色都一樣才算同一個人
+    const seen = (chef: Chef) => {
+      const out: number[] = [];
+      chef.root.traverse((o) => {
+        const g = (o as Mesh).geometry;
+        const color = g?.getAttribute('color');
+        if (color?.count) out.push(color.count, ...Array.from(color.array.slice(0, 60)));
+      });
+      return createHash('sha256').update(JSON.stringify(out)).digest('hex');
+    };
+    const inside = (lv: typeof level, shop: Theme | undefined, seat: number, look: Look) => {
+      const view = new PlayView(stage, kit, lv, parseLevel(lv), shop);
+      // 先坐著別的造型再換，等於重新登入或在大廳改了造型
+      view.dress(seat, looks[(look.who + 1) % looks.length]!);
+      view.dress(seat, look);
+      const chef = view.chef(seat)!;
+      // 腳下的座位圈每個位子顏色不同，不是造型
+      chef.root.remove(chef.root.children.at(-1)!);
+      return seen(chef);
+    };
+    for (const look of looks) {
+      const home = seen(new Chef(stage, kit, look));
+      for (const seat of [0, 1, 3]) {
+        expect(inside(old, undefined, seat, look)).toBe(home);
+        expect(inside(level, theme, seat, look)).toBe(home);
+      }
+      const { shape } = shotOf(theme.kit, facePic(look));
+      expect(shape.c.length).toBeGreaterThan(0);
+      expect(shape.c).toEqual(shotOf(kit, facePic(look)).shape.c);
+      heads.add(home);
+    }
+    expect(heads.size).toBe(looks.length);
+  });
+
+  it('每個公仔該有的零件都有，而且長得不一樣', () => {
+    const all: Doll[] = CHARACTERS.flatMap((c, who) => {
+      const doll = kit.cast.of({ ...DEFAULT_LOOK, who });
+      expect(doll === null).toBe(c.id === null);
+      return doll ?? [];
+    });
+    expect(new Set(all.map((d) => d.model.head.shape.p.length)).size).toBe(all.length);
+    for (const { model } of all)
+      for (const part of ['body', 'head', 'eyes', 'lids', 'armL', 'armR', 'legL', 'legR'] as const) {
         expect(triangles(model[part].shape)).toBeGreaterThan(0);
+        expect(lost(model[part].shape)).toBe(0);
+      }
   });
 
   it('同一張單在每個人的畫面上都是同一個顏色，接連的客人不同色', () => {
@@ -328,7 +385,6 @@ function makeHeadlessStage(): Stage {
 describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）', () => {
   let baseKit: Kit;
   let sharedDining: Part[];
-  let sharedDolls: Part[];
   let sharedGuests: Part[];
   let sharedTables: Part[];
   let tablesBook: Book;
@@ -352,9 +408,9 @@ describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）'
       chef!,
       manifest as unknown as Manifest,
       { parts: f!, book: foods as unknown as FoodBook },
+      new Cast({ parts: c!, book: dolls as unknown as DollBook }),
     ]);
     sharedDining = d!;
-    sharedDolls = c!;
     sharedGuests = g!;
     sharedTables = tb!;
     tablesBook = JSON.parse(
@@ -382,7 +438,6 @@ describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）'
         shop: { parts: shopParts, book: raw },
         dining: { parts: sharedDining, book: dining as unknown as Book },
         tables: { parts: sharedTables, book: tablesBook },
-        dolls: { parts: sharedDolls, book: dolls as unknown as Sources['dolls']['book'] },
         guests: { parts: sharedGuests, book: guests as unknown as Sources['guests']['book'] },
       });
       const built = theme.build(lv, map);

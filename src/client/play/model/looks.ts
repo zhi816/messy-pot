@@ -11,6 +11,24 @@ export const APRON = ['#ef6a52', '#5fa3c8', '#7dbb6f', '#f2bd4f', '#e98cab', '#8
 /** 領巾、蝴蝶結、小花的顏色：和圍裙一組，不管配哪種頭髮都看得到 */
 const ACCENT = ['#5fa3c8', '#f2bd4f', '#ef6a52', '#ef6a52', '#5fa3c8', '#f2bd4f', '#ef6a52', '#ef6a52'];
 
+/** 可以選的角色，順序就是 look.who。id 是 assets/glb/characters/dolls.json 裡的名字；null 是用下面那些零件自己搭配 */
+export const CHARACTERS: readonly { id: string | null; name: string }[] = [
+  { id: null, name: '自己搭配' },
+  { id: 'egg', name: '荷包蛋' },
+  { id: 'mushroom', name: '菇菇' },
+  { id: 'tomato', name: '番茄' },
+  { id: 'sprout', name: '小芽' },
+  { id: 'icecream', name: '冰淇淋' },
+  { id: 'chili', name: '辣椒' },
+  { id: 'onigiri', name: '飯糰' },
+  { id: 'shrimp', name: '炸蝦' },
+];
+/** 這個造型是哪一個公仔；自己搭配的是 null */
+export const castId = (look: Look): string | null => CHARACTERS[look.who]!.id;
+/** 名牌上寫什麼：公仔寫名字，自己搭配的寫帽子 */
+export const outfitName = (look: Look): string =>
+  castId(look) === null ? HATS[look.hat]!.name : CHARACTERS[look.who]!.name;
+
 interface Face {
   name: string;
   eyes: string;
@@ -66,11 +84,11 @@ const swatches = (title: string, colors: readonly string[]) =>
   colors.map((swatch, i) => ({ label: `${title} ${i + 1}`, swatch }));
 const names = (list: readonly { name: string }[]) => list.map((v) => ({ label: v.name }));
 
-export const hatName = (look: Look): string => HATS[look.hat]!.name;
 /** 不戴帽沒有東西可以拍 */
 export const hasHat = (hat: number): boolean => HATS[hat]!.part !== null;
 
 export const LOOK_ROWS: readonly LookRow[] = [
+  { key: 'who', title: '角色', options: names(CHARACTERS) },
   { key: 'hat', title: '帽子', options: names(HATS) },
   { key: 'hatColor', title: '帽子顏色', options: swatches('帽子顏色', HAT) },
   { key: 'apron', title: '圍裙', options: swatches('圍裙', APRON) },
@@ -80,6 +98,10 @@ export const LOOK_ROWS: readonly LookRow[] = [
   { key: 'skin', title: '膚色', options: swatches('膚色', SKIN) },
   { key: 'extra', title: '配件', options: names(EXTRAS) },
 ];
+
+/** 公仔的衣服帽子是一整套，只有自己搭配才有其他選項 */
+export const rowsFor = (look: Look): readonly LookRow[] =>
+  castId(look) === null ? LOOK_ROWS : LOOK_ROWS.filter((r) => r.key === 'who');
 
 /** 模型裡沒有上色資訊，只有「這塊是什麼」；顏色由外觀決定，其餘固定 */
 const FIXED: Readonly<Record<string, string>> = {

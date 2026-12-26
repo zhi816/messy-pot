@@ -2,10 +2,11 @@ import type { LevelDef, LevelMap, ScreenRect, Station, VenueId } from '../../../
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing } from '../model/seats.ts';
 import { PEOPLE, worldX, worldZ } from '../model/view.ts';
-import { type ChefModel, LIMBS, type Limb } from './chef-model.ts';
+import { type DollModel, type Gloss, jointed, painted } from './cast.ts';
+import type { Limb } from './chef-model.ts';
 import { foodShape } from './food.ts';
-import { Kit, type Palette, type Part } from './kit.ts';
-import { type ColorBook, type Colors, Library, type Source, shaded, type Triple } from './library.ts';
+import { Kit, type Palette } from './kit.ts';
+import { type ColorBook, type Colors, Library, type Source, type Triple } from './library.ts';
 import { box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
 
 /**
@@ -14,8 +15,6 @@ import { box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
  * - 店面、桌椅、食物：（暗角, 色票編號 / 63, 往第二個顏色混多少）
  * - 公仔、客人：（暗角, 往第二個顏色混多少），色票寫在零件名稱旁邊
  */
-
-type Gloss = Readonly<Record<string, number>>;
 
 /** 店面和桌椅的色票本 */
 export interface Book extends ColorBook {
@@ -31,12 +30,6 @@ interface DoorPlan {
   view: string;
   glow: string;
   leaves: readonly { node: string; hinge: Triple; open: number }[];
-}
-export interface DollBook {
-  palettes: Readonly<Record<string, Colors>>;
-  gloss: Readonly<Record<string, Gloss>>;
-  stride: Readonly<Record<string, number>>;
-  lift: Readonly<Record<string, number>>;
 }
 export interface GuestBook {
   guests: Readonly<Record<string, GuestPlan>>;
@@ -82,42 +75,7 @@ export interface Sources {
   dining: Source<Book>;
   /** 雙畫面店的大桌（5×1 長桌、3×2 橢圓大桌） */
   tables?: Source<Book>;
-  dolls: Source<DollBook>;
   guests: Source<GuestBook>;
-}
-
-/** 公仔和客人的一塊零件：整塊兩個顏色 */
-function painted(part: Part, pal: Colors, gloss: Gloss): Shape {
-  const { slot = '', slot2 = slot } = part.extras;
-  const pair = {
-    a: rgb(pal[slot] ?? '#ff00ff'),
-    b: rgb(pal[slot2] ?? '#ff00ff'),
-    ga: gloss[slot] ?? 0,
-    gb: gloss[slot] ?? 0,
-  };
-  return shaded(part, (v) => ({ ...pair, mix: part.tag?.[v * 4 + 1] ?? 0 }));
-}
-
-/** 會各自轉動的幾塊，多一塊閉著的眼睛 */
-export type DollModel = ChefModel & Record<'lids', ChefModel[Limb]>;
-const JOINTS = [...LIMBS, 'lids'] as const;
-export interface Doll {
-  model: DollModel;
-  /** 腳擺多大、頭往上抬多少（弧度） */
-  stride: number;
-  lift: number;
-}
-
-function jointed(parts: readonly Part[], paint: (p: Part) => Shape): DollModel {
-  const out = {} as DollModel;
-  for (const joint of JOINTS) {
-    const mine = parts.filter((p) => p.extras.group === joint);
-    out[joint] = {
-      shape: mine.length > 0 ? fuse(...mine.map(paint)) : EMPTY,
-      pivot: mine[0]?.pivot ?? [0, 0, 0],
-    };
-  }
-  return out;
 }
 
 /** 客人的動作：坐著、坐著閉眼、站著，或走路的第幾格 */
@@ -256,9 +214,6 @@ export const KITCHEN_PLATE_SCALE = 1.3;
 export const SINK_CLEAN_SCALE = 0.59;
 export const SINK_DIRTY_SCALE = 0.68;
 
-/** 座位 → 公仔。玩家目前的造型裡沒有這幾個角色可以選，先照座位排，同一桌的人不會一樣 */
-const CAST = ['egg', 'mushroom', 'tomato', 'sprout', 'icecream'] as const;
-
 export class Theme {
   readonly kit: Kit;
   readonly people = PEOPLE;
@@ -268,7 +223,6 @@ export class Theme {
   private readonly hall: Library;
   private readonly tables: Library | null;
   private readonly tools: Library | null;
-  private readonly cast = new Map<string, Doll>();
   private readonly colors: string[];
   private readonly crowd = new Map<string, DollModel>();
   private readonly bean: GuestPlan;
@@ -295,27 +249,6 @@ export class Theme {
     this.tables = from.tables ? new Library(from.tables, plan.venue, plan.hall) : null;
     this.bean = from.guests.book.guests.bean!;
     this.colors = Object.keys(this.bean.colors);
-  }
-
-  doll(seat: number): Doll {
-    const who = CAST[((seat % CAST.length) + CAST.length) % CAST.length]!;
-    let doll = this.cast.get(who);
-    if (!doll) {
-      const { parts, book } = this.from.dolls;
-      const pal = book.palettes[who] ?? {};
-      const mine = parts.filter(({ extras: { cat, var: part } }) => {
-        if (cat === 'base') return true;
-        // 戴著帽子：用壓在帽子下的那一頂頭髮
-        return part === who && cat !== 'hairbare' && cat !== 'hairtop';
-      });
-      doll = {
-        model: jointed(mine, (p) => painted(p, pal, book.gloss[p.extras.var ?? ''] ?? {})),
-        stride: book.stride[who] ?? 1,
-        lift: book.lift[who] ?? 0.12,
-      };
-      this.cast.set(who, doll);
-    }
-    return doll;
   }
 
   /** 客人的顏色跟著單號走；單號是伺服器給的，每個人看到的顏色都一樣 */

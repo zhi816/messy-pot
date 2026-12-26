@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { boardView } from '../../src/client/play/model/hud.ts';
+import { TICK_HZ } from '../../src/shared/config.ts';
 import { standCells } from '../../src/shared/grid.ts';
 import { RAW_LEVELS } from '../../src/shared/levels/data.ts';
 import {
@@ -217,5 +219,31 @@ describe('關卡資料', () => {
         ).toBe(true);
       }
     });
+  });
+});
+
+describe('開放中的關卡，開工後時間會走、客人會來（問題 21）', () => {
+  const cases = LEVELS.filter((l) => !isSoon(l.id)).flatMap((l) =>
+    CREWS.map((crew) => [l.id, crew, l] as const),
+  );
+  it('五關都有測到', () => {
+    expect(cases).toHaveLength(5 * CREWS.length);
+  });
+  it.each(cases)('%s，%i 人：什麼都不做，時間照走、新客人照來', (_, crew, level) => {
+    const game = new Game(level, crew);
+    for (let seat = 0; seat < crew; seat++) game.addChef(seat);
+    const clock = () => boardView(new Map(Object.entries(game.entities())), game.tick, level)?.seconds;
+    expect(clock()).toBe(level.seconds);
+    // 開門那一刻的客人在建立關卡時就排好了，不會再發事件；這裡數的是之後才來的
+    expect(Object.keys(game.entities()).some((k) => /^o\d/.test(k))).toBe(true);
+    let guests = 0;
+    for (let sec = 1; sec <= 75; sec++) {
+      for (let n = 0; n < TICK_HZ; n++) {
+        game.step();
+        guests += game.takeEvents().filter((e) => e.e === 'order').length;
+      }
+      expect(clock()).toBe(level.seconds - sec);
+    }
+    expect(guests).toBeGreaterThanOrEqual(1);
   });
 });

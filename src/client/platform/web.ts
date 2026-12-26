@@ -10,6 +10,7 @@ import { type Api, type ApiResult, createApi } from './api.ts';
 import { browserLegacyCopy, createInvite, type InviteParts } from './invite.ts';
 import {
   browserBytes,
+  DEFAULT_NAME,
   freshGuest,
   loadProfile,
   parseProfile,
@@ -68,6 +69,7 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
   const records = signal<Records>(mergeRecords(new Map(), parseRecords(readJson(store, 'records'))));
   const login = signal<string | null>(parseLogin(store.get('login')));
   let dirty = saved.dirty;
+  let own = saved.own === true;
   let failures = 0;
   let timer: unknown = null;
   let syncing: Promise<Outcome> | null = null;
@@ -80,7 +82,7 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
 
   // ───────── 本機狀態 ─────────
 
-  const persist = () => saveProfile(store, { profile: profile.peek(), named: named.peek(), dirty });
+  const persist = () => saveProfile(store, { profile: profile.peek(), named: named.peek(), dirty, own });
 
   const setRecords = (next: Records) => {
     if (next === records.peek()) return;
@@ -92,10 +94,27 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
     store.set('login', login.peek() ?? '');
   };
 
-  /** 換成全新的訪客，名字與外觀留著 */
+  /**
+   * 建了 ID 卻沒取過暱稱：拿 ID 當暱稱，朋友在房間裡才認得出來。
+   * 自己打的名字永遠不動，就算剛好打了預設的那個。
+   */
+  const nameAfterLogin = () => {
+    const id = login.peek();
+    const mine = profile.peek();
+    const name = id && !own && mine.name === DEFAULT_NAME ? parseName(id) : null;
+    if (!name) return;
+    profile.value = { ...mine, name };
+    named.value = true;
+    dirty = true;
+  };
+
+  /** 換成全新的訪客，名字與外觀留著；借 ID 來用的暱稱跟著那個 ID 走，不留 */
   const reset = () => {
-    const { name, look } = profile.peek();
+    const { name: old, look } = profile.peek();
+    const borrowed = !own && old === login.peek();
+    const name = borrowed ? DEFAULT_NAME : old;
     batch(() => {
+      if (borrowed) named.value = false;
       profile.value = freshGuest(bytes, name, look);
       setRecords(new Map());
       setLogin(null);
@@ -138,9 +157,11 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
         const name = parseName(body.name) ?? mine.name;
         const look = parseLook(body.look);
         if (name !== mine.name || JSON.stringify(look) !== JSON.stringify(mine.look)) {
+          if (name !== mine.name) own = false;
           profile.value = { ...mine, name, look };
         }
       }
+      nameAfterLogin();
     });
     persist();
     return dirty ? 'again' : 'ok';
@@ -221,13 +242,18 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
       named.value = true;
       setLogin(body.login);
       setRecords(mergeRecords(kept, parseRecords(body.records)));
+      dirty = unsent;
+      if (!unsent) own = false;
+      nameAfterLogin();
     });
     spare = null;
-    dirty = unsent;
     persist();
     return true;
   };
 
+  // 以前建的 ID 沒有順便改暱稱，開起來就補上
+  batch(nameAfterLogin);
+  if (dirty) persist();
   void sync();
   page.listen((e) => {
     if ((e === 'online' || e === 'visible') && (dirty || failures > 0)) void sync();
@@ -245,6 +271,7 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
           profile.value = { ...old, name: name ?? old.name, look };
           if (name) named.value = true;
         });
+        if (name) own = true;
         dirty = true;
         persist();
         later(SETTLE_MS);

@@ -107,7 +107,7 @@
 
 ## 5. 聲音的使用位置
 
-**背景音樂是 11 個 `.m4a`（合計約 6.7 MB），打開音樂、進店才下載，不算首次載入**，由 `scripts/check-size.mjs` 另外把關（ADR-0050）。其他聲音在 `src/client/audio/` 用 Web Audio 即時合成，包含在 `play-*.js`。`src/client/audio/sfx.ts:15-226` 定義 52 個 SFX；沒有可列為「找不到的檔案」的聲音檔。
+**背景音樂是 11 個 `.m4a`（合計約 6.7 MB），打開音樂、進店才下載，不算首次載入**，由 `scripts/check-size.mjs` 另外把關（ADR-0052）。其他聲音在 `src/client/audio/` 用 Web Audio 即時合成，包含在 `play-*.js`。`src/client/audio/sfx.ts:15-226` 定義 52 個 SFX；沒有可列為「找不到的檔案」的聲音檔。
 
 | 聲音種類 | 定義位置 | 使用／接線位置 |
 |---|---|---|

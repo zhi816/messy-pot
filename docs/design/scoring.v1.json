@@ -36,7 +36,6 @@
   "work": { "walkCellsPerSec": 4.2, "walkFactor": 1.1, "actionSec": 0.6, "unattendedRatio": 0.5 },
   "patience": { "timesWork": 2.5, "minSec": 45, "maxSec": 150 },
   "lastOrderSec": 30,
-  "teachStartMaxSec": 60,
   "namedCheckout": {
     "_說明": "客人指名結帳，見 BENCHMARK.md §4.5。只在每個場地第 fromLevelIndex 關起、連線玩家至少 minConnected 人時出現，同時最多一位。時限＝graceSec＋被指名的人走到那裡的秒數×walkMargin。超過後每 everySec 秒少收 amount，最少收菜價的 floorRatio；從開始叫人算起 anyoneAfterSec 秒後，誰都可以收。gapSec 從上一次收完錢算起。",
     "fromLevelIndex": 4, "minConnected": 2, "firstSec": 40,

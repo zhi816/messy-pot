@@ -71,7 +71,9 @@ describe('測試版的關卡（ADR-0048）', () => {
     await finish(code, [a], 0);
     await a.phase('result');
     a.send({ t: 'again' });
-    await a.phase('countdown'); // 已經載好了，直接倒數
+    await a.phase('loading');
+    a.send({ t: 'loaded' });
+    await a.phase('playing');
     expect(a.room?.level).toBe('4-2');
   });
 });

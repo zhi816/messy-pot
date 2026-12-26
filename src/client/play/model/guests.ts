@@ -41,6 +41,11 @@ export interface GuestPose {
 }
 
 const EPS = 1e-6;
+/** 開工時就在的客人從門口走到位子要幾個 tick（2 秒）。只是畫面，訂單從第 0 個 tick 就算 */
+export const OPENING_WALK = 40;
+/** 這張單的客人開工時就在，現在還在走進來 */
+export const walkingIn = (order: Pick<OrderWire, 'b'>, tick: number): boolean =>
+  order.b === 0 && tick < OPENING_WALK;
 /** 超過這個 tick 跳躍（3 秒）視為重連或時間回捲：清空進行中的離開動畫、直接對齊快照 */
 const RECONNECT_JUMP_TICKS = 60;
 const NUDGE_NEAR = 0.45;
@@ -292,11 +297,7 @@ export class GuestTracker {
     });
   }
 
-  update(
-    entities: ReadonlyMap<string, Json>,
-    tick: number,
-    opts?: { countdownProgress?: number },
-  ): GuestPose[] {
+  update(entities: ReadonlyMap<string, Json>, tick: number): GuestPose[] {
     const jumped =
       this.prevTick !== null && (tick < this.prevTick || tick - this.prevTick > RECONNECT_JUMP_TICKS);
     if (jumped) {
@@ -307,12 +308,9 @@ export class GuestTracker {
     }
 
     const walksNow = new Map<number, ActiveWalk>();
-    const tableOrders = new Map<string, { seed: number; explicit: boolean }>();
+    const tableOrders = new Map<string, { seed: number; explicit: boolean; coming: boolean }>();
     const seatGuestSeeds = new Map<string, number>();
-    const counterNow = new Map<
-      number,
-      { stand: number; hasOrder: boolean; seed: number; explicit: boolean }
-    >();
+    const counterNow = new Map<number, { stand: number; coming: boolean; seed: number; explicit: boolean }>();
     const seatedOrderIds = new Set<number>();
     const eatingSeats = new Set<string>();
     const againSeats = new Set<string>();
@@ -338,9 +336,9 @@ export class GuestTracker {
         const o = value as unknown as OrderWire;
         const seed = o.guest ?? id;
         const explicit = o.guest !== undefined;
-        if (o.at && this.isSeatStation(o.at)) tableOrders.set(o.at, { seed, explicit });
-        else if (o.stand !== undefined)
-          counterNow.set(id, { stand: o.stand, hasOrder: true, seed, explicit });
+        const coming = walkingIn(o, tick);
+        if (o.at && this.isSeatStation(o.at)) tableOrders.set(o.at, { seed, explicit, coming });
+        else if (o.stand !== undefined) counterNow.set(id, { stand: o.stand, coming, seed, explicit });
       } else if (tag === 's') {
         const wire = value as unknown as StationWire;
         if (wire.eat !== undefined && this.isSeatStation(key)) eatingSeats.add(key);
@@ -359,7 +357,7 @@ export class GuestTracker {
     if (pending) {
       counterNow.set(pending.id, {
         stand: pending.stand,
-        hasOrder: false,
+        coming: false,
         seed: pending.id,
         explicit: false,
       });
@@ -370,7 +368,7 @@ export class GuestTracker {
       const id = call.id ?? this.prevCounterIdAtStand(call.stand) ?? hashKey(`n:${call.stand}`);
       counterNow.set(id, {
         stand: call.stand,
-        hasOrder: false,
+        coming: false,
         seed: call.guest ?? id,
         explicit: call.guest !== undefined,
       });
@@ -413,7 +411,6 @@ export class GuestTracker {
     const nextTableOccupants = new Map<string, TableOccupant>();
     const nextCounterOccupants = new Map<number, CounterOccupant>();
     const out: GuestPose[] = [];
-    const cd = opts?.countdownProgress;
 
     // 輸出桌邊客人
     for (const chairId of presentChairs) {
@@ -437,8 +434,8 @@ export class GuestTracker {
 
       nextTableOccupants.set(chairId, { seed, path, x, y, faceYaw, at: chairId });
 
-      if (cd !== undefined && cd < 1 && tick === 0 && orderInfo !== undefined && path.length >= 2) {
-        const pose = guestPoseOnPath(path, 0, 1, Math.max(0, cd));
+      if (orderInfo?.coming && path.length >= 2) {
+        const pose = guestPoseOnPath(path, 0, OPENING_WALK, tick);
         out.push({
           key: `g${seed}`,
           seed,
@@ -477,8 +474,8 @@ export class GuestTracker {
 
       nextCounterOccupants.set(id, { id, seed, stand: info.stand, path, x, y, faceYaw });
 
-      if (cd !== undefined && cd < 1 && tick === 0 && info.hasOrder && path.length >= 2) {
-        const pose = guestPoseOnPath(path, 0, 1, Math.max(0, cd));
+      if (info.coming && path.length >= 2) {
+        const pose = guestPoseOnPath(path, 0, OPENING_WALK, tick);
         out.push({
           key: `g${seed}`,
           seed,

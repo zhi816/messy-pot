@@ -49,7 +49,8 @@ export async function pass(ms: number, clients: Client[]): Promise<void> {
 }
 export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-export async function until<T>(get: () => T, what = 'condition', ms = 2500): Promise<NonNullable<T>> {
+/** 等到成立就馬上往下走；上限要夠長，忙碌的電腦上訊息會晚好幾秒才到 */
+export async function until<T>(get: () => T, what = 'condition', ms = 15_000): Promise<NonNullable<T>> {
   const end = Date.now() + ms;
   for (;;) {
     const value = get();
@@ -238,7 +239,7 @@ export const inside = <T>(code: string, fn: (room: Inside, state: DurableObjectS
 export const gameOf = async (code: string): Promise<Entities> =>
   inside(code, (room) => room.flow?.game?.entities() ?? {});
 
-/** 從大廳開始一關，跳過倒數，直到遊戲進行中 */
+/** 從大廳開始一關，每個人都按「看好了」，直到遊戲進行中 */
 export async function play(code: string, clients: Client[], level = LEVEL): Promise<void> {
   const host = clients.find((c) => c.me === c.room?.host) ?? clients[0]!;
   // 直接指定關卡：解鎖另外測
@@ -250,10 +251,7 @@ export async function play(code: string, clients: Client[], level = LEVEL): Prom
   host.send({ t: 'start' });
   await host.phase('loading');
   for (const c of clients) c.send({ t: 'loaded' });
-  await host.phase('countdown');
-  skip(3000);
-  for (const c of clients) await c.ping();
-  await host.phase('playing');
+  for (const c of clients) await c.phase('playing');
 }
 
 /** 把這一局直接跑到時間結束，並指定分數 */

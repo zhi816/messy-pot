@@ -1,6 +1,8 @@
 import { effect } from '@preact/signals';
 import { render } from 'preact';
 import { browserSeatStore } from '../net/seat-store.ts';
+import { device, guided, guiding, watchInstall } from './install.ts';
+import { homeGuide } from './model/install.ts';
 import { screen, tryLandscape, watchScreen } from './screen.ts';
 import { createStore, type Store } from './store.ts';
 import './styles.css';
@@ -10,6 +12,7 @@ const get = <T extends HTMLElement>(id: string) => document.getElementById(id) a
 const app = get('app');
 
 watchScreen();
+watchInstall();
 effect(() => {
   const { w, h, turned } = screen.value;
   app.style.width = `${w}px`;
@@ -50,7 +53,10 @@ function begin(store: Store): void {
 
   // 玩到一半重新整理，或是取過名字的人點邀請連結：直接進房間。第一次來的人先在首頁填暱稱
   const code = store.platform.invite.roomFromUrl();
-  if (code && (browserSeatStore().get(code) || store.platform.identity.named.peek())) {
+  const seat = code !== null && browserSeatStore().get(code);
+  // 第一次來先教怎麼加到主畫面；玩到一半重新整理的人不要擋他
+  if (!seat && !guided() && homeGuide(device, true).how !== 'none') guiding.value = true;
+  if (code && (seat || store.platform.identity.named.peek())) {
     store.join(code, true);
     // 全螢幕與鎖橫向要等手指碰過畫面，瀏覽器才准
     addEventListener('pointerup', tryLandscape, { once: true });

@@ -1,9 +1,10 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { levelById } from '../../../shared/levels/index.ts';
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { RoomState } from '../../../shared/protocol.ts';
 import type { ChefWire } from '../../../shared/sim/types.ts';
 import type { Session } from '../../contract.ts';
+import { coachSeen } from '../model/hints.ts';
 import { boardView, callView, clock, coachLine, EMOTES, itemName, menuOf } from '../model/hud.ts';
 import { COIN, facePic, heldPic, starPic } from '../model/pictures.ts';
 import { guestsBelow } from '../model/seats.ts';
@@ -73,6 +74,21 @@ function Signal({ session }: { session: Session }) {
   );
 }
 
+/** 教學提示：說完幾秒就淡掉，換下一步或卡住了才再出現。不擋點擊 */
+function Coach({ text }: { text: string | null }) {
+  const said = useRef({ text, at: performance.now() });
+  if (said.current.text !== text) said.current = { text, at: performance.now() };
+  const on = text !== null && coachSeen((performance.now() - said.current.at) / 1000);
+  // 淡掉的時候還要看得到剛才那一句
+  const last = useRef('');
+  if (text) last.current = text;
+  return (
+    <p class={on ? 'coach' : 'coach off'} role="status">
+      {last.current}
+    </p>
+  );
+}
+
 /** 遊戲中的資訊與按鈕。數字一直在變，所以每 0.1 秒重畫；3D 畫面不走這裡 */
 export function Hud({ store, session, room }: Props) {
   useBeat(100);
@@ -117,11 +133,7 @@ export function Hud({ store, session, room }: Props) {
       )}
       <div class="clock">
         <Signal session={session} />
-        {board && (
-          <b class={board.rush ? 'time rush' : 'time'}>
-            {board.seconds === null ? '--:--' : clock(board.seconds)}
-          </b>
-        )}
+        {board && <b class={board.rush ? 'time rush' : 'time'}>{clock(board.seconds)}</b>}
       </div>
       <Button store={store} icon="pause" label="暫停" class="pause" onClick={() => session.pause(true)} />
 
@@ -169,6 +181,7 @@ export function Hud({ store, session, room }: Props) {
       <p class="spoken" role="status">
         {call?.seat === me ? '客人叫你收錢' : call?.seat === null ? '客人等著結帳，誰都可以收' : ''}
       </p>
+      {level.teach && <Coach text={coach} />}
       <div class="news">
         {link === 'reconnecting' && <p class="bad">重新連線中，朋友會先繼續玩…</p>}
         {board?.half && level.change && (
@@ -177,7 +190,6 @@ export function Hud({ store, session, room }: Props) {
           </p>
         )}
         {board?.easy && <p>有人斷線，客人先變少，分數線也降低了</p>}
-        {coach && <p class="coach">{coach}</p>}
       </div>
 
       <BottomSlot>

@@ -6,6 +6,7 @@ import {
   layOut,
   levelPics,
   newDishes,
+  PhotoQueue,
   photoSize,
   scenePic,
   signatureOf,
@@ -32,6 +33,38 @@ describe('選關的圖和字', () => {
   it('難度照場地裡第幾關，超過六關也有字', () => {
     expect(levelsOf('alley-diner').map(hardOf)).toEqual(['入門', '簡單', '普通', '普通', '困難', '困難']);
     expect(hardOf({ ...level('1-6'), index: 9 })).toBe('困難');
+  });
+});
+
+describe('小圖拍的順序', () => {
+  const all = (q: PhotoQueue) => q.next(99);
+  it('等在畫面上的先拍，再來是下一關要用的，選關縮圖最後', () => {
+    const q = new PhotoQueue();
+    for (const k of ['scene:4-1', 'star:on', 'scene:4-2', 'body:2']) q.want(k);
+    q.want('tomato-soup', true);
+    q.want('face:3');
+    expect(all(q)).toEqual(['star:on', 'body:2', 'face:3', 'tomato-soup', 'scene:4-1', 'scene:4-2']);
+    expect(q.take()).toBe('star:on');
+    expect(q.size).toBe(5);
+  });
+  it('排隊中又被要一次就移到前面；只是先準備的不會插隊，也不會重複', () => {
+    const q = new PhotoQueue();
+    for (const k of ['scene:4-1', 'scene:4-2', 'coin']) q.want(k);
+    q.want('scene:4-2', true);
+    expect(all(q)).toEqual(['coin', 'scene:4-1', 'scene:4-2']);
+    q.want('scene:4-2');
+    expect(all(q)).toEqual(['coin', 'scene:4-2', 'scene:4-1']);
+  });
+  it('拍過的不再拍，換了模型才重拍', () => {
+    const q = new PhotoQueue();
+    q.want('coin');
+    q.take();
+    q.want('coin');
+    q.want('coin', true);
+    expect(q.size).toBe(0);
+    q.retake('coin');
+    q.retake('coin');
+    expect(all(q)).toEqual(['coin']);
   });
 });
 

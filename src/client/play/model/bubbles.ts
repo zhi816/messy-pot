@@ -97,6 +97,13 @@ export function waitingBox(width: number, u: number, safe: Insets): Box {
   return { x: (safe.left + width - safe.right - w) / 2, y: safe.top + 6 * u, w, h: 46 * u };
 }
 
+/** 教學提示在上緣正中間，分數和時間之間（styles.css 的 .coach），泡泡和名牌會避開 */
+export const COACH = { w: 256, font: 13 } as const;
+export function coachBox(width: number, u: number, safe: Insets): Box {
+  const w = COACH.w * u;
+  return { x: (safe.left + width - safe.right - w) / 2, y: safe.top + 8 * u, w, h: 27 * u };
+}
+
 /** 尖角離泡泡兩端至少多遠，才不會畫到圓角上 */
 const TIP = 14;
 

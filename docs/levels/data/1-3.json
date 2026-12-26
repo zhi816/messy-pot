@@ -21,16 +21,16 @@
   "orderCycle": [["braised-pork-rice"], ["tomato-soup"]],
   "tutorial": true,
   "teaches": "桌邊服務：先點餐，做好端上桌，再收盤子來洗",
-  "starTune": {"1": [0.2, 0.444, 0.911], "2": [0.381, 0.631, 1.143], "3": [0.4, 0.781, 1.2], "4": [0.434, 0.86, 1.318]},
+  "starTune": {"1": [0.111, 0.378, 0.889], "2": [0.321, 0.512, 0.988], "3": [0.362, 0.686, 1.086], "4": [0.388, 0.767, 1.178]},
   "tables": [{"kind": "round", "at": [2, 4], "size": [1, 1]}, {"kind": "round", "at": [4, 4], "size": [1, 1]}, {"kind": "round", "at": [6, 4], "size": [1, 1]}],
   "generated": {
     "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 39.3, "orders": 6, "fullScore": 225, "stars": [45, 100, 205]},
-      "2": {"intervalSec": 21.9, "orders": 11, "fullScore": 420, "stars": [160, 265, 480]},
-      "3": {"intervalSec": 16.4, "orders": 14, "fullScore": 525, "stars": [210, 410, 630]},
-      "4": {"intervalSec": 14.1, "orders": 17, "fullScore": 645, "stars": [280, 555, 850]}
+      "1": {"intervalSec": 39.3, "orders": 6, "fullScore": 225, "stars": [25, 85, 200]},
+      "2": {"intervalSec": 21.9, "orders": 11, "fullScore": 420, "stars": [135, 215, 415]},
+      "3": {"intervalSec": 16.4, "orders": 14, "fullScore": 525, "stars": [190, 360, 570]},
+      "4": {"intervalSec": 14.1, "orders": 17, "fullScore": 645, "stars": [250, 495, 760]}
     },
     "workSec": {"braised-pork-rice": 35.486, "tomato-soup": 33.762},
     "patienceSec": [88.7, 84.4]

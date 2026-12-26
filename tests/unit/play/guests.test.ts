@@ -4,6 +4,7 @@ import {
   GuestTracker,
   guestPoseOnPath,
   nudgeGuestsFromChefs,
+  OPENING_WALK,
   reversePartialPath,
   seatFacingYaw,
 } from '../../../src/client/play/model/guests.ts';
@@ -54,7 +55,7 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
     ]);
   });
 
-  it('暫停時 tick 不變，進門中客人完全停住；開場倒數從門走進來並於 1 坐好', () => {
+  it('暫停時 tick 不變，進門中客人完全停住；開工時就在的客人從門走進來坐好', () => {
     const lv = levelById('1-3')!;
     const map = parseLevel(lv);
     const chair = map.stations.find((s) => s.kind === 'chair')!;
@@ -62,14 +63,14 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
     const walkTicks = guestWalkTicksForDistance(pathDistance(path));
     const tracker = new GuestTracker(lv, map);
 
-    // 開場倒數：tick=0，countdownProgress=0 在門口，0.5 在路上，1 坐好
+    // 剛開工（第 0 個 tick）在門口，OPENING_WALK 時坐好
     const openEnt = new Map<string, Json>();
     setEnt<OrderWire>(openEnt, 'o0', { r: ['plain-noodles'], got: 0, b: 0, d: null, n: 600, at: chair.id });
-    const atDoor = tracker.update(openEnt, 0, { countdownProgress: 0 })[0]!;
+    const atDoor = tracker.update(openEnt, 0)[0]!;
     expect(atDoor.phase).toBe('entering');
     expect(atDoor.x).toBeCloseTo(path[0]![0], 5);
     expect(atDoor.y).toBeCloseTo(path[0]![1], 5);
-    const seated = tracker.update(openEnt, 0, { countdownProgress: 1 })[0]!;
+    const seated = tracker.update(openEnt, OPENING_WALK)[0]!;
     expect(seated.phase).toBe('seated');
     expect(seated.moving).toBe(false);
     expect(seated.x).toBeCloseTo(chair.x, 5);
@@ -196,7 +197,7 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
     const t16 = new GuestTracker(l16, map16);
 
     const e1 = new Map<string, Json>();
-    setEnt<OrderWire>(e1, 'o5', { r: ['plain-noodles'], got: 0, b: 0, d: 500, n: 500, at: chair.id });
+    setEnt<OrderWire>(e1, 'o5', { r: ['plain-noodles'], got: 0, b: 1, d: 501, n: 500, at: chair.id });
     expect(t16.update(e1, 10)[0]).toMatchObject({ seed: 5, phase: 'seated', at: chair.id });
 
     const e2 = new Map<string, Json>();
@@ -224,7 +225,7 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
     const [sx, sy] = l24.stand![3]!;
 
     const c1 = new Map<string, Json>();
-    setEnt<OrderWire>(c1, 'o12', { r: ['milk-tea'], got: 0, b: 0, d: 500, n: 500, stand: 3, named: 1 });
+    setEnt<OrderWire>(c1, 'o12', { r: ['milk-tea'], got: 0, b: 1, d: 500, n: 500, stand: 3, named: 1 });
     expect(t24.update(c1, 10)[0]).toMatchObject({ seed: 12, phase: 'seated', stand: 3, x: sx, y: sy });
 
     const c2 = new Map<string, Json>();
@@ -476,7 +477,7 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
     const cA = new GuestTracker(l24, map24);
     const cB = new GuestTracker(l24, map24);
     const cPrev = new Map<string, Json>();
-    setEnt<OrderWire>(cPrev, 'o3', { r: ['milk-tea'], got: 0, b: 0, d: 500, n: 500, stand: 2 });
+    setEnt<OrderWire>(cPrev, 'o3', { r: ['milk-tea'], got: 0, b: 1, d: 500, n: 500, stand: 2 });
     cA.update(cPrev, 5);
     expect(cA.update(cEnt, 25)[0]!.seed).toBe(3);
     expect(cB.update(cEnt, 25)[0]!.seed).toBe(3);

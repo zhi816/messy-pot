@@ -602,7 +602,7 @@ class Part:
         s.r = r; s.item = p['item']; s.steps = p['steps']; s.k = 0; s.at = None; s.ready = 0; s.busy = False; s.left = batch; s.touched = False; s.see = None; s.burnt = 0
 
 def play(m, n, skills, seed):
-    rng = random.Random(seed); lv = m.lv; sg = STAGE[lv['index']]; T = sg['levelSec']; warm = 15 if lv.get('tutorial') else 0; T += warm
+    rng = random.Random(seed); lv = m.lv; sg = STAGE[lv['index']]; T = sg['levelSec']
     todo, k0, W, gap, wr = plan(m, n, 60); M = target(todo[:k0]); cut = T - max(CFG['lastOrderSec'], W); todo = list(todo)
     tableM = lv['service'] == 'table'; wash = lv['features']['wash']
     mood = math.exp(rng.gauss(0, .08)); sk = []
@@ -622,8 +622,8 @@ def play(m, n, skills, seed):
         d, a = m.to(c, p); return d / SPEED * sk[i]['walk'] * crowd * rng.uniform(.9, 1.2) + TAP, a
     def free_near(c, kind):
         o = [p for p in m.by.get(kind, []) if p not in occ]; return m.near(c, o) if o else None
-    named = n >= NC['minConnected'] and lv['index'] >= NC['fromLevelIndex']; ngap = NC['gapSec'].get(str(lv['index']), 0); nlast = NC['firstSec'] + warm - ngap; nturn = rng.randrange(n); call = active = None; stat.update(named=0, late=0, shrink=0)
-    shut = {tuple(p) for p in (lv.get('change') or {}).get('opens', [])}; at = (lv.get('change') or {}).get('atSec', 0) + warm
+    named = n >= NC['minConnected'] and lv['index'] >= NC['fromLevelIndex']; ngap = NC['gapSec'].get(str(lv['index']), 0); nlast = NC['firstSec'] - ngap; nturn = rng.randrange(n); call = active = None; stat.update(named=0, late=0, shrink=0)
+    shut = {tuple(p) for p in (lv.get('change') or {}).get('opens', [])}; at = (lv.get('change') or {}).get('atSec', 0)
     is_open = lambda p: (p not in shut or t >= at) and not (call and not tableM and call['at'] == p)
     def putdown(c):
         o = [p for p in m.puts if p not in occ]; return m.near(c, o) if o else None
@@ -647,7 +647,7 @@ def play(m, n, skills, seed):
         tb = None
         if tableM:
             tb = next(p for p, v in tables.items() if v is None and is_open(p))
-        q = dict(o=o, items=items, t0=now, pat=pat + (warm if now < 1 else 0), took=not tableM, busy=False, tb=tb, gone=False)
+        q = dict(o=o, items=items, t0=now, pat=pat, took=not tableM, busy=False, tb=tb, gone=False)
         if tb: tables[tb] = q
         return q
     def parts_of(it):
@@ -856,7 +856,7 @@ def play(m, n, skills, seed):
         while ev and ev[0][0] <= t: heapq.heappop(ev)[2]()
         if len(orders) >= INIT[n]: low_since = t
         while todo:
-            base = todo[0][0] + shift + (warm if todo[0][0] > 0 else 0)
+            base = todo[0][0] + shift
             early = base > t
             if early and t - low_since < CFG['refillAfterSec']: break
             if len(orders) >= CAP[n] or tableM and all(v is not None or not is_open(p) for p, v in tables.items()): break

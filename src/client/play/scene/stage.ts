@@ -264,8 +264,8 @@ export class Stage {
 
     const done: { box: Box; trim: boolean }[] = [];
     for (const { shot, box } of jobs) {
-      const { shape, pitch = 0.72, frame, skin, scene: wide } = shot;
-      const mesh = this.mesh(shape, skin ? this.skin : this.toy, wide !== undefined);
+      const { shape, pitch = 0.72, frame, material, scene: wide } = shot;
+      const mesh = this.mesh(shape, material ? this[material] : this.toy, wide !== undefined);
       scene.add(mesh);
       // WebGL 的 y 從下面算起
       const at = [box.x / dpr, (tall - box.y - box.h) / dpr, box.w / dpr, box.h / dpr] as const;
