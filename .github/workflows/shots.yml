@@ -12,10 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [after, before]
+        what: [after]
         include:
-          - { what: after, args: '-g 音樂開關', ref: '' }
-          - { what: before, args: '-g 音樂開關', ref: mac/browser-test }
+          - { what: after, args: '', ref: '' }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -40,4 +39,4 @@ jobs:
       - if: always()
         run: |
           cd test-results/shots/music 2>/dev/null || exit 0
-          i=0; for f in *.jpg; do echo "NAME s$i $f"; base64 -w 6000 "$f" | sed "s/^/IMG s$i /"; i=$((i+1)); done
+          i=0; for f in *.png; do echo "NAME s$i $f"; base64 -w 6000 "$f" | sed "s/^/IMG s$i /"; i=$((i+1)); done
