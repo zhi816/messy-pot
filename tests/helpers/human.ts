@@ -117,6 +117,12 @@ export interface HumanRunOptions {
   profile: HumanProfileName | HumanProfile;
   seed: number;
   inspect?: (game: Game) => void;
+  /** 換一種開局（例如試排別的來客時間）；不給就是正常的關卡 */
+  create?: (level: LevelDef, crew: number) => Game;
+  /** 這個人找不到事做，到 until 之前都閒著 */
+  idle?: (seat: number, from: number, until: number) => void;
+  /** 只有前幾位會動手，其他人站著；用來看一個人能不能扛全場 */
+  active?: number;
 }
 
 export interface HumanRunResult {
@@ -175,7 +181,7 @@ interface Actor {
 export function playHuman(level: LevelDef, crew: number, options: HumanRunOptions): HumanRunResult {
   const profile = typeof options.profile === 'string' ? HUMAN_PROFILES[options.profile] : options.profile;
   const rng = mulberry32(options.seed);
-  const game = new Game(level, crew);
+  const game = options.create?.(level, crew) ?? new Game(level, crew);
   const stats: HumanStats = {
     hesitations: 0,
     wrongItems: 0,
@@ -217,6 +223,7 @@ export function playHuman(level: LevelDef, crew: number, options: HumanRunOption
     let dirty = false;
 
     for (const actor of actors) {
+      if (actor.seat >= (options.active ?? crew)) continue;
       const chef = game.chefs.get(actor.seat)!;
       const tick = game.tick;
 
@@ -309,6 +316,7 @@ export function playHuman(level: LevelDef, crew: number, options: HumanRunOption
       let pick = actor.bot.think({ level, map: game.map, tick, entities: viewEntities });
       if (!pick) {
         actor.ready = tick + randInt(rng, 4, 10);
+        options.idle?.(actor.seat, tick, actor.ready);
         continue;
       }
 
