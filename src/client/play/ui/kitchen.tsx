@@ -146,7 +146,7 @@ export function Hud({ store, session, room }: Props) {
             onClick={() => session.drop()}
           >
             <Pic store={store} id={heldPic(held, level)} />
-            <small>放下</small>
+            <small>{held.t === 'plate' && held.n ? `×${held.n} 放下` : '放下'}</small>
           </Button>
         )}
         <Button

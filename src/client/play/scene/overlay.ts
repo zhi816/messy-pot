@@ -127,6 +127,10 @@ const PAYER = 'pay';
 type Head = Point & { chin: number };
 const NO_PLAN: Plan = { places: new Map(), orders: new Map(), pays: new Map(), spares: new Map() };
 
+/** 檯面上那一疊、水槽裡洗好還沒拿走的，有幾個乾淨的 */
+const cleanOn = (s: Station, wire: StationWire): number =>
+  s.kind === 'sink' ? (wire.n ?? 0) : wire.i?.t === 'plate' ? (wire.i.n ?? 0) : 0;
+
 /** 小圖：名字見 model/pictures.ts */
 export type Icons = ReadonlyMap<string, HTMLImageElement>;
 
@@ -408,6 +412,9 @@ export class Overlay {
       if (done > 0) this.pie(at, 13, done, s.kind === 'sink' ? WATER : MOOD.green);
       return;
     }
+    // 疊著幾個乾淨的：3D 的盤子很薄，看不出幾個，標數字
+    const stacked = cleanOn(s, wire);
+    if (stacked > 1) this.text(`×${stacked}`, at.x, at.y, 14 * u, CREAM, INK);
     if (!wire.cook || !s.item) return;
     const process = s.item as Process;
     const state = heatState(process, wire.cook, tick);
@@ -855,7 +862,7 @@ export class Overlay {
     const out: Box[] = [];
     for (const s of map.stations) {
       const wire = entities.get(s.id) as StationWire | undefined;
-      if (!wire?.cook && !(s.kind === 'buffet' && wire?.buf)) continue;
+      if (!wire?.cook && !(s.kind === 'buffet' && wire?.buf) && !(wire && cleanOn(s, wire) > 1)) continue;
       const p = this.badgeAt(f, s);
       out.push({ x: p.x - 20, y: p.y - 14, w: 40, h: 28 });
     }
