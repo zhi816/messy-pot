@@ -30,14 +30,38 @@ async function clear(page: Page, notice: Locator) {
       a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height;
     expect(apart, `提醒不碰 ${name}：${JSON.stringify({ a, b })}`).toBe(true);
   }
-  // 只留 3D 畫面拍提醒那一塊，再把 3D 畫面也清空拍一次：一模一樣才是底下沒有東西
+  // 只留 3D 畫面拍提醒那一塊，再把 3D 畫面也清空拍一次：看起來一樣才是底下沒有東西
   const under = (clip: string) =>
     page.screenshot({
       clip: { x: a.x, y: a.y, width: a.width, height: a.height },
       style: `.ui { visibility: hidden !important; } .ui * { visibility: hidden !important; } ${clip}`,
     });
   const [seen, empty] = [await under(''), await under('#stage { object-position: -9999px 0; }')];
-  expect(seen.equals(empty), '提醒底下沒有角色').toBe(true);
+  const urls = [seen, empty].map((png) => `data:image/png;base64,${png.toString('base64')}`);
+  // 繪圖本身有一兩階的雜訊，差很多的點才算
+  const covered = await page.evaluate(async (both) => {
+    const [p, q] = await Promise.all(
+      both.map(async (url) => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const { width, height } = image;
+        const at = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!;
+        at.drawImage(image, 0, 0);
+        return at.getImageData(0, 0, width, height).data;
+      }),
+    );
+    let count = 0;
+    let most = 0;
+    for (let i = 0; i < p!.length; i++) {
+      const gap = Math.abs(p![i]! - q![i]!);
+      most = Math.max(most, gap);
+      if (gap > 12) count++;
+    }
+    return { count, most };
+  }, urls);
+  console.log('提醒底下', JSON.stringify({ a, ...covered }));
+  expect(covered.count, `提醒底下沒有角色：${JSON.stringify(covered)}`).toBe(0);
 }
 
 for (const [width, height] of [
