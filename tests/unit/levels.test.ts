@@ -54,7 +54,20 @@ describe('測試版先開哪些關（ADR-0048）', () => {
   it('鎖住的編號都是真的關卡；其餘 12 關新玩家直接能選', () => {
     expect([...RELEASE.soon].sort()).toEqual(SOON);
     expect(RELEASE.soon.filter((id) => !levelById(id))).toEqual([]);
-    expect(open()).toEqual(['4-1', '4-2', '4-3', '4-4', '4-5', '4-6', '5-1', '5-2', '5-3', '5-4', '5-5', '5-6']);
+    expect(open()).toEqual([
+      '4-1',
+      '4-2',
+      '4-3',
+      '4-4',
+      '4-5',
+      '4-6',
+      '5-1',
+      '5-2',
+      '5-3',
+      '5-4',
+      '5-5',
+      '5-6',
+    ]);
     expect(open()).toHaveLength(12);
   });
 

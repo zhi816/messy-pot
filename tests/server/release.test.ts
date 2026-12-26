@@ -14,7 +14,20 @@ describe('測試版的關卡（ADR-0048）', () => {
   it('新玩家一進房就能選 12 關，每一關都選得到', async () => {
     const a = await Client.join(await newRoom());
     expect(a.room?.unlocked).toEqual(OPEN);
-    expect(OPEN).toEqual(['4-1', '4-2', '4-3', '4-4', '4-5', '4-6', '5-1', '5-2', '5-3', '5-4', '5-5', '5-6']);
+    expect(OPEN).toEqual([
+      '4-1',
+      '4-2',
+      '4-3',
+      '4-4',
+      '4-5',
+      '4-6',
+      '5-1',
+      '5-2',
+      '5-3',
+      '5-4',
+      '5-5',
+      '5-6',
+    ]);
     for (const level of OPEN) {
       a.send({ t: 'pick', level });
       await a.ping();
