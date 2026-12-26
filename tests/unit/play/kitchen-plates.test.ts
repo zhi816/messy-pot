@@ -22,6 +22,7 @@ import { type FoodBook, Kit, type Manifest, type Part } from '../../../src/clien
 import { kitchenItemScale, kitchenPlateScale, PlayView } from '../../../src/client/play/scene/play-view.ts';
 import { Stage } from '../../../src/client/play/scene/stage.ts';
 import {
+  KITCHEN_DRINK_SCALE,
   KITCHEN_PLATE_SCALE,
   type ShopPlan,
   SINK_CLEAN_SCALE,
@@ -88,6 +89,11 @@ describe('W61：放大廚房裡的盤子（試玩問題 18），不動客人桌�
       ).toBe(KITCHEN_PLATE_SCALE);
       expect(kitchenItemScale({ kind }, 'plate', { t: 'food', p: 'tomato' })).toBe(1);
       expect(kitchenItemScale({ kind }, 'plate', undefined)).toBe(1);
+      // 工作檯上的先備飲料／冰淇淋放大 1.8x，且不限盤子容器（4-4 外帶盒關卡也同樣放大）
+      for (const drink of ['cola', 'ice-cream', 'pour(cup)'] as const) {
+        expect(kitchenItemScale({ kind }, 'plate', { t: 'food', p: drink })).toBe(KITCHEN_DRINK_SCALE);
+        expect(kitchenItemScale({ kind }, 'box', { t: 'food', p: drink })).toBe(KITCHEN_DRINK_SCALE);
+      }
     }
 
     // 水槽：舊版 0.85（符合既有水槽與格位寬度）、新版依瀝水架／水面限制
@@ -96,12 +102,15 @@ describe('W61：放大廚房裡的盤子（試玩問題 18），不動客人桌�
     expect(kitchenPlateScale({ kind: 'sink' }, 'plate', false, fakeTheme)).toBe(SINK_CLEAN_SCALE);
     expect(kitchenPlateScale({ kind: 'sink' }, 'plate', true, fakeTheme)).toBe(SINK_DIRTY_SCALE);
 
-    // 客人桌與椅子：維持 1（實際大小由 model/plates.ts 決定）
+    // 客人桌與椅子：維持 1（實際大小由 model/plates.ts 決定；飲料／冰淇淋回客人桌也恢復正常尺寸）
     for (const kind of ['table', 'chair'] as const) {
       expect(kitchenPlateScale({ kind }, 'plate', false)).toBe(1);
       expect(kitchenPlateScale({ kind }, 'plate', true)).toBe(1);
       expect(kitchenPlateScale({ kind }, 'plate', false, fakeTheme)).toBe(1);
       expect(kitchenItemScale({ kind }, 'plate', { t: 'plate', c: [] })).toBe(1);
+      for (const drink of ['cola', 'ice-cream', 'pour(cup)'] as const) {
+        expect(kitchenItemScale({ kind }, 'plate', { t: 'food', p: drink })).toBe(1);
+      }
     }
 
     // 非盤子容器（例如 4-4 外帶披薩盒）不放大
@@ -222,6 +231,26 @@ describe('W61：放大廚房裡的盤子（試玩問題 18），不動客人桌�
       }
       expect(chairSpot.dirty.size).toBeCloseTo(tableExtra.dirty.scale, 5);
       expect(chairSpot.dirty.mesh.scale.x).toBeCloseTo(tableExtra.dirty.scale, 4);
+
+      // 飲料／冰淇淋放在工作檯上放大為 KITCHEN_DRINK_SCALE (1.8x)，端回客人桌仍恢復正常桌上縮放
+      for (const drink of ['cola', 'ice-cream'] as const) {
+        entities.set(counter.id, { i: { t: 'food', p: drink } });
+        entities.set(chair.id, { eat: 100, got: [drink] });
+        for (let i = 40; i < 60; i++) {
+          view.update({
+            dt: 0.05,
+            tick: i,
+            chefs: [],
+            entities: entities as never,
+            terrain: null,
+            me: 0,
+          });
+        }
+        expect(counterSpot.item.size).toBe(KITCHEN_DRINK_SCALE);
+        expect(counterSpot.item.mesh.scale.x).toBeCloseTo(KITCHEN_DRINK_SCALE, 4);
+        expect(chairSpot.dishes[0]!.size).toBeCloseTo(tableLayout.scale, 5);
+        expect(chairSpot.dishes[0]!.mesh.scale.x).toBeCloseTo(tableLayout.scale, 4);
+      }
 
       view.dispose();
     }
