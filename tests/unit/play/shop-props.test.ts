@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { worldX, worldZ } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import type { Part } from '../../../src/client/play/scene/kit.ts';
+import { levelById } from '../../../src/shared/levels/index.ts';
+import { parseLevel } from '../../../src/shared/levels/parse.ts';
 
 /**
  * 店面模型裡的東西都不能互動：拿得到的食材箱是另外疊上去的工具模型（tools.glb）。
@@ -146,7 +149,7 @@ async function faces(id: string): Promise<{ p: number[][]; slot: string[] }[]> {
   return out;
 }
 
-describe('4-4 拿盒子的兩格和磚窯', () => {
+describe('4-4 拿盒子的兩格', () => {
   // 盤架和盒子由遊戲畫，數量跟著遊戲走；店面模型再放一個就疊成兩層
   it.each([-4.5, 4.5])('x=%s 那一格的檯面上，店面模型沒有東西', async (x) => {
     const on = (await faces('4-4')).filter((f) =>
@@ -157,14 +160,67 @@ describe('4-4 拿盒子的兩格和磚窯', () => {
     );
     expect(on).toEqual([]);
   });
+});
 
-  // 淺色圓片看起來像窯裡已經有一片生餅（問題 34）
-  it('空窯的窯底是深色', async () => {
-    const floor = (await faces('4-4')).filter((f) =>
-      f.p.every(
-        ([px, py, pz]) => Math.abs(px!) < 0.2 && py! > 0.523 && py! < 0.527 && pz! > -2.07 && pz! < -0.18,
-      ),
+// 淺色圓片看起來像窯裡已經有一片生餅（問題 34）
+describe('披薩館每座空窯的窯底是深色', () => {
+  it.each(['4-1', '4-2', '4-3', '4-4', '4-5', '4-6'])('%s', async (id) => {
+    const map = parseLevel(levelById(id)!);
+    const kilns = map.stations.filter((k) => k.kind === 'stove' && k.item === 'bake');
+    expect(kilns.length).toBeGreaterThan(1);
+    const all = await faces(id);
+    for (const k of kilns) {
+      const [cx, cz] = [worldX(map.grid.w, k.x), worldZ(map.grid.h, k.y)];
+      const floor = all.filter((f) =>
+        f.p.every(
+          ([x, y, z]) => Math.abs(x! - cx) < 0.26 && Math.abs(z! - cz) < 0.26 && y! > 0.5215 && y! < 0.527,
+        ),
+      );
+      // ember 是窯底外圈的炭火光
+      const seen = floor.flatMap((f) => f.slot).filter((s) => s !== 'ember');
+      expect(new Set(seen), `${id} ${k.x},${k.y}`).toEqual(new Set(['kick']));
+    }
+  });
+});
+
+describe('飲料機看得出是飲料機：和 4-4 同一台，出水口朝鏡頭（問題 36）', () => {
+  /** 某一格檯面上的零件，紅色在 4-3 叫 cola。back：往後牆那邊收多少（4-2 的牆上層板在機器後面） */
+  const machine = async (id: string, cx: number, cz: number, back = 0.36) =>
+    (await faces(id))
+      .filter((f) =>
+        f.p.every(
+          (p) =>
+            Math.abs(p[0]! - cx) < 0.33 &&
+            p[2]! > cz - back &&
+            p[2]! < cz + 0.36 &&
+            p[1]! > 0.515 &&
+            p[1]! < 1.05,
+        ),
+      )
+      .map((f) => ({ p: f.p, slot: f.slot[0] === 'cola' ? 'red' : f.slot[0]! }));
+  const bySlot = (part: { slot: string }[]) =>
+    Object.fromEntries(
+      ['red', 'trim', 'metal', 'woodDark'].map((s) => [s, part.filter((f) => f.slot === s).length]),
     );
-    expect(new Set(floor.flatMap((f) => f.slot))).toEqual(new Set(['kick']));
+  const mid = (part: { p: number[][] }[], axis: number) =>
+    part.flatMap((f) => f.p.map((p) => p[axis]!)).reduce((a, b) => a + b, 0) / (part.length * 3);
+
+  it.each([
+    ['4-2', -3, -3],
+    ['4-3', 0, 3],
+  ] as const)('%s', async (id, cx, cz) => {
+    const mine = await machine(id, cx, cz, 0.27);
+    expect(bySlot(mine)).toEqual(bySlot(await machine('4-4', 4.5, 0.375)));
+    const spouts = mine.filter((f) => f.slot === 'woodDark');
+    expect(
+      mid(spouts, 2) -
+        mid(
+          mine.filter((f) => f.slot === 'red'),
+          2,
+        ),
+    ).toBeGreaterThan(0.1);
+    // 左右各一個出水口
+    expect(spouts.some((f) => f.p.every((p) => p[0]! < cx - 0.05))).toBe(true);
+    expect(spouts.some((f) => f.p.every((p) => p[0]! > cx + 0.05))).toBe(true);
   });
 });
