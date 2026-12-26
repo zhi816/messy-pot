@@ -117,6 +117,10 @@ export interface HumanRunOptions {
   profile: HumanProfileName | HumanProfile;
   seed: number;
   inspect?: (game: Game) => void;
+  /** 換一種開局（例如試排別的來客時間）；不給就是正常的關卡 */
+  create?: (level: LevelDef, crew: number) => Game;
+  /** 機器人做決定之前可以改它看到的畫面（例如備料時間讓它照菜單先做） */
+  view?: (entities: Map<string, Json>, game: Game) => void;
 }
 
 export interface HumanRunResult {
@@ -175,7 +179,7 @@ interface Actor {
 export function playHuman(level: LevelDef, crew: number, options: HumanRunOptions): HumanRunResult {
   const profile = typeof options.profile === 'string' ? HUMAN_PROFILES[options.profile] : options.profile;
   const rng = mulberry32(options.seed);
-  const game = new Game(level, crew);
+  const game = options.create?.(level, crew) ?? new Game(level, crew);
   const stats: HumanStats = {
     hesitations: 0,
     wrongItems: 0,
@@ -253,6 +257,7 @@ export function playHuman(level: LevelDef, crew: number, options: HumanRunOption
 
       // 建構這位玩家「主觀看到」的畫面（只複製有被遮罩的欄位）
       const viewEntities = new Map(rawEntities);
+      options.view?.(viewEntities, game);
       if (actor.blind) {
         for (const other of actors) {
           if (other.seat === actor.seat) continue;
