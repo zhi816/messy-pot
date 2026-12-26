@@ -7,7 +7,7 @@ import type { GameEvent } from '../../../shared/protocol.ts';
 import type { ChefWire, StationWire } from '../../../shared/sim/types.ts';
 import { type GameAudio, KitchenCueTracker } from '../../audio/index.ts';
 import type { LinkState, Session } from '../../contract.ts';
-import { holdBox, holdShape } from '../model/hold.ts';
+import { cameraSafe, holdBox, holdShape } from '../model/hold.ts';
 import { floatOf } from '../model/hud.ts';
 import { COIN, heldPic, layOut, levelPics, PhotoQueue, photoSize } from '../model/pictures.ts';
 import {
@@ -233,7 +233,7 @@ export class Director {
         w,
         h,
         s.u,
-        s.safe,
+        cameraSafe(s.level, w, h, s.u, s.safe),
         [grid.w, grid.h],
         rect,
         stands,
@@ -600,6 +600,7 @@ export class Director {
     if (!this.view) return;
     const people: Person[] = [];
     for (const seat of room?.seats ?? []) {
+      play.chef(seat.i)?.fade(!seat.on);
       const at = play.headOf(seat.i);
       const held = (session.entities.get(`c${seat.i}`) as unknown as ChefWire | undefined)?.h;
       const holds = held ? heldPic(held, s.level) : undefined;

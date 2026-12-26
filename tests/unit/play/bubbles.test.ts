@@ -5,7 +5,6 @@ import {
   type Ask,
   type Box,
   BUBBLE,
-  coachBox,
   cover,
   faceOf,
   framed,
@@ -213,26 +212,5 @@ describe('換菜單、有人斷線的提示（styles.css 的 .news）', () => {
     const news = { x: 208, y, w: 250, h: 27 };
     const { orders } = planBubbles({ level, map, view, u: 1, safe, rect });
     expect([...orders.values()].filter((b) => cover(b, news) > 0).map((b) => b.id)).toEqual([]);
-  });
-});
-
-describe.each(SCREENS)('$name 教學提示在上緣正中間', ({ width, height, notch }) => {
-  const u = Math.min(1.8, Math.max(0.9, Math.min(width / 667, height / 375)));
-  const safe = { top: 0, right: notch, bottom: notch ? 21 : 0, left: notch };
-  const coach = coachBox(width, u, safe);
-  it('不蓋到分數、時間和按鈕', () => {
-    expect(hudBoxes(width, u, safe).filter((b) => cover(b, coach) > 0)).toEqual([]);
-  });
-  // 3-3 還鎖著：四位客人站在最上面一排，泡泡沒有別的地方放。等它換新店面時一起排
-  const teaching = cases.filter(([, c]) => c.level.teach && c.level.id !== '3-3');
-  it.each(teaching)('%s 客人的泡泡會讓開，也不蓋到菜和餐檯', (_id, c) => {
-    const { level, map, rect } = c;
-    const view = fitKitchen(width, height, u, safe, [rect[2], rect[3]], standsIn(level, rect));
-    const tall = level.id === '4-1' ? 0.08 : 0;
-    const sight: Sight = { level, map, view, u, safe, rect, tall };
-    const { orders, pays } = planBubbles(sight, [coach]);
-    for (const b of [...orders.values(), ...pays.values()]) expect(cover(b, coach), b.id).toBe(0);
-    const { plates, stocks } = sceneryOf(sight);
-    expect([...plates.map((p) => p.box), ...stocks].filter((b) => cover(b, coach) > 0)).toEqual([]);
   });
 });

@@ -145,6 +145,7 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
               </span>
             ))}
           </div>
+          {r.eased && <p class="eased">有人斷線，星星分數線降低了</p>}
           <p class="next">
             {next > 0 ? (
               <>

@@ -93,6 +93,8 @@ export interface ResultInfo {
   stars: number;
   /** 1★／2★／3★ 門檻 */
   marks: [number, number, number];
+  /** 中途少了人，門檻比開局時低 */
+  eased?: true;
   served: number;
   /** 送到客人手上的樣數（飲料也算）；改版前存下的結算沒有 */
   portions?: number;

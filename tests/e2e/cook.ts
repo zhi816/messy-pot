@@ -1,4 +1,5 @@
 import { type Browser, type BrowserContext, expect, type Page } from '@playwright/test';
+import { cameraSafe } from '../../src/client/play/model/hold.ts';
 import {
   createScreenLayout,
   isStationInScreen,
@@ -229,7 +230,7 @@ export class Cook {
       size.width,
       size.height,
       u,
-      safe,
+      cameraSafe(level, size.width, size.height, u, safe),
       [grid.w, grid.h],
       rect,
       stands,
@@ -265,7 +266,7 @@ export class Cook {
       size.width,
       size.height,
       u,
-      safe,
+      cameraSafe(level, size.width, size.height, u, safe),
       [grid.w, grid.h],
       rect,
       stands,

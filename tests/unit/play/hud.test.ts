@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { COACH } from '../../../src/client/play/model/bubbles.ts';
+import { COACH } from '../../../src/client/play/model/coach.ts';
 import { coachSeen } from '../../../src/client/play/model/hints.ts';
 import {
   boardView,
