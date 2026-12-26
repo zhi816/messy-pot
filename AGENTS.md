@@ -92,3 +92,7 @@
 - 伺服器與部署：`durable-objects`、`cloudflare`、`workers-best-practices`、`workers-development`、`cf-cli`、`wrangler`
 - 測試：`playwright-cli`、`webapp-testing`
 - 效能與品質：`performance`、`core-web-vitals`、`web-perf`、`accessibility`、`best-practices`、`web-quality-audit`
+
+## 回歸防線（regression-guard）
+
+修一個問題就要加一個抓得到它的測試，並更新 [docs/REGRESSION.md](docs/REGRESSION.md) 對照表；對照表有缺就不能部署。快速測試進 npm run check，慢速進 npm run check:full，部署前必須跑完並回報總時間。
