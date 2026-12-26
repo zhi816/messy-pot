@@ -3,6 +3,9 @@
 > 摘要：記錄每個版本的重要改動，格式依 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依 [語意化版本](https://semver.org/lang/zh-TW/)。
 
 ## [Unreleased]
+### Changed
+- 洗好的盤子不再自己回到盤架：整疊拿在洗的人手上，自己放回盤架或空檯面，可以疊也可以分開放（問題 41、[ADR-0057](docs/decisions/0057-plates-in-hand.md)）
+
 ### Removed
 - 舊的拼裝小廚師和它的膚色、臉、髮型、帽子、圍裙、配件整個拿掉，換造型只剩八個角色。存過舊造型的人（手機裡、資料庫裡、房間裡）自動換成固定的一個新角色，首頁、大廳、廚房、喊話頭像、結算都是同一個，可以再改；分數和星數不動（問題 29、[ADR-0055](docs/decisions/0055-remove-assembled-chef.md)）。首次載入少約 181 KB
 
