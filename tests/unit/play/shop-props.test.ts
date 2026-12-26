@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { worldX, worldZ } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import type { Part } from '../../../src/client/play/scene/kit.ts';
+import { type Book, withShopPropRepairs } from '../../../src/client/play/scene/theme-model.ts';
 import { levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
 
@@ -15,10 +16,13 @@ const shops = readdirSync(dir)
   .filter((f) => /^\d-\d\.json$/.test(f))
   .map((f) => f.slice(0, -5));
 
-const read = async (name: string): Promise<Part[]> => {
-  const file = readFileSync(new URL(name, dir));
+// 測的是玩家實際看到的模型：和 theme.ts 同一條載入修正（窯底／食材箱／飲料機，見 theme-model），斷言不放寬。
+// Antigravity 重建 GLB 還原後，修正自動失效，這些斷言照樣要過。
+const read = async (id: string): Promise<Part[]> => {
+  const file = readFileSync(new URL(`${id}-lite.glb`, dir));
   const data = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer;
-  return partsOf((await glbLoader().parseAsync(data, '')).scene);
+  const book = JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8')) as Book;
+  return withShopPropRepairs(id, partsOf((await glbLoader().parseAsync(data, '')).scene), book);
 };
 
 /** 像食材的顏色：番茄、青菜、起司。瓶子（leafDark、crisp）是瓶箱，看得出不是食材 */
@@ -85,7 +89,7 @@ function crates(part: Part, slots: readonly string[]): { at: string; food: numbe
 describe('店面的擺設不能看起來像拿得到的食材箱', () => {
   it.each(shops)('%s', async (id) => {
     const { slots } = JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8')) as { slots: string[] };
-    const parts = await read(`${id}-lite.glb`);
+    const parts = await read(id);
     expect(parts.length).toBeGreaterThan(0);
     const full = parts.flatMap((p) =>
       crates(p, slots)
@@ -123,7 +127,7 @@ describe('4-4 裝飾披薩盒是素的', () => {
   it.each(DECOR_BOXES)('%s', async (_, range) => {
     const { slots } = JSON.parse(readFileSync(new URL('4-4.json', dir), 'utf8')) as { slots: string[] };
     const used = new Set<string>();
-    for (const part of await read('4-4-lite.glb'))
+    for (const part of await read('4-4'))
       for (const v of new Set(part.i))
         if (range.every(([lo, hi], k) => part.p[v * 3 + k]! >= lo && part.p[v * 3 + k]! <= hi))
           used.add(slots[Math.round((part.tag?.[v * 4 + 1] ?? 0) * 63)]!);
@@ -137,7 +141,7 @@ describe('4-4 裝飾披薩盒是素的', () => {
 async function faces(id: string): Promise<{ p: number[][]; slot: string[] }[]> {
   const { slots } = JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8')) as { slots: string[] };
   const out: { p: number[][]; slot: string[] }[] = [];
-  for (const part of await read(`${id}-lite.glb`))
+  for (const part of await read(id))
     for (let t = 0; t < part.i.length; t += 3) {
       const tri = [part.i[t]!, part.i[t + 1]!, part.i[t + 2]!];
       if (new Set(tri).size < 3) continue;

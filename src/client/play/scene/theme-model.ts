@@ -180,6 +180,251 @@ export function withoutRedFloorFrame(parts: readonly Part[], book: Book): Part[]
   });
 }
 
+/**
+ * Antigravity 重建店面（cea7a29 接入 4-2/4-5/4-6）帶回來的三個舊問題，載入時先修；
+ * 等 Antigravity 重建 GLB 還原後整段拿掉。修法都只在問題還在時才動，GLB 修好就自動失效：
+ * - 窯底（問題 34）：新 GLB 的窯底圓片是 mortar 淺色，看起來像已放生餅，改 kick 深色（和 4-1/4-3/4-4 一樣）。
+ * - 食材箱擺設：木箱裡紅色內容物看起來像拿得到的番茄箱，改 cloth 色（摺好的布）。
+ * - 4-2 飲料機（問題 36）：新 GLB 是另一台低面數的，少右邊出水口；
+ *   金色面板與鐵件改紅色機身、左出水口鏡射補右邊、接水盤改深色金屬，
+ *   機身與飾邊的面細分（表面不變）到和 4-4 同一台的面數。
+ */
+const KILN_FLOOR_SHOPS = new Set(['4-2', '4-5', '4-6']);
+/** 木箱內容物的範圍 [x, y, z] 各自的 [低, 高]，只框箱子裡面那堆紅的 */
+type Span = readonly [readonly [number, number], readonly [number, number], readonly [number, number]];
+const CRATE_CONTENTS: Readonly<Record<string, readonly Span[]>> = {
+  '4-2': [
+    [
+      [-3.75, -3.45],
+      [0.2, 0.31],
+      [2.0, 2.32],
+    ],
+  ],
+  '4-6': [
+    [
+      [4.33, 4.64],
+      [0.21, 0.32],
+      [0.43, 0.65],
+    ],
+    [
+      [1.32, 1.65],
+      [0.22, 0.33],
+      [5.37, 5.62],
+    ],
+  ],
+};
+
+/** 把符合條件的頂點改色票（混色歸零）；原零件不動，沒改到的原樣回傳 */
+function recolorVertices(
+  parts: readonly Part[],
+  book: Book,
+  pick: (slot: string, x: number, y: number, z: number) => string | null,
+): Part[] {
+  const target = new Map<string, number>();
+  return parts.map((part) => {
+    if (!part.tag) return part;
+    let tag: Float32Array | undefined;
+    for (let v = 0; v < part.p.length / 3; v++) {
+      const slot = book.slots[Math.round(part.tag[v * 4 + 1]! * 63)];
+      if (!slot) continue;
+      const to = pick(slot, part.p[v * 3]!, part.p[v * 3 + 1]!, part.p[v * 3 + 2]!);
+      if (!to || to === slot) continue;
+      if (!target.has(to)) target.set(to, book.slots.indexOf(to));
+      const index = target.get(to)!;
+      if (index < 0) continue;
+      tag ??= Float32Array.from(part.tag);
+      tag[v * 4 + 1] = index / 63;
+      tag[v * 4 + 2] = 0;
+    }
+    return tag ? { ...part, tag } : part;
+  });
+}
+
+/** 4-2 飲料機在模型裡的位置（檯面那一格的中心）和 4-4 那台的面數 */
+const MACHINE = { cx: -3, cz: -3, faces: { red: 154, trim: 106, metal: 88 } } as const;
+
+function repairDrinkMachine(parts: readonly Part[], book: Book): Part[] {
+  const slotIndex = (name: string) => book.slots.indexOf(name);
+  // 飲料機的面散在 shop 和 walls 兩個零件裡，面數要一起算
+  interface Face {
+    part: number;
+    index: number;
+    tri: number[];
+    slot: string;
+    midY: number;
+    area: number;
+  }
+  const perPart = parts.map((part) => {
+    const slotOf = (v: number) =>
+      part.tag ? (book.slots[Math.round(part.tag![v * 4 + 1]! * 63)] ?? '') : '';
+    const at = (v: number) => [part.p[v * 3]!, part.p[v * 3 + 1]!, part.p[v * 3 + 2]!] as const;
+    const faces: number[][] = [];
+    for (let t = 0; t < part.i.length; t += 3) faces.push([part.i[t]!, part.i[t + 1]!, part.i[t + 2]!]);
+    return { part, slotOf, at, faces };
+  });
+  const machine: Face[] = [];
+  perPart.forEach(({ slotOf, at, faces }, partIndex) => {
+    faces.forEach((tri, index) => {
+      if (new Set(tri).size < 3) return;
+      const inside = tri.every((v) => {
+        const [x, y, z] = at(v);
+        return (
+          Math.abs(x - MACHINE.cx) < 0.33 &&
+          z > MACHINE.cz - 0.27 &&
+          z < MACHINE.cz + 0.36 &&
+          y > 0.515 &&
+          y < 1.05
+        );
+      });
+      if (!inside) return;
+      const [a, b, c] = tri.map(at) as unknown as [readonly number[], readonly number[], readonly number[]];
+      const u = b.map((v, k) => v - a[k]!);
+      const w = c.map((v, k) => v - a[k]!);
+      machine.push({
+        part: partIndex,
+        index,
+        tri,
+        slot: slotOf(tri[0]!),
+        midY: tri.reduce((sum, v) => sum + at(v)[1], 0),
+        area:
+          Math.hypot(
+            u[1]! * w[2]! - u[2]! * w[1]!,
+            u[2]! * w[0]! - u[0]! * w[2]!,
+            u[0]! * w[1]! - u[1]! * w[0]!,
+          ) / 2,
+      });
+    });
+  });
+  const spouts = machine.filter((f) => f.slot === 'woodDark');
+  // 右邊出水口還在就是原來那台（GLB 已還原），不動
+  const hasRightSpout = spouts.some((f) => f.tri.every((v) => perPart[f.part]!.at(v)[0] > MACHINE.cx + 0.05));
+  if (spouts.length === 0 || hasRightSpout) return [...parts];
+
+  // 改色：金色面板與鐵件變紅色機身；接水盤（最低的 metal 面）變深色金屬
+  const recolor = new Map<Face, string>();
+  for (const f of machine) if (f.slot === 'gold' || f.slot === 'iron') recolor.set(f, 'red');
+  const metal = machine.filter((f) => f.slot === 'metal').sort((a, b) => a.midY - b.midY);
+  for (const f of metal.slice(0, Math.max(0, metal.length - MACHINE.faces.metal)))
+    recolor.set(f, 'metalDark');
+
+  // 細分：最大的面先切，表面和顏色都不變，只把面數補到和 4-4 同一台
+  const split = new Set<Face>();
+  for (const slot of ['red', 'trim'] as const) {
+    const mine = machine.filter((f) => (recolor.get(f) ?? f.slot) === slot);
+    const need = MACHINE.faces[slot] - mine.length;
+    for (const f of mine.sort((a, b) => b.area - a.area).slice(0, Math.max(0, need))) split.add(f);
+  }
+  const byPartFace = new Map<string, Face>(machine.map((f) => [`${f.part}:${f.index}`, f]));
+
+  return perPart.map(({ part, at, faces }, partIndex) => {
+    if (!part.tag || !machine.some((f) => f.part === partIndex)) return part;
+    const p = [...part.p];
+    const n = [...part.n];
+    const tag = [...part.tag];
+    const addVertex = (pos: readonly number[], nor: readonly number[], tg: readonly number[]): number => {
+      p.push(pos[0]!, pos[1]!, pos[2]!);
+      n.push(nor[0]!, nor[1]!, nor[2]!);
+      tag.push(tg[0]!, tg[1]!, tg[2]!, tg[3]!);
+      return p.length / 3 - 1;
+    };
+    const copyVertex = (v: number, slot: string): number =>
+      addVertex(
+        at(v),
+        [part.n[v * 3]!, part.n[v * 3 + 1]!, part.n[v * 3 + 2]!],
+        [part.tag![v * 4]!, slotIndex(slot) / 63, 0, part.tag![v * 4 + 3]!],
+      );
+
+    const index: number[] = [];
+    faces.forEach((tri, faceIndex) => {
+      const face = byPartFace.get(`${partIndex}:${faceIndex}`);
+      const to = face ? recolor.get(face) : undefined;
+      const verts = to ? tri.map((v) => copyVertex(v, to)) : tri;
+      if (!face || !split.has(face)) {
+        index.push(...verts);
+        return;
+      }
+      // 最長邊的中點切成兩面，位置、法線、色票都取平均
+      let edge = 0;
+      let longest = -1;
+      for (let e = 0; e < 3; e++) {
+        const a = at(tri[e]!);
+        const b = at(tri[(e + 1) % 3]!);
+        const d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+        if (d > longest) {
+          longest = d;
+          edge = e;
+        }
+      }
+      const [va, vb, vc] = [verts[edge]!, verts[(edge + 1) % 3]!, verts[(edge + 2) % 3]!];
+      const [oa, ob] = [tri[edge]!, tri[(edge + 1) % 3]!];
+      const mid = (get: (v: number) => readonly number[]) => get(oa).map((v, k) => (v + get(ob)[k]!) / 2);
+      const nor = mid((v) => [part.n[v * 3]!, part.n[v * 3 + 1]!, part.n[v * 3 + 2]!]);
+      const len = Math.hypot(nor[0]!, nor[1]!, nor[2]!) || 1;
+      const m = addVertex(
+        mid(at),
+        nor.map((v) => v / len),
+        [
+          (part.tag![oa * 4]! + part.tag![ob * 4]!) / 2,
+          to ? slotIndex(to) / 63 : (part.tag![oa * 4 + 1]! + part.tag![ob * 4 + 1]!) / 2,
+          to ? 0 : (part.tag![oa * 4 + 2]! + part.tag![ob * 4 + 2]!) / 2,
+          (part.tag![oa * 4 + 3]! + part.tag![ob * 4 + 3]!) / 2,
+        ],
+      );
+      index.push(va, m, vc, m, vb, vc);
+    });
+    // 左出水口鏡射到右邊（繞序反過來，法線 x 反向）
+    for (const f of spouts.filter((s) => s.part === partIndex)) {
+      const mirrored = f.tri.map((v) => {
+        const [x, y, z] = at(v);
+        return addVertex(
+          [2 * MACHINE.cx - x, y, z],
+          [-part.n[v * 3]!, part.n[v * 3 + 1]!, part.n[v * 3 + 2]!],
+          [part.tag![v * 4]!, part.tag![v * 4 + 1]!, part.tag![v * 4 + 2]!, part.tag![v * 4 + 3]!],
+        );
+      });
+      index.push(mirrored[0]!, mirrored[2]!, mirrored[1]!);
+    }
+    return {
+      ...part,
+      p: Float32Array.from(p),
+      n: Float32Array.from(n),
+      i: Uint32Array.from(index),
+      tag: Float32Array.from(tag),
+    };
+  });
+}
+
+/** 店面載入時的修正（見上）；其他關原樣。theme.ts 和 shop-props 測試走同一條 */
+export function withShopPropRepairs(id: string, parts: readonly Part[], book: Book): Part[] {
+  if (id === '4-4') return withoutRedFloorFrame(parts, book);
+  let out = [...parts];
+  if (KILN_FLOOR_SHOPS.has(id)) {
+    // 窯底圓片貼在檯面高度（y≈0.522）的平面 mortar；窯拱的 mortar 在別的高度，不動
+    out = recolorVertices(out, book, (slot, _x, y) =>
+      slot === 'mortar' && y > 0.5215 && y < 0.527 ? 'kick' : null,
+    );
+  }
+  const crates = CRATE_CONTENTS[id];
+  if (crates) {
+    out = recolorVertices(out, book, (slot, x, y, z) =>
+      slot === 'red' &&
+      crates.some(
+        (span) =>
+          x > span[0][0] &&
+          x < span[0][1] &&
+          y > span[1][0] &&
+          y < span[1][1] &&
+          z > span[2][0] &&
+          z < span[2][1],
+      )
+        ? 'cloth'
+        : null,
+    );
+  }
+  if (id === '4-2') out = repairDrinkMachine(out, book);
+  return out;
+}
+
 /** 雙畫面之間的門墊（和 kitchen.ts 的門墊一樣） */
 const doorMat = (): Shape => put(box(0.62, 0.018, 0.62, 0.008, '#d9a877'), { y: 0.01 });
 
