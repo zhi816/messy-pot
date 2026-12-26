@@ -79,7 +79,7 @@ def ids(xs):
 w(f'1. **四人時有人閒超過 25% 的關**：現在 {ids(idle_now)}；照新的客人時間表 {ids(idle_next)}。')
 w(f"   - 客人時間表大多只是改成一批一批來、總數差不多。要多來客的：" + '；'.join(f"{c} 人 " + ('、'.join(v) or '沒有') for c, v in more.items()) + '。')
 if stuck:
-    w(f"   - 多加客人也壓不到 25% 以下：{'、'.join(stuck)}。加到 2 倍，閒置和出餐數就不太動了；卡在哪裡沒有另外查；這幾關 4 人時的設備：" + '、'.join(f"{i} {gear_text(i)}" for i in sorted({x.split(' ')[0] for x in stuck}, key=ORDER.index)) + "（全滿很久的設備可能就是瓶頸）。")
+    w(f"   - 多加客人也壓不到 25% 以下：{'、'.join(stuck)}。4 人另外試到 2 倍客人，閒置和出餐數幾乎不動。原因沒有另外查；這幾關 4 人時的設備：" + '、'.join(f"{i} {gear_text(i)}" for i in sorted({x.split(' ')[0] for x in stuck}, key=ORDER.index)) + "（全滿很久的設備可能就是瓶頸）。")
 w(f'2. **一個人能不能扛全場**（4 人局只有 1 個人動手）：兩成以上的局還拿得到 2 星的有 {ids(solo2)}。')
 w(f'3. **四人第一次玩的三星率**（目標 10% 到 40%，現在的星線）：太容易 {ids(easy)}；太難 {ids(hard)}。')
 busy = [i for i in ORDER if rows[i][3]['now']['casual']['busiest'] > 35]
@@ -98,6 +98,8 @@ for i, two in played.items():
             moved.append(f"{i} 的 {row['crew']} 人（{b} → {a} 分）")
 w(f"   - 新座位圖放進遊戲跑過：分數差 5% 以上的有 {'、'.join(moved) or '沒有'}。改圖會改走路距離，星線要跟著重算。")
 w('7. 櫃檯取餐的關（1-1、1-2、2-x、3-x、4-4）沒有座位，問題 43 不適用。')
+w('')
+w('座位提案的完整關卡資料（桌子、椅子）在 [seat-proposals.json](../../tools/crew/seat-proposals.json)。')
 w('')
 w('## 要請你決定的')
 w('')
