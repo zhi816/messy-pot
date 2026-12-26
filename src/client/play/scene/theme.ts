@@ -20,14 +20,7 @@ import tools from '../../../../assets/glb/shops/tools.json' with { type: 'json' 
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import { glbLoader, readParts } from './assets.ts';
 import type { Kit, Part } from './kit.ts';
-import {
-  type Book,
-  type GuestBook,
-  movePizzaSign,
-  type ShopPlan,
-  Theme,
-  withoutRedFloorFrame,
-} from './theme-model.ts';
+import { type Book, type GuestBook, type ShopPlan, Theme, withoutRedFloorFrame } from './theme-model.ts';
 
 /**
  * 新一套模型（店面、豆豆客人、桌椅）的檔案。
@@ -151,9 +144,9 @@ function loadShop(id: string, spec: ShopSpec): Promise<ShopFile> {
     const loader = glbLoader();
     entry = Promise.all([readParts(spec.url, loader), spec.loadBook()]).then(([parts, mod]) => {
       const raw = mod.default as unknown as Book & { shops: Readonly<Record<string, ShopPlan>> };
-      // 4-4 地板紅線框拿掉、披薩招牌避開時間牌（問題 50），其他關原樣
+      // 4-4 地板紅線框拿掉（問題 50），其他關原樣
       return {
-        parts: id === '4-4' ? movePizzaSign(withoutRedFloorFrame(parts, raw)) : parts,
+        parts: id === '4-4' ? withoutRedFloorFrame(parts, raw) : parts,
         book: raw,
         plan: raw.shops[id]!,
       };
