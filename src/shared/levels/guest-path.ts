@@ -80,6 +80,68 @@ export function guestPathToChair(map: LevelMap, chair: Station): readonly Point2
   return cells;
 }
 
+/** 客人站在這個工作站旁邊可以用的外場地板格（餐檯前、椅子旁） */
+export function diningBeside(map: LevelMap, station: Station): number[] {
+  const { grid, floor } = map;
+  return DIRS.flatMap(([dx, dy]) => {
+    const x = station.x + dx;
+    const y = station.y + dy;
+    if (x < 0 || y < 0 || x >= grid.w || y >= grid.h) return [];
+    const cell = cellOf(grid, x, y);
+    return floor[cell] === 1 && grid.walk[cell] === 1 ? [cell] : [];
+  });
+}
+
+/**
+ * 只走外場地板的最短折線，從 from 走到 goals 裡最近的一格。走不到是 null。
+ */
+export function diningPath(
+  map: LevelMap,
+  from: readonly number[],
+  goals: ReadonlySet<number>,
+): Point2[] | null {
+  const { grid, floor } = map;
+  const parent = new Int32Array(grid.w * grid.h).fill(-1);
+  const seen = new Uint8Array(grid.w * grid.h);
+  const queue = [...from];
+  for (const c of queue) seen[c] = 1;
+  for (let head = 0; head < queue.length; head++) {
+    const cur = queue[head]!;
+    if (goals.has(cur)) {
+      const out: Point2[] = [];
+      for (let c = cur; c !== -1; c = parent[c]!) out.push([cellX(grid, c), cellY(grid, c)]);
+      return out.reverse();
+    }
+    for (const [dx, dy] of DIRS) {
+      const x = cellX(grid, cur) + dx;
+      const y = cellY(grid, cur) + dy;
+      if (x < 0 || y < 0 || x >= grid.w || y >= grid.h) continue;
+      const next = cellOf(grid, x, y);
+      if (seen[next] || floor[next] !== 1 || grid.walk[next] !== 1) continue;
+      seen[next] = 1;
+      parent[next] = cur;
+      queue.push(next);
+    }
+  }
+  return null;
+}
+
+/** 座位（客人坐在上面）以外的工作站，客人站在旁邊 */
+const sits = (s: Station): boolean => s.kind === 'chair' || s.kind === 'table';
+
+/** 自己夾菜的客人：座位、餐檯之間怎麼走。座位的端點是椅子本身，餐檯的端點是它前面那一格 */
+export function guestPathBetween(map: LevelMap, from: Station, to: Station): readonly Point2[] {
+  const found = diningPath(map, diningBeside(map, from), new Set(diningBeside(map, to)));
+  if (!found)
+    return [
+      [from.x, from.y],
+      [to.x, to.y],
+    ];
+  if (sits(from)) found.unshift([from.x, from.y]);
+  if (sits(to)) found.push([to.x, to.y]);
+  return found;
+}
+
 const EPS = 1e-6;
 
 /** 判斷點 p 是否落在線段 (a, b) 上（lane 皆為水平或垂直直線） */

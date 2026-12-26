@@ -131,6 +131,8 @@ export interface LevelDef {
   /** 自助餐檯字元 → 菜色與存量上限，例如 { a: { dish: 'fries', cap: 5 } } */
   buffet?: Readonly<Record<string, BuffetSlotDef>>;
   spawns: readonly (readonly [number, number])[];
+  /** 自助餐：客人要先拿到我們給的空盤才開始點菜、夾菜；沒寫就是不用盤子，坐下就開始想 */
+  guestPlate?: boolean;
   /** counter：送到出餐口；table：要到桌邊點餐、上菜、收盤子；buffet：送空盤、補餐檯、客人自取 */
   service: 'counter' | 'table' | 'buffet';
   container: Container;

@@ -345,6 +345,8 @@ export interface OrderView {
   stand: number | undefined;
   /** 哪個 tick 出現的 */
   born: number;
+  /** 自己夾菜的店：還在等空盤、正在想；其他時候（和其他店）沒有 */
+  waiting?: 'plate' | 'think';
 }
 
 export function orderViews(entities: Entities, tick: number): OrderView[] {
@@ -369,6 +371,7 @@ export function orderViews(entities: Entities, tick: number): OrderView[] {
         table: o.at ?? null,
         stand: o.stand,
         born: o.b,
+        ...((o.buf?.s === 'plate' || o.buf?.s === 'think') && { waiting: o.buf.s }),
       },
     });
   }
@@ -429,9 +432,13 @@ export const marksOf = (entities: Entities): readonly number[] | null =>
 export const howTo = (level: LevelDef): string[] => {
   let base: string[];
   if (level.service === 'table') base = ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子'];
-  else if (level.service === 'buffet')
-    base = ['客人坐下先給', '空盤', '，他會自己夾菜，我們要', '把餐檯補滿'];
-  else {
+  else if (level.service === 'buffet') {
+    const drinks = menuOf(level).some((id) => recipeOf(id).container === null);
+    const own = level.guestPlate
+      ? ['客人坐下先給', '空盤', '，他選好了自己夾，我們', '把餐檯補滿']
+      : ['客人選好了', '自己到餐檯夾', '，我們', '把餐檯補滿'];
+    base = drinks ? [...own, '；飲料', '放到他桌上'] : own;
+  } else {
     const { container } = level;
     const pack = container === 'bag' || container === 'box' ? `，做好裝進${WARE[container]}，` : '，做好';
     base = ['看客人', '頭上的單', pack, '端到出餐口'];
@@ -489,6 +496,9 @@ const NOPE: Readonly<Record<EventMap['nope']['why'], string>> = {
   stack: '手上是一疊盤子，先放到盤架或空檯面',
   cut: '先切一切',
   bread: '先沾粉',
+  plate: '先給他一個空盤',
+  self: '這道放到餐檯，客人自己夾',
+  thinking: '他還在看菜單',
 };
 
 const detail = (e: GameEvent): Record<string, unknown> =>
