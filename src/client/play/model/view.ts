@@ -137,12 +137,15 @@ export const SHOP_LEVELS: ReadonlySet<string> = new Set([
   '4-4',
   '5-1',
   '5-2',
+  '5-3',
+  '5-4',
   '1-5',
   '1-6',
   '3-6',
   '4-5',
   '4-6',
   '5-5',
+  '5-6',
 ]);
 /** 讓整間 w×h 的廚房（含檯面與整面後牆）剛好放進扣掉邊距的畫面。snug：靠近一點，見 SHOP_LEVELS */
 export function fitView(

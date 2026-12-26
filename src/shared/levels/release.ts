@@ -36,10 +36,6 @@ export const RELEASE: Release = {
           '3-4',
           '3-5',
           '3-6',
-          '5-3',
-          '5-4',
-          '5-5',
-          '5-6',
         ]
       : __SOON_LEVELS__,
 };
