@@ -13,7 +13,7 @@
     "#CC=KSK#"
   ],
   "crates": {"1": "cabbage", "2": "braised-egg"},
-  "spawns": [[2, 2], [5, 2], [2, 3], [5, 3]],
+  "spawns": [[2, 2], [5, 2], [3, 3], [6, 3]],
   "service": "counter",
   "features": {"wash": false, "fire": false},
   "orderCycle": [["tray-cabbage"], ["tray-egg"]],

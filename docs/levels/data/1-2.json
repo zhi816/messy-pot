@@ -14,7 +14,7 @@
     "#=SSSS=1#"
   ],
   "crates": {"1": "noodle", "2": "scallion", "3": "tomato"},
-  "spawns": [[2, 2], [5, 2], [2, 3], [5, 3]],
+  "spawns": [[2, 2], [5, 2], [3, 3], [6, 3]],
   "service": "counter",
   "features": {"wash": false, "fire": false},
   "orderCycle": [["plain-noodles"], ["tomato-soup"], ["plain-noodles"]],

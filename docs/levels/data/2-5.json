@@ -15,7 +15,7 @@
     "#PPP########"
   ],
   "crates": {"1": "wrap", "2": "egg", "3": "cup", "4": "radish-cake"},
-  "spawns": [[3, 2], [6, 2], [3, 3], [6, 3]],
+  "spawns": [[3, 2], [6, 2], [2, 3], [5, 3]],
   "service": "counter",
   "features": {"wash": false, "fire": true},
   "orderCycle": [["egg-pancake", "milk-tea"], ["radish-cake"], ["radish-cake", "milk-tea"], ["egg-pancake"]],
