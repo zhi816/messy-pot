@@ -6,6 +6,8 @@ export interface HintScene {
   view: { width: number; height: number };
   u: number;
   safe: Insets;
+  /** 手上有東西時右邊的「放下」（model/hold.ts） */
+  hold?: Box;
 }
 
 /** 進度環、火候的半徑，連外框 */
@@ -29,13 +31,13 @@ export function clearOfHud(at: Point, { view, u, safe }: HintScene): Point {
 }
 
 /**
- * 另一區的邊緣提示放哪裡：貼著那一邊，左右兩邊讓開「放下」「喊話」「暫停」，
+ * 另一區的邊緣提示放哪裡：貼著那一邊，左右兩邊讓開「喊話」「暫停」「放下」，
  * 上下兩邊讓開「客人叫你收錢」那一條。widths 是每一條的寬度。
  */
 export function alertPlaces(
   widths: readonly number[],
   edge: ScreenEdge,
-  { view, u, safe }: HintScene,
+  { view, u, safe, hold }: HintScene,
   strip: Box | null,
 ): Box[] {
   const h = Math.max(26 * u, 28);
@@ -58,7 +60,7 @@ export function alertPlaces(
   const total = widths.length * h + between;
   const play = view.height - safe.top - safe.bottom - railHeight(u);
   const top = safe.top + Math.max(44 * u, (play - total) / 2);
-  const hud = hudBoxes(view.width, u, safe);
+  const hud = [...hudBoxes(view.width, u, safe), ...(hold ? [hold] : [])];
   return widths.map((w, i) => {
     const box = {
       x: edge === 'left' ? safe.left + 8 * u : view.width - safe.right - w - 8 * u,

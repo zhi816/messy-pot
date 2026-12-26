@@ -5,7 +5,7 @@ import dining from '../../../assets/glb/dining/dining.json' with { type: 'json' 
 import guests from '../../../assets/glb/guests/guests.json' with { type: 'json' };
 import foods from '../../../assets/glb/ingredients/foods.json' with { type: 'json' };
 import manifest from '../../../assets/glb/manifest.json' with { type: 'json' };
-import { menuOf, partSteps } from '../../../src/client/play/model/hud.ts';
+import { menuOf, partSteps, toastOf } from '../../../src/client/play/model/hud.ts';
 import { TOP, worldX, worldZ } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import { Cast, type DollBook } from '../../../src/client/play/scene/cast.ts';
@@ -15,6 +15,8 @@ import type { Shape } from '../../../src/client/play/scene/shape.ts';
 import { type Book, type ShopPlan, type Sources, Theme } from '../../../src/client/play/scene/theme-model.ts';
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
+import type { GameEvent } from '../../../src/shared/protocol.ts';
+import { Bench } from '../../helpers/kitchen.ts';
 
 const read = async (path: string): Promise<Part[]> => {
   const file = readFileSync(new URL(`../../../assets/glb/${path}`, import.meta.url));
@@ -105,5 +107,39 @@ describe('沾粉的地方看得出來（試玩問題 23）', () => {
       const [x, z] = [worldX(map.grid.w, s.x), worldZ(map.grid.h, s.y)];
       expect(Math.max(...zones.map((zone) => above(zone.still, x, z))), s.id).toBeGreaterThan(50);
     }
+  });
+});
+
+describe('差哪一步就說哪一步（試玩問題 23）', () => {
+  const said = (events: GameEvent[]) =>
+    events.filter((e) => e.e === 'nope').map((e) => toastOf(e, 0, () => ''));
+  const bench = () => new Bench(levelById('5-2')!);
+
+  it('炸雞腿沒沾粉就拿去炸、拿去切：先沾粉', () => {
+    const b = bench();
+    b.use(b.id('box', 'drumstick'));
+    expect(said(b.use(b.id('stove', 'fry')))).toEqual(['先沾粉']);
+    expect(said(b.use(b.id('board')))).toEqual(['先沾粉']);
+    b.use(b.id('breading'));
+    expect(b.hold()).toEqual({ t: 'food', p: 'drumstick^' });
+    expect(said(b.use(b.id('stove', 'fry')))).toEqual([]);
+  });
+
+  it('蝦子沒切就拿去沾粉、拿去炸：先切；切好沒沾粉：先沾粉', () => {
+    const b = bench();
+    b.use(b.id('box', 'shrimp'));
+    expect(said(b.use(b.id('stove', 'fry')))).toEqual(['先切一切']);
+    expect(said(b.use(b.id('breading')))).toEqual(['先切一切']);
+    b.use(b.id('board'));
+    b.use(b.id('board'));
+    expect(b.hold()).toEqual({ t: 'food', p: 'shrimp+' });
+    expect(said(b.use(b.id('stove', 'fry')))).toEqual(['先沾粉']);
+    expect(said(b.use(b.id('board')))).toEqual(['先沾粉']);
+  });
+
+  it('和炸鍋無關的料照舊說放不進去', () => {
+    const b = bench();
+    b.give({ t: 'food', p: 'drumstick^' });
+    expect(said(b.use(b.id('breading')))).toEqual(['這個放不進去']);
   });
 });

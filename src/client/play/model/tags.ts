@@ -210,3 +210,57 @@ export function placeShouts(
   }
   return placed;
 }
+
+/** 頭上的小圖多大（還沒乘介面倍率） */
+export const HELD = 22;
+
+/**
+ * 手上拿的東西畫在哪裡（問題 31）：平常在頭上，被名牌、泡泡、按鈕占走時挪到旁邊。
+ * 背對鏡頭看不到手上的東西時，看這個就知道誰拿什麼。spots 記住上次的位置
+ */
+export function placeHeld(
+  people: readonly Tagged[],
+  everyone: readonly Tagged[],
+  s: Omit<TagScene, 'boards'>,
+  spots: Map<number, number>,
+): Box[] {
+  const { view, u, size } = s;
+  const d = HELD * u;
+  const placed: Box[] = [];
+  for (const p of people) {
+    const body = bodyBox(view, p.x, p.z, size);
+    const x = body.x + body.w / 2 - d / 2;
+    const at = (dx: number, dy: number): Box => ({
+      x: Math.min(view.width - d - 2, Math.max(2, x + dx)),
+      y: Math.max(2, body.y + dy),
+      w: d,
+      h: d,
+    });
+    const side = body.w / 2 + d / 2;
+    const up = -d - 2 * u;
+    const boxes = [
+      at(0, up),
+      at(side, 0),
+      at(-side, 0),
+      at(side * 0.8, up * 0.8),
+      at(-side * 0.8, up * 0.8),
+      // 旁邊都比疊到兩層高好：指線不會穿過名牌
+      at(side, body.h * 0.55),
+      at(-side, body.h * 0.55),
+      at(side + d, up * 0.5),
+      at(-side - d, up * 0.5),
+      at(0, up * 2),
+      at(side, up * 2),
+      at(-side, up * 2),
+    ];
+    const others = everyone.filter((o) => o.seat !== p.seat).map((o) => bodyBox(view, o.x, o.z, size));
+    const face: Box = { ...body, h: body.h * 0.62 };
+    // 蓋到字最糟，算三倍
+    const words = [...s.taken, ...placed];
+    const avoid = [...words, ...words, ...words, face, face, ...others];
+    const k = freest(boxes, avoid, spots.get(p.seat));
+    spots.set(p.seat, k);
+    placed.push(boxes[k]!);
+  }
+  return placed;
+}

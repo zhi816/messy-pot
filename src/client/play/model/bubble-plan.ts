@@ -13,6 +13,7 @@ import {
   placeBubbles,
   placeOne,
 } from './bubbles.ts';
+import { holdKeep } from './hold.ts';
 import { maxPlateCount, seatPlateBounds } from './plates.ts';
 import { isStand, type Place, placesOf, shifted, wholeMap } from './seats.ts';
 import {
@@ -148,7 +149,8 @@ export function aroundOf(sight: Sight, more: readonly Box[] = []): Around {
   return {
     area: areaOf(sight),
     keep: [...hudBoxes(view.width, u, safe), ...plates.map((p) => p.box), ...(door ? [door] : []), ...more],
-    marks: stocks,
+    // 「放下」只在拿東西時出現，泡泡盡量讓開；真的沒位子時寧可被它蓋住，也不蓋檯面
+    marks: [...stocks, holdKeep(sight.level, view, u, safe)],
     tops,
     u,
   };

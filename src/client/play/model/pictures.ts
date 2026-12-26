@@ -1,7 +1,7 @@
 import { LEVELS, levelsOf } from '../../../shared/levels/index.ts';
 import type { LevelDef, VenueId } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
-import { ingredientOf, parsePart, recipeOf, splitMix } from '../../../shared/recipes.ts';
+import { ingredientOf, isBreaded, isCut, parsePart, recipeOf, splitMix } from '../../../shared/recipes.ts';
 import { BURNT, type Item } from '../../../shared/sim/types.ts';
 import type { Box } from './bubbles.ts';
 import { menuOf, partSteps } from './hud.ts';
@@ -37,14 +37,30 @@ export const signatureOf = (venue: VenueId): string => {
 
 /** 手上的東西用哪張圖。只用開局前拍好的那些，遊戲中才不會為了拍照卡一下 */
 export function heldPic(item: Item, level: LevelDef): string {
-  // 先組合再烤的（餅皮＋料）用底料的圖
-  if (item.t === 'food')
-    return item.p === BURNT ? BURNT_PIC : rawPic(ingredientOf(splitMix(parsePart(item.p).item)[0]!));
+  if (item.t === 'food') {
+    if (item.p === BURNT) return BURNT_PIC;
+    const inner = parsePart(item.p).item;
+    // 要沾粉的料：生的、切好的、沾好粉的、炸好的各拍一張，手上拿的是哪一步一看就知道（問題 23、31）
+    if (breadStages(level).includes(item.p)) return rawPic(item.p);
+    // 先組合再烤的（餅皮＋料）用底料的圖
+    return rawPic(ingredientOf(splitMix(inner)[0]!));
+  }
   const ware = warePic(level.container ?? 'plate');
   if (item.d || item.c.length === 0) return ware;
   const has = (id: string) => item.c.every((p) => recipeOf(id).parts.includes(p));
   return menuOf(level).find(has) ?? ware;
 }
+
+/** 這一關要沾粉的料，從生的到炸好的每一步 */
+const breadStages = (level: LevelDef): string[] =>
+  menuOf(level)
+    .flatMap((id) => recipeOf(id).parts)
+    .flatMap((part) => {
+      const { item } = parsePart(part);
+      if (item.includes('&') || !isBreaded(item)) return [];
+      const raw = ingredientOf(item);
+      return [raw, ...(isCut(item) ? [`${raw}+`] : []), item, part];
+    });
 
 /** 這一關在遊戲中會用到的所有小圖，開局前拍完 */
 export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => {
@@ -53,6 +69,7 @@ export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => 
   return [
     ...menu,
     ...parts.flatMap((p) => [rawPic(p.item), ...p.steps.map(toolPic)]),
+    ...breadStages(level).map(rawPic),
     warePic(level.container ?? 'plate'),
     BURNT_PIC,
     COIN,
