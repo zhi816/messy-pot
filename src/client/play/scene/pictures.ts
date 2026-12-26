@@ -1,9 +1,9 @@
 import { levelById } from '../../../shared/levels/index.ts';
-import { DEFAULT_LOOK, type Look } from '../../../shared/look.ts';
+import type { Look } from '../../../shared/look.ts';
 import { recipeById } from '../../../shared/recipes.ts';
 import { BURNT } from '../../../shared/sim/types.ts';
 import { lookOf } from '../model/pictures.ts';
-import { chefModel, hatShape, wholeBody } from './chef-model.ts';
+import { wholeBody } from './chef-model.ts';
 import { dioramaShape } from './diorama.ts';
 import { dishShape, foodShape, type Ware, wareShape } from './food.ts';
 import type { Kit } from './kit.ts';
@@ -17,8 +17,8 @@ export interface Shot {
   pitch?: number;
   /** 固定拍這個範圍（中心高度、半徑，公尺）；沒寫就拍整個再裁到剛好 */
   frame?: { y: number; r: number };
-  /** 人臉用皮膚的材質；公仔和廚房裡一樣，每個地方亮度不同 */
-  material?: 'skin' | 'glaze';
+  /** 公仔和廚房裡一樣，每個地方亮度不同；沒寫就用一般的材質 */
+  material?: 'glaze';
   /** 一整個場景：鏡頭放哪裡、看哪裡、寬是高的幾倍。有影子，不裁邊 */
   scene?: { eye: readonly [number, number, number]; at: readonly [number, number, number]; ratio: number };
 }
@@ -36,24 +36,20 @@ const coin = (): Shape =>
   );
 
 const face = (kit: Kit, look: Look): Shot => {
-  const doll = kit.cast.of(look);
-  const { head, eyes } = doll?.model ?? chefModel(kit, look);
+  const { head, eyes } = kit.cast.of(look).model;
   const at = (part: typeof head) => put(part.shape, { x: part.pivot[0], y: part.pivot[1], z: part.pivot[2] });
   return {
     shape: fuse(at(head), at(eyes)),
     pitch: 0.05,
-    frame: doll ? DOLL_FACE : { y: 0.68, r: 0.4 },
-    material: doll ? 'glaze' : 'skin',
+    frame: DOLL_FACE,
+    material: 'glaze',
   };
 };
-const body = (kit: Kit, look: Look): Shot => {
-  const doll = kit.cast.of(look);
-  return {
-    shape: wholeBody(doll?.model ?? chefModel(kit, look)),
-    pitch: 0.08,
-    material: doll ? 'glaze' : 'skin',
-  };
-};
+const body = (kit: Kit, look: Look): Shot => ({
+  shape: wholeBody(kit.cast.of(look).model),
+  pitch: 0.08,
+  material: 'glaze',
+});
 
 /** 小圖的名字（model/pictures.ts）→ 要拍什麼 */
 export function shotOf(kit: Kit, key: string): Shot {
@@ -76,10 +72,6 @@ export function shotOf(kit: Kit, key: string): Shot {
       return face(kit, lookOf(name));
     case 'body':
       return body(kit, lookOf(name));
-    case 'hat': {
-      const [hat, hatColor] = name.split('-').map(Number) as [number, number];
-      return { shape: hatShape(kit, { ...DEFAULT_LOOK, hat, hatColor }), pitch: 0.2 };
-    }
     case 'scene':
       return {
         shape: dioramaShape(kit, levelById(name)!),

@@ -10,7 +10,7 @@ import manifest from '../../../assets/glb/manifest.json' with { type: 'json' };
 import shops from '../../../assets/glb/shops/4-1.json' with { type: 'json' };
 import tools from '../../../assets/glb/shops/tools.json' with { type: 'json' };
 import { menuOf } from '../../../src/client/play/model/hud.ts';
-import { CHARACTERS } from '../../../src/client/play/model/looks.ts';
+import { CHARACTERS, LOOKS } from '../../../src/client/play/model/looks.ts';
 import { facePic } from '../../../src/client/play/model/pictures.ts';
 import { GUEST, SHOP_LEVELS, TILE } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
@@ -32,7 +32,7 @@ import {
 } from '../../../src/client/play/scene/theme-model.ts';
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
-import { DEFAULT_LOOK, type Look } from '../../../src/shared/look.ts';
+import type { Look } from '../../../src/shared/look.ts';
 import {
   ingredientOf,
   isBreaded,
@@ -72,11 +72,11 @@ describe('第一間新店面（4-1）', () => {
   let kit: Kit;
   let shop: ShopModel;
   beforeAll(async () => {
-    const [kitchen, items, chef, s, d, f, c, g, t] = await Promise.all(
+    const [kitchen, items, oldGuests, s, d, f, c, g, t] = await Promise.all(
       [
         'kitchen/kitchen-kit-lite.glb',
         'ingredients/items.glb',
-        'characters/chef.glb',
+        'guests/old-guests.glb',
         'shops/4-1-lite.glb',
         'dining/dining-lite.glb',
         'ingredients/foods-lite.glb',
@@ -88,7 +88,7 @@ describe('第一間新店面（4-1）', () => {
     kit = new Kit([
       kitchen!,
       items!,
-      chef!,
+      oldGuests!,
       manifest as unknown as Manifest,
       { parts: f!, book: foods as unknown as FoodBook },
       new Cast({ parts: c!, book: dolls as unknown as DollBook }),
@@ -145,8 +145,6 @@ describe('第一間新店面（4-1）', () => {
     // 2026-12-25 宇在手機上看到：外面選的和進去不一樣。以前新店面照座位派公仔，不看造型
     const stage = makeHeadlessStage();
     const old = levelById('1-1')!;
-    const custom: Look = { ...DEFAULT_LOOK, face: 1, hair: 3, hat: 4, apron: 5, extra: 1 };
-    const looks = CHARACTERS.map((_, who): Look => ({ ...custom, who }));
     const heads = new Set<string>();
     // 頭和身體的形狀、顏色都一樣才算同一個人
     const seen = (chef: Chef) => {
@@ -161,14 +159,14 @@ describe('第一間新店面（4-1）', () => {
     const inside = (lv: typeof level, shop: Theme | undefined, seat: number, look: Look) => {
       const view = new PlayView(stage, kit, lv, parseLevel(lv), shop);
       // 先坐著別的造型再換，等於重新登入或在大廳改了造型
-      view.dress(seat, looks[(look.who + 1) % looks.length]!);
+      view.dress(seat, LOOKS[look.who % LOOKS.length]!);
       view.dress(seat, look);
       const chef = view.chef(seat)!;
       // 腳下的座位圈每個位子顏色不同，不是造型
       chef.root.remove(chef.root.children.at(-1)!);
       return seen(chef);
     };
-    for (const look of looks) {
+    for (const look of LOOKS) {
       const home = seen(new Chef(stage, kit, look));
       for (const seat of [0, 1, 3]) {
         expect(inside(old, undefined, seat, look)).toBe(home);
@@ -179,15 +177,12 @@ describe('第一間新店面（4-1）', () => {
       expect(shape.c).toEqual(shotOf(kit, facePic(look)).shape.c);
       heads.add(home);
     }
-    expect(heads.size).toBe(looks.length);
+    expect(heads.size).toBe(LOOKS.length);
   });
 
   it('每個公仔該有的零件都有，而且長得不一樣', () => {
-    const all: Doll[] = CHARACTERS.flatMap((c, who) => {
-      const doll = kit.cast.of({ ...DEFAULT_LOOK, who });
-      expect(doll === null).toBe(c.id === null);
-      return doll ?? [];
-    });
+    const all: Doll[] = LOOKS.map((look) => kit.cast.of(look));
+    expect(all).toHaveLength(CHARACTERS.length);
     expect(new Set(all.map((d) => d.model.head.shape.p.length)).size).toBe(all.length);
     for (const { model } of all)
       for (const part of ['body', 'head', 'eyes', 'lids', 'armL', 'armR', 'legL', 'legR'] as const) {
@@ -390,11 +385,11 @@ describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）'
   let tablesBook: Book;
 
   beforeAll(async () => {
-    const [kitchen, items, chef, f, d, c, g, tb] = await Promise.all(
+    const [kitchen, items, oldGuests, f, d, c, g, tb] = await Promise.all(
       [
         'kitchen/kitchen-kit-lite.glb',
         'ingredients/items.glb',
-        'characters/chef.glb',
+        'guests/old-guests.glb',
         'ingredients/foods-lite.glb',
         'dining/dining-lite.glb',
         'characters/dolls-lite.glb',
@@ -405,7 +400,7 @@ describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）'
     baseKit = new Kit([
       kitchen!,
       items!,
-      chef!,
+      oldGuests!,
       manifest as unknown as Manifest,
       { parts: f!, book: foods as unknown as FoodBook },
       new Cast({ parts: c!, book: dolls as unknown as DollBook }),
@@ -510,6 +505,96 @@ describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）'
       expect(view.zoneGroups.map((g) => g.visible)).toEqual([true, false]);
       view.showZone(1);
       expect(view.zoneGroups.map((g) => g.visible)).toEqual([false, true]);
+      view.openDoor();
+      view.update({ dt: 0.016, tick: 1, chefs: [], entities: new Map(), terrain: null, me: 0 });
+      view.dispose();
+    });
+  }
+});
+
+describe('W63：單畫面新店面', () => {
+  const SINGLE_IDS = ['4-2'] as const;
+  let baseKit: Kit;
+  let sharedDining: Part[];
+  let sharedGuests: Part[];
+  let sharedTools: Part[];
+
+  beforeAll(async () => {
+    const [kitchen, items, chef, f, d, c, g, t] = await Promise.all(
+      [
+        'kitchen/kitchen-kit-lite.glb',
+        'ingredients/items.glb',
+        'characters/chef.glb',
+        'ingredients/foods-lite.glb',
+        'dining/dining-lite.glb',
+        'characters/dolls-lite.glb',
+        'guests/guests-lite.glb',
+        'shops/tools.glb',
+      ].map(read),
+    );
+    baseKit = new Kit([
+      kitchen!,
+      items!,
+      chef!,
+      manifest as unknown as Manifest,
+      { parts: f!, book: foods as unknown as FoodBook },
+      new Cast({ parts: c!, book: dolls as unknown as DollBook }),
+    ]);
+    sharedDining = d!;
+    sharedGuests = g!;
+    sharedTools = t!;
+  });
+
+  for (const id of SINGLE_IDS) {
+    it(`${id}：獨立 GLB 只有 5 個零件、地圖對齊、顏色齊全、面數 < 40,000、廚房設備正確`, async () => {
+      expect(SHOP_LEVELS.has(id)).toBe(true);
+      const lv = levelById(id)!;
+      const map = parseLevel(lv);
+      const raw = JSON.parse(
+        readFileSync(new URL(`../../../assets/glb/shops/${id}.json`, import.meta.url), 'utf8'),
+      ) as Book & { shops: Record<string, ShopPlan> };
+      expect(Object.keys(raw.shops)).toEqual([id]);
+      const shopPlan = raw.shops[id]!;
+      const shopParts = await read(`shops/${id}-lite.glb`);
+
+      expect(shopParts.map((p) => p.name).sort()).toEqual([
+        `shop_${id}`,
+        `shop_${id}_glass`,
+        `shop_${id}_out`,
+        `shop_${id}_shade`,
+        `shop_${id}_walls`,
+      ]);
+      expect(shopPlan.map).toEqual(lv.map);
+      expect(shopPlan.cells).toEqual([lv.map[0]!.length, lv.map.length]);
+      const door = map.entrance!;
+      expect(shopPlan.door!.cell).toEqual([door.x, door.y]);
+
+      const t = new Theme(baseKit, id, shopPlan, {
+        shop: { parts: shopParts, book: raw },
+        tools: { parts: sharedTools, book: tools as unknown as Book },
+        dining: { parts: sharedDining, book: dining as unknown as Book },
+        guests: { parts: sharedGuests, book: guests as unknown as Sources['guests']['book'] },
+      });
+      const built = t.build(lv, map);
+      expect(built.zones).toHaveLength(1);
+      const zone = built.zones[0]!;
+      expect(zone.door).not.toBeNull();
+
+      const doorShapes = [zone.door!.view, zone.door!.glow, ...zone.door!.leaves.map((l) => l.shape)];
+      for (const s of [zone.still, zone.walls, zone.glass, ...doorShapes]) {
+        expect(triangles(s)).toBeGreaterThan(0);
+        expect(s.p.every(Number.isFinite)).toBe(true);
+        let missing = 0;
+        for (let i = 0; i < s.c.length; i += 3)
+          if (s.c[i]! > 0.4 && s.c[i + 1]! < 0.01 && s.c[i + 2]! > 0.3) missing++;
+        expect(missing, `${id} 不應有缺色洋紅`).toBe(0);
+      }
+      const total = triangles(zone.still, zone.walls, zone.glass, zone.shade, ...doorShapes);
+      console.log(`[W63] ${id}: ${Math.round(total)} tris`);
+      expect(total).toBeLessThan(40_000);
+
+      const stage = makeHeadlessStage();
+      const view = new PlayView(stage, baseKit, lv, map, t);
       view.openDoor();
       view.update({ dt: 0.016, tick: 1, chefs: [], entities: new Map(), terrain: null, me: 0 });
       view.dispose();

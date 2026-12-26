@@ -113,11 +113,11 @@ describe('W61：放大廚房裡的盤子（試玩問題 18），不動客人桌�
   });
 
   it('4-1（新版店面）與 4-2（舊版店面）：實際場景中的盤架、廚房檯面與客人桌縮放皆正確', async () => {
-    const [kitchen, items, chef, s, d, f, c, g, t] = await Promise.all(
+    const [kitchen, items, oldGuests, s, d, f, c, g, t] = await Promise.all(
       [
         'kitchen/kitchen-kit-lite.glb',
         'ingredients/items.glb',
-        'characters/chef.glb',
+        'guests/old-guests.glb',
         'shops/4-1-lite.glb',
         'dining/dining-lite.glb',
         'ingredients/foods-lite.glb',
@@ -129,7 +129,7 @@ describe('W61：放大廚房裡的盤子（試玩問題 18），不動客人桌�
     const kit = new Kit([
       kitchen!,
       items!,
-      chef!,
+      oldGuests!,
       manifest as unknown as Manifest,
       { parts: f!, book: foods as unknown as FoodBook },
       new Cast({ parts: c!, book: dolls as unknown as DollBook }),

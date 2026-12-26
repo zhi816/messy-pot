@@ -507,3 +507,16 @@ export function dishShape(kit: Kit, ware: Ware | null, parts: readonly Part[]): 
   if (ware) return wareShape(kit, ware, parts);
   return parts[0] ? foodShape(kit, parts[0]) : EMPTY;
 }
+
+/**
+ * 沾粉盆（問題 23）：寬口盆裝麵包粉，上面擱著沾好的雞腿和蝦。
+ * 全是現有模型組的；廚房裡、食譜列的「沾粉」小圖、關卡縮圖都用這一個。
+ */
+export function breadingShape(kit: Kit): Shape {
+  return fuse(
+    put(recolor(kit.item('ware_bowl'), '#5f93ad'), { s: [2.9, 2.3, 2.9] }),
+    put(recolor(kit.item('ware_soupfill'), '#e7ad4a'), { y: 0.19, s: [2.85, 3, 2.85] }),
+    put(kit.item('item_drumstick_breaded'), { x: -0.06, y: 0.205, z: -0.06, ry: 0.6, s: 1.15 }),
+    put(kit.item('item_shrimp_breaded'), { x: 0.07, y: 0.215, z: 0.07, ry: -0.5, s: 1.15 }),
+  );
+}

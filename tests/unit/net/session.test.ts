@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { cellOf } from '../../../src/shared/grid.ts';
 import type { LevelDef } from '../../../src/shared/levels/types.ts';
-import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import type { GameEvent } from '../../../src/shared/protocol.ts';
 import { type Client, connect, FakeServer, frames, until, World } from './harness.ts';
 
@@ -359,7 +358,7 @@ describe('斷線與重連', () => {
     const { world, server, a } = room('4g');
     a.sim.cut();
     a.session.ready(true);
-    a.session.setLook('新名字', { ...DEFAULT_LOOK, hat: 2 });
+    a.session.setLook('新名字', { who: 2 });
     until(world, online(a));
     world.run(3000);
     expect(sent(server, 'ready')).toEqual([{ t: 'ready', on: true }]);
