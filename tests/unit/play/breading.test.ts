@@ -42,7 +42,7 @@ describe('沾粉的地方看得出來（試玩問題 23）', () => {
       [
         'kitchen/kitchen-kit-lite.glb',
         'ingredients/items.glb',
-        'characters/chef.glb',
+        'guests/old-guests.glb',
         'ingredients/foods-lite.glb',
         'characters/dolls-lite.glb',
         'dining/dining-lite.glb',
