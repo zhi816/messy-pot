@@ -1915,13 +1915,14 @@ main.today {
   margin: -0.9rem;
   filter: drop-shadow(0 0.1rem 0.1rem rgb(69 49 31 / 0.5));
 }
+/* 時間和暫停同一排：時間在左、暫停在右，一樣高。位置和大小對齊 model/bubbles.ts 的 hudBoxes */
 .clock {
-  right: 0.6rem;
+  right: calc(0.6rem + var(--hit) + max(0.8rem, 8px));
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 8.6rem;
-  height: 3.6rem;
+  height: var(--hit);
   padding: 0 1rem 0 0.9rem;
 }
 .time {
@@ -1932,10 +1933,9 @@ main.today {
   color: var(--late);
   animation: beat 1s infinite;
 }
-/* 和時間隔開 8 px 以上，趕時間時才不會按錯 */
 .hud .pause {
   position: absolute;
-  top: calc(4.45rem + 8px);
+  top: 0.6rem;
   right: 0.6rem;
 }
 .hud .btn.round {
@@ -1952,7 +1952,7 @@ main.today {
 /* 手上拿的東西＋放下：右邊、暫停下面的長圓柱，和暫停隔開才不會按錯。位置和大小對齊 model/hold.ts 的 holdBox */
 .hud .btn.holding {
   position: absolute;
-  top: calc(4.45rem + 8px + var(--hit) + 1.2rem);
+  top: calc(0.6rem + var(--hit) + 1.2rem);
   right: 0.6rem;
   justify-content: flex-start;
   gap: 0.2rem;

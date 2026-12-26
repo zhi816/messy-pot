@@ -83,11 +83,14 @@ export const framed = (b: Box, edge: number = BUBBLE.edge): Box => ({
 export function hudBoxes(width: number, u: number, safe: Insets): Box[] {
   const right = width - safe.right;
   const [x, y] = [safe.left + 6 * u, safe.top + 6 * u];
+  // 暫停和時間同一排（styles.css 的 --hit、.clock）
+  const hit = Math.max(44 * u, 44);
+  const pause = right - 6 * u - hit;
   return [
     { x, y, w: 92 * u, h: 54 * u },
     { x, y: y + 60 * u, w: 44 * u, h: 50 * u },
-    { x: right - 92 * u, y, w: 86 * u, h: 38 * u },
-    { x: right - 50 * u, y: y + 46 * u, w: 44 * u, h: 50 * u },
+    { x: pause - Math.max(8 * u, 8) - 86 * u, y, w: 86 * u, h: hit + 3 * u },
+    { x: pause, y, w: hit, h: hit + 3 * u },
   ];
 }
 

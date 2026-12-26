@@ -13,8 +13,8 @@ export type HoldShape = 'wide' | 'tall';
 
 /** 和 styles.css 的 .holding、.holding.tall 對齊。大小是乘介面倍率前的值 */
 export function holdBox(width: number, u: number, safe: Insets, shape: HoldShape): Box {
-  // 暫停的下緣是 4.45rem＋8px＋一顆按鈕的高；再隔一段才不會按錯
-  const y = safe.top + 44.5 * u + 8 + Math.max(44 * u, 44) + 12 * u;
+  // 上面是時間和暫停那一排（高一顆按鈕）；隔一段才不會按錯
+  const y = safe.top + 6 * u + Math.max(44 * u, 44) + 12 * u;
   const [w, h, edge] =
     shape === 'wide' ? [104 * u, Math.max(52 * u, 48), 6 * u] : [Math.max(48 * u, 46), 84 * u, 2 * u];
   return { x: width - safe.right - edge - w, y, w, h };
