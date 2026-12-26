@@ -6,7 +6,7 @@ import { recipeOf } from '../../../shared/recipes.ts';
 import type { Session } from '../../contract.ts';
 import { howTo, marksOf, menuOf, partSteps, tipsFor, wareName } from '../model/hud.ts';
 import { type MenuFit, menuFit } from '../model/menu-fit.ts';
-import { facePic, partPic, rawPic, scenePic, starPic, toolPic } from '../model/pictures.ts';
+import { facePic, partPic, scenePic, starPic, toolPic } from '../model/pictures.ts';
 import { SHOP_LEVELS } from '../model/view.ts';
 import type { Store } from '../store.ts';
 import { Button, Icon, Pic, useBeat } from './parts.tsx';
