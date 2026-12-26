@@ -106,9 +106,9 @@
 
 | 音軌 | 什麼時候響 | `src/client/audio/` 有沒有 | 程式有沒有真的觸發（檔案:行號） | 預設狀態 | 備註 |
 |---|---|---|---|---|---|
-| 大廳音樂（`lobby`） | 非進行中畫面 | 有：`src/client/audio/tracks.ts`、`music.ts` | 有：`src/client/play/store.ts` 的 `audio.scene('lobby')` | 預設關閉（`src/client/audio/index.ts` 的 `DEFAULTS`，`music: 0`） | 符合 ADR-0025、ADR-0052 |
-| 五家店主曲（檔名＝場地代號） | 倒數與進行中 | 有：同上 | 有：`audio.scene('kitchen', 場地)` | 預設關閉 | 打開音樂、進店才下載 |
-| 五家店快版（`-rush`） | 最後 30 秒，對到下一拍換 | 有：同上 | 有：`rush` 事件 → `audio.scene('rush')` | 預設關閉 | 沒下載好就繼續播主曲 |
+| 大廳音樂（`lobby`） | 非進行中畫面 | 有：`src/client/audio/tracks.ts`、`music.ts` | 有：`src/client/play/store.ts` 的 `audio.scene('lobby')` | 預設開，45%（`src/client/audio/index.ts` 的 `DEFAULTS`）；第一次碰畫面後開始 | 符合 ADR-0025、ADR-0052 |
+| 五家店主曲（檔名＝場地代號） | 倒數與進行中 | 有：同上 | 有：`audio.scene('kitchen', 場地)` | 預設開 | 進店才下載 |
+| 五家店快版（`-rush`） | 最後 30 秒，對到下一拍換 | 有：同上 | 有：`rush` 事件 → `audio.scene('rush')` | 預設開 | 沒下載好就繼續播主曲 |
 
 ## 3. 待補項目優先順序
 

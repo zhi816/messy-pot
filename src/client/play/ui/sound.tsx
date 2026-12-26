@@ -19,7 +19,7 @@ export function MusicSwitch({ store }: { store: Store }) {
   );
 }
 
-/** 兩條音量。音樂預設關，多半是邊通話邊玩 */
+/** 兩條音量。預設都開著；多半是邊通話邊玩，所以隨時關得掉 */
 export function SoundRows({ store }: { store: Store }) {
   const { settings } = store.audio;
   const { sfx, music } = settings.value;

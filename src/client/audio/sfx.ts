@@ -300,7 +300,18 @@ export function playStep(v: Voice, parity = 0): void {
   noise(v, { freq: 3400 * shift, len: 0.025, gain: 0.03, filter: 'highpass' });
 }
 
-export const playSfx = (name: SfxName, v: Voice): void => SFX[name](v);
+/** 大家一定要聽到的聲音另外放大，讓它比背景音樂大約 8 dB（量法：tools/loudness） */
+const TRIM: Partial<Record<SfxName, number>> = {
+  door: 3,
+  warn: 3.6,
+  burnt: 3,
+  fire: 3.2,
+  rush: 2.6,
+  order: 1.8,
+};
+
+export const playSfx = (name: SfxName, v: Voice): void =>
+  SFX[name]({ ...v, gain: v.gain * (TRIM[name] ?? 1) });
 
 /** 遊戲事件 → 音效；null 表示這個事件不出聲 */
 export function sfxFor(e: GameEvent, ctx?: AudioEventContext): SfxName | null {

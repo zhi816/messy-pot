@@ -3,6 +3,8 @@
 > 摘要：記錄每個版本的重要改動，格式依 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依 [語意化版本](https://semver.org/lang/zh-TW/)。
 
 ## [Unreleased]
+### Changed
+- 音樂和音效預設都開著（45%、60%），第一次碰畫面後開始；以前存檔裡音樂是關的會打開一次，之後照玩家的選擇。內部音量整體調大約 7 dB，進門、燒焦警告、最後 30 秒等重要音效比音樂大聲，出口加了防破音的上限（[ADR-0025](docs/decisions/0025-quiet-audio.md)）
 ### Added
 - 背景音樂十一首（大廳、五家店各一首主曲、各一首最後 30 秒的快版），用 CC0 真樂器錄音做成，取代原本兩首電子音。預設關；首頁、大廳和暫停畫面都有音樂開關；遊戲暫停時音樂也停，繼續時接著播；打開音樂、進店才下載，不算首次載入（[music](docs/art/music/README.md)、[ADR-0052](docs/decisions/0052-shop-music.md)）
 - 首頁右下角顯示版本號，點開是「更新內容」：文字在建置時從 `docs/RELEASES.md` 帶進來，只有一份；版本號取自 `package.json`，沒寫這一版的紀錄測試就不過（問題 17）
