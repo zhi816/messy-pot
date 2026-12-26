@@ -4,11 +4,14 @@ import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { RoomState } from '../../../shared/protocol.ts';
 import type { ChefWire } from '../../../shared/sim/types.ts';
 import type { Session } from '../../contract.ts';
+import type { Box } from '../model/bubbles.ts';
+import { coachSlot } from '../model/coach.ts';
 import { coachSeen } from '../model/hints.ts';
 import { holdShape } from '../model/hold.ts';
 import { boardView, callView, clock, coachLine, EMOTES, itemName, menuOf } from '../model/hud.ts';
 import { COIN, facePic, heldPic, starPic } from '../model/pictures.ts';
 import { guestsBelow } from '../model/seats.ts';
+import type { Insets } from '../model/view.ts';
 import { screen } from '../screen.ts';
 import type { Store } from '../store.ts';
 import { Shout } from './intro.tsx';
@@ -17,6 +20,9 @@ import { BottomSlot, RecipeBar } from './recipe-bar.tsx';
 import { SoundRows } from './sound.tsx';
 
 type Props = { store: Store; session: Session; room: RoomState };
+
+/** 畫面座標 → 安全區裡面的 .hud 座標 */
+const inHud = (b: Box, safe: Insets): Box => ({ ...b, x: b.x - safe.left, y: b.y - safe.top });
 
 /** 點底欄的菜：大一點的做法 */
 function Recipes(p: { store: Store; dishes: readonly string[]; onClose: () => void }) {
@@ -76,8 +82,8 @@ function Signal({ session }: { session: Session }) {
   );
 }
 
-/** 教學提示：說完幾秒就淡掉，換下一步或卡住了才再出現。不擋點擊 */
-function Coach({ text }: { text: string | null }) {
+/** 教學提示：放在這一關找好的空位，說完幾秒就淡掉，換下一步或卡住了才再出現。不擋點擊 */
+function Coach({ text, box }: { text: string | null; box: Box }) {
   const said = useRef({ text, at: performance.now() });
   if (said.current.text !== text) said.current = { text, at: performance.now() };
   const on = text !== null && coachSeen((performance.now() - said.current.at) / 1000);
@@ -85,8 +91,12 @@ function Coach({ text }: { text: string | null }) {
   const last = useRef('');
   if (text) last.current = text;
   return (
-    <p class={on ? 'coach' : 'coach off'} role="status">
-      {last.current}
+    <p
+      class={on ? 'coach' : 'coach off'}
+      style={{ left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` }}
+      role="status"
+    >
+      <span>{last.current}</span>
     </p>
   );
 }
@@ -187,7 +197,7 @@ export function Hud({ store, session, room }: Props) {
       <p class="spoken" role="status">
         {call?.seat === me ? '客人叫你收錢' : call?.seat === null ? '客人等著結帳，誰都可以收' : ''}
       </p>
-      {level.teach && <Coach text={coach} />}
+      {level.teach && <Coach text={coach} box={inHud(coachSlot(level, w, h, u, safe), safe)} />}
       <div class="news">
         {link === 'reconnecting' && <p class="bad">重新連線中，朋友會先繼續玩…</p>}
         {board?.half && level.change && (

@@ -2248,23 +2248,31 @@ main.today {
 /* 教學提示：上緣正中間，半透明，幾秒後淡掉（model/bubbles.ts 的 coachBox 要對齊） */
 .coach {
   position: absolute;
-  top: 0.8rem;
-  left: 50%;
-  max-width: 25.6rem;
-  height: 2.7rem;
-  padding: 0 1.2rem;
-  border-radius: 1.35rem;
-  background: rgb(69 49 31 / 0.72);
-  color: #fff;
-  font-size: 1.3rem;
-  font-weight: 700;
-  line-height: 2.7rem;
-  white-space: nowrap;
-  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
   pointer-events: none;
   transition:
     opacity 0.5s,
     visibility 0.5s;
+}
+/* 底很透，看得到後面的廚房；字靠一圈深色陰影撐住 */
+.coach span {
+  max-width: 100%;
+  padding: 0.3rem 1.2rem;
+  border-radius: 1.35rem;
+  background: rgb(69 49 31 / 0.5);
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.6rem;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow:
+    0 0 0.2rem rgb(69 49 31),
+    0 0.1rem 0.3rem rgb(69 49 31),
+    0 0 0.1rem rgb(69 49 31);
 }
 .coach.off {
   opacity: 0;
