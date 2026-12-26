@@ -6,6 +6,9 @@ import type { Director } from '../../../src/client/play/scene/director.ts';
 import type { Store } from '../../../src/client/play/store.ts';
 import type { ErrorCode, RoomState } from '../../../src/shared/protocol.ts';
 
+/** 假的畫面：廚房有沒有用對的樣子畫好 */
+const kitchenReady = signal(true);
+
 /** 進出房間的規則：被請出去、連不上、房間關了，網址和座位該不該留 */
 class FakePage extends EventTarget {
   hidden = false;
@@ -100,7 +103,7 @@ beforeEach(async () => {
       hold: (on: boolean) => void held.push(on),
       ui: (name: string) => void uiSfx.push(name),
     } as unknown as GameAudio,
-    { show: () => {}, state: signal('ready') } as unknown as Director,
+    { show: () => {}, state: signal('ready'), kitchenReady } as unknown as Director,
     connect as never,
   );
 });
@@ -293,9 +296,20 @@ describe('在房間裡', () => {
 describe('今日菜單', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    kitchenReady.value = true;
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('店面還沒畫好以前不露出廚房（問題 32）', () => {
+    const s = enter();
+    kitchenReady.value = false;
+    s.room.value = room({ phase: 'loading', level: '4-1' });
+    s.map.value = {} as never;
+    expect(store.kitchen.value).toBe(false);
+    kitchenReady.value = true;
+    expect(store.kitchen.value).toBe(true);
   });
 
   it('不會自己說「看好了」：放再久、換關卡都要等人按', () => {

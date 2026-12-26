@@ -49,8 +49,13 @@ export class Store {
   readonly mirror = signal<Box | null>(null);
   private toasts = 0;
   private stop: (() => void)[] = [];
-  /** 模型和地圖都好了，廚房可以給人看 */
-  readonly kitchen = computed(() => !!this.session.value?.map.value && this.director.state.value === 'ready');
+  /** 模型、地圖、店面和小圖都好了，廚房可以給人看 */
+  readonly kitchen = computed(
+    () =>
+      !!this.session.value?.map.value &&
+      this.director.state.value === 'ready' &&
+      this.director.kitchenReady.value,
+  );
   /** 上一次看到的房間是不是正在玩（含看今日菜單） */
   private inLevel = false;
 

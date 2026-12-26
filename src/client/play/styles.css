@@ -83,6 +83,11 @@ ul {
 .touch {
   touch-action: none;
 }
+/* 廚房還沒用對的樣子畫好：整個藏起來，只看得到載入卡 */
+#stage.dressing,
+#paper.dressing {
+  visibility: hidden;
+}
 .ui > * {
   pointer-events: none;
 }
@@ -1529,6 +1534,49 @@ main.tip {
 .ui progress::-moz-progress-bar {
   border-radius: 0.6rem;
   background: var(--main);
+}
+/* 很快就載好時不要讓卡片閃一下：晚一點才淡進來（model/shop-load.ts 的 CARD_AFTER_MS） */
+.card-tip {
+  animation: settle 0.15s 0.25s both;
+}
+.card-tip .busy {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.spin {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 0.35rem solid var(--cream-edge);
+  border-top-color: var(--main);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+/* 關掉動畫效果的手機也要看得出還在載入 */
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation-duration: 3s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+.card-tip .files {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.card-tip .files small {
+  flex: none;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+  }
 }
 
 main.today {
