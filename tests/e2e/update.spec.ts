@@ -71,7 +71,7 @@ for (const [width, height] of [
     // 第一次來的人點朋友的邀請連結：單子多一行字，比較長，一樣要放得下；網址列吃掉一截的高度也要
     const guest = await browser.newContext({ viewport: { width, height } });
     (await online(guest)).version = '9.9.9';
-    await guest.addInitScript((key) => localStorage.setItem(key, '1'), 'home-screen'); // 加到主畫面的教學看過了
+    await guest.addInitScript((key) => localStorage.setItem(key, '1'), 'messy-pot.home-screen'); // 加到主畫面的教學看過了
     const invite = await guest.newPage();
     const invited = invite.getByRole('button', { name: /遊戲更新了/ });
     await invite.goto('/r/ABCD');
