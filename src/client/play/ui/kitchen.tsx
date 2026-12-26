@@ -149,7 +149,7 @@ export function Hud({ store, session, room }: Props) {
         >
           <Pic store={store} id={heldPic(held, level)} />
           <span>
-            <b>{itemName(held)}</b>
+            <b class={held.t === 'plate' && held.n ? 'stack' : undefined}>{itemName(held)}</b>
             <small>放下</small>
           </span>
         </Button>

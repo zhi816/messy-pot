@@ -47,6 +47,14 @@ for (const [width, height] of [
     }
     const n = stack();
     expect(n, '洗到兩個以上').toBeGreaterThanOrEqual(2);
+    // 「乾淨盤子」四個字要在同一行
+    const lines = await me.page.locator('.holding b').evaluate((b) => {
+      const range = document.createRange();
+      range.setStart(b.firstChild!, 0);
+      range.setEnd(b.firstChild!, 4);
+      return range.getClientRects().length;
+    });
+    expect(lines).toBe(1);
     await shot('1-手上一疊');
 
     const free = stations.filter((s) => s.kind === 'counter' && !station(s.id).i).map((s) => s.id);
