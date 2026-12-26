@@ -178,7 +178,7 @@ def garden(s):
 
 
 # ------------------------------------------------------------------ 4-6
-MAP_46 = ['#########E###', '#,,,,,,,,,,,#', '#,,,,,,,,,h,#', '#,,,h,h,,,t,#', '#,httttth,h,L', 'D,,,h,h,,,,,I', 'D,,,,,,,,hth#', '=,,,,hth,,,,T', '#.=C=====W=.#', 'O...........=', 'O...........W', 'O...........=', 'O...C...C...5', '=...C...=...4', '#...=...C...#', '#1=1#2C2#3=T#']
+MAP_46 = ['#########E###', '#,,,,,,,,,,,#', '#,,,,,,,,,h,#', '#,,,h,h,,,t,=', '#,httttth,h,L', 'D,,,h,h,,,,,I', 'D,,,,,,,,hth#', '=,,,,hth,,,,T', '#.=C=====W=.#', 'O...........=', 'O...........W', 'O...........=', 'O...C...C...5', '=...C...=...4', '#...=...C...#', '#1=1#2C2#3=T#']
 PAL_46 = dict(wall='#efe8dc', wallDeep='#cfc2ae', wain='#8b5d66', wainB='#96676f', wainDeep='#694550', trim='#f7f1e4', trimDeep='#dccfb6', reveal='#e8dcc6', cap='#6d4f45', capDeep='#4f3831', tile='#f2efe6', tileB='#e4dfd2', grout='#c5bcab',
               brick='#8b5d66', brickB='#7d525c', mortar='#b9a59c', cab='#d9a94e', cabDeep='#a97c31', cabDoor='#e4b95f', top='#7a5744', topDeep='#573c2e', wood='#8c6650', woodDark='#614536', woodPale='#cda987', lamp='#d2a24a', lampDeep='#9b7230', cloth='#8b5d66', kick='#4d3d38',
               pave='#ece5d8', paveB='#ddd2c1', paveDeep='#b7a994', road='#cbb9a4', roadDeep='#b29f88', line='#f2ede2', water='#7fb3bf', waterDeep='#5b8f9d', red='#c25b4a')
@@ -205,7 +205,7 @@ def seam_46(s):
 def shop_4_6_a():
     """the seats under the glass roof of a shopping arcade: cut corners, shop windows all along the back, stone floor with small diamonds, toy machines in a bay on the left (13x16 layout: 9-row atrium)"""
     a, b, z0, R = 9.5 - DOOR, 9.5 + DOOR, .134, 12.55
-    pts = [(b, z0, 0), (11.35, z0, 0), (R, 1.334, 0), (R, 3.97, 0), (13.03, 3.97, 0), (13.03, 13.4, 0), (-.03, 13.4, 0), (-.03, 1.364, 0), (1.20, z0, 0), (a, z0, 0)]
+    pts = [(b, z0, 0), (11.35, z0, 0), (R, 1.334, 0), (R, 2.97, 0), (13.03, 2.97, 0), (13.03, 13.4, 0), (-.03, 13.4, 0), (-.03, 1.364, 0), (1.20, z0, 0), (a, z0, 0)]
     s = Zone('4-6_a', PZ, MAP_46, (0, 0, 13, 9), pts, False, PAL_46); s.name, s.hall = '中庭', HALL_46
     g, dado = s.g, dict(low=('board', .30), rail='lamp', base=False)
     p = g(8); us = [2.62, 5.05, 7.46]
@@ -221,14 +221,14 @@ def shop_4_6_a():
     p = g(6); s.wall(p, holes=[], **dado)
     s.lintel(1.24)
     s.band([g(i) for i in (0, 1, 2, 6, 7, 8)], 1.80, 'lamp')
-    s.put(S.pillar(HIGH - .02, foot=False), R, 3.86)
+    s.put(S.pillar(HIGH - .02, foot=False), R, 2.86)
     for x in (3.84, 6.25, 8.70, 10.30):                                     # flat pillars between the windows, brass foot and head
         p = g(8) if x < 9 else g(0); u = s.u(p, x, z0)
         s.solid += hang(p, S.box('trim', .17, HIGH - .02, .040, 0, HIGH / 2, 0, .008, 1, .1) + S.box('lamp', .20, .060, .052, 0, .33, 0, .008, 1) + S.box('lamp', .20, .050, .052, 0, 1.46, 0, .008, 1), u)
         s.solid += hang(p, S.sconce(), u, 1.02, .040)
 
     seam_46(s)
-    s.bench(0, 5, 1, 8, 'l', 'r', r=.05); s.bench(12, 4, 13, 6, 'r', 'l', r=.05)
+    s.bench(0, 5, 1, 8, 'l', 'r', r=.05); s.bench(12, 3, 13, 6, 'r', 'l', r=.05)
     s.put(S.soda(), 12.5, 4.5, 0, -90); s.put(S.soft_serve(), 12.62, 5.5, 0, -90)
     s.step([(12.0, 6.0, 0), (13.02, 6.0, 0), (13.02, 7.0, 0), (12.0, 7.0, 0)], .08); s.put(S.capsules(1, .62, ('water',)), 12.66, 6.5, .08, -90)
     # the bay on the left (rows 2..4 '#' strictly inside col 0)
@@ -300,7 +300,7 @@ def arcade(s):
         s.out += slabs(s, [(-9, zz), (22, zz)], .30, z + .003, .70, slots=('paveDeep', 'paveB'), seed=int(zz + 9), off=-.15)
     for x, zz, yaw, c, k in ((-3.5, -.6, 90, 'red', 'bakery'), (-3.5, 3.4, 90, 'gold', 'toys'), (-3.5, 7.4, 90, 'water', 'clothes'), (-3.5, 11.4, 90, 'red', 'bakery'), (16.5, -.6, -90, 'water', 'toys'), (16.5, 3.4, -90, 'red', 'clothes'), (16.5, 7.4, -90, 'gold', 'bakery'), (16.5, 11.4, -90, 'water', 'toys')):
         out(S.stall(c, k), x, zz, z, yaw)
-    for x, zz, yaw in ((-1.35, 4.8, 90), (14.4, 4.4, -90), (-1.3, 14.0, 70), (14.6, 13.6, -80), (3.4, 17.4, 180), (9.6, 17.4, 180)):
+    for x, zz, yaw in ((-1.35, 4.8, 90), (14.4, 4.4, -90), (-1.3, 14.0, 70), (14.6, 13.6, -80)) + (() if s.key == '4-6_a' else ((3.4, 17.4, 180), (9.6, 17.4, 180))):
         out(S.bench(1.05), x, zz, z, yaw)
     out(S.balloon_cart(), -1.45, 9.5, z, 60); out(S.balloon_cart(), 14.55, 8.8, z, -70); out(S.path_sign(), -.95, 16.1, z, 25); out(S.path_sign(), 14.0, -.7, z, -20)
     if s.key != '4-6_a':

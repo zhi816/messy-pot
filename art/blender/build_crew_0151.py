@@ -22,7 +22,7 @@ SINGLE = {
     '5-2': S2.shop_5_2,
     '5-3': S9.shop_5_3,
 }
-TWO = ('4-5', '4-6')
+TWO = ('4-5', '4-6', '5-5', '5-6')
 
 
 def build_single(sid, make, out_dir, fine=False):
@@ -162,7 +162,7 @@ def check_routes(out_dir, sids):
 if __name__ == '__main__':
     out = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'crew-0151')
     os.makedirs(out, exist_ok=True)
-    only = os.environ['SHOPS'].split(',') if os.environ.get('SHOPS') else ['4-2', '4-5', '4-6', '5-2', '5-3']
+    only = os.environ['SHOPS'].split(',') if os.environ.get('SHOPS') else ['4-2', '4-5', '4-6', '5-2', '5-3', '5-5', '5-6']
     fine = bool(os.environ.get('FINE'))
     for sid in only:
         if sid in SINGLE:

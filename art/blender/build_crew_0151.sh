@@ -6,9 +6,9 @@ OUT="out/crew-0151"
 DEST="../../assets/glb/shops"
 mkdir -p "$OUT" "$DEST"
 
-SHOPS="${SHOPS:-4-2,4-5,4-6,5-2,5-3}" "$PY" build_crew_0151.py "$OUT"
+SHOPS="${SHOPS:-4-2,4-5,4-6,5-2,5-3,5-5,5-6}" "$PY" build_crew_0151.py "$OUT"
 
-for sid in 4-2 4-5 4-6 5-2 5-3; do
+for sid in 4-2 4-5 4-6 5-2 5-3 5-5 5-6; do
   if [ -f "$OUT/${sid}-lite.glb" ]; then
     npx -y gltfpack@1.3.0 -i "$OUT/${sid}-lite.glb" -o "$DEST/${sid}-lite.glb" -cc -kn -ke -vp 16 -vn 10 >/dev/null
     cp "$OUT/${sid}.json" "$DEST/${sid}.json"
@@ -23,7 +23,7 @@ done
 import sys
 sys.path.insert(0, '.')
 import build_crew_0151 as B
-sids = '${SHOPS:-4-2,4-5,4-6,5-2,5-3}'.split(',')
+sids = '${SHOPS:-4-2,4-5,4-6,5-2,5-3,5-5,5-6}'.split(',')
 bad = B.qa_all('$OUT', sids, fine=bool('${FINE:-}'))
 B.check_routes('$OUT', sids)
 sys.exit(1 if bad else 0)

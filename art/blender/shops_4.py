@@ -10,7 +10,7 @@ from shops_3 import ends, nook
 from dining import T
 
 BAY = 'bay-buffet'
-MAP_55 = ['######E#####', '#,,,,,,,,,,#', '#,h,h,,hth,I', '#,ttt,,,,,,I', '#,ttt,,abcd#', '#,h,h,=....=', 'D..........D', '#..=======.#', 'G..........W', 'G..........=', '=..........T', '4....F.....C', '4....F.....1', '#....F.....#', '#3Y3=#2CYC1#']
+MAP_55 = ['######E#####', '#,,,,,,,,,,=', '#,h,h,,hth,I', '#,ttt,,,,,,I', '#,ttt,,abcd#', '#,h,h,=....=', 'D..........D', '#..=======.#', 'G..........W', 'G..........=', '=..........T', '4....F.....C', '4....F.....1', '#....F.....#', '#3Y3=#2CYC1#']
 PAL_55 = dict(wall='#f0e7d3', wallDeep='#cdbf9f', wain='#54768b', wainB='#5e8197', wainDeep='#3b5669', trim='#faf3e4', trimDeep='#dacdb2', reveal='#eadfc8', cap='#436175', capDeep='#2f4657', tile='#f4f1e6', tileB='#dce6e1', grout='#b4c1bd',
               cab='#dc8264', cabDeep='#a95c45', cabDoor='#e6917a', top='#cba473', topDeep='#987247', wood='#b8936a', woodDark='#7d6148', woodPale='#dcc298', lamp='#dca452', lampDeep='#a87733', cloth='#dc8264', kick='#4a4540', rope='#d9c08f',
               pave='#ad9071', paveB='#a08364', paveDeep='#775d43', road='#b5a58c', roadDeep='#8f7e67', line='#c3b49b', brick='#8fabb8', brickB='#54768b', pot='#cdd6d6', potDeep='#93a5ab', water='#74b9c2', waterDeep='#3f8a9b', foam='#dff0eb', red='#d3614c', gold='#ecb954', crisp='#c98744', petalA='#f1a7a0', petalB='#f0d9a4', leafB='#a9cfa2')
@@ -34,7 +34,7 @@ def seam_55(s):
 def shop_5_5_a():
     """the seats: a wooden pavilion on the jetty. The left wall runs at a slant, the right corner is cut off; wide windows with shutters, ropes, a ship's wheel, water all round"""
     a, b, z0, L = 6.5 - DOOR, 6.5 + DOOR, .134, .95
-    pts = [(b, z0, 0), (10.95, z0, 0), (12.03, 1.95, 0), (12.03, 12.4, 0), (-.03, 12.4, 0), (-.03, 5.97, 0), (L, z0, 0), (a, z0, 0)]
+    pts = [(b, z0, 0), (10.95, z0, 0), (12.03, 1.00, 0), (12.03, 12.4, 0), (-.03, 12.4, 0), (-.03, 5.97, 0), (L, z0, 0), (a, z0, 0)]
     s = Zone('5-5_a', BAY, MAP_55, (0, 0, 12, 8), pts, False, PAL_55); s.name, s.hall = '棧橋客席', HALL_55
     g, low = s.g, dict(low=('lap', .42), rail='trim', base=False)
     sash = dict(z0=.52, z1=1.68, rise=.0, bars=(2, 2), style='trim')
@@ -42,7 +42,7 @@ def shop_5_5_a():
     for x in us:
         louvres(s, p, s.u(p, x, z0), .84)
     p = g(0); s.wall(p, holes=[W(s, p, 9.22, z0, 1.10, **{**sash, 'bars': (3, 2)})], **low); louvres(s, p, s.u(p, 9.22, z0), 1.10)
-    p = g(1); w = Hole(p.L / 2, .86, **sash); s.wall(p, holes=[w], **low)
+    p = g(1); w = Hole(p.L / 2, .68, **sash); s.wall(p, holes=[w], **low)
     p = g(5); hs = [Hole(s.u(p, .55, 2.35), .92, **sash), Hole(s.u(p, .2, 4.72), .60, **sash)]; s.wall(p, holes=hs, close=(-1,), **low); louvres(s, p, hs[0].u, .92); s.sun(p, hs[0], (.55, .10))
     white = dict(low=None, tile=('subway', .50, 1.25), base=False)
     p = g(2); s.wall(p, holes=[W(s, p, 12, 9.0, .92, .74, 1.62, .0, (2, 1), 'trim')], **white)
@@ -50,11 +50,11 @@ def shop_5_5_a():
     s.lintel(1.24)
     band = K.Q([(0, 0, 0, -1), (.018, 0, 1, -.4), (.024, .050, 1, 0), (.014, .072, .4, 1), (0, .072, 0, 1)], [(0, 0, 0, -1), (.022, 0, 1, -.3), (.018, .072, 1, .3), (0, .072, 0, 1)])
     s.band([g(i) for i in (0, 1, 2, 5, 6)], 1.80, 'wain', band)
-    for x, z in ((L + .06, z0 + .10), (10.90, z0 + .09), (11.93, 1.90)):    # posts wound with rope stand in the corners
+    for x, z in ((L + .06, z0 + .10), (10.90, z0 + .09), (11.93, 1.04)):    # posts wound with rope stand in the corners
         s.put(S.rope_post(HIGH - .06, .056), x, z)
 
     seam_55(s)
-    s.bench(0, 6, 1, 7, 'l', 'r', r=.06); s.bench(11, 5, 12, 7, 'r', 'l', r=.06, cross=2); s.bench(11, 2, 12, 4, 'r', 'l', r=.06, cross=3)
+    s.bench(0, 6, 1, 7, 'l', 'r', r=.06); s.bench(11, 5, 12, 7, 'r', 'l', r=.06, cross=2); s.bench(11, 1, 12, 4, 'r', 'l', r=.06, cross=3)
     for z in (2.5, 3.5):
         s.put(S.soft_serve(), 11.60, z, 0, -90)
     nook(s, 11, 4, [(S.crab_trap(.34), .06, -.16, 90), (S.bucket('red', .070, .115), -.10, .28, 0), (S.coil(.085, 3, .016), .22, .28, 0)], box=(11, 4, 12.02, 5))

@@ -298,9 +298,9 @@ def beach(s, X):
 # ------------------------------------------------------------------ 5-2
 def shop_5_2():
     """garden pavilion: an octagon, its four slanted sides all glass, a lawn outside. The kitchen is a half ring on the right, the buffet between the two a row of three round tops, like a cloud, and an island in the middle of the kitchen"""
-    rows = ['####E#D2=1###', '###,,,....3##', '#hth,,,....C#', '#,,,,h,a.=..F', '#,th,t,b.=..F', 'L,h,,h,c....Y', '#,,,,,,W....=', '########CTF=#']
+    rows = ['####E#D2=1###', '###,,,....3##', '#hth,,,....C#', '#,,,,h,a.=..F', '#,th,t,b.=..F', 'L,h,,h,c....Y', '=,,,,,,W....=', '########CTF=#']
     a, b, z0, X = 4.5 - .600, 4.5 + .600, .134, .70
-    pts = [(b, z0, 0), (5.94, z0, 0), (5.94, -.03, 0), (10.17, -.03, 0), (13.03, 2.83, 0), (13.03, 7.01, 0), (12.01, 8.03, 0), (7.97, 8.03, 0), (7.97, 7.04, 0), (3.40, 7.04, 0), (.98, 7.04, 0), (-.03, 6.03, 0), (-.03, 4.97, 0), (X, 4.97, 0), (X, 1.86, 0), (X + 1.726, z0, 0), (a, z0, 0)]
+    pts = [(b, z0, 0), (5.94, z0, 0), (5.94, -.03, 0), (10.17, -.03, 0), (13.03, 2.83, 0), (13.03, 7.01, 0), (12.01, 8.03, 0), (7.97, 8.03, 0), (7.97, 7.04, 0), (3.40, 7.04, 0), (-.03, 7.04, 0), (-.03, 6.03, 0), (-.03, 4.97, 0), (X, 4.97, 0), (X, 1.86, 0), (X + 1.726, z0, 0), (a, z0, 0)]
     s = Shop('5-2', 'bay-buffet', rows, pts, lambda x, z: np.full(np.shape(z), HIGH), dict(front='door_bay', cell=[4, 0]), dict(plates=[[6, 0]], wash=[7, 6], washed=[8, 7]),
              dict(wall='#f3f1e6', wallDeep='#d3d4c2', wain='#b4c6a3', wainB='#bfd0ae', wainDeep='#8ca37d', trim='#fbf8ee', trimDeep='#dcd8c6', reveal='#ecebdd', cap='#f1ecdc', capDeep='#c6c0ab', tile='#f4f1e4', tileB='#e3e3d2', grout='#c6c9b6', cab='#a8bd97', cabDeep='#7d9670', cabDoor='#b6c9a5',
                   top='#d3b48a', topDeep='#a98a61', wood='#c4a67e', woodDark='#967a58', woodPale='#dcc49d', lamp='#dcc08a', lampDeep='#a98c55', cloth='#e3a98c', kick='#5a5f52', grass='#a5c07e', grassDeep='#86a463', pave='#d8d2c0', paveB='#cbc5b2', paveDeep='#a9a592', leaf='#7ea568', leafDark='#547c4a', leafB='#97b777',
@@ -339,7 +339,7 @@ def shop_5_2():
     for x, z, yaw in ((13.03 + q, 7.01 + .04, 0), (3.40, 7.04 + q, 0)):       # the last high posts on both sides
         s.put(S.pillar(HIGH + .06 if x > 9 else .555, .20 if x > 9 else .16, 'trim', foot=False), x, z, 0, yaw)
     s.put(S.pillar(HIGH + .06, .20, 'trim', foot=False), -.03 - q, 6.03 + .088)
-    s.put(S.pillar(.64, .16, 'trim', foot=False), 12.01 + .02, 8.03 + q * .7); s.put(S.pillar(.555, .16, 'trim', foot=False), .98 - .02, 7.04 + q * .8)
+    s.put(S.pillar(.64, .16, 'trim', foot=False), 12.01 + .02, 8.03 + q * .7); s.put(S.pillar(.555, .16, 'trim', foot=False), -.03 - q, 7.04 + q)
 
     # counters: the half ring
     s.counter([(6.0, -.025, 0), (6.0, 1.0, .05), (10.0, 1.0, WAIST), (10.0, 2.0, OUT), (11.0, 2.0, WAIST), (11.0, 3.0, OUT), (13.02, 3.0, 0), (13.02, 2.835, 0), (10.168, -.022, 0)],
@@ -354,7 +354,7 @@ def shop_5_2():
               doors=[(9.5, 5.0 - .034 / T, 0, .28)], joints=[((9.34, 3.03), (9.34, 4.97)), ((9.66, 3.03), (9.66, 4.97))])
     s.counter([(8.0, 7.0, .12), (9.0, 7.0, .06), (9.0, 8.022, 0), (8.0, 8.022, 0)], doors=[(8.5, 7.0 + .034 / T, 180, .62)], joints=[((8.03, 7.34), (8.97, 7.34)), ((8.03, 7.68), (8.97, 7.68))])
     s.put(S.dredge(), 12.5, 5.5)
-    s.counter([(-.025, 5.0, 0), (1.0, 5.0, .08), (1.0, 6.0, .08), (-.025, 6.022, 0)], doors=[(1.0 - .034 / T, 5.5, 90, .62)])
+    s.counter([(-.025, 5.0, 0), (1.0, 5.0, .08), (1.0, 7.0, .08), (-.025, 7.022, 0)], doors=[(1.0 - .034 / T, 5.5, 90, .62), (1.0 - .034 / T, 6.5, 90, .62)])
     s.put(S.soda(), .5, 5.5, 0, 90)
     # the cloud
     O = s.counter(None, O=cloud([s.xy(7.5, z) for z in (3.5, 4.5, 5.5)], .485 * T, .075), body='cabDeep', top='tile')
@@ -371,7 +371,6 @@ def shop_5_2():
     s.solid += S.cushion(p, .10, p.L / 2 - .02, H, .035, .40, slot='cloth', mix=.05) + S.cushion(p, p.L / 2 + .02, p.L - .10, H, .035, .40, slot='cloth', mix=.25)
     for u, sl in ((.34, 'trim'), (1.02, 'wain'), (1.52, 'trim')):
         s.solid += hang(p, S.lay(S.pillow(sl, .19)), u, H + .045, .090)
-    s.step([(-.01, 6.04, 0), (1.0, 6.04, .08), (1.0, 7.03, 0)], .10, 'wainDeep', 'wainB'); s.put(S.pot_plant('ball', .95, 2, 'trim'), .68, 6.34, .10)
     s.step([(X, 1.98, 0), (1.0, 1.98, 0), (1.0, 4.98, .04), (X, 4.98, 0)], .10, 'wain', 'woodPale')
 
     # on the walls, lamps
@@ -381,7 +380,7 @@ def shop_5_2():
     s.put(S.flower_stand(.78, 3), 5.42, .52)
 
     garden(s)
-    s.tiled(['   dddkkkkk  ', '  ddddkkkkkk ', ' ddddddkkkkkk', ' ddddddkkkkkk', ' ddddddkkkkkk', 'dddddddkkkkkk', ' ddddddkkkkk ', '        kkk  '], dining_='floor_boards')
+    s.tiled(['   dddkkkkk  ', '  ddddkkkkkk ', ' ddddddkkkkkk', ' ddddddkkkkkk', ' ddddddkkkkkk', 'dddddddkkkkkk', 'dddddddkkkkk ', '        kkk  '], dining_='floor_boards')
     return s
 
 

@@ -22,7 +22,7 @@ import shops as SH
 
 VENUE = 'bay-buffet'
 MAP_53 = [
-    '#1=2=####L###',
+    '#1=2=###=L###',
     'G....#D,,,,,#',
     'G......,hth,#',
     'G....a,,,,,,E',
@@ -288,7 +288,7 @@ def conservatory_dining_floor(s):
     # Flagstone tiles across dining zone cols 6..12, rows 0..7 (clipped cleanly inside walls!)
     for c in range(6, 13):
         for r in range(0, 7):
-            if r == 0 and c != 9:
+            if r == 0 and c not in (8, 9):
                 continue
             if c == 12 and r not in (1, 2, 3, 4, 5, 6):
                 continue
@@ -425,7 +425,7 @@ def garden_53(s):
     B(flower_arch_pergola(1.36, 1.52), 13.78, 3.50, 90)
     B(blossom_tree(1.52, .56, seed=1, petal='petalA'), 14.05, 1.55)
     B(blossom_tree(1.48, .54, seed=2, petal='petalC'), 13.95, 5.75)
-    B(blossom_tree(1.32, .56, seed=3, petal='petalA'), 7.45, -.58)
+    B(blossom_tree(1.32, .56, seed=3, petal='petalA'), 6.85, -.58)
     B(blossom_tree(1.28, .52, seed=4, petal='petalC'), 11.15, -.52)
     B(blossom_tree(1.45, .54, seed=5, petal='petalA'), -1.10, 5.45)
     B(blossom_tree(1.42, .50, seed=6, petal='petalB'), -1.08, 1.45)
@@ -435,7 +435,7 @@ def garden_53(s):
     bed(s, 8.95, 7.95, 1.35, 0, 11, z + .004)
     bed(s, 12.25, 7.95, 1.35, 0, 12, z + .004)
     # Lush flowerbeds directly outside every window so flowers pour up to the glass!
-    bed(s, 7.45, .05, 1.90, 0, 1, z + .004)
+    bed(s, 6.65, .05, 1.48, 0, 1, z + .004)
     bed(s, 11.20, .05, 1.45, 0, 2, z + .004)
     bed(s, 2.50, -.75, 2.30, 0, 3, z + .004)
     bed(s, -.72, 2.50, 1.80, 90, 4, z + .004)
@@ -476,9 +476,9 @@ def shop_5_3():
         (-.03, 7.03, 0),    # 6: left kitchen wall -> (-.03, -.03)
         (-.03, -.03, 0),    # 7: back kitchen wall -> (5.03, -.03)
         (5.03, -.03, 0),    # 8: step back into dining conservatory -> (5.26, z_din)
-        (5.26, z_din, 0),   # 9: back dining left conservatory wall -> (8.97, z_din)
-        (8.97, z_din, 0),   # 10: left cheek of drink alcove (9,0)L -> (8.97, -.03)
-        (8.97, -.03, 0),    # 11: back of drink alcove -> (10.03, -.03)
+        (5.26, z_din, 0),   # 9: back dining left conservatory wall -> (7.97, z_din)
+        (7.97, z_din, 0),   # 10: left cheek of drink bar alcove (8..9,0) [=L] -> (7.97, -.03)
+        (7.97, -.03, 0),    # 11: back of drink bar alcove -> (10.03, -.03)
         (10.03, -.03, 0),   # 12: right cheek of drink alcove -> (10.03, z_din)
         (10.03, z_din, 0),  # 13: back dining right conservatory wall -> (12.15, z_din)
         (12.15, z_din, 0),  # 14: upper-right botanical chamfer -> (X, 1.38)
@@ -524,16 +524,16 @@ def shop_5_3():
     # Warm exposed brick + big arched greenhouse glass windows looking out at blooming blossom trees!
     brick_cons = dict(low=('brick', .48), high='wall', rail='trim', base=False)
     p = g(9)
-    h_bd1 = Hole(s.u(p, 7.45, z_din), 1.64, .52, 1.62, .26, (3, 2), 'cap')
+    h_bd1 = Hole(s.u(p, 6.90, z_din), 1.38, .52, 1.62, .24, (3, 2), 'cap')
     s.wall(p, holes=[h_bd1], **brick_cons)
-    s.solid += hang(p, botanical_print(.40, .48, kind=1), s.u(p, 5.95, z_din), 1.06)
+    s.solid += hang(p, botanical_print(.38, .46, kind=1), s.u(p, 5.64, z_din), 1.06)
     s.sun(p, h_bd1, (.58, .08))
 
-    # Recessed cola alcove (9,0)L
+    # Recessed cola & prep bar alcove (8,0)= + (9,0)L
     s.wall(g(10), low=None, high='wall', tile=('subway', .50, 1.35), base=False)
     p = g(11)
     s.wall(p, low=None, high='wall', tile=('subway', .50, 1.35), base=False)
-    s.solid += hang(p, drink_bar_shelf(.68), p.L * .50, 1.08)
+    s.solid += hang(p, drink_bar_shelf(1.20), p.L * .50, 1.08)
     s.wall(g(12), low=None, high='wall', tile=('subway', .50, 1.35), base=False)
 
     p = g(13)
@@ -602,8 +602,8 @@ def shop_5_3():
     bench(7, 7, 8, 8, 'b', 't', r=.05)
     # Upper plate rack counter (6,1)D
     bench(6, 1, 7, 2, '', 'b', r=.06)
-    # Recessed cola alcove counter (9,0)L + bright unmistakable red cola machine!
-    bench(9, 0, 10, 1, 'lrt', 'b', r=.04)
+    # Recessed drink prep bar (8,0)= + bright unmistakable red cola machine (9,0)L!
+    bench(8, 0, 10, 1, 'lrt', 'b', r=.04)
     s.put(bright_cola_machine(), 9.5, .44, 0, 0)
 
     # Straight bespoke limestone-and-oak buffet counter separating kitchen & dining: (5,3)a, (5,4)b, (5,5)c
