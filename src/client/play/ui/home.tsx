@@ -8,7 +8,7 @@ import type { Session } from '../../contract.ts';
 import type { Box } from '../model/bubbles.ts';
 import { MAX_STARS, totalStars } from '../model/hud.ts';
 import { VERSION } from '../model/notes.ts';
-import { bodyPic, starPic } from '../model/pictures.ts';
+import { bodyPic, rawPic, starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { Button, Pic, useTyping } from './parts.tsx';
 import { MusicSwitch } from './sound.tsx';
@@ -94,19 +94,60 @@ export function NameField({ store }: { store: Store }) {
   );
 }
 
-/** 首頁、邀請連結、進房中共用：上面一塊招牌，下面一張單子 */
-function Counter({ children }: { children: ComponentChildren }) {
+/** 先做兩個方向給宇挑：網址加 ?home=b 看第二個。挑好之後拿掉沒選的那一個 */
+const LOOK = new URLSearchParams(globalThis.location?.search ?? '').get('home') === 'b' ? 'b' : 'a';
+
+/** 從鍋子裡冒出來的料，用遊戲裡的模型拍的 */
+const BITS = ['mushroom', 'tomato'];
+
+/** 首頁、邀請連結、進房中共用：一口大鍋，店名和料從鍋子裡冒出來。below 放鍋子下面、版本號左邊的空地 */
+function Counter(p: {
+  store: Store;
+  children: ComponentChildren;
+  below?: ComponentChildren;
+  tight?: boolean;
+}) {
   return (
-    <section class="side">
-      <h1 class="logo signboard" aria-label="一鍋亂">
-        <b>一</b>
-        <b>鍋</b>
-        <b>亂</b>
+    <section class={p.tight ? 'side tight' : 'side'}>
+      <h1 class="logo" aria-label="一鍋亂">
+        {LOOK === 'a' && (
+          <>
+            <svg class="steam" viewBox="0 0 300 60" aria-hidden="true">
+              <path d="M20 50c-10-10 10-15 0-26s6-12 3-16M68 28c-7-7 7-11 0-18" />
+              <path d="M278 48c-10-10 10-15 0-26s6-12 3-16" />
+            </svg>
+            {BITS.map((id) => (
+              <Pic key={id} store={p.store} id={rawPic(id)} class={`bit ${id}`} />
+            ))}
+          </>
+        )}
+        {[...'一鍋亂'].map((c) => (
+          <b key={c} data-c={c}>
+            {c}
+          </b>
+        ))}
       </h1>
-      <div class="ticket">{children}</div>
+      <div class="ticket">
+        <i class="ear" aria-hidden="true" />
+        <i class="ear" aria-hidden="true" />
+        {p.children}
+      </div>
+      {p.below}
     </section>
   );
 }
+
+const EMPTY_CODE = [...'4碼房號'];
+/** 房號的四個小格子；還沒打的地方用淡淡的字寫「4碼房號」 */
+const Cells = ({ text }: { text: string }) => (
+  <>
+    {EMPTY_CODE.map((hint, i) => (
+      <i key={hint} class={text[i] ? 'on' : i === text.length ? 'next' : ''}>
+        {text[i] ?? hint}
+      </i>
+    ))}
+  </>
+);
 
 export function Home({ store }: { store: Store }) {
   const [invited, setInvited] = useState(() => store.platform.invite.roomFromUrl());
@@ -119,7 +160,7 @@ export function Home({ store }: { store: Store }) {
   useEffect(() => store.director.want([bodyPic(DEFAULT_LOOK), starPic(false)], true), [store]);
 
   return (
-    <main class="home">
+    <main class="home" data-look={LOOK}>
       <div class="corner">
         <Button store={store} class="account" onClick={() => (store.sheet.value = 'login')}>
           <Pic store={store} id={starPic(true)} />
@@ -127,7 +168,7 @@ export function Home({ store }: { store: Store }) {
             {stars}
             <small>/{MAX_STARS}</small>
           </b>
-          <span>{login.value ?? '取個 ID 保存紀錄'}</span>
+          <span>{login.value ?? '取個 ID 存紀錄'}</span>
         </Button>
         <MusicSwitch store={store} />
         <Button store={store} icon="sound" label="聲音" onClick={() => (store.sheet.value = 'sound')} />
@@ -148,7 +189,7 @@ export function Home({ store }: { store: Store }) {
       >
         <span>v{VERSION}</span>
       </button>
-      <Counter>
+      <Counter store={store} tight={invited !== null}>
         {invited && <h2>朋友找你一起煮</h2>}
         <NameField store={store} />
         {invited ? (
@@ -170,7 +211,13 @@ export function Home({ store }: { store: Store }) {
           </>
         ) : (
           <>
-            <Button store={store} kind="main" disabled={store.busy.value} onClick={() => void store.open()}>
+            <Button
+              store={store}
+              kind="main"
+              icon="door"
+              disabled={store.busy.value}
+              onClick={() => void store.open()}
+            >
               {store.busy.value ? '開房中…' : '開房間'}
             </Button>
             <p class="or">或加入朋友的房間</p>
@@ -182,17 +229,19 @@ export function Home({ store }: { store: Store }) {
                 if (code) store.join(code, false);
               }}
             >
-              <input
-                value={text}
-                placeholder="4 碼房號"
-                aria-label="房間代碼"
-                maxLength={8}
-                autocomplete="off"
-                autocapitalize="characters"
-                spellcheck={false}
-                enterkeyhint="go"
-                onInput={(e) => setText(e.currentTarget.value.toUpperCase())}
-              />
+              <span class="cells">
+                <input
+                  value={text}
+                  aria-label="房間代碼"
+                  maxLength={8}
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck={false}
+                  enterkeyhint="go"
+                  onInput={(e) => setText(e.currentTarget.value.toUpperCase())}
+                />
+                <Cells text={text.replace(/[\s-]/g, '')} />
+              </span>
               <button type="submit" class="btn soft" disabled={!code}>
                 加入
               </button>
@@ -214,8 +263,8 @@ export function Enter({ store, session }: { store: Store; session: Session }) {
   const offline = session.error.value === 'offline';
   const shaky = session.link.value === 'reconnecting';
   return (
-    <main class="home">
-      <Counter>
+    <main class="home" data-look={LOOK}>
+      <Counter store={store}>
         <div class="entering" role="status">
           <h2>
             進入房間 <b>{store.code.value}</b>
