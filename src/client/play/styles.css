@@ -2762,6 +2762,10 @@ main.result {
   stroke: var(--main);
   stroke-width: 1.4;
 }
+/* 綠色按鈕上不用再圈一圈 */
+.guide .key ~ .finger circle {
+  display: none;
+}
 .guide .key {
   fill: var(--main);
 }
