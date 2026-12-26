@@ -180,26 +180,6 @@ export function withoutRedFloorFrame(parts: readonly Part[], book: Book): Part[]
   });
 }
 
-/**
- * 4-4 右側屋簷的披薩盒招牌往前、往下挪一點（宇 2026-12-26 20:25）：
- * 原本招牌上緣被右上角時間牌壓住。只挪模型右牆上方那組招牌幾何
- * （x>4.3、y>2.14、z<1），廚房鏡頭和時間牌都不動，其他關不套用。
- */
-export function movePizzaSign(parts: readonly Part[]): Part[] {
-  return parts.map((part) => {
-    let p: Float32Array | undefined;
-    for (let v = 0; v < part.p.length / 3; v++) {
-      const [x, y, z] = [part.p[v * 3]!, part.p[v * 3 + 1]!, part.p[v * 3 + 2]!];
-      if (x <= 4.3 || y <= 2.14 || z >= 1) continue;
-      p ??= Float32Array.from(part.p);
-      p[v * 3] = x + 0.1;
-      p[v * 3 + 1] = y - 0.3;
-      p[v * 3 + 2] = z + 0.45;
-    }
-    return p ? { ...part, p } : part;
-  });
-}
-
 /** 雙畫面之間的門墊（和 kitchen.ts 的門墊一樣） */
 const doorMat = (): Shape => put(box(0.62, 0.018, 0.62, 0.008, '#d9a877'), { y: 0.01 });
 

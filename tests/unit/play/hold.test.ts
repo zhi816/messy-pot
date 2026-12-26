@@ -156,8 +156,8 @@ describe('時間、暫停和分數牌不蓋工作站（審 #111 時發現）', (
       const at = `${w}×${h}${inset === notch ? ' 瀏海' : ''}`;
       for (const top of stationTops(level, parseLevel(level), w, h, u, camera))
         for (const box of [score!, clock!, pause!]) expect(overlaps(top, box), at).toBe(false);
-      // 只讓出需要的一點，廚房不會整個縮小
-      expect(camera.top - inset.top, at).toBeLessThan(32);
+      // 只讓出需要的一點，廚房不會整個縮小；4-4 例外固定 44（後牆＋招牌，問題 50／51）
+      expect(camera.top - inset.top, at).toBeLessThan(level.id === '4-4' ? 45 : 32);
     }
   });
 
@@ -189,7 +189,7 @@ describe('時間、暫停和分數牌不蓋工作站（審 #111 時發現）', (
     ] as const) {
       const u = uOf(w, h);
       const camera = cameraSafe(level, w, h, u, safe);
-      expect(camera.top, `${w}×${h}`).toBeGreaterThanOrEqual(20);
+      expect(camera.top, `${w}×${h}`).toBeGreaterThanOrEqual(44);
       const { world } = fitScreen(
         w,
         h,

@@ -27,7 +27,6 @@ import { EMPTY, type Shape } from '../../../src/client/play/scene/shape.ts';
 import { Stage } from '../../../src/client/play/scene/stage.ts';
 import {
   type Book,
-  movePizzaSign,
   type ShopModel,
   type ShopPlan,
   type Sources,
@@ -642,18 +641,24 @@ describe('4-4 地板紅線框拿掉（問題 50）', () => {
   });
 });
 
-describe('4-4 披薩招牌不被時間牌擋住（宇 2026-12-26 20:25）', () => {
-  it('852×393、667×325 與瀏海尺寸：招牌投影和時間、暫停都不重疊', async () => {
-    const before = await read('shops/4-4-lite.glb');
-    const parts = movePizzaSign(before);
+describe('4-4 披薩招牌不被時間牌擋住（問題 51，宇 2026-12-26 20:25／20:40）', () => {
+  it('招牌不挪（挪了穿牆柱），鏡頭上方多留讓它完整露在時間牌下方', async () => {
+    const parts = await read('shops/4-4-lite.glb');
+    // 右牆屋簷那組招牌幾何的原始位置：x 4.35–5.18、y 2.14–3.07、z 0.03–0.83，
+    // 貼著屋簷和牆柱。上一版平移 (+0.1,-0.3,+0.45) 插進牆柱穿模，已推翻；
+    // 現在招牌原樣不動，只靠 cameraSafe 上方多留 44px。
     const sign: [number, number, number][] = [];
-    // 只取真的被挪動的頂點，避免把屋簷其他幾何算進招牌
-    for (const [k, part] of parts.entries())
+    for (const part of parts)
       for (let v = 0; v < part.p.length / 3; v++) {
         const at: [number, number, number] = [part.p[v * 3]!, part.p[v * 3 + 1]!, part.p[v * 3 + 2]!];
-        if (at[0] !== before[k]!.p[v * 3]) sign.push(at);
+        if (at[0] > 4.3 && at[1] > 2.14 && at[2] < 1) sign.push(at);
       }
     expect(sign.length).toBeGreaterThan(300);
+    for (const [x, y, z] of sign) {
+      expect(x).toBeLessThanOrEqual(5.18);
+      expect(y).toBeLessThanOrEqual(3.07);
+      expect(z).toBeLessThanOrEqual(0.83);
+    }
     const level = levelById('4-4')!;
     const map = parseLevel(level);
     const cases = [
