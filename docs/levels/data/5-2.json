@@ -12,7 +12,7 @@
     "#,th,t,b.=..F",
     "L,h,,h,c....Y",
     "#,,,,,,W....=",
-    "########=T==#"
+    "########CTF=#"
   ],
   "tables": [{"kind": "cafe", "at": [2, 2], "size": [1, 1]}, {"kind": "cafe", "at": [5, 4], "size": [1, 1]}, {"kind": "cafe", "at": [2, 4], "size": [1, 1]}],
   "crates": {"1": "potato", "2": "drumstick", "3": "shrimp"},
@@ -31,7 +31,7 @@
       "1": {"intervalSec": 89.5, "orders": 2, "fullScore": 85, "stars": [15, 60, 145]},
       "2": {"intervalSec": 29.8, "orders": 6, "fullScore": 300, "stars": [70, 125, 275]},
       "3": {"intervalSec": 22.4, "orders": 8, "fullScore": 430, "stars": [140, 220, 445]},
-      "4": {"intervalSec": 19.2, "orders": 10, "fullScore": 515, "stars": [150, 275, 460]}
+      "4": {"intervalSec": 19.2, "orders": 9, "fullScore": 475, "stars": [140, 255, 425]}
     },
     "workSec": {"fries": 28.633, "cola": 2.248, "fried-shrimp": 29.757, "fried-drumstick": 26.419},
     "patienceSec": [84.9, 81.8, 151.4, 154.5]

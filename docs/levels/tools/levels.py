@@ -193,12 +193,21 @@ def plan(m, n, extra=0):
             group.extend(kinds[i % len(kinds)] for i in range(party_size(visits.pop(0)['size'], n)))
         if group: o = group.pop(0); out.append((t, o, patience(ow(o), sg) * pa)); return
         o = cyc[h][k[h] % len(cyc[h])]; k[h] += 1; he = lv.get('hurryEvery'); out.append((t, o, patience(ow(o), sg) * pa * (CT['hurry']['patienceFactor'] if he and len(out) % he == he - 1 else 1)))
-    for _ in range(INIT[n]): put(0.0)
-    t = 0.0
+    # 披薩館/自助餐照 CREW_REPORT 批次時間表 + 開店備料（問題 13），對齊 orders.ts planLevel
+    crew_tt = lv['venue'] in ('corner-pizza', 'bay-buffet')
+    prep = ([15, 12, 10, 8] if lv['index'] <= 2 and not lv.get('party') else [20, 16, 13, 10] if lv['index'] <= 4 and not lv.get('party') else [25, 20, 16, 12])[min(max(n, 1), 4) - 1] if crew_tt else 0
+    later = lv['index'] >= 3
+    sizes = [1] if n <= 1 else [1, 2] if n == 2 and later else [1] if n == 2 else [2] if n == 3 and later else [1, 2] if n == 3 else [2, 3] if later else [2]
+    if not crew_tt: sizes = [1]
+    for i in range(INIT[n]): put(prep + i * (2 if prep else 0))
+    t = float(prep); bi = 0
     while True:
-        f = next((r['gapFactor'] for r in lv.get('rush', []) if r['fromSec'] <= t < r['toSec']), 1); t += gap[t >= at] * f
+        cnt = sizes[bi % len(sizes)]; bi += 1
+        f = next((r['gapFactor'] for r in lv.get('rush', []) if r['fromSec'] <= t < r['toSec']), 1)
+        pace = 0.95 if prep and t < T / 2 else 0.75 if prep else 1
+        t += gap[t >= at] * cnt * f * pace
         if t > T - max(CFG['lastOrderSec'], Ws[t >= at]): break
-        put(t)
+        for j in range(cnt): put(t + j * (2 if prep else 0))
     c = len(out)
     for i in range(extra): put(out[-1][0] + gap[at < 1e9])
     return out, c, Ws[-1], gap[0], wr

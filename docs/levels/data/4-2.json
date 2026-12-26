@@ -10,12 +10,12 @@
     "=...,,h,hth,#",
     "=...=,t,,,,,#",
     "#===,,h,,==D#",
-    "##hth,,,=...O",
-    "##,,,,,.....O",
-    "##,,,,,.....C",
+    "##h,,,,,=...O",
+    "##t,hth.....O",
+    "##h,,,,.....C",
     "#####W=123CD#"
   ],
-  "tables": [{"kind": "square", "at": [9, 2], "size": [1, 1]}, {"kind": "square", "at": [6, 3], "size": [1, 1]}, {"kind": "booth", "at": [3, 5], "size": [1, 1]}],
+  "tables": [{"kind": "square", "at": [5, 6], "size": [1, 1]}, {"kind": "booth", "at": [9, 2], "size": [1, 1]}, {"kind": "square", "at": [2, 6], "size": [1, 1]}, {"kind": "booth", "at": [6, 3], "size": [1, 1]}],
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella"},
   "spawns": [[3, 3], [9, 5], [2, 3], [7, 6]],
   "loadAdjust": {"1": 0.75},
@@ -28,12 +28,12 @@
     "rulesVersion": 5,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 69.7, "orders": 2, "fullScore": 155, "stars": [5, 75, 185]},
-      "2": {"intervalSec": 29.0, "orders": 6, "fullScore": 465, "stars": [130, 200, 425]},
-      "3": {"intervalSec": 21.8, "orders": 8, "fullScore": 620, "stars": [190, 340, 570]},
-      "4": {"intervalSec": 18.7, "orders": 10, "fullScore": 775, "stars": [245, 410, 740]}
+      "1": {"intervalSec": 70.6, "orders": 2, "fullScore": 155, "stars": [5, 75, 185]},
+      "2": {"intervalSec": 29.4, "orders": 6, "fullScore": 465, "stars": [130, 200, 425]},
+      "3": {"intervalSec": 22.1, "orders": 8, "fullScore": 620, "stars": [190, 340, 570]},
+      "4": {"intervalSec": 18.9, "orders": 9, "fullScore": 690, "stars": [220, 365, 660]}
     },
-    "workSec": {"margherita": 38.441, "cola": 6.765},
-    "patienceSec": [105.7, 124.3]
+    "workSec": {"margherita": 38.79, "cola": 7.114},
+    "patienceSec": [106.7, 126.2]
   }
 }

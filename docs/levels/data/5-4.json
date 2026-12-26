@@ -33,7 +33,7 @@
     "players": {
       "1": {"intervalSec": 83.8, "orders": 3, "fullScore": 145, "stars": [55, 130, 245]},
       "2": {"intervalSec": 27.9, "orders": 9, "fullScore": 435, "stars": [145, 245, 445]},
-      "3": {"intervalSec": 21.0, "orders": 11, "fullScore": 520, "stars": [195, 380, 585]},
+      "3": {"intervalSec": 21.0, "orders": 12, "fullScore": 580, "stars": [220, 425, 655]},
       "4": {"intervalSec": 18.0, "orders": 13, "fullScore": 635, "stars": [220, 430, 665]}
     },
     "workSec": {"seared-meatballs": 28.11, "sauteed-greens": 24.248, "fried-drumstick": 26.157},

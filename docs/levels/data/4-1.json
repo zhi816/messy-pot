@@ -29,9 +29,9 @@
     "rulesVersion": 5,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 68.2, "orders": 3, "fullScore": 210, "stars": [50, 110, 185]},
+      "1": {"intervalSec": 68.2, "orders": 2, "fullScore": 140, "stars": [35, 75, 125]},
       "2": {"intervalSec": 34.1, "orders": 6, "fullScore": 420, "stars": [120, 200, 400]},
-      "3": {"intervalSec": 25.6, "orders": 7, "fullScore": 490, "stars": [185, 340, 555]},
+      "3": {"intervalSec": 25.6, "orders": 6, "fullScore": 420, "stars": [160, 290, 475]},
       "4": {"intervalSec": 21.9, "orders": 9, "fullScore": 630, "stars": [230, 450, 695]}
     },
     "workSec": {"margherita": 42.981},

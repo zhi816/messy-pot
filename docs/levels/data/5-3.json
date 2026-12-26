@@ -7,7 +7,7 @@
   "grid": [
     "#1=2=####L###",
     "G....#D,,,,,#",
-    "=......,hth,#",
+    "G......,hth,#",
     "G....a,,,,,,E",
     "F....b,hth,,#",
     "F....c,,,,,,#",
@@ -30,7 +30,7 @@
     "players": {
       "1": {"intervalSec": 87.7, "orders": 3, "fullScore": 155, "stars": [50, 125, 265]},
       "2": {"intervalSec": 40.6, "orders": 6, "fullScore": 310, "stars": [155, 240, 500]},
-      "3": {"intervalSec": 18.3, "orders": 13, "fullScore": 675, "stars": [210, 345, 630]},
+      "3": {"intervalSec": 18.3, "orders": 12, "fullScore": 620, "stars": [195, 315, 580]},
       "4": {"intervalSec": 15.7, "orders": 15, "fullScore": 775, "stars": [230, 450, 695]}
     },
     "workSec": {"sauteed-greens": 19.708, "fries": 23.832, "grilled-tomato": 25.141, "cola": 2.248},

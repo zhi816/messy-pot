@@ -15,7 +15,7 @@ import {
 } from './bubbles.ts';
 import { holdKeep } from './hold.ts';
 import { maxPlateCount, seatPlateBounds } from './plates.ts';
-import { isStand, type Place, placesOf, shifted, wholeMap } from './seats.ts';
+import { guestsBelow, isStand, type Place, placesOf, shifted, wholeMap } from './seats.ts';
 import {
   cellPixels,
   GUEST,
@@ -135,9 +135,24 @@ export function areaOf({ view, u, safe }: Sight): Box {
 export function aroundOf(sight: Sight, more: readonly Box[] = []): Around {
   const { plates, door, stocks, tops } = sceneryOf(sight);
   const { view, u, safe } = sight;
+  // 換菜單/斷線提示（.news）：泡泡避開，座位變多後 4-6 會蓋到
+  const [one, two] = sight.level.screens ?? [];
+  const stacked = one && two && one[1] !== two[1];
+  const news: Box = {
+    x: (view.width - 250 * u) / 2,
+    y: guestsBelow(sight.level) ? 37 * u : view.height - (48 + (stacked ? 46 : 18) + 27) * u,
+    w: 250 * u,
+    h: 27 * u,
+  };
   return {
     area: areaOf(sight),
-    keep: [...hudBoxes(view.width, u, safe), ...plates.map((p) => p.box), ...(door ? [door] : []), ...more],
+    keep: [
+      ...hudBoxes(view.width, u, safe),
+      ...plates.map((p) => p.box),
+      ...(door ? [door] : []),
+      ...(stacked ? [news] : []),
+      ...more,
+    ],
     // 「放下」只在拿東西時出現，泡泡盡量讓開；真的沒位子時寧可被它蓋住，也不蓋檯面
     marks: [...stocks, holdKeep(sight.level, view, u, safe)],
     tops,
@@ -161,9 +176,9 @@ const PAY_WIDTHS = ['誰都可以', '三個字', '兩字'].map(payWidth);
 /** 結帳泡泡最多離原本的位置多遠，再遠就看不出是誰的 */
 const NEAR = 48;
 
-export function planBubbles(sight: Sight, more: readonly Box[] = []): Plan {
+export function planBubbles(sight: Sight, more: readonly Box[] = [], only?: readonly Place[]): Plan {
   const { view, u, safe } = sight;
-  const places = guestsIn(sight);
+  const places = only ?? guestsIn(sight);
   const asks = asksOf(sight, places);
   const around = aroundOf(sight, more);
   const orders = new Map(placeBubbles(asks, around).map((b) => [b.id, b]));

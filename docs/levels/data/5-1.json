@@ -31,7 +31,7 @@
     "players": {
       "1": {"intervalSec": 50.3, "orders": 3, "fullScore": 120, "stars": [5, 65, 165]},
       "2": {"intervalSec": 27.9, "orders": 7, "fullScore": 300, "stars": [60, 120, 250]},
-      "3": {"intervalSec": 22.0, "orders": 8, "fullScore": 360, "stars": [100, 185, 305]},
+      "3": {"intervalSec": 22.0, "orders": 9, "fullScore": 390, "stars": [110, 200, 330]},
       "4": {"intervalSec": 22.4, "orders": 9, "fullScore": 390, "stars": [85, 170, 265]}
     },
     "workSec": {"fries": 24.548, "fried-drumstick": 21.286},

@@ -8,10 +8,10 @@
     "######E#####",
     "#,,,,,,,,,,#",
     "#,h,h,,,,,,#",
-    "#,ttt,,hth,L",
+    "#,ttth,hth,L",
     "#,h,h,,,,,,L",
-    "T,,,,hth,,,=",
-    "D,,,,,,,,,,D",
+    "T,,,,hth,t,=",
+    "D,,,,,,,,h,D",
     "#.=C===W==.#",
     "O..........=",
     "O..........=",
@@ -22,7 +22,7 @@
     "#1=2C2#C3=3#"
   ],
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella", "4": "bacon"},
-  "tables": [{"kind": "long", "at": [2, 3], "size": [3, 1]}, {"kind": "booth", "at": [8, 3], "size": [1, 1]}, {"kind": "booth", "at": [6, 5], "size": [1, 1]}],
+  "tables": [{"kind": "long", "at": [2, 3], "size": [3, 1]}, {"kind": "booth", "at": [8, 3], "size": [1, 1]}, {"kind": "booth", "at": [6, 5], "size": [1, 1]}, {"kind": "square", "at": [9, 5], "size": [1, 1]}],
   "spawns": [[3, 6], [8, 6], [3, 9], [8, 9]],
   "screens": [[0, 0, 12, 8], [0, 7, 12, 8]],
   "doors": [[1, 7], [10, 7]],
@@ -38,12 +38,12 @@
     "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 54.5, "orders": 4, "fullScore": 290, "stars": [30, 100, 175]},
-      "2": {"intervalSec": 30.3, "orders": 8, "fullScore": 600, "stars": [55, 210, 390]},
-      "3": {"intervalSec": 22.7, "orders": 10, "fullScore": 700, "stars": [175, 310, 565]},
-      "4": {"intervalSec": 19.5, "orders": 13, "fullScore": 950, "stars": [250, 410, 755]}
+      "1": {"intervalSec": 55.1, "orders": 4, "fullScore": 290, "stars": [30, 100, 175]},
+      "2": {"intervalSec": 30.6, "orders": 8, "fullScore": 580, "stars": [55, 205, 375]},
+      "3": {"intervalSec": 23.0, "orders": 10, "fullScore": 720, "stars": [180, 320, 580]},
+      "4": {"intervalSec": 19.7, "orders": 10, "fullScore": 730, "stars": [190, 315, 580]}
     },
-    "workSec": {"margherita": 49.79, "bacon-cheese-salad": 39.248, "cola": 10.257, "bacon-pizza": 60.876},
-    "patienceSec": [112.0, 111.4, 135.0]
+    "workSec": {"margherita": 50.262, "bacon-cheese-salad": 39.719, "cola": 10.729, "bacon-pizza": 61.348},
+    "patienceSec": [113.1, 113.5, 135.0]
   }
 }

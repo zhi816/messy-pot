@@ -487,6 +487,8 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
     const lvBuffet = { ...l52, secondRoundEvery: 1 };
     const gb = new Game(lvBuffet, 1);
     gb.addChef(0);
+    // 開店先備料（問題 13）：等第一位客人進門
+    for (let i = 0; i < 2000 && !Object.keys(gb.entities()).some((k) => k[0] === 'o'); i++) gb.step();
     const bFirstEntry = Object.entries(gb.entities()).find(([k]) => k[0] === 'o');
     expect(bFirstEntry).toBeDefined();
     const [bKey, bOrder] = bFirstEntry! as unknown as [string, OrderWire];

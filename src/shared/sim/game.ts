@@ -1730,7 +1730,8 @@ export class Game {
       const instant = !useEntrance || again || (this.tick === 0 && due === 0);
 
       if (instant) {
-        const early = q.lowSince !== null && this.tick - q.lowSince >= RULES.refillTicks;
+        const early =
+          now >= this.plan.prepTicks && q.lowSince !== null && this.tick - q.lowSince >= RULES.refillTicks;
         if (due > now && !early) break;
         if (due > now) q.shift -= due - now; // 後面的單跟著往前移
         const id = q.next++;
@@ -1750,7 +1751,7 @@ export class Game {
           ? Math.max(1, this.online)
           : this.pace;
       const earlySeat =
-        this.orders.length + this.arrivals.length < RULES.opening(futurePace)
+        now >= this.plan.prepTicks && this.orders.length + this.arrivals.length < RULES.opening(futurePace)
           ? rawEarlySeat
           : Number.POSITIVE_INFINITY;
       const earlyOpen = earlySeat - walk;

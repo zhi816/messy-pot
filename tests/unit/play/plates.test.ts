@@ -87,7 +87,7 @@ describe('餐桌盤子擺放 model/plates.ts（真實尺寸 × kit.plate 1.2）'
 
   const tableLevels = LEVELS.filter((lv) => (lv.tables?.length ?? 0) > 0);
 
-  it('有桌子的每一關（全部 40 張桌）坐滿且每人都點最多道菜時，不重疊、不超桌、符合縮放底線、離主人最近', () => {
+  it('有桌子的每一關（全部 44 張桌）坐滿且每人都點最多道菜時，不重疊、不超桌、符合縮放底線、離主人最近', () => {
     let checkedTables = 0;
     const failures: string[] = [];
 
@@ -155,7 +155,7 @@ describe('餐桌盤子擺放 model/plates.ts（真實尺寸 × kit.plate 1.2）'
       }
     }
 
-    expect(checkedTables).toBe(40);
+    expect(checkedTables).toBe(44);
     expect(failures, failures.join('\n')).toEqual([]);
   });
 
@@ -202,7 +202,7 @@ describe('餐桌盤子擺放 model/plates.ts（真實尺寸 × kit.plate 1.2）'
     }
   });
 
-  it('全部 40 張桌的髒盤與小費互不重疊，也都落在桌內', () => {
+  it('全部 44 張桌的髒盤與小費互不重疊，也都落在桌內', () => {
     const failures: string[] = [];
 
     for (const lv of tableLevels) {
@@ -404,7 +404,7 @@ describe('餐桌盤子擺放 model/plates.ts（真實尺寸 × kit.plate 1.2）'
     return failures;
   }
 
-  it('全部 40 張桌：同桌每位客人各自任取 1 道、2 道、髒盤＋小費，所有組合都不重疊、不超桌、不低於 0.72 倍', () => {
+  it('全部 44 張桌：同桌每位客人各自任取 1 道、2 道、髒盤＋小費，所有組合都不重疊、不超桌、不低於 0.72 倍', () => {
     const failures = tableLevels.flatMap((lv) => checkMixedStates(lv, ''));
     expect(failures, failures.join('\n')).toEqual([]);
   });
