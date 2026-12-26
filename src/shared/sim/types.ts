@@ -274,7 +274,7 @@ export interface EventMap {
   /**
    * 做不到。why：taken 被拿走了、wrong 不合理、order 沒有這張單、far 過不去、closed 還沒開放、
    * busy 還在煮、none 沒有乾淨的容器了、call 客人叫的是別人、wait 這個窗口的客人還沒結帳、
-   * incomplete 料還沒組齊，不能進烤箱、full 自助餐檯已經滿了
+   * incomplete 料還沒組齊，不能進烤箱、full 自助餐檯已經滿了、cut 要先切、bread 要先沾粉
    */
   nope: {
     why:
@@ -289,7 +289,9 @@ export interface EventMap {
       | 'wait'
       | 'incomplete'
       | 'full'
-      | 'stack';
+      | 'stack'
+      | 'cut'
+      | 'bread';
   };
   /** 半場變化：新區域開放、換菜 */
   half: null;

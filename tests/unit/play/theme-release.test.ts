@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SHOP_LEVELS, TILE, worldX, worldZ } from '../../../src/client/play/model/view.ts';
 import { Cast, type DollBook } from '../../../src/client/play/scene/cast.ts';
 import type { Part } from '../../../src/client/play/scene/kit.ts';
 import { Kit, type Manifest } from '../../../src/client/play/scene/kit.ts';
@@ -210,10 +211,10 @@ describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
     expect(theme.hasSharedCache()).toBe(true);
   });
 
-  it('4-1 → 4-2 → 4-3 依序切換：每步只留新關卡，共用檔與 tools.glb 各只載入 1 次', async () => {
+  it('4-1 → 4-2 → 4-3 → 4-4 → 5-1 → 5-2 依序切換：每步只留新關卡，共用檔與 tools.glb 各只載入 1 次', async () => {
     const theme = await import('../../../src/client/play/scene/theme.ts');
     const kit = await makeBaseKit();
-    const ids = ['4-1', '4-2', '4-3'] as const;
+    const ids = ['4-1', '4-2', '4-3', '4-4', '5-1', '5-2'] as const;
     for (const id of ids) {
       expect(await theme.loadTheme(kit, levelById(id)!)).not.toBeNull();
       theme.releaseOtherShops(id);
@@ -260,5 +261,28 @@ describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
     expect(theme.cachedShopIds()).toEqual(['4-2']);
     expect(countLoads('shops/tools.glb')).toBe(1);
     expect(theme.hasSharedCache()).toBe(true);
+  });
+});
+
+describe('店裡的桌子照地圖擺：方向和範圍一致（問題 44）', () => {
+  // 椅子和盤子照地圖的格子擺，桌子模型蓋不到自己的格子，客人就坐得離桌子很遠
+  it.each([...SHOP_LEVELS])('%s', async (id) => {
+    const theme = await import('../../../src/client/play/scene/theme.ts');
+    const level = levelById(id)!;
+    const shop = (await theme.loadTheme(await makeBaseKit(), level))!;
+    for (const t of level.tables ?? []) {
+      const { p } = shop.table(level, t);
+      for (const [axis, center] of [
+        [0, worldX(level.map[0]!.length, t.at[0] + (t.size[0] - 1) / 2)],
+        [2, worldZ(level.map.length, t.at[1] + (t.size[1] - 1) / 2)],
+      ] as const) {
+        const v = p.filter((_, i) => i % 3 === axis);
+        const [lo, hi] = [Math.min(...v), Math.max(...v)];
+        const cells = t.size[axis === 0 ? 0 : 1];
+        const where = `${id} ${t.kind} ${t.at} 軸 ${axis}`;
+        expect(Math.abs(hi - lo - cells * TILE), where).toBeLessThan(0.2);
+        expect(Math.abs((hi + lo) / 2 - center), where).toBeLessThan(0.08);
+      }
+    }
   });
 });
