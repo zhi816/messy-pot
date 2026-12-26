@@ -6,7 +6,7 @@ import type { ChefWire, StationWire } from '../../src/shared/sim/types.ts';
 import { Cook, closeAll, gather, startLevel } from './cook.ts';
 
 /**
- * 問題 41 在真的瀏覽器裡：洗好的一疊盤子拿在手上、放到檯面、拿一個、分開放、放回盤架。
+ * 問題 41 在真的瀏覽器裡：洗好的一疊盤子拿在手上、放到檯面、拿一個、分開放、放回原盤子位檯面。
  * 要拍給人看的畫面：`PLATE_SHOTS=1 npx playwright test tests/e2e/plates.spec.ts`
  */
 test.afterEach(closeAll);
@@ -17,7 +17,7 @@ const stations = parseLevel(level).stations;
 
 for (const [width, height] of [
   [667, 325],
-  [844, 390],
+  [852, 393],
 ] as const) {
   test(`洗好的盤子拿在手上 ${width}x${height}`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width, height } });
@@ -72,7 +72,9 @@ for (const [width, height] of [
     const rack = stations.find((s) => s.kind === 'plates')!.id;
     const before = station(rack).n ?? 0;
     await me.tap(rack);
-    await expect.poll(() => station(rack).n ?? 0).toBe(before + 1);
+    await expect.poll(() => station(rack).i).toEqual({ t: 'plate', c: [] });
+    expect(station(rack).n ?? 0).toBe(before);
+    await shot('4-原盤子位當檯面');
     expect(me.errors).toEqual([]);
   });
 }

@@ -166,6 +166,8 @@ class Turn {
       if (!i) return;
       if (i.t === 'food') foods.push({ x: i.p, at });
       else if (!i.d && (i.c.length > 0 || at === null)) plates.push({ x: i.c, at });
+      else if (!i.d && i.c.length === 0 && at)
+        for (let n = 0; n < (i.n ?? 1); n++) plates.push({ x: [], at: null });
     };
     // 自己和隊友照座位順序分，每個機器人才會算出同一種分法；不然兩個人會同時拿盤子又同時放回去
     for (const m of [...this.mates, this.me].sort((a, b) => this.seatOf(a) - this.seatOf(b))) {
@@ -382,7 +384,13 @@ class Turn {
     if (h.t === 'food') return this.withFood(h.p);
     if (h.d) return this.nearest((s) => s.kind === 'sink', true) ?? this.counter();
     // 端著一疊洗好的：放回盤架，沒有就找空檯面
-    if (h.n) return this.nearest((s) => s.kind === 'plates', true) ?? this.counter();
+    if (h.n)
+      return (
+        this.nearest(
+          (s, st) => s.kind === 'plates' && (!st.i || (st.i.t === 'plate' && !st.i.d && st.i.c.length === 0)),
+          true,
+        ) ?? this.counter()
+      );
     return this.withPlate(h.c);
   }
 
@@ -401,6 +409,9 @@ class Turn {
     for (const s of this.stations) {
       if (s.kind === 'plates') rack = Math.max(rack, this.at(s).n ?? 0);
       if (s.kind === 'sink') washed += this.at(s).n ?? 0;
+      const i = this.at(s).i;
+      if ((s.kind === 'counter' || s.kind === 'plates') && i?.t === 'plate' && !i.d && i.c.length === 0)
+        washed += i.n ?? 1;
     }
     const total = rack + washed;
     let claimed = 0;
@@ -409,10 +420,19 @@ class Turn {
       const goal = this.view.map.byId.get(m.g);
       if (!goal) continue;
       const st = this.at(goal);
-      if ((st.n ?? 0) <= 0) continue;
+      const stackThere =
+        st.i?.t === 'plate' &&
+        !st.i.d &&
+        st.i.c.length === 0 &&
+        (goal.kind === 'counter' || goal.kind === 'plates');
+      if ((st.n ?? 0) <= 0 && !stackThere) continue;
       if (!m.h) {
-        if (goal.kind === 'plates' || (goal.kind === 'sink' && (st.d ?? 0) === 0)) claimed++;
-      } else if (m.h.t === 'food' && (goal.kind === 'plates' || goal.kind === 'sink')) {
+        if (goal.kind === 'plates' || goal.kind === 'counter' || (goal.kind === 'sink' && (st.d ?? 0) === 0))
+          claimed++;
+      } else if (
+        m.h.t === 'food' &&
+        (goal.kind === 'plates' || goal.kind === 'counter' || goal.kind === 'sink')
+      ) {
         claimed++;
       }
     }
@@ -424,15 +444,25 @@ class Turn {
     if (this.freeClean <= 0) return null;
     return this.nearest(
       (s, st) =>
-        (s.kind === 'plates' || (s.kind === 'sink' && (allowDirtySink || (st.d ?? 0) === 0))) &&
-        (st.n ?? 0) > 0,
+        ((s.kind === 'plates' || (s.kind === 'sink' && (allowDirtySink || (st.d ?? 0) === 0))) &&
+          (st.n ?? 0) > 0) ||
+        ((s.kind === 'counter' || s.kind === 'plates') &&
+          st.i?.t === 'plate' &&
+          !st.i.d &&
+          st.i.c.length === 0),
       true,
     );
   }
 
   /** 最近的空盤歸還點（盤架或水槽都收乾淨空盤） */
   private nearestPlateReturn(): string | null {
-    return this.nearest((s) => s.kind === 'plates' || s.kind === 'sink', true);
+    return this.nearest(
+      (s, st) =>
+        s.kind === 'sink' ||
+        (s.kind === 'counter' && !st.i) ||
+        (s.kind === 'plates' && (!st.i || (st.i.t === 'plate' && !st.i.d && st.i.c.length === 0))),
+      true,
+    );
   }
 
   private putAway(): string | null {

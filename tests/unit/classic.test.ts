@@ -319,12 +319,15 @@ describe('經典菜單第一批（W2）：錯誤與邊界', () => {
     expect(b.hold()).toEqual({ t: 'food', p: 'dough&tomato+' });
     expect(b.station(oven).cook).toBeUndefined();
 
-    // 湊齊但沒烤不能裝盒；沒裝盒不能直接出餐
+    // 湊齊但沒烤不能裝盒；放原盤子位只是放在檯面上，不會裝盒
     b.use(c);
     chopFromCrate(b, 'mozzarella');
     b.use(c);
     b.use(c);
-    expect(why(b.use(b.id('plates')))).toEqual(['wrong']);
+    b.use(b.id('plates'));
+    expect(b.item(b.id('plates'))).toEqual({ t: 'food', p: 'dough&mozzarella+&tomato+' });
+    b.use(b.id('plates'));
+    expect(b.hold()).toEqual({ t: 'food', p: 'dough&mozzarella+&tomato+' });
     b.use(oven);
     b.run(RULES.cookTicks);
     b.use(oven); // 裸拿烤好的披薩
