@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cameraSafe, RAIL_LIP } from '../../../src/client/play/model/hold.ts';
 import {
   createScreenLayout,
   crossViaNearestMat,
@@ -29,7 +30,9 @@ import { Bot } from '../../helpers/bot.ts';
 // 大場地分兩個畫面，要點門墊才走得到另一區。門墊點不到就整關卡住，所以這裡照手指點的位置一格一格量
 const none = { top: 0, right: 0, bottom: 0, left: 0 };
 const PHONES = [
+  [667, 325],
   [667, 375],
+  [844, 390],
   [852, 393],
 ] as const;
 const twoScreens = LEVELS.filter((l) => (l.screens?.length ?? 0) > 1);
@@ -40,9 +43,11 @@ function open(level: LevelDef, crew: number, w: number, h: number) {
   const { grid } = game.map;
   const u = Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
   const views = layout.screens.map(
-    (r) => fitScreen(w, h, u, none, [grid.w, grid.h], r, standsIn(level, r)).world,
+    (r) =>
+      fitScreen(w, h, u, cameraSafe(level, w, h, u, none), [grid.w, grid.h], r, standsIn(level, r)).world,
   );
-  const shown = (p: Point) => p.x > 0 && p.x < w && p.y > 0 && p.y < h - railHeight(u);
+  // 食譜欄連凸出的盤子和菜名都算擋住（問題 48）：門墊中間要在那上面才點得到
+  const shown = (p: Point) => p.x > 0 && p.x < w && p.y > 0 && p.y < h - railHeight(u) - RAIL_LIP * u;
   return { game, layout, grid, views, shown };
 }
 
@@ -78,6 +83,7 @@ describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
           return dest !== null && dest !== hit.cell;
         };
         expect(share(v, x, z, 0, at, crosses), `門墊 ${at} 畫面 ${screen}`).toBeGreaterThanOrEqual(0.6);
+        expect(crosses(project(v, x(at[0]), 0, z(at[1]))), `門墊 ${at} 正中央 畫面 ${screen}`).toBe(true);
         // 門墊後面是牆的話，點在牆腳也算點門墊
         const behind = mat - grid.w;
         if (!grid.walk[behind] && !map.byCell.has(behind))
