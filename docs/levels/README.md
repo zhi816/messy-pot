@@ -96,7 +96,8 @@
 |---|---|
 | `venue`、`index` | 場地、場地裡的第幾關。`index` 對應 `scoring.v1.json` 的 `stages` |
 | `grid`、`crates`、`spawns` | 地圖、食材箱內容、4 個出生點 `[x, y]` |
-| `service` | `counter` 送到出餐口，`table` 送到桌邊，`buffet` 客人自己到餐檯夾菜（先送空盤，再補餐檯） |
+| `service` | `counter` 送到出餐口，`table` 送到桌邊，`buffet` 客人自己到餐檯夾菜（我們補餐檯；要不要先送空盤看 `guestPlate`） |
+| `guestPlate` | 自助餐：客人坐下要先給空盤才會想要吃什麼。不寫就跳過這一步（[classic.md](drafts/classic.md) §4） |
 | `features.wash`、`features.fire` | 盤子要不要洗、燒焦後會不會著火 |
 | `orderCycle` | 訂單順序，照順序循環。一張單可以有 1–3 樣；櫃檯關可以寫最多 4 份一樣的東西，就是「一批」，人少時自動減成 2 或 3 份（[BENCHMARK.md](../design/BENCHMARK.md) §4.7）；每樣送到就入帳，小費要整張單送完才給 |
 | `tutorial` | 有新東西：送出第一道菜之前顯示教學提示。計時和來客跟一般關卡一樣 |
