@@ -27,7 +27,7 @@ import {
   worldX,
   worldZ,
 } from '../../../src/client/play/model/view.ts';
-import { RELEASE } from \../../../src/shared/levels/release.ts\;
+import { RELEASE } from '../../../src/shared/levels/release.ts';
 
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
