@@ -523,6 +523,17 @@ export function levelViews(
   });
 }
 
+/** 大廳清單裡，這一關後面第一個開得了的關卡 */
+export function nextOpen(
+  id: string,
+  unlocked: ReadonlySet<string> | null,
+  records: ReadonlyMap<string, LevelRecord>,
+): LevelDef | undefined {
+  const cards = VENUES.flatMap((v) => levelViews(v.id, unlocked, records));
+  const at = cards.findIndex((c) => c.level.id === id);
+  return at < 0 ? undefined : cards.slice(at + 1).find((c) => c.open)?.level;
+}
+
 export const totalStars = (records: ReadonlyMap<string, LevelRecord>): number =>
   LEVELS.reduce((sum, l) => sum + (records.get(l.id)?.stars ?? 0), 0);
 /** 現在拿得到的星數上限，不算還沒開放的關卡 */

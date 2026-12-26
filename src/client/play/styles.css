@@ -1535,23 +1535,43 @@ main.tip {
   border-radius: 0.6rem;
   background: var(--main);
 }
-/* 不知道還要多久：一道光一直跑 */
-.ui progress:indeterminate {
-  background:
-    linear-gradient(90deg, var(--cream-edge) 30%, var(--main) 50%, var(--cream-edge) 70%) 0 0 / 200% 100%;
-  animation: busy 1.1s linear infinite;
+/* 很快就載好時不要讓卡片閃一下：晚一點才淡進來（model/shop-load.ts 的 CARD_AFTER_MS） */
+.card-tip {
+  animation: settle 0.15s 0.25s both;
 }
-.ui progress:indeterminate::-moz-progress-bar {
-  background: none;
+.card-tip .busy {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
 }
-@keyframes busy {
+.spin {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 0.35rem solid var(--cream-edge);
+  border-top-color: var(--main);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
   to {
-    background-position: -200% 0;
+    rotate: 360deg;
   }
 }
-/* 店面已經下載好時只蓋一兩格：卡片晚一點才淡進來，免得閃一下 */
-.card-tip {
-  animation: settle 0.15s 0.15s both;
+/* 關掉動畫效果的手機也要看得出還在載入 */
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation-duration: 3s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+.card-tip .files {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.card-tip .files small {
+  flex: none;
 }
 @keyframes settle {
   from {

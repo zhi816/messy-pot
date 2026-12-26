@@ -36,11 +36,25 @@ const take = (page: Page) =>
     return out;
   });
 
-const delay = (page: Page, ms: number) =>
-  page.route(SHOP_FILES, async (route) => {
+const delay = (page: Page, ms: number, files = SHOP_FILES) =>
+  page.route(files, async (route) => {
     await new Promise((done) => setTimeout(done, ms));
     await route.continue().catch(() => {});
   });
+
+/** 這一頁抓過的模型檔：去掉檔名裡的雜湊；sent 是實際傳了多少位元組 */
+const models = (page: Page) =>
+  page.evaluate(() =>
+    (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
+      .filter((e) => e.name.endsWith('.glb'))
+      .map((e) => ({
+        name: e.name.slice(e.name.lastIndexOf('/') + 1).replace(/-.{8}\.glb$/, ''),
+        sent: e.transferSize,
+      })),
+  );
+/** 只留某一關自己的店面檔 */
+const shopsIn = (list: { name: string }[]) =>
+  [...new Set(list.map((m) => m.name).filter((n) => /^\d-\d-lite$/.test(n)))].sort();
 
 const shoot = async (page: Page, name: string) => {
   mkdirSync(SHOTS, { recursive: true });
@@ -50,7 +64,7 @@ const shoot = async (page: Page, name: string) => {
     [844, 390],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(150);
     await page.screenshot({ path: `${SHOTS}/${name}-${width}.png` });
   }
   await page.setViewportSize(size);
@@ -86,7 +100,11 @@ test.afterEach(closeAll);
 
 test('店面下載很慢：只看到載入畫面，載好才露出新店面；中途重整也一樣', async ({ browser }) => {
   const [host, guest] = (await room(browser)) as [Cook, Cook];
-  await delay(guest.page, 6000);
+  // 桌椅和客人快、店面慢：進度條停在一半，看得出是真的
+  await delay(guest.page, 200);
+  await delay(guest.page, 9000, /\/(4-1-lite|tools)-[\w-]+\.glb/);
+  await guest.page.reload();
+  await guest.phase('lobby');
   await pickLevel(host, '4-1');
   // 自己還沒載好不能按
   await expect(guest.button('準備中')).toBeDisabled();
@@ -94,7 +112,10 @@ test('店面下載很慢：只看到載入畫面，載好才露出新店面；�
   await host.phase('loading');
   await expect(guest.page.locator('main.tip')).toBeVisible();
   await covered(guest.page);
-  await shoot(guest.page, '1-slow-loading');
+  await expect(guest.page.locator('.tip .spin')).toBeVisible();
+  await shoot(guest.page, '1-spinner');
+  await expect(guest.page.getByText(/已載入 \d／4/)).toBeVisible();
+  await shoot(guest.page, '2-progress');
   await host.button(/^看好了/).tap();
   // 慢的人載好才看得到菜單；大家都按了才開工
   await guest.button(/^看好了/).tap({ timeout: 40_000 });
@@ -104,7 +125,7 @@ test('店面下載很慢：只看到載入畫面，載好才露出新店面；�
     const seen = await take(c.page);
     expect(seen.shown).toEqual(['4-1']);
   }
-  await shoot(guest.page, '2-slow-ready');
+  await shoot(guest.page, '3-ready');
 
   await guest.page.reload();
   await expect(guest.page.locator('main.tip')).toBeVisible();
@@ -132,7 +153,7 @@ test('店面下載失敗：停在「再試一次」，不退回舊店面', async
   await guest.page.waitForTimeout(1500);
   await covered(guest.page);
   expect((await take(guest.page)).shown).toEqual([]);
-  await shoot(guest.page, '3-failed');
+  await shoot(guest.page, '4-failed');
 
   await guest.page.unroute(SHOP_FILES);
   await guest.button('再試一次').tap();
@@ -160,9 +181,41 @@ test('換關再回來：每一次露出來的都是這一關的店', async ({ br
     await uncovered(host.page);
     await host.page.waitForTimeout(500);
     expect((await take(host.page)).shown, id).toEqual([shop]);
-    await host.page.screenshot({ path: `${SHOTS}/4-menu-${id}.png` });
+    await host.page.screenshot({ path: `${SHOTS}/5-menu-${id}.png` });
     await host.button('回選關').tap();
     await host.phase('lobby');
   }
   expect(host.errors).toEqual([]);
+});
+
+test('進一關只抓那一關的店面檔，第二次進同一關不重新下載', async ({ browser }) => {
+  const [host] = (await room(browser, 1)) as [Cook];
+  for (const id of ['4-1', '1-5', '4-1']) {
+    await pickLevel(host, id);
+    await host.button(/^開始/).tap();
+    await expect(host.button(/^看好了/)).toBeVisible({ timeout: 30_000 });
+    await host.button('回選關').tap();
+    await host.phase('lobby');
+  }
+  const all = await models(host.page);
+  expect(shopsIn(all)).toEqual(['1-5-lite', '4-1-lite']);
+  // 4-1 換走時從記憶體放掉了，回來只跟伺服器確認一下，不重抓內容
+  const again = all.filter((m) => m.name === '4-1-lite');
+  expect(again.length).toBeGreaterThan(1);
+  expect(again[0]!.sent).toBeGreaterThan(10_000);
+  for (const m of again.slice(1)) expect(m.sent).toBeLessThan(2000);
+});
+
+test('結算時只先抓下一關的店面檔', async ({ browser }) => {
+  const [host] = (await room(browser, 1)) as [Cook];
+  await pickLevel(host, '4-1');
+  await host.button(/^開始/).tap();
+  await host.button(/^看好了/).tap({ timeout: 40_000 });
+  await host.phase('playing', 40_000);
+  expect(shopsIn(await models(host.page))).toEqual(['4-1-lite']);
+  // 什麼都不做，等時間到
+  await host.phase('result', 6 * 60_000);
+  await expect.poll(async () => shopsIn(await models(host.page))).toEqual(['4-1-lite', '4-2-lite']);
+  await host.page.waitForTimeout(3000);
+  expect(shopsIn(await models(host.page))).toEqual(['4-1-lite', '4-2-lite']);
 });

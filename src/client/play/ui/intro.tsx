@@ -17,6 +17,8 @@ type Props = { store: Store; session: Session; room: RoomState };
 
 /** 載這麼久就多說一句 */
 const SLOW_MS = 6000;
+/** 載超過這麼久才顯示進度條 */
+const PROGRESS_MS = 1000;
 /** 「開工！」留在畫面上多久（tick，一秒 20 個） */
 const OPENING_TICKS = 18;
 
@@ -32,7 +34,7 @@ const Place = ({ level }: { level: LevelDef }) => (
 /** 模型或地圖還沒到：關卡縮圖、一句玩法、進度。載不下來時在這裡重試 */
 export function Tip({ store, room, wait }: Omit<Props, 'session'> & { wait: boolean }) {
   const [since] = useState(() => performance.now());
-  useBeat(500);
+  useBeat(250);
   const level = levelById(room.level);
   const [pick] = useState(Math.random);
   if (!level) return null;
@@ -40,6 +42,7 @@ export function Tip({ store, room, wait }: Omit<Props, 'session'> & { wait: bool
   const shop = store.director.shopState(level.id);
   const failed = store.director.state.value === 'failed' || shop === 'failed';
   const done = store.director.progress.value;
+  const files = store.director.shopProgress(level.id);
   // 這張卡只蓋一下子；有新店面的關卡不放舊樣子拍的縮圖
   const thumb = !SHOP_LEVELS.has(level.id);
   return (
@@ -66,20 +69,29 @@ export function Tip({ store, room, wait }: Omit<Props, 'session'> & { wait: bool
             </div>
           ) : (
             <>
-              {/* 基本模型載完以後沒有百分比可報（店面、小圖），換成一直動的進度條 */}
-              {done < 1 ? (
+              <p class="busy">
+                <span class="spin" aria-hidden="true" />
+                <small role="status">
+                  {wait
+                    ? '朋友已經開始了，先看他們煮，下一關一起玩'
+                    : room.phase === 'loading'
+                      ? '準備廚房中…'
+                      : '大家開工了，你的廚房馬上就好'}
+                  {performance.now() - since > SLOW_MS && '第一次會久一點，下次就快了'}
+                </small>
+              </p>
+              {/* 超過一秒還沒好才給進度條，數字是真的：基本模型的比例，或店面檔抓了幾個 */}
+              {performance.now() - since > PROGRESS_MS && done < 1 && (
                 <progress key="kit" value={done} aria-label="載入進度" />
-              ) : (
-                <progress key="shop" aria-label="載入進度" />
               )}
-              <small role="status">
-                {wait
-                  ? '朋友已經開始了，先看他們煮，下一關一起玩'
-                  : room.phase === 'loading'
-                    ? '準備廚房中…'
-                    : '大家開工了，你的廚房馬上就好'}
-                {performance.now() - since > SLOW_MS && '第一次會久一點，下次就快了'}
-              </small>
+              {performance.now() - since > PROGRESS_MS && done >= 1 && files && (
+                <div class="files">
+                  <progress key="shop" value={files.done} max={files.total} aria-label="載入進度" />
+                  <small>
+                    已載入 {files.done}／{files.total}
+                  </small>
+                </div>
+              )}
             </>
           )}
         </div>

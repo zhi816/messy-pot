@@ -16,6 +16,13 @@ interface Entry<T> {
   error?: unknown;
 }
 
+/** 載入卡晚這麼久才淡進來（和 styles.css 的 .card-tip 一樣）；很快載好就根本看不到 */
+export const CARD_AFTER_MS = 250;
+/** 卡片出現了就至少停這麼久，免得一閃而過 */
+export const CARD_MIN_MS = 600;
+/** 蓋了 ms 毫秒之後，現在掀開會不會讓卡片閃一下 */
+export const mayReveal = (ms: number): boolean => ms < CARD_AFTER_MS || ms >= CARD_AFTER_MS + CARD_MIN_MS;
+
 export class ShopLoader<T> {
   private readonly entries = new Map<string, Entry<T>>();
 

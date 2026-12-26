@@ -173,13 +173,43 @@ export function hasSharedCache(): boolean {
   return sharedParts !== null;
 }
 
+/**
+ * 只把這一關的店面檔抓進瀏覽器快取，不解開、不佔記憶體：結算時先抓下一關。
+ */
+export async function preloadShop(id: string): Promise<void> {
+  const single = SINGLE_SCREEN_SHOPS[id];
+  const spec = single ?? TWO_SCREEN_SHOPS[id];
+  if (!spec) return;
+  const urls = [spec.url, diningUrl, guestsUrl, single ? toolsUrl : tablesUrl];
+  await Promise.all(
+    urls.map(async (url) => {
+      const response = await fetch(url, { priority: 'low' });
+      await response.arrayBuffer();
+    }),
+  );
+}
+
 /** 這一關的新店面。地圖和店面對不起來就不用，免得牆蓋在走道上 */
-export async function loadTheme(base: Kit, level: LevelDef): Promise<Theme | null> {
+export async function loadTheme(
+  base: Kit,
+  level: LevelDef,
+  step: (done: number, total: number) => void = () => {},
+): Promise<Theme | null> {
+  // 進度只算模型檔：抓完幾個就報幾個
+  let done = 0;
+  const total = 4;
+  const count = <T>(files: number, loading: Promise<T>): Promise<T> =>
+    loading.then((value) => {
+      done += files;
+      step(done, total);
+      return value;
+    });
+  step(done, total);
   if (Object.hasOwn(SINGLE_SCREEN_SHOPS, level.id)) {
     const [[hall, guest], tool, shop] = await Promise.all([
-      loadShared(),
-      loadTools(),
-      loadShop(level.id, SINGLE_SCREEN_SHOPS[level.id]!),
+      count(2, loadShared()),
+      count(1, loadTools()),
+      count(1, loadShop(level.id, SINGLE_SCREEN_SHOPS[level.id]!)),
     ]);
     if (!shop.plan || shop.plan.map.join('\n') !== level.map.join('\n')) return null;
     return new Theme(base, level.id, shop.plan, {
@@ -191,9 +221,9 @@ export async function loadTheme(base: Kit, level: LevelDef): Promise<Theme | nul
   }
   if (!Object.hasOwn(TWO_SCREEN_SHOPS, level.id)) return null;
   const [[hall, guest], table, shop] = await Promise.all([
-    loadShared(),
-    loadTables(),
-    loadShop(level.id, TWO_SCREEN_SHOPS[level.id]!),
+    count(2, loadShared()),
+    count(1, loadTables()),
+    count(1, loadShop(level.id, TWO_SCREEN_SHOPS[level.id]!)),
   ]);
   if (!shop.plan || shop.plan.map.join('\n') !== level.map.join('\n')) return null;
   return new Theme(base, level.id, shop.plan, {

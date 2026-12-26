@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { needsReload, RETRY_MS, ShopLoader, SLOW_MS } from '../../../src/client/play/model/shop-load.ts';
+import { nextOpen } from '../../../src/client/play/model/hud.ts';
+import {
+  CARD_AFTER_MS,
+  CARD_MIN_MS,
+  mayReveal,
+  needsReload,
+  RETRY_MS,
+  ShopLoader,
+  SLOW_MS,
+} from '../../../src/client/play/model/shop-load.ts';
 
 /** 進關只能看到載入畫面或新店面（問題 32）：下載的狀態和重試 */
 describe('新店面下載', () => {
@@ -96,5 +105,23 @@ describe('新店面下載', () => {
     loader.want('4-1');
     await all();
     expect(loader.retry('4-1')).toBe(true);
+  });
+});
+
+describe('載入卡不閃一下', () => {
+  it('很快載好（卡片還沒出現）馬上掀開；出現了就至少停一下', () => {
+    expect(mayReveal(0)).toBe(true);
+    expect(mayReveal(CARD_AFTER_MS - 1)).toBe(true);
+    expect(mayReveal(CARD_AFTER_MS)).toBe(false);
+    expect(mayReveal(CARD_AFTER_MS + CARD_MIN_MS - 1)).toBe(false);
+    expect(mayReveal(CARD_AFTER_MS + CARD_MIN_MS)).toBe(true);
+  });
+});
+
+describe('結算時先抓哪一關', () => {
+  it('清單裡後面第一個開得了的；鎖住的跳過，最後一關沒有下一關', () => {
+    expect(nextOpen('4-1', new Set(['4-1', '4-2', '4-3']), new Map())?.id).toBe('4-2');
+    expect(nextOpen('4-1', new Set(['4-1', '4-3']), new Map())?.id).toBe('4-3');
+    expect(nextOpen('4-1', new Set(['4-1']), new Map())).toBeUndefined();
   });
 });

@@ -20,7 +20,7 @@ import {
   screenAfterReconnect,
 } from '../model/screens.ts';
 import { standsIn, wholeMap } from '../model/seats.ts';
-import { ShopLoader, type ShopState } from '../model/shop-load.ts';
+import { mayReveal, ShopLoader, type ShopState } from '../model/shop-load.ts';
 import {
   fitChefs,
   fitScreen,
@@ -115,6 +115,10 @@ export class Director {
     () => this.shopChanged(),
   );
   private themeMod: typeof import('./theme.ts') | null = null;
+  /** 每一關的店面抓了幾個模型檔 */
+  private readonly fetched = new Map<string, { done: number; total: number }>();
+  /** 廚房從什麼時候開始蓋著；null 是沒蓋 */
+  private coveredAt: number | null = null;
   /** 房間現在選的關卡：店面要先下載、要留著 */
   private wanted: string | null = null;
   private playing: { session: Session; level: string } | null = null;
@@ -286,6 +290,18 @@ export class Director {
     return this.shops.state(level) ?? 'loading';
   }
 
+  /** 介面用：抓了幾個檔，給真的進度條 */
+  shopProgress(level: string): { done: number; total: number } | undefined {
+    void this.shopTick.value;
+    return this.fetched.get(level);
+  }
+
+  /** 結算時先把下一關的店面檔抓進快取；失敗就算了，進關時再抓 */
+  preload(level: string): void {
+    if (!SHOP_LEVELS.has(level) || this.shops.state(level)) return;
+    import('./theme.ts').then((m) => m.preloadShop(level)).catch(() => {});
+  }
+
   retryShop(level: string): void {
     // 程式檔載失敗只能重開網頁；網址上有房號，會回到同一個房間
     if (this.shops.retry(level)) location.reload();
@@ -294,7 +310,10 @@ export class Director {
   private async fetchShop(id: string): Promise<Theme> {
     const kit = await this.kitReady;
     this.themeMod = await import('./theme.ts');
-    const theme = await this.themeMod.loadTheme(kit, levelById(id)!);
+    const theme = await this.themeMod.loadTheme(kit, levelById(id)!, (done, total) => {
+      this.fetched.set(id, { done, total });
+      this.shopTick.value++;
+    });
     // 地圖和店面對不起來：寧可停在「再試一次」，不畫舊店面
     if (!theme) throw new Error(`shop ${id} does not match its level map`);
     return theme;
@@ -318,6 +337,8 @@ export class Director {
 
   /** 把廚房藏起來或露出來 */
   private cover(on: boolean): void {
+    if (!on) this.coveredAt = null;
+    else this.coveredAt ??= performance.now();
     this.kitchenReady.value = !on;
     this.canvas.classList.toggle('dressing', on);
     this.paper.classList.toggle('dressing', on);
@@ -341,10 +362,11 @@ export class Director {
     });
   }
 
-  /** 這一關的小圖都是照現在的樣子拍的 */
-  private picsReady(level: LevelDef): boolean {
-    const now = this.play?.theme ? level.id : '';
-    return dressedPics(level).every((key) => this.takenWith.get(key) === now);
+  /** 小圖都對了，而且現在掀開不會讓載入卡閃一下 */
+  private revealIfReady(level: LevelDef): void {
+    if (this.kitchenReady.peek() || this.picsStale(level)) return;
+    if (this.coveredAt !== null && !mayReveal(performance.now() - this.coveredAt)) return;
+    this.cover(false);
   }
 
   private lineUp(s: Extract<Scene, { kind: 'chefs' }>): void {
@@ -405,7 +427,8 @@ export class Director {
       this.play = new PlayView(this.stage, this.kit!, s.level, map, theme);
       this.canvas.dataset.shop = theme ? s.level.id : '';
       // 小圖還不是這間店的樣子就先蓋著，重拍完、畫好一格再露出來；都備好了（重連、再玩一次）直接露出來
-      this.cover(this.picsStale(s.level));
+      if (this.picsStale(s.level)) this.cover(true);
+      else this.revealIfReady(s.level);
       this.cues.reset();
       this.cues.bind(s.level, map);
       this.layout = createScreenLayout(s.level, map);
@@ -497,7 +520,7 @@ export class Director {
     else return;
     this.photograph();
     this.stage.render();
-    if (s.kind === 'kitchen' && !this.kitchenReady.peek() && this.picsReady(s.level)) this.cover(false);
+    if (s.kind === 'kitchen') this.revealIfReady(s.level);
   };
 
   private drawLine(s: Extract<Scene, { kind: 'chefs' }>, dt: number): void {
