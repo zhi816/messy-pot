@@ -45,7 +45,7 @@ npx wrangler deployments list --name messy-pot   # 記下最新的 Version ID，
 
 ## 3. 完整檢查
 ```bash
-npm run check
+npm run check:full（回歸防線：docs/REGRESSION.md 對照表有缺就不能部署；跑完回報總時間）
 ```
 單獨跑，不要同時跑別的工作。沒過就停，告訴宇哪一項沒過、花了幾秒，並在 PR #6 留言。
 
