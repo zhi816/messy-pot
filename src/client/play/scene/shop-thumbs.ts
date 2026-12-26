@@ -9,7 +9,10 @@ import thumb45 from '../../../../assets/thumbs/4-5.webp?url';
 import thumb46 from '../../../../assets/thumbs/4-6.webp?url';
 import thumb51 from '../../../../assets/thumbs/5-1.webp?url';
 import thumb52 from '../../../../assets/thumbs/5-2.webp?url';
+import thumb53 from '../../../../assets/thumbs/5-3.webp?url';
+import thumb54 from '../../../../assets/thumbs/5-4.webp?url';
 import thumb55 from '../../../../assets/thumbs/5-5.webp?url';
+import thumb56 from '../../../../assets/thumbs/5-6.webp?url';
 
 /**
  * 有新店面的關卡，選關和今日菜單的縮圖就是那間店本身（問題 25）。
@@ -30,5 +33,8 @@ export const SHOP_THUMBS: Readonly<Record<string, string>> = {
   '4-6': thumb46,
   '5-1': thumb51,
   '5-2': thumb52,
+  '5-3': thumb53,
+  '5-4': thumb54,
   '5-5': thumb55,
+  '5-6': thumb56,
 };

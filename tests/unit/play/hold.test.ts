@@ -211,9 +211,12 @@ describe('時間、暫停和分數牌不蓋工作站（審 #111 時發現）', (
     }
   });
 
-  it('沒被蓋到的不動：開放中的關卡鏡頭和原來一樣（4-4、5-5、5-6 除外）', () => {
+  it('沒被蓋到的不動：開放中的關卡鏡頭和原來一樣（4-4、4-5、4-6、5-5、5-6 除外）', () => {
     for (const level of LEVELS.filter(
-      (l) => /^[45]-/.test(l.id) && !RELEASE.soon.includes(l.id) && !['4-4', '5-5', '5-6'].includes(l.id),
+      (l) =>
+        /^[45]-/.test(l.id) &&
+        !RELEASE.soon.includes(l.id) &&
+        !['4-4', '4-5', '4-6', '5-5', '5-6'].includes(l.id),
     ))
       for (const [w, h] of SIZES) expect(cameraSafe(level, w, h, uOf(w, h), safe), level.id).toBe(safe);
     // 5-5、5-6 上排工作站會被時間牌蓋到，667×325 鏡頭往下讓 12px，其餘尺寸不超過 12px

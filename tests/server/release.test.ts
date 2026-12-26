@@ -66,7 +66,7 @@ describe('測試版的關卡（ADR-0048）', () => {
     const code = await newRoom();
     const a = await Client.join(code);
     Object.assign(RELEASE, { soon: [] });
-    await play(code, [a], '5-5');
+    await play(code, [a], '1-5');
     await finish(code, [a], 0);
     await a.phase('result');
     Object.assign(RELEASE, TEST_BUILD);
