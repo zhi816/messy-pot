@@ -234,6 +234,8 @@ export interface GameSummary {
   score: number;
   stars: number;
   marks: [number, number, number];
+  /** 中途少了人，門檻比開局時低 */
+  eased?: true;
   served: number;
   portions: number;
   missed: number;
@@ -2002,6 +2004,7 @@ export class Game {
       score: this.score,
       stars: starsFor(this.score, this.marks),
       marks: this.marks,
+      ...(this.marks.some((mark, i) => mark < this.lineSets[this.crew]![i]!) ? { eased: true as const } : {}),
       served: this.served,
       portions: this.portions,
       missed: this.missed,

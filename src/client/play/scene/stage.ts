@@ -72,6 +72,14 @@ function glazed(): MeshStandardMaterial {
   return m;
 }
 
+/** 斷線的角色：和平常同一種材質，半透明（NETWORK.md §8.2） */
+export function ghosted(): MeshStandardMaterial {
+  const m = glazed();
+  m.transparent = true;
+  m.opacity = 0.4;
+  return m;
+}
+
 export class Stage {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
@@ -79,6 +87,7 @@ export class Stage {
   readonly skin = new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0 });
   /** 新一套模型（店面、公仔、桌椅、食物） */
   readonly glaze = glazed();
+  readonly ghost = ghosted();
   /** 玻璃：很薄的一層反光 */
   readonly glass = new MeshStandardMaterial({
     vertexColors: true,
