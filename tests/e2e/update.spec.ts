@@ -35,6 +35,8 @@ for (const [width, height] of [
     const notice = page.getByRole('button', { name: /遊戲更新了/ });
 
     // 首頁：真的檔案和這一頁同一版，不提醒
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: '換造型' })).toBeVisible();
     await expect.poll(() => site.asked, { timeout: 40_000 }).toBeGreaterThan(0);
     await page.waitForTimeout(500);
     await expect(notice).toHaveCount(0);
