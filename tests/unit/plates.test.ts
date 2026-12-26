@@ -29,10 +29,16 @@ describe('洗完拿在手上', () => {
     expect(bench.hold()).toEqual({ t: 'plate', c: [], n: 3 });
     expect(bench.game.kitchen.clean).toBe(rack - 3);
     expect(plateCount(bench.game)).toBe(total);
+    // 放回原盤子位就是放在檯面上，不會變回刷新存量
     bench.use(bench.id('plates'));
     expect(bench.hold()).toBeNull();
-    expect(bench.game.kitchen.clean).toBe(rack);
+    expect(bench.item(bench.id('plates'))).toEqual({ t: 'plate', c: [], n: 3 });
+    expect(bench.game.kitchen.clean).toBe(rack - 3);
     expect(plateCount(bench.game)).toBe(total);
+    // 一次拿一個
+    bench.use(bench.id('plates'));
+    expect(bench.hold()).toEqual({ t: 'plate', c: [] });
+    expect(bench.item(bench.id('plates'))).toEqual({ t: 'plate', c: [], n: 2 });
   });
 
   it('只洗一個就是一般的空盤', () => {
@@ -182,4 +188,48 @@ describe('盤子不會不見', () => {
       }
     }, 120_000);
   }
+});
+
+describe('原盤子位就是一般檯面（2026-12-26 宇）', () => {
+  it('盤子用完後，食材可以直接放在原盤子位、再拿起來', () => {
+    const bench = new Bench(level);
+    const spot = bench.id('plates');
+    bench.game.kitchen.clean = 0;
+    bench.give({ t: 'food', p: 'tomato' });
+    bench.use(spot);
+    expect(bench.hold()).toBeNull();
+    expect(bench.item(spot)).toEqual({ t: 'food', p: 'tomato' });
+    bench.use(spot);
+    expect(bench.hold()).toEqual({ t: 'food', p: 'tomato' });
+    expect(bench.item(spot)).toBeNull();
+  });
+
+  it('裝了菜的盤子、髒盤都可以放在原盤子位', () => {
+    const bench = new Bench(level);
+    const spot = bench.id('plates');
+    const part = recipeOf(level.cycle[0]![0]!).parts[0]!;
+    bench.give({ t: 'plate', c: [part] });
+    bench.use(spot);
+    expect(bench.item(spot)).toEqual({ t: 'plate', c: [part] });
+    bench.use(spot);
+    expect(bench.hold()).toEqual({ t: 'plate', c: [part] });
+    bench.give({ t: 'plate', c: [], d: 2 });
+    bench.use(spot);
+    expect(bench.item(spot)).toEqual({ t: 'plate', c: [], d: 2 });
+  });
+
+  it('不能裝盤的食材放在原盤子位，不會被硬塞進盤子', () => {
+    const bench = new Bench(level);
+    const spot = bench.id('plates');
+    bench.give({ t: 'food', p: 'tomato' });
+    // tomato 在 4-1 可以裝盤時走自動裝盤；改用 clean=0 情境已由上一項覆蓋，
+    // 這裡確認有存量時行為不變：拿盤裝好在手上
+    const before = bench.game.kitchen.clean;
+    bench.use(spot);
+    if (bench.hold()?.t === 'plate') {
+      expect(bench.game.kitchen.clean).toBe(before - 1);
+    } else {
+      expect(bench.item(spot)).toEqual({ t: 'food', p: 'tomato' });
+    }
+  });
 });

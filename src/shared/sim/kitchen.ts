@@ -73,7 +73,7 @@ const countOf = (p: Plate): number => p.n ?? 1;
 export class Kitchen {
   readonly state = new Map<string, StationState>();
   readonly menu: Menu;
-  /** 容器架上的乾淨容器：全廚房共用一疊，每個容器架都拿得到。洗好的要人拿回來才算 */
+  /** 開局放在原盤子位的乾淨容器數量。洗好的在洗的人手上，不會自己回到這裡；原位之後就是一般檯面 */
   clean: number;
   /** 半場變化發生了沒 */
   halved = false;
@@ -115,7 +115,7 @@ export class Kitchen {
   /** 點這個工作站「看起來」拿得到東西嗎：用來分辨「被別人拿走了」和「本來就不合理」 */
   offers(station: Station): boolean {
     const st = this.at(station.id);
-    if (station.kind === 'plates') return this.clean > 0;
+    if (station.kind === 'plates') return this.clean > 0 || st.i !== null;
     if (station.kind === 'sink' && st.done) return true;
     if (station.kind === 'buffet') return (st.buf?.stock ?? 0) > 0;
     return st.i !== null || st.cook !== null || st.dirty > 0;
@@ -158,8 +158,15 @@ export class Kitchen {
         hands.hold = { t: 'food', p };
         return { do: 'take', p };
       }
-      case 'plates':
-        return this.takeClean(hands);
+      case 'plates': {
+        // 原盤子位也是一般檯面：上面放了東西就先拿那個，沒有才拿初始的乾淨盤
+        const item = st.i;
+        if (!item) return this.takeClean(hands);
+        if (item.t !== 'plate' || !item.n) return pickUp();
+        hands.hold = plate();
+        st.i = cleanStack(item.n - 1);
+        return { do: 'take' };
+      }
       case 'sink': {
         // 還有要洗的先洗；全部洗完了，才把洗好的整疊拿起來
         if (st.dirty > 0) return { do: 'work' };
@@ -303,12 +310,25 @@ export class Kitchen {
       }
       case 'buffet':
         return this.restockBuffet(hands, st, p, false);
-      case 'plates':
-        if (!this.menu.canPlate([], [p])) return nope();
-        if (this.clean === 0) return nope('none');
+      case 'plates': {
+        // 盤子用完後原位就是空檯面，食材可以直接放；上面有盤疊就裝進最上面那個
+        if (st.i?.t === 'plate' && !st.i.d && this.menu.canPlate(st.i.c, [p])) {
+          if (st.i.n) {
+            hands.hold = plate([p]);
+            st.i = cleanStack(st.i.n - 1);
+            return { do: 'plate' };
+          }
+          st.i = plate([...st.i.c, p]);
+          hands.hold = null;
+          return { do: 'plate' };
+        }
+        if (st.i) return nope();
+        if (this.clean === 0) return put();
+        if (!this.menu.canPlate([], [p])) return put();
         this.clean--;
         hands.hold = plate([p]);
         return { do: 'plate' };
+      }
       case 'sink':
         if (!this.menu.canPlate([], [p])) return nope();
         if (!st.done) return nope('none');
@@ -346,7 +366,8 @@ export class Kitchen {
         hands.hold = null;
         return { do: 'work' };
       case 'counter':
-      case 'belt': {
+      case 'belt':
+      case 'plates': {
         const under = st.i?.t === 'plate' ? (st.i.d ?? 0) : 0;
         if (st.i && under === 0) return nope();
         st.i = dirtyStack(under + d);
@@ -372,6 +393,7 @@ export class Kitchen {
     switch (station.kind) {
       case 'counter':
       case 'belt':
+      case 'plates':
       case 'board': {
         const item = st.i;
         if (!item) {
@@ -408,11 +430,6 @@ export class Kitchen {
         if (!buf || held.c.length !== 1 || this.menu.dishOf(held.c) !== buf.dish) return nope();
         return this.restockBuffet(hands, st, held.c[0]!, true);
       }
-      case 'plates':
-        if (held.c.length > 0) return nope();
-        this.clean += countOf(held);
-        hands.hold = null;
-        return { do: 'put' };
       case 'sink':
         if (held.c.length > 0) return nope();
         st.done = (st.done ?? 0) + countOf(held);
@@ -437,7 +454,7 @@ export class Kitchen {
    */
   private stackClean(hands: Hands, held: Plate, station: Station, st: StationState): Outcome | null {
     const many = countOf(held) > 1;
-    if (station.kind === 'counter' || station.kind === 'belt') {
+    if (station.kind === 'counter' || station.kind === 'belt' || station.kind === 'plates') {
       const under = st.i;
       if (under?.t === 'plate' && under.c.length === 0 && !under.d) {
         st.i = cleanStack(countOf(under) + countOf(held));
@@ -447,7 +464,7 @@ export class Kitchen {
       }
       return many && under ? nope('stack') : null;
     }
-    return many && station.kind !== 'plates' && station.kind !== 'sink' ? nope('stack') : null;
+    return many && station.kind !== 'sink' ? nope('stack') : null;
   }
 
   /** 自助餐檯補菜：半場換菜等待舊菜清空期間不再收舊菜，滿了就不收 */

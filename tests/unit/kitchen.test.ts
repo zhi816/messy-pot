@@ -136,11 +136,15 @@ describe('拿放切煮（BENCHMARK §2.2）', () => {
     const sink = b.id('sink');
     expect(b.station(sink).d).toBe(1);
     b.use(sink);
-    // 洗好的在手上，架上要自己放回去（問題 41）
+    // 洗好的在手上，不會自己回到原盤子位（問題 41）；放回去是放在檯面上
     expect(b.hold()).toEqual({ t: 'plate', c: [] });
     expect(clean()).toBe(total - 1);
     b.use(b.id('plates'));
-    expect(clean()).toBe(total);
+    expect(clean()).toBe(total - 1);
+    expect(b.item(b.id('plates'))).toEqual({ t: 'plate', c: [] });
+    b.use(b.id('plates'));
+    expect(b.hold()).toEqual({ t: 'plate', c: [] });
+    b.give(null);
     b.game.kitchen.clean = 0;
     expect(why(b.use(b.id('plates')))).toEqual(['none']);
   });
@@ -161,13 +165,18 @@ describe('拿放切煮（BENCHMARK §2.2）', () => {
     }
     b.use(spot);
     expect(b.hold()).toEqual({ t: 'plate', c: [], d: 2 });
-    expect(why(b.use(b.id('plates')))).toEqual(['wrong']);
+    // 髒盤也可以暫放在原盤子位，再拿起來去洗
+    b.use(b.id('plates'));
+    expect(b.item(b.id('plates'))).toEqual({ t: 'plate', c: [], d: 2 });
+    b.use(b.id('plates'));
+    expect(b.hold()).toEqual({ t: 'plate', c: [], d: 2 });
     const before = b.game.kitchen.clean;
     b.use(b.id('sink'));
     expect(b.game.kitchen.clean).toBe(before);
     expect(b.hold()).toEqual({ t: 'plate', c: [], n: 2 });
     b.use(b.id('plates'));
-    expect(b.game.kitchen.clean).toBe(before + 2);
+    expect(b.game.kitchen.clean).toBe(before);
+    expect(b.item(b.id('plates'))).toEqual({ t: 'plate', c: [], n: 2 });
   });
 
   it('兩個人同時搶同一樣東西：一個拿到，另一個收到「被拿走了」', () => {

@@ -121,7 +121,7 @@ describe('W61：放大廚房裡的盤子（試玩問題 18），不動客人桌�
     }
   });
 
-  it('4-1（新版店面）與 4-2（舊版店面）：實際場景中的盤架、廚房檯面與客人桌縮放皆正確', async () => {
+  it('4-1（新版店面）與 4-2（舊版店面）：實際場景中的原盤子位（無盤架）、廚房檯面與客人桌縮放皆正確', async () => {
     const [kitchen, items, oldGuests, s, d, f, c, g, t] = await Promise.all(
       [
         'kitchen/kitchen-kit-lite.glb',
@@ -155,7 +155,7 @@ describe('W61：放大廚房裡的盤子（試玩問題 18），不動客人桌�
     expect(kit.plate).toBe(1.2);
 
     const cases = [
-      { id: '4-1', theme: theme41, expectRackLift: true },
+      { id: '4-1', theme: theme41, expectRackLift: false },
       { id: '4-2', theme: undefined, expectRackLift: false },
     ] as const;
 

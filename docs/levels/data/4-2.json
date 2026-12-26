@@ -19,6 +19,7 @@
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella"},
   "spawns": [[3, 3], [9, 5], [2, 3], [7, 6]],
   "loadAdjust": {"1": 0.75},
+  "patienceAdjust": {"1": 1.2},
   "features": {"wash": true, "fire": false},
   "orderCycle": [["margherita"], ["margherita", "cola"]],
   "teaches": "飲料機點一下就拿到；一張單有餐加飲料；兩排座位要分頭送",
