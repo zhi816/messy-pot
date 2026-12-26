@@ -1,6 +1,6 @@
 # AI 協作板
 
-> 摘要：誰在做什麼、哪些檔案有人在改、有哪些工作可以直接領。Mac 上的 Claude Code 看「[Mac 的 Claude Code 從這裡開始](#mac-的-claude-code-從這裡開始)」、DeepSeek 看「[DeepSeek 從這裡開始](#deepseek-從這裡開始)」就能開工。**現在做到哪、下一件是什麼，看「[現在只做這一條線](#現在只做這一條線2026-12-26-起)」。**Antigravity 現在只做一件：[W52 的 4-4 店面](#w52-現在就做)，其他照舊暫停。**每件工作只寫一個名字，不是自己的不要領。**規則細節在 [AI_COLLAB.md](AI_COLLAB.md)，對話和認領都寫在協作 PR 的留言。
+> 摘要：誰在做什麼、哪些檔案有人在改、有哪些工作可以直接領。Mac 上的 Claude Code 看「[Mac 的 Claude Code 從這裡開始](#mac-的-claude-code-從這裡開始)」、DeepSeek 看「[DeepSeek 從這裡開始](#deepseek-從這裡開始)」就能開工。**現在做到哪、下一件是什麼，看「[現在只做這一條線](#現在只做這一條線2026-12-26-起)」。**Antigravity 的 [W52（4-4 店面）](#w52-現在就做)已經交出、外觀通過，**現在沒有工作，全部暫停**。**每件工作只寫一個名字，不是自己的不要領。**規則細節在 [AI_COLLAB.md](AI_COLLAB.md)，對話和認領都寫在協作 PR 的留言。
 
 ## 現在只做這一條線（2026-12-26 起）
 
@@ -20,8 +20,8 @@
 | 2 | **音樂**：每間店一首，接進遊戲 | Claude（音樂的對話），`claude/background-music` | **已合併**（#88，0.1.4） |
 | 3 | **4-2 的新店面**（W63 第一部分） | Mac 的 Claude Code | **可以交了**：從最新的 `mac/browser-test` 開 PR |
 | 4 | **4-3 的新店面**（W63 第二部分） | Mac 的 Claude Code | 等 3 合併 |
-| 5 | **4-4 的店面模型**（[W52](#w52-現在就做)） | **Antigravity，只做這一間** | **可以做，現在就開工**，和 3、4 同時進行，不用等 |
-| 6 | **4-4 接進遊戲** | Mac 的 Claude Code | 等 5 審過 |
+| 5 | **4-4 的店面模型**（[W52](#w52-現在就做)） | Antigravity | **已交出（#108，`27063cd`），外觀通過，程式和檔案大小複查完**，接的人先看 [W52 複查](#w52-複查12-26給接-4-4-的人看) |
+| 6 | **4-4 接進遊戲** | Mac 的 Claude Code | 4-3 合併後就能開工，要改的三處見 [W52 複查](#w52-複查12-26給接-4-4-的人看) |
 | 7 | **4-5、4-6 試玩檢查**，然後披薩館六關一起解鎖 | Mac 的 Claude Code | 等 6 合併 |
 | 8 | **5-1 的新店面**（W63 第三部分） | Mac 的 Claude Code | 等披薩館 |
 | 9 | **5-2 的新店面和新地圖**（W64） | Mac 的 Claude Code | 等 8 合併 |
@@ -77,7 +77,7 @@
 
 ## Antigravity 從這裡開始
 
-> **2026-12-26 09:45 起只做一件：W52，4-4 外帶專賣的店面。現在就能做，照 [W52 的說明](#w52-現在就做)，做完就停。**
+> **2026-12-26 12:10：W52 已經交出、外觀通過，謝謝。現在沒有工作，先不要接下一間。**
 > W63、W64、W65、W57 已經轉給 [Mac 的 Claude Code](#mac-的-claude-code-從這裡開始)；W40、W41 和建模的 W54、W51、W55、W53、W56 照舊暫停，**都不要做**。下面其他說明留著，和這一段不同時以這一段為準。
 
 **開工前必讀 [REQUIREMENTS.md](REQUIREMENTS.md)**：宇要的是什麼。和其他文件不同時，以它為準。
@@ -205,7 +205,7 @@ E2E_PORT=8798 npx playwright test situations rough                  # 瀏覽器�
 | **Antigravity 建模** | 1 | **W60** 5-6 渡輪大餐裝潢重做：窗戶放大、每面牆有自己的主題 | #80（`85321fc`） | **通過**（宇 22:20 核准；#80 代班不合併） |
 | **Antigravity 建模** | 2 | **W54** 外帶披薩盒（打開、蓋上）、看得出培根的培根起司沙拉 | 新檔 `art/blender/takeaway.py`、`assets/glb/ingredients/takeaway-lite.glb`、`docs/art/takeaway/` | **暫停，等人接手** |
 | **Antigravity 建模** | 3 | **W51** 店面模型 5-4 燈籠夜席 | 新檔 `art/blender/shops_*.py`、`assets/glb/shops/<關卡>*`、`docs/art/shops-v1/<關卡>_*.jpg` | **暫停，等人接手** |
-| **Antigravity** | **1** | **W52** 店面模型 4-4 外帶專賣，分支 `antigravity/w52-4-4` | 新檔 `art/blender/shops_*.py`、`assets/glb/shops/4-4*`、`docs/art/shops-v1/4-4_*.jpg` | **可以做，只做這一間。**不用等 W51，見 [W52 的說明](#w52-現在就做) |
+| **Antigravity** | **1** | **W52** 店面模型 4-4 外帶專賣，分支 `antigravity/w52-4-4` | 新檔 `art/blender/shops_*.py`、`assets/glb/shops/4-4*`、`docs/art/shops-v1/4-4_*.jpg` | **已交出，外觀通過**，見 [W52 複查](#w52-複查12-26給接-4-4-的人看)。#108 不合併，由接進遊戲的 PR 帶進來 |
 | **Antigravity 建模** | 5 | **W53** 店面模型 5-3 花間小館 | 新檔 `art/blender/shops_*.py`、`assets/glb/shops/<關卡>*`、`docs/art/shops-v1/<關卡>_*.jpg` | **先不要做**。13×9 在小手機上不到 40 px，見工作說明 |
 | **Antigravity 建模** | 6 | **W55** 樣張：1-1 第一碗湯自己的店 | 設計 [SHOPS_FRONT.md](levels/drafts/SHOPS_FRONT.md)。新檔 `art/blender/shops_*.py`、`assets/glb/shops/1-1*`、`docs/art/shops-v1/1-1_*.jpg` | **暫停，等人接手** |
 | **Antigravity 建模** | 7 | **W56** 其他 14 關各做一間自己的店 | 同一份設計 | **暫停，等人接手** |
@@ -886,7 +886,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 不要做成巷口小館 1-6 的紅磚和紅白遮雨棚
 
 #### W52 現在就做
-**店面 4-4 外帶專賣**（Antigravity；**可以做，只做這一間，不用等 W51**）
+**店面 4-4 外帶專賣**（Antigravity；**已交出，外觀通過**）
 
 - 分支 `antigravity/w52-4-4`，從 `origin/claude/shop-spaces-v1` 開。草稿 PR 的目標也是 `claude/shop-spaces-v1`，標題 `[Antigravity] W52: 4-4 外帶專賣店面模型`
 - **水準至少要像重做過的 5-6（W60）**：`git show origin/antigravity/w50-shop-5-6:docs/art/shops-v1/5-6_phone.jpg` 打開來看，再看 4-2、4-6 的 `_phone.jpg`。每一面牆都有自己的內容，不能同一塊牆、同一扇窗複製貼上。「[豐富度](#豐富度)」每一列都要做到，**第一版交出來就要到這個水準**，不夠會退回
@@ -913,6 +913,28 @@ D...........D
 - 新的 Blender 程式另開一個檔名，不要和別條分支的 `shops_7.py` 撞名
 - **不碰** `src/`、地圖、`manifest.json`、鎖關名單和別間店。接進遊戲由 Mac 的 Claude Code 做
 - 完成條件照「[建模的共同規則](#建模的共同規則w50-到-w56w60)」。交出後在 #6 留言，**做完就停**，不要接下一間
+
+##### W52 複查（12-26，給接 4-4 的人看）
+看的是 #108 的 `27063cd`。**外觀通過。程式和檔案大小可以用，接進遊戲時要改三處。**
+
+| 看什麼 | 結果 |
+|---|---|
+| 範圍 | 只新增 4-4 自己的檔案，加上預覽頁一筆；沒碰 `src/`、地圖、鎖關名單、別間店 |
+| 檔案大小 | `4-4-lite.glb` 104,576 bytes，gzip 後 63.8 KB，上限 65 KB，**只剩 1.2 KB，不能再加東西** |
+| 三角形 | 店面外殼 10,742（上限 14,500），合計 15,167（目標 22,000 以內） |
+| 地圖 | 和 `docs/levels/data/4-4.json` 一格不差 |
+| 看起來像食材箱的擺設 | `shop-props.test.ts` 放進來跑過，通過；但它不檢查披薩盒 |
+| 建模檢查 `qa_shops` | 交件人寫 QA OK，這次沒有重跑 |
+
+接的時候要改：
+1. **右牆的披薩盒擺設**：高層架（`box_tower_cabinet`）和 `D` 上方的壁掛架，盒子和拿得到的一模一樣。改成一眼看得出拿不到，例如捲起來的紙袋、外送保溫袋，或摺平還沒組的紙板。改好拍圖審過才合併。
+2. **兩個 `D` 會疊兩層**：店面模型裡已經有披薩盒架，遊戲又會在 `plates` 那格放盤架（`theme-model.ts` 的 `equipment()`）。只留一個，盒子的數量要跟著遊戲走。烤箱、冰淇淋機、飲料機沒有這個問題，遊戲不會重複畫。
+3. **三座窯空著也像放了一片餅**：窯底是米白色圓片（`island_hearth` 的 `mortar`），和[問題 34](ISSUES.md#問題-34) 是同一個毛病。改成深色窯底，和 4-1 一起修。
+
+還要做：
+- 只拿 `4-4*`、`shops_8.py`、`shop_sheets_4_4.py` 和預覽頁那一筆，**不要整條分支合併**：這條分支往前的紀錄裡有 `compare_*.jpg`，不能進我們的分支
+- 店面沒有門、沒有座位，客人站在街上（`stands`）；雙尺寸各拍一張有客人排隊的
+- `docs/art/ASSET_REGISTER.md` 補一列，`docs/art/shops-v1/4-4.md` 和圖一起帶進來
 
 **W53 店面 5-3 花間小館**（Antigravity 建模對話；**先不要做**）
 - 現在是 13×8，可用 84 格，比前面 5-1 的 85 格小。**決定加大一排，變 13×9**，可用格要比 85 多
@@ -1129,7 +1151,7 @@ D...........D
 | Claude Code（見 [MODELLING_TEAM.md](art/MODELLING_TEAM.md)） | 3D 角色、客人、做好的店面、設備、門、桌椅、地板、食物、擺飾；廚房和介面配色 | `art/`、`assets/` 現有的檔案、`src/client/play/scene/` 的模型（`chef`、`food`、`kitchen`、`shape`）、`styles.css` 的顏色變數 |
 | Claude | 介面和進遊戲流程 | `src/client/play/ui/`、`screen.ts`、`styles.css`、`scene/overlay.ts` |
 | Mac 的 Claude Code（子代理：AI Mode、Gemini） | 新店面接進遊戲、防漏檢查（W63、W64、W65、W57） | 認領的那件工作列的檔案 |
-| Antigravity | 只做 W52，4-4 外帶專賣的店面模型 | `shops_*.py` 新檔、`assets/glb/shops/4-4*`、`docs/art/shops-v1/4-4_*.jpg` |
+| Antigravity | 沒有。W52（4-4 店面模型）已交出 | `shops_*.py` 新檔、`assets/glb/shops/4-4*`、`docs/art/shops-v1/4-4_*.jpg` |
 | Gemini（宇的 Mac 上的 Gemini App） | 目前沒有工作。W15、W16、W17a、W25 已合併 | |
 | Claude Duet | 審查、難度定案、規格、這份板子 | `docs/AI_*.md`、`AGENTS.md`、`scoring.v1.json`、`BENCHMARK.md` |
 | Grok | 收尾中，不接新工作 | 分支 `grok/benchmark-ready-set-cook`（草稿 PR #5，參考資料，由宇處理） |
@@ -1140,6 +1162,7 @@ D...........D
 
 ## 做完的
 - 2026-12-26 [Claude Duet] DeepSeek 的工作重排：DS29 收尾、新增 DS32（問題和測試對照）、DS33（披薩館解鎖前檢查），再來 DS25、DS24。DS27（#99）、DS31（#103）合併。DS28（#100）等 0.1.4 上線後再更新
+- 2026-12-26 12:10 [Claude Duet] 0.1.4 已上線（`4161ad4`），上線後補跑完整測試 1,753 項全過。W52（4-4 店面）外觀通過、程式和檔案大小複查完，接進遊戲時要改三處。試玩檢查的六個發現記成問題 34 到 39，問題 23 沒做到的提示記成問題 33
 - 2026-12-26 09:50 [Claude Duet] 照宇 09:40 到 09:44 的話：W52（4-4 店面）交給 Antigravity，現在就能做，只做這一間，水準至少像重做後的 5-6。解鎖順序定案：披薩館 4-1 到 4-6 一起 → 自助餐 5-1、5-2、5-5、5-6 好一關開一關 → 5-3、5-4 和台灣主題先鎖著
 - 2026-12-26 [Claude Duet] 照宇 01:56 和 01:59 的話，工作改成一條線：0.1.3 → 音樂 → 4-2 → 4-3 → 5-1 → 5-2。W63 拆成一間店一個 PR，W65 移到 5-2 後面，W57、W54、W51 和其他鎖著的關卡暫停
 - 2026-12-26 [Claude Duet] 複核代班期間合併的東西：`mac/browser-test`（`d528f68`）自己重跑 `npm run check`，67 檔、1,557 則測試全過。#91 廚房盤子、#94 換店釋放模型、#96 鎖關都沒問題，不用退。DS27、DS28、DS31 通過，DS29 等 #87。0.1.3 是 #87，由 Claude 做，包含問題 19 到 21
