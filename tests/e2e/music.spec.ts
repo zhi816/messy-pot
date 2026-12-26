@@ -107,7 +107,7 @@ for (const [i, level] of LEVELS.filter((l) => !isSoon(l.id)).entries()) {
 const reachable = async (...buttons: Locator[]) => {
   for (const b of buttons) {
     const box = (await b.boundingBox())!;
-    expect(Math.min(box.width, box.height), await b.getAttribute('aria-label')).toBeGreaterThanOrEqual(44);
+    expect(Math.min(box.width, box.height), (await b.getAttribute('aria-label')) ?? '').toBeGreaterThanOrEqual(44);
   }
 };
 
@@ -166,7 +166,7 @@ test.describe('畫面', () => {
       await me.page.goto('/');
       await both('首頁');
       await gather([me], '4-1');
-      const invite = me.button('邀請朋友');
+      const invite = me.button(/^邀請朋友$/);
       await reachable(invite, me.button('離開房間'), me.button('聲音'));
       await both('大廳 A 邀請有字');
 
