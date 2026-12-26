@@ -23,7 +23,7 @@
   "teaches": "左右兩區只有中間一個門，生的從檯面遞過去",
   "starTune": {"1": [0.126, 0.295, 0.726], "2": [0.272, 0.387, 0.815], "3": [0.293, 0.502, 0.889], "4": [0.305, 0.57, 0.923]},
   "generated": {
-    "rulesVersion": 5,
+    "rulesVersion": 6,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 20.9, "orders": 11, "fullScore": 475, "stars": [60, 140, 345]},

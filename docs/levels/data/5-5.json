@@ -4,6 +4,7 @@
   "index": 5,
   "name": "炸物碼頭",
   "service": "buffet",
+  "guestPlate": true,
   "grid": [
     "######E#####",
     "#,,,,,,,,,,#",
@@ -37,7 +38,7 @@
   "loadAdjust": {"1": 0.6},
   "starTune": {"1": [0.524, 1.286, 2.0], "2": [0.372, 0.641, 1.115], "3": [0.323, 0.635, 0.979], "4": [0.358, 0.7, 1.075]},
   "generated": {
-    "rulesVersion": 5,
+    "rulesVersion": 6,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 104.6, "orders": 2, "fullScore": 105, "stars": [55, 135, 210]},

@@ -29,7 +29,7 @@
   "size": [23, 8],
   "starTune": {"1": [0.092, 0.277, 0.677], "2": [0.152, 0.286, 0.695], "3": [0.232, 0.38, 0.775], "4": [0.281, 0.443, 0.854]},
   "generated": {
-    "rulesVersion": 5,
+    "rulesVersion": 6,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 36.6, "orders": 7, "fullScore": 325, "stars": [30, 90, 220]},

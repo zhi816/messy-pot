@@ -4,6 +4,7 @@
   "index": 1,
   "name": "港邊第一盤",
   "service": "buffet",
+  "guestPlate": true,
   "grid": [
     "#C=C=###E####",
     "1.....,,,,,,#",
@@ -21,18 +22,18 @@
   "loadAdjust": {"3": 0.95, "4": 0.8},
   "features": {"wash": true, "fire": false},
   "orderCycle": [["fries"], ["fries", "fried-drumstick"]],
-  "teaches": "自助餐：客人先等空盤，拿到盤子自己去夾；我們負責補菜",
+  "teaches": "自助餐：先給客人空盤，他選好了自己到餐檯夾；我們負責補菜",
   "tutorial": true,
   "size": [13, 8],
-  "starTune": {"1": [0.042, 0.542, 1.375], "2": [0.2, 0.4, 0.833], "3": [0.278, 0.514, 0.847], "4": [0.218, 0.436, 0.679]},
+  "starTune": {"1": [0.083, 0.833, 1.68], "2": [0.25, 0.45, 0.9], "3": [0.306, 0.542, 0.92], "4": [0.244, 0.487, 0.74]},
   "generated": {
-    "rulesVersion": 5,
+    "rulesVersion": 6,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 50.3, "orders": 3, "fullScore": 120, "stars": [5, 65, 165]},
-      "2": {"intervalSec": 27.9, "orders": 7, "fullScore": 300, "stars": [60, 120, 250]},
-      "3": {"intervalSec": 22.0, "orders": 8, "fullScore": 360, "stars": [100, 185, 305]},
-      "4": {"intervalSec": 22.4, "orders": 9, "fullScore": 390, "stars": [85, 170, 265]}
+      "1": {"intervalSec": 50.3, "orders": 3, "fullScore": 120, "stars": [10, 100, 200]},
+      "2": {"intervalSec": 27.9, "orders": 7, "fullScore": 300, "stars": [75, 135, 270]},
+      "3": {"intervalSec": 22.0, "orders": 8, "fullScore": 360, "stars": [110, 195, 330]},
+      "4": {"intervalSec": 22.4, "orders": 9, "fullScore": 390, "stars": [95, 190, 290]}
     },
     "workSec": {"fries": 24.548, "fried-drumstick": 21.286},
     "patienceSec": [73.6, 137.5]

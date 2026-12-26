@@ -114,6 +114,14 @@ export interface ChefWire {
   j?: string;
 }
 
+/**
+ * 自己夾菜的店，客人走到哪一步：
+ * plate 等我們給空盤、think 拿到盤子想要吃什麼（不扣耐心）、walk 走去那道菜的餐檯、
+ * wait 站在餐檯前等補菜、back 夾完走回座位、sit 回到座位等飲料。都齊了訂單就結束，開始吃。
+ * 關卡不用盤子（沒有 guestPlate）時沒有 plate，坐下就是 think。
+ */
+export type BuffetStage = 'plate' | 'think' | 'walk' | 'wait' | 'back' | 'sit';
+
 export interface OrderWire {
   /** 要哪幾樣（食譜 id） */
   r: string[];
@@ -143,9 +151,9 @@ export interface OrderWire {
   named?: 1;
   /** 「一起上」的單：第一樣送到的 tick，超過 RULES.togetherTicks 就沒有小費 */
   since?: number;
-  /** 自助餐模式狀態：s 階段、p 空盤已送、to 目標工作站、at0 出發工作站、k0 出發 tick、k1 抵達 tick */
+  /** 自助餐模式狀態：s 階段、p 客人手上有盤子、to 目標工作站、at0 出發工作站、k0 出發 tick、k1 抵達（或想好）的 tick */
   buf?: {
-    s: 'plate' | 'walk' | 'wait' | 'back';
+    s: BuffetStage;
     p?: 1;
     to?: string;
     at0?: string;
@@ -274,7 +282,8 @@ export interface EventMap {
   /**
    * 做不到。why：taken 被拿走了、wrong 不合理、order 沒有這張單、far 過不去、closed 還沒開放、
    * busy 還在煮、none 沒有乾淨的容器了、call 客人叫的是別人、wait 這個窗口的客人還沒結帳、
-   * incomplete 料還沒組齊，不能進烤箱、full 自助餐檯已經滿了、cut 要先切、bread 要先沾粉
+   * incomplete 料還沒組齊，不能進烤箱、full 自助餐檯已經滿了、cut 要先切、bread 要先沾粉、
+   * plate 客人在等空盤、self 這道要放餐檯讓客人自己夾、thinking 客人還在想要吃什麼
    */
   nope: {
     why:
@@ -291,7 +300,10 @@ export interface EventMap {
       | 'full'
       | 'stack'
       | 'cut'
-      | 'bread';
+      | 'bread'
+      | 'plate'
+      | 'self'
+      | 'thinking';
   };
   /** 半場變化：新區域開放、換菜 */
   half: null;

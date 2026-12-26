@@ -5,6 +5,7 @@ import { LEVELS } from '../../src/shared/levels/index.ts';
 import type { LevelDef } from '../../src/shared/levels/types.ts';
 import { priceOf, recipeOf } from '../../src/shared/recipes.ts';
 import { Game } from '../../src/shared/sim/game.ts';
+import { orderWork, patienceSeconds } from '../../src/shared/sim/orders.ts';
 import { RULES } from '../../src/shared/sim/rules.ts';
 import type { OrderWire, StationWire } from '../../src/shared/sim/types.ts';
 import { plateCount } from '../helpers/count.ts';
@@ -86,6 +87,7 @@ const BUFFET_LEVEL: LevelDef = {
     [5, 3],
   ],
   service: 'buffet',
+  guestPlate: true,
   container: 'plate',
   wash: true,
   fire: true,
@@ -419,33 +421,52 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
     const expectedStep1N = Math.round(30 * RULES.stage(1).patienceFactor * TICK_HZ);
     expect(order0.n).toBe(expectedStep1N);
 
-    // 先送冰淇淋，再送空盤
+    // 還沒給盤子：端菜過去不收
     b.use(b.id('dispenser', 'ice-cream'));
-    b.use(tableId);
-    const afterIce = ordersOf(b).find(([k]) => k === 'o0')![1];
-    expect(afterIce.buf?.s).toBe('plate');
-    expect(afterIce.got & 2).toBeTruthy();
+    expect(why(b.use(tableId))).toEqual(['plate']);
+    expect(b.hold()).not.toBeNull();
+    b.use(b.id('trash'));
 
+    // 給空盤 → 想一下，不扣耐心，也還不收菜
     b.use(b.id('plates'));
     b.use(tableId);
-    const afterPlate = ordersOf(b).find(([k]) => k === 'o0')![1];
-    expect(afterPlate.buf?.s).toBe('walk');
-    expect(afterPlate.buf?.p).toBe(1);
-    expect(afterPlate.d).toBeNull();
-    const walkDur = afterPlate.buf!.k1! - afterPlate.buf!.k0!;
+    const thinking = ordersOf(b).find(([k]) => k === 'o0')![1];
+    expect(thinking.buf?.s).toBe('think');
+    expect(thinking.buf?.p).toBe(1);
+    expect(thinking.d).toBeNull();
+    const thinkLeft = thinking.buf!.k1! - b.game.tick;
+    expect(thinkLeft).toBeGreaterThan(0);
+    expect(thinking.buf!.k1! - thinking.buf!.k0!).toBe(RULES.selfServe.thinkTicks);
+    b.run(thinkLeft - 1);
+    expect(ordersOf(b).find(([k]) => k === 'o0')![1].buf?.s).toBe('think');
+
+    // 想好了：冒出要的菜，耐心從滿的開始算，起身走去餐檯
+    const asked = b.run(1);
+    expect(asked.some((e) => e.e === 'ask')).toBe(true);
+    const walking = ordersOf(b).find(([k]) => k === 'o0')![1];
+    expect(walking.buf?.s).toBe('walk');
+    const expectedStep2N = Math.round(
+      patienceSeconds(orderWork(level, ['fries', 'ice-cream']), level) * TICK_HZ,
+    );
+    expect(walking.n).toBe(expectedStep2N);
+    expect(walking.d).toBe(b.game.tick + expectedStep2N);
+    const walkDur = walking.buf!.k1! - walking.buf!.k0!;
     expect(walkDur).toBeGreaterThanOrEqual(1);
     expect(walkDur).toBeLessThanOrEqual(Math.round(2.5 * TICK_HZ));
 
-    // 走到空餐檯 → 進入 wait 並重算耐心
+    // 走到空餐檯 → 站著等
     b.run(walkDur + 1);
     const waiting = ordersOf(b).find(([k]) => k === 'o0')![1];
     expect(waiting.buf?.s).toBe('wait');
     expect(waiting.buf?.to).toBe(slotA);
-    expect(waiting.d).not.toBeNull();
-    const expectedStep2N = Math.round(
-      Math.min(Math.max(2.5 * level.work.fries!, 45), 150) * RULES.stage(1).patienceFactor * TICK_HZ,
-    );
-    expect(waiting.n).toBe(expectedStep2N);
+    expect(waiting.d).toBe(walking.d);
+
+    // 客人走開了，飲料一樣放得到他的桌上
+    b.use(b.id('dispenser', 'ice-cream'));
+    b.use(tableId);
+    expect(b.hold()).toBeNull();
+    expect(ordersOf(b).find(([k]) => k === 'o0')![1].got & 2).toBeTruthy();
+    expect(b.game.kitchen.at(tableId).on).toEqual(['ice-cream']);
 
     // 補一份薯條 → 客人立刻夾走並走回座位
     cookDish(b, 'fries');
@@ -485,7 +506,7 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
     a.use(holdCounter);
     a.use(a.id('plates'));
     a.use(tableA);
-    a.run(Math.round(2.5 * TICK_HZ) + 1);
+    a.run(RULES.selfServe.thinkTicks + Math.round(2.5 * TICK_HZ) + 1);
     const wa = ordersOf(a).find(([, o]) => o.at === tableA)![1];
     expect(wa.buf?.s).toBe('wait');
     // 消耗 55% 耐心（剩 45% → yellow，rate 0.1）
@@ -507,7 +528,7 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
     c.run(wait1);
     c.use(c.id('plates'));
     c.use(tableC);
-    c.run(Math.round(5.5 * TICK_HZ));
+    c.run(RULES.selfServe.thinkTicks + Math.round(5.5 * TICK_HZ));
     expect(c.game.kitchen.at(tableC).tip).toBeUndefined(); // 紅色 rate = 0
   });
 
@@ -528,7 +549,7 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
     const tableId = next.at!;
     b.use(b.id('plates'));
     b.use(tableId);
-    b.run(Math.round(2.5 * TICK_HZ) + 1);
+    b.run(RULES.selfServe.thinkTicks + Math.round(2.5 * TICK_HZ) + 1);
     const waiting = ordersOf(b).find(([, o]) => o.at === tableId)![1];
     expect(waiting.buf?.s).toBe('wait');
     const ev2 = b.run(waiting.n + RULES.tipGraceTicks + 1);
@@ -614,6 +635,7 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
         [5, 3],
       ],
       service: 'buffet',
+      guestPlate: true,
       container: 'plate',
       wash: true,
       fire: true,
@@ -714,6 +736,7 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
         [5, 3],
       ],
       service: 'buffet',
+      guestPlate: true,
       container: 'plate',
       wash: true,
       fire: true,
@@ -887,7 +910,7 @@ describe('W26：開店存量 start 與耐心倍數 patienceAdjust', () => {
       const [key, order] = ordersOf(b).find(([, o]) => o.buf?.s === 'plate')!;
       b.use(b.id('plates'));
       b.use(order.at!);
-      b.run(3 * TICK_HZ);
+      b.run(RULES.selfServe.thinkTicks + 3 * TICK_HZ);
       const now = b.game.entities()[key] as unknown as OrderWire;
       expect(now.buf?.s).toBe('wait');
       return now.n;

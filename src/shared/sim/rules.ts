@@ -44,6 +44,12 @@ export const RULES = {
   /** 櫃檯模式又要洗盤子的關卡：出餐後多久用過的容器回到水槽 */
   returnTicks: sec(5),
 
+  /** 自己夾菜的店：等空盤幾秒（還要乘關卡的耐心倍數）、拿到盤子後想多久 */
+  selfServe: {
+    plateSec: scoring.selfServe.plateSec,
+    thinkTicks: sec(scoring.selfServe.thinkSec),
+  },
+
   /** 桌邊：吃多久、小費留在桌上多久 */
   eatTicks: sec(scoring.table.eatSec),
   tipStaysTicks: sec(scoring.table.tipStaysSec),
