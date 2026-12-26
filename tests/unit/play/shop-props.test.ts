@@ -106,19 +106,19 @@ describe('店面的擺設不能看起來像拿得到的食材箱', () => {
  */
 const DECOR_BOXES: [string, [number, number][]][] = [
   [
-    '高架',
+    '右下角疊盒',
     [
-      [4.4, 4.81],
-      [0.06, 1.07],
-      [-1.39, -0.98],
+      [3.38, 3.72],
+      [0.09, 0.32],
+      [1.64, 2.02],
     ],
   ],
   [
     '右牆層板',
     [
-      [4.64, 4.93],
-      [1.13, 1.31],
-      [1.57, 2.19],
+      [3.91, 4.12],
+      [1.13, 1.32],
+      [0.94, 1.52],
     ],
   ],
 ];
@@ -155,11 +155,11 @@ async function faces(id: string): Promise<{ p: number[][]; slot: string[] }[]> {
 
 describe('4-4 拿盒子的兩格', () => {
   // 盤架和盒子由遊戲畫，數量跟著遊戲走；店面模型再放一個就疊成兩層
-  it.each([-4.5, 4.5])('x=%s 那一格的檯面上，店面模型沒有東西', async (x) => {
+  it.each([-3.75, 3.75])('x=%s 那一格的檯面上，店面模型沒有東西', async (x) => {
     const on = (await faces('4-4')).filter((f) =>
       f.p.every(
         ([px, py, pz]) =>
-          Math.abs(px! - x) < 0.27 && Math.abs(pz! - 1.875) < 0.27 && py! > 0.521 && py! < 0.9,
+          Math.abs(px! - x) < 0.27 && Math.abs(pz! - 1.125) < 0.27 && py! > 0.521 && py! < 0.9,
       ),
     );
     expect(on).toEqual([]);
@@ -214,7 +214,7 @@ describe('飲料機看得出是飲料機：和 4-4 同一台，出水口朝鏡�
     ['4-3', 0, 3],
   ] as const)('%s', async (id, cx, cz) => {
     const mine = await machine(id, cx, cz, 0.27);
-    expect(bySlot(mine)).toEqual(bySlot(await machine('4-4', 4.5, 0.375)));
+    expect(bySlot(mine)).toEqual(bySlot(await machine('4-4', 3.75, -0.375)));
     const spouts = mine.filter((f) => f.slot === 'woodDark');
     expect(
       mid(spouts, 2) -

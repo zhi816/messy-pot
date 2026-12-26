@@ -226,24 +226,22 @@
   "4-4": {
    "venue": "corner-pizza",
    "map": [
-    "##1=2C#C3=4##",
-    "#=....O....=#",
-    "#C....O....C#",
-    "=.....O.....=",
-    "I...........L",
-    "=...........T",
-    "D...........D",
-    "#==P=P=P=P==#"
+    "#1C2=C=3C4#",
+    "=.........=",
+    "I...OOO...L",
+    "C.........T",
+    "D.........D",
+    "#=P=P=P=P=#"
    ],
    "places": {
     "plates": [
      [
       0,
-      6
+      4
      ],
      [
-      12,
-      6
+      10,
+      4
      ]
     ],
     "wash": null,
@@ -316,73 +314,13 @@
     "grout": "#c6bba8"
    },
    "cells": [
-    13,
-    8
+    11,
+    6
    ],
    "floor": [
     [
      "floor_kitchen",
      -3.0,
-     -2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -2.25,
-     -2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.5,
-     -2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -0.75,
-     -2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     0.0,
-     -2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     0.75,
-     -2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.5,
-     -2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     2.25,
-     -2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     3.0,
-     -2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -3.75,
-     -1.875,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -3.0,
      -1.875,
      0
     ],
@@ -431,12 +369,6 @@
     [
      "floor_kitchen",
      3.0,
-     -1.875,
-     0
-    ],
-    [
-     "floor_kitchen",
-     3.75,
      -1.875,
      0
     ],
@@ -508,12 +440,6 @@
     ],
     [
      "floor_kitchen",
-     -4.5,
-     -0.375,
-     0
-    ],
-    [
-     "floor_kitchen",
      -3.75,
      -0.375,
      0
@@ -576,18 +502,6 @@
      "floor_kitchen",
      3.75,
      -0.375,
-     0
-    ],
-    [
-     "floor_kitchen",
-     4.5,
-     -0.375,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -4.5,
-     0.375,
      0
     ],
     [
@@ -658,18 +572,6 @@
     ],
     [
      "floor_kitchen",
-     4.5,
-     0.375,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -4.5,
-     1.125,
-     0
-    ],
-    [
-     "floor_kitchen",
      -3.75,
      1.125,
      0
@@ -736,24 +638,6 @@
     ],
     [
      "floor_kitchen",
-     4.5,
-     1.125,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -4.5,
-     1.875,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -3.75,
-     1.875,
-     0
-    ],
-    [
-     "floor_kitchen",
      -3.0,
      1.875,
      0
@@ -804,103 +688,18 @@
      "floor_kitchen",
      3.0,
      1.875,
-     0
-    ],
-    [
-     "floor_kitchen",
-     3.75,
-     1.875,
-     0
-    ],
-    [
-     "floor_kitchen",
-     4.5,
-     1.875,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -3.75,
-     2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -3.0,
-     2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -2.25,
-     2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.5,
-     2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -0.75,
-     2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     0.0,
-     2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     0.75,
-     2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.5,
-     2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     2.25,
-     2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     3.0,
-     2.625,
-     0
-    ],
-    [
-     "floor_kitchen",
-     3.75,
-     2.625,
      0
     ]
    ],
    "door": null,
    "stands": true,
    "waist": [],
-   "tris": {
-    "inside": 22948,
-    "walls": 33032,
-    "out": 16497,
-    "glass": 114,
-    "shade": 1810
-   },
    "light": {
-    "inside": 3190,
-    "walls": 5050,
-    "out": 1900,
-    "glass": 64,
-    "shade": 538
+    "inside": 2644,
+    "walls": 3834,
+    "out": 1661,
+    "glass": 67,
+    "shade": 442
    }
   }
  }
