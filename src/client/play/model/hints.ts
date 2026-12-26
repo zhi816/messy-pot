@@ -80,3 +80,32 @@ export const COACH_SHOWS = 6;
 export const COACH_AGAIN = 14;
 /** 這一句說了 seconds 秒，現在看不看得到 */
 export const coachSeen = (seconds: number): boolean => seconds % COACH_AGAIN < COACH_SHOWS;
+
+/** 「客人叫你收錢」那一條要讓開的東西：weight 越大越不能蓋（工作檯、食材箱最重） */
+export interface StripAvoid {
+  box: Box;
+  weight: number;
+}
+
+/**
+ * 「客人叫你收錢」那一條放哪裡（問題 49）：上緣、食譜欄上面，或中間找空的地方，
+ * 挑蓋到工作檯、食材箱、客人、泡泡和爐火最少的位置，盡量靠上面中間。
+ */
+export function payStripPlace({ view, u, safe }: HintScene, avoid: readonly StripAvoid[]): Box {
+  const size = { w: 134 * u, h: 27 * u };
+  const top = safe.top + 5 * u;
+  const low = view.height - safe.bottom - railHeight(u) - size.h - 10 * u;
+  const [from, to] = [safe.left + 104 * u, view.width - safe.right - 98 * u - size.w];
+  let [best, least]: [Box, number] = [{ ...size, x: from, y: top }, Number.POSITIVE_INFINITY];
+  for (let y = top; y <= low; y += 6 * u) {
+    for (let x = from; x <= to; x += 6 * u) {
+      const box = { ...size, x, y };
+      const middle = Math.abs(x + size.w / 2 - view.width / 2) * 0.1;
+      // 靠上緣或食譜欄上面最順眼；停在中間要付出代價，蓋到東西更貴
+      const edge = Math.min(y - top, low - y) * 0.6 + (y === top ? 0 : 30);
+      const cost = avoid.reduce((sum, a) => sum + cover(box, a.box) * a.weight, 0) + middle + edge;
+      if (cost < least) [best, least] = [box, cost];
+    }
+  }
+  return best;
+}

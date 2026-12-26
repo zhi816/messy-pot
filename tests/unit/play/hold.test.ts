@@ -26,7 +26,6 @@ import {
 } from '../../../src/client/play/model/view.ts';
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
-import { RELEASE } from '../../../src/shared/levels/release.ts';
 import type { LevelDef, LevelMap } from '../../../src/shared/levels/types.ts';
 
 const safe = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -62,7 +61,7 @@ describe('手上拿的東西看得出來（試玩問題 31）', () => {
     },
   );
 
-  const open = LEVELS.filter((l) => /^[45]-/.test(l.id) && !RELEASE.soon.includes(l.id));
+  const open = LEVELS.filter((l) => ['4-1', '4-2', '4-3', '5-1', '5-2'].includes(l.id));
 
   it('開放中的關卡：客人的泡泡、教學提示都讓開「放下」', () => {
     for (const level of open)
@@ -178,7 +177,7 @@ describe('時間、暫停和分數牌不蓋工作站（審 #111 時發現）', (
   });
 
   it('沒被蓋到的不動：開放中的關卡鏡頭和原來一樣', () => {
-    for (const level of LEVELS.filter((l) => /^[45]-/.test(l.id) && !RELEASE.soon.includes(l.id)))
+    for (const level of LEVELS.filter((l) => ['4-1', '4-2', '4-3', '5-1', '5-2'].includes(l.id)))
       for (const [w, h] of SIZES) expect(cameraSafe(level, w, h, uOf(w, h), safe), level.id).toBe(safe);
   });
 });

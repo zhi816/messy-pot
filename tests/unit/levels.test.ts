@@ -41,9 +41,6 @@ const SOON = [
   '3-4',
   '3-5',
   '3-6',
-  '4-4',
-  '4-5',
-  '4-6',
   '5-3',
   '5-4',
   '5-5',
@@ -58,21 +55,22 @@ describe('測試版先開哪些關（ADR-0048）', () => {
   const open = (stars: Record<string, number> = {}) =>
     LEVELS.filter((l) => isOpen(l, stars, {})).map((l) => l.id);
 
-  it('鎖住的編號都是真的關卡；其餘 5 關新玩家直接能選', () => {
+  it('鎖住的編號都是真的關卡；其餘 8 關新玩家直接能選', () => {
     expect([...RELEASE.soon].sort()).toEqual(SOON);
     expect(RELEASE.soon.filter((id) => !levelById(id))).toEqual([]);
-    expect(open()).toEqual(['4-1', '4-2', '4-3', '5-1', '5-2']);
-    expect(open()).toHaveLength(5);
+    expect(open()).toEqual(['4-1', '4-2', '4-3', '4-4', '4-5', '4-6', '5-1', '5-2']);
+    expect(open()).toHaveLength(8);
   });
 
   it('以前過關的紀錄也打不開鎖住的關', () => {
-    expect(open(Object.fromEntries(LEVELS.map((l) => [l.id, 3])))).toHaveLength(5);
+    expect(open(Object.fromEntries(LEVELS.map((l) => [l.id, 3])))).toHaveLength(8);
   });
 
   it('下一關跳過鎖住的；後面都鎖住就沒有下一關', () => {
     expect(nextLevel('4-1')).toBe('4-2');
     expect(nextLevel('4-2')).toBe('4-3');
-    expect(nextLevel('4-3')).toBeNull();
+    expect(nextLevel('4-3')).toBe('4-4');
+    expect(nextLevel('4-6')).toBeNull();
     expect(nextLevel('5-1')).toBe('5-2');
     expect(nextLevel('5-2')).toBeNull();
     expect(nextLevel('1-3')).toBeNull();
@@ -84,7 +82,7 @@ describe('測試版先開哪些關（ADR-0048）', () => {
     Object.assign(RELEASE, { soon: SOON.filter((id) => id !== '1-5') });
     expect(isSoon('1-5')).toBe(false);
     expect(open()).toContain('1-5');
-    expect(open()).toHaveLength(6);
+    expect(open()).toHaveLength(9);
   });
 
   it('切回正式版：一關一關解鎖，下一關照順序', () => {
@@ -226,8 +224,8 @@ describe('開放中的關卡，開工後時間會走、客人會來（問題 21�
   const cases = LEVELS.filter((l) => !isSoon(l.id)).flatMap((l) =>
     CREWS.map((crew) => [l.id, crew, l] as const),
   );
-  it('五關都有測到', () => {
-    expect(cases).toHaveLength(5 * CREWS.length);
+  it('八關都有測到', () => {
+    expect(cases).toHaveLength(8 * CREWS.length);
   });
   it.each(cases)('%s，%i 人：什麼都不做，時間照走、新客人照來', (_, crew, level) => {
     const game = new Game(level, crew);
@@ -237,7 +235,7 @@ describe('開放中的關卡，開工後時間會走、客人會來（問題 21�
     // 開門那一刻的客人在建立關卡時就排好了，不會再發事件；這裡數的是之後才來的
     expect(Object.keys(game.entities()).some((k) => /^o\d/.test(k))).toBe(true);
     let guests = 0;
-    for (let sec = 1; sec <= 75; sec++) {
+    for (let sec = 1; sec <= 90; sec++) {
       for (let n = 0; n < TICK_HZ; n++) {
         game.step();
         guests += game.takeEvents().filter((e) => e.e === 'order').length;

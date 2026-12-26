@@ -220,21 +220,21 @@ describe('選關與結算', () => {
     Object.assign(RELEASE, testBuild);
   });
 
-  it('測試版：沒做完的關顯示即將開放，只開放 5 關；星數上限不算鎖住的', () => {
+  it('測試版：沒做完的關顯示即將開放，只開放 8 關；星數上限不算鎖住的', () => {
     const list = levelViews('corner-pizza', null, new Map());
-    expect(list.map((c) => c.open)).toEqual([true, true, true, false, false, false]);
-    expect(list.map((c) => c.soon)).toEqual([false, false, false, true, true, true]);
+    expect(list.map((c) => c.open)).toEqual([true, true, true, true, true, true]);
+    expect(list.map((c) => c.soon)).toEqual([false, false, false, false, false, false]);
     expect(list.map((c) => c.need)).toEqual(Array(6).fill(null));
     const bay = levelViews('bay-buffet', null, new Map());
     expect(bay.map((c) => c.open)).toEqual([true, true, false, false, false, false]);
     expect(bay.map((c) => c.soon)).toEqual([false, false, true, true, true, true]);
     const alley = levelViews('alley-diner', null, new Map());
     expect(alley.map((c) => c.soon)).toEqual(Array(6).fill(true));
-    expect(MAX_STARS).toBe(5 * 3);
+    expect(MAX_STARS).toBe(8 * 3);
     // 房間裡以伺服器給的名單為準
     const room = levelViews('corner-pizza', new Set(['4-1']), new Map());
     expect(room[1]).toMatchObject({ open: false, soon: false });
-    expect(room[4]).toMatchObject({ open: false, soon: true });
+    expect(room[4]).toMatchObject({ open: false, soon: false });
   });
 
   it('正式版：沒過前一關就鎖住，並說要過哪一關；已有舊紀錄保持開啟', () => {

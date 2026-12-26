@@ -3,7 +3,7 @@ import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/le
 import type { Look } from '../../../shared/look.ts';
 import { cookTicks, heatState, workDone } from '../../../shared/sim/cooking.ts';
 import type { Process, StationWire } from '../../../shared/sim/types.ts';
-import { headOf, type Plan, planBubbles } from '../model/bubble-plan.ts';
+import { headOf, type Plan, planBubbles, sceneryOf } from '../model/bubble-plan.ts';
 import {
   type Box,
   BUBBLE,
@@ -19,7 +19,7 @@ import {
 } from '../model/bubbles.ts';
 import { coachSlot } from '../model/coach.ts';
 import { walkingIn } from '../model/guests.ts';
-import { alertPlaces, clearOfHud } from '../model/hints.ts';
+import { alertPlaces, clearOfHud, payStripPlace, type StripAvoid } from '../model/hints.ts';
 import { type CallView, callView, EMOTES, moodOf, type OrderView, orderViews } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
 import { type PartySignView, type PartySpotCache, partySignViews } from '../model/party.ts';
@@ -32,7 +32,6 @@ import {
   type Insets,
   type Point,
   project,
-  railHeight,
   TILE,
   TOP,
   type View,
@@ -505,35 +504,29 @@ export class Overlay {
     else this.strip ??= this.stripAt(f);
   }
 
-  /** 「客人叫你收錢」那一條放哪裡：上緣或食譜欄上面，挑沒蓋到客人、泡泡和爐火的地方，盡量靠上面中間 */
+  /** 「客人叫你收錢」那一條放哪裡：讓開工作檯、食材箱、客人、泡泡和爐火（問題 49） */
   private stripAt(f: OverlayFrame): Box {
-    const { view, map, u, safe } = f;
-    const size = { w: 134 * u, h: 27 * u };
-    const rings = map.stations
-      .filter((s) => s.kind === 'stove')
-      .map((s) => this.badgeAt(f, s))
-      .map((p) => ({ x: p.x - 16, y: p.y - 16, w: 32, h: 32 }));
-    const avoid = [...rings];
-    for (const { box, head } of this.now.values())
-      avoid.push(framed(box, BUBBLE.edge * u), {
-        x: head.x - 12 * u,
-        y: head.y,
-        w: 24 * u,
-        h: head.chin - head.y,
+    const { view, level, map, u, safe } = f;
+    const rect = f.rect ?? wholeMap(map);
+    const scenery = sceneryOf({ level, map, view, u, safe, rect, tall: f.tall });
+    const avoid: StripAvoid[] = [
+      // 工作檯和食材箱最不能蓋：蓋住了就看不到要拿什麼、切到哪裡
+      ...scenery.tops.map((box) => ({ box, weight: 10 })),
+      ...scenery.plates.map(({ box }) => ({ box, weight: 10 })),
+      ...scenery.stocks.map((box) => ({ box, weight: 4 })),
+      ...map.stations
+        .filter((st) => st.kind === 'stove')
+        .map((st) => this.badgeAt(f, st))
+        .map((at) => ({ box: { x: at.x - 16, y: at.y - 16, w: 32, h: 32 }, weight: 1 })),
+    ];
+    for (const { box, head } of this.now.values()) {
+      avoid.push({ box: framed(box, BUBBLE.edge * u), weight: 1 });
+      avoid.push({
+        box: { x: head.x - 12 * u, y: head.y, w: 24 * u, h: head.chin - head.y },
+        weight: 1,
       });
-    const top = safe.top + 5 * u;
-    const low = view.height - safe.bottom - railHeight(u) - size.h - 10 * u;
-    const [from, to] = [safe.left + 104 * u, view.width - safe.right - 98 * u - size.w];
-    let [best, least]: [Box, number] = [{ ...size, x: from, y: top }, Number.POSITIVE_INFINITY];
-    for (const y of [top, low]) {
-      for (let x = from; x <= to; x += 6 * u) {
-        const box = { ...size, x, y };
-        const middle = Math.abs(x + size.w / 2 - view.width / 2) * 0.1;
-        const cost = avoid.reduce((sum, b) => sum + cover(box, b), 0) + middle + (y === top ? 0 : 60);
-        if (cost < least) [best, least] = [box, cost];
-      }
     }
-    return best;
+    return payStripPlace({ view, u, safe }, avoid);
   }
 
   /** 一個泡泡：畫外框和尖角，內容由 inside 畫 */
