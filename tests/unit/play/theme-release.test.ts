@@ -34,7 +34,7 @@ function fileFromUrl(url: string): string {
   if (name === 'guests-lite.glb') return 'guests/guests-lite.glb';
   if (name === 'kitchen-kit-lite.glb') return 'kitchen/kitchen-kit-lite.glb';
   if (name === 'items.glb') return 'ingredients/items.glb';
-  if (name === 'chef.glb') return 'characters/chef.glb';
+  if (name === 'old-guests.glb') return 'guests/old-guests.glb';
   if (name === 'foods-lite.glb') return 'ingredients/foods-lite.glb';
   return `shops/${name}`;
 }
@@ -85,11 +85,11 @@ async function makeBaseKit(): Promise<Kit> {
   const dolls = JSON.parse(
     readFileSync(new URL('../../../assets/glb/characters/dolls.json', import.meta.url), 'utf8'),
   ) as DollBook;
-  const [kitchen, items, chef, food, cast] = await Promise.all(
+  const [kitchen, items, oldGuests, food, cast] = await Promise.all(
     [
       'kitchen/kitchen-kit-lite.glb',
       'ingredients/items.glb',
-      'characters/chef.glb',
+      'guests/old-guests.glb',
       'ingredients/foods-lite.glb',
       'characters/dolls-lite.glb',
     ].map(loadRealFile),
@@ -97,7 +97,7 @@ async function makeBaseKit(): Promise<Kit> {
   return new Kit([
     kitchen!,
     items!,
-    chef!,
+    oldGuests!,
     manifest,
     { parts: food!, book: foods },
     new Cast({ parts: cast!, book: dolls }),

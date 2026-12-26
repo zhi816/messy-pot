@@ -60,13 +60,13 @@ test('大廳裡斷線看得到；換造型時房主開始，馬上看到廚房',
   await expect(guest.page.getByText('連線斷了，正在重新連線…')).toBeHidden();
 
   await guest.button('換造型').tap();
-  await guest.page.getByRole('region', { name: '帽子', exact: true }).getByRole('button').nth(2).tap();
+  await guest.page.getByRole('group', { name: '角色' }).getByRole('button').nth(4).tap();
   await expect(guest.button('好了')).toBeVisible();
   await startLevel([host, guest]);
   await expect(guest.button('暫停')).toBeVisible();
   await expect(guest.button('好了')).toBeHidden();
-  // 還沒按「好了」就被收掉，選的帽子也要送到朋友那邊
-  await expect.poll(() => host.room!.seats[guest.me]!.look.hat).toBe(2);
+  // 還沒按「好了」就被收掉，選的角色也要送到朋友那邊
+  await expect.poll(() => host.room!.seats[guest.me]!.look.who).toBe(5);
 });
 
 test('手機直著開連結：進不去的原因要看得到', async ({ browser }) => {

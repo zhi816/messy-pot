@@ -31,7 +31,9 @@ export function lookFor(playerId: string): Look {
 const roll = (random: () => number, n: number): number => Math.min(n - 1, Math.floor(random() * n));
 
 /** 第一次來的人：隨機一個 */
-export const randomLook = (random: () => number = Math.random): Look => ({ who: 1 + roll(random, CAST_SIZE) });
+export const randomLook = (random: () => number = Math.random): Look => ({
+  who: 1 + roll(random, CAST_SIZE),
+});
 
 /** 按「隨機」：換成另一個，一定看得出有變 */
 export const shuffleLook = (look: Look, random: () => number = Math.random): Look => ({

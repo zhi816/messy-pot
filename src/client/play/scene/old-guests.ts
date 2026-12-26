@@ -20,7 +20,14 @@ const FACES: readonly { eyes: string; mouth: string; brows?: true }[] = [
   { eyes: 'round', mouth: 'cat', brows: true },
   { eyes: 'happy', mouth: 'open' },
 ];
-const HAIRS: readonly (readonly string[])[] = [['bob'], ['bob'], ['buns'], ['tuft'], ['pony'], ['buns', 'tuft']];
+const HAIRS: readonly (readonly string[])[] = [
+  ['bob'],
+  ['bob'],
+  ['buns'],
+  ['tuft'],
+  ['pony'],
+  ['buns', 'tuft'],
+];
 const EXTRAS = [null, 'scarf', 'bow', 'glasses', 'flower'];
 /** 模型裡沒有上色資訊，只有「這塊是什麼」 */
 const FIXED: Readonly<Record<string, string>> = {

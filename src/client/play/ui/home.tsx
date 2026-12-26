@@ -6,6 +6,7 @@ import { parseName } from '../../../shared/name.ts';
 import type { Session } from '../../contract.ts';
 import type { Box } from '../model/bubbles.ts';
 import { MAX_STARS, totalStars } from '../model/hud.ts';
+import { SHADOW } from '../model/looks.ts';
 import { VERSION } from '../model/notes.ts';
 import { bodyPic, starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';

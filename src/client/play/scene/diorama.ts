@@ -3,10 +3,10 @@ import { recipeOf } from '../../../shared/recipes.ts';
 import { menuOf, partSteps } from '../model/hud.ts';
 import { newDishes } from '../model/pictures.ts';
 import { TILE } from '../model/view.ts';
-import { guestShape } from './old-guests.ts';
 import { dishShape, foodShape } from './food.ts';
 import type { Kit } from './kit.ts';
 import { machineShape, tableShape } from './kitchen.ts';
+import { guestShape } from './old-guests.ts';
 import { fuse, put, type Shape } from './shape.ts';
 
 /**

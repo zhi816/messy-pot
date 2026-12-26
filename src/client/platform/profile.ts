@@ -69,7 +69,12 @@ export function loadProfile(store: Store, bytes: RandomBytes): SavedProfile {
   const raw = readJson(store, KEY) as Partial<SavedProfile> | null;
   const profile = parseProfile(raw?.profile);
   if (profile) {
-    const saved = { profile, named: raw?.named === true, dirty: raw?.dirty !== false, own: raw?.own === true };
+    const saved = {
+      profile,
+      named: raw?.named === true,
+      dirty: raw?.dirty !== false,
+      own: raw?.own === true,
+    };
     // 以前存的是拿掉的舊角色：換好的存回去。伺服器會自己換成同一個，不用當成改動上傳
     if (!parseLook(raw?.profile?.look)) saveProfile(store, saved);
     return saved;

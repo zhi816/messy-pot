@@ -1,6 +1,6 @@
 import { NET, ROOM } from './config.ts';
 import type { EntityPatch, Json } from './entities.ts';
-import { type Look, parseLook } from './look.ts';
+import { type Look, lookFor, parseLook } from './look.ts';
 import { parseName } from './name.ts';
 
 /**
@@ -29,7 +29,8 @@ export type Intent =
   | { t: 'drop'; s: number; k: number };
 
 export type LobbyMsg =
-  | { t: 'look'; name: string; look: Look }
+  /** look 是 null：更新前就開著的頁面送來拿掉的舊角色，房間保留原本的樣子 */
+  | { t: 'look'; name: string; look: Look | null }
   | { t: 'ready'; on: boolean }
   | { t: 'pick'; level: string }
   | { t: 'start' }
@@ -234,7 +235,14 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
       if (!name || typeof m.v !== 'number') return null;
       if (typeof m.pid !== 'string' || !PLAYER_ID.test(m.pid)) return null;
       if (typeof m.key !== 'string' || !PLAYER_KEY.test(m.key)) return null;
-      const join: JoinMsg = { t: 'join', v: m.v, pid: m.pid, key: m.key, name, look: parseLook(m.look) };
+      const join: JoinMsg = {
+        t: 'join',
+        v: m.v,
+        pid: m.pid,
+        key: m.key,
+        name,
+        look: parseLook(m.look) ?? lookFor(m.pid),
+      };
       if (isStr(m.seat, 100)) join.seat = m.seat;
       return join;
     }

@@ -3,6 +3,7 @@ import { type Signal, signal } from '@preact/signals';
 import { h, render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { partSteps } from '../../../src/client/play/model/hud.ts';
+import { CHARACTERS } from '../../../src/client/play/model/looks.ts';
 import { standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
 import {
   cellPixels,
@@ -16,7 +17,6 @@ import {
 import type { Store } from '../../../src/client/play/store.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
-import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import type { PauseInfo } from '../../../src/shared/protocol.ts';
 import { recipeOf } from '../../../src/shared/recipes.ts';
 import { fakeDom, type Node, paint } from '../../helpers/tiny-dom.ts';
@@ -37,7 +37,7 @@ afterEach(() => {
 describe('換造型的視窗', () => {
   async function open() {
     const { LookEditor } = await import('../../../src/client/play/ui/look.tsx');
-    const profile = signal({ id: 'x', key: 'y', name: '小宇', look: DEFAULT_LOOK });
+    const profile = signal({ id: 'x', key: 'y', name: '小宇', look: { who: 1 } });
     const sent: string[] = [];
     const sheet: Signal<string | null> = signal('look');
     const store = {
@@ -62,6 +62,40 @@ describe('換造型的視窗', () => {
     const done = root.all('button').find((b) => b.text.includes('好了'))!;
     return { sent, sheet, name, done };
   }
+
+  it('只有八個角色可以選，沒有帽子和顏色；按一下就換', async () => {
+    const { LookEditor } = await import('../../../src/client/play/ui/look.tsx');
+    const profile = signal({ id: 'x', key: 'y', name: '小宇', look: { who: 1 } });
+    const sent: unknown[] = [];
+    const store = {
+      platform: {
+        identity: {
+          profile,
+          named: signal(true),
+          update: (patch: object) => {
+            profile.value = { ...profile.peek(), ...patch };
+          },
+        },
+      },
+      session: signal({ setLook: (_: string, look: unknown) => sent.push(look) }),
+      director: { want: () => {}, icons: signal(new Map()) },
+      sheet: signal('look'),
+      audio: { ui: () => {} },
+    } as unknown as Store;
+    render(h(LookEditor, { store }), root as never);
+    await paint();
+    const heroes = root.all('button').filter((b) => CHARACTERS.some((c) => b.text === c.name));
+    expect(heroes.map((b) => b.text)).toEqual(CHARACTERS.map((c) => c.name));
+    // 「好了」「隨機」加八個角色，沒有別的可以按
+    expect(root.all('button')).toHaveLength(CHARACTERS.length + 2);
+    heroes[5]!.click();
+    await paint();
+    expect(profile.value.look).toEqual({ who: 6 });
+    // 視窗收掉時把最後選的送給朋友
+    render(null, root as never);
+    await paint();
+    expect(sent).toEqual([{ who: 6 }]);
+  });
 
   it('打完名字直接按「好了」：朋友也看到新名字', async () => {
     const ui = await open();
@@ -321,7 +355,7 @@ describe('結算版面', () => {
 describe('暱稱輸入框 NameField', () => {
   async function mountName() {
     const { NameField } = await import('../../../src/client/play/ui/home.tsx');
-    const profile = signal({ id: 'x', key: 'y', name: '預設名', look: DEFAULT_LOOK });
+    const profile = signal({ id: 'x', key: 'y', name: '預設名', look: { who: 1 } });
     const saved: string[] = [];
     const store = {
       platform: {

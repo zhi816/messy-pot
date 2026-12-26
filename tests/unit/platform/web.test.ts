@@ -4,7 +4,6 @@ import type { ApiResult } from '../../../src/client/platform/api.ts';
 import { createApi } from '../../../src/client/platform/api.ts';
 import { type Store, safeStore } from '../../../src/client/platform/storage.ts';
 import { createWebPlatform, SETTLE_MS, type WebParts } from '../../../src/client/platform/web.ts';
-import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import { PLAYER_ID, PLAYER_KEY } from '../../../src/shared/protocol.ts';
 import { World } from '../net/harness.ts';
 
@@ -44,7 +43,7 @@ function setup(over: Partial<WebParts> = {}, prepare: (server: FakeApi) => void 
   const pageFns = new Set<(e: PageEvent) => void>();
   const server: FakeApi = {
     online: true,
-    me: { name: '宇', look: DEFAULT_LOOK, login: null, records: [] },
+    me: { name: '宇', look: { who: 1 }, login: null, records: [] },
     answer: null,
   };
   prepare(server);
@@ -119,12 +118,12 @@ describe('身分', () => {
     const t = setup();
     await t.run(0);
     t.platform.identity.update({ name: ' 宇 ' });
-    t.platform.identity.update({ look: { ...DEFAULT_LOOK, hat: 3 } });
-    expect(t.platform.identity.profile.value).toMatchObject({ name: '宇', look: { hat: 3 } });
+    t.platform.identity.update({ look: { who: 4 } });
+    expect(t.platform.identity.profile.value).toMatchObject({ name: '宇', look: { who: 4 } });
     expect(t.platform.identity.named.value).toBe(true);
     await t.run(SETTLED);
     expect(t.calls).toHaveLength(2);
-    expect(t.calls[1]).toMatchObject({ method: 'PUT', body: { name: '宇', look: { hat: 3 } } });
+    expect(t.calls[1]).toMatchObject({ method: 'PUT', body: { name: '宇', look: { who: 4 } } });
     t.again();
     await t.run(0);
     expect(t.calls.at(-1)!.method).toBe('GET');
@@ -242,7 +241,7 @@ describe('登入 ID', () => {
   const other = { id: '11111111-1111-4111-8111-111111111111', key: 'k'.repeat(43), name: '老帳號' };
   const account = {
     ...other,
-    look: DEFAULT_LOOK,
+    look: { who: 1 },
     login: 'yu',
     records: [record('a', 1, 10), record('b', 2, 20)],
   };
