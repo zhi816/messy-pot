@@ -4,6 +4,7 @@
   "index": 2,
   "name": "草地俱樂部",
   "service": "buffet",
+  "guestPlate": true,
   "grid": [
     "####E#D2=1###",
     "###,,,....3##",
@@ -11,7 +12,7 @@
     "#,,,,h,a.=..F",
     "#,th,t,b.=..F",
     "L,h,,h,c....Y",
-    "#,,,,,,W....=",
+    "=,,,,,,W....=",
     "########CTF=#"
   ],
   "tables": [{"kind": "cafe", "at": [2, 2], "size": [1, 1]}, {"kind": "cafe", "at": [5, 4], "size": [1, 1]}, {"kind": "cafe", "at": [2, 4], "size": [1, 1]}],
@@ -23,7 +24,7 @@
   "orderCycle": [["fries", "cola"], ["fried-shrimp"], ["fried-drumstick", "fries"], ["fried-shrimp", "fried-drumstick"]],
   "teaches": "多一樣要切又要沾粉的菜；有的客人另外點可樂",
   "size": [13, 8],
-  "starTune": {"1": [0.176, 0.706, 1.706], "2": [0.233, 0.417, 0.917], "3": [0.326, 0.512, 1.035], "4": [0.291, 0.534, 0.893]},
+  "starTune": {"1": [0.118, 1.176, 2.42], "2": [0.2, 0.667, 1.34], "3": [0.349, 0.581, 1.18], "4": [0.35, 0.553, 1.06]},
   "generated": {
     "rulesVersion": 5,
     "levelSec": 180,
