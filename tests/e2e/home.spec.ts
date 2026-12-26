@@ -193,7 +193,7 @@ test('首頁原本的功能都在：ID、音樂、聲音、換造型、版本、
 test('進房中：看得到房號和「回首頁」，按了真的回首頁', async ({ browser }) => {
   const page = await visitor(await browser.newContext({ viewport: { width: 667, height: 325 } }));
   // 伺服器一直不回，停在進房中
-  await page.routeWebSocket(/\/api\//, () => {});
+  await page.routeWebSocket(/.*/, () => {});
   await open(page, '/r/ABCD');
   await page.getByRole('button', { name: '加入房間 ABCD' }).tap();
   await expect(page.getByText('進入房間')).toBeVisible();
