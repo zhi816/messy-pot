@@ -24,15 +24,15 @@
   "teaches": "切、組合、烤、裝盤、上桌：一種披薩做到熟",
   "tutorial": true,
   "size": [11, 9],
-  "starTune": {"1": [0.238, 0.524, 0.881], "2": [0.286, 0.476, 0.952], "3": [0.378, 0.694, 1.133], "4": [0.365, 0.714, 1.103]},
+  "starTune": {"1": [0.357, 0.786, 1.29], "2": [0.286, 0.5, 0.86], "3": [0.345, 0.821, 1.3], "4": [0.333, 0.571, 1.0]},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 68.2, "orders": 2, "fullScore": 140, "stars": [35, 75, 125]},
-      "2": {"intervalSec": 34.1, "orders": 6, "fullScore": 420, "stars": [120, 200, 400]},
-      "3": {"intervalSec": 25.6, "orders": 6, "fullScore": 420, "stars": [160, 290, 475]},
-      "4": {"intervalSec": 21.9, "orders": 9, "fullScore": 630, "stars": [230, 450, 695]}
+      "1": {"intervalSec": 68.2, "orders": 2, "fullScore": 140, "stars": [50, 110, 180]},
+      "2": {"intervalSec": 34.1, "orders": 6, "fullScore": 420, "stars": [120, 210, 360]},
+      "3": {"intervalSec": 25.6, "orders": 6, "fullScore": 420, "stars": [145, 345, 545]},
+      "4": {"intervalSec": 21.9, "orders": 9, "fullScore": 630, "stars": [210, 360, 630]}
     },
     "workSec": {"margherita": 42.981},
     "patienceSec": [128.9]

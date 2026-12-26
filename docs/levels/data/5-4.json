@@ -27,15 +27,15 @@
   "orderCycle": [["seared-meatballs", "sauteed-greens"], ["fried-drumstick"], ["seared-meatballs", "fried-drumstick"]],
   "teaches": "第一次分區，開始有指名結帳：外場送盤收錢，廚房補菜",
   "size": [13, 9],
-  "starTune": {"1": [0.379, 0.897, 1.69], "2": [0.333, 0.563, 1.023], "3": [0.375, 0.731, 1.125], "4": [0.346, 0.677, 1.047]},
+  "starTune": {"1": [0.345, 0.931, 1.45], "2": [0.322, 0.54, 1.0], "3": [0.328, 0.638, 0.98], "4": [0.346, 0.693, 1.07]},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 83.8, "orders": 3, "fullScore": 145, "stars": [55, 130, 245]},
-      "2": {"intervalSec": 27.9, "orders": 9, "fullScore": 435, "stars": [145, 245, 445]},
-      "3": {"intervalSec": 21.0, "orders": 12, "fullScore": 580, "stars": [220, 425, 655]},
-      "4": {"intervalSec": 18.0, "orders": 13, "fullScore": 635, "stars": [220, 430, 665]}
+      "1": {"intervalSec": 83.8, "orders": 3, "fullScore": 145, "stars": [50, 135, 210]},
+      "2": {"intervalSec": 27.9, "orders": 9, "fullScore": 435, "stars": [140, 235, 435]},
+      "3": {"intervalSec": 21.0, "orders": 12, "fullScore": 580, "stars": [190, 370, 570]},
+      "4": {"intervalSec": 18.0, "orders": 13, "fullScore": 635, "stars": [220, 440, 680]}
     },
     "workSec": {"seared-meatballs": 28.11, "sauteed-greens": 24.248, "fried-drumstick": 26.157},
     "patienceSec": [124.3, 62.1, 128.9]

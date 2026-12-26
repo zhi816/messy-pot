@@ -25,15 +25,15 @@
   "teaches": "自助餐：先給客人空盤，他選好了自己到餐檯夾；我們負責補菜",
   "tutorial": true,
   "size": [13, 8],
-  "starTune": {"1": [0.083, 0.833, 1.68], "2": [0.25, 0.45, 0.9], "3": [0.306, 0.542, 0.92], "4": [0.244, 0.487, 0.74]},
+  "starTune": {"1": [0.333, 0.833, 1.5], "2": [0.35, 0.633, 1.15], "3": [0.346, 0.667, 1.12], "4": [0.346, 0.744, 1.15]},
   "generated": {
-    "rulesVersion": 5,
+    "rulesVersion": 6,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 50.3, "orders": 3, "fullScore": 120, "stars": [5, 65, 165]},
-      "2": {"intervalSec": 27.9, "orders": 7, "fullScore": 300, "stars": [60, 120, 250]},
-      "3": {"intervalSec": 22.0, "orders": 9, "fullScore": 390, "stars": [110, 200, 330]},
-      "4": {"intervalSec": 22.4, "orders": 9, "fullScore": 390, "stars": [85, 170, 265]}
+      "1": {"intervalSec": 50.3, "orders": 3, "fullScore": 120, "stars": [40, 100, 180]},
+      "2": {"intervalSec": 27.9, "orders": 7, "fullScore": 300, "stars": [105, 190, 345]},
+      "3": {"intervalSec": 22.0, "orders": 9, "fullScore": 390, "stars": [135, 260, 435]},
+      "4": {"intervalSec": 22.4, "orders": 9, "fullScore": 390, "stars": [135, 290, 450]}
     },
     "workSec": {"fries": 24.548, "fried-drumstick": 21.286},
     "patienceSec": [73.6, 137.5]

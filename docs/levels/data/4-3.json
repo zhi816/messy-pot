@@ -22,15 +22,15 @@
   "orderCycle": [["tomato-cheese-salad"], ["margherita"], ["tomato-cheese-salad", "cola"]],
   "teaches": "沙拉：同樣的番茄和起司，不進烤箱就能上桌，趁披薩在烤時做",
   "size": [13, 9],
-  "starTune": {"1": [0.224, 0.345, 0.862], "2": [0.272, 0.465, 0.825], "3": [0.289, 0.51, 0.866], "4": [0.299, 0.522, 0.902]},
+  "starTune": {"1": [0.293, 0.569, 0.88], "2": [0.295, 0.514, 0.89], "3": [0.314, 0.614, 0.95], "4": [0.337, 0.64, 1.01]},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 43.4, "orders": 5, "fullScore": 290, "stars": [65, 100, 250]},
-      "2": {"intervalSec": 24.1, "orders": 9, "fullScore": 525, "stars": [145, 245, 435]},
-      "3": {"intervalSec": 18.1, "orders": 12, "fullScore": 700, "stars": [200, 355, 605]},
-      "4": {"intervalSec": 15.5, "orders": 15, "fullScore": 875, "stars": [260, 455, 790]}
+      "1": {"intervalSec": 43.4, "orders": 5, "fullScore": 290, "stars": [85, 165, 255]},
+      "2": {"intervalSec": 24.1, "orders": 9, "fullScore": 525, "stars": [155, 270, 465]},
+      "3": {"intervalSec": 18.1, "orders": 12, "fullScore": 700, "stars": [220, 430, 665]},
+      "4": {"intervalSec": 15.5, "orders": 15, "fullScore": 875, "stars": [295, 560, 885]}
     },
     "workSec": {"tomato-cheese-salad": 30.867, "margherita": 44.029, "cola": 8.686},
     "patienceSec": [77.2, 110.1, 98.9]

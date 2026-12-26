@@ -24,15 +24,15 @@
   "orderCycle": [["margherita"], ["margherita", "cola"]],
   "teaches": "飲料機點一下就拿到；一張單有餐加飲料；兩排座位要分頭送",
   "size": [13, 9],
-  "starTune": {"1": [0.032, 0.484, 1.194], "2": [0.28, 0.43, 0.914], "3": [0.306, 0.548, 0.919], "4": [0.316, 0.529, 0.955]},
+  "starTune": {"1": [0.355, 0.903, 1.45], "2": [0.269, 0.484, 0.81], "3": [0.315, 0.605, 0.95], "4": [0.348, 0.717, 1.11]},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 70.6, "orders": 2, "fullScore": 155, "stars": [5, 75, 185]},
-      "2": {"intervalSec": 29.4, "orders": 6, "fullScore": 465, "stars": [130, 200, 425]},
-      "3": {"intervalSec": 22.1, "orders": 8, "fullScore": 620, "stars": [190, 340, 570]},
-      "4": {"intervalSec": 18.9, "orders": 9, "fullScore": 690, "stars": [220, 365, 660]}
+      "1": {"intervalSec": 70.6, "orders": 2, "fullScore": 155, "stars": [55, 140, 225]},
+      "2": {"intervalSec": 29.4, "orders": 6, "fullScore": 465, "stars": [125, 225, 375]},
+      "3": {"intervalSec": 22.1, "orders": 8, "fullScore": 620, "stars": [195, 375, 590]},
+      "4": {"intervalSec": 18.9, "orders": 9, "fullScore": 690, "stars": [240, 495, 765]}
     },
     "workSec": {"margherita": 38.79, "cola": 7.114},
     "patienceSec": [106.7, 126.2]

@@ -614,7 +614,7 @@ class Part:
 def play(m, n, skills, seed):
     rng = random.Random(seed); lv = m.lv; sg = STAGE[lv['index']]; T = sg['levelSec']
     todo, k0, W, gap, wr = plan(m, n, 60); M = target(todo[:k0]); cut = T - max(CFG['lastOrderSec'], W); todo = list(todo)
-    tableM = lv['service'] == 'table'; wash = lv['features']['wash']
+    tableM = lv['service'] in ('table', 'buffet'); buffetM = lv['service'] == 'buffet'; wash = lv['features']['wash']
     mood = math.exp(rng.gauss(0, .08)); sk = []
     for q in skills:
         q = dict(q); f = mood * math.exp(rng.gauss(0, .08)); q['think'] *= f; q['walk'] = 1 + (q['walk'] - 1) * f; sk.append(q)
@@ -761,7 +761,7 @@ def play(m, n, skills, seed):
     def finish(i, o, it, c, d):
         """手上拿著一道完成的菜，去出餐；太遠就請隊友接手"""
         if o['gone']: it['st'] = 'done'; return d, c
-        goal = o['tb'] if tableM else m.near(c, [p for p in m.by['hatch'] if is_open(p)])
+        goal = (m.near(c, m.by['buffet:' + it['r']]) if buffetM and m.by.get('buffet:' + it['r']) else o['tb']) if tableM else m.near(c, [p for p in m.by['hatch'] if is_open(p)])  # 自助餐照桌邊流程模擬（入座、給盤、收盤），差別只在菜送到餐檯格；未模擬預先補檯與開店存量，星線偏保守
         h = handoff(i, c, goal) if m.to(c, goal)[0] > 5 else None
         if h:
             _, a, b, dl = h; x, c = go(i, c, a); d += x; occ[b] = it; it['at'] = b
