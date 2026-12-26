@@ -45,6 +45,22 @@ describe('斷線的角色變半透明（試玩問題 38）', () => {
     expect(worn(chef)).toEqual([paint]);
   });
 
+  it('同一個造型有人斷線，其他人不會跟著變透明；接回來也不影響別人', () => {
+    const [gone, still] = [0, 1].map(() => new Chef(stage, kit, { who: 0 } as never)) as [Chef, Chef];
+    gone.fade(true);
+    expect(worn(gone)).toEqual([stage.ghost]);
+    expect(worn(still)).toEqual([stage.glaze]);
+    // 換的是每個人自己用哪一種材質，大家共用的那一種沒有被改到
+    expect(stage.ghost).not.toBe(stage.glaze);
+    expect(stage.glaze.transparent).toBe(false);
+    expect(stage.glaze.opacity).toBe(1);
+    // 接回來的那個恢復不透明，換另一個人斷線也一樣各管各的
+    gone.fade(false);
+    still.fade(true);
+    expect(worn(gone)).toEqual([stage.glaze]);
+    expect(worn(still)).toEqual([stage.ghost]);
+  });
+
   it('半透明的材質看得到後面，遊戲照房間裡誰在線上切換', () => {
     const ghost = ghosted() as MeshStandardMaterial;
     expect(ghost.transparent).toBe(true);
