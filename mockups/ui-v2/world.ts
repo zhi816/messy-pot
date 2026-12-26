@@ -3,7 +3,6 @@ import type { Json } from '../../src/shared/entities.ts';
 import { LEVELS } from '../../src/shared/levels/index.ts';
 import { parseLevel } from '../../src/shared/levels/parse.ts';
 import type { LevelDef, LevelMap, Station, VenueId } from '../../src/shared/levels/types.ts';
-import { DEFAULT_LOOK } from '../../src/shared/look.ts';
 import { type Motion, poseAt } from '../../src/shared/motion.ts';
 import { recipeOf } from '../../src/shared/recipes.ts';
 import type { ChefWire } from '../../src/shared/sim/types.ts';
@@ -113,7 +112,7 @@ export async function makeWorld(canvas: HTMLCanvasElement, look: KitchenLook): P
       }),
     tool: (name, px = 120) => once(`tool:${name}`, () => trimmed(toolShape(kit, name), px)),
     chef: (who) => {
-      const c = new Chef(stage, kit, DEFAULT_LOOK);
+      const c = new Chef(stage, kit, { who: 1 });
       dress(c, modelOf(who));
       return c;
     },
@@ -248,7 +247,7 @@ export function drawKitchen(
     return [{ seat, ...at, x: at.x / 256, y: at.y / 256 }];
   });
   seats.forEach((s, i) => {
-    play.dress(i, DEFAULT_LOOK);
+    play.dress(i, { who: 1 });
     const chef = play.chef(i);
     if (chef) {
       const other = world.chef(s.who) as unknown as { meshes: Record<string, Mesh>; joints: Record<string, { position: Vector3 }>; rest: object };

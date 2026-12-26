@@ -22,6 +22,7 @@
 | `assets/glb/dining/dining-lite.glb`、`dining.json` | 3D 模型（桌椅、門、地板） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用 |
 | `assets/glb/characters/dolls-lite.glb`、`dolls.json` | 3D 模型（公仔角色） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 全部關卡和大廳都用，玩家自己選；荷包蛋、菇菇、番茄、小芽、冰淇淋，0.1.3 加上辣椒、飯糰、炸蝦（來源 `5e43705`） |
 | `assets/glb/guests/guests-lite.glb`、`guests.json` | 3D 模型（豆豆人客人） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用，六種顏色 |
+| `assets/glb/guests/old-guests.glb` | 3D 模型（舊版店面和關卡縮圖的客人零件） | 從原本的 `characters/chef.glb` 只留客人用得到的零件（`chef.glb` 已移除），本專案製作 | 本專案所有 | 是：Claude Code | 還沒換新店面的關卡用；每一關都換成新客人後可刪 |
 | `assets/glb/ingredients/foods-lite.glb`、`foods.json` | 3D 模型（食材、餐具） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 全部關卡都用；沒有新模型的食材仍用 `items.glb` |
 | `assets/glb/shops/tools.glb`、`tools.json` | 3D 模型（水槽、食材箱、砧板、盤架、垃圾桶） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用；從第二版廚具檔挑出這五件，形狀沒改 |
 | `assets/glb/kitchen/kitchen-kit-lite.glb` | 3D 模型（輕量版廚房設備，35 件） | Claude（AI）用 `art/blender/kit_lite.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 取代舊的 `kitchen-kit.glb`（223 KB → 147 KB），補齊炒鍋爐、煎台、炸爐、輸送帶、木箱等 15 件，並更新 `manifest.json` 到 57 色 |

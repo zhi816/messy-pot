@@ -7,7 +7,6 @@ import type { Entities, Json } from '../../src/shared/entities.ts';
 import { applyPatch } from '../../src/shared/entities.ts';
 import { LEVELS, levelsOf } from '../../src/shared/levels/index.ts';
 import { RELEASE } from '../../src/shared/levels/release.ts';
-import { DEFAULT_LOOK } from '../../src/shared/look.ts';
 import type {
   ClientMsg,
   ClockInfo,
@@ -100,7 +99,7 @@ export async function api(
 }
 
 export async function register(player = newPlayer()): Promise<Player> {
-  const res = await api('PUT', '/api/me', { as: player, body: { name: player.name, look: DEFAULT_LOOK } });
+  const res = await api('PUT', '/api/me', { as: player, body: { name: player.name, look: { who: 1 } } });
   if (res.status !== 200) throw new Error(`註冊失敗 ${res.status}`);
   return player;
 }
@@ -164,7 +163,7 @@ export class Client {
       pid: this.player.id,
       key: this.player.key,
       name: this.player.name,
-      look: DEFAULT_LOOK,
+      look: { who: 1 },
       ...(seat ? { seat } : {}),
     });
   }

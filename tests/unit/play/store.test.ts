@@ -4,7 +4,6 @@ import type { GameAudio } from '../../../src/client/audio/index.ts';
 import type { Platform, Session } from '../../../src/client/contract.ts';
 import type { Director } from '../../../src/client/play/scene/director.ts';
 import type { Store } from '../../../src/client/play/store.ts';
-import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import type { ErrorCode, RoomState } from '../../../src/shared/protocol.ts';
 
 /** 進出房間的規則：被請出去、連不上、房間關了，網址和座位該不該留 */
@@ -89,7 +88,7 @@ beforeEach(async () => {
   store = new Store(
     {
       identity: {
-        profile: signal({ id: 'x', key: 'y', name: '我', look: DEFAULT_LOOK }),
+        profile: signal({ id: 'x', key: 'y', name: '我', look: { who: 1 } }),
         named: signal(true),
       },
       saves: { refresh: async () => void refreshed++, records: signal(new Map([['1-2', {}]])) },
@@ -266,7 +265,7 @@ describe('在房間裡', () => {
 
   it('朋友進房、離開與大廳準備會播一次音效；剛進房與重連後不補播', () => {
     const seat = (i: number, on: boolean, ready: boolean) =>
-      ({ i, name: `P${i}`, look: DEFAULT_LOOK, on, ready }) as RoomState['seats'][number];
+      ({ i, name: `P${i}`, look: { who: 1 }, on, ready }) as RoomState['seats'][number];
     // 模擬剛進房：先帶著已在場的座位與 me 一起進入房間，不補播
     store.join('AB2C', false);
     const s = made.at(-1)!;

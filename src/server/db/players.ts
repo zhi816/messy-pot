@@ -1,4 +1,4 @@
-import { type Look, parseLook } from '../../shared/look.ts';
+import { type Look, lookFor, parseLook } from '../../shared/look.ts';
 import { type Credentials, sameSecret } from '../auth.ts';
 import { time } from '../time.ts';
 
@@ -99,9 +99,15 @@ export async function loadProfile(db: D1Database, id: string): Promise<ProfileVi
   ]);
   const player = players?.results[0] as { name: string; look: string; login: string | null } | undefined;
   if (!player) return null;
+  let look = parseLook(JSON.parse(player.look));
+  if (!look) {
+    // 存的是拿掉的舊角色：換好就寫回去，之後角色數量變了也還是同一個。只改造型，不算玩家改過資料
+    look = lookFor(id);
+    await db.prepare('UPDATE players SET look = ?2 WHERE id = ?1').bind(id, JSON.stringify(look)).run();
+  }
   return {
     name: player.name,
-    look: parseLook(JSON.parse(player.look)),
+    look,
     login: player.login,
     records: (
       (records?.results ?? []) as {

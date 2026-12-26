@@ -31,7 +31,6 @@ import {
 } from '../model/seats.ts';
 import { PEOPLE, TILE, WALL_TALL, wallFor, worldX, worldZ } from '../model/view.ts';
 import { type Act, Chef } from './chef.ts';
-import { guestShape } from './chef-model.ts';
 import {
   dirtyShape,
   dishBaseShape,
@@ -45,6 +44,7 @@ import {
 } from './food.ts';
 import type { Kit } from './kit.ts';
 import { buildKitchen, CHAIR, topHeight } from './kitchen.ts';
+import { guestShape } from './old-guests.ts';
 import { box, disc, EMPTY, fuse, lathe, put, ring, type Shape } from './shape.ts';
 import { geometryOf, type Stage } from './stage.ts';
 import { type GuestPose, KITCHEN_PLATE_SCALE, type Theme, WALK_FRAMES } from './theme-model.ts';

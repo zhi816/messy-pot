@@ -19,11 +19,9 @@ import {
   toastOf,
   wareName,
 } from '../../../src/client/play/model/hud.ts';
-import { LOOK_ROWS, missingLooks } from '../../../src/client/play/model/looks.ts';
 import type { Json } from '../../../src/shared/entities.ts';
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { RELEASE } from '../../../src/shared/levels/release.ts';
-import { LOOK_OPTIONS } from '../../../src/shared/look.ts';
 import type { ResultInfo } from '../../../src/shared/protocol.ts';
 import { parsePart, recipeOf } from '../../../src/shared/recipes.ts';
 import { play } from '../../helpers/play.ts';
@@ -265,14 +263,6 @@ describe('選關與結算', () => {
     expect(praise(r, 0)).toBe('切了 9 次');
     expect(praise(r, 3)).toBe('一起撐完全場');
     expect(praise({ ...r, crew: 1 }, 3)).toBe('獨自撐完全場');
-  });
-});
-
-describe('造型', () => {
-  it('每一項的選項數和協定一致，模型裡都找得到零件', () => {
-    for (const row of LOOK_ROWS) expect(row.options.length, row.title).toBe(LOOK_OPTIONS[row.key]);
-    expect(LOOK_ROWS.map((r) => r.key).sort()).toEqual(Object.keys(LOOK_OPTIONS).sort());
-    expect(missingLooks()).toEqual([]);
   });
 });
 
