@@ -207,7 +207,7 @@ function coachBuffet(entities: Entities, held: Item | undefined): string {
   if (held?.t === 'plate') {
     if (held.d) return '拿去水槽洗';
     if (held.c.length > 0) return fill(held.c[0]!);
-    return waits ? '把空盤端給坐下的客人，他想好了會自己去夾' : '等下一位客人坐下，再把空盤給他';
+    return waits ? '把空盤端給坐下的客人，他會自己去夾' : '等下一位客人坐下，再把空盤給他';
   }
   if (held?.t === 'food') {
     if (held.p === BURNT) return '燒焦了，拿去垃圾桶丟掉';
@@ -389,8 +389,8 @@ export const howTo = (level: LevelDef): string[] => {
   if (level.service === 'buffet') {
     const drinks = menuOf(level).some((id) => recipeOf(id).container === null);
     const own = level.guestPlate
-      ? ['客人坐下先給', '空盤', '，他想好了自己夾，我們', '把餐檯補滿']
-      : ['客人想好了', '自己到餐檯夾', '，我們', '把餐檯補滿'];
+      ? ['客人坐下先給', '空盤', '，他選好了自己夾，我們', '把餐檯補滿']
+      : ['客人選好了', '自己到餐檯夾', '，我們', '把餐檯補滿'];
     return drinks ? [...own, '；飲料', '放到他桌上'] : own;
   }
   const { container } = level;
@@ -448,7 +448,7 @@ const NOPE: Readonly<Record<EventMap['nope']['why'], string>> = {
   bread: '先沾粉',
   plate: '先給他一個空盤',
   self: '這道放到餐檯，客人自己夾',
-  thinking: '他還在想要吃什麼',
+  thinking: '他還在看菜單',
 };
 
 const detail = (e: GameEvent): Record<string, unknown> =>

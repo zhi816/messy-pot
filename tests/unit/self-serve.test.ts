@@ -218,7 +218,9 @@ describe('自己夾菜：畫面', () => {
   });
 
   it('盤子上看得到夾到的菜，飲料不上盤', () => {
-    expect(plateParts({ r: ['fries', 'cola'], got: 0b11, buf: { s: 'back', p: 1 } })).toEqual(['fry(potato+)']);
+    expect(plateParts({ r: ['fries', 'cola'], got: 0b11, buf: { s: 'back', p: 1 } })).toEqual([
+      'fry(potato+)',
+    ]);
     expect(plateParts({ r: ['fries'], got: 0, buf: { s: 'think', p: 1 } })).toEqual([]);
     expect(plateParts({ r: ['fries'], got: 0, buf: { s: 'plate' } })).toBeUndefined();
   });

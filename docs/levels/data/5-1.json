@@ -22,7 +22,7 @@
   "loadAdjust": {"3": 0.95, "4": 0.8},
   "features": {"wash": true, "fire": false},
   "orderCycle": [["fries"], ["fries", "fried-drumstick"]],
-  "teaches": "自助餐：先給客人空盤，他想好了自己到餐檯夾；我們負責補菜",
+  "teaches": "自助餐：先給客人空盤，他選好了自己到餐檯夾；我們負責補菜",
   "tutorial": true,
   "size": [13, 8],
   "starTune": {"1": [0.083, 0.833, 1.68], "2": [0.25, 0.45, 0.9], "3": [0.306, 0.542, 0.92], "4": [0.244, 0.487, 0.74]},
