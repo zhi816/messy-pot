@@ -1,6 +1,7 @@
 import type { Json } from '../../../shared/entities.ts';
-import { cellX, cellY, type Grid, walkable } from '../../../shared/grid.ts';
+import { cellOf, cellX, cellY, type Grid, walkable } from '../../../shared/grid.ts';
 import {
+  diningPath,
   guestPathToChair,
   guestPathToStand,
   guestWalkTicksForDistance,
@@ -12,16 +13,21 @@ import type {
   CallWire,
   GuestWalkWire,
   OrderWire,
+  Part,
   PendingCallWire,
   StationWire,
 } from '../../../shared/sim/types.ts';
+import { guestPoseOnPath } from './path-pose.ts';
+import { plateParts, type Walker, Walkers } from './walkers.ts';
+
+export { guestPoseOnPath } from './path-pose.ts';
 
 /**
  * 客人位置與方向的客戶端追蹤模型（ENTRANCE.md §1–§3）。
  * 只讀取伺服器的 w、o、p、n、s 實體與目前 tick，絕不自己猜入座時間或耐心。
  */
 
-export type GuestPhase = 'entering' | 'seated' | 'eating' | 'leaving' | 'turning-back';
+export type GuestPhase = 'entering' | 'seated' | 'fetching' | 'eating' | 'leaving' | 'turning-back';
 
 export interface GuestPose {
   /** 追蹤鍵：in-flight 或 seated 用 g<seed>，離開／轉身用退出唯一鍵 */
@@ -38,6 +44,10 @@ export interface GuestPose {
   at?: string;
   /** 櫃檯站位索引 */
   stand?: number;
+  /** 自己夾菜：離開座位了（走去餐檯、在前面等、端盤子走回來） */
+  away?: true;
+  /** 手上盤子裡看得到的菜；空陣列是空盤，沒有盤子就沒有這一欄 */
+  plate?: readonly Part[];
 }
 
 const EPS = 1e-6;
@@ -56,39 +66,6 @@ const NUDGE_DIRS: readonly (readonly [number, number])[] = [
   [0, 1],
   [0, -1],
 ];
-
-/** 沿折線等速插值並回傳當下座標、面朝方向與進度 0–1 */
-export function guestPoseOnPath(
-  path: readonly Point2[],
-  k0: number,
-  k1: number,
-  tick: number,
-): { x: number; y: number; yaw: number; progress: number } {
-  if (path.length === 0) return { x: 0, y: 0, yaw: 0, progress: 1 };
-  if (path.length === 1) return { x: path[0]![0], y: path[0]![1], yaw: 0, progress: 1 };
-  const total = pathDistance(path);
-  const progress = Math.min(1, Math.max(0, (tick - k0) / Math.max(1, k1 - k0)));
-  if (total <= EPS) {
-    const last = path[path.length - 1]!;
-    return { x: last[0], y: last[1], yaw: 0, progress: 1 };
-  }
-  const target = progress * total;
-  let acc = 0;
-  for (let i = 1; i < path.length; i++) {
-    const a = path[i - 1]!;
-    const b = path[i]!;
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (acc + len >= target - EPS || i === path.length - 1) {
-      const r = len > EPS ? Math.min(1, Math.max(0, (target - acc) / len)) : 1;
-      const yaw = len > EPS ? Math.atan2(b[0] - a[0], b[1] - a[1]) : 0;
-      return { x: a[0] + (b[0] - a[0]) * r, y: a[1] + (b[1] - a[1]) * r, yaw, progress };
-    }
-    acc += len;
-  }
-  const last = path[path.length - 1]!;
-  const prev = path[path.length - 2]!;
-  return { x: last[0], y: last[1], yaw: Math.atan2(last[0] - prev[0], last[1] - prev[1]), progress: 1 };
-}
 
 /**
  * 把走到一半的客人從當下位置沿已經走過的路徑點原路反轉回門口（path[0]）。
@@ -173,6 +150,8 @@ interface TableOccupant {
   y: number;
   faceYaw: number;
   at: string;
+  /** 不在座位上時的位置：生氣走人要從這裡走 */
+  away?: Point2;
 }
 
 interface CounterOccupant {
@@ -206,6 +185,9 @@ export class GuestTracker {
   private readonly exits: ExitWalk[] = [];
   private prevTick: number | null = null;
   private exitSeq = 0;
+  private readonly walkers = new Walkers();
+  /** 這一刻離開座位的客人（訂單代號 → 位置）：泡泡跟著他 */
+  away: ReadonlyMap<string, Walker> = new Map();
 
   constructor(
     private readonly level: LevelDef,
@@ -229,6 +211,17 @@ export class GuestTracker {
     this.counterOccupants.clear();
     this.exits.length = 0;
     this.prevTick = null;
+    this.walkers.reset();
+    this.away = new Map();
+  }
+
+  /** 人不在座位上就走人：從站的地方沿外場地板走到門口 */
+  private exitFrom(from: Point2, chairPath: readonly Point2[]): readonly Point2[] {
+    const { grid, entrance } = this.map;
+    if (!entrance) return [...chairPath].reverse();
+    const cell = cellOf(grid, Math.round(from[0]), Math.round(from[1]));
+    const found = diningPath(this.map, [cell], new Set([entrance.cell]));
+    return found ? [from, ...found] : [from, ...[...chairPath].reverse()];
   }
 
   private pathFor(at?: string, stand?: number): readonly Point2[] {
@@ -305,10 +298,15 @@ export class GuestTracker {
       this.tableOccupants.clear();
       this.counterOccupants.clear();
       this.exits.length = 0;
+      this.walkers.reset();
     }
+    this.away = this.walkers.update(this.map, entities, tick);
 
     const walksNow = new Map<number, ActiveWalk>();
-    const tableOrders = new Map<string, { seed: number; explicit: boolean; coming: boolean }>();
+    const tableOrders = new Map<
+      string,
+      { seed: number; explicit: boolean; coming: boolean; key: string; plate: readonly Part[] | undefined }
+    >();
     const seatGuestSeeds = new Map<string, number>();
     const counterNow = new Map<number, { stand: number; coming: boolean; seed: number; explicit: boolean }>();
     const seatedOrderIds = new Set<number>();
@@ -337,7 +335,8 @@ export class GuestTracker {
         const seed = o.guest ?? id;
         const explicit = o.guest !== undefined;
         const coming = walkingIn(o, tick);
-        if (o.at && this.isSeatStation(o.at)) tableOrders.set(o.at, { seed, explicit, coming });
+        if (o.at && this.isSeatStation(o.at))
+          tableOrders.set(o.at, { seed, explicit, coming, key, plate: plateParts(o) });
         else if (o.stand !== undefined) counterNow.set(id, { stand: o.stand, coming, seed, explicit });
       } else if (tag === 's') {
         const wire = value as unknown as StationWire;
@@ -394,7 +393,8 @@ export class GuestTracker {
     if (!jumped && this.prevTick !== null) {
       for (const [chairId, occ] of this.tableOccupants) {
         if (!presentChairs.has(chairId)) {
-          this.pushExit(occ.seed, 'leaving', [...occ.path].reverse(), tick, occ.at, undefined);
+          const path = occ.away ? this.exitFrom(occ.away, occ.path) : [...occ.path].reverse();
+          this.pushExit(occ.seed, 'leaving', path, tick, occ.at, undefined);
         }
       }
     }
@@ -432,9 +432,32 @@ export class GuestTracker {
       // 續點、吃飯、結帳沿用同一位客人的外觀種子；伺服器有帶 guest 時優先採用，讓中途重連者顏色一致
       const seed = explicitSeed ?? prev?.seed ?? orderInfo?.seed ?? callId ?? hashKey(chairId);
 
-      nextTableOccupants.set(chairId, { seed, path, x, y, faceYaw, at: chairId });
+      const walker = orderInfo ? this.away.get(orderInfo.key) : undefined;
+      const plate = orderInfo?.plate;
+      nextTableOccupants.set(chairId, {
+        seed,
+        path,
+        x,
+        y,
+        faceYaw,
+        at: chairId,
+        ...(walker ? { away: [walker.x, walker.y] as const } : {}),
+      });
 
-      if (orderInfo?.coming && path.length >= 2) {
+      if (walker) {
+        out.push({
+          key: `g${seed}`,
+          seed,
+          x: walker.x,
+          y: walker.y,
+          yaw: walker.yaw,
+          phase: 'fetching',
+          moving: walker.moving,
+          at: chairId,
+          away: true,
+          ...(plate ? { plate } : {}),
+        });
+      } else if (orderInfo?.coming && path.length >= 2) {
         const pose = guestPoseOnPath(path, 0, OPENING_WALK, tick);
         out.push({
           key: `g${seed}`,
@@ -458,6 +481,7 @@ export class GuestTracker {
           phase,
           moving: false,
           at: chairId,
+          ...(plate ? { plate } : {}),
         });
       }
     }
@@ -557,7 +581,7 @@ export function nudgeGuestsFromChefs(
 ): GuestPose[] {
   if (chefs.length === 0) return [...guests];
   return guests.map((g) => {
-    if (!g.moving) return g;
+    if (!g.moving && !g.away) return g;
     const hit = chefs.find((c) => Math.hypot(c.x - g.x, c.y - g.y) < NUDGE_NEAR);
     if (!hit) return g;
     for (const [dx, dy] of NUDGE_DIRS) {

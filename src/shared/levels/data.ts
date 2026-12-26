@@ -54,6 +54,7 @@ export interface RawLevel {
   crates: Record<string, string>;
   dispensers?: Record<string, string[]>;
   buffet?: Record<string, BuffetSlotDef>;
+  guestPlate?: boolean;
   container?: Container;
   spawns: number[][];
   service: string;
@@ -155,6 +156,7 @@ export function toLevel(raw: RawLevel): LevelDef {
     container: raw.container ?? containerOf([...raw.orderCycle, ...(change?.orderCycle ?? [])]),
     ...(raw.dispensers ? { dispensers: raw.dispensers } : {}),
     ...(raw.buffet ? { buffet: raw.buffet } : {}),
+    ...(raw.guestPlate ? { guestPlate: true } : {}),
     cycle: raw.orderCycle,
     work: generated.workSec,
     stars: Object.fromEntries(Object.entries(generated.players).map(([n, p]) => [n, p.stars])),

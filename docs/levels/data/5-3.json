@@ -4,6 +4,7 @@
   "index": 3,
   "name": "花間小館",
   "service": "buffet",
+  "guestPlate": true,
   "grid": [
     "#1=2=####L###",
     "G....#D,,,,,#",
@@ -25,7 +26,7 @@
   "size": [13, 8],
   "starTune": {"1": [0.323, 0.806, 1.71], "2": [0.5, 0.774, 1.613], "3": [0.311, 0.511, 0.933], "4": [0.297, 0.581, 0.897]},
   "generated": {
-    "rulesVersion": 5,
+    "rulesVersion": 6,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 87.7, "orders": 3, "fullScore": 155, "stars": [50, 125, 265]},

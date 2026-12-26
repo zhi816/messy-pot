@@ -527,6 +527,7 @@ export class Director {
       size: PEOPLE,
       alerts,
       hold,
+      away: play.awayGuests,
       level: s.level,
       map: play.map,
       entities,

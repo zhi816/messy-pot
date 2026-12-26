@@ -207,7 +207,7 @@ function coachBuffet(entities: Entities, held: Item | undefined): string {
   if (held?.t === 'plate') {
     if (held.d) return '拿去水槽洗';
     if (held.c.length > 0) return fill(held.c[0]!);
-    return waits ? '把空盤端給坐下的客人，他會自己去夾' : '等下一位客人坐下，再把空盤給他';
+    return waits ? '把空盤端給坐下的客人，他想好了會自己去夾' : '等下一位客人坐下，再把空盤給他';
   }
   if (held?.t === 'food') {
     if (held.p === BURNT) return '燒焦了，拿去垃圾桶丟掉';
@@ -300,6 +300,8 @@ export interface OrderView {
   stand: number | undefined;
   /** 哪個 tick 出現的 */
   born: number;
+  /** 自己夾菜的店：還在等空盤、正在想；其他時候（和其他店）沒有 */
+  waiting?: 'plate' | 'think';
 }
 
 export function orderViews(entities: Entities, tick: number): OrderView[] {
@@ -324,6 +326,7 @@ export function orderViews(entities: Entities, tick: number): OrderView[] {
         table: o.at ?? null,
         stand: o.stand,
         born: o.b,
+        ...((o.buf?.s === 'plate' || o.buf?.s === 'think') && { waiting: o.buf.s }),
       },
     });
   }
@@ -383,7 +386,13 @@ export const marksOf = (entities: Entities): readonly number[] | null =>
 /** 這一關怎麼做生意，一句話。單數位置（第 2、4…段）是要加粗的動作 */
 export const howTo = (level: LevelDef): string[] => {
   if (level.service === 'table') return ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子'];
-  if (level.service === 'buffet') return ['客人坐下先給', '空盤', '，他會自己夾菜，我們要', '把餐檯補滿'];
+  if (level.service === 'buffet') {
+    const drinks = menuOf(level).some((id) => recipeOf(id).container === null);
+    const own = level.guestPlate
+      ? ['客人坐下先給', '空盤', '，他想好了自己夾，我們', '把餐檯補滿']
+      : ['客人想好了', '自己到餐檯夾', '，我們', '把餐檯補滿'];
+    return drinks ? [...own, '；飲料', '放到他桌上'] : own;
+  }
   const { container } = level;
   const pack = container === 'bag' || container === 'box' ? `，做好裝進${WARE[container]}，` : '，做好';
   return ['看客人', '頭上的單', pack, '端到出餐口'];
@@ -437,6 +446,9 @@ const NOPE: Readonly<Record<EventMap['nope']['why'], string>> = {
   full: '餐檯已經滿了',
   cut: '先切一切',
   bread: '先沾粉',
+  plate: '先給他一個空盤',
+  self: '這道放到餐檯，客人自己夾',
+  thinking: '他還在想要吃什麼',
 };
 
 const detail = (e: GameEvent): Record<string, unknown> =>

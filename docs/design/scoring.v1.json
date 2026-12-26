@@ -1,6 +1,6 @@
 {
   "_說明": "計分、時間、難度的 v1 設定，說明見 BENCHMARK.md §4–§6。全部是我們自訂的起始值，靠試玩調整。改數字就要改 rulesVersion。",
-  "rulesVersion": 5,
+  "rulesVersion": 6,
   "maxPlayers": 4,
   "price": { "perIngredient": 10, "perStep": 5 },
   "tip": [
@@ -60,6 +60,11 @@
     }
   },
   "stationSec": { "chop": 3, "cook": 10, "warnAfterDone": 6, "burnAfterDone": 14, "fireAfterBurnt": 10, "extinguish": 3, "wash": 3 },
+  "selfServe": {
+    "_說明": "自己夾菜的店：plateSec 客人等空盤的基準秒數（再乘該關的 patienceFactor）、thinkSec 拿到盤子後想幾秒（不扣耐心）",
+    "plateSec": 30,
+    "thinkSec": 3
+  },
   "table": { "eatSec": 8, "tipStaysSec": 20 },
   "disconnect": { "compensateAfterSec": 10, "dropHeldItemAfterSec": 10, "pauseWhenEmptyMaxSec": 60 },
   "recordMinConnectedRatio": 0.5

@@ -37,7 +37,7 @@
   "loadAdjust": {"1": 0.6},
   "starTune": {"1": [0.154, 0.654, 1.538], "2": [0.104, 0.272, 0.6], "3": [0.258, 0.444, 0.952], "4": [0.25, 0.408, 0.804]},
   "generated": {
-    "rulesVersion": 5,
+    "rulesVersion": 6,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 76.1, "orders": 3, "fullScore": 130, "stars": [20, 85, 200]},
