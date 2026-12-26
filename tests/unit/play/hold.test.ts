@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { planBubbles } from '../../../src/client/play/model/bubble-plan.ts';
-import { coachBox, cover, hudBoxes } from '../../../src/client/play/model/bubbles.ts';
+import { cover, hudBoxes } from '../../../src/client/play/model/bubbles.ts';
+import { coachSlot } from '../../../src/client/play/model/coach.ts';
 import {
   cameraSafe,
   hides,
@@ -69,7 +70,7 @@ describe('手上拿的東西看得出來（試玩問題 31）', () => {
         const u = uOf(w, h);
         const map = parseLevel(level);
         const box = holdBox(w, u, safe, holdShape(level, w, h, u, safe));
-        expect(cover(coachBox(w, u, safe), box), `${level.id} ${w} 提示`).toBe(0);
+        if (level.teach) expect(cover(coachSlot(level, w, h, u, safe), box), `${level.id} ${w} 提示`).toBe(0);
         for (const rect of screensOf(level, map)) {
           const { world } = fitScreen(
             w,

@@ -7,7 +7,6 @@ import { headOf, type Plan, planBubbles } from '../model/bubble-plan.ts';
 import {
   type Box,
   BUBBLE,
-  coachBox,
   cover,
   faceOf,
   framed,
@@ -18,6 +17,7 @@ import {
   waitingBox,
   within,
 } from '../model/bubbles.ts';
+import { coachSlot } from '../model/coach.ts';
 import { walkingIn } from '../model/guests.ts';
 import { alertPlaces, clearOfHud } from '../model/hints.ts';
 import { type CallView, callView, EMOTES, moodOf, type OrderView, orderViews } from '../model/hud.ts';
@@ -123,8 +123,12 @@ export interface OverlayFrame {
 }
 
 /** 上緣中間那一條字：等下一關的人看到還剩多久，教學關看到下一步 */
-const topNotes = ({ waits, level, u, safe }: OverlayFrame, width: number): Box[] =>
-  waits ? [waitingBox(width, u, safe)] : level.teach ? [coachBox(width, u, safe)] : [];
+const topNotes = ({ waits, u, safe }: OverlayFrame, width: number): Box[] =>
+  waits ? [waitingBox(width, u, safe)] : [];
+
+/** 教學提示的框（model/coach.ts 挑的，本來就避開客人的泡泡）：名牌和喊話也讓開 */
+const coachNotes = ({ waits, level, u, safe }: OverlayFrame, { width, height }: View): Box[] =>
+  !waits && level.teach ? [coachSlot(level, width, height, u, safe)] : [];
 
 /** 叫人結帳的泡泡在名單裡的代號，其他的是單號 */
 const PAYER = 'pay';
@@ -879,6 +883,7 @@ export class Overlay {
       ...hudBoxes(view.width, u, f.safe),
       ...(f.hold ? [f.hold] : []),
       ...topNotes(f, view.width),
+      ...coachNotes(f, f.view),
       ...this.badges(f),
     ];
   }
