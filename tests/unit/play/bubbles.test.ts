@@ -17,11 +17,11 @@ import {
   placeOne,
   within,
 } from '../../../src/client/play/model/bubbles.ts';
-import { guestsBelow, isStand, standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
+import { guestsBelow, isStand, placesOf, standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
 import { cellPixels, fitKitchen, railHeight } from '../../../src/client/play/model/view.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
-import type { ScreenRect } from '../../../src/shared/levels/types.ts';
+import type { LevelDef, LevelMap, ScreenRect } from '../../../src/shared/levels/types.ts';
 
 const area: Box = { x: 7, y: 7, w: 653, h: 300 };
 const guest = (id: string, x: number, y: number, more: Partial<Ask> = {}): Ask => ({
@@ -128,9 +128,26 @@ describe('泡泡放哪裡', () => {
 });
 
 /**
- * 每一關客人坐滿、站滿，每個人都點最多道菜：泡泡要排得下（ENTRANCE.md §2.4）。
+ * 每一關最擠的 6 位客人同時出現、每個人都點最多道菜：泡泡要排得下（ENTRANCE.md §2.4）。
+ * 同時在場最多 5 位、整桌 6 位，座位再多也不會全坐滿（CREW_REPORT 問題 42、43 提案）。
  * 大場地分兩個畫面，各查一次
  */
+
+/** 最擠的 6 位座位（同時在場上限 5、整桌 6）：以每位為中心挑最近的 5 位，取最密的一組 */
+function crowdedPlaces(level: LevelDef, map: LevelMap, rect: ScreenRect, sight: Sight) {
+  const allAsks = asksOf(sight);
+  if (allAsks.length <= 6) return undefined;
+  const near = allAsks
+    .map((a) => {
+      const group = [...allAsks]
+        .sort((x, y) => Math.hypot(x.x - a.x, x.y - a.y) - Math.hypot(y.x - a.x, y.y - a.y))
+        .slice(0, 6);
+      return { group, spread: group.reduce((sum, x) => sum + Math.hypot(x.x - a.x, x.y - a.y), 0) };
+    })
+    .sort((x, y) => x.spread - y.spread)[0]!.group;
+  return placesOf(level, map, rect).filter((pl) => near.some((a) => a.id === pl.id));
+}
+
 const SCREENS = [
   { name: '667×375', width: 667, height: 375, notch: 0, cell: 40 },
   { name: '667×325', width: 667, height: 325, notch: 0, cell: 36 },
@@ -156,8 +173,9 @@ describe.each(SCREENS)('$name 客人坐滿', ({ width, height, notch, cell }) =>
     const sight: Sight = { level, map, view, u, safe, rect, tall };
     expect(cellPixels(view)).toBeGreaterThanOrEqual(cell);
 
-    const asks = asksOf(sight);
-    const plan = planBubbles(sight);
+    const places = crowdedPlaces(level, map, rect, sight);
+    const asks = asksOf(sight, places);
+    const plan = planBubbles(sight, [], places);
     const { plates, door, stocks } = sceneryOf(sight);
     const hud = hudBoxes(width, u, safe);
     expect(plan.orders.size).toBe(asks.length);
@@ -210,7 +228,8 @@ describe('換菜單、有人斷線的提示（styles.css 的 .news）', () => {
     const stacked = one && two && one[1] !== two[1];
     const y = guestsBelow(level) ? 37 : 375 - 48 - (stacked ? 46 : 18) - 27;
     const news = { x: 208, y, w: 250, h: 27 };
-    const { orders } = planBubbles({ level, map, view, u: 1, safe, rect });
+    const sight: Sight = { level, map, view, u: 1, safe, rect };
+    const { orders } = planBubbles(sight, [], crowdedPlaces(level, map, rect, sight));
     expect([...orders.values()].filter((b) => cover(b, news) > 0).map((b) => b.id)).toEqual([]);
   });
 });

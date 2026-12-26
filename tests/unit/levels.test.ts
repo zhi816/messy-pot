@@ -234,8 +234,8 @@ describe('開放中的關卡，開工後時間會走、客人會來（問題 21�
     for (let seat = 0; seat < crew; seat++) game.addChef(seat);
     const clock = () => boardView(new Map(Object.entries(game.entities())), game.tick, level)?.seconds;
     expect(clock()).toBe(level.seconds);
-    // 開門那一刻的客人在建立關卡時就排好了，不會再發事件；這裡數的是之後才來的
-    expect(Object.keys(game.entities()).some((k) => /^o\d/.test(k))).toBe(true);
+    // 披薩館/自助餐開店先備料（問題 13）：備料結束前沒有客人，之後才進門
+    expect(Object.keys(game.entities()).some((k) => /^o\d/.test(k))).toBe(false);
     let guests = 0;
     for (let sec = 1; sec <= 75; sec++) {
       for (let n = 0; n < TICK_HZ; n++) {

@@ -8,6 +8,8 @@ import { type Mood, RULES } from './rules.ts';
 export interface LevelPlan {
   /** 每張單從開始計時起算的 tick。前 planned 張是預定名單，後面是做得比預定快時才用到的 */
   at: number[];
+  /** 開店備料：這段時間不迎客（問題 13），場上太空也不能提早拉客人進來 */
+  prepTicks: number;
   planned: number;
   /** M：預定名單全部以綠色送達的總分 */
   max: number;
@@ -104,6 +106,38 @@ export function partyMenu(
 /** 名單用完後再準備這麼多張；做得再快也用不完 */
 const SPARE_ORDERS = 120;
 
+/** 披薩館與自助餐（0.1.5.1 前兩個主題）照 CREW_REPORT 的批次時間表；台灣主題先不動 */
+export const crewTimetable = (level: LevelDef): boolean =>
+  level.venue === 'corner-pizza' || level.venue === 'bay-buffet';
+
+/**
+ * 開店備料秒數（問題 13，用戶 2026-12-26 確認照人數分開）：第一批客人在備料後才進門。
+ * 關卡越難備料越久；人越少越需要自己先備好，所以秒數越長，人多可以分工就短一點。
+ * 表（秒）：第 1–2 關 15/12/10/8、第 3–4 關 20/16/13/10、第 5–6 關與整桌關 25/20/16/12（1/2/3/4 人）。
+ */
+export function prepSeconds(level: LevelDef, crew = 1): number {
+  if (!crewTimetable(level)) return 0;
+  const tier = level.party?.length || level.index >= 5 ? 2 : level.index >= 3 ? 1 : 0;
+  const table = [
+    [15, 12, 10, 8],
+    [20, 16, 13, 10],
+    [25, 20, 16, 12],
+  ] as const;
+  return table[tier]![Math.min(Math.max(crew, 1), 4) - 1]!;
+}
+
+/** 一批來幾位，照順序輪（CREW_REPORT）：後面的關（第 3 關起）人多時一次多一位 */
+export function batchSizes(level: LevelDef, crew: number): readonly number[] {
+  const later = level.index >= 3;
+  if (crew <= 1) return [1];
+  if (crew === 2) return later ? [1, 2] : [1];
+  if (crew === 3) return later ? [2] : [1, 2];
+  return later ? [2, 3] : [2];
+}
+
+/** 同一批客人前後腳進門，隔 2 秒 */
+export const DOOR_GAP_SEC = 2;
+
 export function planLevel(level: LevelDef, crew: number): LevelPlan {
   const changeAt = level.change?.atSec ?? Number.POSITIVE_INFINITY;
   const halfAt = (t: number): 0 | 1 => (t >= changeAt ? 1 : 0);
@@ -130,17 +164,28 @@ export function planLevel(level: LevelDef, crew: number): LevelPlan {
     max += price + tipFor(price, 1).tip;
     at.push(t);
   };
-  for (let i = 0; i < RULES.opening(crew); i++) put(0);
-  let last = 0;
-  for (let t = 0; ; ) {
+  const prep = prepSeconds(level, crew);
+  const sizes = crewTimetable(level) ? batchSizes(level, crew) : [1];
+  for (let i = 0; i < RULES.opening(crew); i++) put(prep + i * (prep ? DOOR_GAP_SEC : 0));
+  let last = prep;
+  for (let t = prep, batch = 0; ; batch++) {
+    const n = sizes[batch % sizes.length]!;
     const rush = level.rush?.find((r) => t >= r.fromSec && t < r.toSec)?.gapFactor ?? 1;
-    t += gap[halfAt(t)] * rush;
+    // 前慢後湧（問題 13）：前半段批次間隔拉長 1 成，後半段縮短 1 成，總數大致不變
+    const pace = prep && t < level.seconds / 2 ? 0.95 : prep ? 0.75 : 1;
+    t += gap[halfAt(t)] * n * rush * pace;
     if (t > level.seconds - Math.max(RULES.lastOrderSec, averageWork(level, halfAt(t), crew))) break;
-    put(t);
+    for (let k = 0; k < n; k++) put(t + k * (prep ? DOOR_GAP_SEC : 0));
     last = t;
   }
   const planned = at.length;
   for (let i = 1; i <= SPARE_ORDERS; i++) at.push(last + gap[halfAt(last)] * i);
   const seated = Math.max(RULES.limit(crew), ...parties.map((p) => RULES.party.size(p.size, crew)));
-  return { at: at.map((t) => Math.round(t * TICK_HZ)), planned, max, plates: seated + 1 };
+  return {
+    at: at.map((t) => Math.round(t * TICK_HZ)),
+    planned,
+    max,
+    plates: seated + 1,
+    prepTicks: Math.round(prep * TICK_HZ),
+  };
 }

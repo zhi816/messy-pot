@@ -41,9 +41,9 @@
     "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 87.2, "orders": 3, "fullScore": 145, "stars": [45, 105, 175]},
-      "2": {"intervalSec": 29.1, "orders": 8, "fullScore": 385, "stars": [60, 190, 345]},
-      "3": {"intervalSec": 21.8, "orders": 10, "fullScore": 495, "stars": [160, 265, 500]},
+      "1": {"intervalSec": 87.2, "orders": 2, "fullScore": 90, "stars": [30, 65, 110]},
+      "2": {"intervalSec": 29.1, "orders": 8, "fullScore": 425, "stars": [65, 210, 380]},
+      "3": {"intervalSec": 21.8, "orders": 10, "fullScore": 475, "stars": [155, 255, 480]},
       "4": {"intervalSec": 18.7, "orders": 13, "fullScore": 665, "stars": [195, 385, 590]}
     },
     "workSec": {"fries": 37.014, "cola": 5.39, "grilled-tomato": 36.229, "ice-cream": 6.438, "fried-drumstick": 33.229, "sauteed-greens": 34.462, "fried-shrimp": 38.4},

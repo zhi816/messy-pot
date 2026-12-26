@@ -41,9 +41,9 @@
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 104.6, "orders": 2, "fullScore": 105, "stars": [55, 135, 210]},
-      "2": {"intervalSec": 34.9, "orders": 7, "fullScore": 390, "stars": [145, 250, 435]},
-      "3": {"intervalSec": 26.1, "orders": 9, "fullScore": 480, "stars": [155, 305, 470]},
-      "4": {"intervalSec": 22.4, "orders": 11, "fullScore": 600, "stars": [215, 420, 645]}
+      "2": {"intervalSec": 34.9, "orders": 6, "fullScore": 315, "stars": [115, 200, 350]},
+      "3": {"intervalSec": 26.1, "orders": 8, "fullScore": 450, "stars": [145, 285, 440]},
+      "4": {"intervalSec": 22.4, "orders": 10, "fullScore": 540, "stars": [195, 380, 580]}
     },
     "workSec": {"fries": 37.538, "ice-cream": 5.914, "sauteed-greens": 31.581, "fried-shrimp": 38.4, "fried-drumstick": 33.49},
     "patienceSec": [97.8, 135.0, 135.0]

@@ -28,9 +28,9 @@
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 43.4, "orders": 5, "fullScore": 290, "stars": [65, 100, 250]},
-      "2": {"intervalSec": 24.1, "orders": 10, "fullScore": 570, "stars": [155, 265, 470]},
-      "3": {"intervalSec": 18.1, "orders": 13, "fullScore": 745, "stars": [215, 380, 645]},
-      "4": {"intervalSec": 15.5, "orders": 16, "fullScore": 920, "stars": [275, 480, 830]}
+      "2": {"intervalSec": 24.1, "orders": 9, "fullScore": 525, "stars": [145, 245, 435]},
+      "3": {"intervalSec": 18.1, "orders": 12, "fullScore": 700, "stars": [200, 355, 605]},
+      "4": {"intervalSec": 15.5, "orders": 15, "fullScore": 875, "stars": [260, 455, 790]}
     },
     "workSec": {"tomato-cheese-salad": 30.867, "margherita": 44.029, "cola": 8.686},
     "patienceSec": [77.2, 110.1, 98.9]
