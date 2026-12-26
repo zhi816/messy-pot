@@ -206,7 +206,7 @@ describe('開房與進房', () => {
     try {
       const b = await Client.join(code, newPlayer('朋友'), undefined, '?open=1');
       expect(b.me).toBe(1);
-      expect(a.room?.seats).toHaveLength(2);
+      await until(() => a.room?.seats.length === 2, '房主看到朋友');
       expect(statusCalls).toBe(0);
     } finally {
       await inside(code, (room) => {

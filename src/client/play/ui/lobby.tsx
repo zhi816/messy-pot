@@ -7,7 +7,7 @@ import type { RoomState } from '../../../shared/protocol.ts';
 import type { Session } from '../../contract.ts';
 import { hardOf, type LevelView, levelViews, menuOf } from '../model/hud.ts';
 import { CHARACTERS, outfitName, seatColor } from '../model/looks.ts';
-import { bodyPic, facePic, scenePic, signatureOf, starPic } from '../model/pictures.ts';
+import { bodyPic, facePic, levelPics, scenePic, signatureOf, starPic } from '../model/pictures.ts';
 import { screen } from '../screen.ts';
 import type { Store } from '../store.ts';
 import { useShareLook } from './look.tsx';
@@ -51,6 +51,12 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
       box.scrollTop = (fits ? start : top) - 8;
     }
   }, [room.level]);
+
+  // 選到的那關，今日菜單要用的圖趁現在先拍好
+  const next = chosen?.level;
+  useEffect(() => {
+    if (next) store.director.want(levelPics(next, []), true);
+  }, [store, next]);
 
   const pickLevel = (c: LevelView) => {
     store.audio.ui(c.open ? 'tap' : 'nope');
@@ -288,7 +294,7 @@ function Friend(p: { store: Store; s: Seat; host: number; onKick?: ((s: Seat) =>
   const state = !s.on ? '斷線了' : s.i === p.host ? '房主' : s.ready ? '準備好了' : '還沒準備';
   const inside = (
     <>
-      <Pic store={store} id={bodyPic(s.look)} />
+      <Pic store={store} id={bodyPic(s.look)} shade={bodyPic(DEFAULT_LOOK)} />
       <b>{s.name}</b>
       <small>
         {ready && s.i !== p.host && <Icon name="check" />}

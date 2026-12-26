@@ -7,7 +7,7 @@ import type { StationWire } from '../../../shared/sim/types.ts';
 import { type GameAudio, KitchenCueTracker } from '../../audio/index.ts';
 import type { LinkState, Session } from '../../contract.ts';
 import { floatOf } from '../model/hud.ts';
-import { COIN, layOut, levelPics, photoSize } from '../model/pictures.ts';
+import { COIN, layOut, levelPics, PhotoQueue, photoSize } from '../model/pictures.ts';
 import {
   createScreenLayout,
   crossViaNearestMat,
@@ -111,10 +111,9 @@ export class Director {
   private screenIndex = 0;
   private prevLink: LinkState | null = null;
   private readonly pictures = new Map<string, HTMLImageElement>();
-  private queue: string[] = [];
+  private readonly queue = new PhotoQueue();
   /** 用新模型拍的小圖；換到別的關要用舊的重拍 */
   private themedPics = new Set<string>();
-  private asked = new Set<string>();
   private unlisten: (() => void)[] = [];
   private last = 0;
   private frame = 0;
@@ -240,13 +239,9 @@ export class Director {
     return true;
   }
 
-  /** 請它拍這些小圖（拍過的會略過），每個畫格拍幾張 */
-  want(keys: Iterable<string>): void {
-    for (const key of keys) {
-      if (this.asked.has(key)) continue;
-      this.asked.add(key);
-      this.queue.push(key);
-    }
+  /** 請它拍這些小圖（拍過的會略過），每個畫格拍幾張。soon：現在沒有要用，先準備著 */
+  want(keys: Iterable<string>, soon = false): void {
+    for (const key of keys) this.queue.want(key, soon);
   }
 
   // ───────── 一排角色 ─────────
@@ -310,8 +305,7 @@ export class Director {
       if (key === COIN || key.startsWith('star:') || themed === this.themedPics.has(key)) continue;
       if (themed) this.themedPics.add(key);
       else this.themedPics.delete(key);
-      this.asked.add(key);
-      if (!this.queue.includes(key)) this.queue.push(key);
+      this.queue.retake(key);
     }
   }
 
@@ -576,8 +570,8 @@ export class Director {
 
   private photograph(): void {
     const { kit, queue, stage } = this;
-    if (!kit || queue.length === 0) return;
-    const sizes = queue.slice(0, PER_FRAME).map(photoSize);
+    if (!kit || queue.size === 0) return;
+    const sizes = queue.next(PER_FRAME).map(photoSize);
     const { w, h } = stage.room(sizes[0]![0], sizes[0]![1]);
     const taken: string[] = [];
     const themed = this.themedPics;
@@ -586,7 +580,7 @@ export class Director {
     const jobs = function* () {
       for (const box of layOut(sizes, w, h)) {
         if (taken.length > 0 && performance.now() - started > PHOTO_MS) return;
-        const key = queue.shift()!;
+        const key = queue.take();
         taken.push(key);
         yield { shot: shotOf(themed.has(key) ? own : kit, key), box };
       }
