@@ -501,7 +501,7 @@ ul {
   width: 100%;
   padding: 2.8rem 2.1rem 2.1rem;
   border-radius: 3rem;
-  background: linear-gradient(160deg, #6d8a6c, #57735a);
+  background: linear-gradient(160deg, #5c7a5e, #57735a);
   box-shadow:
     inset 0 0 0 0.8rem #d9a56e,
     inset 0 0.25rem 0 0.8rem rgb(40 60 42 / 0.35),
@@ -553,12 +553,14 @@ ul {
   padding: 0 1.4rem 0 1rem;
   background: none;
   box-shadow: none;
+  /* 白底名牌要用深字，不能繼承黑板的奶油字（問題 54） */
+  color: var(--ink);
 }
 .home .field > span {
   padding: 0.65rem 1.2rem 0.7rem;
   border-radius: 99rem;
   background: var(--sage-light);
-  color: var(--sage-deep);
+  color: var(--sage-ink);
   font-size: 1.35rem;
   font-weight: 900;
   line-height: 1;
@@ -581,7 +583,7 @@ ul {
   box-shadow:
     inset 0 0.2rem 0.3rem rgb(154 102 56 / 0.18),
     inset 0 0 0 0.15rem #ecdcc0;
-  color: #a88a68;
+  color: var(--ink-2);
   font-size: 1.5rem;
   font-style: normal;
 }
@@ -641,7 +643,7 @@ ul {
   align-items: center;
   gap: 0.8rem;
   margin: 0;
-  color: #f0e6cc;
+  color: #fff;
   font-size: 1.3rem;
   font-weight: 700;
   line-height: 1;
@@ -755,6 +757,7 @@ input:not([type="range"]) {
   border: 0;
   border-radius: 2.3rem;
   background: #fff;
+  color: var(--ink);
   box-shadow:
     inset 0 0.2rem 0 var(--cream-edge),
     inset 0 0 0 0.2rem var(--cream-edge);
@@ -766,6 +769,8 @@ input:not([type="range"]) {
 }
 input::placeholder {
   color: var(--ink-2);
+  /* iPhone 預設會再把 placeholder 變淡，鎖住不透明才看得清楚（問題 54） */
+  opacity: 1;
   font-weight: 700;
 }
 .field {
