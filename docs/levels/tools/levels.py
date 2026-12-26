@@ -204,6 +204,7 @@ def plan(m, n, extra=0):
     while True:
         cnt = sizes[bi % len(sizes)]; bi += 1
         f = next((r['gapFactor'] for r in lv.get('rush', []) if r['fromSec'] <= t < r['toSec']), 1)
+        # 前慢後湧（問題 13，對齊 orders.ts）：前半間隔乘 0.95、後半乘 0.75，備料時間靠後半加密補回
         pace = 0.95 if prep and t < T / 2 else 0.75 if prep else 1
         t += gap[t >= at] * cnt * f * pace
         if t > T - max(CFG['lastOrderSec'], Ws[t >= at]): break

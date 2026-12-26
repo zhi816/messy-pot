@@ -171,7 +171,9 @@ export function planLevel(level: LevelDef, crew: number): LevelPlan {
   for (let t = prep, batch = 0; ; batch++) {
     const n = sizes[batch % sizes.length]!;
     const rush = level.rush?.find((r) => t >= r.fromSec && t < r.toSec)?.gapFactor ?? 1;
-    // 前慢後湧（問題 13）：前半段批次間隔拉長 1 成，後半段縮短 1 成，總數大致不變
+    // 前慢後湧（問題 13）：批次間隔前半段乘 0.95（只比原間隔密 5%，相對慢慢來）、
+    // 後半段乘 0.75（密 25%，一波波湧進）；備料吃掉開頭的時間，靠後半加密補回，
+    // 總人數大致不變。沒有備料的關卡（台灣主題）乘 1，原樣不動。
     const pace = prep && t < level.seconds / 2 ? 0.95 : prep ? 0.75 : 1;
     t += gap[halfAt(t)] * n * rush * pace;
     if (t > level.seconds - Math.max(RULES.lastOrderSec, averageWork(level, halfAt(t), crew))) break;
