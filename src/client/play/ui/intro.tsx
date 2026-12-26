@@ -88,7 +88,7 @@ export function Tip({ store, room, wait }: Omit<Props, 'session'> & { wait: bool
                 <div class="files">
                   <progress key="shop" value={files.done} max={files.total} aria-label="載入進度" />
                   <small>
-                    已載入 {files.done}／{files.total}
+                    已載入 {files.done}/{files.total}
                   </small>
                 </div>
               )}

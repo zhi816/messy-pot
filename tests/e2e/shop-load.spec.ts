@@ -113,8 +113,10 @@ test('店面下載很慢：只看到載入畫面，載好才露出新店面；�
   await expect(guest.page.locator('main.tip')).toBeVisible();
   await covered(guest.page);
   await expect(guest.page.locator('.tip .spin')).toBeVisible();
+  // 卡片晚 0.25 秒才淡進來；一秒後會加上進度條，拍在中間
+  await guest.page.waitForTimeout(450);
   await shoot(guest.page, '1-spinner');
-  await expect(guest.page.getByText(/已載入 \d／4/)).toBeVisible();
+  await expect(guest.page.getByText(/已載入 \d\/4/)).toBeVisible();
   await shoot(guest.page, '2-progress');
   await host.button(/^看好了/).tap();
   // 慢的人載好才看得到菜單；大家都按了才開工
@@ -144,6 +146,9 @@ test('店面下載很慢：只看到載入畫面，載好才露出新店面；�
 test('店面下載失敗：停在「再試一次」，不退回舊店面', async ({ browser }) => {
   const [host, guest] = (await room(browser)) as [Cook, Cook];
   await guest.page.route(SHOP_FILES, (route) => route.abort());
+  // 進大廳就會開始下載：裝好以後重整，才不會在弄壞之前就抓完了
+  await guest.page.reload();
+  await guest.phase('lobby');
   await pickLevel(host, '4-1');
   // 自動重試兩次以後才給按鈕
   await expect(guest.button(/再試一次/)).toBeVisible({ timeout: 20_000 });
