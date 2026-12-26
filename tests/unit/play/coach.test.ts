@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cover } from '../../../src/client/play/model/bubbles.ts';
 import { COACH, coachParts, coachScene, coachSlot } from '../../../src/client/play/model/coach.ts';
+import { alertPlaces } from '../../../src/client/play/model/hints.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -65,6 +66,9 @@ describe('提示怎麼換行（宇 2026-12-26：4-1 斷得怪）', () => {
     '點烤好的瑪格麗特披薩，把它盛起來',
     '點高麗菜箱，拿一份高麗菜',
     '點砧板，拿起切好的高麗菜',
+    '點門墊去廚房，兩區換著做',
+    '點門墊去大鍋廚房，兩區換著做',
+    '點門墊去另一區，兩區換著做',
   ];
 
   it('4-1 第一句是兩行，各一句', () => {
@@ -81,7 +85,18 @@ describe('提示怎麼換行（宇 2026-12-26：4-1 斷得怪）', () => {
 
   it('不把詞拆開', () => {
     const all = SAID.flatMap((t) => coachParts(t).flat());
-    for (const word of ['麵糰', '番茄', '桌子', '客人', '高麗菜', '垃圾桶', '出餐口', '瑪格麗特', '點餐'])
+    for (const word of [
+      '麵糰',
+      '番茄',
+      '桌子',
+      '客人',
+      '高麗菜',
+      '垃圾桶',
+      '出餐口',
+      '瑪格麗特',
+      '點餐',
+      '門墊',
+    ])
       expect(
         all.some((p) => p.includes(word)),
         word,
@@ -98,4 +113,33 @@ describe('提示怎麼換行（宇 2026-12-26：4-1 斷得怪）', () => {
         expect(slot.w - 2 * side * u, `${level.id} ${w}`).toBeGreaterThanOrEqual(7 * COACH.font * u);
       }
   }, 60_000);
+});
+
+describe('雙畫面關的換區提示不擋工作檯和門墊（試玩問題 53）', () => {
+  const dual = LEVELS.filter((l) => (l.screens?.length ?? 0) >= 2);
+  it.each(dual.map((l) => [l.id, l] as const))(
+    '%s：852×393 和 667×325 都不蓋工作站、客人、泡泡、門、按鈕和食譜欄',
+    (_, level) => {
+      for (const [w, h] of [
+        [852, 393],
+        [667, 325],
+      ] as const) {
+        const u = Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
+        const slot = coachSlot(level, w, h, u, NONE);
+        const { hard, bottom } = coachScene(level, w, h, u, NONE);
+        expect(Math.max(0, ...hard.map((box) => cover(slot, box))), `${level.id} ${w}×${h}`).toBeLessThan(6);
+        expect(slot.y + slot.h, `${level.id} ${w}×${h} 食譜欄`).toBeLessThanOrEqual(bottom);
+        // 另一區的邊緣提示（上／下緣）也不和換區提示疊在一起
+        for (const edge of ['top', 'bottom'] as const)
+          for (const box of alertPlaces(
+            [130 * u, 130 * u, 130 * u],
+            edge,
+            { view: { width: w, height: h }, u, safe: NONE },
+            null,
+          ))
+            expect(cover(slot, box), `${level.id} ${w}×${h} ${edge}`).toBe(0);
+      }
+    },
+    60_000,
+  );
 });
