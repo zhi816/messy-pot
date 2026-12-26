@@ -68,13 +68,24 @@ for (const [width, height] of [
     await page.waitForTimeout(1000);
     await shot('首頁_改後');
     await clear(page, notice);
-    // 朋友的邀請連結多一行字，單子比較長，一樣要放得下
-    await page.goto('/r/ABCD');
-    await expect(page.getByText('朋友找你一起煮')).toBeVisible();
-    await expect(notice).toBeVisible({ timeout: 40_000 });
-    await page.waitForTimeout(3000);
-    await shot('邀請頁_改後');
-    await clear(page, notice);
+    // 第一次來的人點朋友的邀請連結：單子多一行字，比較長，一樣要放得下；網址列吃掉一截的高度也要
+    const guest = await browser.newContext({ viewport: { width, height } });
+    (await online(guest)).version = '9.9.9';
+    await guest.addInitScript((key) => localStorage.setItem(key, '1'), 'home-screen'); // 加到主畫面的教學看過了
+    const invite = await guest.newPage();
+    const invited = invite.getByRole('button', { name: /遊戲更新了/ });
+    await invite.goto('/r/ABCD');
+    await expect(invite.getByText('朋友找你一起煮')).toBeVisible();
+    await expect(invited).toBeVisible({ timeout: 40_000 });
+    await invite.waitForTimeout(3000);
+    await invite.screenshot({ path: `${dir}/邀請頁_改後_${width}x${height}.png` });
+    await clear(invite, invited);
+    for (const size of width === 667 ? [{ width: 812, height: 375 }] : [{ width: 852, height: 343 }]) {
+      await invite.setViewportSize(size);
+      await invite.waitForTimeout(1000);
+      await clear(invite, invited);
+    }
+    await guest.close();
     await page.goto('/');
     await expect(page.getByRole('button', { name: '換造型' })).toBeVisible();
     site.version = null;
