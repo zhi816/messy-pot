@@ -100,3 +100,40 @@ describe('店面的擺設不能看起來像拿得到的食材箱', () => {
     expect(full).toEqual(PENDING[id] ?? []);
   });
 });
+
+/**
+ * 4-4 右側的裝飾披薩盒（高架、右牆層板）不能和拿得到盒子的那一格長得一樣：素牛皮紙色加綁繩，沒有紅色圖案。
+ * 範圍是模型的世界座標 [x, y, z]。
+ */
+const DECOR_BOXES: [string, [number, number][]][] = [
+  [
+    '高架',
+    [
+      [4.4, 4.81],
+      [0.06, 1.07],
+      [-1.39, -0.98],
+    ],
+  ],
+  [
+    '右牆層板',
+    [
+      [4.64, 4.93],
+      [1.13, 1.31],
+      [1.57, 2.19],
+    ],
+  ],
+];
+
+describe('4-4 裝飾披薩盒是素的', () => {
+  it.each(DECOR_BOXES)('%s', async (_, range) => {
+    const { slots } = JSON.parse(readFileSync(new URL('4-4.json', dir), 'utf8')) as { slots: string[] };
+    const used = new Set<string>();
+    for (const part of await read('4-4-lite.glb'))
+      for (const v of new Set(part.i))
+        if (range.every(([lo, hi], k) => part.p[v * 3 + k]! >= lo && part.p[v * 3 + k]! <= hi))
+          used.add(slots[Math.round((part.tag?.[v * 4 + 1] ?? 0) * 63)]!);
+    expect(used).toContain('woodPale');
+    expect(used).toContain('woodDark');
+    expect([...used].filter((s) => s === 'red' || s === 'trim')).toEqual([]);
+  });
+});
