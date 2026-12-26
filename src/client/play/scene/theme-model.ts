@@ -1,4 +1,11 @@
-import type { LevelDef, LevelMap, ScreenRect, Station, VenueId } from '../../../shared/levels/types.ts';
+import type {
+  LevelDef,
+  LevelMap,
+  ScreenRect,
+  Station,
+  TableDef,
+  VenueId,
+} from '../../../shared/levels/types.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing } from '../model/seats.ts';
 import { PEOPLE, TOP, worldX, worldZ } from '../model/view.ts';
@@ -339,6 +346,21 @@ export class Theme {
     };
   }
 
+  /**
+   * 一張桌子的模型，擺在地圖上它佔的那幾格。模型都是橫的，直的桌子要轉 90 度（問題 44）；
+   * 轉成正面朝西：直的長桌靠右邊的窗，客人坐在左邊。
+   */
+  table(level: LevelDef, t: TableDef): Shape {
+    const [tw, th] = t.size;
+    const bigNode = this.from.tables?.book.tables?.[`${t.kind}:${tw}x${th}`]?.[this.plan.venue];
+    const shape = bigNode && this.tables ? this.tables.get(bigNode) : this.hall.get(`table_${t.kind}`);
+    return put(shape, {
+      x: worldX(level.map[0]!.length, t.at[0] + (tw - 1) / 2),
+      z: worldZ(level.map.length, t.at[1] + (th - 1) / 2),
+      ry: !bigNode && th > tw ? -Math.PI / 2 : 0,
+    });
+  }
+
   build(level: LevelDef, map: LevelMap): ShopModel {
     const { w, h } = map.grid;
     const { hall, plan, id, shop } = this;
@@ -351,9 +373,7 @@ export class Theme {
       for (let dy = 0; dy < t.size[1]; dy++)
         for (let dx = 0; dx < t.size[0]; dx++)
           tableAt.set((ty + dy) * w + tx + dx, { kind: t.kind, sizeKey });
-      const bigNode = this.from.tables?.book.tables?.[sizeKey]?.[plan.venue];
-      const shape = bigNode && this.tables ? this.tables.get(bigNode) : hall.get(`table_${t.kind}`);
-      return { t, shape };
+      return { t, shape: this.table(level, t) };
     });
 
     const zonePlans: readonly ShopZonePlan[] = plan.zones ?? [
@@ -376,7 +396,7 @@ export class Theme {
         for (let dy = 0; dy < t.size[1] && !visible; dy++)
           for (let dx = 0; dx < t.size[0] && !visible; dx++)
             if (inRect(own, tx + dx, ty + dy)) visible = true;
-        if (visible) still.push(place(shape, tx + (t.size[0] - 1) / 2, ty + (t.size[1] - 1) / 2));
+        if (visible) still.push(shape);
       }
       for (const s of map.stations) {
         if (multi && !inRect(own, s.x, s.y)) continue;
