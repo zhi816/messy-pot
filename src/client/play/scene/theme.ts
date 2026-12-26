@@ -8,6 +8,7 @@ import shop36Url from '../../../../assets/glb/shops/3-6-lite.glb?url';
 import shop41Url from '../../../../assets/glb/shops/4-1-lite.glb?url';
 import shop42Url from '../../../../assets/glb/shops/4-2-lite.glb?url';
 import shop43Url from '../../../../assets/glb/shops/4-3-lite.glb?url';
+import shop44Url from '../../../../assets/glb/shops/4-4-lite.glb?url';
 import shop45Url from '../../../../assets/glb/shops/4-5-lite.glb?url';
 import shop46Url from '../../../../assets/glb/shops/4-6-lite.glb?url';
 import shop55Url from '../../../../assets/glb/shops/5-5-lite.glb?url';
@@ -22,7 +23,7 @@ import { type Book, type GuestBook, type ShopPlan, Theme } from './theme-model.t
 /**
  * 新一套模型（店面、豆豆客人、桌椅）的檔案。
  * 只有清單上的關卡會用到，進那一關才下載，不算在首次載入裡。
- * 單畫面店面（4-1、4-2、4-3）各走自己的 <關卡>-lite.glb＋共用的 tools.glb；
+ * 單畫面店面（4-1 到 4-4）各走自己的 <關卡>-lite.glb＋共用的 tools.glb；
  * 雙畫面六關各走自己的 <關卡>-lite.glb＋tables-lite.glb。
  */
 
@@ -49,6 +50,10 @@ const SINGLE_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
   '4-3': {
     url: shop43Url,
     loadBook: () => import('../../../../assets/glb/shops/4-3.json', { with: { type: 'json' } }),
+  },
+  '4-4': {
+    url: shop44Url,
+    loadBook: () => import('../../../../assets/glb/shops/4-4.json', { with: { type: 'json' } }),
   },
 };
 
