@@ -140,16 +140,19 @@ export function placePartySign(
   const asks = asksOf(sight);
   const { plates, door, stocks } = sceneryOf(sight);
   const p = plan ?? planBubbles(sight);
+  // 自己這桌的椅子盤子、臉和泡泡不算障礙：牌子本來就擺在這張桌上，
+  // 把它們算進去會逼牌子離開桌面（或落到保底位置疊到別的東西）
+  const own = new Set(sight.map.stations.filter((s) => s.table === tableIndex).map((s) => s.id));
   const keep: Box[] = [
-    ...asks.map((a) => faceOf(a, u)),
-    ...plates.map((pl) => pl.box),
+    ...asks.filter((a) => !own.has(a.id)).map((a) => faceOf(a, u)),
+    ...plates.filter((pl) => !own.has(pl.id)).map((pl) => pl.box),
     ...(door ? [door] : []),
     ...stocks,
     ...hudBoxes(view.width, u, safe),
     holdKeep(sight.level, view, u, safe),
-    ...[...p.orders.values(), ...p.pays.values(), ...p.spares.values()].map((b) =>
-      framed(b, BUBBLE.edge * u),
-    ),
+    ...[...p.orders.values(), ...p.pays.values(), ...p.spares.values()]
+      .filter((b) => !own.has(b.id))
+      .map((b) => framed(b, BUBBLE.edge * u)),
   ];
 
   const area = areaOf(sight);

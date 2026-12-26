@@ -107,7 +107,7 @@ describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）
     // 5-4 左後方油炸機旁邊那一格，只有炸東西的人會站
     expect(pyCheck([readRaw('5-4')])[0]).toEqual([]);
     // 走道盡頭多一格空的、旁邊什麼都沒有，走進去只能退出來
-    const [errs] = pyCheck([setCell(readRaw('4-2'), 1, 6, ',')]);
+    const [errs] = pyCheck([setCell(readRaw('2-5'), 6, 6, ',')]);
     expect(errs!.join('\n')).toMatch(/只有一條路/);
   });
 

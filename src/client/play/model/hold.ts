@@ -95,7 +95,7 @@ export function cameraSafe(level: LevelDef, width: number, height: number, u: nu
         bottom: safe.bottom + bottom,
       }).some((station) => [score!, clock!, pause!].some((button) => overlaps(station, button)));
     let top = BACK_WALL_ROOM[level.id] ?? 0;
-    // 問題 48：雙畫面的門墊中間不能落在食譜欄（連凸出的盤子和菜名）後面，
+    // 問題 48：雙畫面的門墊前緣不能落在食譜欄（連凸出的盤子和菜名）後面，
     // 不然點門墊會打開食譜、角色不走。下面多留一點，整張圖往上讓。
     const layout = createScreenLayout(level, map);
     const railTop = height - safe.bottom - railHeight(u) - RAIL_LIP * u;
@@ -114,11 +114,12 @@ export function cameraSafe(level: LevelDef, width: number, height: number, u: nu
           SHOP_LEVELS.has(level.id),
         );
         return layout.mats.some((mat) => {
+          // 查前緣（朝鏡頭那邊）而不是正中央：中央還露著、前緣被食譜欄蓋住時一樣點不到
           const at = project(
             world,
             worldX(map.grid.w, cellX(map.grid, mat)),
             0,
-            worldZ(map.grid.h, cellY(map.grid, mat)),
+            worldZ(map.grid.h, cellY(map.grid, mat)) + TILE * 0.35,
           );
           return at.y > railTop;
         });

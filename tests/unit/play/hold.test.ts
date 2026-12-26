@@ -219,12 +219,15 @@ describe('時間、暫停和分數牌不蓋工作站（審 #111 時發現）', (
         !['4-4', '4-5', '4-6', '5-5', '5-6'].includes(l.id),
     ))
       for (const [w, h] of SIZES) expect(cameraSafe(level, w, h, uOf(w, h), safe), level.id).toBe(safe);
-    // 5-5、5-6 上排工作站會被時間牌蓋到，667×325 鏡頭往下讓 12px，其餘尺寸不超過 12px
+    // 5-5、5-6 上排工作站會被時間牌蓋到，667×325 鏡頭往下讓 12px
+    // 門墊改查前緣後下面多讓一點，5-6 在 667×375 上面連帶讓到 20px，其餘尺寸不超過 14px
     for (const id of ['5-5', '5-6']) {
       const level = levelById(id)!;
       expect(cameraSafe(level, 667, 325, uOf(667, 325), safe).top, id).toBe(id === '5-6' ? 14 : 12);
       for (const [w, h] of SIZES)
-        expect(cameraSafe(level, w, h, uOf(w, h), safe).top, `${id} ${w}×${h}`).toBeLessThanOrEqual(14);
+        expect(cameraSafe(level, w, h, uOf(w, h), safe).top, `${id} ${w}×${h}`).toBeLessThanOrEqual(
+          id === '5-6' && w === 667 && h === 375 ? 20 : 14,
+        );
     }
   });
 });

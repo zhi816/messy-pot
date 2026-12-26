@@ -12,6 +12,7 @@ import {
   sceneryOf,
 } from '../../src/client/play/model/bubble-plan.ts';
 import { BUBBLE, cover, faceOf, framed, hudBoxes } from '../../src/client/play/model/bubbles.ts';
+import { cameraSafe } from '../../src/client/play/model/hold.ts';
 import {
   PARTY_SIGN_MIN_FONT,
   type PartySpotCache,
@@ -22,7 +23,7 @@ import {
   tableBounds,
 } from '../../src/client/play/model/party.ts';
 import { standsIn, wholeMap } from '../../src/client/play/model/seats.ts';
-import { fitKitchen } from '../../src/client/play/model/view.ts';
+import { fitScreen, SHOP_LEVELS } from '../../src/client/play/model/view.ts';
 import { TICK_HZ } from '../../src/shared/config.ts';
 import type { Json } from '../../src/shared/entities.ts';
 import { type RawLevel, toLevel } from '../../src/shared/levels/data.ts';
@@ -550,19 +551,26 @@ describe('W30：整桌客人的牌子、倒數、延後原因與擺位檢查', (
     expect(partyTableDirty(new Map(), map, 1)).toBe(false);
 
     // 同一桌所有狀態（兩位數倒數、一位數倒數、先收桌、等位中、不來了）共用快取且位置完全不變
+    // 照 director.fit 組 sight：cameraSafe + standsIn + 店面 snug，取 local view
+    const safe852 = { top: 0, right: 59, bottom: 21, left: 59 };
+    const u852 = Math.min(1.8, Math.max(0.9, Math.min(852 / 667, 393 / 375)));
+    const rect852 = wholeMap(map);
     const sight: Sight = {
       level: TABLE,
       map,
-      view: fitKitchen(
+      view: fitScreen(
         852,
         393,
-        1,
-        { top: 0, right: 59, bottom: 21, left: 59 },
+        u852,
+        cameraSafe(TABLE, 852, 393, u852, safe852),
         [map.grid.w, map.grid.h],
-        [],
-      ),
-      u: 1,
-      safe: { top: 0, right: 59, bottom: 21, left: 59 },
+        rect852,
+        standsIn(TABLE, rect852),
+        SHOP_LEVELS.has(TABLE.id),
+      ).local,
+      u: u852,
+      safe: safe852,
+      rect: rect852,
     };
     const cache: PartySpotCache = new Map();
     const states: Array<[Json, number, string]> = [
@@ -615,7 +623,17 @@ describe('W30：整桌客人的牌子、倒數、延後原因與擺位檢查', (
       const rect = rects.find(
         ([ox, oy, rw, rh]) => gx >= ox && gx <= ox + rw - 1 && gy >= oy && gy <= oy + rh - 1,
       )!;
-      const view = fitKitchen(width, height, u, safe, [rect[2], rect[3]], standsIn(level, rect));
+      // 照 director.fit 組 sight：cameraSafe + standsIn + 店面 snug，取 local view
+      const view = fitScreen(
+        width,
+        height,
+        u,
+        cameraSafe(level, width, height, u, safe),
+        [map.grid.w, map.grid.h],
+        rect,
+        standsIn(level, rect),
+        SHOP_LEVELS.has(level.id),
+      ).local;
       const sight: Sight = { level, map, view, u, safe, rect };
       const plan = planBubbles(sight);
       const asks = asksOf(sight);
@@ -644,18 +662,25 @@ describe('W30：整桌客人的牌子、倒數、延後原因與擺位檢查', (
       expect(outer.y).toBeGreaterThanOrEqual(area.y);
       expect(outer.y + outer.h).toBeLessThanOrEqual(area.y + area.h);
 
+      // 自己這桌的椅子盤子、臉和泡泡不算蓋到（牌子就擺在這張桌上，見 placePartySign）
+      const own = new Set(map.stations.filter((s) => s.table === tableIndex).map((s) => s.id));
       const hits: string[] = [];
-      for (const a of asks) if (cover(placed!.box, faceOf(a, u)) > 0) hits.push(`臉 ${a.id}`);
-      for (const pl of plates) if (cover(placed!.box, pl.box) > 0) hits.push(`盤子 ${pl.id}`);
+      for (const a of asks)
+        if (!own.has(a.id) && cover(placed!.box, faceOf(a, u)) > 0) hits.push(`臉 ${a.id}`);
+      for (const pl of plates)
+        if (!own.has(pl.id) && cover(placed!.box, pl.box) > 0) hits.push(`盤子 ${pl.id}`);
       if (door && cover(placed!.box, door) > 0) hits.push('門');
       for (const st of stocks) if (cover(placed!.box, st) > 0) hits.push('餐檯存量');
       for (const h of hud) if (cover(placed!.box, h) > 0) hits.push('按鈕');
       for (const b of plan.orders.values())
-        if (cover(placed!.box, framed(b, BUBBLE.edge * u)) > 0) hits.push(`訂單泡泡 ${b.id}`);
+        if (!own.has(b.id) && cover(placed!.box, framed(b, BUBBLE.edge * u)) > 0)
+          hits.push(`訂單泡泡 ${b.id}`);
       for (const b of plan.pays.values())
-        if (cover(placed!.box, framed(b, BUBBLE.edge * u)) > 0) hits.push(`結帳泡泡 ${b.id}`);
+        if (!own.has(b.id) && cover(placed!.box, framed(b, BUBBLE.edge * u)) > 0)
+          hits.push(`結帳泡泡 ${b.id}`);
       for (const b of plan.spares.values())
-        if (cover(placed!.box, framed(b, BUBBLE.edge * u)) > 0) hits.push(`備用泡泡 ${b.id}`);
+        if (!own.has(b.id) && cover(placed!.box, framed(b, BUBBLE.edge * u)) > 0)
+          hits.push(`備用泡泡 ${b.id}`);
       expect(hits, `${level.id}`).toEqual([]);
     });
   });

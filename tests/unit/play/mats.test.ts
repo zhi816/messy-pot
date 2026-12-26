@@ -15,6 +15,7 @@ import {
   pick,
   project,
   railHeight,
+  SHOP_LEVELS,
   TOP,
   type View,
   worldX,
@@ -44,7 +45,16 @@ function open(level: LevelDef, crew: number, w: number, h: number) {
   const u = Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
   const views = layout.screens.map(
     (r) =>
-      fitScreen(w, h, u, cameraSafe(level, w, h, u, none), [grid.w, grid.h], r, standsIn(level, r)).world,
+      fitScreen(
+        w,
+        h,
+        u,
+        cameraSafe(level, w, h, u, none),
+        [grid.w, grid.h],
+        r,
+        standsIn(level, r),
+        SHOP_LEVELS.has(level.id),
+      ).world,
   );
   // 食譜欄連凸出的盤子和菜名都算擋住（問題 48）：門墊中間要在那上面才點得到
   const shown = (p: Point) => p.x > 0 && p.x < w && p.y > 0 && p.y < h - railHeight(u) - RAIL_LIP * u;
@@ -125,7 +135,7 @@ describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
           const screen = resolveScreen(layout, pos, seen[s]!);
           seen[s] = screen;
           const chef = game.chefs.get(s)!;
-          if (chef.goal || chef.job) b.ready = game.tick + 6;
+          if (chef.goal || chef.job || chef.m.w) b.ready = game.tick + 6;
           if (game.tick < b.ready) continue;
           const id = b.bot.think({ level, map, tick: game.tick, entities });
           if (!id) continue;
