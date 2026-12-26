@@ -2260,7 +2260,8 @@ main.today {
 /* 底很透，看得到後面的廚房；字靠一圈深色陰影撐住 */
 .coach span {
   max-width: 100%;
-  padding: 0.3rem 1.2rem;
+  /* 左右窄一點：最窄的框一行要放得下「點客人的桌子，」 */
+  padding: 0.3rem 0.5rem;
   border-radius: 1.35rem;
   background: rgb(69 49 31 / 0.5);
   color: #fff;
@@ -2273,6 +2274,14 @@ main.today {
     0 0 0.2rem rgb(69 49 31),
     0 0.1rem 0.3rem rgb(69 49 31),
     0 0 0.1rem rgb(69 49 31);
+}
+/* 每一句自成一塊，放得下就整句同一行；句子裡只在 <wbr>（詞的交界）換行 */
+.coach i {
+  display: inline-block;
+  max-width: 100%;
+  font-style: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .coach.off {
   opacity: 0;

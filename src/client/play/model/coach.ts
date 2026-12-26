@@ -25,6 +25,32 @@ import {
  */
 export const COACH = { w: 256, font: 13 } as const;
 
+/**
+ * 句子裡可以換行的地方：「的」後面，和這些字前面。照提示的句型訂的（瀏覽器內建的分詞
+ * 對繁體中文不準），新句子放不下時 coach.test.ts 會擋下來
+ */
+const BREAKS = /(?<=的)|(?=[拿放把再疊給丟送空])/u;
+
+/**
+ * 提示怎麼換行：回傳「句子（逗號分開）→ 不能拆開的小段」。先在逗號換行，句子太長才在小段
+ * 之間換。單獨一個字（把、再）跟著後面那一段走
+ */
+export function coachParts(text: string): string[][] {
+  return text.split(/(?<=，)/).map((clause) => {
+    const parts: string[] = [];
+    let lead = '';
+    for (const piece of clause.split(BREAKS)) {
+      if ([...piece].length === 1) lead += piece;
+      else {
+        parts.push(lead + piece);
+        lead = '';
+      }
+    }
+    if (lead) parts.push(lead);
+    return parts;
+  });
+}
+
 /** 框的大小（乘介面倍率前）：一行、兩行、三行、窄的三行和四行。放得下的話用前面的 */
 const SIZES = [
   [COACH.w, 27],
@@ -32,7 +58,7 @@ const SIZES = [
   [128, 60],
   [112, 60],
   [103, 60],
-  [100, 76],
+  [103, 76],
 ] as const;
 
 export interface CoachScene {

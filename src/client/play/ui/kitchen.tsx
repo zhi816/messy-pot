@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { levelById } from '../../../shared/levels/index.ts';
 import type { LevelDef } from '../../../shared/levels/types.ts';
@@ -5,7 +6,7 @@ import type { RoomState } from '../../../shared/protocol.ts';
 import type { ChefWire } from '../../../shared/sim/types.ts';
 import type { Session } from '../../contract.ts';
 import type { Box } from '../model/bubbles.ts';
-import { coachSlot } from '../model/coach.ts';
+import { coachParts, coachSlot } from '../model/coach.ts';
 import { coachSeen } from '../model/hints.ts';
 import { holdShape } from '../model/hold.ts';
 import { boardView, callView, clock, coachLine, EMOTES, itemName, menuOf } from '../model/hud.ts';
@@ -96,7 +97,18 @@ function Coach({ text, box }: { text: string | null; box: Box }) {
       style={{ left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` }}
       role="status"
     >
-      <span>{last.current}</span>
+      <span>
+        {coachParts(last.current).map((clause) => (
+          <i key={clause.join('')}>
+            {clause.map((part, i) => (
+              <Fragment key={`${i}${part}`}>
+                {i > 0 && <wbr />}
+                {part}
+              </Fragment>
+            ))}
+          </i>
+        ))}
+      </span>
     </p>
   );
 }
