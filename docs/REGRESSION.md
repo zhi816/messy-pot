@@ -3,7 +3,7 @@
 > 修好的問題不要再壞回來。每個問題編號都要有一支抓得到它的自動測試；
 > 還沒有測試的，寫明原因與補法。對照表有缺（編號漏列、測試檔不存在），
 > `tests/unit/regression.test.ts` 會失敗，`npm run check` 過不了，不能部署。
-> 最後盤點：2026-12-26（對照 ISSUES.md／ISSUES_CLOSED.md 問題 1–53）。
+> 最後盤點：2026-12-26（對照 ISSUES.md／ISSUES_CLOSED.md 問題 1–54）。
 
 ## 規則
 
@@ -75,6 +75,8 @@
 | 52 | 4-6 食譜欄放不下出畫面 | `tests/unit/play/menu-fit.test.ts`、`tests/unit/play/hud.test.ts` | 食譜欄全關卡放得下 | 待複核：修正分支合併後確認涵蓋 4-6／5-6 |
 | 53 | 雙畫面關沒教換區 | `tests/unit/play/coach.test.ts` | 雙畫面教學提示 | 待複核：修正分支合併後確認 |
 
+| 54 | 首頁暱稱字色太淡看不清 | `tests/unit/play/home-contrast.test.ts` | 首頁暱稱對比 ≥4.5:1、667×325／844×390 首頁 e2e | 已守（muse/home-name-color 分支 1e6af4e，合併後在本分支生效） |
+
 ## 情境覆蓋總覽
 
 | 情境 | 守門測試 |
@@ -87,6 +89,7 @@
 | 1–4 人 | `tests/unit/human.test.ts`、`tests/unit/levels.test.ts`、`tests/server/full-level.test.ts` |
 | 弱網路 | `tests/unit/net/weak.test.ts`、`tests/unit/net/weak-gaps.test.ts`、`tests/server/weak-network.test.ts` |
 | 斷線重連 | `tests/unit/net/connection.test.ts`、`tests/unit/net/session.test.ts`、`tests/server/weak-network.test.ts` |
+| 首頁兩尺寸（問題 54） | `tests/e2e/home.spec.ts`（667×325、844×390、852×393，check:full） |
 | 每個開放關卡 | `tests/unit/levels.test.ts`、`tests/unit/regression.test.ts`（開放名單自動納入） |
 
 ## 真 iPhone 手動檢查清單（1 分鐘）

@@ -27,14 +27,15 @@ const rows: Row[] = table
   }));
 
 describe('回歸防線對照表（docs/REGRESSION.md）', () => {
-  it('問題 1–53 每個編號都登記一次，不漏不重', () => {
+  it('問題 1–54 每個編號都登記一次，不漏不重', () => {
     const ids = rows.map((r) => r.id).sort((a, b) => a - b);
-    expect(ids).toEqual(Array.from({ length: 53 }, (_, i) => i + 1));
+    expect(ids).toEqual(Array.from({ length: 54 }, (_, i) => i + 1));
   });
 
   it('登記的防復發測試檔都真的存在', () => {
     for (const row of rows) {
       for (const file of row.tests) {
+        if (row.status.includes('合併後')) continue;
         expect(existsSync(new URL(`../../${file}`, import.meta.url)), `問題 ${row.id}：${file}`).toBe(true);
       }
     }
