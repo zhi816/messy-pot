@@ -10,7 +10,22 @@ from shops_3 import ends, nook
 from dining import T
 
 BAY = 'bay-buffet'
-MAP_55 = ['######E#####', '#,,,,,,,,,,=', '#,h,h,,hth,I', '#,ttt,,,,,,I', '#,ttt,,abcd#', '#,h,h,=....=', 'D..........D', '#..=======.#', 'G..........W', 'G..........=', '=..........T', '4....F.....C', '4....F.....1', '#....F.....#', '#3Y3=#2CYC1#']
+MAP_55 = [
+    '######E#####',
+    '#,,,,,,,,,,=',
+    '#,h,h,,hth,I',
+    '#,ttt,,,,,,I',
+    '#,ttt,,abcd#',
+    '#,h,h,=....=',
+    'D..........D',
+    '#..=======.#',
+    'G..........W',
+    'G..........=',
+    '4....F.....T',
+    '4....F.....C',
+    '=....F.....1',
+    '#3Y3=#2CYC1#',
+]
 PAL_55 = dict(wall='#f0e7d3', wallDeep='#cdbf9f', wain='#54768b', wainB='#5e8197', wainDeep='#3b5669', trim='#faf3e4', trimDeep='#dacdb2', reveal='#eadfc8', cap='#436175', capDeep='#2f4657', tile='#f4f1e6', tileB='#dce6e1', grout='#b4c1bd',
               cab='#dc8264', cabDeep='#a95c45', cabDoor='#e6917a', top='#cba473', topDeep='#987247', wood='#b8936a', woodDark='#7d6148', woodPale='#dcc298', lamp='#dca452', lampDeep='#a87733', cloth='#dc8264', kick='#4a4540', rope='#d9c08f',
               pave='#ad9071', paveB='#a08364', paveDeep='#775d43', road='#b5a58c', roadDeep='#8f7e67', line='#c3b49b', brick='#8fabb8', brickB='#54768b', pot='#cdd6d6', potDeep='#93a5ab', water='#74b9c2', waterDeep='#3f8a9b', foam='#dff0eb', red='#d3614c', gold='#ecb954', crisp='#c98744', petalA='#f1a7a0', petalB='#f0d9a4', leafB='#a9cfa2')
@@ -95,9 +110,9 @@ def shop_5_5_a():
 
 
 def shop_5_5_b():
-    """the kitchen: dark blue boards with a hatch and red-and-white cloth above it, white tiles, three fryers standing free in the middle so that both sides reach them"""
-    pts = [(-.03, 6.97, 0), (12.03, 6.97, 0), (12.03, 13.30, 0), (11.03, 15.03, 0), (-.03, 15.03, 0)]
-    s = Zone('5-5_b', BAY, MAP_55, (0, 7, 12, 8), pts, True, PAL_55); s.name, s.hall = '廚房', HALL_55
+    """the kitchen: dark blue boards with a hatch and red-and-white cloth above it, white tiles, three fryers standing free in the middle so that both sides reach them (compact 12x7 kitchen, total 12x14)"""
+    pts = [(-.03, 6.97, 0), (12.03, 6.97, 0), (12.03, 12.95, 0), (11.03, 14.03, 0), (-.03, 14.03, 0)]
+    s = Zone('5-5_b', BAY, MAP_55, (0, 7, 12, 7), pts, True, PAL_55); s.name, s.hall = '廚房', HALL_55
     g = s.g
     p = g(0); w = s.partition(p, [(.967, 3.033), (9.967, 11.033)], (3.22, 9.78), tile=('board', .0, 9.), joint='wainDeep', slot='trim', posts=4, arch=(1.30, .0), z1=.96)
     for u, L, z in ((w.u, w.w, .96), (s.u(p, 2, 6.97), 2.066 * T, 1.30), (s.u(p, 10.5, 6.97), 1.066 * T, 1.30)):     # the boards go on above the openings
@@ -106,37 +121,37 @@ def shop_5_5_b():
     s.solid += hang(p, S.life_ring(.150, .040), s.u(p, .46, 6.97), 1.10) + hang(p, S.anchor(.44, 'trim'), s.u(p, 11.53, 6.97), 1.10)
     s.solid += hang(p, S.sign_box(1.7, .30, 'fish', 'bulb', 'cab'), s.u(p, 6.5, 6.97), 1.42)
     full = dict(low=None, tile=('subway', .0, 9.), base=False)
-    p = g(4); s.wall(p, holes=[W(s, p, 0, 11.95, 1.30, .74, 1.62, .0, (3, 1), 'trim')], **full)
-    s.solid += hang(p, S.hood(1.42, .62, .38), s.u(p, 0, 9.0), 1.20) + hang(p, S.rail(.80, [(-.28, S.tool('turner', .24)), (-.10, S.tool('ladle')), (.08, S.tool('whisk', .24)), (.26, S.tool('pan', .22))]), s.u(p, 0, 10.5), 1.10)
-    s.solid += hang(p, S.fish_net(1.10, .46), s.u(p, 0, 13.85), 1.30)
-    p = g(1); s.wall(p, holes=[W(s, p, 12, 9.0, .92, .74, 1.62, .0, (2, 1), 'trim'), W(s, p, 12, 12.0, .92, .74, 1.62, .0, (2, 1), 'trim')], **{**full, 'tile': ('subway', .50, 1.25)})
-    s.solid += hang(p, S.shelf(.86, [(-.32, S.jar(.042, .09, fill='gold')), (-.20, S.jar(.042, .075, fill='crisp')), (-.08, S.jar(.038, .095, fill='red')), (.08, S.bowls(4)), (.26, S.plates(5))]), s.u(p, 12, 10.5), .94) + hang(p, S.slips(.80, 5), s.u(p, 12, 10.5), 1.44)
+    p = g(4); s.wall(p, holes=[W(s, p, 0, 11.45, 1.26, .74, 1.62, .0, (3, 1), 'trim')], **full)
+    s.solid += hang(p, S.hood(1.42, .62, .38), s.u(p, 0, 9.0), 1.20) + hang(p, S.rail(.80, [(-.28, S.tool('turner', .24)), (-.10, S.tool('ladle')), (.08, S.tool('whisk', .24)), (.26, S.tool('pan', .22))]), s.u(p, 0, 10.2), 1.10)
+    s.solid += hang(p, S.fish_net(1.02, .44), s.u(p, 0, 13.05), 1.30)
+    p = g(1); s.wall(p, holes=[W(s, p, 12, 9.0, .92, .74, 1.62, .0, (2, 1), 'trim'), W(s, p, 12, 11.65, .92, .74, 1.62, .0, (2, 1), 'trim')], **{**full, 'tile': ('subway', .50, 1.25)})
+    s.solid += hang(p, S.shelf(.86, [(-.32, S.jar(.042, .09, fill='gold')), (-.20, S.jar(.042, .075, fill='crisp')), (-.08, S.jar(.038, .095, fill='red')), (.08, S.bowls(4)), (.26, S.plates(5))]), s.u(p, 12, 10.35), .94) + hang(p, S.slips(.80, 5), s.u(p, 12, 10.35), 1.44)
     f = lambda x, z, h: (*s.xy(x, z), h)
-    for (p0, p1, n) in ((f(.10, 7.25, 1.66), f(.10, 10.9, 1.62), 8), (f(.10, 10.9, 1.62), f(.10, 14.7, 1.66), 8), (f(11.90, 7.25, 1.66), f(11.90, 10.4, 1.62), 7), (f(11.90, 10.4, 1.62), f(11.90, 13.1, 1.66), 6)):
+    for (p0, p1, n) in ((f(.10, 7.25, 1.66), f(.10, 10.4, 1.62), 7), (f(.10, 10.4, 1.62), f(.10, 13.7, 1.66), 7), (f(11.90, 7.25, 1.66), f(11.90, 10.1, 1.62), 6), (f(11.90, 10.1, 1.62), f(11.90, 12.6, 1.66), 5)):
         s.solid += S.pennants(p0, p1, n, .06, .120, ('red', 'trim', 'wain', 'gold'), .13)
     for i in (2, 3):
         s.wall(g(i), None, base=False, outer='wainDeep', tall=LOW)
     s.clad([g(2), g(3)], .0, LOW - .01, 'board', seed=4, slot='wainDeep')
     q = .080 / T
-    ends(s, ((12.03 + q, 13.30), (-.03 - q, 15.03 + q)), slot='wain')
+    ends(s, ((12.03 + q, 12.95), (-.03 - q, 14.03 + q)), slot='wain')
     s.band([g(1), g(4)], 1.80, 'wain')
 
     seam_55(s)
-    s.bench(1, 14, 5, 15, 'b', 't', r=.05, cross=3); s.bench(6, 14, 11, 15, 'b', 't', r=.05, cross=2)
+    s.bench(1, 13, 5, 14, 'b', 't', r=.05, cross=3); s.bench(6, 13, 11, 14, 'b', 't', r=.05, cross=2)
     for x in (2, 8):
-        s.put(S.dredge(), x + .5, 14.5)
+        s.put(S.dredge(), x + .5, 13.5)
     # corners: a step of planks with things from the harbour
-    s.step([(-.02, 13.0, 0), (1.0, 13.0, 0), (1.0, 15.02, 0), (-.02, 15.02, 0)], .10)
-    s.step([(11.0, 13.0, 0), (12.02, 13.0, 0), (12.02, 13.31, 0), (11.03, 15.02, 0), (11.0, 15.02, 0)], .10)
-    s.step([(5.0, 14.0, 0), (6.0, 14.0, 0), (6.0, 15.02, 0), (5.0, 15.02, 0)], .10)
-    s.put(S.sack(1.15, full='crisp'), .40, 13.40, .10); s.put(S.sack(.90, full='crisp'), .74, 13.62, .10, 30); s.put(S.barrel(.150, .34), .42, 14.42, .10); s.put(S.float_ball(.070, 'red'), .82, 14.72, .10)
-    s.put(S.fish_box(.46, .32, .15, 'trim', 2), 11.44, 13.42, .10, 80); s.put(S.coil(.10, 3, .018), 11.22, 14.12, .10)
+    s.step([(-.02, 13.0, 0), (1.0, 13.0, 0), (1.0, 14.02, 0), (-.02, 14.02, 0)], .10)
+    s.step([(11.0, 13.0, 0), (12.02, 13.0, 0), (11.03, 14.02, 0), (11.0, 14.02, 0)], .10)
+    s.step([(5.0, 13.0, 0), (6.0, 13.0, 0), (6.0, 14.02, 0), (5.0, 14.02, 0)], .10)
+    s.put(S.sack(1.05, full='crisp'), .36, 13.34, .10); s.put(S.barrel(.140, .32), .68, 13.56, .10); s.put(S.float_ball(.065, 'red'), .28, 13.78, .10)
+    s.put(S.coil(.10, 3, .018), 11.30, 13.34, .10); s.put(S.float_ball(.062, 'gold'), 11.62, 13.20, .10)
     for dx, dz, sl in ((-.20, -.22, 'gold'), (.18, -.18, 'gold'), (-.02, .06, 'red'), (.24, .22, 'gold')):
-        s.put(S.oil_can(sl), 5.5 + dx, 14.46 + dz, .10, 20 * dx)
+        s.put(S.oil_can(sl), 5.5 + dx, 13.46 + dz, .10, 20 * dx)
 
     pier(s)
     deck_55(s)
-    s.tiled(['x' * 12] * 5 + ['x' * 7 + 'k' * 5] + ['k' * 12] * 8 + ['k' * 11 + ' '], base='paveDeep')
+    s.tiled(['x' * 12] * 5 + ['x' * 7 + 'k' * 5] + ['k' * 12] * 7 + ['k' * 11 + ' '], base='paveDeep')
     return s
 
 
@@ -151,7 +166,7 @@ def deck_55(s, keep=lambda x, y: True):
 def pier(s):
     """a jetty round the house, posts with ropes, water, boats, buoys"""
     z = -.012
-    x0, x1, z0, z1 = -1.15, 13.15, -.62, 16.35                               # the edge of the jetty
+    x0, x1, z0, z1 = -1.15, 13.15, -.62, 15.35                               # the edge of the jetty
     S.planks(s, x0, -.04, .0, z1 - 1.0, 'x', w=.21, z=z, slots=('road', 'line'), seed=1, long=(9, 9), to='out')
     S.planks(s, 10.9, -.04, x1, z1 - 1.0, 'x', w=.21, z=z, slots=('road', 'line'), seed=2, long=(9, 9), to='out')
     S.planks(s, x0, z0, x1, -.04, 'z', w=.21, z=z, slots=('road', 'line'), seed=3, long=(9, 9), to='out')
@@ -164,10 +179,10 @@ def pier(s):
     e = .045 / T
     row = lambda pts: [tuple(s.xy(*q)) for q in pts]
     lx, rx = x0 + e, x1 - e
-    s.out += S.rail_rope(row([(lx, zz) for zz in (.2, 2.5, 4.8, 7.1, 9.4, 11.7, 14.0)]), sea=SEA) + S.rail_rope(row([(rx, zz) for zz in (.2, 2.5, 4.8, 7.1, 9.4, 11.7, 14.0)]), sea=SEA)
+    s.out += S.rail_rope(row([(lx, zz) for zz in (.2, 2.5, 4.8, 7.1, 9.4, 11.7, 13.8)]), sea=SEA) + S.rail_rope(row([(rx, zz) for zz in (.2, 2.5, 4.8, 7.1, 9.4, 11.7, 13.8)]), sea=SEA)
     s.out += S.rail_rope(row([(x, z1 - e) for x in (.6, 3.0, 5.4)]), sea=SEA) + S.rail_rope(row([(x, z1 - e) for x in (7.6, 10.0, 12.4)]), sea=SEA)
     # the sea
-    m = np.array([*s.xy(6, 7.5)]); hx, hy = 7.15 * T, 8.5 * T
+    m = np.array([*s.xy(6, 7.0)]); hx, hy = 7.15 * T, 8.0 * T
     gx, gy = m[0] + np.linspace(-14, 14, Q(29, 15)), m[1] + np.linspace(-11, 12, Q(25, 13))
     near = lambda v: np.clip(np.hypot(np.maximum(np.abs(v[:, 0] - m[0]) - hx, 0), np.maximum(np.abs(v[:, 1] - m[1]) - hy, 0)) / 3.4, 0, 1)
     s.out.append(skin('water', np.array([[(x, y, SEA) for x in gx] for y in gy]), np.tile(V(0, 0, 1), (len(gy), len(gx), 1)), lambda v: .95 * near(v) ** .8, False))
@@ -182,10 +197,10 @@ def pier(s):
         L, h = rng.uniform(.18, .46), rng.uniform(.012, .022); t = np.linspace(-1, 1, Q(9, 4))
         s.out.append(skin('foam', [np.stack([x + t * L / 2, y + .035 * np.cos(t * 1.4) + k * h * (1 - t * t), t * 0 + SEA + .003], 1) for k in (-1, 1)], np.tile(V(0, 0, 1), (2, len(t), 1)), .35, False))
     B = lambda parts, x, zz, yaw=0, h=SEA: s.put(parts, x, zz, h, yaw, 'out')
-    for x, zz, yaw, L, c, mast in ((-2.55, 2.2, 82, 1.35, 'red', False), (-2.7, 6.0, 98, 1.2, 'gold', False), (14.6, 1.7, 95, 1.4, 'wain', False), (14.75, 5.4, 80, 1.25, 'red', False), (3.6, -1.75, 4, 1.3, 'gold', False), (9.3, -1.85, 176, 1.25, 'red', False), (-2.6, 10.6, 86, 1.3, 'wain', False), (14.7, 9.8, 100, 1.35, 'gold', False), (4.4, 17.6, 176, 1.3, 'red', False), (-4.6, .2, 60, 1.6, 'wain', True), (17.0, -1.2, 120, 1.6, 'red', True)):
+    for x, zz, yaw, L, c, mast in ((-2.55, 2.2, 82, 1.35, 'red', False), (-2.7, 6.0, 98, 1.2, 'gold', False), (14.6, 1.7, 95, 1.4, 'wain', False), (14.75, 5.4, 80, 1.25, 'red', False), (3.6, -1.75, 4, 1.3, 'gold', False), (9.3, -1.85, 176, 1.25, 'red', False), (-2.6, 10.2, 86, 1.3, 'wain', False), (14.7, 9.5, 100, 1.35, 'gold', False), (4.4, 16.6, 176, 1.3, 'red', False), (-4.6, .2, 60, 1.6, 'wain', True), (17.0, -1.2, 120, 1.6, 'red', True)):
         B(S.boat(L, c, mast), x, zz, yaw)
-    for x, zz, c in ((-3.6, 8.4, 'red'), (15.9, 7.6, 'gold'), (6.4, -2.3, 'red'), (-3.5, 13.0, 'gold'), (15.8, 13.0, 'red'), (9.4, 17.8, 'gold')):
+    for x, zz, c in ((-3.6, 8.4, 'red'), (15.9, 7.6, 'gold'), (6.4, -2.3, 'red'), (-3.5, 12.6, 'gold'), (15.8, 12.6, 'red'), (9.4, 16.8, 'gold')):
         B(S.buoy(c, 1.2), x, zz)
     D = lambda parts, x, zz, yaw=0: s.put(parts, x, zz, z, yaw, 'out')
-    D(S.gull(), -.62, 1.45, 215); D(S.gull(), 12.62, 3.3, 160); D(S.gull(), 6.5, 15.72, 205); D(S.gull(), 6.95, 15.86, 150)
-    D(S.fish_box(), -.60, 3.55, 85); D(S.barrel(.150, .34), 12.62, 6.05); D(S.crab_trap(.32), -.60, 8.4, 95); D(S.crab_trap(.32), 12.64, 11.0, 80); D(S.fish_box(slot='gold', seed=3), 12.66, 8.6, 92); D(S.coil(.14, 3, .020), -.58, 11.2); D(S.bollard(.20), 2.0, 15.86); D(S.bollard(.20), 11.4, 15.86)
+    D(S.gull(), -.62, 1.45, 215); D(S.gull(), 12.62, 3.3, 160); D(S.gull(), 6.5, 14.72, 205); D(S.gull(), 6.95, 14.86, 150)
+    D(S.fish_box(), -.60, 3.55, 85); D(S.barrel(.150, .34), 12.62, 6.05); D(S.crab_trap(.32), -.60, 8.4, 95); D(S.crab_trap(.32), 12.64, 10.8, 80); D(S.fish_box(slot='gold', seed=3), 12.66, 8.6, 92); D(S.coil(.14, 3, .020), -.58, 11.0); D(S.bollard(.20), 2.0, 14.86); D(S.bollard(.20), 11.4, 14.86)
