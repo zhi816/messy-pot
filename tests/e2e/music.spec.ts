@@ -147,7 +147,7 @@ test.describe('畫面', () => {
         await me.page.waitForTimeout(800);
         const png = (await me.page.screenshot()).toString('base64');
         await paper.setContent(
-          `<body style="margin:0;background:#2f6b3a;color:#fff;font:700 16px/30px sans-serif">
+          `<meta name="viewport" content="width=device-width"><body style="margin:0;background:#2f6b3a;color:#fff;font:700 16px/30px sans-serif">
             <p style="margin:0 10px;height:30px">改後 ${name} ${width}×${height}</p>
             <img style="display:block;width:${width}px" src="data:image/png;base64,${png}">`,
         );
@@ -169,7 +169,27 @@ test.describe('畫面', () => {
       await gather([me], '4-1');
       const invite = me.button(/^邀請朋友$/);
       await reachable(invite, me.button('離開房間'), me.button('聲音'));
-      await both('大廳 A 邀請有字');
+      await both('大廳');
+
+      // 「房號」、四碼、邀請都在按鈕裡：上面一排是「房號」和邀請，下面是四碼。按在哪裡都是同一顆按鈕
+      const fit = await invite.evaluate((el) => {
+        const room = el.getBoundingClientRect();
+        const parts = [...el.children].map((c) => c.getBoundingClientRect());
+        const [label, digits, ask] = parts;
+        const middle = (r: DOMRect) => [r.left + r.width / 2, r.top + r.height / 2] as const;
+        return {
+          top: Math.min(label!.top, ask!.top) - room.top,
+          bottom: room.bottom - digits!.bottom,
+          row: Math.abs(middle(label!)[1] - middle(ask!)[1]),
+          under: digits!.top - Math.max(label!.bottom, ask!.bottom),
+          tap: parts.every((r) => el.contains(document.elementFromPoint(...middle(r)))),
+        };
+      });
+      expect(fit.top).toBeGreaterThanOrEqual(2);
+      expect(fit.bottom).toBeGreaterThanOrEqual(2);
+      expect(fit.row).toBeLessThan(2);
+      expect(fit.under).toBeGreaterThanOrEqual(0);
+      expect(fit.tap).toBe(true);
 
       // 最寬的房號也放得下，字沒有跑出按鈕
       const code = invite.locator('b');
@@ -187,18 +207,8 @@ test.describe('畫面', () => {
         );
       });
       expect(spare).toBeGreaterThanOrEqual(2);
-      await shot('大廳 A 最寬的房號');
+      await shot('大廳 最寬的房號');
       await write(real);
-
-      // B：只留圖示，給人比較用，遊戲裡沒有這一種
-      const icon = await me.page.addStyleTag({
-        content: `.btn.code { gap: 0 0.3rem; }
-          .btn.code b { grid-column: 1; }
-          .btn.code span { grid-column: 2; grid-row: 1 / 3; height: 3.4rem; padding: 0 0.8rem; border-radius: 1.7rem; font-size: 0; gap: 0; }
-          .btn.code .icon { width: 1.8rem; height: 1.8rem; stroke-width: 2.4; }`,
-      });
-      await both('大廳 B 只有圖示');
-      await icon.evaluate((el) => (el as Element).remove());
 
       await startLevel([me]);
       await me.page.waitForTimeout(3000);
