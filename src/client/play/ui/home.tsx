@@ -9,6 +9,7 @@ import { MAX_STARS, totalStars } from '../model/hud.ts';
 import { SHADOW } from '../model/looks.ts';
 import { VERSION } from '../model/notes.ts';
 import { bodyPic, starPic } from '../model/pictures.ts';
+import { roomField } from '../model/room-field.ts';
 import type { Store } from '../store.ts';
 import { Button, Pic, useTyping } from './parts.tsx';
 import { MusicSwitch } from './sound.tsx';
@@ -126,7 +127,14 @@ export function Home({ store }: { store: Store }) {
   const [invited, setInvited] = useState(() => store.platform.invite.roomFromUrl());
   const [text, setText] = useState('');
   const { login, records } = store.platform.saves;
-  const code = normalizeRoomCode(text);
+  // 格子亮什麼就加入什麼
+  const shown = roomField(text);
+  const code = normalizeRoomCode(shown);
+  /** 輸入框是透明的：多打的字要拿掉，不能藏在裡面。中文鍵盤組字中先不動它，選好字再收 */
+  const type = (input: HTMLInputElement, composing: boolean) => {
+    if (!composing) input.value = roomField(input.value);
+    setText(input.value);
+  };
   const stars = totalStars(records.value);
   const row = useTyping<HTMLFormElement>();
   // 大廳的空位和還沒拍好的朋友都用這張剪影，在首頁先拍好
@@ -206,14 +214,14 @@ export function Home({ store }: { store: Store }) {
                 <input
                   value={text}
                   aria-label="房間代碼"
-                  maxLength={8}
                   autocomplete="off"
                   autocapitalize="characters"
                   spellcheck={false}
                   enterkeyhint="go"
-                  onInput={(e) => setText(e.currentTarget.value.toUpperCase())}
+                  onInput={(e) => type(e.currentTarget, (e as InputEvent).isComposing)}
+                  onCompositionEnd={(e) => type(e.currentTarget, false)}
                 />
-                <Cells text={text.replace(/[\s-]/g, '')} />
+                <Cells text={shown} />
               </span>
               <button type="submit" class="btn soft" disabled={!code}>
                 加入

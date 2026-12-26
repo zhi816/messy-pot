@@ -282,7 +282,14 @@ const rug = (r: number, colors: readonly string[]): Shape =>
   );
 
 // ───────── 街角小店門口 ─────────
-export function homeSet(): HomeSet {
+let made: HomeSet | undefined;
+/** 組一次就留著：進首頁、在大廳來回換造型都用同一份 */
+export const homeSet = (): HomeSet => {
+  made ??= build();
+  return made;
+};
+
+function build(): HomeSet {
   const wood = '#c9905c';
   const cream = '#fbf3e2';
   const sage = '#8fab8a';
