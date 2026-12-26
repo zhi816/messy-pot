@@ -13,6 +13,7 @@ import type { Store } from '../store.ts';
 import { useShareLook } from './look.tsx';
 import { Button, Dialog, Icon, Pic, Recipe } from './parts.tsx';
 import { MusicSwitch } from './sound.tsx';
+import { UpdateNotice } from './update.tsx';
 
 type Seat = RoomState['seats'][number];
 
@@ -110,6 +111,7 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
       </section>
 
       <section class="levels">
+        <UpdateNotice store={store} />
         <div class="shelf scroll" ref={list}>
           {venues.map(({ venue, cards }) => (
             <section class="venue" key={venue.id} aria-label={venue.name}>
