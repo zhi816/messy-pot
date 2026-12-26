@@ -90,5 +90,4 @@ export const SOUND_LABELS: Record<SfxName, SoundMeta> = {
   ready: { group: 'menu', label: '準備就緒', when: '在大廳按準備' },
   join: { group: 'menu', label: '朋友進房', when: '有人加入房間' },
   gone: { group: 'menu', label: '朋友離房', when: '有人離開房間' },
-  emote: { group: 'menu', label: '表情', when: '玩家送出表情符號' },
 };
