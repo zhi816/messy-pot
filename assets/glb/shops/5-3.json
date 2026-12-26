@@ -373,7 +373,12 @@
     "door": "#5b6a56",
     "doorDark": "#3e4a3b",
     "sill": "#8c6544",
-    "sillDeep": "#5f432c"
+    "sillDeep": "#5f432c",
+    "roof": "#5b6a56",
+    "roofDark": "#3e4a3b",
+    "lantern": "#ffefd0",
+    "lanternDeep": "#e0a858",
+    "mat": "#c67e5d"
    },
    "cells": [
     13,
@@ -658,7 +663,8 @@
     ]
    ],
    "door": {
-    "front": "door_bay",
+    "front": "door_alley",
+    "venue": "alley-diner",
     "cell": [
      12,
      3
@@ -667,14 +673,14 @@
    },
    "waist": [],
    "tris": {
-    "inside": 22992,
+    "inside": 22976,
     "walls": 27236,
     "out": 36705,
     "glass": 244,
     "shade": 1319
    },
    "light": {
-    "inside": 3009,
+    "inside": 2993,
     "walls": 3545,
     "out": 3159,
     "glass": 155,

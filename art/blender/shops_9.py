@@ -109,10 +109,15 @@ HALL_53 = dict(
     tileA='#f6f2e8',        # crisp warm ivory-sage kitchen floor
     tileB='#dce5d6',
     grout='#b4c2ae',
-    door='#5b6a56',         # dark bronze-olive conservatory double doors
+    door='#5b6a56',         # dark bronze-olive conservatory timber door (NO nautical lifebuoy!)
     doorDark='#3e4a3b',
     sill='#8c6544',
     sillDeep='#5f432c',
+    roof='#5b6a56',
+    roofDark='#3e4a3b',
+    lantern='#ffefd0',
+    lanternDeep='#e0a858',
+    mat='#c67e5d',
 )
 
 
@@ -302,47 +307,30 @@ def conservatory_dining_floor(s):
 
     # Botanical diamond corner accents at grid intersections inside dining room (z = 0.0020)
     zd = .0020
-    dr = .072
+    dr = .064
     for c in range(7, 12):
         for r in range(2, 7):
             cx, cy = s.xy(c, r)
             col = 'wain' if (c + r) % 2 == 0 else 'cab'
             s.solid.append(S.quad(col, [(cx, cy - dr, zd), (cx + dr, cy, zd), (cx, cy + dr, zd), (cx - dr, cy, zd)], (0, 0, 1), .08))
 
-    # Perimeter terracotta-bronze framing band around the dining conservatory floor (z = 0.0018)
-    w = .085
-    ring = [(6.25, 1.15), (11.82, 1.15), (11.82, 6.82), (6.25, 6.82), (6.25, 1.15)]
-    for pa_, pb_ in zip(ring, ring[1:]):
-        pa, pb = s.xy(*pa_), s.xy(*pb_)
-        d = unit((pb - pa)[None])[0]
-        n = np.array([-d[1], d[0]]) * (w / 2)
-        s.solid.append(S.quad('wain', [(*(pa - n), .0018), (*(pb - n), .0018), (*(pb + n), .0018), (*(pa + n), .0018)], (0, 0, 1), .12))
-
     # Floral blossom mosaic welcome medallion right inside the right entrance door (11.35, 3.5)
     mx, my = s.xy(11.35, 3.5)
     med = [
-        S.ring2('cap', (0, 0), .36, .036, .0028, n=Q(24, 14), mix=.12),
-        S.dot('trim', (0, 0), .32, .0022, Q(20, 12), .04),
-        S.dot('gold', (0, 0), .09, .0042, Q(12, 8), .04),
+        S.ring2('cap', (0, 0), .34, .030, .0028, n=Q(24, 14), mix=.12),
+        S.dot('trim', (0, 0), .31, .0022, Q(20, 12), .04),
+        S.dot('gold', (0, 0), .085, .0042, Q(12, 8), .04),
     ]
     for i in range(6):
         ang = i * math.tau / 6
-        px, py = math.cos(ang) * .18, math.sin(ang) * .18
-        med.append(S.dot('cloth' if i % 2 == 0 else 'petalA', (px, py), .088, .0034, Q(10, 6), .06))
+        px, py = math.cos(ang) * .17, math.sin(ang) * .17
+        med.append(S.dot('cloth' if i % 2 == 0 else 'petalA', (px, py), .082, .0034, Q(10, 6), .06))
     s.solid += move(med, np.eye(3), (mx, my, 0))
 
-    # Crisp dark-oak threshold strip separating kitchen ceramic tiles (col 5) from conservatory flagstones (col 6)
+    # Single quiet oak threshold strip ONLY along the kitchen-tile to limestone-dining seam (col 5 -> col 6)
     for z0, z1 in ((1.98, 3.04), (5.96, 7.02)):
         pa, pb = s.xy(6.00, z0), s.xy(6.00, z1)
-        s.solid.append(S.quad('woodDark', [(pa[0] - .048, pb[1], .0026), (pa[0] + .048, pb[1], .0026), (pa[0] + .048, pa[1], .0026), (pa[0] - .048, pa[1], .0026)], (0, 0, 1), .12))
-
-    # Kitchen terracotta floor border framing the left kitchen floor (clearly distinct from dining floor!)
-    k_ring = [(1.14, 1.14), (4.86, 1.14), (4.86, 6.86), (1.14, 6.86), (1.14, 1.14)]
-    for pa_, pb_ in zip(k_ring, k_ring[1:]):
-        pa, pb = s.xy(*pa_), s.xy(*pb_)
-        d = unit((pb - pa)[None])[0]
-        n = np.array([-d[1], d[0]]) * .042
-        s.solid.append(S.quad('cabDeep', [(*(pa - n), .0020), (*(pb - n), .0020), (*(pb + n), .0020), (*(pa + n), .0020)], (0, 0, 1), .10))
+        s.solid.append(S.quad('wood', [(pa[0] - .038, pb[1], .0026), (pa[0] + .038, pb[1], .0026), (pa[0] + .038, pa[1], .0026), (pa[0] - .038, pa[1], .0026)], (0, 0, 1), .12))
 
 
 # ------------------------------------------------------------------ hero outdoor garden: flowering trees, floral arch & stone fountain (ALL flowers outside!)
@@ -504,7 +492,7 @@ def shop_5_3():
         MAP_53,
         pts,
         lambda x, z: np.full(np.shape(z), HIGH),
-        dict(front='door_bay', cell=[12, 3], yaw=-90),
+        dict(front='door_alley', venue='alley-diner', cell=[12, 3], yaw=-90),
         dict(plates=[[6, 1], [7, 7]], wash=[6, 7], washed=[5, 7]),
         PAL_53,
     )
