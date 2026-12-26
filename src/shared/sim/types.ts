@@ -215,8 +215,8 @@ export interface PendingCallWire {
 
 export interface BoardWire {
   score: number;
-  /** 關卡結束的 tick；尚未開始計時為 null */
-  end: number | null;
+  /** 關卡結束的 tick */
+  end: number;
   /** 關卡總長（tick） */
   len: number;
   /** 三顆星的分數線；隊友斷線時會下降 */

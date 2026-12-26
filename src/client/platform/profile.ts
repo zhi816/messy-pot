@@ -39,6 +39,8 @@ export interface SavedProfile {
   named: boolean;
   /** 還有改動沒送到伺服器 */
   dirty: boolean;
+  /** 現在的暱稱是自己打的；不是的話，有登入 ID 就拿 ID 當暱稱 */
+  own?: boolean;
 }
 
 /** 伺服器給的身分不合格式就不採用，避免把好的蓋掉 */
@@ -66,12 +68,14 @@ export const freshGuest = (bytes: RandomBytes, name: string, look: Look): Profil
 export function loadProfile(store: Store, bytes: RandomBytes): SavedProfile {
   const raw = readJson(store, KEY) as Partial<SavedProfile> | null;
   const profile = parseProfile(raw?.profile);
-  if (profile) return { profile, named: raw?.named === true, dirty: raw?.dirty !== false };
+  if (profile)
+    return { profile, named: raw?.named === true, dirty: raw?.dirty !== false, own: raw?.own === true };
   const look = randomLook(() => bytes(1)[0]! / 256);
   const fresh: SavedProfile = {
     profile: freshGuest(bytes, DEFAULT_NAME, look),
     named: false,
     dirty: true,
+    own: false,
   };
   saveProfile(store, fresh);
   return fresh;

@@ -1,5 +1,5 @@
 import type { LevelMap } from '../../../shared/levels/types.ts';
-import { type Box, freest } from './bubbles.ts';
+import { type Box, freest, type Placed, type Side } from './bubbles.ts';
 import { cellPixels, type Point, project, railHeight, TILE, TOP, type View, worldX, worldZ } from './view.ts';
 
 /** 名牌多高（還沒乘介面倍率） */
@@ -80,6 +80,78 @@ export function placeTags(people: readonly Tagged[], s: TagScene, spots: Map<num
     const solid = [...s.boards, ...others];
     const avoid = [...s.taken, ...placed, ...placed, ...solid, ...solid];
     const k = freest(boxes, avoid, spots.get(p.seat), middle(bodies[i]!), others.map(middle));
+    spots.set(p.seat, k);
+    placed.push(boxes[k]!);
+  }
+  return placed;
+}
+
+/** 喊話的泡泡多高（還沒乘介面倍率）；尖角留多長 */
+export const SHOUT_H = 26;
+const SHOUT_TAIL = 7;
+/** 往上再高一排是多少 */
+const SHOUT_ROW = 19;
+
+export interface ShoutScene extends Omit<TagScene, 'boards'> {
+  /** 左右瀏海 */
+  left: number;
+  right: number;
+  /** 食材箱：看不到圖示就不知道要拿什麼 */
+  crates: readonly Box[];
+}
+
+/**
+ * 喊話放哪裡：平常在頭上，擋到名牌、訂單、按鈕、別人或食材箱時，換到左右兩邊或再高一點。
+ * people 是正在喊的人；everyone 是場上所有人的位置。spots 記住這一句選了哪裡，走路時才不會跳來跳去
+ */
+export function placeShouts(
+  people: readonly Tagged[],
+  everyone: readonly Tagged[],
+  s: ShoutScene,
+  spots: Map<number, number>,
+): Placed[] {
+  const { view, u, size } = s;
+  const h = SHOUT_H * u;
+  const floor = view.height - s.bottom - railHeight(u) - h - 2;
+  const placed: Placed[] = [];
+  for (const p of people) {
+    const body = bodyBox(view, p.x, p.z, size);
+    const middle = body.x + body.w / 2;
+    // 頭大約佔上面六成
+    const face: Box = { ...body, h: body.h * 0.62 };
+    const at = (x: number, y: number, side: Side): Placed => ({
+      id: String(p.seat),
+      side,
+      x: Math.min(view.width - s.right - p.w - 4, Math.max(s.left + 4, x)),
+      y: Math.min(floor, Math.max(4, y)),
+      w: p.w,
+      h,
+    });
+    const up = body.y - SHOUT_TAIL * u - h;
+    const beside = body.y + face.h / 2 - h / 2;
+    const gap = SHOUT_TAIL * u;
+    const x = middle - p.w / 2;
+    const row = SHOUT_ROW * u;
+    const under = body.y + body.h + gap;
+    // 由近到遠：頭上、左右兩邊、再高一點、腳下
+    const boxes: Placed[] = [at(x, up, 'above')];
+    for (const lean of [0.34, 0.6])
+      for (const way of [-1, 1]) boxes.push(at(x + way * lean * p.w, up, 'above'));
+    for (const lift of [0, 1, -1, -2]) {
+      boxes.push(at(body.x + body.w + gap, beside - lift * row, 'right'));
+      boxes.push(at(body.x - gap - p.w, beside - lift * row, 'left'));
+    }
+    for (const lift of [1, 2])
+      for (const lean of [0, -0.34, 0.34, -0.7, 0.7])
+        boxes.push(at(x + lean * p.w, up - lift * row, 'above'));
+    for (const drop of [0, 1])
+      for (const lean of [0, -0.34, 0.34, -0.7, 0.7])
+        boxes.push(at(x + lean * p.w, under + drop * row, 'below'));
+    const others = everyone.filter((o) => o.seat !== p.seat).map((o) => bodyBox(view, o.x, o.z, size));
+    // 字疊字最難讀，算三倍；自己的臉算兩倍
+    const words = [...s.taken, ...placed];
+    const avoid = [...words, ...words, ...words, face, face, ...others, ...s.crates];
+    const k = freest(boxes, avoid, spots.get(p.seat));
     spots.set(p.seat, k);
     placed.push(boxes[k]!);
   }

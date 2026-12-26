@@ -52,9 +52,6 @@ export interface RoomData {
   /** 被踢的玩家 ID，不能再進來 */
   kicked: string[];
   clock: ClockInfo;
-  /** loading：最晚等到什麼時候；countdown：什麼時候開始 */
-  loadBy: number | null;
-  startAt: number | null;
   pause: PauseInfo | null;
   /** 按了暫停的座位 */
   pausedBy: number | null;
@@ -80,8 +77,6 @@ export function newRoom(code: string, epoch: number): RoomData {
     nextOrder: 1,
     kicked: [],
     clock: { k: 0, at: 0, run: false },
-    loadBy: null,
-    startAt: null,
     pause: null,
     pausedBy: null,
     pausedAt: null,
@@ -152,7 +147,6 @@ export function roomView(data: RoomData): RoomState {
     crew: data.run?.crew ?? data.seats.filter((s) => s.on).length,
     unlocked: unlockedLevels(data),
   };
-  if (data.phase === 'countdown' && data.startAt !== null) view.startAt = data.startAt;
   if (data.phase === 'result' && data.result) view.result = data.result;
   return view;
 }

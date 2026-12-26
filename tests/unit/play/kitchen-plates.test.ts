@@ -17,6 +17,7 @@ import {
 } from '../../../src/client/play/model/plates.ts';
 import { TILE } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
+import { Cast, type DollBook } from '../../../src/client/play/scene/cast.ts';
 import { type FoodBook, Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
 import { kitchenItemScale, kitchenPlateScale, PlayView } from '../../../src/client/play/scene/play-view.ts';
 import { Stage } from '../../../src/client/play/scene/stage.ts';
@@ -131,13 +132,13 @@ describe('W61：放大廚房裡的盤子（試玩問題 18），不動客人桌�
       chef!,
       manifest as unknown as Manifest,
       { parts: f!, book: foods as unknown as FoodBook },
+      new Cast({ parts: c!, book: dolls as unknown as DollBook }),
     ]);
     const plan41 = (shops.shops as unknown as Record<string, ShopPlan>)['4-1']!;
     const theme41 = new Theme(kit, '4-1', plan41, {
       shop: { parts: s!, book: shops },
       tools: { parts: t!, book: tools },
       dining: { parts: d!, book: dining },
-      dolls: { parts: c!, book: dolls },
       guests: { parts: g!, book: guests },
     } as unknown as Sources);
 

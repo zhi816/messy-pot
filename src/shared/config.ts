@@ -20,7 +20,7 @@ export const MOTION = {
 } as const;
 
 export const NET = {
-  protocolVersion: 1,
+  protocolVersion: 2,
   /** 每幾個 tick 廣播一次差異（10 Hz） */
   snapshotEveryTicks: 2,
   /** 完整快照間隔 */
@@ -66,9 +66,6 @@ export const ROOM = {
   maxPlayers: scoring.maxPlayers,
   codeLength: 4,
   nameMaxLength: 12,
-  /** 等所有人載完素材的上限 */
-  loadTimeoutMs: 20_000,
-  countdownMs: 3000,
   /** 暫停後繼續前的倒數 */
   resumeMs: 3000,
   /**

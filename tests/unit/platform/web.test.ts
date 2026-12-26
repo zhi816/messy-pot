@@ -370,6 +370,50 @@ describe('登入 ID', () => {
     expect(levels(t)).toEqual([]);
   });
 
+  it('沒取過暱稱的人建了 ID：直接拿 ID 當暱稱，也告訴伺服器', async () => {
+    const t = setup({}, (server) => {
+      server.me.name = '小廚師';
+      accounts(server);
+    });
+    await t.run(0);
+    expect(await t.platform.saves.signIn('小新')).toBe('ok');
+    expect(t.platform.identity.profile.value.name).toBe('小新');
+    expect(t.platform.identity.named.value).toBe(true);
+    await t.run(SETTLED);
+    expect(t.calls.at(-1)).toMatchObject({ method: 'PUT', body: { name: '小新' } });
+    // 換別的 ID：借來的暱稱跟著走，下一個 ID 再換一次
+    t.platform.saves.signOut();
+    expect(t.platform.identity.profile.value.name).toBe('小廚師');
+    expect(t.platform.identity.named.value).toBe(false);
+  });
+
+  it('登入以前建的 ID，那個帳號還叫小廚師：也換成 ID', async () => {
+    const t = setup({}, (server) => {
+      accounts(server);
+      const rules = server.answer!;
+      server.answer = async (c) => {
+        const res = await rules(c);
+        return res.ok && c.path === '/api/login' ? ok({ ...res.body, name: '小廚師' }) : res;
+      };
+    });
+    await t.run(0);
+    expect(await t.platform.saves.signIn('yu', 'mine')).toBe('ok');
+    expect(t.platform.identity.profile.value).toMatchObject({ id: other.id, name: 'yu' });
+  });
+
+  it('這一版以前就建好 ID 的手機：打開就補上；自己打的小廚師不動', async () => {
+    const t = setup({}, accounts);
+    await t.run(0);
+    const saved = JSON.parse(t.store.map.get('profile')!);
+    t.store.map.set('login', '小新');
+    t.store.map.set('profile', JSON.stringify({ profile: saved.profile, named: true, dirty: false }));
+    expect(t.again().identity.profile.value.name).toBe('小新');
+    t.store.map.set('profile', JSON.stringify({ ...saved, named: true, dirty: false }));
+    const mine = t.again();
+    mine.identity.update({ name: '小廚師' });
+    expect(t.again().identity.profile.value.name).toBe('小廚師');
+  });
+
   it('登出：全新的訪客，名字外觀留著，紀錄與登入清空，並在背景登記', async () => {
     const t = setup({}, accounts);
     await t.run(0);

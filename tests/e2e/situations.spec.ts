@@ -194,11 +194,11 @@ test('各種手機尺寸的版面', async ({ browser }) => {
   await each('play');
 });
 
-test('每一種表情、髮型、帽子、配件', async ({ browser }) => {
+test('每一種角色、表情、髮型、帽子、配件', async ({ browser }) => {
   const me = await Cook.open(await browser.newContext(), '小宇', 11);
   await me.page.goto('/');
   await me.button('換造型').tap();
-  for (const key of ['face', 'hair', 'hat', 'extra'] as const) {
+  for (const key of ['face', 'hair', 'hat', 'extra', 'who'] as const) {
     const row = LOOK_ROWS.find((r) => r.key === key)!;
     const choices = me.page.getByRole('region', { name: row.title, exact: true }).getByRole('button');
     for (let i = 0; i < row.options.length; i++) {

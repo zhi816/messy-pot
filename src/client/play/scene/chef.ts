@@ -1,11 +1,11 @@
 import type { Group, Mesh } from 'three';
 import type { Look } from '../../../shared/look.ts';
 import { blinks } from '../model/looks.ts';
+import type { Doll } from './cast.ts';
 import { chefModel, LIMBS, type Limb } from './chef-model.ts';
 import type { Kit } from './kit.ts';
 import { disc } from './shape.ts';
 import { geometryOf, type Stage } from './stage.ts';
-import type { Doll } from './theme-model.ts';
 
 export type Act = 'chop' | 'wash' | 'wave' | 'cheer' | null;
 
@@ -35,8 +35,10 @@ export class Chef {
   private readonly meshes = {} as Record<Limb, Mesh>;
   private readonly shadow: Mesh;
   private readonly rest = {} as Record<Limb, readonly [number, number, number]>;
-  /** 閉著的眼睛（新公仔才有）；舊的是把眼睛壓扁 */
-  private readonly lids: Mesh | null = null;
+  /** 現在是哪一個公仔；自己搭配的是 null */
+  private doll: Doll | null = null;
+  /** 閉著的眼睛（公仔才有）；自己搭配的是把眼睛壓扁 */
+  private lids: Mesh | null = null;
   private lookKey = '';
   private blinks = false;
   private yaw = 0;
@@ -53,8 +55,6 @@ export class Chef {
     private readonly stage: Stage,
     private readonly kit: Kit,
     look: Look,
-    /** 新一套公仔；沒有就照 look 用舊的零件拼 */
-    private readonly doll?: Doll,
     /** 整個人縮成幾倍 */
     size = 1,
   ) {
@@ -65,49 +65,54 @@ export class Chef {
     this.root = stage.group(this.bob, this.shadow);
     this.root.scale.setScalar(size);
     this.wear(look);
-    if (doll) {
-      const { lids, head } = doll.model;
-      this.lids = stage.mesh(lids.shape, stage.glaze);
-      this.lids.receiveShadow = false;
-      this.lids.position.set(
-        lids.pivot[0] - head.pivot[0],
-        lids.pivot[1] - head.pivot[1],
-        lids.pivot[2] - head.pivot[2],
-      );
-      this.lids.visible = false;
-      this.joints.head.add(this.lids);
-    }
   }
 
   wear(look: Look): void {
     const key = JSON.stringify(look);
     if (key === this.lookKey) return;
     this.lookKey = key;
-    // 新公仔還沒有換裝，造型改了也是同一個
-    if (this.doll && this.meshes.body) return;
-    this.blinks = this.doll ? true : blinks(look);
-    const model = this.doll?.model ?? chefModel(this.kit, look);
+    const { stage } = this;
+    const doll = this.kit.cast.of(look);
+    if (doll && doll === this.doll) return;
+    this.doll = doll;
+    this.blinks = doll ? true : blinks(look);
+    const model = doll?.model ?? chefModel(this.kit, look);
+    const material = doll ? stage.glaze : stage.skin;
     for (const limb of LIMBS) {
       const { shape, pivot } = model[limb];
-      const geometry = geometryOf(shape);
       const old = this.meshes[limb];
       if (old) {
         old.geometry.dispose();
-        old.geometry = geometry;
-        continue;
+        old.geometry = geometryOf(shape);
+        old.material = material;
+      } else {
+        const mesh = stage.mesh(shape, material);
+        mesh.receiveShadow = false;
+        this.meshes[limb] = mesh;
+        this.joints[limb] = stage.group(mesh);
+        // 眼睛跟著頭轉；頭排在眼睛前面
+        (limb === 'eyes' ? this.joints.head : this.bob).add(this.joints[limb]);
       }
-      const mesh = this.stage.mesh(shape, this.doll ? this.stage.glaze : this.stage.skin);
-      geometry.dispose();
-      mesh.receiveShadow = false;
-      const joint = this.stage.group(mesh);
+      // 每個角色的頭身高低不同，換人時關節也要跟著移
       const base = limb === 'eyes' ? model.head.pivot : [0, 0, 0];
       this.rest[limb] = [pivot[0] - base[0]!, pivot[1] - base[1]!, pivot[2] - base[2]!];
-      joint.position.set(...this.rest[limb]);
-      this.joints[limb] = joint;
-      this.meshes[limb] = mesh;
-      if (limb !== 'eyes') this.bob.add(joint);
+      this.joints[limb].position.set(...this.rest[limb]);
     }
-    this.joints.head.add(this.joints.eyes);
+    this.lids?.removeFromParent();
+    this.lids?.geometry.dispose();
+    this.lids = null;
+    this.joints.eyes.visible = true;
+    if (!doll) return;
+    const { lids, head } = doll.model;
+    this.lids = stage.mesh(lids.shape, material);
+    this.lids.receiveShadow = false;
+    this.lids.position.set(
+      lids.pivot[0] - head.pivot[0],
+      lids.pivot[1] - head.pivot[1],
+      lids.pivot[2] - head.pivot[2],
+    );
+    this.lids.visible = false;
+    this.joints.head.add(this.lids);
   }
 
   /** 開心地跳一下 */

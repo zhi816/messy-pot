@@ -99,7 +99,7 @@
 | `service` | `counter` 送到出餐口，`table` 送到桌邊，`buffet` 客人自己到餐檯夾菜（先送空盤，再補餐檯） |
 | `features.wash`、`features.fire` | 盤子要不要洗、燒焦後會不會著火 |
 | `orderCycle` | 訂單順序，照順序循環。一張單可以有 1–3 樣；櫃檯關可以寫最多 4 份一樣的東西，就是「一批」，人少時自動減成 2 或 3 份（[BENCHMARK.md](../design/BENCHMARK.md) §4.7）；每樣送到就入帳，小費要整張單送完才給 |
-| `tutorial` | 有新東西：送出第一道菜才開始計時，最多等 60 秒 |
+| `tutorial` | 有新東西：送出第一道菜之前顯示教學提示。計時和來客跟一般關卡一樣 |
 | `doors`、`zones` | 分區的門和每一區。檢查和畫面標示用 |
 | `rush` | 人潮：這段時間的出單間隔乘上 `gapFactor` |
 | `change` | 半場變化：秒數、預告秒數、新的 `orderCycle`、打開哪些桌子或出餐口、畫面上的字 |

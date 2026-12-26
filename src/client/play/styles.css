@@ -269,6 +269,30 @@ ul {
   top: auto;
   bottom: 0.9rem;
 }
+/* 版本號：字小，點的範圍夠大。放在單子下面的空地 */
+/* 字貼著最下面，才不會碰到單子；可以點的範圍往上多留一些 */
+.version {
+  position: absolute;
+  z-index: 1;
+  right: 0.4rem;
+  bottom: 0;
+  display: grid;
+  place-items: end;
+  min-width: 7rem;
+  height: max(4.4rem, 44px);
+  padding: 0 0.6rem;
+  border: 0;
+  background: none;
+}
+.version span {
+  padding: 0.3rem 0.9rem 0.4rem;
+  border-radius: 1rem;
+  background: rgb(255 250 241 / 0.86);
+  color: var(--ink-2);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
 .account {
   gap: 0.5rem;
   max-width: 21rem;
@@ -516,6 +540,31 @@ input::placeholder {
   display: flex;
   gap: 0.8rem;
 }
+/* 手機打字時：這一列搬到鍵盤上面，蓋滿看得到的那一塊（位置見 ui/parts.tsx 的 useTyping） */
+.ui [data-typing="true"] {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: safe center;
+  gap: 0.6rem 1rem;
+  padding: 0 1.2rem;
+  overflow: hidden;
+  background: var(--cream);
+  box-shadow: 0 0 0 10rem var(--cream);
+  pointer-events: auto;
+}
+.ui [data-typing="true"] input {
+  flex: 1 1 14rem;
+  width: auto;
+}
+.ui [data-typing="true"] .line {
+  order: 1;
+  flex-basis: 100%;
+  font-size: 1.3rem;
+  line-height: 1.3;
+}
 /* ───────── 小視窗 ───────── */
 .veil {
   position: absolute;
@@ -568,6 +617,60 @@ input::placeholder {
 .dialog form {
   display: grid;
   gap: 1rem;
+}
+.notes > ol {
+  display: grid;
+  gap: 1.4rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.6rem 0.6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  list-style: none;
+}
+.notes h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+.notes small {
+  color: var(--ink-2);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.notes em {
+  padding: 0.2rem 0.9rem 0.3rem;
+  border-radius: 1rem;
+  background: var(--main);
+  color: #fff;
+  font-size: 1.2rem;
+  font-style: normal;
+}
+.notes ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notes ul li {
+  display: grid;
+  grid-template-columns: 4.6rem 1fr;
+  gap: 0.8rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.notes ul b {
+  align-self: start;
+  border-radius: 0.8rem;
+  background: var(--cream-2);
+  color: var(--ink-2);
+  text-align: center;
 }
 .who {
   display: flex;
@@ -628,6 +731,7 @@ input::placeholder {
 }
 .chip,
 .swatch {
+  position: relative;
   min-width: 4.4rem;
   height: 4.4rem;
   border: 0.3rem solid transparent;
@@ -641,6 +745,13 @@ input::placeholder {
 }
 .chip {
   padding: 0 1.3rem;
+}
+/* 小手機上看起來不到 44 px：點得到的範圍往外加到兩顆中間，外觀不變 */
+.chip::after,
+.swatch::after {
+  content: "";
+  position: absolute;
+  inset: -0.7rem;
 }
 .chip.cap {
   display: grid;
@@ -832,7 +943,7 @@ input::placeholder {
   height: 2.4rem;
   stroke-width: 3.4;
 }
-.rack .hat {
+.rack .face {
   flex: 1;
   min-width: 44px;
   padding-bottom: 0.4rem;
@@ -841,7 +952,7 @@ input::placeholder {
   width: 4.2rem;
   height: 3.6rem;
 }
-.rack .hat.on {
+.rack .face.on {
   margin: 0.2rem 0 0.3rem;
   padding: 0;
   border-radius: 1rem;
@@ -938,6 +1049,10 @@ input::placeholder {
 }
 .empty .pic {
   height: 8rem;
+}
+/* 空位，和朋友的樣子還沒拍好的時候：灰色剪影 */
+.empty .pic,
+.friends .pic.shade {
   filter: brightness(0) invert(0.62) sepia(0.3);
   opacity: 0.45;
 }
@@ -1115,6 +1230,10 @@ input::placeholder {
   font-size: 1.5rem;
   font-weight: 900;
 }
+/* 六個字的店名（商場美食廣場）在小手機上會比牌子寬 */
+.label b.long {
+  font-size: 1.3rem;
+}
 .hard {
   color: var(--sage-deep);
   font-size: 1.2rem;
@@ -1250,7 +1369,7 @@ input::placeholder {
   color: var(--ink-2);
 }
 
-/* ───────── 開場：提示卡 → 今日菜單 → 3、2、1 ───────── */
+/* ───────── 開場：提示卡 → 今日菜單 → 開工 ───────── */
 .intro {
   display: grid;
   place-items: center;
@@ -1357,16 +1476,17 @@ main.today {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 60rem;
+  width: 64rem;
   max-width: 100%;
 }
+/* 牌子的寬、成品和小圖的大小由 model/menu-fit.ts 算，這裡的內距要和那邊一致 */
 .hanger > .signboard {
   position: relative;
   z-index: 1;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   width: 100%;
-  height: 6.2rem;
+  height: 5.8rem;
   padding: 0 1rem;
   border-radius: 1.4rem;
   box-shadow:
@@ -1423,18 +1543,17 @@ main.today {
 }
 .hanger > ul {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 1.4rem;
+  gap: 1rem;
   width: 100%;
-  margin: 2.3rem 0 0;
+  margin: 2rem 0 0.6rem;
   padding: 0;
   list-style: none;
 }
 .hanger li {
   position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 18.6rem;
+  width: var(--card);
   display: grid;
   justify-items: center;
   align-content: start;
@@ -1469,9 +1588,9 @@ main.today {
 .hanger li::after {
   content: "";
   position: absolute;
-  top: -2.4rem;
+  top: -2.1rem;
   width: 0.35rem;
-  height: 2.9rem;
+  height: 2.6rem;
   border-radius: 0.2rem;
   background: linear-gradient(90deg, #8a6a48, #e6cda4, #8a6a48);
 }
@@ -1482,15 +1601,16 @@ main.today {
   right: 2.6rem;
 }
 .hanger .dish {
-  width: 11.2rem;
-  height: 8.8rem;
-  margin: 1.2rem 0 0.4rem;
+  width: var(--dish);
+  height: calc(var(--dish) * 0.78);
+  margin: 1rem 0 0.3rem;
   filter: drop-shadow(0 0.4rem 0.4rem rgb(69 49 31 / 0.3));
 }
 .hanger li > b {
-  margin-bottom: 0.6rem;
-  font-size: 2.1rem;
+  margin-bottom: 0.4rem;
+  font-size: var(--name);
   font-weight: 900;
+  line-height: 1.3;
   white-space: nowrap;
 }
 .hanger li small {
@@ -1501,48 +1621,46 @@ main.today {
 }
 .hanger .steps {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
+  gap: 0.4rem;
 }
 .hanger .prep {
   display: flex;
   align-items: center;
   gap: 0.1rem;
-  padding: 0.3rem 0.5rem;
+  padding: 0.25rem 0.3rem;
   border-radius: 1rem;
   background: var(--mist-light);
 }
 .hanger .prep .pic {
-  width: 3.1rem;
-  height: 2.9rem;
+  width: var(--icon);
+  height: calc(var(--icon) * 0.94);
 }
-/* 四道菜：盤子小一點，做法可以排兩行 */
-.n4 > ul {
-  gap: 1rem;
+/* 五道菜以上排兩行：成品在左，名字和做法在右 */
+.two li {
+  grid-template: auto 1fr / var(--dish) minmax(0, 1fr);
+  column-gap: 0.4rem;
+  align-items: center;
+  padding: 0.7rem 0.6rem;
 }
-.n4 .dish {
-  width: 9.6rem;
-  height: 7rem;
-  margin-top: 1.1rem;
+.two .dish {
+  grid-row: 1 / 3;
+  height: calc(var(--dish) * 0.8);
+  margin: 0;
 }
-.n4 li > b {
-  margin-bottom: 0.4rem;
-  font-size: 1.8rem;
+.two li > b {
+  margin: 0 0 0.2rem;
 }
-.n4 .steps {
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.n4 .prep .pic {
-  width: 2.3rem;
-  height: 2.3rem;
+.two .steps {
+  align-self: start;
 }
 .today > footer {
   display: flex;
   align-items: center;
   gap: 1rem;
-  width: 60rem;
+  width: 64rem;
   max-width: 100%;
   min-height: 5.6rem;
   margin-top: auto;
@@ -1621,8 +1739,9 @@ main.today {
   font-size: 1.9rem;
 }
 .today .seen small {
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .hold {
   display: grid;
@@ -2005,9 +2124,30 @@ main.today {
   font-size: 1.4rem;
   font-weight: 700;
 }
-.news .coach {
-  background: var(--ink);
-  color: var(--enamel);
+/* 教學提示：上緣正中間，半透明，幾秒後淡掉（model/bubbles.ts 的 coachBox 要對齊） */
+.coach {
+  position: absolute;
+  top: 0.8rem;
+  left: 50%;
+  max-width: 25.6rem;
+  height: 2.7rem;
+  padding: 0 1.2rem;
+  border-radius: 1.35rem;
+  background: rgb(69 49 31 / 0.72);
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 2.7rem;
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
+  transition:
+    opacity 0.5s,
+    visibility 0.5s;
+}
+.coach.off {
+  opacity: 0;
+  visibility: hidden;
 }
 /* 中途才來：上緣中間（model/bubbles.ts 的 waitingBox 要對齊），泡泡會避開 */
 .meanwhile {
@@ -2328,6 +2468,10 @@ main.result {
   gap: 1rem;
   margin-top: auto;
 }
+
+.bill footer.wait {
+  visibility: hidden;
+}
 .bill footer .btn {
   height: max(4.9rem, 44px);
   padding: 0;
@@ -2414,6 +2558,236 @@ main.result {
   border-radius: 1.4rem;
   background: linear-gradient(var(--main) 0 0) center / 60% 60% no-repeat var(--enamel);
   animation: tilt 2.4s infinite;
+}
+
+.rotate .full {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+  padding-top: 1.6rem;
+  border-top: 0.2rem solid var(--cream-edge);
+}
+
+/* ───────── 加到主畫面的教學：直的兩欄、橫的一排 ───────── */
+.guide {
+  position: absolute;
+  inset: 0;
+  z-index: 21;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  background: var(--cream-2);
+  font-size: 1.4rem;
+}
+.guide > * {
+  margin: 0.7rem 1.4rem;
+}
+.guide header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.guide header img {
+  width: 4.4rem;
+  height: 4.4rem;
+  border-radius: 1.1rem;
+  box-shadow: var(--shadow);
+}
+.guide h2 {
+  font-size: 2rem;
+  line-height: 1.25;
+}
+.guide header p {
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+.guide .room {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 0.8rem;
+  padding: 0.4rem 1.2rem;
+  border-radius: 1.2rem;
+  background: var(--enamel);
+  box-shadow: inset 0 0 0 0.25rem var(--yolk);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.guide .room b {
+  grid-area: 1 / 2 / span 2;
+  font-size: 3rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+.guide .room span {
+  max-width: 15rem;
+  color: var(--ink-2);
+  font-size: 1.2rem;
+}
+.guide ol {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  justify-content: center;
+  gap: 0.8rem;
+  min-height: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0.7rem;
+  border-radius: 1.6rem;
+  background: var(--enamel);
+  box-shadow: inset 0 -0.3rem 0 var(--cream-edge);
+}
+.guide li svg {
+  flex: 1;
+  min-height: 0;
+  /* 兩邊留給左上角的數字 */
+  max-width: calc(100% - 5.6rem);
+}
+/* 只在標點旁邊換行，「以網頁 App 打開」這種要找的字不會斷成兩半 */
+.guide li p {
+  max-width: 100%;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.guide li b {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--main);
+  color: var(--on-main);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.guide footer {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 1.2rem;
+  margin-bottom: 1rem;
+}
+.guide footer .soft {
+  font-size: 1.4rem;
+}
+.guide.tall {
+  grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+/* 沒有房號時第二列空著，其他的不能往上遞補：會變成按鈕被拉長 */
+.guide.tall footer {
+  grid-row: 4;
+}
+.guide.tall ol {
+  grid-row: 3;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+}
+/* 只有兩步：上下疊，圖在左字在右，不會變成又高又空的兩條 */
+.guide.tall ol:not(:has(li:nth-child(3))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.guide.tall ol:not(:has(li:nth-child(3))) li {
+  flex-direction: row;
+  justify-content: center;
+  gap: 1.6rem;
+  font-size: 1.7rem;
+}
+.guide.tall ol:not(:has(li:nth-child(3))) li svg {
+  flex: 0 1 40%;
+  height: 100%;
+  max-height: 22rem;
+}
+.guide.tall ol:not(:has(li:nth-child(3))) li p {
+  flex: 0 1 46%;
+  text-align: left;
+}
+.guide.tall .room {
+  justify-content: space-between;
+}
+.guide.tall .room span {
+  max-width: none;
+}
+.guide .case {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+}
+.guide .shop {
+  fill: var(--mist-light);
+}
+.guide .bar,
+.guide .sheet {
+  fill: #fff;
+  stroke: var(--cream-edge);
+  stroke-width: 1;
+}
+.guide .apps {
+  fill: var(--mist);
+}
+.guide .line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.guide .line.soft {
+  stroke: var(--cream-edge);
+  stroke-width: 2.4;
+}
+.guide .line.dots {
+  stroke-width: 2.4;
+}
+.guide .pick {
+  fill: color-mix(in srgb, var(--main) 14%, #fff);
+  stroke: var(--main);
+  stroke-width: 1.4;
+}
+/* 綠色按鈕上不用再圈一圈 */
+.guide .key ~ .finger circle {
+  display: none;
+}
+.guide .key {
+  fill: var(--main);
+}
+.guide .line.on-key {
+  stroke: #fff;
+}
+.guide .on {
+  fill: var(--main);
+}
+.guide .knob {
+  fill: #fff;
+}
+.guide .finger circle {
+  fill: color-mix(in srgb, var(--main) 22%, transparent);
+  stroke: var(--main);
+  stroke-width: 1.6;
+}
+.guide .finger path {
+  fill: #ffe3c7;
+  stroke: var(--ink);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
 }
 
 @keyframes pop {

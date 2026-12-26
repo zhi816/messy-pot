@@ -24,17 +24,17 @@
   "teaches": "切、組合、烤、裝盤、上桌：一種披薩做到熟",
   "tutorial": true,
   "size": [11, 9],
+  "starTune": {"1": [0.238, 0.524, 0.881], "2": [0.286, 0.476, 0.952], "3": [0.378, 0.694, 1.133], "4": [0.365, 0.714, 1.103]},
   "generated": {
     "rulesVersion": 5,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 68.2, "orders": 3, "fullScore": 210, "stars": [55, 130, 235]},
-      "2": {"intervalSec": 34.1, "orders": 6, "fullScore": 420, "stars": [160, 305, 490]},
-      "3": {"intervalSec": 25.6, "orders": 7, "fullScore": 490, "stars": [205, 405, 625]},
-      "4": {"intervalSec": 21.9, "orders": 9, "fullScore": 630, "stars": [275, 545, 835]}
+      "1": {"intervalSec": 68.2, "orders": 3, "fullScore": 210, "stars": [50, 110, 185]},
+      "2": {"intervalSec": 34.1, "orders": 6, "fullScore": 420, "stars": [120, 200, 400]},
+      "3": {"intervalSec": 25.6, "orders": 7, "fullScore": 490, "stars": [185, 340, 555]},
+      "4": {"intervalSec": 21.9, "orders": 9, "fullScore": 630, "stars": [230, 450, 695]}
     },
     "workSec": {"margherita": 42.981},
     "patienceSec": [128.9]
-  },
-  "starTune": {"1": [0.262, 0.619, 1.119], "2": [0.381, 0.726, 1.167], "3": [0.418, 0.827, 1.276], "4": [0.437, 0.865, 1.325]}
+  }
 }

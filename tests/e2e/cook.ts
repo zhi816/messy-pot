@@ -359,6 +359,7 @@ export async function gather(cooks: Cook[], level: string): Promise<string> {
 
 export async function startLevel(cooks: Cook[]): Promise<void> {
   await cooks[0]!.button(/^開始/).tap();
+  for (const c of cooks) await c.button(/^看好了/).tap({ timeout: 40_000 });
   for (const c of cooks) await c.phase('playing', 40_000);
 }
 

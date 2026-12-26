@@ -65,19 +65,13 @@ async function waitProgress(code: string, pid: string): Promise<void> {
 }
 
 /** 資料庫掛掉時只能開本來就解鎖的 1-1 */
-async function playOpen(code: string, clients: Client | Client[]): Promise<void> {
+async function playOpen(clients: Client | Client[]): Promise<void> {
   const all = Array.isArray(clients) ? clients : [clients];
   const host = all.find((c) => c.me === c.room?.host) ?? all[0]!;
   host.send({ t: 'pick', level: HOME[0]! });
   host.send({ t: 'start' });
   await host.phase('loading');
   for (const c of all) c.send({ t: 'loaded' });
-  await host.phase('countdown');
-  await inside(code, (r) => {
-    r.data!.startAt = 0;
-    r.commit();
-  });
-  for (const c of all) await c.ping();
   await host.phase('playing');
 }
 
@@ -124,7 +118,7 @@ describe('補載入進度', () => {
 
     const first = await newRoom();
     const played = await Client.join(first, owner);
-    await playOpen(first, played);
+    await playOpen(played);
     await finish(first, [played], 500);
 
     const code = await newRoom();
@@ -190,7 +184,7 @@ describe('補載入進度', () => {
     const code = await newRoom();
     await breakDb(code);
     const c = await Client.join(code, guest);
-    await playOpen(code, c);
+    await playOpen(c);
 
     await restoreDb(code);
     await pass(SERVER.dbRetryMs + 1000, [c]);
@@ -210,7 +204,7 @@ describe('補載入進度', () => {
     const p = await register();
     const first = await newRoom();
     const played = await Client.join(first, p);
-    await playOpen(first, played);
+    await playOpen(played);
     await finish(first, [played], 500);
 
     const code = await newRoom();
@@ -256,7 +250,7 @@ describe('補載入進度', () => {
 
     const code = await newRoom();
     const starters = await Promise.all([0, 1, 2, 3].map(() => Client.join(code)));
-    await playOpen(code, starters);
+    await playOpen(starters);
     const left = starters[0]!;
     const leftPid = left.player.id;
     const leftSeat = left.me;

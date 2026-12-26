@@ -15,6 +15,7 @@ import {
   skip,
   sleep,
   stubOf,
+  until,
 } from './helpers.ts';
 
 beforeAll(migrate);
@@ -82,7 +83,7 @@ describe('免費方案的用量', () => {
     await b.ping();
     skip(NET.awayGraceMs);
     await a.ping();
-    expect(a.room?.pause?.why).toBe('empty');
+    await until(() => a.room?.pause?.why === 'empty', '沒有人在，暫停');
     expect(await timerOf(code)).toBeNull();
     await evictDurableObject(stubOf(code));
     skip(NET.emptyPauseMs + 1000);

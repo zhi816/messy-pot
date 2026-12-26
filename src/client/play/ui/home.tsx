@@ -1,14 +1,16 @@
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { normalizeRoomCode } from '../../../shared/codes.ts';
 import { ROOM } from '../../../shared/config.ts';
+import { DEFAULT_LOOK } from '../../../shared/look.ts';
 import { parseName } from '../../../shared/name.ts';
 import type { Session } from '../../contract.ts';
 import type { Box } from '../model/bubbles.ts';
 import { MAX_STARS, totalStars } from '../model/hud.ts';
-import { starPic } from '../model/pictures.ts';
+import { VERSION } from '../model/notes.ts';
+import { bodyPic, starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
-import { Button, Pic } from './parts.tsx';
+import { Button, Pic, useTyping } from './parts.tsx';
 
 const NAME_SEGMENTER = new Intl.Segmenter('zh-Hant', { granularity: 'grapheme' });
 /** 最長 12 個家庭 ZWJ 表情符號（與 src/shared/name.ts 相同上限） */
@@ -29,7 +31,16 @@ export function NameField({ store }: { store: Store }) {
   const { identity } = store.platform;
   const [text, setText] = useState(identity.named.value ? identity.profile.value.name : '');
   const composing = useRef(false);
+  /** 打了字還沒存 */
+  const typed = useRef(false);
+  // 名字在別的地方換了（剛建好 ID、別台裝置改過）：沒在打字就跟著換
+  const current = identity.named.value ? identity.profile.value.name : '';
+  useLayoutEffect(() => {
+    if (!typed.current) setText(current);
+  }, [current]);
   const save = () => {
+    if (!typed.current) return;
+    typed.current = false;
     const name = parseName(text);
     if (name && name !== identity.profile.peek().name) identity.update({ name });
   };
@@ -37,8 +48,9 @@ export function NameField({ store }: { store: Store }) {
   const last = useRef(save);
   last.current = save;
   useLayoutEffect(() => () => last.current(), []);
+  const row = useTyping<HTMLLabelElement>();
   return (
-    <label class="field">
+    <label class="field" {...row}>
       <span>暱稱</span>
       <input
         value={text}
@@ -51,12 +63,14 @@ export function NameField({ store }: { store: Store }) {
         }}
         onCompositionEnd={(e) => {
           composing.current = false;
+          typed.current = true;
           const next = clipName(e.currentTarget.value);
           if (next !== e.currentTarget.value) e.currentTarget.value = next;
           setText(next);
         }}
         onInput={(e) => {
           const val = e.currentTarget.value;
+          typed.current = true;
           if (composing.current || (e as InputEvent).isComposing) {
             setText(val);
             return;
@@ -70,6 +84,11 @@ export function NameField({ store }: { store: Store }) {
           if (e.key === 'Enter') e.currentTarget.blur();
         }}
       />
+      {row['data-typing'] && (
+        <Button store={store} kind="main" onClick={() => {}}>
+          好了
+        </Button>
+      )}
     </label>
   );
 }
@@ -94,6 +113,9 @@ export function Home({ store }: { store: Store }) {
   const { login, records } = store.platform.saves;
   const code = normalizeRoomCode(text);
   const stars = totalStars(records.value);
+  const row = useTyping<HTMLFormElement>();
+  // 大廳的空位和還沒拍好的朋友都用這張剪影，在首頁先拍好
+  useEffect(() => store.director.want([bodyPic(DEFAULT_LOOK), starPic(false)], true), [store]);
 
   return (
     <main class="home">
@@ -113,6 +135,17 @@ export function Home({ store }: { store: Store }) {
           換造型
         </Button>
       </div>
+      <button
+        type="button"
+        class="version"
+        aria-label={`目前版本 ${VERSION}，看更新內容`}
+        onClick={() => {
+          store.audio.ui('tap');
+          store.sheet.value = 'notes';
+        }}
+      >
+        <span>v{VERSION}</span>
+      </button>
       <Counter>
         {invited && <h2>朋友找你一起煮</h2>}
         <NameField store={store} />
@@ -141,6 +174,7 @@ export function Home({ store }: { store: Store }) {
             <p class="or">或加入朋友的房間</p>
             <form
               class="join"
+              {...row}
               onSubmit={(e) => {
                 e.preventDefault();
                 if (code) store.join(code, false);

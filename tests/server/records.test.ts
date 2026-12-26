@@ -274,11 +274,8 @@ describe('資料庫出問題', () => {
     c.send({ t: 'start' });
     await c.phase('loading');
     c.send({ t: 'loaded' });
-    await c.phase('countdown');
+    await c.phase('playing');
     await inside(code, (r) => {
-      const { data } = r;
-      data!.startAt = 0;
-      r.commit();
       const game = r.flow!.game!;
       while (!game.over) game.step();
       Object.assign(game, { score: 500 });

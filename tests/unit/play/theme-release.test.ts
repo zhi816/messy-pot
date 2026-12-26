@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Cast, type DollBook } from '../../../src/client/play/scene/cast.ts';
 import type { Part } from '../../../src/client/play/scene/kit.ts';
 import { Kit, type Manifest } from '../../../src/client/play/scene/kit.ts';
 import { levelById } from '../../../src/shared/levels/index.ts';
@@ -81,15 +82,26 @@ async function makeBaseKit(): Promise<Kit> {
   const foods = JSON.parse(
     readFileSync(new URL('../../../assets/glb/ingredients/foods.json', import.meta.url), 'utf8'),
   );
-  const [kitchen, items, chef, food] = await Promise.all(
+  const dolls = JSON.parse(
+    readFileSync(new URL('../../../assets/glb/characters/dolls.json', import.meta.url), 'utf8'),
+  ) as DollBook;
+  const [kitchen, items, chef, food, cast] = await Promise.all(
     [
       'kitchen/kitchen-kit-lite.glb',
       'ingredients/items.glb',
       'characters/chef.glb',
       'ingredients/foods-lite.glb',
+      'characters/dolls-lite.glb',
     ].map(loadRealFile),
   );
-  return new Kit([kitchen!, items!, chef!, manifest, { parts: food!, book: foods }]);
+  return new Kit([
+    kitchen!,
+    items!,
+    chef!,
+    manifest,
+    { parts: food!, book: foods },
+    new Cast({ parts: cast!, book: dolls }),
+  ]);
 }
 
 describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
@@ -112,7 +124,8 @@ describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
     expect(countLoads('shops/4-1-lite.glb')).toBe(1);
     expect(countLoads('shops/tools.glb')).toBe(1);
     expect(countLoads('dining/dining-lite.glb')).toBe(1);
-    expect(countLoads('characters/dolls-lite.glb')).toBe(1);
+    // 公仔跟著基本模型（loadKit）載入一次，店面不再自己載
+    expect(countLoads('characters/dolls-lite.glb')).toBe(0);
     expect(countLoads('guests/guests-lite.glb')).toBe(1);
 
     expect(await theme.loadTheme(kit, lv15)).not.toBeNull();
@@ -143,7 +156,8 @@ describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
     expect(countLoads('shops/4-1-lite.glb')).toBe(2);
     expect(countLoads('shops/tools.glb')).toBe(2);
     expect(countLoads('dining/dining-lite.glb')).toBe(1);
-    expect(countLoads('characters/dolls-lite.glb')).toBe(1);
+    // 公仔跟著基本模型（loadKit）載入一次，店面不再自己載
+    expect(countLoads('characters/dolls-lite.glb')).toBe(0);
     expect(countLoads('guests/guests-lite.glb')).toBe(1);
   });
 

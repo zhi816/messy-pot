@@ -80,6 +80,8 @@ export class GameRoom extends DurableObject<Env> {
     const saved = kv.get<RoomData>('room');
     // 補上預設值：更新程式後，舊房間的存檔可能少了新欄位
     this.data = saved ? { ...newRoom(saved.code, saved.epoch), ...saved } : null;
+    // 0.1.2 以前有 3、2、1 的階段；剛好停在那裡的房間當成還在看菜單
+    if ((this.data?.phase as string) === 'countdown') this.data!.phase = 'loading';
     this.persisted = this.data !== null;
     if (!this.data) {
       // 還沒寫入的 ?open=1 草稿碰上重啟：接回連線，仍用同一套房間時鐘
@@ -493,11 +495,11 @@ export class GameRoom extends DurableObject<Env> {
         this.roomDirty = true;
         break;
       case 'start':
-        if (isHost && lobby && unlockedLevels(data).includes(data.level)) flow.start(now, true);
+        if (isHost && lobby && unlockedLevels(data).includes(data.level)) flow.start(now);
         break;
       case 'again':
         if (!isHost || data.phase !== 'result') break;
-        if (!isSoon(data.level)) flow.start(now, false);
+        if (!isSoon(data.level)) flow.start(now);
         else {
           // 玩到一半剛好重新部署、這關被鎖起來：回去選別關
           flow.toLobby(now);

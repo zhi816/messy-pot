@@ -3,7 +3,7 @@ import { LOGIN, parseLogin } from '../../../shared/login.ts';
 import type { SignInAnswer, SignInResult } from '../../contract.ts';
 import { totalStars } from '../model/hud.ts';
 import type { Store } from '../store.ts';
-import { Button, Dialog, Star } from './parts.tsx';
+import { Button, Dialog, Star, useTyping } from './parts.tsx';
 
 const TROUBLE = {
   invalid: `用 ${LOGIN.min} 到 ${LOGIN.max} 個字，只用中文、英文、數字，不要有空格`,
@@ -24,6 +24,7 @@ export function Login({ store }: { store: Store }) {
   /** 注音、拼音選字時按的 Enter 是選字，不是送出 */
   const composing = useRef(false);
   const id = parseLogin(text);
+  const row = useTyping<HTMLFormElement>();
 
   const go = async (answer?: SignInAnswer) => {
     if (!id || busy) return;
@@ -81,6 +82,7 @@ export function Login({ store }: { store: Store }) {
   return (
     <Dialog title="你的 ID" onClose={close}>
       <form
+        {...row}
         onSubmit={(e) => {
           e.preventDefault();
           if (!composing.current) void go();
