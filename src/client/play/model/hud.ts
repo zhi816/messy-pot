@@ -435,6 +435,8 @@ const NOPE: Readonly<Record<EventMap['nope']['why'], string>> = {
   wait: '先等前面的客人結帳',
   incomplete: '料還沒組齊，組好再進烤箱',
   full: '餐檯已經滿了',
+  cut: '先切一切',
+  bread: '先沾粉',
 };
 
 const detail = (e: GameEvent): Record<string, unknown> =>

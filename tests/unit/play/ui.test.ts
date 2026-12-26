@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { type Signal, signal } from '@preact/signals';
 import { h, render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hudBoxes } from '../../../src/client/play/model/bubbles.ts';
 import { partSteps } from '../../../src/client/play/model/hud.ts';
 import { CHARACTERS } from '../../../src/client/play/model/looks.ts';
 import { standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
@@ -255,12 +256,26 @@ describe('遊戲中版面', () => {
     expect(css).toMatch(/\.rail-card\s*\{[^}]*height:\s*max\(4\.8rem, 44px\)/s);
   });
 
-  it('按鈕至少 44 px；時間和暫停隔 8 px 以上', () => {
+  it('按鈕至少 44 px；時間和暫停同一排、一樣高、左右隔 8 px 以上（試玩問題 31）', () => {
     expect(css).toMatch(/\.btn\s*\{[^}]*min-height:\s*max\(4\.6rem, 44px\)/s);
     expect(css).toMatch(/\.hud \.btn\.round\s*\{[^}]*height:\s*var\(--hit\)/s);
-    // 時間：上緣 0.6、高 3.6、厚邊 0.25 rem
-    expect(css).toMatch(/\.clock\s*\{[^}]*height:\s*3\.6rem/s);
-    expect(css).toMatch(/\.hud \.pause\s*\{[^}]*top:\s*calc\(4\.45rem \+ 8px\)/s);
+    // 時間的上緣和高度跟暫停一樣，右邊讓出暫停和至少 8 px
+    expect(css).toMatch(/\.score,\s*\.clock\s*\{[^}]*top:\s*0\.6rem/s);
+    expect(css).toMatch(/\.hud \.pause\s*\{[^}]*top:\s*0\.6rem/s);
+    expect(css).toMatch(
+      /\.clock\s*\{[^}]*right:\s*calc\(0\.6rem \+ var\(--hit\) \+ max\(0\.8rem, 8px\)\)[^}]*height:\s*var\(--hit\)/s,
+    );
+    for (const [w, u] of [
+      [667, 0.9],
+      [844, 1.04],
+      [932, 1.15],
+    ] as const) {
+      const [, , time, pause] = hudBoxes(w, u, { top: 0, right: 47, bottom: 21, left: 47 });
+      expect([time!.y, time!.h]).toEqual([pause!.y, pause!.h]);
+      expect(pause!.x - time!.x - time!.w).toBeGreaterThanOrEqual(7.99);
+      expect(pause!.w).toBeGreaterThanOrEqual(44);
+      expect(pause!.x + pause!.w).toBeLessThanOrEqual(w - 47);
+    }
   });
 
   it('底欄的小圖：放得下、三道菜以內不縮小，圖還沒拍好也排得出來', async () => {
