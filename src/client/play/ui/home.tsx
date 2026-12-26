@@ -95,8 +95,8 @@ export function NameField({ store }: { store: Store }) {
   );
 }
 
-/** 首頁、邀請連結、進房中共用：上面一塊招牌，下面一張單子 */
-function Counter({ children }: { children: ComponentChildren }) {
+/** 首頁、邀請連結、進房中共用：上面一塊招牌，下面一張單子。below 放單子下面、版本號左邊的空地 */
+function Counter({ children, below }: { children: ComponentChildren; below?: ComponentChildren }) {
   return (
     <section class="side">
       <h1 class="logo signboard" aria-label="一鍋亂">
@@ -105,6 +105,7 @@ function Counter({ children }: { children: ComponentChildren }) {
         <b>亂</b>
       </h1>
       <div class="ticket">{children}</div>
+      {below}
     </section>
   );
 }
@@ -137,7 +138,6 @@ export function Home({ store }: { store: Store }) {
         <Button store={store} icon="shirt" onClick={() => (store.sheet.value = 'look')}>
           換造型
         </Button>
-        <UpdateNotice store={store} />
       </div>
       <button
         type="button"
@@ -150,7 +150,7 @@ export function Home({ store }: { store: Store }) {
       >
         <span>v{VERSION}</span>
       </button>
-      <Counter>
+      <Counter below={<UpdateNotice store={store} />}>
         {invited && <h2>朋友找你一起煮</h2>}
         <NameField store={store} />
         {invited ? (

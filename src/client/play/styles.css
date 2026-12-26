@@ -269,13 +269,20 @@ ul {
   top: auto;
   bottom: 0.9rem;
 }
-/* 遊戲更新了，請大家重新整理。首頁接在「換造型」旁邊，大廳是選關清單最上面一條 */
+/* 遊戲更新了，請大家重新整理。大廳是選關清單最上面一條；首頁在單子下面的空地，不蓋角色也不碰版本號 */
 .update .btn {
-  gap: 0.9rem;
   padding: 0 0.7rem 0.2rem 1.4rem;
   background: var(--mist-deep);
   color: var(--enamel);
   font-size: 1.5rem;
+}
+.update b {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  font-weight: 900;
 }
 .update span {
   padding: 0.5rem 1.1rem 0.6rem;
@@ -284,9 +291,33 @@ ul {
   color: var(--ink);
 }
 .levels > .update .btn {
-  justify-content: space-between;
   width: 100%;
   border-radius: 0;
+}
+/* 空地很矮：看得到的牌子小一點，點得到的範圍往下留滿 44 px */
+.side > .update {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 0.9rem;
+}
+.side > .update .btn {
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.side > .update b {
+  height: 3.6rem;
+  padding: 0 0.5rem 0.1rem 1.2rem;
+  border-radius: 1.2rem;
+  background: var(--mist-deep);
+  box-shadow: 0 0.3rem 0 var(--wood-dark);
+}
+.side > .update span {
+  padding: 0.35rem 1rem 0.45rem;
+  border-radius: 0.9rem;
+  font-size: 1.4rem;
 }
 /* 版本號：字小，點的範圍夠大。放在單子下面的空地 */
 /* 字貼著最下面，才不會碰到單子；可以點的範圍往上多留一些 */

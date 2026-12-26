@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { type BrowserContext, expect, test } from '@playwright/test';
+import { type BrowserContext, expect, type Locator, type Page, test } from '@playwright/test';
 import { Cook, closeAll, gather, startLevel } from './cook.ts';
 
 /**
@@ -16,6 +16,28 @@ async function online(context: BrowserContext) {
     return site.version === null ? route.continue() : route.fulfill({ json: { version: site.version } });
   });
   return site;
+}
+
+/** 首頁的提醒整個在畫面裡，不碰單子、版本號和換造型，底下也沒有角色或地墊 */
+async function clear(page: Page, notice: Locator) {
+  const box = async (at: Locator) => (await at.boundingBox())!;
+  const a = await box(notice);
+  expect(a.height, '手指按得到').toBeGreaterThanOrEqual(44);
+  expect(a.y + a.height, '沒有超出畫面').toBeLessThanOrEqual(page.viewportSize()!.height);
+  for (const name of ['.ticket', '.version', '.corner.low .btn']) {
+    const b = await box(page.locator(name));
+    const apart =
+      a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height;
+    expect(apart, `提醒不碰 ${name}：${JSON.stringify({ a, b })}`).toBe(true);
+  }
+  // 只留 3D 畫面拍提醒那一塊，再把 3D 畫面也清空拍一次：一模一樣才是底下沒有東西
+  const under = (clip: string) =>
+    page.screenshot({
+      clip: { x: a.x, y: a.y, width: a.width, height: a.height },
+      style: `.ui { visibility: hidden !important; } .ui * { visibility: hidden !important; } ${clip}`,
+    });
+  const [seen, empty] = [await under(''), await under('#stage { object-position: -9999px 0; }')];
+  expect(seen.equals(empty), '提醒底下沒有角色').toBe(true);
 }
 
 for (const [width, height] of [
@@ -43,7 +65,18 @@ for (const [width, height] of [
     await shot('首頁_改前');
     site.version = '9.9.9';
     await expect(notice).toBeVisible({ timeout: 40_000 });
+    await page.waitForTimeout(1000);
     await shot('首頁_改後');
+    await clear(page, notice);
+    // 朋友的邀請連結多一行字，單子比較長，一樣要放得下
+    await page.goto('/r/ABCD');
+    await expect(page.getByText('朋友找你一起煮')).toBeVisible();
+    await expect(notice).toBeVisible({ timeout: 40_000 });
+    await page.waitForTimeout(3000);
+    await shot('邀請頁_改後');
+    await clear(page, notice);
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: '換造型' })).toBeVisible();
     site.version = null;
     await expect(notice).toHaveCount(0, { timeout: 40_000 });
 
@@ -66,7 +99,13 @@ for (const [width, height] of [
     await page.getByText('結束這一關，回去選關？').waitFor();
     await me.button('回選關').tap();
     await expect(page.locator('main.lobby')).toBeVisible();
+    // 玩完回來大家都要重新按準備；提醒出現不會把按好的取消
+    const ready = () => me.room!.seats.find((s) => s.name === '阿明')?.ready;
+    expect(ready(), '玩完回來重新準備').toBe(false);
+    await friend.button('準備').tap();
+    await expect.poll(ready).toBe(true);
     await expect(notice).toBeVisible({ timeout: 40_000 });
+    expect(ready(), '提醒出現後還是準備好').toBe(true);
     await page.waitForTimeout(1500);
     await shot('大廳_改後');
     const box = (await notice.boundingBox())!;
@@ -82,5 +121,6 @@ for (const [width, height] of [
     await expect(page.getByText('阿明').first()).toBeVisible();
     await page.waitForTimeout(1000);
     await expect(notice).toHaveCount(0);
+    expect(ready(), '有人重新整理，朋友還是準備好').toBe(true);
   });
 }
