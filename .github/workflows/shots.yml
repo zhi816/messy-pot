@@ -12,14 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [play41, play42, play43, play51, play52, rush, after, before]
+        what: [after, before]
         include:
-          - { what: play41, args: '-g 4-1：進店', ref: '' }
-          - { what: play42, args: '-g 4-2：進店', ref: '' }
-          - { what: play43, args: '-g 4-3：進店', ref: '' }
-          - { what: play51, args: '-g 5-1：進店', ref: '' }
-          - { what: play52, args: '-g 5-2：進店', ref: '' }
-          - { what: rush, args: '-g 最後', ref: '' }
           - { what: after, args: '-g 音樂開關', ref: '' }
           - { what: before, args: '-g 音樂開關', ref: mac/browser-test }
     runs-on: ubuntu-latest
