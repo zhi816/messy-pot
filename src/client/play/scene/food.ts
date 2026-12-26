@@ -515,7 +515,7 @@ export function dishShape(kit: Kit, ware: Ware | null, parts: readonly Part[]): 
 export function breadingShape(kit: Kit): Shape {
   return fuse(
     put(recolor(kit.item('ware_bowl'), '#5f93ad'), { s: [2.9, 2.3, 2.9] }),
-    put(recolor(kit.item('ware_soupfill'), '#e7ad4a'), { y: 0.19, s: [2.85, 3, 2.85] }),
+    put(recolor(kit.item('ware_soupfill'), '#f4d690'), { y: 0.19, s: [2.85, 3, 2.85] }),
     put(kit.item('item_drumstick_breaded'), { x: -0.06, y: 0.205, z: -0.06, ry: 0.6, s: 1.15 }),
     put(kit.item('item_shrimp_breaded'), { x: 0.07, y: 0.215, z: 0.07, ry: -0.5, s: 1.15 }),
   );

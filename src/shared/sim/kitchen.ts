@@ -237,7 +237,7 @@ export class Kitchen {
         return nope();
       case 'board': {
         if (!st.i) {
-          if (!this.menu.canCut(p)) return nope();
+          if (!this.menu.canCut(p)) return nope(this.menu.canBread(p) ? 'bread' : 'wrong');
           put();
           st.w = { d: 0, n: RULES.cutTicks };
           return { do: 'work', put: p };
@@ -255,7 +255,10 @@ export class Kitchen {
       case 'stove': {
         const process = station.item as Process;
         const s = this.menu.canCook(process, p);
-        if (s === 0) return nope(this.menu.isIncomplete(process, p) ? 'incomplete' : 'wrong');
+        if (s === 0)
+          return nope(
+            this.stepBefore(process, p) ?? (this.menu.isIncomplete(process, p) ? 'incomplete' : 'wrong'),
+          );
         if (st.cook) return nope('busy');
         st.cook = { p, s, k: tick };
         hands.hold = null;
@@ -268,7 +271,8 @@ export class Kitchen {
         return { do: 'take', p: next };
       }
       case 'breading': {
-        if (!this.menu.canBread(p)) return nope();
+        if (!this.menu.canBread(p))
+          return nope(this.menu.canCut(p) && this.menu.canBread(`${p}+`) ? 'cut' : 'wrong');
         const next = `${p}^`;
         hands.hold = { t: 'food', p: next };
         return { do: 'bread', p: next };
@@ -296,6 +300,13 @@ export class Kitchen {
       default:
         return nope();
     }
+  }
+
+  /** 要沾粉的料還差哪一步才能下鍋（問題 23）：切或沾粉，講出來，不要只說放不進去 */
+  private stepBefore(process: Process, p: Part): 'cut' | 'bread' | null {
+    const fries = (x: Part) => this.menu.canBread(x) && this.menu.canCook(process, `${x}^`) > 0;
+    if (fries(p)) return 'bread';
+    return this.menu.canCut(p) && fries(`${p}+`) ? 'cut' : null;
   }
 
   private withDirty(hands: Hands, d: number, station: Station, st: StationState): Outcome {
