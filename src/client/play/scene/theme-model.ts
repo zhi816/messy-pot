@@ -217,6 +217,8 @@ function ownRectOf(rect: ScreenRect, index: number, w: number, h: number): Scree
 
 /** 廚房盤架／檯面上盤子的放大倍率（不動 kit.plate 1.2 與客人桌基準 1.0） */
 export const KITCHEN_PLATE_SCALE = 1.3;
+/** 工作檯上先備飲料／冰淇淋的放大倍率：1.8x 讓手機畫面一眼看得出檯面已備好，端回客人桌自動恢復原大小 */
+export const KITCHEN_DRINK_SCALE = 1.8;
 /** 新店面水槽內盤子的縮放上限，避免穿過水龍頭、水面與瀝水架邊框 */
 export const SINK_CLEAN_SCALE = 0.59;
 export const SINK_DIRTY_SCALE = 0.68;

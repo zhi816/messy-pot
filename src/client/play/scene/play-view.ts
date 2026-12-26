@@ -2,7 +2,7 @@ import type { Group, Material, Mesh } from 'three';
 import type { Json } from '../../../shared/entities.ts';
 import type { Terrain } from '../../../shared/levels/terrain.ts';
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
-import { cookedPart, recipeOf } from '../../../shared/recipes.ts';
+import { cookedPart, RECIPES, recipeOf } from '../../../shared/recipes.ts';
 import { heatState } from '../../../shared/sim/cooking.ts';
 import { RULES } from '../../../shared/sim/rules.ts';
 import {
@@ -47,7 +47,13 @@ import { buildKitchen, CHAIR, topHeight } from './kitchen.ts';
 import { guestShape } from './old-guests.ts';
 import { box, disc, EMPTY, fuse, lathe, put, ring, type Shape } from './shape.ts';
 import { geometryOf, type Stage } from './stage.ts';
-import { type GuestPose, KITCHEN_PLATE_SCALE, type Theme, WALK_FRAMES } from './theme-model.ts';
+import {
+  type GuestPose,
+  KITCHEN_DRINK_SCALE,
+  KITCHEN_PLATE_SCALE,
+  type Theme,
+  WALK_FRAMES,
+} from './theme-model.ts';
 
 /** 模型 → 顯示卡裡的形狀，同樣的東西只做一份 */
 class Shelf {
@@ -83,10 +89,19 @@ export function kitchenPlateScale(
   return theme?.stack(s as Station, dirty) ?? KITCHEN_PLATE_SCALE;
 }
 
-/** 廚房格位上單一物品（spot.item）的縮放倍率：只有非客人桌上的盤子放大 */
+/** 不需盛盤的獨立飲品／冰品（可樂、冰淇淋、奶茶等）：僅放在非客人桌的工作檯上放大，端回客人桌恢復原尺寸 */
+const COUNTER_DRINK_PARTS = new Set<string>(
+  Object.values(RECIPES)
+    .filter((r) => r.container === null || r.dispense)
+    .flatMap((r) => (r.dispense ? [r.dispense.item, ...r.parts] : r.parts)),
+);
+
+/** 廚房格位上單一物品（spot.item）的縮放倍率：非客人桌上的盤子放大 1.3x、飲料／冰淇淋放大 1.8x；客人桌維持 1 */
 export function kitchenItemScale(s: Pick<Station, 'kind'>, ware: Ware, item: Item | undefined): number {
-  if (ware !== 'plate' || s.kind === 'chair' || s.kind === 'table') return 1;
-  return item?.t === 'plate' ? KITCHEN_PLATE_SCALE : 1;
+  if (s.kind === 'chair' || s.kind === 'table' || !item) return 1;
+  if (item.t === 'food' && COUNTER_DRINK_PARTS.has(item.p)) return KITCHEN_DRINK_SCALE;
+  if (ware !== 'plate') return 1;
+  return item.t === 'plate' ? KITCHEN_PLATE_SCALE : 1;
 }
 
 /** 一個位置上的東西：換了就彈一下，沒有就藏起來 */
