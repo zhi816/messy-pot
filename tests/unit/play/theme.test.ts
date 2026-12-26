@@ -524,7 +524,7 @@ describe('W63：單畫面新店面', () => {
       [
         'kitchen/kitchen-kit-lite.glb',
         'ingredients/items.glb',
-        'characters/chef.glb',
+        'guests/old-guests.glb',
         'ingredients/foods-lite.glb',
         'dining/dining-lite.glb',
         'characters/dolls-lite.glb',
