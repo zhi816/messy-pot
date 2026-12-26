@@ -29,6 +29,7 @@ import {
   type Sources,
   Theme,
   WALK_FRAMES,
+  withoutRedFloorFrame,
 } from '../../../src/client/play/scene/theme-model.ts';
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
@@ -610,4 +611,29 @@ describe('W63：單畫面新店面', () => {
       view.dispose();
     });
   }
+});
+
+describe('4-4 地板紅線框拿掉（問題 50）', () => {
+  it('只有貼地板的 cloth 改成勾縫色，高一點的紅色裝飾不動', () => {
+    const book = shops as unknown as Book;
+    const cloth = book.slots.indexOf('cloth');
+    const grout = book.slots.indexOf('grout');
+    expect(cloth).toBeGreaterThanOrEqual(0);
+    expect(grout).toBeGreaterThanOrEqual(0);
+    const part: Part = {
+      name: 'shop_4-4',
+      p: new Float32Array([0, 0.002, 0, 1, 0.002, 0, 0, 0.5, 0]),
+      n: new Float32Array(9),
+      i: new Uint32Array([0, 1, 2]),
+      tag: new Float32Array([1, cloth / 63, 0.5, 0, 1, cloth / 63, 0.5, 0, 1, cloth / 63, 0.5, 0]),
+      extras: {},
+      pivot: [0, 0, 0],
+    };
+    const [out] = withoutRedFloorFrame([part], book);
+    expect(Math.round(out!.tag![1]! * 63)).toBe(grout);
+    expect(Math.round(out!.tag![5]! * 63)).toBe(grout);
+    expect(Math.round(out!.tag![9]! * 63)).toBe(cloth);
+    // 原零件不被改掉
+    expect(Math.round(part.tag![1]! * 63)).toBe(cloth);
+  });
 });

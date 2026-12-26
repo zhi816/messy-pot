@@ -76,8 +76,10 @@ const keyOf = (level: LevelDef, width: number, height: number, u: number, safe: 
 /**
  * 鏡頭用的安全區：右上那一排（時間、暫停）或分數牌會蓋到工作站的關卡，上面多留一點，
  * 廚房往下移；雙畫面的門墊中間被食譜欄擋住的關卡，下面多留一點，整張圖往上讓（問題 48）。
- * 其他關卡原樣不動。介面本身照真正的安全區擺。
+ * 4-4 客人站在下緣，鏡頭原本貼住最後一排、後牆被裁掉，上面固定多留一點把視角拉遠
+ * （宇 2026-12-26 20:11）。其他關卡原樣不動。介面本身照真正的安全區擺。
  */
+const BACK_WALL_ROOM: Readonly<Record<string, number>> = { '4-4': 20 };
 export function cameraSafe(level: LevelDef, width: number, height: number, u: number, safe: Insets): Insets {
   const key = keyOf(level, width, height, u, safe);
   let room = rooms.get(key);
@@ -90,7 +92,7 @@ export function cameraSafe(level: LevelDef, width: number, height: number, u: nu
         top: safe.top + top,
         bottom: safe.bottom + bottom,
       }).some((station) => [score!, clock!, pause!].some((button) => overlaps(station, button)));
-    let top = 0;
+    let top = BACK_WALL_ROOM[level.id] ?? 0;
     // 問題 48：雙畫面的門墊中間不能落在食譜欄（連凸出的盤子和菜名）後面，
     // 不然點門墊會打開食譜、角色不走。下面多留一點，整張圖往上讓。
     const layout = createScreenLayout(level, map);

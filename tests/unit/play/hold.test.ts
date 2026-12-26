@@ -19,8 +19,11 @@ import { boardTops, bodyBox, placeHeld, placeTags } from '../../../src/client/pl
 import {
   fitKitchen,
   fitScreen,
+  project,
   railHeight,
   SHOP_LEVELS,
+  TILE,
+  wallShown,
   worldX,
   worldZ,
 } from '../../../src/client/play/model/view.ts';
@@ -173,6 +176,37 @@ describe('時間、暫停和分數牌不蓋工作站（審 #111 時發現）', (
         id,
       ).toBe(true);
       expect(cameraSafe(level, w, h, u, safe).top, id).toBeGreaterThan(0);
+    }
+  });
+
+  it('4-4 視角拉遠：後牆露出來，最後一排不貼上緣（宇 2026-12-26）', () => {
+    const level = levelById('4-4')!;
+    const map = parseLevel(level);
+    const rect = wholeMap(map);
+    for (const [w, h] of [
+      [852, 393],
+      [667, 325],
+    ] as const) {
+      const u = uOf(w, h);
+      const camera = cameraSafe(level, w, h, u, safe);
+      expect(camera.top, `${w}×${h}`).toBeGreaterThanOrEqual(20);
+      const { world } = fitScreen(
+        w,
+        h,
+        u,
+        camera,
+        [map.grid.w, map.grid.h],
+        rect,
+        standsIn(level, rect),
+        SHOP_LEVELS.has(level.id),
+      );
+      // 後牆露出來的那條上緣要在畫面裡，最後一排工作站離上緣有一段距離
+      expect(
+        project(world, 0, wallShown(h), -(map.grid.h / 2) * TILE - 0.29).y,
+        `${w}×${h} 後牆`,
+      ).toBeGreaterThanOrEqual(0);
+      const tops = stationTops(level, map, w, h, u, camera);
+      expect(Math.min(...tops.map((t) => t.y)), `${w}×${h} 最後一排`).toBeGreaterThanOrEqual(23);
     }
   });
 
