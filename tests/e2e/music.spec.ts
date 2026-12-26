@@ -107,7 +107,8 @@ for (const [i, level] of LEVELS.filter((l) => !isSoon(l.id)).entries()) {
 const reachable = async (...buttons: Locator[]) => {
   for (const b of buttons) {
     const box = (await b.boundingBox())!;
-    expect(Math.min(box.width, box.height), (await b.getAttribute('aria-label')) ?? '').toBeGreaterThanOrEqual(44);
+    const name = (await b.getAttribute('aria-label')) ?? '';
+    expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(44);
   }
 };
 
