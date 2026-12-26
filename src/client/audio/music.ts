@@ -10,6 +10,8 @@ export interface Music {
   play(set: TrackSet | null, rush: boolean): void;
   /** 音量是 0 就不下載、不解碼、不播 */
   hear(on: boolean): void;
+  /** 遊戲暫停時停下來，放開後從停下的地方接著播 */
+  hold(on: boolean): void;
   stop(): void;
 }
 
@@ -57,16 +59,20 @@ export function createMusic(ctx: BaseAudioContext, out: AudioNode, load = downlo
   let rush = false;
   let audible = false;
   let playing: Playing | null = null;
+  let held = false;
+  /** 暫停時停在哪一首的第幾秒 */
+  let rest: { track: Track; from: number } | null = null;
   let loading: TrackSet | null = null;
 
-  const active = (): TrackSet | null => (audible ? set : null);
+  const active = (): TrackSet | null => (audible && !held ? set : null);
 
   const fadeOut = (at: number, seconds: number): void => {
     if (!playing) return;
     const { gain, source, track } = playing;
     gain.gain.setTargetAtTime(0, at, seconds / 4);
     source.stop(at + seconds);
-    ready.delete(track);
+    // 暫停只是停一下，解開的聲音留著
+    if (!held) ready.delete(track);
     playing = null;
   };
 
@@ -75,6 +81,8 @@ export function createMusic(ctx: BaseAudioContext, out: AudioNode, load = downlo
     // 主曲換快版要對在拍子上；其他時候慢慢進來
     const at = playing ? nextBeat(playing.at, playing.track.bpm, now) : now;
     const fadeIn = playing ? 0.04 : 0.6;
+    const from = !playing && rest?.track === track ? rest.from : 0;
+    rest = null;
     fadeOut(at, 0.3);
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
@@ -86,8 +94,8 @@ export function createMusic(ctx: BaseAudioContext, out: AudioNode, load = downlo
     gain.gain.setTargetAtTime(1, at, fadeIn / 4);
     source.connect(gain).connect(out);
     source.onended = () => gain.disconnect();
-    source.start(at, PAD);
-    playing = { track, source, gain, at };
+    source.start(at, PAD + from);
+    playing = { track, source, gain, at: at - from };
   };
 
   const sync = (): void => {
@@ -96,7 +104,7 @@ export function createMusic(ctx: BaseAudioContext, out: AudioNode, load = downlo
       fadeOut(ctx.currentTime, 0.4);
     }
     if (!want) {
-      ready.clear();
+      if (!held || !audible) ready.clear();
       return;
     }
     // 快版還沒好就繼續播主曲
@@ -151,7 +159,10 @@ export function createMusic(ctx: BaseAudioContext, out: AudioNode, load = downlo
   return {
     play(next, nextRush) {
       if (next === set && nextRush === rush) return;
-      if (next !== set) ready.clear();
+      if (next !== set) {
+        ready.clear();
+        rest = null;
+      }
       set = next;
       rush = nextRush;
       update();
@@ -159,6 +170,16 @@ export function createMusic(ctx: BaseAudioContext, out: AudioNode, load = downlo
     hear(on) {
       if (on === audible) return;
       audible = on;
+      rest = null;
+      update();
+    },
+    hold(on) {
+      if (on === held) return;
+      held = on;
+      if (on && playing) {
+        const { track, at } = playing;
+        rest = { track, from: Math.max(0, ctx.currentTime - at) % track.loop };
+      }
       update();
     },
     stop() {

@@ -77,6 +77,7 @@ export class Store {
       this.inLevel = inLevel;
       if (phase === 'playing') this.audio.scene('kitchen', levelById(room?.level ?? '')?.venue);
       else this.audio.scene('lobby');
+      this.audio.hold(phase === 'playing' && paused);
     });
   }
 

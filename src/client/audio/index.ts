@@ -45,6 +45,8 @@ export interface GameAudio {
   step?(parity?: number): void;
   /** 廚房要帶場地，每家店放自己的曲子；rush 接著用同一家的快版 */
   scene(s: MusicScene, venue?: VenueId): void;
+  /** 遊戲暫停：音樂停在原地，繼續後接著播。暫停畫面上打開音樂或調音量時先放給人聽 */
+  hold(on: boolean): void;
   /** 每個畫格或狀態變動時呼叫 */
   ambience(a: Ambience): void;
   /** 重連後短暫壓制進門音效，避免補播 */
@@ -80,6 +82,7 @@ export function createAudio(): GameAudio {
   let graph: Graph | null = null;
   let scene: MusicScene = 'none';
   let venue: VenueId | undefined;
+  let held = false;
   let recent: number[] = [];
   let fireActive = false;
 
@@ -119,10 +122,13 @@ export function createAudio(): GameAudio {
         // 私密瀏覽存不了：這次開著的時候照樣有效
       }
       graph?.volume(settings.value);
+      // 在暫停畫面動到音樂，要馬上聽得到調成多大聲
+      if (held && patch.music !== undefined) graph?.hold(false);
     },
     unlock() {
       if (!graph) {
         graph = createGraph();
+        graph?.hold(held);
         graph?.volume(settings.value);
         playMusic();
       }
@@ -147,6 +153,11 @@ export function createAudio(): GameAudio {
       venue = shop;
       playMusic();
     },
+    hold(on) {
+      if (on === held) return;
+      held = on;
+      graph?.hold(on);
+    },
     ambience(a) {
       fireActive = a.fire > 0;
       graph?.ambience(a);
@@ -167,6 +178,7 @@ interface Graph {
   sfx: GainNode;
   volume(s: AudioSettings): void;
   music(set: TrackSet | null, rush: boolean): void;
+  hold(on: boolean): void;
   ambience(a: Ambience): void;
   stop(): void;
 }
@@ -197,6 +209,7 @@ function createGraph(): Graph | null {
         player.hear(s.music > 0);
       },
       music: player.play,
+      hold: player.hold,
       ambience: loops,
       stop() {
         player.stop();

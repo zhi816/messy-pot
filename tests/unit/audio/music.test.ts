@@ -185,6 +185,46 @@ describe('背景音樂', () => {
     expect(t.sources).toHaveLength(1);
   });
 
+  it('暫停就停，繼續時從停下的地方接著播，不重新下載', async () => {
+    const t = setup();
+    t.music.hear(true);
+    t.music.play(A, false);
+    await t.settle();
+    const first = t.sources[0]!;
+    // 播了一圈（8 秒）又 3 秒
+    t.ctx.currentTime = first.startedAt + 11;
+    t.music.hold(true);
+    expect(t.on()).toEqual([]);
+    t.ctx.currentTime += 60;
+    t.music.hold(false);
+    await t.settle();
+    expect(t.on()).toEqual(['a']);
+    expect(t.sources.at(-1)!.offset).toBeCloseTo(PAD + 3);
+    expect(t.loads).toEqual(['a', 'a-rush']);
+    // 接回去以後，快版照樣對在拍子上
+    t.ctx.currentTime += 2.2;
+    t.music.play(A, true);
+    const [again, rush] = t.sources.slice(-2);
+    const beats = (rush!.startedAt - (again!.startedAt - 3)) / 0.5;
+    expect(beats).toBeCloseTo(Math.round(beats));
+  });
+
+  it('暫停時回大廳換了曲子：從頭播新的', async () => {
+    const t = setup();
+    t.music.hear(true);
+    t.music.play(A, false);
+    await t.settle();
+    t.ctx.currentTime = 5;
+    t.music.hold(true);
+    t.music.play(B, false);
+    await t.settle();
+    expect(t.on()).toEqual([]);
+    t.music.hold(false);
+    await t.settle();
+    expect(t.on()).toEqual(['b']);
+    expect(t.sources.at(-1)!.offset).toBe(PAD);
+  });
+
   it('關掉音樂或離開就停；全部下載失敗也不會出錯，下次再試', async () => {
     const t = setup();
     t.music.hear(true);

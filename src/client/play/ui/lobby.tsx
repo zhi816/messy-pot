@@ -77,6 +77,7 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
             <b>{room.code}</b>
             <span>
               <Icon name="share" />
+              邀請
             </span>
           </button>
           <MusicSwitch store={store} />
