@@ -18,7 +18,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     channel: 'chrome',
-    launchOptions: { args: ['--enable-gpu', '--mute-audio'] },
+    launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] },
     viewport: { width: 667, height: 375 },
     deviceScaleFactor: 2,
     isMobile: true,

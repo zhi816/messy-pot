@@ -1,0 +1,28 @@
+name: shots
+
+on:
+  push:
+    branches: [claude/shots-015]
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: ['4-4 844 390', '4-5 844 390', '4-6 844 390', '5-1 667 325', '5-1 844 390', '5-2 667 325', '5-2 844 390']
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright test tests/e2e/shots.spec.ts
+        env:
+          E2E_WORKERS: 1
+          SHOT: ${{ matrix.shot }}
