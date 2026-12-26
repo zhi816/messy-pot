@@ -359,7 +359,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
   2. 店面接進遊戲了沒（模型檔在不在、程式有沒有載入）
   3. 現在是鎖著還是開放（`src/shared/levels/release.ts`）
   4. 第一次進這一關要下載多少（算法照 `docs/tech/DOWNLOAD_SIZE.md`，寫明是哪個 commit）
-  5. 1 到 4 人的星線（`docs/levels/data/scoring.v1.json`），有沒有缺
+  5. 1 到 4 人的星線（`docs/design/scoring.v1.json`），有沒有缺
 - 4-4 的店面寫「等店面」，其他欄照填。4-2 接進遊戲的 PR 是 #105、還沒合併，另外註明，不要算成已經接好
 - 只寫事實，不判斷能不能解鎖
 
