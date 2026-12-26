@@ -380,6 +380,17 @@ describe('隊友斷線的星線（ADR-0029）', () => {
     }
   });
 
+  it('門檻有降，結算會說（試玩問題 37）；沒少人就不提', () => {
+    const l = calm('1-1');
+    const short = new Bench(l, 4);
+    for (const seat of [1, 2, 3]) short.game.halt(seat);
+    short.run(short.board.len + 10);
+    expect(short.game.summary().eased).toBe(true);
+    const all = new Bench(l, 4);
+    all.run(all.board.len + 10);
+    expect(all.game.summary().eased).toBeUndefined();
+  });
+
   it('提早收工不會比等到時間到吃虧', () => {
     const l = calm('1-1');
     const b = new Bench(l, 4);

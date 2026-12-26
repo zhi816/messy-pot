@@ -2649,6 +2649,13 @@ main.result {
   pointer-events: auto;
   scrollbar-width: none;
 }
+.bill .eased {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: center;
+}
 .bill header {
   display: flex;
   align-items: baseline;
