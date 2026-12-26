@@ -124,7 +124,14 @@ def fbox(slot, sx, sy, sz, cx=0.0, cy=0.0, cz=0.0, mix=.06):
 
 
 def upright(parts):
+    """flat-drawn facing +z -> standing upright facing -y (used for emblems on standing signs)"""
     R = np.array([[1., 0., 0.], [0., 0., -1.], [0., 1., 0.]])
+    return move(parts, R, (0, 0, 0))
+
+
+def lay_on_wall(parts):
+    """standing upright (z up, front -y) -> flat-drawn on a wall (y up, front +z into room)"""
+    R = np.array([[1., 0., 0.], [0., 0., 1.], [0., -1., 0.]])
     return move(parts, R, (0, 0, 0))
 
 
@@ -149,8 +156,8 @@ def bright_cola_machine(top=.52, w=.52, h=.44):
     for x in (-.12, .12):
         out += slab('metal', rect(.062, .072, .014, Q(3, 1), at=(x, -.012)), top + h * .38, top + h * .50, .008, .006)
         out += [post('metal', (x, -.032, top + h * .40), (x, -.032, top + h * .30), .014, .011, Q(10, 5), k=2), post('red', (x, -.048, top + h * .46), (x, -.086, top + h * .54), .009, .012, Q(8, 4), k=2)]
-    out += move(S.cup(band_='red'), t=(-.12, -.072, top + .025))
-    out += move(S.cup(band_='red', drink=False), t=(.12, -.072, top + .025))
+    out += move(S.cup(band_='red', drink=True), t=(-.12, -.072, top + .025))
+    out += move(S.cup(band_='red', drink=True), t=(.12, -.072, top + .025))
     return out
 
 
@@ -246,14 +253,25 @@ def oven_chimney_hood():
     out += wbox('mortar', .60, .55, .055, 0, .09, .54, .08)
     out += wbox('woodDark', .64, .58, .050, 0, .09, 1.06, .12)
     # Recessed black-iron oven flue pipe rising inside chimney top
-    out += [post('iron', (0, .06, 1.46), (0, .06, 2.08), .14, .12, Q(12, 8), k=2, mix=.15)]
-    # Suspended copper/terracotta exhaust hood over oven (6,1) at h = 1.18..1.48 (ABOVE 1.05m HEAD band, slim width 0.48m)
-    # Carefully positioned so it NEVER blocks sight to (5,1..3) or (7,1..3)!
-    out += wbox('pot', .48, .56, .14, 0, -.36, 1.24, .10)
-    out += wbox('potDeep', .36, .42, .16, 0, -.26, 1.38, .14)
-    out += wbox('gold', .50, .58, .024, 0, -.36, 1.17, .08)
+    out += [post('iron', (0, .06, 1.46), (0, .06, WALL_H), .14, .12, Q(12, 8), k=2, mix=.15)]
+    # Suspended copper/terracotta exhaust hood reaching over oven (6,1) so it reads clearly at top-center of 852x393
+    # (ABOVE 1.05m HEAD band, slim width 0.46m -> 0% sight occlusion!)
+    out += wbox('pot', .46, .74, .14, 0, -.52, 1.18, .10)
+    out += wbox('potDeep', .34, .54, .16, 0, -.36, 1.32, .14)
+    out += wbox('gold', .48, .76, .024, 0, -.52, 1.11, .08)
     # Warm glow under hood
-    out += [S.quad('bulb', [(-.18, -.58, 1.158), (.18, -.58, 1.158), (.18, -.16, 1.158), (-.18, -.16, 1.158)], (0, 0, -1), .0)]
+    out += [S.quad('bulb', [(-.17, -.82, 1.098), (.17, -.82, 1.098), (.17, -.22, 1.098), (-.17, -.22, 1.098)], (0, 0, -1), .0)]
+    return out
+
+
+def island_firewood_cubby():
+    """recessed arched firewood niche on the south end of the 3-oven brick island (h = 0.06..0.38, faces -y)"""
+    out = [
+        *wbox('kick', .36, .04, .26, 0, -.34, .20, .35),
+        *wbox('mortar', .42, .05, .035, 0, -.34, .34, .08),
+    ]
+    for dx, dz in ((-.10, .12), (0, .12), (.10, .12), (-.05, .19), (.05, .19)):
+        out += [post('woodDark', (dx, -.36, dz), (dx, -.31, dz), .036, .036, Q(8, 5), k=2, mix=.15)]
     return out
 
 
@@ -310,16 +328,19 @@ def pastel_tile_band(prim, u0, u1, z0=.46, z1=1.22):
 
 
 def cone_holder_rack(w=.58):
-    """flat: wall-mounted wooden waffle-cone holder with golden cones & pastel scoops"""
+    """flat: wall-mounted wooden waffle-cone holder with 4 golden cones & colorful pastel scoops IN FRONT of the wall"""
     out = [
-        *fbox('wood', w, .042, .13, 0, 0, .065, .08),
-        *fbox('woodDark', w + .02, .055, .024, 0, .06, .012, .14),
+        *fbox('wood', w, .040, .14, 0, 0, .070, .08),
+        *fbox('woodDark', w + .02, .052, .024, 0, .052, .012, .14),
     ]
     for i, c in enumerate(('petalA', 'trim', 'water', 'petalB')):
         cx = -w * .36 + i * (w * .24)
-        # Inverted waffle cone hanging through rack
-        cone_p = move([S.lathe('crisp', [(0, -.12), (.038, .01), (.042, .02), (0, .02)], Q(10, 6), mix=.12), S.blob(c, (0, 0, .045), (.038, .038, .034), Q(10, 6), Q(5, 3), low=-.3, mix=.04)], np.eye(3), (cx, -.075, .015))
-        out += upright(cone_p)
+        # Inverted waffle cone + big pastel scoop sitting visibly in front of wall (+z = 0.085)
+        cone_p = [
+            S.lathe('crisp', [(0, .024), (.046, .024), (.042, .015), (0, -.13)], Q(10, 6), mix=.10),
+            S.blob(c, (0, 0, .058), (.046, .046, .042), Q(10, 6), Q(5, 3), low=-.3, mix=.03),
+        ]
+        out += move(lay_on_wall(cone_p), np.eye(3), (cx, .005, .085))
     return out
 
 
@@ -412,10 +433,10 @@ def box_tower_cabinet():
             out += [post('woodDark', (sx * .21, sy * .20, .04), (sx * .21, sy * .20, 1.34), .020, .020, Q(6, 4), k=2)]
     for sz in (.05, .48, .92, 1.32):
         out += wbox('wood', .48, .44, .032, 0, 0, sz, .10)
-    # Stacks of pizza boxes on all 3 shelves
-    out += move(S.pizza_boxes(7, .34, seed=1), np.eye(3), (0, 0, .068))
-    out += move(S.pizza_boxes(7, .34, seed=3), np.eye(3), (0, 0, .498))
-    out += move(S.pizza_boxes(6, .34, seed=5), np.eye(3), (0, 0, .938))
+    # Stacks of pizza boxes on all 3 shelves (lean count for comfortable <=65KB gzip margin)
+    out += move(S.pizza_boxes(5, .34, seed=1), np.eye(3), (0, 0, .068))
+    out += move(S.pizza_boxes(5, .34, seed=3), np.eye(3), (0, 0, .498))
+    out += move(S.pizza_boxes(4, .34, seed=5), np.eye(3), (0, 0, .938))
     return out
 
 
@@ -428,91 +449,84 @@ def cheese_wheel(r=.095, h=.068):
 
 
 def prep_wall_shelf(w=1.36, seed=1):
-    """flat: sturdy warm-wood kitchen prep shelf loaded with mini flour sack, cheese wheel, red tomato tins, olive oil & spice jars"""
-    out = fbox('wood', w, .034, .18, 0, 0, .09, .08)
+    """flat: sturdy warm-wood kitchen prep shelf loaded with flour sack, cheese wheel, red tomato tins, olive oil & spice jars"""
+    out = fbox('wood', w, .034, .20, 0, 0, .10, .08)
     for bx in (-w * .38, w * .38):
-        out += fbox('woodDark', .032, .12, .14, bx, -.075, .07, .14)
-    # Props sitting upright on top of shelf (y = +0.017, z = 0.09 out from wall)
+        out += fbox('woodDark', .032, .12, .15, bx, -.075, .075, .14)
+    # Props standing upright on top of shelf (y = +0.017, z = +0.105 projecting into the room!)
     items = [
-        (S.sack(.44, full='trim'), -w * .36, .017, .095),
-        (cheese_wheel(.082, .058), -w * .14, .017, .095),
-        (S.tin('red', .045, .092), w * .04, .017, .090),
-        (S.tin('red', .042, .084), w * .12, .017, .100),
-        (S.bottle('leafDark', .17, .024), w * .23, .017, .095),
-        (S.jar(.034, .072, fill='gold'), w * .32, .017, .095),
-        (S.jar(.032, .065, fill='leaf'), w * .40, .017, .095),
+        (S.sack(.52, full='trim'), -w * .36, .017, .110),
+        (cheese_wheel(.088, .062), -w * .14, .017, .110),
+        (S.tin('red', .048, .098), w * .04, .017, .100),
+        (S.tin('red', .046, .090), w * .13, .017, .115),
+        (S.bottle('leafDark', .19, .026), w * .24, .017, .105),
+        (S.jar(.038, .080, fill='gold'), w * .33, .017, .105),
+        (S.jar(.036, .074, fill='leaf'), w * .41, .017, .105),
     ]
     for p, ix, iy, iz in items:
-        out += move(upright(p), np.eye(3), (ix, iy, iz))
+        out += move(lay_on_wall(p), np.eye(3), (ix, iy, iz))
     return out
 
 
-# ------------------------------------------------------------------ hero prop: giant open pizza box eave sign
-def open_pizza_box_sign(w=.76):
-    """standing (origin at bracket base, front = -y, tilted toward camera):
-    giant open takeaway pizza box rooftop/eave sign with chunky 3D margherita/pepperoni pizza inside
-    and pure-graphic red-checkered lid emblem (ZERO text!)"""
+def open_pizza_box_sign(w=.68):
+    """standing (origin at roof eave coping, front = -y, tilted toward camera):
+    giant open takeaway pizza box rooftop/eave sign bolted to a striped eave plinth,
+    with chunky 3D pizza inside and pure-graphic red-checkered lid emblem (ZERO text!)"""
     out = []
-    # Iron mounting bracket pedestal & eave bar
+    # Solid striped rooftop eave plinth + iron mounting struts bolted cleanly onto wall coping
+    out += wbox('woodDark', .64, .24, .06, 0, 0, .03, .14)
+    out += wbox('cloth', .60, .20, .05, 0, 0, .085, .08)
     out += [
-        post('iron', (-.24, 0, -.04), (-.24, 0, .12), .022, .020, Q(8, 5), k=2),
-        post('iron', (.24, 0, -.04), (.24, 0, .12), .022, .020, Q(8, 5), k=2),
-        *wbox('iron', .58, .06, .045, 0, 0, .12, .15),
+        post('iron', (-.22, 0, .08), (-.22, 0, .20), .022, .020, Q(8, 5), k=2),
+        post('iron', (.22, 0, .08), (.22, 0, .20), .022, .020, Q(8, 5), k=2),
+        *wbox('iron', .54, .06, .042, 0, 0, .18, .15),
     ]
     # Assemble the open box in local coords (base flat on z=0), then tilt toward camera!
     box_p = []
-    bh = .078
-    # Box base (kraft/cream cardboard with tomato-red trim band around sides)
+    bh = .074
     box_p += wbox('trim', w, w, bh, 0, 0, bh / 2, .05, bottom=True)
-    box_p += wbox('cloth', w + .008, w + .008, .026, 0, 0, bh * .48, .04)
+    box_p += wbox('cloth', w + .008, w + .008, .024, 0, 0, bh * .48, .04)
     # Chunky 3D pizza sitting snugly inside the open box base!
     pr = w * .41
     pz = bh + .002
-    # Golden puffed crust ring + melted cheese disc
     box_p += [
-        S.lathe('crisp', [(0, pz + .026), (pr * .86, pz + .024), (pr * .96, pz + .038), (pr, pz + .022), (pr * .96, pz), (0, pz)], Q(24, 12), mix=.06),
-        S.dot('gold', (0, 0), pr * .84, pz + .028, Q(20, 10), .02),
+        S.lathe('crisp', [(0, pz + .026), (pr * .86, pz + .024), (pr * .96, pz + .038), (pr, pz + .022), (pr * .96, pz), (0, pz)], Q(22, 12), mix=.06),
+        S.dot('gold', (0, 0), pr * .84, pz + .028, Q(18, 10), .02),
     ]
-    # Tomato-red pepperoni / tomato slices & green basil leaves (pure graphic, super readable at phone size!)
     for i in range(7):
         ang = i * math.tau / 7 + .3
         rr = pr * (.50 if i % 2 == 0 else .26)
-        box_p.append(S.dot('red', (math.cos(ang) * rr, math.sin(ang) * rr), .046, pz + .034, Q(10, 6), .02))
+        box_p.append(S.dot('red', (math.cos(ang) * rr, math.sin(ang) * rr), .042, pz + .034, Q(8, 6), .02))
     for i in range(4):
         ang = i * math.tau / 4 + .8
         rr = pr * .42
-        box_p.append(S.blob('leaf', (math.cos(ang) * rr, math.sin(ang) * rr, pz + .038), (.038, .022, .012), Q(8, 5), Q(4, 2), low=-.5, mix=.04))
-    # Slice cut lines
+        box_p.append(S.blob('leaf', (math.cos(ang) * rr, math.sin(ang) * rr, pz + .038), (.036, .020, .012), Q(7, 5), Q(4, 2), low=-.5, mix=.04))
     for i in range(4):
         ang = i * math.pi / 4
         box_p.append(S.line('crisp', [(-math.cos(ang) * pr * .82, -math.sin(ang) * pr * .82), (math.cos(ang) * pr * .82, math.sin(ang) * pr * .82)], .010, pz + .031, .15))
 
-    # Hinged open lid propped up at back edge (y = +w/2), leaning open ~72 deg showing graphic emblem!
+    # Hinged open lid propped up at back edge (y = +w/2), pure-graphic emblem (ZERO letters!)
     lid_p = []
-    lid_p += wbox('trim', w, .036, w * .86, 0, 0, w * .43, .04, bottom=True)
-    lid_p += wbox('cloth', w - .06, .042, w * .76, 0, -.004, w * .43, .04)
-    # Graphic pizza-slice / radial emblem on inner lid facing -y (NO letters!)
+    lid_p += wbox('trim', w, .034, w * .82, 0, 0, w * .41, .04, bottom=True)
+    lid_p += wbox('cloth', w - .06, .040, w * .72, 0, -.004, w * .41, .04)
     emblem = [
-        S.dot('trim', (0, 0), w * .28, .024, Q(18, 10), .0),
-        S.dot('gold', (0, 0), w * .21, .027, Q(16, 8), .02),
-        S.dot('red', (-.04, .05), .030, .030, Q(8, 5), .0),
-        S.dot('red', (.06, -.02), .030, .030, Q(8, 5), .0),
-        S.dot('red', (-.03, -.06), .028, .030, Q(8, 5), .0),
-        S.dot('leaf', (.04, .06), .026, .030, Q(8, 5), .0),
+        S.dot('trim', (0, 0), w * .28, .023, Q(16, 10), .0),
+        S.dot('gold', (0, 0), w * .21, .026, Q(14, 8), .02),
+        S.dot('red', (-.038, .045), .028, .029, Q(7, 5), .0),
+        S.dot('red', (.055, -.018), .028, .029, Q(7, 5), .0),
+        S.dot('red', (-.028, -.055), .026, .029, Q(7, 5), .0),
+        S.dot('leaf', (.038, .055), .024, .029, Q(7, 5), .0),
     ]
-    lid_p += move(upright(emblem), np.eye(3), (0, -.002, w * .43))
-    # Warm marquee bulbs framing the lid top edge
-    for bx in np.linspace(-w * .40, w * .40, 5):
-        lid_p.append(S.blob('bulb', (float(bx), -.026, w * .83), (.024, .020, .024), Q(8, 5), Q(4, 3), low=-1, mix=.0))
-    # Tilt lid slightly backward (-14 deg around x) from rear hinge
-    ca, sa = math.cos(math.radians(-14)), math.sin(math.radians(-14))
+    lid_p += move(upright(emblem), np.eye(3), (0, -.002, w * .41))
+    for bx in np.linspace(-w * .38, w * .38, 5):
+        lid_p.append(S.blob('bulb', (float(bx), -.024, w * .79), (.022, .018, .022), Q(7, 5), Q(4, 3), low=-1, mix=.0))
+    ca, sa = math.cos(math.radians(-16)), math.sin(math.radians(-16))
     Rx_lid = np.array([[1., 0., 0.], [0., ca, -sa], [0., sa, ca]])
-    box_p += move(lid_p, Rx_lid, (0, w / 2 - .018, bh))
+    box_p += move(lid_p, Rx_lid, (0, w / 2 - .017, bh))
 
-    # Tilt the whole open box forward (+26 deg toward camera) so both the 3D pizza inside AND open lid face the phone camera!
-    cb, sb = math.cos(math.radians(26)), math.sin(math.radians(26))
+    cb, sb = math.cos(math.radians(28)), math.sin(math.radians(28))
     Rx_tilt = np.array([[1., 0., 0.], [0., cb, -sb], [0., sb, cb]])
-    out += move(box_p, Rx_tilt, (0, 0, .18))
+    out += move(box_p, Rx_tilt, (0, 0, .22))
     return out
 
 
@@ -522,8 +536,8 @@ def curved_takeaway_counter(s):
     and completely empty '=' counter tops (1,2,4,6,8,10,11)"""
     n_arc = Q(28, 16)
     xs = np.linspace(1.00, 12.00, n_arc)
-    # Gentle outward bow: 0.00 at ends, +0.16 cells (~12cm) at center x=6.5
-    front_z = 8.00 + .16 * np.sin(np.pi * (xs - 1.0) / 11.0)
+    # Gentle outward bow: 0.00 at ends, +0.20 cells (~15cm) at center x=6.5 — clearly curved!
+    front_z = 8.00 + .20 * np.sin(np.pi * (xs - 1.0) / 11.0)
     # Build closed polygon in world coords (counter-clockwise for K.plan)
     pts_top = [(*s.xy(float(x), 7.00), .05 * T if x in (1.0, 12.0) else 0.0) for x in (1.0, 12.0)]
     pts_front = [(*s.xy(float(x), float(z)), 0.0) for x, z in zip(xs[::-1], front_z[::-1])]
@@ -541,9 +555,9 @@ def curved_takeaway_counter(s):
     # Four pickup windows P at cols 3, 5, 7, 9 with window posts, striped awnings & pickup trays!
     for col in (3, 5, 7, 9):
         cx = col + .5
-        fz = 8.00 + .16 * math.sin(math.pi * (cx - 1.0) / 11.0)
+        fz = 8.00 + .20 * math.sin(math.pi * (cx - 1.0) / 11.0)
         # Tangent angle along the gentle curve
-        dfz = .16 * (math.pi / 11.0) * math.cos(math.pi * (cx - 1.0) / 11.0)
+        dfz = .20 * (math.pi / 11.0) * math.cos(math.pi * (cx - 1.0) / 11.0)
         yaw = -math.degrees(math.atan2(dfz, 1.0))
         s.put(pickup_window_canopy(.64), cx, fz, 0.0, yaw)
 
@@ -573,21 +587,26 @@ def tomato_floor_border(s, z=.0022):
 # ------------------------------------------------------------------ outside street, back alley, opposite shopfront
 def opposite_shop_snippet(s, z=-.009):
     """a charming snippet of across-the-street storefronts visible along left street edge & bottom curb"""
-    # Left across-the-lane corner bakery/cafe facade (x = -4.2 .. -2.2, cz = 1.6 .. 6.2) facing right (+x)
-    bx0, bx1, bz0, bz1 = -4.2, -2.35, 1.2, 6.0
+    # Left across-the-lane corner bakery/cafe facade (x = -4.2 .. -2.05, cz = 1.0 .. 6.6) facing right (+x)
+    bx0, bx1, bz0, bz1 = -4.2, -2.05, 1.0, 6.6
     p0, p1 = s.xy(bx0, bz1), s.xy(bx1, bz0)
     cx, cy = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2
     sx, sy = abs(p1[0] - p0[0]), abs(p1[1] - p0[1])
     s.out += wbox('wallDeep', sx, sy, 1.65, cx, cy, z + .825, .14)
+    s.out += wbox('brick', sx + .04, sy + .04, .44, cx, cy, z + .22, .16)
     s.out += wbox('capDeep', sx + .08, sy + .08, .08, cx, cy, z + 1.69, .18)
-    # Sage-green & cream awning along the opposite shop's east face (x = bx1)
+    # Striped sage-green & cream awning + framed display window along opposite shop's east face
     awn = move(
         [
-            *wbox('leaf', .30, sy * .82, .06, .15, 0, 1.18, .08),
-            *wbox('trim', .32, sy * .22, .065, .15, -sy * .22, 1.18, .04),
-            *wbox('trim', .32, sy * .22, .065, .15, sy * .22, 1.18, .04),
-            *wbox('wood', .04, sy * .70, .68, .02, 0, .72, .10),
-            *wbox('glass', .05, sy * .62, .56, .03, 0, .72, .05),
+            *wbox('leaf', .36, sy * .84, .06, .18, 0, 1.20, .08),
+            *wbox('trim', .38, sy * .18, .066, .18, -sy * .28, 1.20, .04),
+            *wbox('trim', .38, sy * .18, .066, .18, 0.0, 1.20, .04),
+            *wbox('trim', .38, sy * .18, .066, .18, sy * .28, 1.20, .04),
+            *wbox('wood', .05, sy * .72, .70, .025, 0, .78, .10),
+            *wbox('glass', .06, sy * .64, .58, .035, 0, .78, .05),
+            *wbox('woodDark', .07, .04, .60, .04, 0, .78, .10),
+            *wbox('woodDark', .07, .04, .60, .04, -sy * .20, .78, .10),
+            *wbox('woodDark', .07, .04, .60, .04, sy * .20, .78, .10),
         ],
         np.eye(3),
         (*s.xy(bx1, (bz0 + bz1) / 2), z),
@@ -601,73 +620,66 @@ def opposite_shop_snippet(s, z=-.009):
         sw, sd = abs(qb[0] - qa[0]), abs(qb[1] - qa[1])
         s.out += wbox(wall_c, sw, sd, 1.25, mx, my, z + .625, .12)
         s.out += wbox('cap', sw + .06, sd + .06, .06, mx, my, z + 1.28, .15)
-        # Striped awning facing our shop (+y)
         s.out += wbox(awn_c, sw - .18, .28, .06, mx, qb[1] + .12, z + .96, .06)
 
 
 def street_44(s):
     """city takeaway street: cool grey sidewalk slabs, clear customer queue zone (row 8),
-    street lamps, delivery scooter, A-frame menu easel, across-the-street shopfront, and rich back alley behind windows"""
+    visible street lamps, parked delivery scooter, A-frame menu easel, across-the-street shopfront, and rich back alley behind windows"""
     z = -.009
-    # Base road / alley bed spanning wide enough for zero void on all 4 phones & tablet
     s.out.append(ground(s, 'road', [(-10, -7), (23, -7), (23, 16), (-10, 16)], z - .065))
 
     # Sidewalk platform around the shop (wide clear queuing terrace in front: cz = 7.8 .. 9.45)
-    sw_x0, sw_x1, sw_z0, sw_z1 = -1.35, 14.45, -.45, 9.40
+    sw_x0, sw_x1, sw_z0, sw_z1 = -1.25, 14.35, -.45, 9.40
     s.out.append(ground(s, 'paveDeep', [(sw_x0, sw_z0), (sw_x1, sw_z0), (sw_x1, sw_z1), (sw_x0, sw_z1)], z - .006))
     inside = lambda x, y: s.inside((x, y)) > .20
-    s.out += paving(s, (sw_x0 - s.W / 2) * T, (sw_x1 - s.W / 2) * T, (s.H / 2 - sw_z1) * T, (s.H / 2 - sw_z0) * T, z, a=.56, seed=44, skip=inside)
+    # Leaner paving tile pitch keeps gzip comfortably under 65 KB while crisp and clean!
+    s.out += paving(s, (sw_x0 - s.W / 2) * T, (sw_x1 - s.W / 2) * T, (s.H / 2 - sw_z1) * T, (s.H / 2 - sw_z0) * T, z, a=.74, seed=44, skip=inside)
 
     # Crisp stone curb along left, bottom, and right sidewalk edges
     curb_pts = [(sw_x0, -.40), (sw_x0, sw_z1), (sw_x1, sw_z1), (sw_x1, -.40)]
     s.out.append(strip(s, 'trimDeep', curb_pts, .12, z + .010, off=-.12)[0])
-    # Front curb vertical drop face facing road
     c0, c1 = s.xy(sw_x0, sw_z1), s.xy(sw_x1, sw_z1)
     s.out.append(S.quad('trimDeep', [(c0[0], c0[1], z - .065), (c1[0], c1[1], z - .065), (c1[0], c1[1], z + .010), (c0[0], c0[1], z + .010)], (0, -1, 0), .35))
 
     # Left crosswalk & road lane stripes
     for i in range(5):
-        x, y = s.xy(-2.15, 6.2 + i * .58)
-        s.out.append(S.quad('line', [(x - .34, y - .12, z - .062), (x + .34, y - .12, z - .062), (x + .34, y + .12, z - .062), (x - .34, y + .12, z - .062)], (0, 0, 1), .0))
-    for i in range(7):
-        x, y = s.xy(.4 + i * 2.1, 10.05)
+        x, y = s.xy(-1.68, 6.2 + i * .58)
+        s.out.append(S.quad('line', [(x - .30, y - .11, z - .062), (x + .30, y - .11, z - .062), (x + .30, y + .11, z - .062), (x - .30, y + .11, z - .062)], (0, 0, 1), .0))
+    for i in range(6):
+        x, y = s.xy(.6 + i * 2.2, 10.05)
         s.out.append(S.quad('line', [(x - .48, y - .07, z - .062), (x + .48, y - .07, z - .062), (x + .48, y + .07, z - .062), (x - .48, y + .07, z - .062)], (0, 0, 1), .0))
 
     # Opposite sidewalk strips (left side across lane & bottom across lane)
-    s.out.append(ground(s, 'pave', [(-5.0, -4.0), (-2.15, -4.0), (-2.15, 9.4), (-5.0, 9.4)], z - .004, mix=.15))
+    s.out.append(ground(s, 'pave', [(-5.0, -4.0), (-2.00, -4.0), (-2.00, 9.4), (-5.0, 9.4)], z - .004, mix=.15))
     s.out.append(ground(s, 'pave', [(-5.0, 10.55), (18.0, 10.55), (18.0, 15.0), (-5.0, 15.0)], z - .004, mix=.15))
 
-    # ---- Back alley behind upper chamfered & back windows (z < 0, rich visible view!)
-    s.out.append(ground(s, 'paveDeep', [(-2.0, -4.8), (15.5, -4.8), (15.5, -.35), (-2.0, -.35)], z - .004))
-    s.out += paving(s, (-1.8 - s.W / 2) * T, (15.0 - s.W / 2) * T, (s.H / 2 + .40) * T, (s.H / 2 + 3.2) * T, z, a=.52, seed=45)
+    # ---- Back alley behind upper chamfered & back windows (z < 0, rich visible view directly through g(7) & g(0)!)
+    s.out.append(ground(s, 'paveDeep', [(-2.0, -4.4), (15.0, -4.4), (15.0, -.35), (-2.0, -.35)], z - .004))
+    s.out += paving(s, (-1.6 - s.W / 2) * T, (14.6 - s.W / 2) * T, (s.H / 2 + .40) * T, (s.H / 2 + 2.2) * T, z, a=.92, seed=45)
     # Warm brick back-alley courtyard wall & greenery visible through the back & chamfer windows
-    ba0, ba1 = s.xy(-1.4, -2.5), s.xy(14.6, -2.5)
-    s.out += wbox('brick', abs(ba1[0] - ba0[0]), .22, 1.05, (ba0[0] + ba1[0]) / 2, ba0[1], z + .525, .14)
-    s.out += wbox('cap', abs(ba1[0] - ba0[0]) + .08, .28, .06, (ba0[0] + ba1[0]) / 2, ba0[1], z + 1.08, .12)
-    s.put(S.hedge(2.4, .32, .42, seed=2), 3.4, -2.05, z, 0, 'out')
-    s.put(S.hedge(2.2, .32, .42, seed=5), 9.8, -2.05, z, 0, 'out')
-    s.put(S.tree(1.55, .48, 2), .45, -1.65, z, 0, 'out')
-    s.put(S.tree(1.50, .46, 4), 12.65, -1.65, z, 0, 'out')
-    s.put(S.crate(.38, .28, .22, fill='bottle', seed=2), .42, -.15, z, 32, 'out')
-    s.put(S.bicycle('cloth'), 12.60, -.12, z, -38, 'out')
-    s.put(S.planter(1.10, .28, .24, slot='brick', seed=3), 4.2, -.72, z, 0, 'out')
-    s.put(S.planter(1.05, .28, .24, slot='brick', seed=7), 8.9, -.72, z, 0, 'out')
-    # Alley string lights across upper back alley
-    s.out += S.garland((*s.xy(.5, -1.2), 1.35), (*s.xy(5.8, -1.2), 1.32), 7, .12)
-    s.out += S.garland((*s.xy(7.2, -1.2), 1.32), (*s.xy(12.5, -1.2), 1.35), 7, .12)
+    ba0, ba1 = s.xy(-1.2, -1.85), s.xy(14.2, -1.85)
+    s.out += wbox('brick', abs(ba1[0] - ba0[0]), .22, 1.10, (ba0[0] + ba1[0]) / 2, ba0[1], z + .55, .14)
+    s.out += wbox('cap', abs(ba1[0] - ba0[0]) + .08, .28, .06, (ba0[0] + ba1[0]) / 2, ba0[1], z + 1.13, .12)
+    # Vignette directly outside top-left chamfer window g(7) (visible in 852x393 & 667x375!):
+    # warm brick alley planter, tomato crates, and lush greenery
+    s.put(S.planter(1.25, .28, .26, slot='brick', seed=4), .38, -.08, z, 45, 'out')
+    s.put(S.crate(.38, .28, .22, fill='bottle', seed=2), -.05, .52, z, 42, 'out')
+    s.put(S.hedge(2.0, .30, .44, seed=2), 3.6, -1.45, z, 0, 'out')
+    s.put(S.hedge(1.8, .30, .44, seed=5), 9.6, -1.45, z, 0, 'out')
+    s.put(S.planter(1.05, .28, .24, slot='brick', seed=3), 3.9, -.65, z, 0, 'out')
+    s.put(S.planter(1.00, .28, .24, slot='brick', seed=7), 9.7, -.65, z, 0, 'out')
 
-    # ---- Street props (leaving row 8 customer queue x=1.5..11.5 COMPLETELY CLEAR!)
-    # Vintage street lamps on left & right sidewalks
-    s.put(S.street_lamp(1.68), -.88, 6.25, z, 0, 'out')
-    s.put(S.street_lamp(1.68), 13.88, 3.65, z, 0, 'out')
-    # Sidewalk A-frame pizza menu easel (立牌) at left street corner
-    s.put(S.easel(.62, .38), -.68, 7.65, z, 22, 'out')
-    # Parked delivery scooter (等外送的機車) with pizza box on right street curb!
-    s.put(S.scooter('red'), 13.78, 5.85, z, -76, 'out')
-    # Second waiting delivery scooter/crate near right front curb (well clear of customer queue)
-    s.put(S.crate(.36, .26, .20, fill='bottle', seed=6), 13.70, 7.65, z, -12, 'out')
+    # ---- Street props — placed in the OPEN VISIBLE FOREGROUND & SIDE STREET (row 8 customer queue x=2.0..11.2 COMPLETELY CLEAR!)
+    # Vintage iron street lamps: left front corner sidewalk & left across-the-lane sidewalk (BOTH clearly visible!)
+    s.put(S.street_lamp(1.55), -.68, 7.22, z, 0, 'out')
+    s.put(S.street_lamp(1.55), -1.70, 5.15, z, 0, 'out')
+    # Sidewalk A-frame pizza menu easel (立牌) at left front sidewalk
+    s.put(S.easel(.60, .36), -.32, 8.20, z, 24, 'out')
+    # Parked delivery scooter (等外送的機車) with pizza box right by the right delivery corner — 100% visible in 852 & 667!
+    s.put(S.scooter('red'), 12.65, 8.62, z, -14, 'out')
     # Small sidewalk herb planter outside left gelato window
-    s.put(S.planter(.95, .26, .22, slot='wood', seed=9), -.62, 4.35, z, 90, 'out')
+    s.put(S.planter(.95, .26, .22, slot='wood', seed=9), -.62, 5.50, z, 90, 'out')
     # Opposite across-the-street shopfront snippet
     opposite_shop_snippet(s, z)
 
@@ -714,7 +726,7 @@ def shop_4_4():
     h_back_r = Hole(s.u(p, 9.75, -.03), .92, .54, 1.34, .18, (2, 2), 'wood')
     s.wall(p, low=None, high='wall', tile=('subway', .48, 1.24), holes=[h_back_l, h_back_r], base=False)
     # Wooden prep shelves loaded with flour sacks, cheese wheels, red tomato cans, olive oil & spice jars
-    s.solid += hang(p, prep_wall_shelf(1.18, seed=1), s.u(p, 8.15, -.03), .78)
+    s.solid += hang(p, prep_wall_shelf(1.18, seed=1), s.u(p, 8.15, -.03), .62)
     s.solid += hang(p, S.rail(.76, [(-.26, S.tool('ladle')), (-.08, S.tool('turner', .23)), (.10, S.tool('whisk', .23)), (.26, S.tool('pan', .20))]), s.u(p, 5.20, -.03), .76)
     s.solid += hang(p, S.peel(.54, .095), s.u(p, 2.35, -.03), .68)
     s.solid += hang(p, S.clock(.115), s.u(p, 6.50, -.03), 1.56)
@@ -725,11 +737,11 @@ def shop_4_4():
     s.wall(p, low=None, high='wall', tile=('subway', .48, 1.24), holes=[h_cl], base=False)
     s.sun(p, h_cl, (.52, .12))
 
-    # Top-right 45-deg chamfer g(1): Brick & wood prep pantry wall (asymmetric vs g(7)!) with 2-tier wood shelves
+    # Top-right 45-deg chamfer g(1): Brick & wood prep pantry wall (asymmetric vs g(7)!) with 2-tier stocked wood shelves
     p = g(1)
     s.wall(p, low=None, high='wall', tile=('brick', .0, 1.36), holes=[], base=False)
-    s.solid += hang(p, prep_wall_shelf(1.24, seed=2), p.L * .50, .82)
-    s.solid += hang(p, S.hanging_pans(.96, 4, seed=2), p.L * .50, 1.36)
+    s.solid += hang(p, prep_wall_shelf(1.24, seed=2), p.L * .50, .74)
+    s.solid += hang(p, S.hanging_pans(.96, 4, seed=2), p.L * .50, 1.34)
 
     # ================= WALL 2: LEFT GELATO WALL g(6) =================
     # Pastel gelato tile band + cream plaster + arched window + cone rack + flavor menu board (ZERO repetition with right!)
@@ -755,8 +767,8 @@ def shop_4_4():
     # ================= FRONT LOW WALLS g(3), g(4), g(5) =================
     for q in (g(3), g(5)):
         s.wall(q, None, base=False, outer='wainDeep', tall=LOW, coping='cap')
-    # Low apron along open front g(4) tucked under the curved takeaway counter
-    s.wall(g(4), None, base=False, outer='wainDeep', tall=.30, coping='woodDark')
+    # Low apron along open front g(4) flush with g(3) & g(5) height (zero exposed corner step)
+    s.wall(g(4), None, base=False, outer='wainDeep', tall=LOW, coping='cap')
     s.clad([g(3), g(5)], .0, LOW - .01, 'brick', seed=4, slot='mortar')
 
     # High corner timber posts & top band framing the chamfered shell
@@ -765,8 +777,8 @@ def shop_4_4():
     ends(s, ((-.03 - eq, 7.03), (13.03 + eq, 7.03)), slot='wood')
 
     # ================= HERO PROP: GIANT OPEN PIZZA BOX SIGN ON ROOF EAVE =================
-    # Perched boldly on the right-side roof eave (x=12.92, cz=4.05, h=WALL_H) — 100% unclipped in both 852x393 & 667x375!
-    s.put(open_pizza_box_sign(.74), 12.92, 4.10, WALL_H, -16)
+    # Perched boldly on the right-side roof eave (x=12.86, cz=4.55, h=WALL_H) — 100% unclipped in both 852x393 & 667x375!
+    s.put(open_pizza_box_sign(.68), 12.86, 4.55, WALL_H, -16)
 
     # ================= COUNTERS & STATIONS (100% MATCHING MAP_44) =================
     # Helper for straight cream wall cabinets (style 1: cream cabinet + wood top)
@@ -801,10 +813,11 @@ def shop_4_4():
     bench(12, 6, 13, 7, 'r', 'l', r=.05)
     s.put(pizza_box_rack(5, .34, seed=3), 12.50, 6.5, TOP, 0)
 
-    # Center vertical 3-oven brick island (6,1..4) + brick chimney pier & hood on (6,0)#
+    # Center vertical 3-oven brick island (6,1..4) + brick chimney pier & hood on (6,0)# + firewood cubby at south end
     s.counter([(6.03, 1.00, .06), (6.97, 1.00, .06), (6.97, 3.98, .16), (6.03, 3.98, .16)], body='brick', front='brickB', top='mortar')
     for row_z in (1.5, 2.5, 3.5):
         s.put(island_hearth(), 6.5, row_z)
+    s.put(island_firewood_cubby(), 6.5, 3.52, 0, 0)
     s.put(oven_chimney_hood(), 6.5, .50, 0, 0)
 
     # Curved front takeaway counter (row 7, x=1..12) with 4 pickup windows P & awnings

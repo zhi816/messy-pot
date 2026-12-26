@@ -102,7 +102,7 @@ export const SCENES = {
       { who: 'bean:butter', at: [5, 8.05], yaw: 180, order: ['pizza', 'cola'] },
       { who: 'bean:sky', at: [7, 8.05], yaw: 180, order: ['ice'] },
       { who: 'bean:taro', at: [9, 8.05], yaw: 180, order: ['pizza'] },
-      { who: 'bean:cream', at: [10.8, 8.15], yaw: -120, walk: 1.4 },
+      { who: 'bean:cream', at: [1.35, 8.20], yaw: 130, walk: 1.4 },
     ],
   },
 };

@@ -888,10 +888,17 @@
    "door": null,
    "stands": true,
    "waist": [],
+   "tris": {
+    "inside": 22948,
+    "walls": 33032,
+    "out": 16497,
+    "glass": 114,
+    "shade": 1810
+   },
    "light": {
-    "inside": 3213,
-    "walls": 4633,
-    "out": 1831,
+    "inside": 3190,
+    "walls": 5050,
+    "out": 1900,
     "glass": 64,
     "shade": 538
    }
