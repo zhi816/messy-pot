@@ -49,7 +49,8 @@ export async function pass(ms: number, clients: Client[]): Promise<void> {
 }
 export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-export async function until<T>(get: () => T, what = 'condition', ms = 2500): Promise<NonNullable<T>> {
+/** 等到成立就馬上往下走；上限要夠長，忙碌的電腦上訊息會晚好幾秒才到 */
+export async function until<T>(get: () => T, what = 'condition', ms = 15_000): Promise<NonNullable<T>> {
   const end = Date.now() + ms;
   for (;;) {
     const value = get();
