@@ -69,6 +69,61 @@ export interface Scenery {
 /** 進度環、餐檯牌子浮在檯面上方多高（公尺） */
 export const BADGE_LIFT = 0.28;
 
+/**
+ * 自助餐檯的廚房側是哪一邊（問題 45）：相鄰能走、又不是客人地板（floor 0）的那格。
+ * 每一關的餐檯都只有一邊是廚房、另一邊是客人；找不到就回 {0,0}，牌子留在原位。
+ */
+export function kitchenSide(map: LevelMap, s: Station): { dx: number; dy: number } {
+  const { w, h, walk } = map.grid;
+  for (const [dx, dy] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ] as const) {
+    const [x, y] = [s.x + dx, s.y + dy];
+    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+    const cell = y * w + x;
+    if (walk[cell] && !map.floor[cell]) return { dx, dy };
+  }
+  return { dx: 0, dy: 0 };
+}
+
+/** 餐檯上那盤菜在畫面上的框：盤子半徑約 0.24 公尺，食物再往上凸一點 */
+export function buffetDishBox(view: View, x: number, z: number, u: number): Box {
+  const box = lying(view, x, z, TOP, 0.24, 0.24);
+  return { ...box, y: box.y - 4 * u, h: box.h + 4 * u };
+}
+
+/**
+ * 「還剩幾份」的牌子放哪裡（問題 45）：往廚房側挪，不蓋菜盤，也不進客人泡泡那一側。
+ * 左右是餐檯的關卡挪 0.66 公尺（約 0.88 格），牌子邊緣離開盤子；
+ * 廚房在後面（北）挪 0.34 公尺就夠，牌子在盤子後上方；
+ * 廚房在前面（南、朝鏡頭）不能只往前挪，會擋在盤子前面，改掛在餐檯前臉下方。
+ * at 是餐檯格中心在 view 座標系的世界座標（局部畫面和整張地圖各算各的，畫面位置一樣）。
+ */
+export function stockBadgeBox(
+  view: View,
+  map: LevelMap,
+  s: Station,
+  u: number,
+  at: readonly [number, number],
+): Box {
+  const { dx, dy } = kitchenSide(map, s);
+  const [off, height] =
+    dx !== 0
+      ? [0.66, TOP + BADGE_LIFT]
+      : dy < 0
+        ? [0.34, TOP + BADGE_LIFT]
+        : dy > 0
+          ? [0.42, TOP - 0.34]
+          : [0, TOP + BADGE_LIFT];
+  const p = project(view, at[0] + dx * off, height, at[1] + dy * off);
+  const w = Math.min(46 * u, cellPixels(view) - 4);
+  const h = 20 * u;
+  return { x: p.x - w / 2, y: p.y - 6 * u - h / 2, w, h };
+}
+
 export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight): Scenery {
   const [ox, oy, w, h] = rect;
   const here = map.stations.filter((s) => s.x >= ox && s.x < ox + w && s.y >= oy && s.y < oy + h);
@@ -76,6 +131,8 @@ export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight):
   const top = (s: Station): Box => lying(view, ...at(s), TOP, 0.33, 0.33);
   const plates = here.flatMap((s) => {
     if (s.kind === 'serve') return [{ id: s.id, box: top(s) }];
+    // 自助餐檯上的菜盤也算放菜的地方：坐在餐檯旁的客人泡泡不要蓋到它（問題 45 補充）
+    if (s.kind === 'buffet') return [{ id: s.id, box: buffetDishBox(view, ...at(s), u) }];
     if (s.kind !== 'chair') return [];
     const [x, z] = at(s);
     const bounds = seatPlateBounds(level, map, s, maxPlateCount(level));
@@ -94,14 +151,7 @@ export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight):
     const [t, b] = [project(view, x, GUEST.head, z), project(view, x, GUEST.chin, z)];
     door = { x: t.x - 10, y: t.y, w: 20, h: b.y - t.y };
   }
-  const stocks = here
-    .filter((s) => s.kind === 'buffet')
-    .map((s) => {
-      const [x, z] = at(s);
-      const p = project(view, x, TOP + BADGE_LIFT, z);
-      const half = Math.min(23 * u, cellPixels(view) / 2 - 2);
-      return { x: p.x - half, y: p.y - 16 * u, w: half * 2, h: 20 * u };
-    });
+  const stocks = here.filter((s) => s.kind === 'buffet').map((s) => stockBadgeBox(view, map, s, u, at(s)));
   const tops = here
     .filter((s) => !['serve', 'chair', 'table', 'entrance', 'belt', 'door'].includes(s.kind))
     .map(top);

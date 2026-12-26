@@ -3,7 +3,7 @@ import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/le
 import type { Look } from '../../../shared/look.ts';
 import { cookTicks, heatState, workDone } from '../../../shared/sim/cooking.ts';
 import type { Process, StationWire } from '../../../shared/sim/types.ts';
-import { headOf, type Plan, planBubbles } from '../model/bubble-plan.ts';
+import { headOf, type Plan, planBubbles, stockBadgeBox } from '../model/bubble-plan.ts';
 import {
   type Box,
   BUBBLE,
@@ -387,8 +387,17 @@ export class Overlay {
   }
 
   // ───────── 工作站 ─────────
-  /** 火候、進度、存量畫在哪裡：東西正上方，被分數擋到就讓開 */
+  /** 自助餐數量牌的框：往廚房側挪，不蓋菜盤（問題 45，model/bubble-plan.ts 算） */
+  private stockBox(f: OverlayFrame, s: Station): Box {
+    const { w, h } = f.map.grid;
+    return stockBadgeBox(f.view, f.map, s, f.u, [worldX(w, s.x), worldZ(h, s.y)]);
+  }
+  /** 火候、進度畫在哪裡：東西正上方，被分數擋到就讓開。數量牌回傳牌子中心 */
   private badgeAt(f: OverlayFrame, s: Station): Point {
+    if (s.kind === 'buffet') {
+      const box = this.stockBox(f, s);
+      return { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+    }
     const { w, h } = f.map.grid;
     return clearOfHud(project(f.view, worldX(w, s.x), badgeHeight(s), worldZ(h, s.y)), f);
   }
@@ -399,10 +408,10 @@ export class Overlay {
       const empty = stock === 0;
       const { dish } = wire.buf;
       const pulse = empty ? 1 + Math.sin(this.t * 10) * 0.06 : 1;
-      // 餐檯一格挨著一格，牌子不能比一格寬。左邊是菜的小圖（空的時候就看它補菜），右邊是還剩幾份
+      // 牌子往廚房側挪開菜盤（問題 45），at 是牌子中心。左邊是菜的小圖，右邊是還剩幾份
       const pw = Math.min(46 * u, cell - 4) * pulse;
       const ph = 20 * u * pulse;
-      const py = at.y - 6 * u;
+      const py = at.y;
       this.capsule(at.x, py, pw, ph, empty ? MOOD.red : stock === 1 ? HEAT : CREAM, empty ? CREAM : INK);
       const pic = Math.min(20 * u, pw * 0.48);
       this.picture(dish, at.x - pw / 2 + pic * 0.56, py, pic, pic);
@@ -874,6 +883,10 @@ export class Overlay {
     for (const s of map.stations) {
       const wire = entities.get(s.id) as StationWire | undefined;
       if (!wire?.cook && !(s.kind === 'buffet' && wire?.buf) && !(wire && cleanOn(s, wire) > 1)) continue;
+      if (s.kind === 'buffet') {
+        out.push(framed(this.stockBox(f, s), 2));
+        continue;
+      }
       const p = this.badgeAt(f, s);
       out.push({ x: p.x - 20, y: p.y - 14, w: 40, h: 28 });
     }
