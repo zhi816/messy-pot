@@ -269,6 +269,25 @@ ul {
   top: auto;
   bottom: 0.9rem;
 }
+/* 遊戲更新了，請大家重新整理。首頁接在「換造型」旁邊，大廳是選關清單最上面一條 */
+.update .btn {
+  gap: 0.9rem;
+  padding: 0 0.7rem 0.2rem 1.4rem;
+  background: var(--mist-deep);
+  color: var(--enamel);
+  font-size: 1.5rem;
+}
+.update span {
+  padding: 0.5rem 1.1rem 0.6rem;
+  border-radius: 1.1rem;
+  background: var(--enamel);
+  color: var(--ink);
+}
+.levels > .update .btn {
+  justify-content: space-between;
+  width: 100%;
+  border-radius: 0;
+}
 /* 版本號：字小，點的範圍夠大。放在單子下面的空地 */
 /* 字貼著最下面，才不會碰到單子；可以點的範圍往上多留一些 */
 .version {
