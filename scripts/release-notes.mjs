@@ -17,7 +17,7 @@ export function releaseNotes(md) {
     .slice(1)
     .map((block) => {
       const [title = '', ...lines] = block.split('\n');
-      const [, version, date] = /^(\d+\.\d+\.\d+)(?:（(.+)）)?/.exec(title.trim()) ?? [];
+      const [, version, date] = /^(\d+(?:\.\d+)+)(?:（(.+)）)?/.exec(title.trim()) ?? [];
       const items = lines.flatMap((line) => {
         const [, kind, text] = /^- \*\*(.+?)\*\*：(.+)$/.exec(line.trim()) ?? [];
         return KINDS.includes(kind) ? [{ kind, text: plain(text) }] : [];

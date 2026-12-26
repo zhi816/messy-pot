@@ -12,7 +12,7 @@ import { PEOPLE, TOP, worldX, worldZ } from '../model/view.ts';
 import { type DollModel, type Gloss, jointed, painted } from './cast.ts';
 import type { Limb } from './chef-model.ts';
 import { breadingShape, foodShape } from './food.ts';
-import { Kit, type Palette } from './kit.ts';
+import { Kit, type Palette, type Part } from './kit.ts';
 import { type ColorBook, type Colors, Library, type Source, type Triple } from './library.ts';
 import { box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
 
@@ -156,6 +156,49 @@ const PILE_LITE: Pile = [
   [0.12, 0.025, -0.08, 1.15],
   [0, 0.045, 0.09, 1.25],
 ];
+
+/**
+ * 4-4 地板上那圈紅線框拿掉（宇 2026-12-26 20:14，問題 50）：
+ * 模型裡 cloth 色、貼在地板高度（y<0.01）的細框改成地板勾縫色；
+ * 高一點的 cloth（桌布、簾子等紅色裝飾）不動。其他關不套用。
+ */
+export function withoutRedFloorFrame(parts: readonly Part[], book: Book): Part[] {
+  const cloth = book.slots.indexOf('cloth');
+  const grout = book.slots.indexOf('grout');
+  if (cloth < 0 || grout < 0) return [...parts];
+  return parts.map((part) => {
+    if (!part.tag) return part;
+    let tag: Float32Array | undefined;
+    for (let v = 0; v < part.p.length / 3; v++) {
+      if (part.p[v * 3 + 1]! >= 0.01) continue;
+      if (Math.round(part.tag[v * 4 + 1]! * 63) !== cloth) continue;
+      tag ??= Float32Array.from(part.tag);
+      tag[v * 4 + 1] = grout / 63;
+      tag[v * 4 + 2] = 0;
+    }
+    return tag ? { ...part, tag } : part;
+  });
+}
+
+/**
+ * 4-4 右側屋簷的披薩盒招牌往前、往下挪一點（宇 2026-12-26 20:25）：
+ * 原本招牌上緣被右上角時間牌壓住。只挪模型右牆上方那組招牌幾何
+ * （x>4.3、y>2.14、z<1），廚房鏡頭和時間牌都不動，其他關不套用。
+ */
+export function movePizzaSign(parts: readonly Part[]): Part[] {
+  return parts.map((part) => {
+    let p: Float32Array | undefined;
+    for (let v = 0; v < part.p.length / 3; v++) {
+      const [x, y, z] = [part.p[v * 3]!, part.p[v * 3 + 1]!, part.p[v * 3 + 2]!];
+      if (x <= 4.3 || y <= 2.14 || z >= 1) continue;
+      p ??= Float32Array.from(part.p);
+      p[v * 3] = x + 0.1;
+      p[v * 3 + 1] = y - 0.3;
+      p[v * 3 + 2] = z + 0.45;
+    }
+    return p ? { ...part, p } : part;
+  });
+}
 
 /** 雙畫面之間的門墊（和 kitchen.ts 的門墊一樣） */
 const doorMat = (): Shape => put(box(0.62, 0.018, 0.62, 0.008, '#d9a877'), { y: 0.01 });

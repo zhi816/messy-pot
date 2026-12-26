@@ -9,10 +9,13 @@ import foods from '../../../assets/glb/ingredients/foods.json' with { type: 'jso
 import manifest from '../../../assets/glb/manifest.json' with { type: 'json' };
 import shops from '../../../assets/glb/shops/4-1.json' with { type: 'json' };
 import tools from '../../../assets/glb/shops/tools.json' with { type: 'json' };
+import { cover, hudBoxes } from '../../../src/client/play/model/bubbles.ts';
+import { cameraSafe } from '../../../src/client/play/model/hold.ts';
 import { menuOf } from '../../../src/client/play/model/hud.ts';
 import { CHARACTERS, LOOKS } from '../../../src/client/play/model/looks.ts';
 import { facePic } from '../../../src/client/play/model/pictures.ts';
-import { GUEST, SHOP_LEVELS, TILE } from '../../../src/client/play/model/view.ts';
+import { standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
+import { fitScreen, GUEST, project, SHOP_LEVELS, TILE } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import { Cast, type Doll, type DollBook } from '../../../src/client/play/scene/cast.ts';
 import { Chef } from '../../../src/client/play/scene/chef.ts';
@@ -24,11 +27,13 @@ import { EMPTY, type Shape } from '../../../src/client/play/scene/shape.ts';
 import { Stage } from '../../../src/client/play/scene/stage.ts';
 import {
   type Book,
+  movePizzaSign,
   type ShopModel,
   type ShopPlan,
   type Sources,
   Theme,
   WALK_FRAMES,
+  withoutRedFloorFrame,
 } from '../../../src/client/play/scene/theme-model.ts';
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
@@ -610,4 +615,76 @@ describe('W63：單畫面新店面', () => {
       view.dispose();
     });
   }
+});
+
+describe('4-4 地板紅線框拿掉（問題 50）', () => {
+  it('只有貼地板的 cloth 改成勾縫色，高一點的紅色裝飾不動', () => {
+    const book = shops as unknown as Book;
+    const cloth = book.slots.indexOf('cloth');
+    const grout = book.slots.indexOf('grout');
+    expect(cloth).toBeGreaterThanOrEqual(0);
+    expect(grout).toBeGreaterThanOrEqual(0);
+    const part: Part = {
+      name: 'shop_4-4',
+      p: new Float32Array([0, 0.002, 0, 1, 0.002, 0, 0, 0.5, 0]),
+      n: new Float32Array(9),
+      i: new Uint32Array([0, 1, 2]),
+      tag: new Float32Array([1, cloth / 63, 0.5, 0, 1, cloth / 63, 0.5, 0, 1, cloth / 63, 0.5, 0]),
+      extras: {},
+      pivot: [0, 0, 0],
+    };
+    const [out] = withoutRedFloorFrame([part], book);
+    expect(Math.round(out!.tag![1]! * 63)).toBe(grout);
+    expect(Math.round(out!.tag![5]! * 63)).toBe(grout);
+    expect(Math.round(out!.tag![9]! * 63)).toBe(cloth);
+    // 原零件不被改掉
+    expect(Math.round(part.tag![1]! * 63)).toBe(cloth);
+  });
+});
+
+describe('4-4 披薩招牌不被時間牌擋住（宇 2026-12-26 20:25）', () => {
+  it('852×393、667×325 與瀏海尺寸：招牌投影和時間、暫停都不重疊', async () => {
+    const before = await read('shops/4-4-lite.glb');
+    const parts = movePizzaSign(before);
+    const sign: [number, number, number][] = [];
+    // 只取真的被挪動的頂點，避免把屋簷其他幾何算進招牌
+    for (const [k, part] of parts.entries())
+      for (let v = 0; v < part.p.length / 3; v++) {
+        const at: [number, number, number] = [part.p[v * 3]!, part.p[v * 3 + 1]!, part.p[v * 3 + 2]!];
+        if (at[0] !== before[k]!.p[v * 3]) sign.push(at);
+      }
+    expect(sign.length).toBeGreaterThan(300);
+    const level = levelById('4-4')!;
+    const map = parseLevel(level);
+    const cases = [
+      [852, 393, { top: 0, right: 0, bottom: 0, left: 0 }],
+      [667, 325, { top: 0, right: 0, bottom: 0, left: 0 }],
+      [852, 393, { top: 0, right: 59, bottom: 21, left: 59 }],
+      [932, 430, { top: 0, right: 59, bottom: 21, left: 59 }],
+    ] as const;
+    for (const [w, h, safe] of cases) {
+      const u = Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
+      const { world } = fitScreen(
+        w,
+        h,
+        u,
+        cameraSafe(level, w, h, u, safe),
+        [map.grid.w, map.grid.h],
+        wholeMap(map),
+        standsIn(level, wholeMap(map)),
+        SHOP_LEVELS.has(level.id),
+      );
+      const pts = sign.map(([x, y, z]) => project(world, x, y, z));
+      const box = {
+        x: Math.min(...pts.map((pt) => pt.x)),
+        y: Math.min(...pts.map((pt) => pt.y)),
+        w: Math.max(...pts.map((pt) => pt.x)) - Math.min(...pts.map((pt) => pt.x)),
+        h: Math.max(...pts.map((pt) => pt.y)) - Math.min(...pts.map((pt) => pt.y)),
+      };
+      const [, , clock, pause] = hudBoxes(w, u, safe);
+      expect(cover(box, clock!), `${w}×${h} 時間`).toBe(0);
+      expect(cover(box, pause!), `${w}×${h} 暫停`).toBe(0);
+      expect(box.y - (clock!.y + clock!.h), `${w}×${h} 間距`).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

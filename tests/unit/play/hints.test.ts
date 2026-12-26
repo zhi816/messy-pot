@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { sceneryOf } from '../../../src/client/play/model/bubble-plan.ts';
 import { cover, hudBoxes } from '../../../src/client/play/model/bubbles.ts';
-import { alertPlaces, clearOfHud } from '../../../src/client/play/model/hints.ts';
-import { railHeight } from '../../../src/client/play/model/view.ts';
+import { alertPlaces, clearOfHud, payStripPlace } from '../../../src/client/play/model/hints.ts';
+import { cameraSafe } from '../../../src/client/play/model/hold.ts';
+import { createScreenLayout } from '../../../src/client/play/model/screens.ts';
+import { standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
+import { fitScreen, railHeight, SHOP_LEVELS } from '../../../src/client/play/model/view.ts';
+import { LEVELS } from '../../../src/shared/levels/index.ts';
+import { parseLevel } from '../../../src/shared/levels/parse.ts';
 
 const safe = { top: 0, right: 0, bottom: 0, left: 0 };
 const scene = { view: { width: 667, height: 375 }, u: 1, safe };
@@ -50,4 +56,52 @@ describe('火候和進度', () => {
     const away = { x: 300, y: 120 };
     expect(clearOfHud(away, scene)).toBe(away);
   });
+});
+
+describe('「客人叫你收錢」那一條（問題 49）', () => {
+  it('上排都是工作檯時，提示條不蓋工作檯和食材箱', () => {
+    const tops = Array.from({ length: 8 }, (_, i) => ({
+      box: { x: 90 + i * 62, y: 0, w: 56, h: 64 },
+      weight: 10,
+    }));
+    const strip = payStripPlace(scene, tops);
+    for (const t of tops) expect(cover(strip, t.box)).toBe(0);
+  });
+
+  it.each(LEVELS.map((l) => [l.id, l] as const))(
+    '%s：每一區、每種尺寸，提示條蓋到工作檯和食材箱的面積在上限以內',
+    (_, level) => {
+      const map = parseLevel(level);
+      const layout = createScreenLayout(level, map);
+      const rects = layout.split ? layout.screens : [wholeMap(map)];
+      for (const [w, h] of [
+        [667, 325],
+        [667, 375],
+        [852, 393],
+      ] as const) {
+        const u = Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
+        for (const rect of rects) {
+          const { world: view } = fitScreen(
+            w,
+            h,
+            u,
+            cameraSafe(level, w, h, u, safe),
+            [map.grid.w, map.grid.h],
+            rect,
+            standsIn(level, rect),
+            SHOP_LEVELS.has(level.id),
+          );
+          const scenery = sceneryOf({ level, map, view, u, safe, rect });
+          const hard = [...scenery.tops, ...scenery.plates.map(({ box }) => box)];
+          const strip = payStripPlace(
+            { view: { width: w, height: h }, u, safe },
+            hard.map((box) => ({ box, weight: 10 })),
+          );
+          const covered = hard.reduce((sum, box) => sum + cover(strip, box), 0);
+          expect(covered, `${level.id} ${w}×${h}`).toBeLessThanOrEqual(strip.w * strip.h * 0.05);
+        }
+      }
+    },
+    60_000,
+  );
 });

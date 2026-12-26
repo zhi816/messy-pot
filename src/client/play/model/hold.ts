@@ -1,9 +1,20 @@
+import { cellX, cellY } from '../../../shared/grid.ts';
 import { parseLevel } from '../../../shared/levels/parse.ts';
 import type { LevelDef, LevelMap } from '../../../shared/levels/types.ts';
 import { type Box, cover, hudBoxes } from './bubbles.ts';
 import { createScreenLayout } from './screens.ts';
 import { standsIn, wholeMap } from './seats.ts';
-import { fitScreen, type Insets, project, SHOP_LEVELS, TILE, TOP, worldX, worldZ } from './view.ts';
+import {
+  fitScreen,
+  type Insets,
+  project,
+  railHeight,
+  SHOP_LEVELS,
+  TILE,
+  TOP,
+  worldX,
+  worldZ,
+} from './view.ts';
 
 /**
  * 「放下」那顆長圓柱（問題 31）：右邊、暫停下面，左邊大圖、右邊名字。
@@ -58,30 +69,76 @@ export function stationSpots(
 /** 蓋住工作站中間超過十分之一才算擋到（邊角碰到一兩個像素照樣點得到） */
 export const hides = (spot: Box, button: Box): boolean => cover(spot, button) > spot.w * spot.h * 0.1;
 
-const rooms = new Map<string, number>();
+const rooms = new Map<string, { top: number; bottom: number }>();
 const keyOf = (level: LevelDef, width: number, height: number, u: number, safe: Insets) =>
   [level.id, width, height, u, safe.top, safe.right, safe.bottom, safe.left].join(' ');
 
 /**
  * 鏡頭用的安全區：右上那一排（時間、暫停）或分數牌會蓋到工作站的關卡，上面多留一點，
- * 廚房往下移。其他關卡原樣不動。介面本身照真正的安全區擺。
+ * 廚房往下移；雙畫面的門墊中間被食譜欄擋住的關卡，下面多留一點，整張圖往上讓（問題 48）。
+ * 4-4 客人站在下緣，鏡頭原本貼住最後一排、後牆被裁掉，上面固定多留一點把視角拉遠
+ * （宇 2026-12-26 20:11）。其他關卡原樣不動。介面本身照真正的安全區擺。
  */
+const BACK_WALL_ROOM: Readonly<Record<string, number>> = { '4-4': 20 };
 export function cameraSafe(level: LevelDef, width: number, height: number, u: number, safe: Insets): Insets {
   const key = keyOf(level, width, height, u, safe);
   let room = rooms.get(key);
   if (room === undefined) {
     const map = parseLevel(level);
     const [score, , clock, pause] = hudBoxes(width, u, safe);
-    const covered = (extra: number) =>
-      stationTops(level, map, width, height, u, { ...safe, top: safe.top + extra }).some((top) =>
-        [score!, clock!, pause!].some((button) => overlaps(top, button)),
-      );
-    room = 0;
-    while (room < MOST_ROOM && covered(room)) room += 2;
+    const covered = (top: number, bottom: number) =>
+      stationTops(level, map, width, height, u, {
+        ...safe,
+        top: safe.top + top,
+        bottom: safe.bottom + bottom,
+      }).some((station) => [score!, clock!, pause!].some((button) => overlaps(station, button)));
+    let top = BACK_WALL_ROOM[level.id] ?? 0;
+    // 問題 48：雙畫面的門墊中間不能落在食譜欄（連凸出的盤子和菜名）後面，
+    // 不然點門墊會打開食譜、角色不走。下面多留一點，整張圖往上讓。
+    const layout = createScreenLayout(level, map);
+    const railTop = height - safe.bottom - railHeight(u) - RAIL_LIP * u;
+    const matCovered = (topRoom: number, extra: number) => {
+      if (!layout.split) return false;
+      const inset = { ...safe, top: safe.top + topRoom, bottom: safe.bottom + extra };
+      return layout.screens.some((rect) => {
+        const { world } = fitScreen(
+          width,
+          height,
+          u,
+          inset,
+          [map.grid.w, map.grid.h],
+          rect,
+          standsIn(level, rect),
+          SHOP_LEVELS.has(level.id),
+        );
+        return layout.mats.some((mat) => {
+          const at = project(
+            world,
+            worldX(map.grid.w, cellX(map.grid, mat)),
+            0,
+            worldZ(map.grid.h, cellY(map.grid, mat)),
+          );
+          return at.y > railTop;
+        });
+      });
+    };
+    let bottom = 0;
+    // 上下互相影響（下面讓了，上面可能又蓋到）：來回算到穩定
+    for (let round = 0; round < 4; round++) {
+      while (top < MOST_ROOM && covered(top, bottom)) top += 2;
+      while (bottom < MOST_ROOM && matCovered(top, bottom)) bottom += 2;
+      if (!covered(top, bottom) && !matCovered(top, bottom)) break;
+    }
+    room = { top, bottom };
     rooms.set(key, room);
   }
-  return room === 0 ? safe : { ...safe, top: safe.top + room };
+  return room.top === 0 && room.bottom === 0
+    ? safe
+    : { ...safe, top: safe.top + room.top, bottom: safe.bottom + room.bottom };
 }
+
+/** 食譜欄的盤子和菜名凸出上緣多少（乘介面倍率前，styles.css 的 .dome／.tray > b） */
+export const RAIL_LIP = 10;
 
 /** 最多往下讓這麼多（px）。超過代表版面要重想，測試會擋下來 */
 const MOST_ROOM = 64;

@@ -19,14 +19,16 @@ import { boardTops, bodyBox, placeHeld, placeTags } from '../../../src/client/pl
 import {
   fitKitchen,
   fitScreen,
+  project,
   railHeight,
   SHOP_LEVELS,
+  TILE,
+  wallShown,
   worldX,
   worldZ,
 } from '../../../src/client/play/model/view.ts';
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
-import { RELEASE } from '../../../src/shared/levels/release.ts';
 import type { LevelDef, LevelMap } from '../../../src/shared/levels/types.ts';
 
 const safe = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -62,7 +64,7 @@ describe('手上拿的東西看得出來（試玩問題 31）', () => {
     },
   );
 
-  const open = LEVELS.filter((l) => /^[45]-/.test(l.id) && !RELEASE.soon.includes(l.id));
+  const open = LEVELS.filter((l) => ['4-1', '4-2', '4-3', '5-1', '5-2'].includes(l.id));
 
   it('開放中的關卡：客人的泡泡、教學提示都讓開「放下」', () => {
     for (const level of open)
@@ -177,8 +179,39 @@ describe('時間、暫停和分數牌不蓋工作站（審 #111 時發現）', (
     }
   });
 
+  it('4-4 視角拉遠：後牆露出來，最後一排不貼上緣（宇 2026-12-26）', () => {
+    const level = levelById('4-4')!;
+    const map = parseLevel(level);
+    const rect = wholeMap(map);
+    for (const [w, h] of [
+      [852, 393],
+      [667, 325],
+    ] as const) {
+      const u = uOf(w, h);
+      const camera = cameraSafe(level, w, h, u, safe);
+      expect(camera.top, `${w}×${h}`).toBeGreaterThanOrEqual(20);
+      const { world } = fitScreen(
+        w,
+        h,
+        u,
+        camera,
+        [map.grid.w, map.grid.h],
+        rect,
+        standsIn(level, rect),
+        SHOP_LEVELS.has(level.id),
+      );
+      // 後牆露出來的那條上緣要在畫面裡，最後一排工作站離上緣有一段距離
+      expect(
+        project(world, 0, wallShown(h), -(map.grid.h / 2) * TILE - 0.29).y,
+        `${w}×${h} 後牆`,
+      ).toBeGreaterThanOrEqual(0);
+      const tops = stationTops(level, map, w, h, u, camera);
+      expect(Math.min(...tops.map((t) => t.y)), `${w}×${h} 最後一排`).toBeGreaterThanOrEqual(23);
+    }
+  });
+
   it('沒被蓋到的不動：開放中的關卡鏡頭和原來一樣', () => {
-    for (const level of LEVELS.filter((l) => /^[45]-/.test(l.id) && !RELEASE.soon.includes(l.id)))
+    for (const level of LEVELS.filter((l) => ['4-1', '4-2', '4-3', '5-1', '5-2'].includes(l.id)))
       for (const [w, h] of SIZES) expect(cameraSafe(level, w, h, uOf(w, h), safe), level.id).toBe(safe);
   });
 });
