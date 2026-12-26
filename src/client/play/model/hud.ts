@@ -60,6 +60,7 @@ export function partName(part: Part): string {
 export const itemName = (item: Item): string => {
   if (item.t === 'food') return partName(item.p);
   if (item.d) return '用過的盤子';
+  if (item.n) return `乾淨盤子 ×${item.n}`;
   return item.c.length === 0 ? '空盤' : item.c.map(partName).join('＋');
 };
 
@@ -236,6 +237,7 @@ export function coachLine(entities: Entities, level: LevelDef, me: number): stri
   const recipe = level.cycle[0]?.[0];
   const chef = read<ChefWire>(entities, `c${me}`);
   if (!level.teach || !recipe || !chef || !board || board.served > 0) return null;
+  if (chef.h?.t === 'plate' && chef.h.n && level.service !== 'buffet') return '把盤子放到盤架或空檯面';
   if (level.service === 'buffet') return coachBuffet(entities, chef.h);
   if (level.service === 'table' && !chef.h)
     for (const [key, value] of entities)
@@ -430,11 +432,12 @@ const NOPE: Readonly<Record<EventMap['nope']['why'], string>> = {
   far: '走不過去',
   closed: '半場才開放',
   busy: '還在煮，等一下',
-  none: '沒有乾淨的盤子了，快去洗',
+  none: '這裡沒有乾淨的盤子，去拿洗好的或快去洗',
   call: '客人叫的是別人',
   wait: '先等前面的客人結帳',
   incomplete: '料還沒組齊，組好再進烤箱',
   full: '餐檯已經滿了',
+  stack: '手上是一疊盤子，先放到盤架或空檯面',
 };
 
 const detail = (e: GameEvent): Record<string, unknown> =>

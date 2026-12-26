@@ -499,7 +499,8 @@ export function stackShape(kit: Kit, ware: Ware, n: number): Shape {
 
 export function itemShape(kit: Kit, ware: Ware, item: Item): Shape {
   if (item.t === 'food') return foodShape(kit, item.p);
-  return item.d ? dirtyShape(kit, ware, item.d) : wareShape(kit, ware, item.c);
+  if (item.d) return dirtyShape(kit, ware, item.d);
+  return item.n ? stackShape(kit, ware, Math.min(item.n, 5)) : wareShape(kit, ware, item.c);
 }
 
 /** 完成的一道菜，給訂單圖示用 */
