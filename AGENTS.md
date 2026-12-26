@@ -4,6 +4,8 @@
 >
 > **開工三步**：讀完需求 → 用自己的話寫出理解的需求（寫在 PR 說明或自己那塊的 README，10 行以內）→ 再動手。
 >
+> **Claude Code 用哪個模型**：美術（3D 建模、介面設計）用 Opus 5.6「超高」，其他一律 Sonnet 5.6「高」，由宇在對話裡切換（宇 2026-12-26）。
+>
 > **做 3D 建模的**：接著讀 [docs/art/MODELLING_TEAM.md](docs/art/MODELLING_TEAM.md)，看自己做哪一塊、哪些檔案不能同時改。3D 只由 Claude Code 做。
 >
 > **其他工作**：誰在做什麼、有哪些可以領，看 `git show origin/claude/multi-ai-handoff:docs/AI_BOARD.md`。
