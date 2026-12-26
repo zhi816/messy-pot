@@ -967,9 +967,18 @@ export class Overlay {
       { view, u, size: f.size ?? 1, bottom: safe.bottom, taken: [...this.busy(f), ...tags] },
       this.heldSpots,
     );
+    const bodies = holding.map((p) => bodyBox(view, p.x, p.z, f.size ?? 1));
     for (const [i, p] of holding.entries()) {
       const b = boxes[i]!;
       const [x, y] = [b.x + b.w / 2, b.y + b.h / 2];
+      // 被擠到離本人遠了，拉一條線指回去
+      const lead = leaderOf(
+        b,
+        bodies[i]!,
+        bodies.filter((_, k) => k !== i),
+        u,
+      );
+      if (lead) this.leader(lead, seatColor(p.seat), u);
       const { c } = this;
       c.beginPath();
       c.arc(x, y, b.w / 2, 0, Math.PI * 2);

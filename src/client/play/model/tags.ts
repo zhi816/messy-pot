@@ -244,11 +244,12 @@ export function placeHeld(
       at(-side, 0),
       at(side * 0.8, up * 0.8),
       at(-side * 0.8, up * 0.8),
-      at(0, up * 2),
+      // 旁邊都比疊到兩層高好：指線不會穿過名牌
       at(side, body.h * 0.55),
       at(-side, body.h * 0.55),
       at(side + d, up * 0.5),
       at(-side - d, up * 0.5),
+      at(0, up * 2),
       at(side, up * 2),
       at(-side, up * 2),
     ];
