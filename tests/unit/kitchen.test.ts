@@ -136,6 +136,10 @@ describe('拿放切煮（BENCHMARK §2.2）', () => {
     const sink = b.id('sink');
     expect(b.station(sink).d).toBe(1);
     b.use(sink);
+    // 洗好的在手上，架上要自己放回去（問題 41）
+    expect(b.hold()).toEqual({ t: 'plate', c: [] });
+    expect(clean()).toBe(total - 1);
+    b.use(b.id('plates'));
     expect(clean()).toBe(total);
     b.game.kitchen.clean = 0;
     expect(why(b.use(b.id('plates')))).toEqual(['none']);
@@ -160,6 +164,9 @@ describe('拿放切煮（BENCHMARK §2.2）', () => {
     expect(why(b.use(b.id('plates')))).toEqual(['wrong']);
     const before = b.game.kitchen.clean;
     b.use(b.id('sink'));
+    expect(b.game.kitchen.clean).toBe(before);
+    expect(b.hold()).toEqual({ t: 'plate', c: [], n: 2 });
+    b.use(b.id('plates'));
     expect(b.game.kitchen.clean).toBe(before + 2);
   });
 

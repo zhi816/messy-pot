@@ -21,6 +21,8 @@ export interface StationState {
   fire: boolean;
   /** 水槽裡等著洗的、桌上等著收的 */
   dirty: number;
+  /** 水槽裡洗好、還沒被拿走的 */
+  done?: number;
   /** 輸送帶：東西移進這格的 tick */
   m?: number;
   /** 桌子：上桌的菜、吃到哪個 tick、留下的小費 */
@@ -63,11 +65,15 @@ type Plate = Extract<Item, { t: 'plate' }>;
 const nope = (why: Why = 'wrong'): Outcome => ({ do: 'nope', why });
 const plate = (c: Part[] = []): Plate => ({ t: 'plate', c: [...c].sort() });
 const dirtyStack = (d: number): Plate => ({ t: 'plate', c: [], d });
+/** n 個乾淨空容器疊在一起 */
+export const cleanStack = (n: number): Plate => (n > 1 ? { t: 'plate', c: [], n } : plate());
+/** 這一疊乾淨空容器有幾個 */
+const countOf = (p: Plate): number => p.n ?? 1;
 
 export class Kitchen {
   readonly state = new Map<string, StationState>();
   readonly menu: Menu;
-  /** 乾淨的容器：全廚房共用一疊，每個容器架（和水槽旁）都拿得到 */
+  /** 容器架上的乾淨容器：全廚房共用一疊，每個容器架都拿得到。洗好的要人拿回來才算 */
   clean: number;
   /** 半場變化發生了沒 */
   halved = false;
@@ -110,6 +116,7 @@ export class Kitchen {
   offers(station: Station): boolean {
     const st = this.at(station.id);
     if (station.kind === 'plates') return this.clean > 0;
+    if (station.kind === 'sink' && st.done) return true;
     if (station.kind === 'buffet') return (st.buf?.stock ?? 0) > 0;
     return st.i !== null || st.cook !== null || st.dirty > 0;
   }
@@ -153,12 +160,23 @@ export class Kitchen {
       }
       case 'plates':
         return this.takeClean(hands);
-      case 'sink':
-        // 還有要洗的先洗；洗完了才是拿乾淨的
-        return st.dirty > 0 ? { do: 'work' } : this.takeClean(hands);
+      case 'sink': {
+        // 還有要洗的先洗；全部洗完了，才把洗好的整疊拿起來
+        if (st.dirty > 0) return { do: 'work' };
+        if (!st.done) return nope('none');
+        hands.hold = cleanStack(st.done);
+        delete st.done;
+        return { do: 'take' };
+      }
       case 'counter':
-      case 'belt':
-        return pickUp();
+      case 'belt': {
+        // 一疊乾淨的一次拿一個
+        const item = st.i;
+        if (item?.t !== 'plate' || !item.n) return pickUp();
+        hands.hold = plate();
+        st.i = cleanStack(item.n - 1);
+        return { do: 'take' };
+      }
       case 'board':
         return st.w ? { do: 'work' } : pickUp();
       case 'stove': {
@@ -214,6 +232,12 @@ export class Kitchen {
       case 'belt':
         if (!st.i) return put();
         if (st.i.t === 'plate' && !st.i.d && this.menu.canPlate(st.i.c, [p])) {
+          // 對著一疊裝菜：只用掉最上面那一個，裝好的拿在手上
+          if (st.i.n) {
+            hands.hold = plate([p]);
+            st.i = cleanStack(st.i.n - 1);
+            return { do: 'plate' };
+          }
           st.i = plate([...st.i.c, p]);
           hands.hold = null;
           return { do: 'plate' };
@@ -280,10 +304,15 @@ export class Kitchen {
       case 'buffet':
         return this.restockBuffet(hands, st, p, false);
       case 'plates':
-      case 'sink':
         if (!this.menu.canPlate([], [p])) return nope();
         if (this.clean === 0) return nope('none');
         this.clean--;
+        hands.hold = plate([p]);
+        return { do: 'plate' };
+      case 'sink':
+        if (!this.menu.canPlate([], [p])) return nope();
+        if (!st.done) return nope('none');
+        if (--st.done === 0) delete st.done;
         hands.hold = plate([p]);
         return { do: 'plate' };
       case 'box':
@@ -331,6 +360,10 @@ export class Kitchen {
   }
 
   private withPlate(hands: Hands, held: Plate, station: Station, st: StationState, tick: number): Outcome {
+    if (held.c.length === 0) {
+      const stacked = this.stackClean(hands, held, station, st);
+      if (stacked) return stacked;
+    }
     const add = (parts: Part[]): boolean => {
       if (parts.length === 0 || !this.menu.canPlate(held.c, parts)) return false;
       hands.hold = plate([...held.c, ...parts]);
@@ -376,9 +409,13 @@ export class Kitchen {
         return this.restockBuffet(hands, st, held.c[0]!, true);
       }
       case 'plates':
+        if (held.c.length > 0) return nope();
+        this.clean += countOf(held);
+        hands.hold = null;
+        return { do: 'put' };
       case 'sink':
         if (held.c.length > 0) return nope();
-        this.clean++;
+        st.done = (st.done ?? 0) + countOf(held);
         hands.hold = null;
         return { do: 'put' };
       case 'serve': {
@@ -392,6 +429,25 @@ export class Kitchen {
       default:
         return nope();
     }
+  }
+
+  /**
+   * 手上是乾淨空容器：放到空檯面或另一疊乾淨的上面。
+   * 手上是一疊（兩個以上）時只能放下，不能拿去裝菜或丟掉。回傳 null 表示照單一容器的規則走。
+   */
+  private stackClean(hands: Hands, held: Plate, station: Station, st: StationState): Outcome | null {
+    const many = countOf(held) > 1;
+    if (station.kind === 'counter' || station.kind === 'belt') {
+      const under = st.i;
+      if (under?.t === 'plate' && under.c.length === 0 && !under.d) {
+        st.i = cleanStack(countOf(under) + countOf(held));
+        delete st.m;
+        hands.hold = null;
+        return { do: 'put' };
+      }
+      return many && under ? nope('stack') : null;
+    }
+    return many && station.kind !== 'plates' && station.kind !== 'sink' ? nope('stack') : null;
   }
 
   /** 自助餐檯補菜：半場換菜等待舊菜清空期間不再收舊菜，滿了就不收 */
@@ -423,7 +479,8 @@ export class Kitchen {
     if (st.w) out.w = st.w;
     if (st.cook) out.cook = st.cook;
     if (st.dirty > 0) out.d = st.dirty;
-    if ((station.kind === 'plates' || station.kind === 'sink') && this.clean > 0) out.n = this.clean;
+    if (station.kind === 'plates' && this.clean > 0) out.n = this.clean;
+    if (station.kind === 'sink' && st.done) out.n = st.done;
     if (st.fire) out.fire = 1;
     if (st.i && st.m !== undefined) out.m = st.m;
     if (st.on && st.on.length > 0) out.on = st.on;

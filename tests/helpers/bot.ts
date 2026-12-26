@@ -380,7 +380,10 @@ class Turn {
     if (this.call && (this.call.seat === this.seat || this.call.seat === null)) return this.call.at;
     if (!h) return this.emptyHanded();
     if (h.t === 'food') return this.withFood(h.p);
-    return h.d ? (this.nearest((s) => s.kind === 'sink', true) ?? this.counter()) : this.withPlate(h.c);
+    if (h.d) return this.nearest((s) => s.kind === 'sink', true) ?? this.counter();
+    // 端著一疊洗好的：放回盤架，沒有就找空檯面
+    if (h.n) return this.nearest((s) => s.kind === 'plates', true) ?? this.counter();
+    return this.withPlate(h.c);
   }
 
   private counter(): string | null {
@@ -391,14 +394,15 @@ class Turn {
     return this.stations.filter((s) => s.kind === 'counter' && !this.at(s).i).length;
   }
 
-  /** 廚房裡還沒被隊友預訂走的乾淨容器數（盤架和水槽共用同一疊 kitchen.clean，取最大值不重複加總） */
+  /** 廚房裡還沒被隊友預訂走的乾淨容器數（盤架共用同一疊，取最大值不重複加總；水槽洗好的另外算） */
   private get freeClean(): number {
-    let total = 0;
+    let rack = 0;
+    let washed = 0;
     for (const s of this.stations) {
-      if (s.kind === 'plates' || s.kind === 'sink') {
-        total = Math.max(total, this.at(s).n ?? 0);
-      }
+      if (s.kind === 'plates') rack = Math.max(rack, this.at(s).n ?? 0);
+      if (s.kind === 'sink') washed += this.at(s).n ?? 0;
     }
+    const total = rack + washed;
     let claimed = 0;
     for (const m of this.mates) {
       if (!m.g) continue;

@@ -2058,6 +2058,10 @@ main.today {
   /* 兩行一樣長：「裹粉的／雞腿」，不要只剩一個字掉下去 */
   text-wrap: balance;
 }
+/* 「乾淨盤子 ×2」只在空格換行，不要拆成「乾淨盤／子」 */
+.holding b.stack {
+  word-break: keep-all;
+}
 .holding small {
   color: var(--mist-deep);
   font-size: 1.1rem;

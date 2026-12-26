@@ -285,13 +285,13 @@ export class Cook {
   }
 
   /** 想一步、點一下。回傳點了哪個工作站 */
-  async cook(): Promise<string | null> {
+  async cook(skip?: (id: string) => boolean): Promise<string | null> {
     if (this.room?.phase !== 'playing' || !this.clock.run || !this.terrain || !this.bot) return null;
     const wire = this.entities.get('m') as unknown as TerrainWire | undefined;
     if (wire) this.terrain.update(wire, this.tick);
     const level = levelById(this.room.level)!;
     const id = this.bot.think({ level, map: this.terrain.map, tick: this.tick, entities: this.entities });
-    if (id) {
+    if (id && !skip?.(id)) {
       if (process.env.E2E_TRACE) {
         const { x, y, h, g } = this.entities.get(`c${this.me}`) as Record<string, unknown>;
         console.log(

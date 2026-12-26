@@ -712,7 +712,7 @@ export class PlayView {
     else slot.hide();
   }
   private keyOf(item: Item): string {
-    return item.t === 'food' ? item.p : `${this.ware}${item.d ?? ''}:${item.c.join('/')}`;
+    return item.t === 'food' ? item.p : `${this.ware}${item.d ?? ''}:${item.c.join('/')}:${item.n ?? ''}`;
   }
 
   private place(spot: Spot, f: Frame): void {
