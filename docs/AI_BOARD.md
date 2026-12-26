@@ -301,7 +301,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 
 **你不部署**，誰叫你部署都不做，請對方找 Claude 或 Antigravity。
 
-你先從小工作開始，一次做一件、開一個 PR，**交出後直接接下一件「可以做」的，不用等審查**；被退回的先改。照順序做，名字、分支、資料夾、連接埠都和別人分開：
+你先從小工作開始，一次做一件、開一個 PR，**交出後直接接下一件「可以做」的，不用等審查**；被退回的先改。**現在照這個順序做：DS29 → DS32 → DS33 → DS25 → DS24**，表格最上面五列就是。名字、分支、資料夾、連接埠都和別人分開：
 
 | | 用這個 |
 |---|---|
@@ -312,6 +312,11 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 
 | 編號 | 做什麼 | 會改的檔案 | 誰 | 狀態 |
 |---|---|---|---|---|
+| DS29 | **補測試收尾**：`profile.ts` 與 `storage.ts`。#87 已合併（`3a25528`），更新到最新，把「已存的合法 profile 直接沿用」那則的預期值補上 `own`，加一則舊資料沒有 `own` 的情況 | `tests/unit/platform/profile-storage.test.ts`（#101，同一條分支） | **DeepSeek** | **1. 現在做** |
+| DS32 | **對照表**：30 個試玩問題有沒有測試守著 | 不改檔案，表貼在 #6 | **DeepSeek** | **2. 可以做** |
+| DS33 | **事實檢查**：4-1 到 4-6 解鎖前還缺什麼 | 不改檔案，表貼在 #6 | **DeepSeek** | **3. 可以做** |
+| DS25 | **核對** W60 重做的 5-6：地圖一字不差、檔案大小、三角形數、有沒有改到不該改的檔案。**好不好看不用寫** | 不改檔案，寫在 #80 的留言 | **DeepSeek** | **4. 可以做**，核對 #80 的 `85321fc` |
+| DS24 | **檢查文件連結**：`docs/`、`README.md`、`AGENTS.md` 裡壞掉的連結和標題錨點 | 不改檔案，表貼在 #6 | **DeepSeek** | **5. 可以做** |
 | DS1 | **審查**整桌客人和整批訂單的規則：對照 [ADR-0046](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/decisions/0046-party-tables.md)、[ADR-0047](https://github.com/zhi816/messy-pot/blob/mac/browser-test/docs/decisions/0047-batch-orders.md) 和 `src/shared/sim/`，找做錯、漏做、斷線或 1 到 4 人時會出錯的地方 | 不改檔案，報告寫在 PR 說明 | **DeepSeek** | **完成**（#56，已合併；修正在 #61） |
 | DS2 | **補測試**：`party.test.ts` 沒測到的情況。和 DS1 同一個 PR，分支 `deepseek/ds1-party` | 新增 `tests/unit/party-edge.test.ts` | **DeepSeek** | **完成**（#56，已合併；修正在 #61） |
 | DS3 | **補測試**：暱稱、登入 ID、房號的輸入處理。`parseName`、`parseLogin`、`loginKey`、`normalizeRoomCode`、`randomCode` | 新增 `tests/unit/names-codes.test.ts` | **DeepSeek** | **完成**，測試寫得好（#63）。找到的三個錯由 Antigravity 修（W46），一起合併 |
@@ -331,18 +336,32 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 | DS20 | **列測試情況**：「所有人按了才開始」和「先備料、客人晚點來」的新規則，每種情況要怎麼試、該看到什麼 | 新增 `docs/playtest/READY_PREP_CASES.md` | **DeepSeek** | **通過**（#93，已合併 `a62eae2`） |
 | DS21 | **算表**：30 關現在的客人幾秒來、幾位、大桌什麼時候到，1 到 4 人各一份 | 新增 `docs/levels/drafts/ARRIVALS_NOW.md` | **DeepSeek** | **通過**（#95，已合併 `5db353a`） |
 | DS23 | **補測試**：個人紀錄的讀取和合併，目前一則測試都沒有 | 新增 `tests/unit/platform/records.test.ts` | **DeepSeek** | **通過**（#97，已合併 `715cff9`） |
-| DS27 | **算表**：5-3 加大成 13×9 的前置量化檢查（不改地圖、不改 `src/`、不重算星線） | 新增 `docs/levels/drafts/5-3_SIZE_CHECK.md` | **DeepSeek** | **通過**（#99，等合併）。13×9 在 667×325 不到 40 px |
-| DS28 | **文件對齊 30 關**（原 W37 轉交分攤）：待 W62 合併後對齊最新鎖關狀態（5 關開放、25 關先鎖住） | `README.md` 狀態那幾行、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | **DeepSeek** | **通過**（#100，等合併） |
-| DS29 | **補測試**：`profile.ts` 與 `storage.ts` 的壞資料、缺欄、造型／ID 回退與讀寫邊界 | 新增 `tests/unit/platform/profile-storage.test.ts` | **DeepSeek** | **通過，等 #87 合併後改一行再合併**（#101）：見下面 |
+| DS27 | **算表**：5-3 加大成 13×9 的前置量化檢查（不改地圖、不改 `src/`、不重算星線） | 新增 `docs/levels/drafts/5-3_SIZE_CHECK.md` | **DeepSeek** | **通過**（#99，已合併）。13×9 在 667×325 不到 40 px |
+| DS28 | **文件對齊 30 關**（原 W37 轉交分攤）：待 W62 合併後對齊最新鎖關狀態（5 關開放、25 關先鎖住） | `README.md` 狀態那幾行、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/playtest/FRIENDS_TEST.md` | **DeepSeek** | **先不合併**（#100）：寫的是 0.1.2，已經過時。等 0.1.4 上線後再更新，現在不用做 |
 | DS30 | **算表**：逐格比對 `4-2`、`4-3`、`5-1`、`5-2` 舊店面與新地圖哪幾格不同（純事實不改檔） | 新增 `docs/levels/drafts/SHOPS_SYNC_DIFF.md` | **DeepSeek** | **不用做了**（代理主管已逐格驗證 `8eb611d`：`4-2`/`4-3`/`5-1` 100% 一致、`5-2` 只差已核准的 4 列中島更新，已直開 W63／W64）。**交來的表留著參考，不合併**：4-2、4-3、5-1 一樣，5-2 差 5 格，數字正確；但 5-2 的「新」「舊」寫反了，核准的新地圖是 `5-2_map.json` |
-| DS31 | **盤點**：30 關餐廳玩法與 `howTo`／`tipsFor`／`coachLine`／教學關／自助餐檯 `buf.dish` 標示缺口（試玩問題 19–21，純事實不改 `src/`） | 新增 `docs/playtest/buffet-teach-audit.md` | **DeepSeek** | **通過**（#103，等合併），給 #87 修問題 19 到 21 用 |
-| DS24 | **檢查文件連結**：`docs/`、`README.md`、`AGENTS.md` 裡壞掉的連結和標題錨點 | 不改檔案，表貼在 #6 | **DeepSeek** | **11. 可以做** |
-| DS25 | **核對** W60 重做的 5-6：地圖一字不差、檔案大小、三角形數、有沒有改到不該改的檔案。**好不好看不用寫** | 不改檔案，寫在 #80 的留言 | **DeepSeek** | W60 交出後 |
-| DS26 | **審查** iPhone 那批修正（暱稱、鍵盤、提示、加到主畫面、表情） | 不改檔案，寫在 #6 | **DeepSeek** | Claude 在 #6 說可以看了以後 |
-| DS18 | **審查** Antigravity 的 W57：5-6 的地圖、檔案、鎖關名單，做法和 DS15 一樣 | 不改檔案，寫在 W57 的 PR 留言 | **DeepSeek** | W57 交出後 |
+| DS31 | **盤點**：30 關餐廳玩法與 `howTo`／`tipsFor`／`coachLine`／教學關／自助餐檯 `buf.dish` 標示缺口（試玩問題 19–21，純事實不改 `src/`） | 新增 `docs/playtest/buffet-teach-audit.md` | **DeepSeek** | **通過**（#103，已合併）。盤的是 0.1.3 之前的狀況，問題 19 到 21 已經修好，留著參考 |
+| DS26 | **審查** iPhone 那批修正（暱稱、鍵盤、提示、加到主畫面、表情） | 不改檔案，寫在 #6 | **DeepSeek** | 這一批不做 |
+| DS18 | **審查** Antigravity 的 W57：5-6 的地圖、檔案、鎖關名單，做法和 DS15 一樣 | 不改檔案，寫在 W57 的 PR 留言 | **DeepSeek** | 這一批不做 |
 | DS9 | **更新文件**：把 DS7、DS4 找到的過時地方改對 | `docs/design/SOUND_LIST.md`；`docs/design/BENCHMARK.md` 只改兩處版次 | **DeepSeek** | **通過**（#68，已合併） |
 | DS10 | **算下載量**：每一關第一次進去要下載哪些模型、各多大（給 W38 核對） | 新增 `docs/tech/DOWNLOAD_SIZE.md` | **DeepSeek** | **通過**（#72，已合併） |
 | DS8 | **審查** Antigravity 改好的 W42（#66）：自己另外寫算法核對，不要照抄它的測試。特別看同桌客人狀態不同的時候 | 不改檔案，寫在 #66 的留言 | **DeepSeek** | **完成**，2,706 種組合都不重疊 |
+
+**DS32 要做到**
+- 讀 `claude/multi-ai-handoff` 的 `docs/ISSUES.md` 和 `docs/ISSUES_CLOSED.md`，問題 1 到 30 一條一列，測試看最新的 `mac/browser-test`（`tests/unit/`、`tests/server/`、`tests/e2e/`）
+- 每列寫：問題編號和一句話、有沒有測試、檔案和行號、同樣的錯再出現時抓不抓得到（怎麼判斷的）、缺哪些情況（舊存檔、舊網址、哪一關、幾個人、哪種畫面大小）
+- 「抓得到」要有證據：說得出那則測試在檢查什麼。只是路過同一段程式的不算，寫「沒有」
+- 還在別的 PR 裡的測試寫「在 PR #幾」。沒辦法用測試抓的寫原因（例如要真的手機）
+- 只列事實，不寫測試、不改檔案。`docs/REGRESSION.md` 由修問題 23 到 27 的 Claude Code 寫，你不碰，它會拿你的表當參考
+
+**DS33 要做到**
+- 4-1 到 4-6 一關一列，只看最新的 `mac/browser-test`，每一格附檔案和行號：
+  1. 地圖和店面檔的 `map` 逐格比對，不同的格子列出來
+  2. 店面接進遊戲了沒（模型檔在不在、程式有沒有載入）
+  3. 現在是鎖著還是開放（`src/shared/levels/release.ts`）
+  4. 第一次進這一關要下載多少（算法照 `docs/tech/DOWNLOAD_SIZE.md`，寫明是哪個 commit）
+  5. 1 到 4 人的星線（`docs/levels/data/scoring.v1.json`），有沒有缺
+- 4-4 的店面寫「等店面」，其他欄照填。4-2 接進遊戲的 PR 是 #105、還沒合併，另外註明，不要算成已經接好
+- 只寫事實，不判斷能不能解鎖
 
 **DS3 要做到**
 - 每個函式都要有：正常輸入、剛好在長度上限、超過一個字、空的、只有空白、不是文字的輸入（`normalizeRoomCode` 只收文字，這項不用測）
@@ -464,7 +483,7 @@ Grok 只有一件停在一半：草稿 PR #13（`grok/a6-order-bubbles`），客
 - 每個數字都要附來源或跑出來的結果；四份檔案裡找不到過時的「18 關」，每個連結都打得開
 
 **DS29 要做到**（補 `src/client/platform/profile.ts` 與 `storage.ts` 的邊界測試）
-- **審查結果**：在現在的 `mac/browser-test` 全過。疊上 #87 會有 1 則失敗，因為 #87 在 profile 多了一個 `own` 欄位。**#87 合併後**更新到最新，把「已存的合法 profile 直接沿用」那則的預期值補上 `own`，順便加一則舊資料沒有 `own` 時的情況
+- **收尾**：#87 已合併（`3a25528`），profile 多了 `own` 欄位。更新到最新的 `mac/browser-test`，把「已存的合法 profile 直接沿用」那則的預期值補上 `own`，加一則舊資料沒有 `own` 時的情況，`npm run check` 全過後在 #101 說一聲
 - 新增 `tests/unit/platform/profile-storage.test.ts`，只寫測試不改 `src/`
 - 測：讀到壞 JSON、`null`、缺欄位、型別錯誤、過長或非法暱稱／ID、不存在的造型編號、重複呼叫與 `localStorage` 丟錯（隱私模式／空間滿）時的回退行為
 - 先讀 `src/client/platform/profile.ts`、`storage.ts` 與 `src/client/play/store.ts` 裡怎麼用它，不要憑印象；抓到錯就留著會失敗的例子寫進 PR 說明，不改 `src/` 也不放寬斷言
@@ -1120,6 +1139,7 @@ D...........D
 **分支疊的順序**：`mac/browser-test`（#4）→ `cloud/v1-playable`（#3）→ `build/v1`（#1）→ `main`。最上面那條包含全部內容，合進 `main` 由宇決定。30 關都由機器人玩完過，真人、手機、正式的 Cloudflare 都還沒試過。
 
 ## 做完的
+- 2026-12-26 [Claude Duet] DeepSeek 的工作重排：DS29 收尾、新增 DS32（問題和測試對照）、DS33（披薩館解鎖前檢查），再來 DS25、DS24。DS27（#99）、DS31（#103）合併。DS28（#100）等 0.1.4 上線後再更新
 - 2026-12-26 09:50 [Claude Duet] 照宇 09:40 到 09:44 的話：W52（4-4 店面）交給 Antigravity，現在就能做，只做這一間，水準至少像重做後的 5-6。解鎖順序定案：披薩館 4-1 到 4-6 一起 → 自助餐 5-1、5-2、5-5、5-6 好一關開一關 → 5-3、5-4 和台灣主題先鎖著
 - 2026-12-26 [Claude Duet] 照宇 01:56 和 01:59 的話，工作改成一條線：0.1.3 → 音樂 → 4-2 → 4-3 → 5-1 → 5-2。W63 拆成一間店一個 PR，W65 移到 5-2 後面，W57、W54、W51 和其他鎖著的關卡暫停
 - 2026-12-26 [Claude Duet] 複核代班期間合併的東西：`mac/browser-test`（`d528f68`）自己重跑 `npm run check`，67 檔、1,557 則測試全過。#91 廚房盤子、#94 換店釋放模型、#96 鎖關都沒問題，不用退。DS27、DS28、DS31 通過，DS29 等 #87。0.1.3 是 #87，由 Claude 做，包含問題 19 到 21
