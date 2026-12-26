@@ -27,7 +27,9 @@
 | [@preact/signals](https://github.com/preactjs/signals)、@preact/signals-core | 2.12.0、1.15.0 | 介面狀態 | © 2022-present Preact Team | MIT |
 | [Chiron GoRound TC 昭源環方](https://github.com/chiron-fonts/chiron-go-round-tc) | npm `@expo-google-fonts/chiron-goround-tc` 0.4.3 | 介面字型，只留用得到的字（`scripts/font-subset.sh`） | © 2025 The Chiron GoRound TC Project Authors | SIL OFL 1.1，全文在 `src/client/play/fonts/OFL.txt` |
 
-模型、圖示、音效、音樂都是本專案自己寫的程式即時產生，除了字型沒有第三方素材，見 [ASSET_REGISTER.md](docs/art/ASSET_REGISTER.md)。
+背景音樂（`assets/music/`）是本專案原創的曲子，用 CC0 1.0 的真樂器錄音做成：[VCSL](https://github.com/sgossner/VCSL)、[VSCO-2-CE](https://github.com/sgossner/VSCO-2-CE)、karoryfer 的 [sneakybass](https://github.com/sfzinstruments/karoryfer.sneakybass)、[shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar)、[big-rusty-drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums)。CC0 不要求標示，這裡列出方便查。
+
+模型、圖示、音效都是本專案自己製作，除了字型和上面的樂器錄音沒有第三方素材，見 [ASSET_REGISTER.md](docs/art/ASSET_REGISTER.md)。
 
 ## 建置與測試工具（不隨遊戲發佈）
 vite、vitest、typescript、wrangler、@cloudflare/vitest-plugin、@playwright/test、@biomejs/biome、concurrently 及型別套件，只在開發時使用，版本見 `package.json`。

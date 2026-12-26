@@ -16,7 +16,7 @@
 | `src/client/audio/sfx.ts` | 音效 | Web Audio 即時合成，沒有錄音或取樣，本專案製作 | 本專案所有 | 是：Claude Code 撰寫 | 沒有參考 `game-audio` skill |
 | `src/client/audio/sfx.ts`（`bread`、`stock`、`pick`、`drink`、`iceCream`） | 音效（W17a 新增） | Web Audio 即時合成（`voices.ts`），沒有錄音或取樣，本專案製作 | 本專案所有 | 是：Gemini 撰寫 | 沒有參考 `game-audio` skill |
 | `src/client/audio/sfx.ts`（`pizzaBox`、`cookOven`、`cookFryer`、`cookedOven`、`cookedFryer`、`impatient`、`step`）、`src/client/audio/index.ts`（`oven`、`fryer` 環境循環） | 音效（W17b 新增） | Web Audio 即時合成（`voices.ts`），沒有錄音或取樣，本專案製作 | 本專案所有 | 是：Antigravity 撰寫 | 沒有參考 `game-audio` skill（參考已確認授權之 `audio-design`、`plinkfx` 設計原則） |
-| `src/client/audio/song.ts` | 背景音樂（廚房、大廳兩首） | 原創旋律與和弦，程式即時演奏 | 本專案所有 | 是：Claude Code 譜寫 | |
+| `assets/music/*.m4a`（十一首） | 背景音樂（大廳、五家店主曲與最後 30 秒快版） | 原創旋律、和弦與編曲，用 `tools/music/` 的程式把真樂器錄音排成曲子；錄音來自 VCSL、VSCO-2-CE、karoryfer 的 sneakybass、shinyguitar、big-rusty-drums，版本見 [music/README.md](music/README.md) | 曲子本專案所有；錄音 CC0 1.0，可商用、不用標示 | 是：Claude Code 譜寫、編曲 | 沒有比對過歌曲資料庫 |
 | `src/shared/levels/campaign.ts` | 關卡、菜名、文字 | 本專案製作 | 本專案所有 | 是：Claude Code 設計 | 菜色都是通用料理 |
 | `assets/glb/shops/4-1-lite.glb`、`4-1.json` | 3D 模型（店面） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模；W59（Antigravity）從 `shops-lite.glb`／`shops.json` 無損抽出 `shop_4-1*` 五個零件並壓縮 | 本專案所有 | 是：Claude Code 建模（W59 拆分） | 4-1 專用（11×9 加長版，從舊 `shops-lite.glb` 拆出，不含未使用的 4-2、4-3、5-1、5-2；原檔保留在店面分支） |
 | `assets/glb/dining/dining-lite.glb`、`dining.json` | 3D 模型（桌椅、門、地板） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用 |
