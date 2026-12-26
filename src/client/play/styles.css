@@ -438,41 +438,40 @@ ul {
   bottom: 0;
   right: 2rem;
   width: 30rem;
-  /* 料的 z-index 是 -1：只在這一塊裡面排到鍋子後面 */
-  isolation: isolate;
   justify-content: center;
   /* 下面留一條空地：版本號，和「遊戲更新了」的提醒 */
   padding-bottom: calc(var(--hit) + 0.2rem);
 }
 
-/* 店名：三個字從鍋口探出來。奶油字、咖啡厚邊，最外面再一圈奶油邊，像貼紙 */
+/* 店名：掛在黑板上緣的圓木招牌，奶油字、咖啡厚邊 */
 .home .logo {
   position: relative;
+  z-index: 1;
   display: flex;
   flex: none;
+  align-items: center;
+  align-self: center;
   justify-content: center;
   gap: 0.9rem;
-  height: 6.5rem;
-  font-size: 5.5rem;
+  width: 24rem;
+  height: 7rem;
+  margin-bottom: -1.2rem;
+  border-radius: 3.5rem;
+  background: linear-gradient(#e6bd8b, #cf9660);
+  box-shadow:
+    inset 0 0.3rem 0 rgb(255 255 255 / 0.4),
+    inset 0 0 0 0.5rem rgb(154 102 56 / 0.28),
+    0 0.6rem 0 #a06d42,
+    0 1.2rem 1.4rem rgb(69 49 31 / 0.3);
+  font-size: 4.8rem;
   font-weight: 900;
   line-height: 1;
 }
 .home .logo b {
-  position: relative;
-  z-index: 1;
   height: 1em;
   color: #fff9ea;
-  -webkit-text-stroke: 0.9rem var(--wood-dark);
+  -webkit-text-stroke: 0.8rem var(--wood-dark);
   paint-order: stroke fill;
-  animation: bob 3.6s ease-in-out infinite;
-}
-.home .logo b::before {
-  content: attr(data-c);
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  -webkit-text-stroke: 1.6rem #fff9ea;
-  filter: drop-shadow(0 0.35rem 0.4rem rgb(107 69 42 / 0.32));
 }
 .home .logo b:nth-of-type(1) {
   rotate: -8deg;
@@ -481,58 +480,13 @@ ul {
 .home .logo b:nth-of-type(2) {
   rotate: 2deg;
   translate: 0 0.8rem;
-  animation-delay: -1.2s;
 }
 .home .logo b:nth-of-type(3) {
   rotate: 8deg;
   translate: 0 1.1rem;
-  animation-delay: -2.4s;
-}
-@keyframes bob {
-  50% {
-    transform: translateY(-0.2rem);
-  }
-}
-/* 料躲在鍋邊後面，只露出上半截 */
-.logo .bit {
-  position: absolute;
-  z-index: -1;
-  bottom: -1.5rem;
-  width: 4.8rem;
-  height: 4.8rem;
-  animation: bob 4.2s ease-in-out infinite;
-}
-.logo .mushroom {
-  left: 0.8rem;
-  rotate: -14deg;
-}
-.logo .tomato {
-  right: 0.8rem;
-  rotate: 12deg;
-  animation-delay: -1.8s;
-}
-.logo .steam {
-  position: absolute;
-  z-index: -1;
-  bottom: 2.6rem;
-  left: 0;
-  width: 100%;
-  fill: none;
-  stroke: rgb(255 255 255 / 0.85);
-  stroke-width: 6;
-  stroke-linecap: round;
-  filter: blur(0.14rem);
-  animation: steam 3.2s ease-in-out infinite;
-}
-@keyframes steam {
-  50% {
-    translate: 0 -0.5rem;
-    opacity: 0.4;
-  }
 }
 
-/* A：一口奶油色琺瑯鍋。上緣是綠色的鍋邊，兩邊有耳朵 */
-/* 鍋邊要蓋住躲在後面的料，但不能蓋住店名 */
+/* 店門口的小黑板：深綠板子、圓木框 */
 .ticket {
   position: relative;
   display: flex;
@@ -540,54 +494,39 @@ ul {
   flex-direction: column;
   gap: 0.8rem;
   width: 100%;
-  padding: 2.5rem 1.8rem 1.8rem;
-  border-radius: 1.4rem 1.4rem 5rem 5rem;
-  background:
-    radial-gradient(90% 60% at 22% 18%, rgb(255 255 255 / 0.95), transparent 70%),
-    linear-gradient(#fffaf0, #f8ecd6 78%, #ecd9b9);
+  padding: 2.8rem 2.1rem 2.1rem;
+  border-radius: 3rem;
+  background: linear-gradient(160deg, #6d8a6c, #57735a);
   box-shadow:
-    inset 0 -0.7rem 1.4rem rgb(154 102 56 / 0.16),
-    0 0.5rem 0 #d9bd93,
-    0 1.4rem 2rem rgb(107 69 42 / 0.3);
+    inset 0 0 0 0.8rem #d9a56e,
+    inset 0 0.25rem 0 0.8rem rgb(40 60 42 / 0.35),
+    0 0.6rem 0 #a06d42,
+    0 1.4rem 2rem rgb(69 49 31 / 0.34);
+  color: #fdf6e4;
   text-align: center;
-}
-.ticket::before {
-  content: "";
-  position: absolute;
-  top: -0.5rem;
-  left: -0.7rem;
-  right: -0.7rem;
-  height: 1.9rem;
-  border-radius: 1rem;
-  background: linear-gradient(#c5d6bb, #9db795 55%, #86a37f);
-  box-shadow:
-    inset 0 0.25rem 0 rgb(255 255 255 / 0.55),
-    0 0.3rem 0.5rem rgb(107 69 42 / 0.2);
-}
-/* 鍋耳：兩邊各露出半圈 */
-.ear {
-  position: absolute;
-  top: 3.4rem;
-  right: 100%;
-  width: 1.6rem;
-  height: 5.4rem;
-  border: 0.8rem solid #9db795;
-  border-right: 0;
-  border-radius: 2.4rem 0 0 2.4rem;
-  box-shadow: 0 0.3rem 0 #7f9a78;
-}
-.ear + .ear {
-  right: auto;
-  left: 100%;
-  scale: -1 1;
 }
 .ticket h2 {
   font-size: 1.9rem;
   font-weight: 900;
 }
+/* 深綠板子上，主按鈕用奶油黃才跳得出來 */
 .home .ticket .main {
   min-height: max(5.6rem, 48px);
+  background: linear-gradient(#ffdc8a, #f4b94c 60%);
+  box-shadow:
+    inset 0 0.25rem 0 rgb(255 255 255 / 0.6),
+    0 0.4rem 0 #c08426,
+    0 0.8rem 1rem rgb(30 40 30 / 0.35);
+  color: #5a3a17;
   font-size: 2.2rem;
+  text-shadow: none;
+}
+/* 黑板上的字是奶油色，白底的按鈕要換回深色 */
+.home .ticket .btn:not(.main, .quiet) {
+  color: var(--ink);
+}
+.home .ticket .quiet {
+  color: #fdf6e4;
 }
 .ticket .main .icon {
   width: 2.5rem;
@@ -685,66 +624,7 @@ ul {
     0 0.6rem 0.8rem rgb(107 69 42 / 0.2);
 }
 
-/* B：店門口的小黑板。深綠板子、圓木框，上面掛木招牌 */
-[data-look="b"] .logo {
-  align-items: center;
-  align-self: center;
-  z-index: 1;
-  width: 24rem;
-  height: 7rem;
-  margin-bottom: -1.2rem;
-  border-radius: 3.5rem;
-  background: linear-gradient(#e6bd8b, #cf9660);
-  box-shadow:
-    inset 0 0.3rem 0 rgb(255 255 255 / 0.4),
-    inset 0 0 0 0.5rem rgb(154 102 56 / 0.28),
-    0 0.6rem 0 #a06d42,
-    0 1.2rem 1.4rem rgb(69 49 31 / 0.3);
-  font-size: 4.8rem;
-}
-[data-look="b"] .logo b {
-  -webkit-text-stroke-width: 0.8rem;
-  animation: none;
-}
-[data-look="b"] .logo b::before {
-  display: none;
-}
-[data-look="b"] .ticket {
-  padding: 2.8rem 2.1rem 2.1rem;
-  border-radius: 3rem;
-  background: linear-gradient(160deg, #6d8a6c, #57735a);
-  box-shadow:
-    inset 0 0 0 0.8rem #d9a56e,
-    inset 0 0.25rem 0 0.8rem rgb(40 60 42 / 0.35),
-    0 0.6rem 0 #a06d42,
-    0 1.4rem 2rem rgb(69 49 31 / 0.34);
-  color: #fdf6e4;
-}
-[data-look="b"] .ticket::before,
-[data-look="b"] .ear {
-  display: none;
-}
-[data-look="b"] .ticket .main {
-  background: linear-gradient(#ffdc8a, #f4b94c 60%);
-  box-shadow:
-    inset 0 0.25rem 0 rgb(255 255 255 / 0.6),
-    0 0.4rem 0 #c08426,
-    0 0.8rem 1rem rgb(30 40 30 / 0.35);
-  color: #5a3a17;
-  text-shadow: none;
-}
-[data-look="b"] .ticket .field input,
-[data-look="b"] .ticket .cells i.on {
-  color: var(--ink);
-}
-[data-look="b"] .or {
-  color: #f0e6cc;
-}
-[data-look="b"] .ticket .quiet {
-  color: #fdf6e4;
-}
-
-/* 遊戲更新了：放在鍋子下面那條空地，不碰版本號 */
+/* 遊戲更新了：放在黑板下面那條空地，不碰版本號 */
 .home .side > .update {
   position: absolute;
   bottom: 0;
@@ -756,7 +636,7 @@ ul {
   align-items: center;
   gap: 0.8rem;
   margin: 0;
-  color: var(--ink-2);
+  color: #f0e6cc;
   font-size: 1.3rem;
   font-weight: 700;
   line-height: 1;
@@ -777,7 +657,8 @@ ul {
   margin-left: 0.4rem;
   padding: 0.1rem 0.9rem;
   border-radius: 0.8rem;
-  background: var(--mist-light);
+  background: var(--enamel);
+  color: var(--ink);
   letter-spacing: 0.08em;
 }
 .entering p {
@@ -785,7 +666,7 @@ ul {
   font-weight: 700;
 }
 .ticket .bad {
-  color: var(--tomato);
+  color: #ffd7c4;
 }
 .dots {
   display: flex;
@@ -797,7 +678,7 @@ ul {
   width: 1rem;
   height: 1rem;
   border-radius: 50%;
-  background: var(--main);
+  background: #ffd77c;
   animation: simmer 1s ease-in-out infinite;
 }
 .dots i:nth-child(2) {

@@ -1,19 +1,24 @@
+import { FRONT_PITCH } from '../model/view.ts';
 import { ball, box, dice, disc, fuse, grounded, lathe, pill, put, ring, type Shape } from './shape.ts';
 
 /**
- * 首頁和換造型後面的小場景。全部用程式捏的圓角零件拼成，不用下載，
+ * 首頁和換造型後面的小場景：街角小店的門口。全部用程式捏的圓角零件拼成，不用下載，
  * 和角色吃同一套燈光、影子，看起來才是同一盒玩具（docs/art/ART_BIBLE.md §9）。
  * 角色站在原點、面向 +z；牆在 z = WALL。
  */
 export interface HomeSet {
   /** 受光、有影子 */
   solid: Shape;
-  /** 不受光：窗外的天空、亮著的燈 */
+  /** 不受光：窗戶裡亮著的燈 */
   flat: Shape;
 }
 
 type P2 = readonly [number, number];
 const WALL = -0.95;
+/** 石磚縫的底：比這更低的都在地底下 */
+const FLOOR = -0.036;
+/** 鏡頭離角色最近、最遠大概多遠（留很寬） */
+const [NEAREST, FARTHEST] = [1.5, 60];
 /** 21:9 的寬螢幕、換造型時角色站得更左邊，兩邊都還看不到盡頭 */
 const [LEFT, RIGHT] = [-2.4, 4.2];
 const MIDDLE = (LEFT + RIGHT) / 2;
@@ -131,6 +136,51 @@ const arch = (a: number, s: number, steps = 22): P2[] => [
   [-a, 0],
 ];
 
+/** 只留 test 說好的三角形，用不到的頂點一起拿掉。一開網頁就要用，所以不逐個建小陣列 */
+function keep(s: Shape, test: (a: number, b: number, c: number) => boolean): Shape {
+  const at = new Int32Array(s.p.length / 3).fill(-1);
+  const from: number[] = [];
+  const i: number[] = [];
+  const use = (v: number) => {
+    if (at[v]! < 0) at[v] = from.push(v) - 1;
+    i.push(at[v]!);
+  };
+  for (let k = 0; k < s.i.length; k += 3) {
+    const [a, b, c] = [s.i[k]!, s.i[k + 1]!, s.i[k + 2]!];
+    if (!test(a, b, c)) continue;
+    use(a);
+    use(b);
+    use(c);
+  }
+  const pick = (all: Float32Array) => {
+    const out = new Float32Array(from.length * 3);
+    for (let k = 0; k < out.length; k++) out[k] = all[from[(k / 3) | 0]! * 3 + (k % 3)]!;
+    return out;
+  };
+  return { p: pick(s.p), n: pick(s.n), c: pick(s.c), i: Uint32Array.from(i) };
+}
+
+/**
+ * 只留看得到的面。首頁和換造型的鏡頭都從正前方微微往下看（view.ts 的 fitChefs），只會前後移，
+ * 所以背對最近和最遠兩個位置的面永遠看不到；埋在牆裡、地底下的也是。影子兩面都算，不受影響。
+ */
+function seen(shape: Shape): Shape {
+  const { p } = shape;
+  const [sin, cos] = [Math.sin(FRONT_PITCH), Math.cos(FRONT_PITCH)];
+  return keep(shape, (a, b, c) => {
+    const [ax, ay, az] = [p[a * 3]!, p[a * 3 + 1]!, p[a * 3 + 2]!];
+    const [bx, by, bz] = [p[b * 3]!, p[b * 3 + 1]!, p[b * 3 + 2]!];
+    const [cx, cy, cz] = [p[c * 3]!, p[c * 3 + 1]!, p[c * 3 + 2]!];
+    if ((az < WALL && bz < WALL && cz < WALL) || (ay < FLOOR && by < FLOOR && cy < FLOOR)) return false;
+    const nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay);
+    const ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+    const nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    const own = nx * ax + ny * ay + nz * az;
+    const far = ny * sin + nz * cos;
+    return far * NEAREST > own || far * FARTHEST > own;
+  });
+}
+
 /** 平平的一塊，不受光的背景用 */
 const sheet = (w: number, h: number, hex: string): Shape => slab(roundRect(w, h, 0.01), 0.002, 0.001, hex);
 
@@ -173,22 +223,39 @@ const planter = (r: number, hex: string): Shape => {
   return grounded(lathe(line, hex, 36), h, 0.72);
 };
 
-/** 一團圓滾滾的葉子，中心在原點 */
+/** 一團圓滾滾的葉子，中心在原點。整個埋在別顆裡面的面不留 */
 function leaves(r: number, hex: string, seed: number): Shape {
   const roll = dice(seed);
-  const [puffs, sides] = r > 0.12 ? [26, 16] : [16, 12];
+  const [puffs, sides] = r > 0.12 ? [26, 14] : [16, 10];
   const balls = Array.from({ length: puffs }, (_, k) => {
     // 平均散在圓球表面（黃金角）
     const up = 1 - (1.8 * (k + 0.5)) / puffs;
     const round = Math.sqrt(1 - up * up);
     const t = k * 2.39996 + roll() * 0.3;
-    return put(ball(r * (0.36 + roll() * 0.08), vary(hex, up * 0.1 + roll() * 0.08 - 0.06), sides), {
-      x: Math.sin(t) * round * r * 0.66,
-      z: Math.cos(t) * round * r * 0.66,
-      y: up * r * 0.62,
-    });
+    const at = [Math.sin(t) * round * r * 0.66, up * r * 0.62, Math.cos(t) * round * r * 0.66] as const;
+    return { at, r: r * (0.36 + roll() * 0.08), hex: vary(hex, up * 0.1 + roll() * 0.08 - 0.06) };
   });
-  return fuse(...balls, ball(r * 0.74, vary(hex, -0.12), 14));
+  balls.push({ at: [0, 0, 0], r: r * 0.74, hex: vary(hex, -0.12) });
+  return fuse(
+    ...balls.map((one, self) => {
+      const shape = put(ball(one.r, one.hex, sides), { x: one.at[0], y: one.at[1], z: one.at[2] });
+      // 每個頂點記下埋在哪幾顆裡。球是多面體，比真的圓小一點，留 6% 才不會破洞
+      const inside = Int32Array.from({ length: shape.p.length / 3 }, (_, v) => {
+        let mask = 0;
+        for (let k = 0; k < balls.length; k++) {
+          const { at, r: size } = balls[k]!;
+          const [dx, dy, dz] = [
+            shape.p[v * 3]! - at[0],
+            shape.p[v * 3 + 1]! - at[1],
+            shape.p[v * 3 + 2]! - at[2],
+          ];
+          if (k !== self && dx * dx + dy * dy + dz * dz < (size * 0.94) ** 2) mask |= 1 << k;
+        }
+        return mask;
+      });
+      return keep(shape, (a, b, c) => (inside[a]! & inside[b]! & inside[c]!) === 0);
+    }),
+  );
 }
 
 /** 圓滾滾的盆栽 */
@@ -203,72 +270,6 @@ const tree = (r: number, trunk: number, leaf: string, clay: string, seed: number
     put(leaves(r, leaf, seed), { y: r * 1.4 + trunk }),
   );
 
-/** 有蓋子的玻璃罐，裡面裝東西 */
-const jar = (r: number, h: number, fill: string, lid: string): Shape =>
-  fuse(
-    disc(r, h, fill, r * 0.3, r * 0.94, 20),
-    put(disc(r * 0.86, h * 0.22, lid, 0.012, r * 0.86, 20), { y: h }),
-  );
-
-/** 琺瑯湯鍋：兩耳、蓋子 */
-function pot(r: number, h: number, body: string, trim: string, knob: string): Shape {
-  const ear = strip(
-    Array.from({ length: 9 }, (_, k): P2 => {
-      const t = (-80 + k * 20) * (Math.PI / 180);
-      return [Math.cos(t) * r * 0.3, Math.sin(t) * r * 0.3];
-    }),
-    0.026,
-    0.034,
-    0.012,
-    trim,
-  );
-  return fuse(
-    grounded(disc(r, h, body, r * 0.2, r, 34), h, 0.8),
-    put(ring(r, 0.014, trim, 34), { y: h }),
-    put(disc(r * 0.98, 0.05, body, 0.04, r * 0.55, 34), { y: h }),
-    put(ball(0.034, knob, 14), { y: h + 0.075 }),
-    put(ear, { x: r * 0.98, y: h * 0.72, rx: -0.2 }),
-    put(ear, { x: -r * 0.98, y: h * 0.72, ry: Math.PI, rx: 0.2 }),
-  );
-}
-
-const tomato = (r: number): Shape =>
-  fuse(
-    put(ball(r, '#d9573a', 18), { y: r * 0.84, s: [1, 0.84, 1] }),
-    ...[0, 1, 2, 3, 4].map((k) =>
-      put(pill(r * 0.09, r * 0.4, '#6f9455', 8), {
-        y: r * 1.66,
-        x: Math.sin(k * 1.257) * r * 0.24,
-        z: Math.cos(k * 1.257) * r * 0.24,
-        rx: 1.35,
-        ry: k * 1.257,
-      }),
-    ),
-  );
-
-/** 木地板：一片一片往鏡頭鋪過來 */
-function planks(hex: string, wide: number): Shape {
-  const roll = dice(7);
-  const all: Shape[] = [
-    put(box(RIGHT - LEFT, 0.02, 4.4, 0.004, vary(hex, -0.34), false), { x: MIDDLE, y: -0.05, z: 1 }),
-  ];
-  for (let x = LEFT; x < RIGHT; x += wide) {
-    const cut = -0.7 + roll() * 2.2;
-    for (const [from, to] of [
-      [WALL - 0.1, cut],
-      [cut, 3.1],
-    ] as const)
-      all.push(
-        put(box(wide - 0.008, 0.04, to - from - 0.008, 0.008, vary(hex, roll() * 0.12 - 0.06), false), {
-          x: x + wide / 2,
-          y: -0.02,
-          z: (from + to) / 2,
-        }),
-      );
-  }
-  return fuse(...all);
-}
-
 /** 編織圓地毯：一圈一圈 */
 const rug = (r: number, colors: readonly string[]): Shape =>
   fuse(
@@ -280,161 +281,8 @@ const rug = (r: number, colors: readonly string[]): Shape =>
     put(ring(r * 0.62, 0.012, colors[0]!, 48), { y: 0.02, s: [1, 0.5, 1] }),
   );
 
-// ───────── A：晨光廚房 ─────────
-export function kitchenSet(): HomeSet {
-  const wood = '#d9a873';
-  const woodDeep = '#b98352';
-  const cream = '#fbf3e2';
-  const sage = '#b4c5a9';
-  const at = { x: 0.02, y: 0.5 };
-  const [a, s] = [0.7, 0.42];
-  const frame = arch(a, s);
-  const solid: Shape[] = [planks('#ddb07c', 0.3)];
-
-  // 牆：上面奶油色灰泥，中間挖空的地方是窗外（窗外疊在牆前面一點點，不用真的挖洞）
-  solid.push(
-    put(blend(box(RIGHT - LEFT, 3.2, 0.1, 0.01, '#f3e4c8', false), '#ecd9b8', '#f8edd8', -1.4, 0.2), {
-      x: MIDDLE,
-      y: 1.6,
-      z: WALL - 0.05,
-    }),
-  );
-  // 牆裙：一條一條的木板、上緣橫木、踢腳板
-  for (let x = LEFT; x < RIGHT; x += 0.17)
-    solid.push(put(box(0.166, 0.44, 0.03, 0.012, sage, false), { x, y: 0.22, z: WALL + 0.012 }));
-  solid.push(
-    put(box(RIGHT - LEFT, 0.045, 0.075, 0.018, cream), { x: MIDDLE, y: 0.455, z: WALL + 0.03 }),
-    put(box(RIGHT - LEFT, 0.085, 0.05, 0.014, cream), { x: MIDDLE, y: 0.042, z: WALL + 0.03 }),
-  );
-
-  // 拱窗
-  const flat: Shape[] = [
-    put(blend(slab(frame, 0.002, 0.001, '#cfe2e6'), '#f6efd9', '#b9d5de', 0.05, 1.05), {
-      ...at,
-      z: WALL + 0.004,
-    }),
-  ];
-  const hill = (x: number, y: number, w: number, h: number, hex: string, z: number) => {
-    const edge = (v: number) => Math.max(-a, Math.min(a, v));
-    const [from, to] = [edge(x - w), edge(x + w)];
-    const line = Array.from({ length: 29 }, (_, k): P2 => {
-      const px = to + ((from - to) * k) / 28;
-      return [px, h * Math.sqrt(Math.max(0, 1 - ((px - x) / w) ** 2))];
-    });
-    flat.push(
-      put(slab([...line, [from, -0.01], [to, -0.01]], 0.002, 0.001, hex), {
-        x: at.x,
-        y: at.y + y,
-        z: WALL + z,
-      }),
-    );
-  };
-  hill(-0.5, 0, 0.75, 0.36, '#c6d9c0', 0.008);
-  hill(0.55, 0, 0.7, 0.28, '#b5cdae', 0.01);
-  hill(-0.1, 0, 0.95, 0.16, '#a3c096', 0.012);
-  for (const [x, y, r, hex] of [
-    [-0.5, 0.25, 0.1, '#93b486'],
-    [-0.38, 0.2, 0.075, '#a0bd92'],
-    [0.5, 0.22, 0.095, '#8fb184'],
-    [0.4, 0.16, 0.06, '#9dbb90'],
-  ] as const)
-    flat.push(
-      put(disc(r, 0.004, hex, 0.001, r, 24), { x: at.x + x, y: at.y + y, z: WALL + 0.014, rx: Math.PI / 2 }),
-    );
-  for (const [x, y, k] of [
-    [-0.36, 0.78, 1],
-    [0.34, 0.92, 0.72],
-  ] as const)
-    for (const [dx, dy, r] of [
-      [-0.09, 0, 0.05],
-      [0, 0.03, 0.075],
-      [0.09, 0, 0.055],
-      [0.02, -0.012, 0.06],
-    ] as const)
-      flat.push(
-        put(disc(r * k, 0.004, '#fffdf6', 0.001, r * k, 22), {
-          x: at.x + x + dx * k,
-          y: at.y + y + dy * k,
-          z: WALL + 0.016,
-          rx: Math.PI / 2,
-        }),
-      );
-  solid.push(
-    put(strip(frame, 0.085, 0.09, 0.028, cream), { ...at, z: WALL + 0.045 }),
-    put(box(0.035, a + s, 0.04, 0.012, cream), { x: at.x, y: at.y + (a + s) / 2, z: WALL + 0.035 }),
-    put(box(a * 2, 0.035, 0.04, 0.012, cream), { x: at.x, y: at.y + s, z: WALL + 0.035 }),
-    put(box(a * 2 + 0.26, 0.05, 0.2, 0.02, wood), { x: at.x, y: at.y - 0.012, z: WALL + 0.1 }),
-  );
-  // 窗台上：小盆栽、香草
-  solid.push(
-    put(bush(0.085, '#86a874', '#d58f6a', 3), { x: at.x - 0.62, y: at.y + 0.012, z: WALL + 0.13 }),
-    put(bush(0.07, '#9ab884', '#f0e2c8', 5), { x: at.x + 0.62, y: at.y + 0.012, z: WALL + 0.13 }),
-  );
-
-  // 右邊：櫥櫃檯面和一鍋湯
-  const [cx, cz] = [2.42, WALL + 0.27];
-  solid.push(
-    put(grounded(box(3.1, 0.5, 0.46, 0.03, '#f3e7cf'), 0.5, 0.8), { x: cx, y: 0.27, z: cz }),
-    put(box(3.2, 0.055, 0.54, 0.024, wood), { x: cx, y: 0.545, z: cz + 0.01 }),
-  );
-  for (let k = 0; k < 6; k++) {
-    const x = 1.13 + k * 0.5;
-    solid.push(
-      put(slab(roundRect(0.43, 0.36, 0.05), 0.022, 0.012, '#fbf3e2'), { x, y: 0.27, z: cz + 0.225 }),
-      put(ball(0.022, woodDeep, 12), { x: x - 0.15, y: 0.36, z: cz + 0.262 }),
-    );
-  }
-  solid.push(
-    put(pot(0.19, 0.2, '#fdf8ec', '#7f9c78', woodDeep), { x: 1.12, y: 0.572, z: cz + 0.02, ry: 0.3 }),
-    put(jar(0.07, 0.15, '#e6b75a', wood), { x: 1.52, y: 0.572, z: cz - 0.06 }),
-    put(jar(0.065, 0.12, '#c98f6a', wood), { x: 1.7, y: 0.572, z: cz - 0.04 }),
-  );
-
-  // 左邊牆上：掛桿、湯杓、平底鍋
-  const hang = { x: -1.0, y: 0.94 };
-  solid.push(put(pill(0.013, 0.52, woodDeep, 10), { ...hang, z: WALL + 0.06, rz: Math.PI / 2 }));
-  const pan = (x: number, r: number, hex: string) =>
-    fuse(
-      put(pill(0.014, 0.13, woodDeep, 10), { x, y: hang.y - 0.09, z: WALL + 0.055 }),
-      put(disc(r, 0.035, hex, 0.014, r * 0.92, 28), {
-        x,
-        y: hang.y - 0.16 - r,
-        z: WALL + 0.02,
-        rx: Math.PI / 2,
-      }),
-      put(ring(r * 0.95, 0.01, vary(hex, -0.14), 28), {
-        x,
-        y: hang.y - 0.16 - r,
-        z: WALL + 0.055,
-        rx: Math.PI / 2,
-      }),
-    );
-  solid.push(pan(-1.13, 0.105, '#e09a72'), pan(-0.88, 0.08, '#8ea98a'));
-
-  // 左邊地上：一箱番茄
-  const crate = fuse(
-    ...[0.05, 0.13, 0.21].flatMap((y) => [
-      put(box(0.44, 0.065, 0.024, 0.01, wood), { y, z: 0.15 }),
-      put(box(0.44, 0.065, 0.024, 0.01, wood), { y, z: -0.15 }),
-      put(box(0.024, 0.065, 0.3, 0.01, wood), { y, x: 0.21 }),
-      put(box(0.024, 0.065, 0.3, 0.01, wood), { y, x: -0.21 }),
-    ]),
-    ...[-0.19, 0.19].map((x) => put(box(0.04, 0.25, 0.035, 0.012, woodDeep), { x, y: 0.125, z: 0.152 })),
-    put(box(0.4, 0.1, 0.27, 0.02, '#a87a4e'), { y: 0.1 }),
-    put(tomato(0.075), { x: -0.11, y: 0.17, z: 0.05 }),
-    put(tomato(0.08), { x: 0.05, y: 0.18, z: 0.07, ry: 1 }),
-    put(tomato(0.07), { x: 0.13, y: 0.17, z: -0.05, ry: 2 }),
-    put(tomato(0.075), { x: -0.03, y: 0.18, z: -0.07, ry: 0.5 }),
-  );
-  solid.push(put(crate, { x: -0.86, z: -0.6, ry: 0.32 }));
-
-  solid.push(put(rug(0.66, ['#a9bca4', '#fbf3e2', '#c9d6c1', '#fbf3e2', '#a9bca4']), { z: 0.06 }));
-
-  return { solid: fuse(...solid), flat: fuse(...flat) };
-}
-
-// ───────── B：街角小店門口 ─────────
-export function streetSet(): HomeSet {
+// ───────── 街角小店門口 ─────────
+export function homeSet(): HomeSet {
   const wood = '#c9905c';
   const cream = '#fbf3e2';
   const sage = '#8fab8a';
@@ -580,5 +428,5 @@ export function streetSet(): HomeSet {
     put(bush(0.1, '#9dba86', '#f0e2c8', 4), { x: -1.06, z: -0.32 }),
     put(tree(0.17, 0.3, '#8bab78', '#d59a72', 9), { x: 0.84, z: -0.5 }),
   );
-  return { solid: fuse(...solid), flat: fuse(...flat) };
+  return { solid: seen(fuse(...solid)), flat: seen(fuse(...flat)) };
 }

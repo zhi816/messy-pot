@@ -189,3 +189,21 @@ test('首頁原本的功能都在：ID、音樂、聲音、換造型、版本、
   await expect(guest.getByRole('button', { name: '開房間' })).toBeVisible();
   expect(new URL(guest.url()).pathname).toBe('/');
 });
+
+test('進房中：看得到房號和「回首頁」，按了真的回首頁', async ({ browser }) => {
+  const page = await visitor(await browser.newContext({ viewport: { width: 667, height: 325 } }));
+  // 伺服器一直不回，停在進房中
+  await page.routeWebSocket(/\/api\//, () => {});
+  await open(page, '/r/ABCD');
+  await page.getByRole('button', { name: '加入房間 ABCD' }).tap();
+  await expect(page.getByText('進入房間')).toBeVisible();
+  const back = page.getByRole('button', { name: '回首頁' });
+  // 黑板上的字是奶油色；白底按鈕的字要是深色
+  const light = await back.evaluate((el) =>
+    Math.max(...getComputedStyle(el).color.match(/\d+/g)!.slice(0, 3).map(Number)),
+  );
+  expect(light, '白底按鈕的字夠深').toBeLessThan(128);
+  await page.screenshot({ path: `${DIR}/enter_667x325.png` });
+  await back.tap();
+  await expect(page.getByRole('button', { name: '開房間' })).toBeVisible();
+});

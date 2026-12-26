@@ -35,7 +35,7 @@ import {
 } from '../model/view.ts';
 import { loadKit } from './assets.ts';
 import { Chef } from './chef.ts';
-import { type HomeSet, kitchenSet, streetSet } from './home-set.ts';
+import { homeSet } from './home-set.ts';
 import type { Kit } from './kit.ts';
 import { badgeHeight } from './kitchen.ts';
 import { Overlay, type Person } from './overlay.ts';
@@ -347,8 +347,7 @@ export class Director {
   private buildHome(): void {
     if (this.home) return;
     const { stage } = this;
-    const pick = new URLSearchParams(location.search).get('home');
-    const set: HomeSet = pick === 'b' ? streetSet() : kitchenSet();
+    const set = homeSet();
     this.home = stage.group(stage.mesh(set.solid), stage.mesh(set.flat, stage.outside, false));
     stage.scene.add(this.home);
     stage.mood(null, '#fff0dc');

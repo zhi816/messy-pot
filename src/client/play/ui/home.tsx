@@ -8,7 +8,7 @@ import type { Box } from '../model/bubbles.ts';
 import { MAX_STARS, totalStars } from '../model/hud.ts';
 import { SHADOW } from '../model/looks.ts';
 import { VERSION } from '../model/notes.ts';
-import { bodyPic, rawPic, starPic } from '../model/pictures.ts';
+import { bodyPic, starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { Button, Pic, useTyping } from './parts.tsx';
 import { MusicSwitch } from './sound.tsx';
@@ -95,44 +95,16 @@ export function NameField({ store }: { store: Store }) {
   );
 }
 
-/** 先做兩個方向給宇挑：網址加 ?home=b 看第二個。挑好之後拿掉沒選的那一個 */
-const LOOK = new URLSearchParams(globalThis.location?.search ?? '').get('home') === 'b' ? 'b' : 'a';
-
-/** 從鍋子裡冒出來的料，用遊戲裡的模型拍的 */
-const BITS = ['mushroom', 'tomato'];
-
-/** 首頁、邀請連結、進房中共用：一口大鍋，店名和料從鍋子裡冒出來。below 放鍋子下面、版本號左邊的空地 */
-function Counter(p: {
-  store: Store;
-  children: ComponentChildren;
-  below?: ComponentChildren;
-  tight?: boolean;
-}) {
+/** 首頁、邀請連結、進房中共用：店門口的小黑板，上面掛木招牌。below 放黑板下面、版本號左邊的空地 */
+function Counter(p: { children: ComponentChildren; below?: ComponentChildren }) {
   return (
-    <section class={p.tight ? 'side tight' : 'side'}>
+    <section class="side">
       <h1 class="logo" aria-label="一鍋亂">
-        {LOOK === 'a' && (
-          <>
-            <svg class="steam" viewBox="0 0 300 60" aria-hidden="true">
-              <path d="M20 50c-10-10 10-15 0-26s6-12 3-16M68 28c-7-7 7-11 0-18" />
-              <path d="M278 48c-10-10 10-15 0-26s6-12 3-16" />
-            </svg>
-            {BITS.map((id) => (
-              <Pic key={id} store={p.store} id={rawPic(id)} class={`bit ${id}`} />
-            ))}
-          </>
-        )}
-        {[...'一鍋亂'].map((c) => (
-          <b key={c} data-c={c}>
-            {c}
-          </b>
-        ))}
+        <b>一</b>
+        <b>鍋</b>
+        <b>亂</b>
       </h1>
-      <div class="ticket">
-        <i class="ear" aria-hidden="true" />
-        <i class="ear" aria-hidden="true" />
-        {p.children}
-      </div>
+      <div class="ticket">{p.children}</div>
       {p.below}
     </section>
   );
@@ -161,7 +133,7 @@ export function Home({ store }: { store: Store }) {
   useEffect(() => store.director.want([bodyPic(SHADOW), starPic(false)], true), [store]);
 
   return (
-    <main class="home" data-look={LOOK}>
+    <main class="home">
       <div class="corner">
         <Button store={store} class="account" onClick={() => (store.sheet.value = 'login')}>
           <Pic store={store} id={starPic(true)} />
@@ -190,7 +162,7 @@ export function Home({ store }: { store: Store }) {
       >
         <span>v{VERSION}</span>
       </button>
-      <Counter store={store} tight={invited !== null} below={<UpdateNotice store={store} />}>
+      <Counter below={<UpdateNotice store={store} />}>
         {invited && <h2>朋友找你一起煮</h2>}
         <NameField store={store} />
         {invited ? (
@@ -264,8 +236,8 @@ export function Enter({ store, session }: { store: Store; session: Session }) {
   const offline = session.error.value === 'offline';
   const shaky = session.link.value === 'reconnecting';
   return (
-    <main class="home" data-look={LOOK}>
-      <Counter store={store}>
+    <main class="home">
+      <Counter>
         <div class="entering" role="status">
           <h2>
             進入房間 <b>{store.code.value}</b>

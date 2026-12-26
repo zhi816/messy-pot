@@ -3,6 +3,9 @@
 > 摘要：記錄每個版本的重要改動，格式依 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依 [語意化版本](https://semver.org/lang/zh-TW/)。
 
 ## [Unreleased]
+### Changed
+- 首頁重新設計成「街角小店門口」：公仔站中間、放大，右邊是木招牌和小黑板，房號一格一格填；換造型用同一個背景。原本的功能都在。背景用程式拼的 3D 小場景，沒有多下載檔案（宇選 B，[ADR-0058](docs/decisions/0058-home-street-shop.md)）
+
 ### Removed
 - 舊的拼裝小廚師和它的膚色、臉、髮型、帽子、圍裙、配件整個拿掉，換造型只剩八個角色。存過舊造型的人（手機裡、資料庫裡、房間裡）自動換成固定的一個新角色，首頁、大廳、廚房、喊話頭像、結算都是同一個，可以再改；分數和星數不動（問題 29、[ADR-0055](docs/decisions/0055-remove-assembled-chef.md)）。首次載入少約 181 KB
 
