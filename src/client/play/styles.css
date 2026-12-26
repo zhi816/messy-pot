@@ -2326,11 +2326,13 @@ main.today {
     0 -0.3rem 0.8rem rgb(69 49 31 / 0.35);
   touch-action: none;
 }
-/* 間距改了，recipe-bar.tsx 的 iconSize 要跟著改 */
+/* 間距改了，recipe-bar.tsx 的 railWidth 要跟著改。菜太多放不下時，recipe-bar.tsx 會給
+   --gap、--dome、--tray-*、--name-* 這組變數整卡縮小（問題 52）；沒給就是原本的尺寸，
+   按鈕高度不縮，還是點得到 */
 .rail-cards {
   display: flex;
   justify-content: space-evenly;
-  gap: 1rem;
+  gap: var(--gap, 1rem);
 }
 .rail-card {
   position: relative;
@@ -2349,9 +2351,9 @@ main.today {
   display: grid;
   place-items: center;
   flex: none;
-  width: 5.1rem;
-  height: 5.1rem;
-  margin: -0.75rem -1.3rem 0 0;
+  width: var(--dome, 5.1rem);
+  height: var(--dome, 5.1rem);
+  margin: var(--dome-lift, -0.75rem) calc(-1 * var(--dome-overlap, 1.3rem)) 0 0;
   border-radius: 50%;
   background: radial-gradient(circle at 34% 26%, #fff 0, var(--enamel) 42%, var(--cream-2) 100%);
   box-shadow:
@@ -2360,8 +2362,8 @@ main.today {
     0 0.45rem 0.6rem rgb(69 49 31 / 0.45);
 }
 .dome .pic {
-  width: 4.2rem;
-  height: 3.8rem;
+  width: var(--dome-pic-w, 4.2rem);
+  height: var(--dome-pic-h, 3.8rem);
 }
 .rail-card.on .dome {
   box-shadow:
@@ -2373,12 +2375,12 @@ main.today {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.3rem;
-  height: 3.9rem;
+  gap: var(--chain-gap, 0.3rem);
+  height: var(--tray-h, 3.9rem);
   margin-top: 0.3rem;
   /* 只有一樣料的菜，托盤也要比菜名寬，下一道菜的盤子才不會蓋到名字 */
-  min-width: calc(var(--name, 0) * 1.3rem + 2.6rem);
-  padding: 0.2rem 0.6rem 0 1.8rem;
+  min-width: calc(var(--name, 0) * var(--tray-min-name, 1.3rem) + var(--tray-min-base, 2.6rem));
+  padding: 0.2rem var(--tray-pad-r, 0.6rem) 0 var(--tray-pad-l, 1.8rem);
   border-radius: 0 1.2rem 1.2rem 0;
   background: rgb(77 48 26 / 0.36);
   box-shadow:
@@ -2387,29 +2389,29 @@ main.today {
 }
 .tray > b {
   position: absolute;
-  top: -1.15rem;
-  left: 1.9rem;
-  padding: 0 0.7rem;
+  top: var(--name-top, -1.15rem);
+  left: var(--name-left, 1.9rem);
+  padding: 0 var(--name-pad, 0.7rem);
   border-radius: 0.7rem;
   background: var(--enamel);
   box-shadow:
     0 0 0 0.12rem var(--mist-deep),
     0 0.2rem 0.3rem rgb(69 49 31 / 0.35);
-  font-size: 1.3rem;
+  font-size: var(--name-font, 1.3rem);
   font-weight: 900;
-  line-height: 1.7rem;
+  line-height: var(--name-line, 1.7rem);
   white-space: nowrap;
 }
 .chain {
   display: flex;
   align-items: center;
-  gap: 0.2rem;
+  gap: var(--chain-gap, 0.2rem);
 }
 .chain + .chain::before {
   content: "";
-  width: 0.25rem;
-  height: 2.2rem;
-  margin-right: 0.3rem;
+  width: var(--cut-w, 0.25rem);
+  height: var(--cut-h, 2.2rem);
+  margin-right: var(--cut-gap, 0.3rem);
   border-radius: 0.2rem;
   background: rgb(255 240 214 / 0.55);
 }
@@ -2425,30 +2427,30 @@ main.today {
 .rail img {
   filter: drop-shadow(0 0.12rem 0.1rem rgb(50 30 14 / 0.4));
 }
-/* 四道菜：盤子和間距小一點，省下的寬度給小圖 */
+/* 四道菜：盤子和間距小一點，省下的寬度給小圖。整卡縮小時變數會蓋過這些預設值 */
 .rail-cards.tight {
-  gap: 0.5rem;
+  gap: var(--gap, 0.5rem);
 }
 .tight .dome {
-  width: 5rem;
-  height: 5rem;
-  margin: -0.7rem -1.3rem 0 0;
+  width: var(--dome, 5rem);
+  height: var(--dome, 5rem);
+  margin: var(--dome-lift, -0.7rem) calc(-1 * var(--dome-overlap, 1.3rem)) 0 0;
 }
 .tight .dome .pic {
-  width: 4.1rem;
-  height: 3.7rem;
+  width: var(--dome-pic-w, 4.1rem);
+  height: var(--dome-pic-h, 3.7rem);
 }
 .tight .tray {
-  gap: 0.2rem;
-  min-width: calc(var(--name, 0) * 1.3rem + 2.7rem);
-  padding: 0.2rem 0.4rem 0 1.5rem;
+  gap: var(--chain-gap, 0.2rem);
+  min-width: calc(var(--name, 0) * var(--tray-min-name, 1.3rem) + var(--tray-min-base, 2.7rem));
+  padding: 0.2rem var(--tray-pad-r, 0.4rem) 0 var(--tray-pad-l, 1.5rem);
 }
 .tight .tray > b {
-  left: 1.6rem;
+  left: var(--name-left, 1.6rem);
 }
 .tight .chain + .chain::before {
-  width: 0.2rem;
-  margin: 0 0.05rem 0 0;
+  width: var(--cut-w, 0.2rem);
+  margin: 0 var(--cut-gap, 0.05rem) 0 0;
 }
 
 .news {

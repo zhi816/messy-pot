@@ -278,16 +278,18 @@ describe('遊戲中版面', () => {
     }
   });
 
-  it('底欄的小圖：放得下、三道菜以內不縮小，圖還沒拍好也排得出來', async () => {
-    const { iconSize, recipeBarOverflows } = await import('../../../src/client/play/ui/recipe-bar.tsx');
+  it('底欄：全部關卡在 667×325 和 852×393 都放得下，菜多就整卡縮小不用滑（問題 52）', async () => {
+    const { iconSize, railFit, railWidth, recipeBarOverflows } = await import(
+      '../../../src/client/play/ui/recipe-bar.tsx'
+    );
     const card = (parts: number, pics: number, name = 3) => ({
       parts,
       name,
       ratios: Array.from({ length: pics }, () => 1.2),
     });
     expect(iconSize(66.7, [card(1, 3), card(1, 3)])).toBe(3);
-    // 披薩館最後兩關和海灣自助餐最後一關有 5 道菜，小圖不再縮，改成可以左右滑
-    const SCROLLS = new Set(['4-5', '4-6', '5-6']);
+    // 底欄可用寬度（rem）：667×325（u = 0.9、無瀏海）和 852×393（u = 1.048、左右各 59 px 瀏海）
+    const rooms = [667 / 9, (852 - 118) / 10.48];
     for (const level of LEVELS) {
       const dishes = [...new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat())];
       const cards = dishes.map((id) => {
@@ -295,18 +297,38 @@ describe('遊戲中版面', () => {
         const pics = parts.reduce((n, p) => n + 1 + p.steps.length, 0);
         return card(parts.length, pics, [...recipeOf(id).name].length);
       });
-      // 每張都當成偏寬的，最擠的 1-6（18 張）也不低於 16 px
-      expect(iconSize(66.7, cards), level.id).toBeGreaterThanOrEqual(1.6);
-      expect(recipeBarOverflows(66.7, cards), level.id).toBe(SCROLLS.has(level.id));
+      for (const room of rooms) {
+        // 每張小圖都當成偏寬的，食譜卡還是不能出畫面
+        const fit = railFit(room, cards);
+        expect(fit.overflow, level.id).toBe(false);
+        expect(recipeBarOverflows(room, cards), level.id).toBe(false);
+        expect(railWidth(fit.icon, cards, fit.scale), level.id).toBeLessThanOrEqual(room);
+        expect(fit.icon, level.id).toBeGreaterThanOrEqual(1.05);
+        expect(fit.scale, level.id).toBeGreaterThanOrEqual(0);
+        expect(fit.scale, level.id).toBeLessThanOrEqual(1);
+        // 三道菜以內的關卡外觀不變：不整卡縮小
+        if (dishes.length <= 3) expect(fit.scale, level.id).toBe(1);
+      }
+      // 4-6 六道菜（換菜單前後全部）是靠整卡縮小才放得下
+      if (level.id === '4-6') {
+        expect(dishes.length).toBe(6);
+        for (const room of rooms) expect(railFit(room, cards).scale).toBeLessThan(1);
+      }
     }
-    // 5 道菜、24–27 張圖：小圖維持 >= 16 px 並改用橫向捲動
+    // 5 道菜、24–27 張圖也整卡縮小放得下，不用左右滑
     for (const five of [
       [card(2, 5), card(2, 5), card(2, 5), card(2, 5), card(1, 4)],
       [card(3, 6), card(2, 6), card(2, 6), card(2, 6), card(1, 3)],
     ]) {
-      expect(iconSize(66.7, five)).toBe(1.6);
-      expect(recipeBarOverflows(66.7, five)).toBe(true);
+      const fit = railFit(66.7, five);
+      expect(fit.overflow).toBe(false);
+      expect(fit.scale).toBeLessThan(1);
+      expect(railWidth(fit.icon, five, fit.scale)).toBeLessThanOrEqual(66.7);
     }
+    // 縮到最小還是放不下（菜異常多或畫面異常窄）才改橫向滑動
+    const many = Array.from({ length: 10 }, () => card(4, 8, 4));
+    expect(railFit(66.7, many)).toEqual({ icon: 1.05, scale: 0, overflow: true });
+    expect(recipeBarOverflows(66.7, many)).toBe(true);
   });
 
   it('底欄：只有一樣料的菜，托盤留得下菜名，不會被下一道菜的盤子蓋到', async () => {
@@ -314,8 +336,13 @@ describe('遊戲中版面', () => {
     const cards = (name: number) => Array.from({ length: 3 }, () => ({ parts: 1, ratios: [1, 1, 1], name }));
     // 菜名越長，留給小圖的寬度越少
     expect(iconSize(48, cards(8))).toBeLessThan(iconSize(48, cards(2)));
-    expect(css).toMatch(/\.tray\s*\{[^}]*min-width:\s*calc\(var\(--name, 0\) \* 1\.3rem/s);
+    expect(css).toMatch(
+      /\.tray\s*\{[^}]*min-width:\s*calc\(var\(--name, 0\) \* var\(--tray-min-name, 1\.3rem\)/s,
+    );
     expect(css).toMatch(/\.tight \.tray\s*\{[^}]*min-width:/s);
+    // 整卡縮小時盤子、菜名跟著縮（recipe-bar.tsx 給的變數），按鈕高度不縮
+    expect(css).toMatch(/\.tight \.dome\s*\{[^}]*width:\s*var\(--dome, 5rem\)/s);
+    expect(css).toMatch(/\.tray > b\s*\{[^}]*font-size:\s*var\(--name-font, 1\.3rem\)/s);
   });
 
   it('食譜欄：每道菜的成品、食材、廚具都用模型拍的圖，點菜會回報且不會把點擊傳出去', async () => {

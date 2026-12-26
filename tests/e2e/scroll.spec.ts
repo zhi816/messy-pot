@@ -86,8 +86,8 @@ for (const turned of [false, true]) {
     await scrolls(page, '.dialog .recipes', 'y', turned);
     await page.locator('.dialog .shut').tap();
 
-    // 4-5 有五道菜，底欄左右滑
-    const level = levelById('4-5')!;
+    // 4-6 有六道菜，最小手機整卡縮到最小還是放不下，底欄左右滑（一般尺寸全看得到，問題 52）
+    const level = levelById('4-6')!;
     await cook.button(new RegExp(`^${level.name}，`)).tap();
     await expect.poll(() => cook.room!.level).toBe(level.id);
     await startLevel([cook]);
