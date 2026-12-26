@@ -93,6 +93,8 @@ export interface ResultInfo {
   /** 1★／2★／3★ 門檻 */
   marks: [number, number, number];
   served: number;
+  /** 送到客人手上的樣數（飲料也算）；改版前存下的結算沒有 */
+  portions?: number;
   missed: number;
   lines: ScoreLines;
   /** 每個人做了什麼（只誇獎，不排名） */
