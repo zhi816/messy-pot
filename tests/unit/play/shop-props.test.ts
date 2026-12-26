@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { worldX, worldZ } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import type { Part } from '../../../src/client/play/scene/kit.ts';
+import { levelById } from '../../../src/shared/levels/index.ts';
+import { parseLevel } from '../../../src/shared/levels/parse.ts';
 
 /**
  * 店面模型裡的東西都不能互動：拿得到的食材箱是另外疊上去的工具模型（tools.glb）。
@@ -146,7 +149,7 @@ async function faces(id: string): Promise<{ p: number[][]; slot: string[] }[]> {
   return out;
 }
 
-describe('4-4 拿盒子的兩格和磚窯', () => {
+describe('4-4 拿盒子的兩格', () => {
   // 盤架和盒子由遊戲畫，數量跟著遊戲走；店面模型再放一個就疊成兩層
   it.each([-4.5, 4.5])('x=%s 那一格的檯面上，店面模型沒有東西', async (x) => {
     const on = (await faces('4-4')).filter((f) =>
@@ -157,15 +160,26 @@ describe('4-4 拿盒子的兩格和磚窯', () => {
     );
     expect(on).toEqual([]);
   });
+});
 
-  // 淺色圓片看起來像窯裡已經有一片生餅（問題 34）
-  it('空窯的窯底是深色', async () => {
-    const floor = (await faces('4-4')).filter((f) =>
-      f.p.every(
-        ([px, py, pz]) => Math.abs(px!) < 0.2 && py! > 0.523 && py! < 0.527 && pz! > -2.07 && pz! < -0.18,
-      ),
-    );
-    expect(new Set(floor.flatMap((f) => f.slot))).toEqual(new Set(['kick']));
+// 淺色圓片看起來像窯裡已經有一片生餅（問題 34）
+describe('披薩館每座空窯的窯底是深色', () => {
+  it.each(['4-1', '4-2', '4-3', '4-4', '4-5', '4-6'])('%s', async (id) => {
+    const map = parseLevel(levelById(id)!);
+    const kilns = map.stations.filter((k) => k.kind === 'stove' && k.item === 'bake');
+    expect(kilns.length).toBeGreaterThan(1);
+    const all = await faces(id);
+    for (const k of kilns) {
+      const [cx, cz] = [worldX(map.grid.w, k.x), worldZ(map.grid.h, k.y)];
+      const floor = all.filter((f) =>
+        f.p.every(
+          ([x, y, z]) => Math.abs(x! - cx) < 0.26 && Math.abs(z! - cz) < 0.26 && y! > 0.5215 && y! < 0.527,
+        ),
+      );
+      // ember 是窯底外圈的炭火光
+      const seen = floor.flatMap((f) => f.slot).filter((s) => s !== 'ember');
+      expect(new Set(seen), `${id} ${k.x},${k.y}`).toEqual(new Set(['kick']));
+    }
   });
 });
 
