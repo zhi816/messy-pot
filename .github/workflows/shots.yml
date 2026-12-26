@@ -12,26 +12,38 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ver: [after]
-        what: ["fixes"]
+        what: [play41, play42, play43, play51, play52, rush, after, before]
+        include:
+          - { what: play41, args: '-g 4-1：進店', ref: '' }
+          - { what: play42, args: '-g 4-2：進店', ref: '' }
+          - { what: play43, args: '-g 4-3：進店', ref: '' }
+          - { what: play51, args: '-g 5-1：進店', ref: '' }
+          - { what: play52, args: '-g 5-2：進店', ref: '' }
+          - { what: rush, args: '-g 最後', ref: '' }
+          - { what: after, args: '-g 音樂開關', ref: '' }
+          - { what: before, args: '-g 音樂開關', ref: mac/browser-test }
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.ver == 'before' && 'mac/browser-test' || github.sha }}
+          ref: ${{ matrix.ref || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - if: matrix.ver == 'before'
+      - if: matrix.ref != ''
         run: |
           git fetch --depth 1 origin ${{ github.sha }}
           git checkout ${{ github.sha }} -- tests/e2e playwright.config.ts
-      - run: npx playwright test tests/e2e/shots.spec.ts
+      - run: npx playwright test tests/e2e/music.spec.ts ${{ matrix.args }}
         env:
           E2E_GL: software
           E2E_WORKERS: 1
-          SHOT_VER: ${{ matrix.ver }}
-          SHOT_WHAT: ${{ matrix.what }}
+          MUSIC_SHOTS: ${{ (matrix.what == 'after' || matrix.what == 'before') && '1' || '' }}
+          SHOT_VER: ${{ matrix.what }}
+      - if: always()
+        run: |
+          cd test-results/shots/music 2>/dev/null || exit 0
+          i=0; for f in *.jpg; do echo "NAME s$i $f"; base64 -w 6000 "$f" | sed "s/^/IMG s$i /"; i=$((i+1)); done

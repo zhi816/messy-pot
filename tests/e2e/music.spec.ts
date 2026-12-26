@@ -103,11 +103,32 @@ for (const [i, level] of LEVELS.filter((l) => !isSoon(l.id)).entries()) {
   });
 }
 
+/** 拍照分支另外加的：不做菜，一直等到最後 30 秒，看有沒有換成快版 */
+for (const [id, rush] of [
+  ['4-1', '22.857'],
+  ['5-1', '28.657'],
+] as const) {
+  test(`最後 30 秒 ${id} 換快版`, async ({ browser }) => {
+    const me = await Cook.open(await browser.newContext(), '小宇', 0);
+    await listen(me.page);
+    await gather([me], id);
+    await me.button('打開音樂').tap();
+    await startLevel([me]);
+    await expect.poll(() => playing(me.page), { timeout: 400_000 }).toEqual([rush]);
+    console.log(`CHECK ${id} 換快版 tick ${me.tick} ${me.room!.phase}`);
+    expect(me.room!.phase).toBe('playing');
+    await me.phase('result', 90_000);
+    await expect.poll(() => playing(me.page)).toEqual([SECONDS.lobby]);
+    expect(me.errors).toEqual([]);
+  });
+}
+
 /** 手指點得到的範圍 */
 const reachable = async (...buttons: Locator[]) => {
   for (const b of buttons) {
     const box = (await b.boundingBox())!;
     const name = (await b.getAttribute('aria-label')) ?? '';
+    console.log(`CHECK ${name} ${box.width.toFixed(1)}x${box.height.toFixed(1)}`);
     expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(44);
   }
 };
@@ -115,13 +136,21 @@ const reachable = async (...buttons: Locator[]) => {
 test.describe('畫面', () => {
   test.skip(!process.env.MUSIC_SHOTS, '只有要拍給人看的時候才跑');
 
-  for (const [width, height] of [
-    [667, 325],
-    [844, 390],
+  const before = process.env.SHOT_VER === 'before';
+  for (const [width, height, notch] of [
+    [667, 325, false],
+    [844, 390, false],
+    [844, 390, true],
   ] as const) {
-    test(`音樂開關 ${width}x${height}`, async ({ browser }) => {
+    if (before && width === 844 && !notch) continue;
+    test(`音樂開關 ${width}x${height}${notch ? '瀏海' : ''}`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: { width, height } });
       const me = await Cook.open(context, '小宇', 9);
+      if (notch) {
+        const cdp = await context.newCDPSession(me.page);
+        const insets = { top: 0, right: 47, bottom: 21, left: 47 };
+        await cdp.send('Emulation.setSafeAreaInsetsOverride' as never, { insets } as never);
+      }
       const paper = await context.newPage();
       await paper.setViewportSize({ width, height: height + 30 });
       const dir = 'test-results/shots/music';
@@ -144,15 +173,19 @@ test.describe('畫面', () => {
             { timeout: 60_000 },
           )
           .toBe(0);
-        await me.page.waitForTimeout(800);
+        await me.page.waitForTimeout(1500);
         const png = (await me.page.screenshot()).toString('base64');
         await paper.setContent(
           `<body style="margin:0;background:#2f6b3a;color:#fff;font:700 16px/30px sans-serif">
-            <p style="margin:0 10px;height:30px">改後 ${name} ${width}×${height}</p>
+            <p style="margin:0 10px;height:30px">${before ? '改前' : '改後'} ${name} ${width}×${height}</p>
             <img style="display:block;width:${width}px" src="data:image/png;base64,${png}">`,
         );
         await paper.locator('img').evaluate((img: HTMLImageElement) => img.decode());
-        await paper.screenshot({ path: `${dir}/${name.replaceAll(' ', '_')}_${width}x${height}.png` });
+        await paper.screenshot({
+          type: 'jpeg',
+          quality: 85,
+          path: `${dir}/${before ? 'before' : 'after'}_${name.replaceAll(' ', '_')}_${width}x${height}${notch ? 'n' : ''}.jpg`,
+        });
         await me.page.bringToFront();
       };
       const both = async (name: string) => {
@@ -164,6 +197,17 @@ test.describe('畫面', () => {
         await me.button('關掉音樂').tap();
       };
 
+      if (before) {
+        await me.page.goto('/');
+        await shot('首頁');
+        await gather([me], '4-1');
+        await shot('大廳');
+        await startLevel([me]);
+        await me.page.waitForTimeout(3000);
+        await me.button('暫停').tap();
+        await shot('暫停');
+        return;
+      }
       await me.page.goto('/');
       await both('首頁');
       await gather([me], '4-1');
@@ -186,6 +230,7 @@ test.describe('畫面', () => {
           }),
         );
       });
+      console.log(`CHECK 房號右邊剩 ${spare}`);
       expect(spare).toBeGreaterThanOrEqual(2);
       await shot('大廳 A 最寬的房號');
       await write(real);
