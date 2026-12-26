@@ -566,8 +566,9 @@ describe('W63：單畫面新店面', () => {
       ]);
       expect(shopPlan.map).toEqual(lv.map);
       expect(shopPlan.cells).toEqual([lv.map[0]!.length, lv.map.length]);
-      const door = map.entrance!;
-      expect(shopPlan.door!.cell).toEqual([door.x, door.y]);
+      // 窗口外帶的關卡（4-4）沒有入口，店面也不能有門
+      const door = map.entrance;
+      expect(shopPlan.door?.cell ?? null).toEqual(door ? [door.x, door.y] : null);
 
       const t = new Theme(baseKit, id, shopPlan, {
         shop: { parts: shopParts, book: raw },
@@ -578,9 +579,11 @@ describe('W63：單畫面新店面', () => {
       const built = t.build(lv, map);
       expect(built.zones).toHaveLength(1);
       const zone = built.zones[0]!;
-      expect(zone.door).not.toBeNull();
+      expect(Boolean(zone.door)).toBe(Boolean(door));
 
-      const doorShapes = [zone.door!.view, zone.door!.glow, ...zone.door!.leaves.map((l) => l.shape)];
+      const doorShapes = zone.door
+        ? [zone.door.view, zone.door.glow, ...zone.door.leaves.map((l) => l.shape)]
+        : [];
       for (const s of [zone.still, zone.walls, zone.glass, ...doorShapes]) {
         expect(triangles(s)).toBeGreaterThan(0);
         expect(s.p.every(Number.isFinite)).toBe(true);
