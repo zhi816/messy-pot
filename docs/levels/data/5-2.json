@@ -17,7 +17,7 @@
   "tables": [{"kind": "cafe", "at": [2, 2], "size": [1, 1]}, {"kind": "cafe", "at": [5, 4], "size": [1, 1]}, {"kind": "cafe", "at": [2, 4], "size": [1, 1]}],
   "crates": {"1": "potato", "2": "drumstick", "3": "shrimp"},
   "buffet": {"a": {"dish": "fries", "cap": 5}, "b": {"dish": "fried-drumstick", "cap": 3}, "c": {"dish": "fried-shrimp", "cap": 3}},
-  "spawns": [[9, 1], [9, 2], [10, 4], [9, 5]],
+  "spawns": [[9, 1], [10, 2], [10, 4], [9, 5]],
   "loadAdjust": {"1": 0.6},
   "features": {"wash": true, "fire": false},
   "orderCycle": [["fries", "cola"], ["fried-shrimp"], ["fried-drumstick", "fries"], ["fried-shrimp", "fried-drumstick"]],
