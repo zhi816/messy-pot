@@ -10,8 +10,8 @@ import {
   headOf,
   type Plan,
   planBubbles,
-  sceneryOf,
   type Sight,
+  sceneryOf,
   stockBadgeBox,
 } from '../model/bubble-plan.ts';
 import {
