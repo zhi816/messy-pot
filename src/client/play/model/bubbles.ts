@@ -113,12 +113,14 @@ function options(a: Ask, u: number): [Placed, number][] {
     const x = a.x - a.w / 2 + (k / 8) * slide;
     const off = Math.abs(k / 8) * slide;
     for (const lift of [0, 6, 14, 24, 38]) add(x, a.y - (TAIL + lift) * u - a.h, 'above', off + lift * 2);
-    for (const drop of [0, 5, 10, NAPE, 18, 28, 38])
+    // drop 48、dy ±32／±40 是備用：成本高，只有其他位置會蓋到菜盤、臉或門時才選
+    // （例如 5-1 坐在餐檯旁的客人，問題 45）
+    for (const drop of [0, 5, 10, NAPE, 18, 28, 38, 48])
       add(x, a.chin + (CHIN_TAIL + drop) * u, 'below', 30 + off + Math.abs(drop - NAPE) * 2);
   }
   const mid = (a.y + a.chin) / 2 - a.h / 2;
   for (const far of [0, 8, 16, 32, 48, 64]) {
-    for (const dy of [0, -8, 8, -16, 16, -24, 24]) {
+    for (const dy of [0, -8, 8, -16, 16, -24, 24, -32, 32, -40, 40]) {
       const cost = 40 + far + Math.abs(dy);
       add(a.x + (19 + far) * u, mid + dy * u, 'right', cost);
       add(a.x - (19 + far) * u - a.w, mid + dy * u, 'left', cost);
