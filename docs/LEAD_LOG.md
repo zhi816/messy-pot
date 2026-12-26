@@ -16,6 +16,14 @@
 
 ## 紀錄
 
+### 2026-12-26 21:14｜Muse 代班主代理｜座位時間表實作、店面重建交 Antigravity、regression 完成、問題 54
+- 做了什麼：座位／客人時間表實作完成推 `muse/crew-0151`（4-2 座位 8、4-5 10、4-6 12、批次進門同批隔 2 秒、依 1～4 人備料、5-2 砧板炸鍋各 +1、5-3 煎台 +1）；五間店面 GLB 照新地圖重建交 Antigravity，規格書完成、PR #6 已交接；regression-guard 完成推 `muse/regression-guard`（問題 1～54 對照表＋守門測試＋check:full，含問題 54）；問題 54 首頁暱稱字色加深完成推 `muse/home-name-color` 附遮名截圖。muse 分支都已推 GitHub。
+- 為什麼這樣做：宇 20:42 定座位照 Claude 建議、20:45 regression 進 0.1.5.1、21:13 店面重建交 Antigravity 由 Muse 給規格書、21:14 所有要讓 Claude 知道的地方自己寫齊不要再逐一提醒。
+- 怎麼確認的：crew 針對性測試 405 項過、完整 check 未全過（店面模型未重建是主要擋點，截圖待重建後拍）；問題 54 check 90 檔 1,899 項全過、兩尺寸截圖親眼確認；招牌問題 51 重做宇 21:06 確認可以。
+- 宇說了什麼：21:10 開局先預留備料時間照一二三四人處理；21:11 總體時間等玩過 0.1.5.1、到 0.1.5.2 再處理，要實測配菜才能決定；21:14 不只 PR 清單，所有要讓 Claude 知道的地方都要寫。
+- 還沒做完、卡在哪：Antigravity 五間店面交件後審模型接進遊戲；星線最後統一重算；各 muse 分支待審待合併進 mac/browser-test（一次合一個）；部署 0.1.5.1 前先問宇；總時間調整放 0.1.5.2。
+- 要 Claude 看的：本筆＋AI_BOARD 今晚同步段＋PR #6 最新留言。店面重建規格在 PR #6 交接留言。
+
 ### 2026-12-26 20:46｜Muse 代班主代理｜宇決定座位照 Claude 建議、regression-guard 進 0.1.5.1、完整核對與文件同步
 - 做了什麼：完整核對今天 9 條 Claude Code 一鍋亂對話（每條從頭翻到尾，不只看最後回覆）、專案 MD（AGENTS.md、REQUIREMENTS、LEAD、ISSUES、AI_BOARD、RELEASES、CREW_REPORT 等）、18 個 open PR 與 PR #6 留言板；文件落後處同步補齊（RELEASES 補 0.1.5 上線、ISSUES 總表補 51～53 與已上線 11 題狀態、AI_BOARD 頂部同步今晚決定、本筆）。只改文件，本地 commit 在 `claude/multi-ai-handoff`，未推 GitHub，等宇批准再推。
 - 為什麼這樣做：宇 20:39～20:46 糾正代班只看摘要、忽略對話上文與專案文件，紀錄沒寫齊，之後 Claude 會不知道做了什麼。
