@@ -211,10 +211,10 @@ describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
     expect(theme.hasSharedCache()).toBe(true);
   });
 
-  it('4-1 → 4-2 → 4-3 依序切換：每步只留新關卡，共用檔與 tools.glb 各只載入 1 次', async () => {
+  it('4-1 → 4-2 → 4-3 → 4-4 依序切換：每步只留新關卡，共用檔與 tools.glb 各只載入 1 次', async () => {
     const theme = await import('../../../src/client/play/scene/theme.ts');
     const kit = await makeBaseKit();
-    const ids = ['4-1', '4-2', '4-3'] as const;
+    const ids = ['4-1', '4-2', '4-3', '4-4'] as const;
     for (const id of ids) {
       expect(await theme.loadTheme(kit, levelById(id)!)).not.toBeNull();
       theme.releaseOtherShops(id);
