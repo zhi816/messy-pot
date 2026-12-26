@@ -12,6 +12,7 @@ import { bodyPic, starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { Button, Pic, useTyping } from './parts.tsx';
 import { MusicSwitch } from './sound.tsx';
+import { UpdateNotice } from './update.tsx';
 
 const NAME_SEGMENTER = new Intl.Segmenter('zh-Hant', { granularity: 'grapheme' });
 /** 最長 12 個家庭 ZWJ 表情符號（與 src/shared/name.ts 相同上限） */
@@ -136,6 +137,7 @@ export function Home({ store }: { store: Store }) {
         <Button store={store} icon="shirt" onClick={() => (store.sheet.value = 'look')}>
           換造型
         </Button>
+        <UpdateNotice store={store} />
       </div>
       <button
         type="button"

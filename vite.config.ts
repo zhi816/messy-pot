@@ -40,8 +40,26 @@ const playAtRoot: Plugin = {
   },
 };
 
+/** 網站現在是哪一版。開著舊頁面的人靠它知道更新了（src/client/play/update.ts） */
+const versionFile: Plugin = {
+  name: 'version-file',
+  configureServer(server) {
+    server.middlewares.use('/version.json', (_req, res) => {
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ version: readVersion() }));
+    });
+  },
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'version.json',
+      source: JSON.stringify({ version: readVersion() }),
+    });
+  },
+};
+
 export default defineConfig({
-  plugins: [playAtRoot],
+  plugins: [playAtRoot, versionFile],
   define: { __VERSION__: JSON.stringify(readVersion()), __NOTES__: JSON.stringify(readNotes()) },
   build: {
     outDir: 'dist/client',
