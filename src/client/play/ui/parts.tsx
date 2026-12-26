@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { recipeOf } from '../../../shared/recipes.ts';
 import { partName, partSteps, wareName } from '../model/hud.ts';
 import { pinned } from '../model/keyboard.ts';
-import { rawPic } from '../model/pictures.ts';
+import { partPic } from '../model/pictures.ts';
 import { typing } from '../screen.ts';
 import type { Store } from '../store.ts';
 
@@ -132,7 +132,7 @@ export function Recipe({ store, id }: { store: Store; id: string }) {
         <div class="how">
           {partSteps(id).map((p, i) => (
             <span class="part" key={`${p.item}${i}`} title={partName(p.item)}>
-              <Pic store={store} id={rawPic(p.item)} />
+              <Pic store={store} id={partPic(p)} />
               {p.name}
               {p.steps.map((s) => (
                 <em key={s}>{s}</em>

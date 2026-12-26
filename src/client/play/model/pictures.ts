@@ -4,7 +4,7 @@ import type { Look } from '../../../shared/look.ts';
 import { ingredientOf, isBreaded, isCut, parsePart, recipeOf, splitMix } from '../../../shared/recipes.ts';
 import { BURNT, type Item } from '../../../shared/sim/types.ts';
 import type { Box } from './bubbles.ts';
-import { menuOf, partSteps } from './hud.ts';
+import { menuOf, type PartStep, partSteps } from './hud.ts';
 
 /**
  * 介面的小圖都是拿遊戲裡的 3D 模型拍的（scene/pictures.ts），這裡決定每張叫什麼、哪些要先拍。
@@ -23,6 +23,9 @@ export const scenePic = (level: LevelDef): string => `scene:${level.id}`;
 export const starPic = (on: boolean): string => (on ? 'star:on' : 'star:off');
 export const COIN = 'coin';
 export const BURNT_PIC = 'burnt';
+
+/** 一樣料的小圖：食材箱裡的樣子；機器上拿的畫機器 */
+export const partPic = (p: PartStep): string => (p.tap ? toolPic(p.tap) : rawPic(p.item));
 
 /** 這一關才第一次出現的菜 */
 export const newDishes = (level: LevelDef): string[] => {
@@ -68,7 +71,7 @@ export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => 
   const parts = menu.flatMap(partSteps);
   return [
     ...menu,
-    ...parts.flatMap((p) => [rawPic(p.item), ...p.steps.map(toolPic)]),
+    ...parts.flatMap((p) => [rawPic(p.item), partPic(p), ...p.steps.map(toolPic)]),
     ...breadStages(level).map(rawPic),
     warePic(level.container ?? 'plate'),
     BURNT_PIC,

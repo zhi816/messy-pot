@@ -76,6 +76,32 @@ const drinks = (): Shape =>
     put(box(0.34, 0.02, 0.26, 0.008, METAL), { y: 0.53, z: 0.14 }),
   );
 
+/** 汽水機：和店面裡那台同樣子，紅機身、白邊、兩個出水口和兩個杯子 */
+const soda = (): Shape =>
+  fuse(
+    put(box(0.62, 0.46, 0.3, 0.06, '#bd5c48'), { y: 0.76, z: -0.14 }),
+    put(box(0.66, 0.07, 0.34, 0.03, '#f1e8d6'), { y: 1.01, z: -0.14 }),
+    put(box(0.5, 0.14, 0.03, 0.014, '#f1e8d6'), { y: 0.87, z: 0.02 }),
+    ...[-0.15, 0.15].flatMap((x) => [
+      put(box(0.08, 0.1, 0.1, 0.02, DARK), { x, y: 0.75, z: 0.04 }),
+      put(disc(0.07, 0.15, '#fbf7ee', 0.012, 0.055), { x, y: 0.62, z: 0.12 }),
+      put(disc(0.06, 0.02, '#c93a2c', 0.006), { x, y: 0.7, z: 0.12 }),
+    ]),
+    put(box(0.6, 0.03, 0.26, 0.012, METAL), { y: 0.53, z: 0.11 }),
+  );
+
+/** 磚窯：磚拱、黑窯口、裡面的火光。食譜的「烤」是整片放進去，不能像煎台 */
+const brickOven = (): Shape =>
+  fuse(
+    put(box(0.72, 0.12, 0.58, 0.02, '#8d5c45'), { y: 0.56 }),
+    put(ball(0.36, '#bd8465', 20), { y: 0.62, s: [1, 0.92, 0.8] }),
+    put(disc(0.22, 0.04, '#d9c6ac', 0.008, 0.22, 20), { y: 0.66, z: 0.27, rx: Math.PI / 2 }),
+    put(disc(0.17, 0.04, '#3b3533', 0.006, 0.17, 20), { y: 0.66, z: 0.29, rx: Math.PI / 2 }),
+    put(ball(0.08, '#f7a13b', 12), { y: 0.62, z: 0.28, s: [1.5, 0.7, 0.5] }),
+    put(box(0.46, 0.04, 0.12, 0.012, '#d9c6ac'), { y: 0.56, z: 0.31 }),
+    put(box(0.12, 0.2, 0.12, 0.02, '#8d5c45'), { y: 0.98, z: -0.06 }),
+  );
+
 /** 砧板和刀。工作站上的刀太小、板子和檯面同色，縮成小圖看不出來，所以另外做一塊 */
 const boardAndKnife = (): Shape =>
   fuse(
@@ -103,11 +129,20 @@ function above(s: Shape, y: number): Shape {
   return put(cut, { x: -(lo[0]! + hi[0]!) / 2, y: -lo[1]!, z: -(lo[2]! + hi[2]!) / 2 });
 }
 
+const MACHINES: Readonly<Record<string, () => Shape>> = {
+  炒: wok,
+  煎: griddle,
+  炸: fryer,
+  裝: drinks,
+  汽水機: soda,
+  烤: brickOven,
+};
+
 /** 一個步驟在哪種設備上做：整台，關卡縮圖用 */
 export const machineShape = (kit: Kit, step: string, venue: VenueId): Shape => {
   if (step === '煮') return kit.piece('stove_pot', venue);
   if (step === '沾粉') return fuse(kit.piece('counter', venue), put(breadingShape(kit), { y: TOP }));
-  const machine = { 炒: wok, 煎: griddle, 炸: fryer, 裝: drinks, 烤: griddle }[step];
+  const machine = MACHINES[step];
   return machine ? fuse(kit.piece('counter', venue), machine()) : kit.piece('board', venue);
 };
 
@@ -115,7 +150,7 @@ export const machineShape = (kit: Kit, step: string, venue: VenueId): Shape => {
 export const toolShape = (kit: Kit, step: string): Shape => {
   if (step === '煮') return above(kit.piece('stove_pot', 'alley-diner'), 0.53);
   if (step === '沾粉') return breadingShape(kit);
-  const machine = { 炒: wok, 煎: griddle, 炸: fryer, 裝: drinks, 烤: griddle }[step];
+  const machine = MACHINES[step];
   return machine ? above(machine(), 0.5) : boardAndKnife();
 };
 

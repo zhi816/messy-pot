@@ -6,7 +6,7 @@ import { recipeOf } from '../../../shared/recipes.ts';
 import type { Session } from '../../contract.ts';
 import { howTo, marksOf, menuOf, partSteps, tipsFor, wareName } from '../model/hud.ts';
 import { type MenuFit, menuFit } from '../model/menu-fit.ts';
-import { facePic, rawPic, scenePic, starPic, toolPic } from '../model/pictures.ts';
+import { facePic, partPic, scenePic, starPic, toolPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { Button, Icon, Pic, useBeat } from './parts.tsx';
 
@@ -96,7 +96,7 @@ function Plate({ store, id }: { store: Store; id: string }) {
       <span class="steps" role="img" aria-label={`${how}${ware ? `，裝${ware}` : ''}`}>
         {parts.map((p, i) => (
           <span class="prep" key={`${p.item}${i}`}>
-            <Pic store={store} id={rawPic(p.item)} />
+            <Pic store={store} id={partPic(p)} />
             {p.steps.map((s) => (
               <Pic store={store} key={s} id={toolPic(s)} />
             ))}

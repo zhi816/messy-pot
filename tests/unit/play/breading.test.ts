@@ -6,6 +6,7 @@ import guests from '../../../assets/glb/guests/guests.json' with { type: 'json' 
 import foods from '../../../assets/glb/ingredients/foods.json' with { type: 'json' };
 import manifest from '../../../assets/glb/manifest.json' with { type: 'json' };
 import { menuOf, partSteps, toastOf } from '../../../src/client/play/model/hud.ts';
+import { partPic, rawPic, toolPic } from '../../../src/client/play/model/pictures.ts';
 import { TOP, worldX, worldZ } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import { Cast, type DollBook } from '../../../src/client/play/scene/cast.ts';
@@ -107,6 +108,18 @@ describe('沾粉的地方看得出來（試玩問題 23）', () => {
       const [x, z] = [worldX(map.grid.w, s.x), worldZ(map.grid.h, s.y)];
       expect(Math.max(...zones.map((zone) => above(zone.still, x, z))), s.id).toBeGreaterThan(50);
     }
+  });
+
+  // 食譜的廚具小圖和店裡看到的要是同一樣東西（問題 35、36）
+  it('「烤」是有高度的磚窯，不是煎台那塊平板', () => {
+    const tall = (step: string) => Math.max(...toolShape(kit, step).p.filter((_, i) => i % 3 === 1));
+    expect(toolShape(kit, '烤').p.join()).not.toBe(toolShape(kit, '煎').p.join());
+    expect(tall('烤')).toBeGreaterThan(tall('煎') * 3);
+  });
+
+  it('可樂的做法畫出汽水機', () => {
+    expect(partPic(partSteps('cola')[0]!)).toBe(toolPic('汽水機'));
+    expect(partPic(partSteps('ice-cream')[0]!)).toBe(rawPic('ice-cream'));
   });
 });
 

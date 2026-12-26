@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { recipeOf } from '../../../shared/recipes.ts';
 import { partSteps, wareName } from '../model/hud.ts';
-import { rawPic, toolPic } from '../model/pictures.ts';
+import { partPic, toolPic } from '../model/pictures.ts';
 import { screen } from '../screen.ts';
 import type { Store } from '../store.ts';
 import { Pic } from './parts.tsx';
@@ -80,7 +80,7 @@ export function RecipeBar({
   const cards = groups.map(({ id, parts }) => ({
     parts: parts.length,
     ratios: parts
-      .flatMap((p) => [rawPic(p.item), ...p.steps.map(toolPic)])
+      .flatMap((p) => [partPic(p), ...p.steps.map(toolPic)])
       .map((key) => pictures.get(key)?.ratio ?? 1),
     name: [...recipeOf(id).name].length,
   }));
@@ -126,7 +126,7 @@ export function RecipeBar({
               <b>{name}</b>
               {parts.map((p, i) => (
                 <span class="chain" key={`${p.item}${i}`}>
-                  <Pic store={store} id={rawPic(p.item)} />
+                  <Pic store={store} id={partPic(p)} />
                   {p.steps.map((s) => (
                     <Pic key={s} store={store} id={toolPic(s)} />
                   ))}

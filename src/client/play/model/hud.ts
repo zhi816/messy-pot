@@ -81,6 +81,8 @@ export interface PartStep {
   name: string;
   /** 依序要做的事：切、煮… */
   steps: string[];
+  /** 不是食材箱拿的，是在機器上點一下就拿到：小圖畫機器 */
+  tap?: string;
 }
 
 /** 一道菜每樣料怎麼處理 */
@@ -97,6 +99,8 @@ export const partSteps = (recipe: string): PartStep[] => {
       };
     });
   }
+  // 汽水機點一下就拿到：畫機器才知道去哪裡拿，杯子在成品圖上已經有了（問題 36）
+  const tap = def.dispense?.tile === 'L' ? { tap: '汽水機' } : {};
   return def.parts.map((part) => {
     const { process, item } = parsePart(part);
     const raw = ingredientOf(item);
@@ -108,6 +112,7 @@ export const partSteps = (recipe: string): PartStep[] => {
         ...(isBreaded(item) ? ['沾粉'] : []),
         ...(process ? [STEPS[process]] : []),
       ],
+      ...tap,
     };
   });
 };
