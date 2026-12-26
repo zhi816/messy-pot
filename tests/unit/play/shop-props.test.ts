@@ -92,3 +92,79 @@ describe('店面的擺設不能看起來像拿得到的食材箱', () => {
     expect(full).toEqual([]);
   });
 });
+
+/**
+ * 4-4 右側的裝飾披薩盒（高架、右牆層板）不能和拿得到盒子的那一格長得一樣：素牛皮紙色加綁繩，沒有紅色圖案。
+ * 範圍是模型的世界座標 [x, y, z]。
+ */
+const DECOR_BOXES: [string, [number, number][]][] = [
+  [
+    '高架',
+    [
+      [4.4, 4.81],
+      [0.06, 1.07],
+      [-1.39, -0.98],
+    ],
+  ],
+  [
+    '右牆層板',
+    [
+      [4.64, 4.93],
+      [1.13, 1.31],
+      [1.57, 2.19],
+    ],
+  ],
+];
+
+describe('4-4 裝飾披薩盒是素的', () => {
+  it.each(DECOR_BOXES)('%s', async (_, range) => {
+    const { slots } = JSON.parse(readFileSync(new URL('4-4.json', dir), 'utf8')) as { slots: string[] };
+    const used = new Set<string>();
+    for (const part of await read('4-4-lite.glb'))
+      for (const v of new Set(part.i))
+        if (range.every(([lo, hi], k) => part.p[v * 3 + k]! >= lo && part.p[v * 3 + k]! <= hi))
+          used.add(slots[Math.round((part.tag?.[v * 4 + 1] ?? 0) * 63)]!);
+    expect(used).toContain('woodPale');
+    expect(used).toContain('woodDark');
+    expect([...used].filter((s) => s === 'red' || s === 'trim')).toEqual([]);
+  });
+});
+
+/** 模型裡有用到（沒被壓成一點）的三角形：每個頂點的位置和顏色名稱 */
+async function faces(id: string): Promise<{ p: number[][]; slot: string[] }[]> {
+  const { slots } = JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8')) as { slots: string[] };
+  const out: { p: number[][]; slot: string[] }[] = [];
+  for (const part of await read(`${id}-lite.glb`))
+    for (let t = 0; t < part.i.length; t += 3) {
+      const tri = [part.i[t]!, part.i[t + 1]!, part.i[t + 2]!];
+      if (new Set(tri).size < 3) continue;
+      out.push({
+        p: tri.map((v) => [part.p[v * 3]!, part.p[v * 3 + 1]!, part.p[v * 3 + 2]!]),
+        slot: tri.map((v) => slots[Math.round((part.tag?.[v * 4 + 1] ?? 0) * 63)]!),
+      });
+    }
+  return out;
+}
+
+describe('4-4 拿盒子的兩格和磚窯', () => {
+  // 盤架和盒子由遊戲畫，數量跟著遊戲走；店面模型再放一個就疊成兩層
+  it.each([-4.5, 4.5])('x=%s 那一格的檯面上，店面模型沒有東西', async (x) => {
+    const on = (await faces('4-4')).filter((f) =>
+      f.p.every(
+        ([px, py, pz]) =>
+          Math.abs(px! - x) < 0.27 && Math.abs(pz! - 1.875) < 0.27 && py! > 0.521 && py! < 0.9,
+      ),
+    );
+    expect(on).toEqual([]);
+  });
+
+  // 淺色圓片看起來像窯裡已經有一片生餅（問題 34）
+  it('空窯的窯底是深色', async () => {
+    const floor = (await faces('4-4')).filter((f) =>
+      f.p.every(
+        ([px, py, pz]) => Math.abs(px!) < 0.2 && py! > 0.523 && py! < 0.527 && pz! > -2.07 && pz! < -0.18,
+      ),
+    );
+    expect(new Set(floor.flatMap((f) => f.slot))).toEqual(new Set(['kick']));
+  });
+});
