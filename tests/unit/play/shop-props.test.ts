@@ -79,14 +79,6 @@ function crates(part: Part, slots: readonly string[]): { at: string; food: numbe
     });
 }
 
-/**
- * 還沒改的：4-6 也有同一個番茄箱零件（廚房那一區的凹角），另一處是兩區交界牆邊的紅色擺設。
- * 4-6 還鎖著，已回報在 PR #6；改掉後把這一行刪掉（清單不一致測試就會失敗，不會默默放過）。
- */
-const PENDING: Record<string, string[]> = {
-  '4-6': ['shop_4-6_a 4.49,0.16', 'shop_4-6_b 4.49,0.16', 'shop_4-6_b 1.48,5.11'],
-};
-
 describe('店面的擺設不能看起來像拿得到的食材箱', () => {
   it.each(shops)('%s', async (id) => {
     const { slots } = JSON.parse(readFileSync(new URL(`${id}.json`, dir), 'utf8')) as { slots: string[] };
@@ -97,7 +89,7 @@ describe('店面的擺設不能看起來像拿得到的食材箱', () => {
         .filter((c) => c.food > 12)
         .map((c) => `${p.name} ${c.at}`),
     );
-    expect(full).toEqual(PENDING[id] ?? []);
+    expect(full).toEqual([]);
   });
 });
 
