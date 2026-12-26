@@ -1,6 +1,7 @@
 import { type ReadonlySignal, signal } from '@preact/signals';
 import type { VenueId } from '../../shared/levels/types.ts';
 import type { GameEvent } from '../../shared/protocol.ts';
+import { EmoteGate, emoteDuration, playEmote } from './emote.ts';
 import { EntranceAudioGate } from './gate.ts';
 import { createMusic } from './music.ts';
 import { type AudioEventContext, loudness, playChatter, playSfx, playStep, type SfxName } from './sfx.ts';
@@ -41,6 +42,8 @@ export interface GameAudio {
   unlock(): void;
   event(e: GameEvent, me: number, ctx?: AudioEventContext): void;
   ui(name: SfxName): void;
+  /** 喊話：line 是表情編號，who 是喊的人選的角色（look.who） */
+  emote(line: number, who: number): void;
   /** 播自己的極輕腳步聲，parity 交替左右腳音高 */
   step?(parity?: number): void;
   /** 廚房要帶場地，每家店放自己的曲子；rush 接著用同一家的快版 */
@@ -79,6 +82,7 @@ function loadSettings(): AudioSettings {
 export function createAudio(): GameAudio {
   const settings = signal(loadSettings());
   const gate = new EntranceAudioGate();
+  const shouts = new EmoteGate();
   let graph: Graph | null = null;
   let scene: MusicScene = 'none';
   let venue: VenueId | undefined;
@@ -96,6 +100,17 @@ export function createAudio(): GameAudio {
     if (name === 'chatter' && guestId !== undefined) playChatter(v, guestId);
     else if (name === 'step' && parity !== undefined) playStep(v, parity);
     else playSfx(name, v);
+  };
+
+  const shout = (line: number, who: number): void => {
+    if (graph?.ctx.state !== 'running' || settings.value.sfx === 0) return;
+    const now = graph.ctx.currentTime;
+    recent = recent.filter((t) => t > now - 0.35);
+    if (recent.length >= MAX_VOICES) return;
+    const gain = shouts.decide(now, emoteDuration(who, line), fireActive || gate.warning(now));
+    if (gain <= 0) return;
+    recent.push(now);
+    playEmote({ ctx: graph.ctx, out: graph.sfx, t: now + 0.005, gain }, who, line);
   };
 
   const playMusic = (): void => {
@@ -142,6 +157,7 @@ export function createAudio(): GameAudio {
       for (const cue of cues) play(cue.name, loudness(cue.name, mine), cue.delay, cue.guestId);
     },
     ui: (name) => play(name),
+    emote: shout,
     step: (parity = 0) => play('step', 1, 0, undefined, parity),
     scene(next, at) {
       // 有人進出時房間狀態會更新，不要從快版退回主曲
