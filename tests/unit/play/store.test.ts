@@ -35,6 +35,8 @@ let refreshed: number;
 let told: number;
 let awake: string[];
 let uiSfx: string[];
+/** 音樂有沒有因為暫停停下來 */
+let held: boolean[];
 let create: () => Promise<{ ok: true; code: string } | { ok: false; why: string }>;
 let store: Store;
 
@@ -52,7 +54,7 @@ const room = (patch: Partial<RoomState> = {}): RoomState =>
 
 beforeEach(async () => {
   page = new FakePage();
-  [made, urls, refreshed, told, awake, uiSfx] = [[], [], 0, 0, [], []];
+  [made, urls, refreshed, told, awake, uiSfx, held] = [[], [], 0, 0, [], [], []];
   vi.stubGlobal('document', page);
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal('navigator', {
@@ -94,7 +96,11 @@ beforeEach(async () => {
       rooms: { create: () => create() },
       invite: { setUrl: (code: string | null) => void urls.push(code) },
     } as unknown as Platform,
-    { scene: () => {}, ui: (name: string) => void uiSfx.push(name) } as unknown as GameAudio,
+    {
+      scene: () => {},
+      hold: (on: boolean) => void held.push(on),
+      ui: (name: string) => void uiSfx.push(name),
+    } as unknown as GameAudio,
     { show: () => {}, state: signal('ready') } as unknown as Director,
     connect as never,
   );
@@ -242,6 +248,20 @@ describe('在房間裡', () => {
     s.room.value = room({ phase: 'playing', pause: { why: 'user', seats: [0] } });
     await settle();
     expect(awake).toEqual(['on', 'off']);
+  });
+
+  it('暫停時音樂停下來，倒數繼續和回大廳就放開', () => {
+    const s = enter();
+    const last = () => held.at(-1);
+    s.room.value = room({ phase: 'playing' });
+    expect(last()).toBe(false);
+    s.room.value = room({ phase: 'playing', pause: { why: 'user', seats: [0] } });
+    expect(last()).toBe(true);
+    s.room.value = room({ phase: 'playing', pause: { why: 'user', seats: [0], resumeAt: 1 } });
+    expect(last()).toBe(false);
+    s.room.value = room({ phase: 'playing', pause: { why: 'user', seats: [0] } });
+    s.room.value = room();
+    expect(last()).toBe(false);
   });
 
   it('朋友進房、離開與大廳準備會播一次音效；剛進房與重連後不補播', () => {

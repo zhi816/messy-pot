@@ -11,6 +11,7 @@ import { VERSION } from '../model/notes.ts';
 import { bodyPic, starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { Button, Pic, useTyping } from './parts.tsx';
+import { MusicSwitch } from './sound.tsx';
 
 const NAME_SEGMENTER = new Intl.Segmenter('zh-Hant', { granularity: 'grapheme' });
 /** 最長 12 個家庭 ZWJ 表情符號（與 src/shared/name.ts 相同上限） */
@@ -128,6 +129,7 @@ export function Home({ store }: { store: Store }) {
           </b>
           <span>{login.value ?? '取個 ID 保存紀錄'}</span>
         </Button>
+        <MusicSwitch store={store} />
         <Button store={store} icon="sound" label="聲音" onClick={() => (store.sheet.value = 'sound')} />
       </div>
       <div class="corner low">

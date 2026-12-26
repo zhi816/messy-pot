@@ -1,7 +1,7 @@
 # 音效盤點清單（W15）
 
 > 基準分支：`mac/browser-test`（行號依 2026-12-25 `aae4abd` 更新）；介面改版對照：`claude/tender-lamport-1txivh`（PR #15）。
-> 範圍：`src/client/audio/`（W17a＋W17b 後 `SFX_NAMES` 共 **52** 個音效、5 條持續環境雜訊＋切菜連拍、2 首背景音樂）與 `src/shared/sim/types.ts` 的 `EventMap`＋介面／經典關卡設備。
+> 範圍：`src/client/audio/`（W17a＋W17b 後 `SFX_NAMES` 共 **52** 個音效、5 條持續環境雜訊＋切菜連拍、11 首背景音樂檔）與 `src/shared/sim/types.ts` 的 `EventMap`＋介面／經典關卡設備。
 > **和原作對照這一半還沒完成**：本環境無法播放 YouTube 音訊串流，除 `REQUIREMENTS.md` 記錄的推門／講話外，其餘皆標示「查不到」，不推測、不下載原作音檔。
 
 ## 1. 已經確認的關鍵線索
@@ -77,7 +77,7 @@
 | 事件 | 什麼時候響 | `src/client/audio/` 有沒有 | 程式有沒有真的觸發（檔案:行號） | 靜音時靠哪個畫面提示 | 還缺什麼 | 原作比較 |
 |---|---|---|---|---|---|---|
 | 半場換菜（`half`） | 關卡進行到一半換菜單／開新區 | 有：`src/client/audio/sfx.ts:164-166`（`half`；`party` 預告也共用此音，`sfx.ts:311-312`） | 有：`src/shared/sim/game.ts:1168`；`src/client/play/scene/director.ts:408-411` | `src/client/play/store.ts:258-261` 跳 `level.change.text` 提示 | 無（待宇試聽） | 查不到 |
-| 最後 30 秒（`rush`） | 剩餘 30 秒，音樂加速 1.24× | 有：`src/client/audio/sfx.ts:187-192`（`rush`）＋`src/client/audio/index.ts:253,255,268` | 有：`src/shared/sim/game.ts:1800`；`src/client/play/store.ts:255` 切 `rush` 場景 | 提示文字「最後 30 秒！」（`src/client/play/model/hud.ts:390-391`）＋倒數變紅 | 無（待宇試聽） | 查不到 |
+| 最後 30 秒（`rush`） | 剩餘 30 秒，音樂換成那家店的快版 | 有：`src/client/audio/sfx.ts:187-192`（`rush`）＋`src/client/audio/music.ts` | 有：`src/shared/sim/game.ts:1800`；`src/client/play/store.ts:255` 切 `rush` 場景 | 提示文字「最後 30 秒！」（`src/client/play/model/hud.ts:390-391`）＋倒數變紅 | 無（待宇試聽） | 查不到 |
 | 倒數（`count`） | 0.1.3 起開局不倒數，沒用到 | 有：`src/client/audio/sfx.ts:214`（`count`） | 無 | 無 | 待宇試聽 | 查不到 |
 | 開工（`go`） | 倒數結束「開工！」 | 有：`src/client/audio/sfx.ts:215-217`（`go`） | 有：`src/client/play/ui/intro.tsx:199-208` | 畫面大字「開工！」 | 待宇試聽 | 查不到 |
 | 時間到（`end`） | 關卡結束 | 有：`src/client/audio/sfx.ts:193-197`（`end`） | 有：`src/shared/sim/game.ts:1819`；`src/client/play/scene/director.ts:408-411` | 跳結算畫面 | 無（待宇試聽） | 查不到 |
@@ -106,8 +106,9 @@
 
 | 音軌 | 什麼時候響 | `src/client/audio/` 有沒有 | 程式有沒有真的觸發（檔案:行號） | 預設狀態 | 備註 |
 |---|---|---|---|---|---|
-| 大廳音樂（`LOBBY`） | 非進行中畫面 | 有：`src/client/audio/song.ts:163`、`src/client/audio/index.ts:266` | 有：`src/client/play/store.ts:99` | 預設關閉（`src/client/audio/index.ts:54-55`，`music: 0`） | 符合 ADR-0025 |
-| 廚房音樂（`KITCHEN`） | 倒數與進行中；`rush` 加速 1.24× | 有：`src/client/audio/song.ts:40`、`src/client/audio/index.ts:253,255,266,268` | 有：`src/client/play/store.ts:100,255` | 預設關閉（`src/client/audio/index.ts:54`） | 符合 ADR-0025 |
+| 大廳音樂（`lobby`） | 非進行中畫面 | 有：`src/client/audio/tracks.ts`、`music.ts` | 有：`src/client/play/store.ts` 的 `audio.scene('lobby')` | 預設關閉（`src/client/audio/index.ts` 的 `DEFAULTS`，`music: 0`） | 符合 ADR-0025、ADR-0052 |
+| 五家店主曲（檔名＝場地代號） | 倒數與進行中 | 有：同上 | 有：`audio.scene('kitchen', 場地)` | 預設關閉 | 打開音樂、進店才下載 |
+| 五家店快版（`-rush`） | 最後 30 秒，對到下一拍換 | 有：同上 | 有：`rush` 事件 → `audio.scene('rush')` | 預設關閉 | 沒下載好就繼續播主曲 |
 
 ## 3. 待補項目優先順序
 
