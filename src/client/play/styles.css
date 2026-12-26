@@ -298,7 +298,17 @@ ul {
 .side > .update {
   flex: none;
   align-self: flex-start;
-  margin-top: 0.9rem;
+  margin-top: 0.8rem;
+}
+/* 有提醒時招牌和單子收緊一點，邀請頁多一行字也放得下 */
+.home .side:has(> .update) .logo {
+  margin-top: 1.4rem;
+}
+.home .side:has(> .update) .ticket {
+  gap: 0.7rem;
+  margin-top: 1.4rem;
+  padding-top: 1.3rem;
+  padding-bottom: 1.4rem;
 }
 .side > .update .btn {
   align-items: flex-start;
