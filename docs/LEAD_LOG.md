@@ -254,3 +254,9 @@
   - `antigravity/w45-wire-plates`（#85）：盤子擺法，程式審過，等合併。每桌坐滿的圖還沒有，做 W44 時補。
 - 還沒做過的檢查：真的 iPhone 和 Android 全程玩一次、Messenger 內建瀏覽器、3 到 4 人線上一起玩、線上斷線重連、換手機用 ID 登入。
 - 在等宇：5-2 檯面夠不夠，4-2、4-3、5-1 的店面，三個男生角色，網址要不要改名。
+
+## 2026-12-26 21:14｜Muse 代班主代理｜五間店面重建交 Antigravity、規格書完成
+- 做了什麼：座位／設備改地圖（muse/crew-0151 e41b40f）後 5 間店面 GLB 要照新地圖重建（4-2 座位8、4-5 座位10、4-6 座位12 13×16、5-2 砧板+1炸鍋+1、5-3 煎台+1）。宇 21:13 決定重建交 Antigravity、Muse 給規格書、宇給提示詞。規格書寫好（Muse workspace messy-pot-crew-shops-spec/SPEC.md，含五間 grid 全文），PR #6 已留言交接。
+- 規格重點：分支 antigravity/crew-shops-0151 從 claude/shop-spaces-v1 開、草稿 PR 對 claude/shop-spaces-v1；地圖逐字不改；桌椅對地圖、椅貼桌、盤在桌面；只交 lite glb+json 與建模檔，不動 src/manifest/共用 glb/鎖定清單；QA 附面數 gzip 雙動線兩尺寸拍圖。接進遊戲由 Muse 複製輕量版。
+- 還沒做完：Antigravity 交件後審模型、接進遊戲、完整 check、截圖；星線最後統一重算。
+- 要 Claude 看的：交件後對照規格書審，模型與新地圖對齊才合。
