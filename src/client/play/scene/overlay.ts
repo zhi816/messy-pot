@@ -26,7 +26,7 @@ import { type PartySignView, type PartySpotCache, partySignViews } from '../mode
 import { COIN, facePic } from '../model/pictures.ts';
 import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
-import { boardTops, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
+import { boardTops, bodyBox, leaderOf, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
 import {
   cellPixels,
   type Insets,
@@ -734,8 +734,17 @@ export class Overlay {
   }
 
   // ───────── 人 ─────────
-  /** 一塊名牌。自己的是深底白字，別人是淺底，底下一條座位顏色 */
-  private tag(x: number, y: number, label: string, w: number, p: Person, me: boolean, u: number): void {
+  /** 一塊名牌。自己的是深底白字，別人是淺底，底下一條座位顏色。ring：拉了指線的，外框也用座位顏色 */
+  private tag(
+    x: number,
+    y: number,
+    label: string,
+    w: number,
+    p: Person,
+    me: boolean,
+    u: number,
+    ring = false,
+  ): void {
     const { c } = this;
     const h = 15 * u;
     c.globalAlpha = p.on ? 1 : 0.75;
@@ -750,8 +759,32 @@ export class Overlay {
       c.fillRect(x - w / 2, y + h - 2.4 * u, w, 2.4 * u);
       c.restore();
     }
+    if (ring) {
+      c.beginPath();
+      c.roundRect(x - w / 2, y, w, h, 7 * u);
+      c.lineWidth = 1.8 * u;
+      c.strokeStyle = me ? CREAM : seatColor(p.seat);
+      c.stroke();
+    }
     this.text(label, x, y + 7 * u, 11 * u, me ? CREAM : INK);
     c.globalAlpha = 1;
+  }
+
+  /** 名牌指回本人的線：座位顏色，白邊，尾端一個點 */
+  private leader({ from, to }: { from: Point; to: Point }, color: string, u: number): void {
+    const { c } = this;
+    for (const [width, ink] of [
+      [4 * u, CREAM],
+      [2 * u, color],
+    ] as const) {
+      c.beginPath();
+      c.moveTo(from.x, from.y);
+      c.lineTo(to.x, to.y);
+      c.lineWidth = width;
+      c.strokeStyle = ink;
+      c.stroke();
+    }
+    this.dot(to, 3 * u, color, CREAM);
   }
 
   /** 另一區邊緣提示：畫在對應邊緣，點擊區最少 44×44 px */
@@ -863,9 +896,20 @@ export class Overlay {
       },
       this.spots,
     );
+    const bodies = people.map((p) => bodyBox(view, p.x, p.z, f.size ?? 1));
+    const leads = boxes.map((box, i) =>
+      leaderOf(
+        box,
+        bodies[i]!,
+        bodies.filter((_, k) => k !== i),
+        u,
+      ),
+    );
+    // 先畫全部的指線，名牌蓋在上面
+    for (const [i, lead] of leads.entries()) if (lead) this.leader(lead, seatColor(people[i]!.seat), u);
     for (const [i, p] of people.entries()) {
       const box = boxes[i]!;
-      this.tag(box.x + box.w / 2, box.y, labels[i]!, box.w, p, p.seat === f.me, u);
+      this.tag(box.x + box.w / 2, box.y, labels[i]!, box.w, p, p.seat === f.me, u, leads[i] !== null);
     }
     return boxes;
   }

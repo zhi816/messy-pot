@@ -2516,17 +2516,14 @@ main.result {
   translate: -50% 0;
   animation: rise 0.2s ease-out;
 }
-/* 遊戲中：在食譜欄和教學提示的上面，兩個都不蓋到 */
+/* 遊戲中：蓋在食譜欄那一帶。食譜欄以上整片是廚房，人、名牌、訂單泡泡哪裡都可能在（問題 26） */
 .hud ~ .toast {
-  bottom: calc(max(4.8rem, 44px) + 5.6rem + var(--low, 0px));
-}
-/* 上下兩區的關卡，下面多一排邊緣提示 */
-.hud.stacked ~ .toast {
-  bottom: calc(max(4.8rem, 44px) + 8.4rem + var(--low, 0px));
-}
-.hud.below ~ .toast {
-  top: 7rem;
-  bottom: auto;
+  bottom: calc(var(--low, 0px) + 0.2rem);
+  display: flex;
+  align-items: center;
+  height: calc(max(4.8rem, 44px) - 0.4rem);
+  padding-block: 0;
+  white-space: nowrap;
 }
 .lost {
   position: absolute;

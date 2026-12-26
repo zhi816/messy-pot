@@ -3,6 +3,7 @@ import { type Box, coachBox, cover, hudBoxes } from '../../../src/client/play/mo
 import {
   boardTops,
   bodyBox,
+  leaderOf,
   placeShouts,
   placeTags,
   type Tagged,
@@ -65,6 +66,69 @@ describe('名牌', () => {
     const [first] = place(people, spots);
     expect(spots.get(0)).toBe(0);
     expect(place(people, spots)[0]).toEqual(first);
+  });
+});
+
+describe('擠成一團還分得出誰是誰', () => {
+  /** 有得玩的關卡裡，每個 3×3 的範圍站四個人，全部試一遍 */
+  const crowds = (id: string, name: number) => {
+    const m = parseLevel(levelById(id)!);
+    const { w: gw, h: gh } = m.grid;
+    const v = fitKitchen(667, 375, 1, safe, [gw, gh]);
+    const cells: [number, number][] = [];
+    for (let y = 0; y < gh; y++)
+      for (let x = 0; x < gw; x++) if (m.grid.walk[y * gw + x] === 1) cells.push([x, y]);
+    const seen = new Map<string, Tagged[]>();
+    for (const [cx, cy] of cells) {
+      const near = cells.filter(([x, y]) => x >= cx && x < cx + 3 && y >= cy && y < cy + 3);
+      const pick = (four: [number, number][], from: number) => {
+        if (four.length === 4) {
+          const people = four.map(([x, y], seat) => ({
+            seat,
+            x: worldX(gw, x),
+            z: worldZ(gh, y),
+            w: name,
+          }));
+          seen.set(`${id} ${four.join(' ')}`, people);
+          return;
+        }
+        for (let i = from; i < near.length; i++) pick([...four, near[i]!], i + 1);
+      };
+      pick([], 0);
+    }
+    return { view: v, boards: boardTops(v, m), layouts: [...seen] };
+  };
+  it.each(['4-1', '4-2', '4-3', '5-1', '5-2'].flatMap((id) => [42, 88].map((name) => [id, name] as const)))(
+    '%s 名牌寬 %i：名牌不互疊；被擠開的有線指回本人',
+    (id, name) => {
+      const { view: v, boards: b, layouts } = crowds(id, name);
+      const bad: string[] = [];
+      for (const [key, people] of layouts) {
+        const tags = placeTags(people, { view: v, u: 1, bottom: 0, size, taken: [], boards: b }, new Map());
+        const bodies = people.map((p) => bodyBox(v, p.x, p.z, size));
+        const mid = (box: Box) => [box.x + box.w / 2, box.y + box.h / 2] as const;
+        for (const [i, tag] of tags.entries()) {
+          if (tags.slice(0, i).some((o) => cover(tag, o) > 0)) bad.push(`${key}：${i} 疊到別人的名牌`);
+          const far = (k: number) =>
+            Math.hypot(mid(tag)[0] - mid(bodies[k]!)[0], mid(tag)[1] - mid(bodies[k]!)[1]);
+          const others = bodies.filter((_, k) => k !== i);
+          const stray = bodies.some((_, k) => k !== i && far(k) < far(i));
+          if (stray && !leaderOf(tag, bodies[i]!, others, 1)) bad.push(`${key}：${i} 像別人的，卻沒有線`);
+        }
+      }
+      expect(layouts.length).toBeGreaterThan(100);
+      expect(bad.slice(0, 5)).toEqual([]);
+    },
+  );
+  it('名牌就在自己腳下不拉線；被擠開或靠別人比較近就拉線', () => {
+    const own = { x: 100, y: 100, w: 30, h: 40 };
+    const under = { x: 95, y: 142, w: 40, h: 15 };
+    expect(leaderOf(under, own, [], 1)).toBeNull();
+    expect(leaderOf({ ...under, y: 30 }, own, [], 1)).toEqual({
+      from: { x: 115, y: 45 },
+      to: { x: 115, y: 112 },
+    });
+    expect(leaderOf(under, own, [{ x: 100, y: 135, w: 30, h: 40 }], 1)).not.toBeNull();
   });
 });
 

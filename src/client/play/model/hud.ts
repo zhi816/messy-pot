@@ -1,6 +1,6 @@
 import { TICK_HZ } from '../../../shared/config.ts';
 import type { Json } from '../../../shared/entities.ts';
-import { gateOf, isOpen, LEVELS, levelsOf, VENUES } from '../../../shared/levels/index.ts';
+import { gateOf, isOpen, LEVELS, levelById, levelsOf, VENUES } from '../../../shared/levels/index.ts';
 import { isSoon } from '../../../shared/levels/release.ts';
 import type { LevelDef, VenueDef } from '../../../shared/levels/types.ts';
 import type { GameEvent, ResultInfo } from '../../../shared/protocol.ts';
@@ -540,7 +540,8 @@ export interface ResultLine {
 export function resultLines(r: ResultInfo): ResultLine[] {
   const { dishes, tips, late, left, burnt } = r.lines;
   const all: ResultLine[] = [
-    { label: `出餐 ${r.served} 份`, value: dishes },
+    // 和每個人「送出幾份」同一種算法：一樣一份，飲料也算
+    { label: `出餐 ${r.portions ?? r.served} 份`, value: dishes },
     { label: '小費', value: tips },
     { label: '結帳來晚了', value: -late },
     { label: `客人離開 ${r.missed} 位`, value: -left },
@@ -555,8 +556,10 @@ export function praise(r: ResultInfo, seat: number): string {
   const s = r.stats[seat];
   const fallback = r.crew <= 1 ? '獨自撐完全場' : '一起撐完全場';
   if (!s) return fallback;
+  // 自助餐的菜是客人自己夾的，我們送的是空盤和飲料，不能寫成幾份餐
+  const buffet = levelById(r.level)?.service === 'buffet';
   const all: [number, string][] = [
-    [s.served * 1.3, `送出 ${s.served} 份餐`],
+    [s.served * 1.3, buffet ? `送盤子飲料 ${s.served} 次` : `送出 ${s.served} 份餐`],
     [s.cooked * 1.1, `煮好 ${s.cooked} 鍋`],
     [s.cut, `切了 ${s.cut} 次`],
     [s.plated * 0.9, `裝了 ${s.plated} 盤`],

@@ -187,6 +187,8 @@ export interface GameSave {
   score: number;
   lines: ScoreLines;
   served: number;
+  /** 2026-12-26 加的；更早的存檔沒有 */
+  portions?: number;
   missed: number;
   /** 出單進度，見 Game.queue */
   queue: OrderQueue;
@@ -233,6 +235,7 @@ export interface GameSummary {
   stars: number;
   marks: [number, number, number];
   served: number;
+  portions: number;
   missed: number;
   lines: ScoreLines;
   stats: Record<string, ChefStats>;
@@ -268,6 +271,8 @@ export class Game {
   private short: Record<string, number> = {};
   private shortSince: number | null = null;
   private served = 0;
+  /** 送到客人手上的有幾樣（飲料也算）。一張單可以有好幾樣，和 served（做完幾張單）不同 */
+  private portions = 0;
   private missed = 0;
   private returning: number[] = [];
   private events: GameEvent[] = [];
@@ -560,6 +565,7 @@ export class Game {
     if (order.named) order.held += pay;
     else this.earn(pay, 0);
     chef.stats.served++;
+    this.portions++;
     const st = this.kitchen.at(station.id);
     if (more === 0) {
       this.orders = this.orders.filter((o) => o !== order);
@@ -948,6 +954,8 @@ export class Game {
   private finishBuffetOrder(order: OrderState): void {
     this.orders = this.orders.filter((o) => o !== order);
     this.served++;
+    // 客人自己夾的菜和端過去的飲料，整張單完成時一起算（錢也是這時候入帳）
+    this.portions += order.r.length;
     const totalPay = priceOfOrder(order.r);
     const full = tipFor(totalPay, order.buffet!.minLeft);
     const done = this.tick + RULES.eatTicks;
@@ -1987,6 +1995,7 @@ export class Game {
       stars: starsFor(this.score, this.marks),
       marks: this.marks,
       served: this.served,
+      portions: this.portions,
       missed: this.missed,
       lines: this.lines,
       stats,
@@ -2013,6 +2022,7 @@ export class Game {
       short: this.short,
       shortSince: this.shortSince,
       served: this.served,
+      portions: this.portions,
       missed: this.missed,
       returning: this.returning,
       idleSince: this.idleSince,
@@ -2043,6 +2053,8 @@ export class Game {
     game.short = d.short;
     game.shortSince = d.shortSince;
     game.served = d.served;
+    // 改版那一刻正在玩的舊存檔沒有這一欄
+    game.portions = d.portions ?? d.served;
     game.missed = d.missed;
     game.returning = d.returning;
     game.idleSince = d.idleSince;
