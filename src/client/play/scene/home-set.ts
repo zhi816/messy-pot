@@ -418,7 +418,7 @@ export function homeSet(): HomeSet {
 
   // 門前的石階和踏墊
   solid.push(
-    put(box(1.62, 0.07, 0.62, 0.035, '#e2d2b4'), { y: 0.0, z: WALL + 0.34 }),
+    put(box(1.4, 0.07, 0.62, 0.035, '#e2d2b4'), { y: 0.0, z: WALL + 0.34 }),
     put(rug(0.6, ['#a9bca4', '#f4ead2', '#c9d6c1', '#f4ead2', '#a9bca4']), { z: 0.08 }),
   );
 
