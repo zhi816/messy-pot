@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         ver: [after]
-        what: ["4-1", "4-2", "5-1", "5-2"]
+        what: ["fixes", "4-1"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

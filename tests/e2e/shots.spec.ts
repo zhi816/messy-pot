@@ -152,7 +152,142 @@ const both = async (page: Page, name: string) => {
   await shoot(page, name);
 };
 
-if (WHAT === 'stills') {
+if (WHAT === 'fixes') {
+  /** 手指點得到的範圍：從中心往四個方向找，還是點到同一顆的最遠距離 */
+  const reach = (page: Page, sel: string) =>
+    page.evaluate((s) => {
+      const out: string[] = [];
+      for (const e of document.querySelectorAll<HTMLElement>(s)) {
+        e.scrollIntoView({ block: 'center' });
+        const r = e.getBoundingClientRect();
+        const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+        const far = (dx: number, dy: number) => {
+          let n = 0;
+          while (n < 90 && e.contains(document.elementFromPoint(cx + dx * n, cy + dy * n))) n += 0.5;
+          return n;
+        };
+        const w = far(1, 0) + far(-1, 0);
+        const h = far(0, 1) + far(0, -1);
+        out.push(
+          `${(e.ariaLabel ?? e.textContent ?? '').slice(0, 8)} 看起來${r.width.toFixed(1)}x${r.height.toFixed(1)} 點得到${w}x${h}`,
+        );
+      }
+      return out;
+    }, sel);
+  for (const [label, size, safe] of [
+    ['667x325', SMALL, NONE],
+    ['844x390', BIG, NOTCH],
+  ] as const) {
+    test(`按鈕和造型 ${label}`, async ({ browser }) => {
+      const c = await open(browser, size, { n: 1, safe, who: 0 });
+      const { page } = c;
+      await page.goto('/');
+      await dressed(page);
+      await settle(page);
+      console.log('CHECK', `版本號_${label}`, (await reach(page, '.version')).join('｜'));
+      await both(page, `小修_首頁_${label}`);
+      await c.button('開房間').tap();
+      await c.phase('lobby');
+      await dressed(page);
+      await c
+        .button(/換造型/)
+        .first()
+        .tap();
+      await settle(page, 4000);
+      await both(page, `小修_造型_${label}`);
+      const all = await reach(page, '.choices button');
+      console.log(
+        'CHECK',
+        `造型選項_${label}`,
+        all.length,
+        '顆，不到 44 的：',
+        all
+          .filter((t) => {
+            const [w, h] = t.split('點得到')[1]!.split('x').map(Number) as [number, number];
+            return Math.min(w, h) < 44;
+          })
+          .join('｜') || '沒有',
+        '例：',
+        all.at(-1),
+        all[0],
+      );
+    });
+    test(`大廳一打開就拍 ${label}`, async ({ browser, baseURL }) => {
+      const host = new URL(baseURL!).origin;
+      const c = await open(browser, size, { n: 1, safe, who: 6 });
+      const { page } = c;
+      await page.goto('/');
+      await dressed(page);
+      await c.button('開房間').tap();
+      await c.phase('lobby');
+      const mates = ['小芳', '阿明', '大頭'].map(
+        (name, i) => new NodeChef(c.room!.code, name, 2 + i, host, [7, 8, 1][i]!),
+      );
+      await expect.poll(() => c.room!.seats.length).toBe(4);
+      for (const [k, ms] of [100, 800, 1500, 2500].entries()) {
+        await settle(page, ms);
+        const n = await page.evaluate(() => ({
+          圖: document.querySelectorAll('.pic img').length,
+          空: document.querySelectorAll('.pic:empty').length,
+          朋友空: document.querySelectorAll('.friends .pic:empty').length,
+          剪影: document.querySelectorAll('.friends .shade').length,
+        }));
+        console.log('CHECK', `大廳第${k}次_${label}`, JSON.stringify(n));
+        await shoot(page, `小修_大廳_第${k}張_${label}`);
+      }
+      for (const m of mates) m.stop();
+    });
+  }
+  test('一個人的今日菜單', async ({ browser }) => {
+    const up = { width: 390, height: 844 };
+    for (const [name, size, o] of [
+      ['667x325', SMALL, {}],
+      ['直的轉90度', up, { ua: IPHONE('27.1'), standalone: true }],
+    ] as const) {
+      const c = await open(browser, size, { n: 5, who: 8, ...o });
+      const { page } = c;
+      await page.goto('/');
+      if (size === up) {
+        await c.button('直接橫著玩').tap();
+        c.turned = true;
+      }
+      await dressed(page);
+      await c.button('開房間').tap();
+      await c.phase('lobby');
+      await settle(page, 700);
+      await c.button(new RegExp(`^${levelById('4-1')!.name}，`)).tap();
+      await expect.poll(() => c.room!.level, { timeout: 20_000 }).toBe('4-1');
+      await c.button(/^開始/).tap();
+      await page.locator('.today').waitFor({ timeout: 90_000 });
+      await settle(page, 700);
+      const n = await page.evaluate(() => ({
+        空: document.querySelectorAll('.today .pic:empty').length,
+        星星線: document.querySelector('.targets')?.textContent ?? '沒有',
+      }));
+      console.log('CHECK', `今日菜單_${name}`, JSON.stringify(n));
+      await both(page, `小修_一個人_今日菜單_${name}`);
+      await page.context().close();
+    }
+  });
+  test('Android 加到主畫面', async ({ browser }) => {
+    for (const [name, size] of [
+      ['直的', { width: 412, height: 780 }],
+      ['橫的', { width: 844, height: 340 }],
+      ['小支橫的', SMALL],
+    ] as const) {
+      const c = await open(browser, size, { seen: false, ua: ANDROID });
+      await c.page.goto('/');
+      await c.page.evaluate(() => {
+        const e = new Event('beforeinstallprompt', { cancelable: true });
+        dispatchEvent(Object.assign(e, { prompt: async () => {}, userChoice: new Promise(() => {}) }));
+      });
+      await c.page.locator('.guide').waitFor();
+      await settle(c.page, 1200);
+      await shoot(c.page, `小修_Android${name}`);
+      await c.page.context().close();
+    }
+  });
+} else if (WHAT === 'stills') {
   for (const [label, size, safe] of [
     ['667x325', SMALL, NONE],
     ['844x390', BIG, NOTCH],
