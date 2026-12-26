@@ -2,7 +2,7 @@
 
 > 這裡只放還沒解決的問題。宇確認修好的會移到 [ISSUES_CLOSED.md](ISSUES_CLOSED.md)。
 > 要的是什麼看 [REQUIREMENTS.md](REQUIREMENTS.md)，誰在做什麼看 [協作板](https://github.com/zhi816/messy-pot/blob/claude/multi-ai-handoff/docs/AI_BOARD.md)。
-> 最後更新：2026-12-26 09:00（台北時間）
+> 最後更新：2026-12-26 08:35（台北時間）
 
 ## 總表
 
