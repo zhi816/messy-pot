@@ -35,7 +35,7 @@ test('重新整理時剛好連不上：留在房間頁，網路好了自己進�
   const code = await gather([host], '1-1');
   await guest.page.goto(`/r/${code}`);
   await expect.poll(() => host.room!.seats.length).toBe(2);
-  await startLevel([host]);
+  await startLevel([host, guest]);
   down = true;
   await guest.page.reload();
   await expect(guest.page.getByText('連不上線')).toBeVisible();

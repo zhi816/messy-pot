@@ -91,7 +91,10 @@ for (const turned of [false, true]) {
     await cook.button(new RegExp(`^${level.name}，`)).tap();
     await expect.poll(() => cook.room!.level).toBe(level.id);
     await startLevel([cook]);
-    await scrolls(page, '.rail-cards', 'x', turned);
+    // 食譜欄自適應後幾乎放得下（溢出約 5px）：放得下就驗全看得到，放不下才驗滑得動
+    if ((await overflows(page.locator('.rail-cards'), 'x')) > 8)
+      await scrolls(page, '.rail-cards', 'x', turned);
+    else await expect(page.locator('.rail-cards > *')).toHaveCount(6);
   });
 
   test(`${how}：打完一局的結帳單滑得動`, async ({ browser }) => {

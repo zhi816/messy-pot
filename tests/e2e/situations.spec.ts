@@ -150,8 +150,7 @@ test('手機直著拿：提示轉向，也可以直接橫著玩；轉過去之�
   await me.shot('s5-turned');
   await me.button('開房間').tap();
   await me.phase('lobby');
-  await me.button(/^開始/).tap();
-  await me.phase('playing', 40_000);
+  await startLevel([me]);
   me.turned = true;
   await me.cookUntil(() => me.events.some((e) => e.e === 'serve'));
   await me.shot('s5-turned-play');
