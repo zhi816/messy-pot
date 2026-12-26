@@ -16,6 +16,7 @@ import shop52Url from '../../../../assets/glb/shops/5-2-lite.glb?url';
 import shop53Url from '../../../../assets/glb/shops/5-3-lite.glb?url';
 import shop54Url from '../../../../assets/glb/shops/5-4-lite.glb?url';
 import shop55Url from '../../../../assets/glb/shops/5-5-lite.glb?url';
+import shop56Url from '../../../../assets/glb/shops/5-6-lite.glb?url';
 import tablesUrl from '../../../../assets/glb/shops/tables-lite.glb?url';
 import toolsUrl from '../../../../assets/glb/shops/tools.glb?url';
 import tools from '../../../../assets/glb/shops/tools.json' with { type: 'json' };
@@ -101,6 +102,10 @@ const TWO_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
   '5-5': {
     url: shop55Url,
     loadBook: () => import('../../../../assets/glb/shops/5-5.json', { with: { type: 'json' } }),
+  },
+  '5-6': {
+    url: shop56Url,
+    loadBook: () => import('../../../../assets/glb/shops/5-6.json', { with: { type: 'json' } }),
   },
 };
 

@@ -177,8 +177,17 @@ describe('時間、暫停和分數牌不蓋工作站（審 #111 時發現）', (
     }
   });
 
-  it('沒被蓋到的不動：開放中的關卡鏡頭和原來一樣', () => {
-    for (const level of LEVELS.filter((l) => /^[45]-/.test(l.id) && !RELEASE.soon.includes(l.id)))
+  it('沒被蓋到的不動：開放中的關卡鏡頭和原來一樣（5-5、5-6 小畫面要讓一點）', () => {
+    for (const level of LEVELS.filter(
+      (l) => /^[45]-/.test(l.id) && !RELEASE.soon.includes(l.id) && !['5-5', '5-6'].includes(l.id),
+    ))
       for (const [w, h] of SIZES) expect(cameraSafe(level, w, h, uOf(w, h), safe), level.id).toBe(safe);
+    // 5-5、5-6 上排工作站會被時間牌蓋到，667×325 鏡頭往下讓 12px，其餘尺寸不超過 12px
+    for (const id of ['5-5', '5-6']) {
+      const level = levelById(id)!;
+      expect(cameraSafe(level, 667, 325, uOf(667, 325), safe).top, id).toBe(12);
+      for (const [w, h] of SIZES)
+        expect(cameraSafe(level, w, h, uOf(w, h), safe).top, `${id} ${w}×${h}`).toBeLessThanOrEqual(12);
+    }
   });
 });

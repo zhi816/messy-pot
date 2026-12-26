@@ -26,6 +26,7 @@
 | `assets/glb/shops/5-2-lite.glb`、`5-2.json` | 3D 模型（店面） | Claude（AI）用 `art/blender/` 建模（`claude/shop-spaces-v1` `8eb611d`）；W64 無損抽出 `shop_5-2*` 五個零件並壓縮 | 本專案所有 | 是：Claude Code 建模（W64 拆分） | 5-2 專用（13×8 草地俱樂部），宇 2026-12-25 22:32 核准 |
 | `assets/glb/shops/5-3-lite.glb`、`5-3.json` | 3D 模型（店面） | Antigravity（AI）用 `art/blender/` 建模（`antigravity/w53-5-3` `873e7db`，W53） | 本專案所有 | 是：AI 建模 | 5-3 專用（13×8 花間小館），宇 2026-12-26 親自指派並審閱通過 |
 | `assets/glb/shops/5-4-lite.glb`、`5-4.json` | 3D 模型（店面） | Antigravity（AI）用 `art/blender/` 建模（`antigravity/w51-5-4` `6f4d2ed`，W51） | 本專案所有 | 是：AI 建模 | 5-4 專用（13×9 燈籠夜席），宇 2026-12-26 親自指派並審閱通過 |
+| `assets/glb/shops/5-6-lite.glb`、`5-6.json` | 3D 模型（店面） | Antigravity（AI）用 `art/blender/shops_7.py` 建模（`antigravity/w50-shop-5-6` `85321fc`，W50/W60，PR #80） | 本專案所有 | 是：AI 建模 | 5-6 專用（13×15 渡輪大餐，雙畫面），宇核准；0.1.5.1 接入並解鎖 |
 | `assets/glb/dining/dining-lite.glb`、`dining.json` | 3D 模型（桌椅、門、地板） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用 |
 | `assets/glb/characters/dolls-lite.glb`、`dolls.json` | 3D 模型（公仔角色） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 全部關卡和大廳都用，玩家自己選；荷包蛋、菇菇、番茄、小芽、冰淇淋，0.1.3 加上辣椒、飯糰、炸蝦（來源 `5e43705`） |
 | `assets/glb/guests/guests-lite.glb`、`guests.json` | 3D 模型（豆豆人客人） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用，六種顏色 |
@@ -34,7 +35,7 @@
 | `assets/glb/shops/tools.glb`、`tools.json` | 3D 模型（水槽、食材箱、砧板、盤架、垃圾桶） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用；從第二版廚具檔挑出這五件，形狀沒改 |
 | `assets/glb/kitchen/kitchen-kit-lite.glb` | 3D 模型（輕量版廚房設備，35 件） | Claude（AI）用 `art/blender/kit_lite.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 取代舊的 `kitchen-kit.glb`（223 KB → 147 KB），補齊炒鍋爐、煎台、炸爐、輸送帶、木箱等 15 件，並更新 `manifest.json` 到 57 色 |
 | `assets/glb/shops/tables-lite.glb`、`tables.json` | 3D 模型（雙畫面大桌：`table_long5`、`table_big_round`、`table_big_deck`） | Claude（AI）用 `art/blender/shop_tables.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接進 1-6、4-6、5-5 雙畫面店面 |
-| `assets/glb/shops/1-5-lite.glb`、`1-5.json` | 3D 模型（1-5 樓中樓雙畫面店面） | Claude（AI）用 `art/blender/shops_5.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；測試版暫鎖（ADR-0048），只載進關才下載 |
+| `assets/glb/shops/1-5-lite.glb`、`1-5.json` | 3D 模型（1-5 樓中樓雙畫面店面） | Claude（AI）用 `art/blender/shops_5.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；0.1.5.1 解鎖，只載進關才下載 |
 | `assets/glb/shops/1-6-lite.glb`、`1-6.json` | 3D 模型（1-6 巷口辦桌雙畫面店面） | Claude（AI）用 `art/blender/shops_5.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；測試版暫鎖（ADR-0048），只載進關才下載 |
 | `assets/glb/shops/3-6-lite.glb`、`3-6.json` | 3D 模型（3-6 校慶午餐雙畫面店面） | Claude（AI）用 `art/blender/shops_6.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；無門（`door: null`），站位客人在第 8 排 |
 | `assets/glb/shops/4-5-lite.glb`、`4-5.json` | 3D 模型（4-5 露台晚餐雙畫面店面） | Claude（AI）用 `art/blender/shops_4.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；測試版暫鎖（ADR-0048），只載進關才下載 |
