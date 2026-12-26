@@ -18,7 +18,7 @@ import type {
  */
 
 export type ScreenEdge = 'top' | 'bottom' | 'left' | 'right';
-export type AlertKind = 'burn' | 'call' | 'order' | 'party' | 'guest';
+export type AlertKind = 'burn' | 'call' | 'order' | 'party' | 'ready' | 'guest' | 'clean';
 
 export interface ScreenSplit {
   /** 切分軸：'x' 為左右兩區（共用一欄），'y' 為上下兩區（共用一列） */
@@ -62,14 +62,18 @@ const ALERT_ORDER: Readonly<Record<AlertKind, number>> = {
   call: 1,
   order: 2,
   party: 3,
-  guest: 4,
+  ready: 4,
+  guest: 5,
+  clean: 6,
 };
 const ALERT_TEXT: Readonly<Record<AlertKind, string>> = {
   burn: '快燒焦',
   call: '結帳',
   order: '新點餐',
   party: '大桌客人',
+  ready: '做好了',
   guest: '有客人',
+  clean: '收盤子',
 };
 
 function computeSplit(screens: readonly ScreenRect[]): ScreenSplit | null {
@@ -300,7 +304,7 @@ export function edgeToOtherScreen(layout: ScreenLayout, currentScreen: number): 
   return currentScreen === split.lowIndex ? 'right' : 'left';
 }
 
-/** 算出嚴格在另一區的四種提示（快燒焦、結帳、新點餐、有客人），同類合併 */
+/** 算出嚴格在另一區的提示（快燒焦、結帳、新點餐、大桌、做好了、有客人等餐、收盤子），同類合併。問題 53：已點餐等上菜的客人、做好待拿的菜、桌上髒盤也算另一區有工作 */
 export function offScreenAlerts(
   layout: ScreenLayout,
   entities: ReadonlyMap<string, Json>,
@@ -316,7 +320,15 @@ export function offScreenAlerts(
 
   const isStrictlyOther = (x: number, y: number): boolean => screenOfPoint(layout, x, y) === otherScreen;
 
-  const counts: Record<AlertKind, number> = { burn: 0, call: 0, order: 0, party: 0, guest: 0 };
+  const counts: Record<AlertKind, number> = {
+    burn: 0,
+    call: 0,
+    order: 0,
+    party: 0,
+    ready: 0,
+    guest: 0,
+    clean: 0,
+  };
   let callUrgent = false;
   const partyAlerts: Array<{ urgent: boolean; label: string }> = [];
 
@@ -336,23 +348,31 @@ export function offScreenAlerts(
       if (!st || !isStrictlyOther(st.x, st.y)) continue;
       const wire = value as unknown as StationWire;
       const burning = wire.fire === 1;
-      const warning =
-        st.kind === 'stove' &&
-        st.item !== undefined &&
-        wire.cook !== undefined &&
-        heatState(st.item as Process, wire.cook, tick) === 'warn';
-      if (burning || warning) counts.burn++;
+      const heat =
+        st.kind === 'stove' && st.item !== undefined && wire.cook !== undefined
+          ? heatState(st.item as Process, wire.cook, tick)
+          : null;
+      if (burning || heat === 'warn' || heat === 'burnt') counts.burn++;
+      else if (heat === 'done') counts.ready++;
+      // 桌上的髒盤等著收（水槽裡的是等著洗，不算收盤子）
+      if ((st.kind === 'chair' || st.kind === 'table') && wire.d) counts.clean += wire.d;
     } else if (tag === 'o') {
       const o = value as unknown as OrderWire;
+      // 還沒送齊就是在等：桌邊等上菜、自助餐等空盤或在餐檯前等菜、櫃檯等取餐
+      const waiting = o.buf
+        ? (o.buf.s === 'plate' && !o.buf.p) || o.buf.s === 'wait'
+        : o.r.some((_, i) => ((o.got >> i) & 1) === 0);
       if (o.at) {
-        if (o.ask === 1) {
-          const st = map.byId.get(o.at);
-          if (st && isStrictlyOther(st.x, st.y)) counts.order++;
+        const st = map.byId.get(o.at);
+        if (st && isStrictlyOther(st.x, st.y)) {
+          if (o.ask === 1) counts.order++;
+          else if (waiting) counts.guest++;
         }
       } else if (o.stand !== undefined && level.stand?.[o.stand]) {
-        if (tick - o.b >= 0 && tick - o.b < COUNTER_NEW_ORDER_TICKS) {
-          const [sx, sy] = level.stand[o.stand]!;
-          if (isStrictlyOther(sx, sy)) counts.order++;
+        const [sx, sy] = level.stand[o.stand]!;
+        if (isStrictlyOther(sx, sy)) {
+          if (tick - o.b >= 0 && tick - o.b < COUNTER_NEW_ORDER_TICKS) counts.order++;
+          else if (waiting) counts.guest++;
         }
       }
     } else if (tag === 't') {
@@ -390,7 +410,7 @@ export function offScreenAlerts(
   }
 
   const out: OffScreenAlert[] = [];
-  for (const kind of ['burn', 'call', 'order', 'party', 'guest'] as const) {
+  for (const kind of ['burn', 'call', 'order', 'party', 'ready', 'guest', 'clean'] as const) {
     const count = counts[kind];
     if (count === 0) continue;
     if (kind === 'party') {

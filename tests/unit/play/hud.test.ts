@@ -16,6 +16,7 @@ import {
   partSteps,
   praise,
   resultLines,
+  showsCoach,
   toastOf,
   wareName,
 } from '../../../src/client/play/model/hud.ts';
@@ -172,6 +173,33 @@ describe('教學提示', () => {
     expect(
       coachLine(world({ g: board, c0: { x: 0, y: 0, f: 0 } }), LEVELS.find((l) => !l.teach)!, 0),
     ).toBeNull();
+  });
+  it('雙畫面關開局教點門墊換區，單畫面關不出現（試玩問題 53）', () => {
+    const at = (level: (typeof LEVELS)[number], seat: number, served = 0) => {
+      const [x, y] = level.spawns[seat]!;
+      return coachLine(
+        world({ g: { ...board, served }, [`c${seat}`]: { x: x * 256, y: y * 256, f: 0 } }),
+        level,
+        seat,
+      );
+    };
+    for (const level of LEVELS) {
+      const dual = (level.screens?.length ?? 0) >= 2;
+      expect(showsCoach(level), level.id).toBe(level.teach === true || dual);
+      expect(howTo(level).join('').includes('點門墊換區'), `${level.id} 今日菜單`).toBe(dual);
+      if (dual) expect(at(level, 0), level.id).toMatch(/^點門墊去.+，兩區換著做$/);
+      else if (!level.teach) expect(at(level, 0), level.id).toBeNull();
+    }
+    // 4-5、4-6：出生在客席先指去廚房，出生在廚房先指去客席那一區
+    expect(at(levelById('4-5')!, 0)).toBe('點門墊去廚房，兩區換著做');
+    expect(at(levelById('4-5')!, 2)).toBe('點門墊去露台，兩區換著做');
+    expect(at(levelById('4-6')!, 0)).toBe('點門墊去廚房，兩區換著做');
+    expect(at(levelById('4-6')!, 2)).toBe('點門墊去中庭，兩區換著做');
+    // 自己走過門墊到另一區就學會了，不再說；送出第一道菜也照教學規則停
+    const l45 = levelById('4-5')!;
+    const [kx, ky] = l45.spawns[2]!;
+    expect(coachLine(world({ g: board, c0: { x: kx * 256, y: ky * 256, f: 0 } }), l45, 0)).toBeNull();
+    expect(at(l45, 0, 1)).toBeNull();
   });
   it('三個教學關從頭玩到第一次出餐，隨時都有提示', () => {
     for (const level of LEVELS.filter((l) => l.teach)) {

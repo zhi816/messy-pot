@@ -9,7 +9,7 @@ import type { Box } from '../model/bubbles.ts';
 import { coachParts, coachSlot } from '../model/coach.ts';
 import { coachSeen } from '../model/hints.ts';
 import { holdShape } from '../model/hold.ts';
-import { boardView, callView, clock, coachLine, EMOTES, itemName, menuOf } from '../model/hud.ts';
+import { boardView, callView, clock, coachLine, EMOTES, itemName, menuOf, showsCoach } from '../model/hud.ts';
 import { COIN, facePic, heldPic, starPic } from '../model/pictures.ts';
 import { guestsBelow } from '../model/seats.ts';
 import type { Insets } from '../model/view.ts';
@@ -209,7 +209,7 @@ export function Hud({ store, session, room }: Props) {
       <p class="spoken" role="status">
         {call?.seat === me ? '客人叫你收錢' : call?.seat === null ? '客人等著結帳，誰都可以收' : ''}
       </p>
-      {level.teach && <Coach text={coach} box={inHud(coachSlot(level, w, h, u, safe), safe)} />}
+      {showsCoach(level) && <Coach text={coach} box={inHud(coachSlot(level, w, h, u, safe), safe)} />}
       <div class="news">
         {link === 'reconnecting' && <p class="bad">重新連線中，朋友會先繼續玩…</p>}
         {board?.half && level.change && (

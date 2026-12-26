@@ -2,6 +2,7 @@ import { parseLevel } from '../../../shared/levels/parse.ts';
 import type { LevelDef, LevelMap, ScreenRect } from '../../../shared/levels/types.ts';
 import { asksOf, planBubbles, type Sight, sceneryOf } from './bubble-plan.ts';
 import { type Box, BUBBLE, cover, faceOf, framed, hudBoxes } from './bubbles.ts';
+import { alertPlaces } from './hints.ts';
 import { cameraSafe, holdKeep } from './hold.ts';
 import { createScreenLayout } from './screens.ts';
 import { standsIn, wholeMap } from './seats.ts';
@@ -29,7 +30,7 @@ export const COACH = { w: 256, font: 13 } as const;
  * 句子裡可以換行的地方：「的」後面，和這些字前面。照提示的句型訂的（瀏覽器內建的分詞
  * 對繁體中文不準），新句子放不下時 coach.test.ts 會擋下來
  */
-const BREAKS = /(?<=的)|(?=[拿放把再疊給丟送空])/u;
+const BREAKS = /(?<=的)|(?=[拿放把再疊給丟送空去])/u;
 
 /**
  * 提示怎麼換行：回傳「句子（逗號分開）→ 不能拆開的小段」。先在逗號換行，句子太長才在小段
@@ -98,6 +99,12 @@ export function coachScene(
   const { w, h } = map.grid;
   const layout = createScreenLayout(level, map);
   const hard: Box[] = [...hudBoxes(width, u, safe), holdKeep(level, { width, height }, u, safe)];
+  // 雙畫面關：另一區的邊緣提示那一排也讓開（問題 53），換區提示不疊在門邊指示上
+  if (layout.split) {
+    const edges = layout.split.axis === 'y' ? (['top', 'bottom'] as const) : (['left', 'right'] as const);
+    for (const edge of edges)
+      hard.push(...alertPlaces(Array(5).fill(130 * u), edge, { view: { width, height }, u, safe }, null));
+  }
   const floor: Box[] = [];
   for (const rect of layout.split ? layout.screens : [wholeMap(map)]) {
     const { world: view } = fitScreen(
