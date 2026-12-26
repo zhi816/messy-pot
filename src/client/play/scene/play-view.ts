@@ -9,6 +9,7 @@ import {
   BURNT,
   type ChefWire,
   type Item,
+  type Part,
   type Process,
   type StationWire,
   type TerrainWire,
@@ -30,6 +31,7 @@ import {
   wholeMap,
 } from '../model/seats.ts';
 import { PEOPLE, TILE, WALL_TALL, wallFor, worldX, worldZ } from '../model/view.ts';
+import type { Walker } from '../model/walkers.ts';
 import { type Act, Chef } from './chef.ts';
 import {
   dirtyShape,
@@ -41,6 +43,7 @@ import {
   itemShape,
   stackShape,
   type Ware,
+  wareShape,
 } from './food.ts';
 import type { Kit } from './kit.ts';
 import { buildKitchen, CHAIR, topHeight } from './kitchen.ts';
@@ -133,12 +136,18 @@ class Slot {
   }
 }
 
+/** 客人端盤子的位置：離身體中心往前多遠、離地多高、縮成幾倍（公尺） */
+const CARRY = { ahead: 0.36, high: 0.4, size: 0.9 } as const;
+
 /** 一位客人：走進門與走出門照路線走，坐下或站好時微微晃 */
+
 class Guest {
   readonly slot: Slot;
   /** 出現的程度 0–1 */
   here = 0;
   private wasMoving = false;
+  /** 自己夾菜時拿在手上的盤子 */
+  readonly plate: Slot;
   constructor(
     shelf: Shelf,
     stage: Stage,
@@ -147,6 +156,23 @@ class Guest {
     private readonly theme?: Theme,
   ) {
     this.slot = new Slot(shelf, stage, parent, theme && stage.glaze);
+    this.plate = new Slot(shelf, stage, parent, theme && stage.glaze);
+  }
+  /** 盤子端在身前；parts 是盤子上的菜，沒有盤子給 undefined */
+  carry(dt: number, at: Seat, parts: readonly Part[] | undefined): void {
+    const { plate, kit } = this;
+    if (!parts) {
+      plate.hide();
+      return;
+    }
+    plate.show(`carry:${parts.join('/')}`, () => wareShape(kit, 'plate', parts));
+    plate.mesh.position.set(
+      at.x + Math.sin(at.ry) * CARRY.ahead,
+      CARRY.high,
+      at.z + Math.cos(at.ry) * CARRY.ahead,
+    );
+    plate.size = CARRY.size;
+    plate.tick(dt);
   }
   private pose(theme: Theme, face: number, pose: GuestPose): void {
     const color = theme.colorOf(face);
@@ -346,7 +372,15 @@ export class PlayView {
   private readonly tracker: GuestTracker;
   private readonly guests = new Map<
     string,
-    { guest: Guest; at: Seat; face: number; stands: boolean; eating: boolean; moving: boolean }
+    {
+      guest: Guest;
+      at: Seat;
+      face: number;
+      stands: boolean;
+      eating: boolean;
+      moving: boolean;
+      plate: readonly Part[] | undefined;
+    }
   >();
   /** ax、ay：和別人站在一起時，畫面上往旁邊讓了多少（格） */
   private readonly chefs = new Map<
@@ -636,6 +670,11 @@ export class PlayView {
     this.marks(f);
   }
 
+  /** 離開座位的客人在哪裡（訂單代號 → 格子座標） */
+  get awayGuests(): ReadonlyMap<string, Walker> {
+    return this.tracker.away;
+  }
+
   /** 客人照伺服器路線從門走進來、坐好或站好、離開走同一扇門 */
   private seat(f: Frame): void {
     const { w, h } = this.map.grid;
@@ -647,12 +686,20 @@ export class PlayView {
       here.add(p.key);
       const old = this.guests.get(p.key);
       const guest = old?.guest ?? new Guest(this.shelf, this.stage, this.root, this.kit, this.theme);
-      if (p.moving) {
+      if (p.moving || p.away) {
         if (this.map.entrance && Math.hypot(p.x - this.map.entrance.x, p.y - this.map.entrance.y) < 1.1) {
           this.doorOpen = Math.max(this.doorOpen, 0.85);
         }
         const at: Seat = { x: worldX(w, p.x), y: 0, z: worldZ(h, p.y), ry: p.yaw };
-        this.guests.set(p.key, { guest, at, face: p.seed, stands: true, eating: false, moving: true });
+        this.guests.set(p.key, {
+          guest,
+          at,
+          face: p.seed,
+          stands: true,
+          eating: false,
+          moving: p.moving,
+          plate: p.plate,
+        });
         continue;
       }
       const id = placeId(p.at, p.stand);
@@ -671,15 +718,18 @@ export class PlayView {
         stands: isStand(at.id),
         eating: p.phase === 'eating',
         moving: false,
+        plate: p.plate,
       });
     }
-    for (const [key, { guest, at, face, stands, eating, moving }] of this.guests) {
+    for (const [key, { guest, at, face, stands, eating, moving, plate }] of this.guests) {
       const present = here.has(key);
       // 起身往外走的是另一個影子：座位上的這個馬上收，不然會看到兩個
       if (!present && leaving.has(face)) guest.slot.hide();
       guest.update(f.dt, this.time, at, present, face, stands, eating, moving);
+      guest.carry(f.dt, at, present ? plate : undefined);
       if (present || guest.slot.shown) continue;
       guest.slot.mesh.removeFromParent();
+      guest.plate.mesh.removeFromParent();
       this.guests.delete(key);
     }
   }

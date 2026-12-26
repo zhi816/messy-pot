@@ -24,7 +24,7 @@
   "starTune": {"1": [0.111, 0.378, 0.889], "2": [0.321, 0.512, 0.988], "3": [0.362, 0.686, 1.086], "4": [0.388, 0.767, 1.178]},
   "tables": [{"kind": "round", "at": [2, 4], "size": [1, 1]}, {"kind": "round", "at": [4, 4], "size": [1, 1]}, {"kind": "round", "at": [6, 4], "size": [1, 1]}],
   "generated": {
-    "rulesVersion": 5,
+    "rulesVersion": 6,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 39.3, "orders": 6, "fullScore": 225, "stars": [25, 85, 200]},

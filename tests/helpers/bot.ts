@@ -213,6 +213,8 @@ class Turn {
       if (this.view.level.service === 'buffet') {
         order.r.forEach((id, i) => {
           if (order.got & (1 << i)) return;
+          // 還沒說要什麼
+          if (order.buf?.s === 'plate' || order.buf?.s === 'think') return;
           const recipe = recipeOf(id);
           if (recipe.container !== null) return;
           const disp =

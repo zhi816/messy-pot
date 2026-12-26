@@ -4,6 +4,7 @@
   "index": 4,
   "name": "燈籠夜席",
   "service": "buffet",
+  "guestPlate": true,
   "grid": [
     "##=1C2=3YT=##",
     "#F.........G#",
@@ -28,7 +29,7 @@
   "size": [13, 9],
   "starTune": {"1": [0.379, 0.897, 1.69], "2": [0.333, 0.563, 1.023], "3": [0.375, 0.731, 1.125], "4": [0.346, 0.677, 1.047]},
   "generated": {
-    "rulesVersion": 5,
+    "rulesVersion": 6,
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 83.8, "orders": 3, "fullScore": 145, "stars": [55, 130, 245]},

@@ -1,9 +1,10 @@
 import type { Json } from '../../../shared/entities.ts';
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
+import { recipeOf } from '../../../shared/recipes.ts';
 import { cookTicks, heatState, workDone } from '../../../shared/sim/cooking.ts';
 import type { Process, StationWire } from '../../../shared/sim/types.ts';
-import { headOf, type Plan, planBubbles } from '../model/bubble-plan.ts';
+import { areaOf, aroundOf, headOf, type Plan, planBubbles, type Sight } from '../model/bubble-plan.ts';
 import {
   type Box,
   BUBBLE,
@@ -14,6 +15,7 @@ import {
   orderWidth,
   type Placed,
   payWidth,
+  placeOne,
   waitingBox,
   within,
 } from '../model/bubbles.ts';
@@ -23,7 +25,7 @@ import { alertPlaces, clearOfHud } from '../model/hints.ts';
 import { type CallView, callView, EMOTES, moodOf, type OrderView, orderViews } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
 import { type PartySignView, type PartySpotCache, partySignViews } from '../model/party.ts';
-import { COIN, facePic } from '../model/pictures.ts';
+import { COIN, facePic, warePic } from '../model/pictures.ts';
 import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
 import { boardTops, bodyBox, leaderOf, placeHeld, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
@@ -39,6 +41,7 @@ import {
   worldX,
   worldZ,
 } from '../model/view.ts';
+import type { Walker } from '../model/walkers.ts';
 import { badgeHeight } from './kitchen.ts';
 
 /**
@@ -120,6 +123,8 @@ export interface OverlayFrame {
   alerts?: readonly OffScreenAlert[];
   /** 自己手上有東西時，右邊那顆「放下」占的位置（model/hold.ts） */
   hold?: Box;
+  /** 自己夾菜、離開座位的客人（訂單代號 → 位置）：泡泡跟著他 */
+  away?: ReadonlyMap<string, Walker>;
 }
 
 /** 上緣中間那一條字：等下一關的人看到還剩多久，教學關看到下一步 */
@@ -129,6 +134,13 @@ const topNotes = ({ waits, u, safe }: OverlayFrame, width: number): Box[] =>
 /** 教學提示的框（model/coach.ts 挑的，本來就避開客人的泡泡）：名牌和喊話也讓開 */
 const coachNotes = ({ waits, level, u, safe }: OverlayFrame, { width, height }: View): Box[] =>
   !waits && level.teach ? [coachSlot(level, width, height, u, safe)] : [];
+
+/** 一張單的泡泡多寬（還沒乘介面倍率） */
+const bubbleWidth = (o: OrderView): number => {
+  if (o.asking) return BUBBLE.ask;
+  if (o.waiting) return orderWidth(1);
+  return orderWidth(o.dishes.reduce((n, d) => n + (d.more === undefined ? 1 : 2), 0));
+};
 
 /** 叫人結帳的泡泡在名單裡的代號，其他的是單號 */
 const PAYER = 'pay';
@@ -163,6 +175,10 @@ export class Overlay {
   /** 泡泡出現多久了：剛出現時彈一下 */
   private readonly ages = new Map<string, number>();
   private readonly spots = new Map<number, number>();
+  /** 站著等菜的客人，泡泡放哪裡（人沒動、也沒被擋到就不換位置） */
+  private readonly strolls = new Map<string, { at: string; box: Placed }>();
+  /** 客人走開的座位上，還沒送到的飲料：提醒要放哪一桌 */
+  private drinks: { box: Box; dish: string }[] = [];
   private readonly shoutSpots = new Map<number, number>();
   private readonly heldSpots = new Map<number, number>();
   private t = 0;
@@ -195,6 +211,8 @@ export class Overlay {
     this.ages.clear();
     this.spots.clear();
     this.heldSpots.clear();
+    this.strolls.clear();
+    this.drinks = [];
     this.shoutSpots.clear();
     this.now.clear();
     this.plan = NO_PLAN;
@@ -249,8 +267,10 @@ export class Overlay {
       const at = this.now.get(o.key);
       return at ? Math.hypot(at.box.x + at.box.w / 2 - at.head.x, at.box.y - at.head.y) : 0;
     };
+    for (const d of this.drinks) this.drinkChip(d.box, d.dish, f.u);
+    const ware = warePic(f.level.container ?? 'plate');
     for (const o of [...orders].sort((a, b) => reach(b) - reach(a)))
-      this.bubble(f, o.key, o.mood, (box) => this.order(box, o, f.u), o.left < 0.2);
+      this.bubble(f, o.key, o.mood, (box) => this.order(box, o, f.u, ware), o.left < 0.2);
     if (call) this.bubble(f, PAYER, 'pay', (box) => this.pay(box, call, f), false);
     for (const id of this.ages.keys()) if (!this.now.has(id)) this.ages.delete(id);
     if (this.strip) this.called(this.strip, f);
@@ -478,6 +498,7 @@ export class Overlay {
       );
       this.strip = null;
       this.partySpots.clear();
+      this.strolls.clear();
     }
     const { plan } = this;
     this.now.clear();
@@ -490,11 +511,9 @@ export class Overlay {
     for (const o of orders) {
       const at = placeId(o.table ?? undefined, o.stand);
       taken.add(at);
-      const w = o.asking
-        ? BUBBLE.ask
-        : orderWidth(o.dishes.reduce((n, d) => n + (d.more === undefined ? 1 : 2), 0));
-      put(o.key, plan.orders.get(at), plan.places.get(at), w);
+      if (!f.away?.has(o.key)) put(o.key, plan.orders.get(at), plan.places.get(at), bubbleWidth(o));
     }
+    this.follow(f, orders, rect);
     if (!call) return;
     const at = placeId(call.at, call.stand);
     const place = plan.places.get(at);
@@ -503,6 +522,61 @@ export class Overlay {
     put(PAYER, slot, both ? shifted(place) : place, payWidth(this.callee(f, call)));
     if (call.seat !== f.me) this.strip = null;
     else this.strip ??= this.stripAt(f);
+  }
+
+  /** 離開座位的客人：泡泡跟著他走；座位上還缺飲料的話留一個小牌子 */
+  private follow(f: OverlayFrame, orders: readonly OrderView[], rect: ScreenRect): void {
+    this.drinks = [];
+    const away = f.away;
+    if (!away?.size) return;
+    const { u, safe } = f;
+    const view = f.localView ?? f.view;
+    const [ox, oy, rw, rh] = rect;
+    const sight: Sight = { level: f.level, map: f.map, view, u, safe, rect, tall: f.tall };
+    const here = orders.flatMap((o) => {
+      const g = away.get(o.key);
+      if (!g || g.x < ox - 0.5 || g.x > ox + rw - 0.5 || g.y < oy - 0.5 || g.y > oy + rh - 0.5) return [];
+      const head = headOf(view, { x: worldX(rw, g.x - ox), y: f.tall ?? 0, z: worldZ(rh, g.y - oy) });
+      return [{ o, g, head }];
+    });
+    for (const { o, g } of here) {
+      const dish = o.dishes.find((d) => !d.done && recipeOf(d.id).container === null)?.id;
+      const place = this.plan.places.get(g.at);
+      if (!dish || !place) continue;
+      const head = headOf(view, place);
+      this.drinks.push({ dish, box: { x: head.x - 17 * u, y: head.y - 4 * u, w: 34 * u, h: 28 * u } });
+    }
+    const faces = here.map(({ o, head }) => ({ id: o.key, ...head, w: 0, h: 0 }));
+    for (const { o, g, head } of here) {
+      const [w, h] = [bubbleWidth(o) * u, BUBBLE.h * u];
+      const others = [...this.now.values()].map((n) => framed(n.box, BUBBLE.edge * u));
+      others.push(...this.drinks.map((d) => d.box));
+      const at = `${w}|${g.x.toFixed(2)},${g.y.toFixed(2)}`;
+      const old = this.strolls.get(o.key);
+      let box =
+        !g.moving && old?.at === at && !others.some((b) => cover(framed(old.box, BUBBLE.edge * u), b) > 0)
+          ? old.box
+          : null;
+      if (!box && !g.moving) {
+        box = placeOne({ id: o.key, ...head, w, h }, faces, aroundOf(sight, others));
+        if (box) this.strolls.set(o.key, { at, box });
+      }
+      if (!box) {
+        // 走路中（或實在沒空位）：就放在頭上，不超出畫面
+        const area = areaOf(sight);
+        const x = Math.min(area.x + area.w - w, Math.max(area.x, head.x - w / 2));
+        const y = Math.max(area.y, head.y - h - 8 * u);
+        box = { id: o.key, x, y, w, h, side: 'above' };
+      }
+      this.now.set(o.key, { head, box });
+    }
+  }
+
+  /** 空座位上的小牌子：這一桌還缺這杯 */
+  private drinkChip(b: Box, dish: string, u: number): void {
+    const [x, y] = [b.x + b.w / 2, b.y + b.h / 2];
+    this.capsule(x, y, b.w, b.h, CREAM, INK);
+    this.picture(dish, x, y, 26 * u, 23 * u);
   }
 
   /** 「客人叫你收錢」那一條放哪裡：上緣或食譜欄上面，挑沒蓋到客人、泡泡和爐火的地方，盡量靠上面中間 */
@@ -638,11 +712,16 @@ export class Overlay {
     c.fill();
   }
 
-  private order(b: Box, o: OrderView, u: number): void {
+  private order(b: Box, o: OrderView, u: number, ware: string): void {
     const y = b.y + b.h / 2;
     this.patience(b.x + 16 * u, y, 10 * u, o.left, MOOD[o.mood]);
     if (o.asking) {
       this.text('點餐', b.x + 46 * u, y + 0.5 * u, 15 * u, INK);
+    } else if (o.waiting === 'plate') {
+      // 只有空盤和耐心：還不知道他要吃什麼
+      this.picture(ware, b.x + 43 * u, y, 31 * u, 28 * u);
+    } else if (o.waiting === 'think') {
+      this.text('…', b.x + 43 * u, y - 3 * u, 20 * u, INK);
     } else {
       let x = b.x + 43 * u;
       for (const d of o.dishes) {
