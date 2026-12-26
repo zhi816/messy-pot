@@ -117,8 +117,8 @@ describe('沾粉的地方看得出來（試玩問題 23）', () => {
     expect(tall('烤')).toBeGreaterThan(tall('煎') * 3);
   });
 
-  it('可樂的做法畫出汽水機', () => {
-    expect(partPic(partSteps('cola')[0]!)).toBe(toolPic('汽水機'));
+  it('可樂的做法畫出飲料機', () => {
+    expect(partPic(partSteps('cola')[0]!)).toBe(toolPic('飲料機'));
     expect(partPic(partSteps('ice-cream')[0]!)).toBe(rawPic('ice-cream'));
   });
 });

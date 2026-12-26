@@ -76,7 +76,7 @@ const drinks = (): Shape =>
     put(box(0.34, 0.02, 0.26, 0.008, METAL), { y: 0.53, z: 0.14 }),
   );
 
-/** 汽水機：和店面裡那台同樣子，紅機身、白邊、兩個出水口和兩個杯子 */
+/** 店面裡的飲料機：和店面裡那台同樣子，紅機身、白邊、兩個出水口和兩個杯子 */
 const soda = (): Shape =>
   fuse(
     put(box(0.62, 0.46, 0.3, 0.06, '#bd5c48'), { y: 0.76, z: -0.14 }),
@@ -134,7 +134,7 @@ const MACHINES: Readonly<Record<string, () => Shape>> = {
   煎: griddle,
   炸: fryer,
   裝: drinks,
-  汽水機: soda,
+  飲料機: soda,
   烤: brickOven,
 };
 

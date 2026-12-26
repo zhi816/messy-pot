@@ -100,7 +100,7 @@ export const partSteps = (recipe: string): PartStep[] => {
     });
   }
   // 汽水機點一下就拿到：畫機器才知道去哪裡拿，杯子在成品圖上已經有了（問題 36）
-  const tap = def.dispense?.tile === 'L' ? { tap: '汽水機' } : {};
+  const tap = def.dispense?.tile === 'L' ? { tap: '飲料機' } : {};
   return def.parts.map((part) => {
     const { process, item } = parsePart(part);
     const raw = ingredientOf(item);
