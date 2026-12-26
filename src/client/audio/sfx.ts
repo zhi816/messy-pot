@@ -222,7 +222,6 @@ const SFX = {
   record: (v: Voice) => {
     for (const [i, n] of [72, 76, 79, 84, 88, 91].entries()) mallet({ ...v, t: v.t + i * 0.07 }, n, 0.6, 0.5);
   },
-  emote: (v: Voice) => tone(v, { freq: 520, to: 940, len: 0.1, gain: 0.3 }),
 } as const;
 
 function coins(v: Voice, count: number): void {

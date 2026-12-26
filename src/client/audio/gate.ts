@@ -67,6 +67,11 @@ export class EntranceAudioGate {
     this.suppressUntilSec = Math.max(this.suppressUntilSec, untilSec);
   }
 
+  /** 警告聲剛響過，其他人聲要讓開 */
+  warning(nowSec: number): boolean {
+    return nowSec < this.duckUntilSec;
+  }
+
   /** 決定一個遊戲事件當下該播放哪些音效 */
   decide(e: GameEvent, nowSec: number, activeWarning = false, ctx?: AudioEventContext): AudioCue[] {
     if (WARNING_EVENTS.has(e.e)) {

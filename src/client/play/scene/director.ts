@@ -471,7 +471,8 @@ export class Director {
         s.session.onEvent((e) => this.happened(e)),
         s.session.onEmote((seat, id) => {
           this.overlay.emote(seat, id);
-          this.audio.ui('emote');
+          const who = s.session.room.peek()?.seats.find((x) => x.i === seat)?.look.who;
+          this.audio.emote(id, who ?? 1);
         }),
         s.session.link.subscribe((next) => {
           if (this.prevLink === 'reconnecting' && next === 'online' && this.layout && this.play) {
