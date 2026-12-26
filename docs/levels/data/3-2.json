@@ -14,7 +14,7 @@
     "#=KK=GGT#"
   ],
   "crates": {"1": "cabbage", "2": "fish"},
-  "spawns": [[2, 2], [5, 2], [2, 3], [5, 3]],
+  "spawns": [[2, 2], [5, 2], [3, 3], [6, 3]],
   "service": "counter",
   "features": {"wash": false, "fire": false},
   "loadAdjust": {"1": 1.2, "3": 1.1, "4": 1.2},

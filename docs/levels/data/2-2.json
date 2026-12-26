@@ -14,7 +14,7 @@
     "#=PP==D=T#"
   ],
   "crates": {"1": "wrap", "2": "egg", "3": "cup"},
-  "spawns": [[2, 2], [6, 2], [2, 3], [6, 3]],
+  "spawns": [[2, 2], [6, 2], [3, 3], [7, 3]],
   "service": "counter",
   "features": {"wash": false, "fire": false},
   "orderCycle": [["egg-pancake"], ["milk-tea"], ["egg-pancake"]],

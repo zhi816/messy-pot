@@ -15,7 +15,7 @@
     "#==P=P=P=P==#"
   ],
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella", "4": "mushroom"},
-  "spawns": [[4, 3], [7, 3], [4, 4], [7, 4]],
+  "spawns": [[4, 3], [7, 3], [5, 4], [8, 4]],
   "features": {"wash": false, "fire": true},
   "orderCycle": [["margherita"], ["mushroom-pizza", "cola"], ["ice-cream"], ["mushroom-pizza"]],
   "teaches": "外帶：披薩裝盒，四個窗口排隊取餐，不用洗盤；多蘑菇和冰淇淋",

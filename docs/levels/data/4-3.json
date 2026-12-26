@@ -17,7 +17,7 @@
   ],
   "tables": [{"kind": "bar", "at": [11, 1], "size": [1, 5]}, {"kind": "square", "at": [7, 3], "size": [1, 1]}, {"kind": "square", "at": [7, 6], "size": [1, 1]}],
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella"},
-  "spawns": [[1, 3], [4, 3], [1, 4], [4, 4]],
+  "spawns": [[1, 3], [3, 3], [2, 4], [4, 4]],
   "features": {"wash": true, "fire": false},
   "orderCycle": [["tomato-cheese-salad"], ["margherita"], ["tomato-cheese-salad", "cola"]],
   "teaches": "沙拉：同樣的番茄和起司，不進烤箱就能上桌，趁披薩在烤時做",

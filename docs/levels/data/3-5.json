@@ -15,7 +15,7 @@
     "#=PPP=D=PP=#"
   ],
   "crates": {"1": "cabbage", "2": "braised-egg", "3": "fish"},
-  "spawns": [[3, 3], [8, 3], [3, 4], [8, 4]],
+  "spawns": [[3, 3], [8, 3], [2, 4], [9, 4]],
   "service": "counter",
   "features": {"wash": false, "fire": true},
   "orderCycle": [["tray-cabbage", "tray-cabbage"], ["tray-fish"], ["tray-egg", "tray-egg"], ["tray-fish", "tray-egg"]],

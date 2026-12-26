@@ -154,6 +154,23 @@ describe('關卡資料', () => {
       expect(map.spawns).toHaveLength(4);
     });
 
+    it('開場出生點不在同一直排的相鄰兩格，前面的人不蓋住後面的人（問題 47）', () => {
+      for (const crew of CREWS) {
+        const spawns = level.spawns.slice(0, crew);
+        expect(new Set(spawns.map(([x, y]) => `${x},${y}`)).size).toBe(crew);
+        for (let i = 0; i < spawns.length; i++) {
+          for (let j = i + 1; j < spawns.length; j++) {
+            const [ax, ay] = spawns[i]!;
+            const [bx, by] = spawns[j]!;
+            expect(
+              ax === bx && Math.abs(ay - by) === 1,
+              `${level.id} 第 ${i + 1}、${j + 1} 位出生點同直排相鄰`,
+            ).toBe(false);
+          }
+        }
+      }
+    });
+
     it('每道菜需要的食材、工作站都有', () => {
       for (const kind of ['trash', 'counter', 'plates'] as const) expect(has(kind).length).toBeGreaterThan(0);
       if (level.service === 'table' || level.service === 'buffet') {

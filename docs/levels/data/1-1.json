@@ -13,7 +13,7 @@
     "#=SSS=D#"
   ],
   "crates": {"1": "tomato"},
-  "spawns": [[2, 2], [4, 2], [2, 3], [4, 3]],
+  "spawns": [[2, 2], [4, 2], [3, 3], [5, 3]],
   "service": "counter",
   "features": {"wash": false, "fire": false},
   "orderCycle": [["tomato-soup"]],
