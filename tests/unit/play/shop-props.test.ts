@@ -168,3 +168,45 @@ describe('4-4 拿盒子的兩格和磚窯', () => {
     expect(new Set(floor.flatMap((f) => f.slot))).toEqual(new Set(['kick']));
   });
 });
+
+describe('飲料機看得出是飲料機：和 4-4 同一台，出水口朝鏡頭（問題 36）', () => {
+  /** 某一格檯面上的零件，紅色在 4-3 叫 cola。back：往後牆那邊收多少（4-2 的牆上層板在機器後面） */
+  const machine = async (id: string, cx: number, cz: number, back = 0.36) =>
+    (await faces(id))
+      .filter((f) =>
+        f.p.every(
+          (p) =>
+            Math.abs(p[0]! - cx) < 0.33 &&
+            p[2]! > cz - back &&
+            p[2]! < cz + 0.36 &&
+            p[1]! > 0.515 &&
+            p[1]! < 1.05,
+        ),
+      )
+      .map((f) => ({ p: f.p, slot: f.slot[0] === 'cola' ? 'red' : f.slot[0]! }));
+  const bySlot = (part: { slot: string }[]) =>
+    Object.fromEntries(
+      ['red', 'trim', 'metal', 'woodDark'].map((s) => [s, part.filter((f) => f.slot === s).length]),
+    );
+  const mid = (part: { p: number[][] }[], axis: number) =>
+    part.flatMap((f) => f.p.map((p) => p[axis]!)).reduce((a, b) => a + b, 0) / (part.length * 3);
+
+  it.each([
+    ['4-2', -3, -3],
+    ['4-3', 0, 3],
+  ] as const)('%s', async (id, cx, cz) => {
+    const mine = await machine(id, cx, cz, 0.27);
+    expect(bySlot(mine)).toEqual(bySlot(await machine('4-4', 4.5, 0.375)));
+    const spouts = mine.filter((f) => f.slot === 'woodDark');
+    expect(
+      mid(spouts, 2) -
+        mid(
+          mine.filter((f) => f.slot === 'red'),
+          2,
+        ),
+    ).toBeGreaterThan(0.1);
+    // 左右各一個出水口
+    expect(spouts.some((f) => f.p.every((p) => p[0]! < cx - 0.05))).toBe(true);
+    expect(spouts.some((f) => f.p.every((p) => p[0]! > cx + 0.05))).toBe(true);
+  });
+});
