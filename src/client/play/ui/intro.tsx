@@ -113,6 +113,8 @@ function Plate({ store, id }: { store: Store; id: string }) {
  */
 export function Menu({ store, session, room }: Props) {
   const [read, setRead] = useState(false);
+  // 星星線跟著第一份廚房狀態來，那不是 signal：自己一個人玩時沒有別的事會讓畫面更新
+  useBeat(250);
   const level = levelById(room.level);
   if (!level) return null;
   const dishes = menuOf(level);

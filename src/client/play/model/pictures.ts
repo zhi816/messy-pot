@@ -71,6 +71,43 @@ export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => 
 export const photoSize = (key: string): readonly [number, number] =>
   key.startsWith('scene:') ? [300, 200] : key.includes(':') ? [160, 160] : [240, 240];
 
+/**
+ * 還沒拍的小圖。一格只拍得了幾張，先拍等在畫面上的，再來是等一下會用到的（soon），
+ * 最後才是選關那三十張縮圖。排隊中又被要一次（選到的那關），就移到前面。
+ */
+export class PhotoQueue {
+  private list: { key: string; rank: number }[] = [];
+  private readonly asked = new Set<string>();
+
+  get size(): number {
+    return this.list.length;
+  }
+  want(key: string, soon = false): void {
+    const at = this.list.findIndex((x) => x.key === key);
+    if (at < 0 && this.asked.has(key)) return;
+    const again = at >= 0;
+    if (again && soon) return;
+    if (again) this.list.splice(at, 1);
+    this.add(key, soon ? 1 : key.startsWith('scene:') && !again ? 2 : 0);
+  }
+  /** 拍過也要重拍 */
+  retake(key: string): void {
+    if (!this.list.some((x) => x.key === key)) this.add(key, 0);
+  }
+  private add(key: string, rank: number): void {
+    this.asked.add(key);
+    const at = this.list.findIndex((x) => x.rank > rank);
+    this.list.splice(at < 0 ? this.list.length : at, 0, { key, rank });
+  }
+  /** 接下來的 n 張，還留在隊伍裡 */
+  next(n: number): string[] {
+    return this.list.slice(0, n).map((x) => x.key);
+  }
+  take(): string {
+    return this.list.shift()!.key;
+  }
+}
+
 /** 把幾張小圖一排一排擺進畫布，擺不下的留到下一次。照順序，不跳過 */
 export function layOut(sizes: readonly (readonly [number, number])[], width: number, height: number): Box[] {
   const out: Box[] = [];

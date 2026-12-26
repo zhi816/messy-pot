@@ -102,6 +102,20 @@ const PicOpen = () => (
   </svg>
 );
 
+/** 這一頁最下面的綠色按鈕 */
+const PicTap = () => (
+  <svg viewBox="0 0 64 100" aria-hidden="true">
+    <path class="case" d={PHONE} />
+    <path class="shop" d="M7 12h50v78H7z" />
+    <path class="line soft" d="M15 24h34M15 32h22" />
+    <rect class="sheet" x="12" y="41" width="18" height="20" rx="4" />
+    <rect class="sheet" x="34" y="41" width="18" height="20" rx="4" />
+    <rect class="go" x="11" y="68" width="42" height="14" rx="5" />
+    <path class="line on-go" d="M24 71.5v5.5M21.4 74.6l2.6 2.6 2.6-2.6M20.8 79.2h6.4M32 75.4h12" />
+    <Finger x={44} y={76} />
+  </svg>
+);
+
 /** App 內建瀏覽器的選單 → 換到真正的瀏覽器 */
 const PicMove = () => (
   <svg viewBox="0 0 64 100" aria-hidden="true">
@@ -147,7 +161,7 @@ export function HomeGuide({ store }: { store: Store }) {
           ]
         : oneTap.value
           ? [
-              { pic: <PicAdd />, text: '按下面的「一鍵加入」' },
+              { pic: <PicTap />, text: '按下面的「一鍵加入」' },
               { pic: <PicOpen />, text: '以後從這個圖示打開' },
             ]
           : [

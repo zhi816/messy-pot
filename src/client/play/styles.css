@@ -279,7 +279,7 @@ ul {
   display: grid;
   place-items: end;
   min-width: 7rem;
-  height: max(4rem, 40px);
+  height: max(4.4rem, 44px);
   padding: 0 0.6rem;
   border: 0;
   background: none;
@@ -731,6 +731,7 @@ input::placeholder {
 }
 .chip,
 .swatch {
+  position: relative;
   min-width: 4.4rem;
   height: 4.4rem;
   border: 0.3rem solid transparent;
@@ -744,6 +745,13 @@ input::placeholder {
 }
 .chip {
   padding: 0 1.3rem;
+}
+/* 小手機上看起來不到 44 px：點得到的範圍往外加到兩顆中間，外觀不變 */
+.chip::after,
+.swatch::after {
+  content: "";
+  position: absolute;
+  inset: -0.7rem;
 }
 .chip.cap {
   display: grid;
@@ -1041,6 +1049,10 @@ input::placeholder {
 }
 .empty .pic {
   height: 8rem;
+}
+/* 空位，和朋友的樣子還沒拍好的時候：灰色剪影 */
+.empty .pic,
+.friends .pic.shade {
   filter: brightness(0) invert(0.62) sepia(0.3);
   opacity: 0.45;
 }
@@ -2749,6 +2761,12 @@ main.result {
   fill: color-mix(in srgb, var(--main) 14%, #fff);
   stroke: var(--main);
   stroke-width: 1.4;
+}
+.guide .go {
+  fill: var(--main);
+}
+.guide .line.on-go {
+  stroke: #fff;
 }
 .guide .on {
   fill: var(--main);
