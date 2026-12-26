@@ -76,4 +76,33 @@ export const SCENES = {
     people: [{ who: 'sprout', at: [2, 2], yaw: 0, sit: 1, order: ['fries', 'ice'] }, { who: 'tomato', at: [4, 2], yaw: 0, sit: 1, order: ['chicken'] }, { who: 'egg', at: [2, 5], yaw: 180, sit: 1 }, { who: 'icecream', at: [4, 5], yaw: 180, sit: 1 }, { who: 'mushroom', at: [7, 2], yaw: 90, sit: 1 }, { who: 'tomato', at: [9, 2], yaw: -90, sit: 1, order: ['shrimp', 'ice'] },
       { who: 'mushroom', at: [6.1, 1.05], yaw: 5, walk: 1.2 }, { who: 'egg', at: [8.4, 3.0], yaw: 0 }, { who: 'icecream', at: [9.4, 5.1], yaw: 180 }, { who: 'sprout', at: [3.2, 6.0], yaw: 80, walk: .9 }, { who: 'tomato', at: [1.2, 8.5], yaw: -90 }, { who: 'mushroom', at: [6.1, 11.6], yaw: -90 }, { who: 'egg', at: [3.0, 13], yaw: 0 }, { who: 'icecream', at: [9.6, 9.4], yaw: 60, walk: 2.2 }, { who: 'sprout', at: [8.4, 13], yaw: 0 }],
   },
+  '4-4': {
+    size: .9, stands: 1,
+    kit: { ...BOARD, cab: '#e9dfcc', cabDoor: '#f3ebd9', top: '#b88a5e', baseDark: '#564a42', bin: '#bf493c', binLid: '#89342b', bell: '#d8b05e' },
+    machines: [
+      ['crate', 2, 0, 0], ['crate', 4, 0, 0], ['board', 5, 0, 0], ['board', 7, 0, 0], ['crate', 8, 0, 0], ['crate_mush', 10, 0, 0],
+      ['board', 1, 2, 90], ['board', 11, 2, -90],
+      ['bin', 12, 5, -90, 1],
+      ['pass_bell', 3, 7, 180], ['pass_bell', 5, 7, 180], ['pass_bell', 7, 7, 180], ['pass_bell', 9, 7, 180],
+    ],
+    tables: [],
+    food: [
+      ['fill_dough', 2, 0, .565], ['fill_tomato', 4, 0, .565], ['item_tomato_cut', 5, 0, .555], ['item_mushroom_cut', 7, 0, .555], ['fill_cheese', 8, 0, .565], ['item_mushroom_raw', 10, 0, .565],
+      ['fill_pizza_raw', 1, 2, .55, 90], ['item_mushroom_cut', 11, 2, .555],
+      ['fill_pizza', 6, 1, .528], ['fill_pizza_raw', 6, 2, .528], ['fill_pizza', 6, 3, .528],
+      ['fill_ice', 0, 5, .52], ['fill_cola', 12, 3, .52],
+      ['fill_pizza', 3, 7, .53], ['fill_pizza', 7, 7, .53],
+    ],
+    people: [
+      { who: 'tomato', at: [3.2, 2.2], yaw: -70 },
+      { who: 'mushroom', at: [9.4, 2.4], yaw: 80 },
+      { who: 'egg', at: [4.6, 5.4], yaw: 15, walk: 1.1 },
+      { who: 'icecream', at: [8.6, 5.2], yaw: -35, walk: 2.0 },
+      { who: 'bean:pea', at: [3, 8.05], yaw: 180, order: ['pizza'] },
+      { who: 'bean:butter', at: [5, 8.05], yaw: 180, order: ['pizza', 'cola'] },
+      { who: 'bean:sky', at: [7, 8.05], yaw: 180, order: ['ice'] },
+      { who: 'bean:taro', at: [9, 8.05], yaw: 180, order: ['pizza'] },
+      { who: 'bean:cream', at: [1.35, 8.20], yaw: 130, walk: 1.4 },
+    ],
+  },
 };
