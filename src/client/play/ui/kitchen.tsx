@@ -5,9 +5,11 @@ import type { RoomState } from '../../../shared/protocol.ts';
 import type { ChefWire } from '../../../shared/sim/types.ts';
 import type { Session } from '../../contract.ts';
 import { coachSeen } from '../model/hints.ts';
+import { holdShape } from '../model/hold.ts';
 import { boardView, callView, clock, coachLine, EMOTES, itemName, menuOf } from '../model/hud.ts';
 import { COIN, facePic, heldPic, starPic } from '../model/pictures.ts';
 import { guestsBelow } from '../model/seats.ts';
+import { screen } from '../screen.ts';
 import type { Store } from '../store.ts';
 import { Shout } from './intro.tsx';
 import { Button, Dialog, Icon, Pic, Recipe, useBeat } from './parts.tsx';
@@ -106,6 +108,7 @@ export function Hud({ store, session, room }: Props) {
   const link = session.link.value;
   const menu = menuOf(level);
   const look = room.seats.find((s) => s.i === me)?.look;
+  const { w, h, u, safe } = screen.value;
 
   // 上下兩區的關卡，食譜欄上面那一排留給邊緣提示
   const [one, two] = level.screens ?? [];
@@ -137,18 +140,21 @@ export function Hud({ store, session, room }: Props) {
       </div>
       <Button store={store} icon="pause" label="暫停" class="pause" onClick={() => session.pause(true)} />
 
-      <div class="hands">
-        {held && (
-          <Button
-            store={store}
-            class="round hand"
-            label={`放下${itemName(held)}`}
-            onClick={() => session.drop()}
-          >
-            <Pic store={store} id={heldPic(held, level)} />
+      {held && (
+        <Button
+          store={store}
+          class={`holding ${holdShape(level, w, h, u, safe)}`}
+          label={`放下${itemName(held)}`}
+          onClick={() => session.drop()}
+        >
+          <Pic store={store} id={heldPic(held, level)} />
+          <span>
+            <b>{itemName(held)}</b>
             <small>放下</small>
-          </Button>
-        )}
+          </span>
+        </Button>
+      )}
+      <div class="hands">
         <Button
           store={store}
           class="round hand face"

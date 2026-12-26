@@ -190,6 +190,46 @@ test('首頁原本的功能都在：ID、音樂、聲音、換造型、版本、
   expect(new URL(guest.url()).pathname).toBe('/');
 });
 
+test('房號：最多四個字，看到什麼就加入什麼；貼上房號、邀請網址都能用', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 667, height: 325 } });
+  const page = await visitor(context);
+  await open(page);
+  const code = page.getByLabel('房間代碼');
+  const cells = page.locator('.cells i');
+  const join = page.getByRole('button', { name: '加入', exact: true });
+
+  // 多打一個字：還是四碼、按得下去；倒退一次就少一碼，沒有藏起來的字
+  await code.pressSequentially('k7m4x');
+  await expect(cells).toHaveText(['K', '7', 'M', '4']);
+  await expect(join).toBeEnabled();
+  await code.press('Backspace');
+  await expect(cells).toHaveText(['K', '7', 'M', '號']);
+  await expect(join).toBeDisabled();
+
+  // 貼上（insertText 和貼上一樣，會受輸入框的字數上限影響）
+  const { origin } = new URL(page.url());
+  for (const pasted of ['K7M4', 'K7-M4', ' k7 m4 ', 'k 7 - m 4\n', `來玩一鍋亂 ${origin}/r/K7M4?x=1`]) {
+    await code.fill('');
+    await page.keyboard.insertText(pasted);
+    await expect(cells, pasted).toHaveText(['K', '7', 'M', '4']);
+    await expect(join, pasted).toBeEnabled();
+  }
+  // 別的網址不能剩下 HTTP 四個字，變成一間不存在的房
+  await code.fill('');
+  await page.keyboard.insertText('https://example.com/');
+  await expect(join).toBeDisabled();
+
+  // 手機的中文鍵盤會先組字：組到一半和選好字，都是四碼、按得下去
+  await code.fill('');
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Input.imeSetComposition', { text: 'k7m4x', selectionStart: 5, selectionEnd: 5 });
+  await expect(cells).toHaveText(['K', '7', 'M', '4']);
+  await expect(join).toBeEnabled();
+  await cdp.send('Input.insertText', { text: 'k7m4x' });
+  await expect(code).toHaveValue('K7M4');
+  await expect(join).toBeEnabled();
+});
+
 test('進房中：看得到房號和「回首頁」，按了真的回首頁', async ({ browser }) => {
   const page = await visitor(await browser.newContext({ viewport: { width: 667, height: 325 } }));
   // 伺服器一直不回，停在進房中

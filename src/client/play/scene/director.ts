@@ -3,11 +3,12 @@ import { cellOf } from '../../../shared/grid.ts';
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
 import type { GameEvent } from '../../../shared/protocol.ts';
-import type { StationWire } from '../../../shared/sim/types.ts';
+import type { ChefWire, StationWire } from '../../../shared/sim/types.ts';
 import { type GameAudio, KitchenCueTracker } from '../../audio/index.ts';
 import type { LinkState, Session } from '../../contract.ts';
+import { holdBox, holdShape } from '../model/hold.ts';
 import { floatOf } from '../model/hud.ts';
-import { COIN, layOut, levelPics, PhotoQueue, photoSize } from '../model/pictures.ts';
+import { COIN, heldPic, layOut, levelPics, PhotoQueue, photoSize } from '../model/pictures.ts';
 import {
   createScreenLayout,
   crossViaNearestMat,
@@ -524,9 +525,20 @@ export class Director {
     const people: Person[] = [];
     for (const seat of room?.seats ?? []) {
       const at = play.headOf(seat.i);
-      if (at) people.push({ seat: seat.i, name: seat.name, on: seat.on, look: seat.look, ...at });
+      const held = (session.entities.get(`c${seat.i}`) as unknown as ChefWire | undefined)?.h;
+      const holds = held ? heldPic(held, s.level) : undefined;
+      if (at) people.push({ seat: seat.i, name: seat.name, on: seat.on, look: seat.look, holds, ...at });
     }
     const { entities } = session;
+    const holding = people.some((p) => p.seat === me && p.holds);
+    const hold = holding
+      ? holdBox(
+          this.view.width,
+          s.u,
+          s.safe,
+          holdShape(s.level, this.view.width, this.view.height, s.u, s.safe),
+        )
+      : undefined;
     const rect = this.layout?.screens[this.screenIndex] ?? wholeMap(play.map);
     const alerts = this.layout?.split
       ? offScreenAlerts(this.layout, entities, tick, me, this.screenIndex)
@@ -540,6 +552,7 @@ export class Director {
       tall: play.theme?.tall,
       size: PEOPLE,
       alerts,
+      hold,
       level: s.level,
       map: play.map,
       entities,

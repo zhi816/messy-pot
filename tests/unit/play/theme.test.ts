@@ -513,7 +513,7 @@ describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）'
 });
 
 describe('W63：單畫面新店面', () => {
-  const SINGLE_IDS = ['4-2', '4-3', '4-4'] as const;
+  const SINGLE_IDS = ['4-2', '4-3', '4-4', '5-1', '5-2'] as const;
   let baseKit: Kit;
   let sharedDining: Part[];
   let sharedGuests: Part[];
@@ -595,6 +595,13 @@ describe('W63：單畫面新店面', () => {
       const total = triangles(zone.still, zone.walls, zone.glass, zone.shade, ...doorShapes);
       console.log(`[W63] ${id}: ${Math.round(total)} tris`);
       expect(total).toBeLessThan(40_000);
+
+      // 5-1 的 2 座炸鍋（F）未烘焙進店面 GLB，需由 kitchen-kit-lite.glb 補上
+      if (id === '5-1') {
+        const fryers = map.stations.filter((s) => s.kind === 'stove' && s.item === 'fry');
+        expect(fryers).toHaveLength(2);
+        expect(triangles(t.kit.piece('stove_fry', lv.venue))).toBeGreaterThan(0);
+      }
 
       const stage = makeHeadlessStage();
       const view = new PlayView(stage, baseKit, lv, map, t);
