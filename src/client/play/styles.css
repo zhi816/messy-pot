@@ -678,6 +678,11 @@ input::placeholder {
   display: grid;
   gap: 1rem;
 }
+/*
+ * 能捲動的清單一律寫 pan-x pan-y，不要只寫一個方向：touch-action 的方向照手機螢幕算，
+ * 遊戲轉 90° 之後清單的「上下」在手指上是左右（試玩問題 40）。
+ * 也不要把另一個方向寫 overflow hidden：轉過來的清單 Chrome 會整個滑不動
+ */
 .notes > ol {
   display: grid;
   gap: 1.4rem;
@@ -686,7 +691,7 @@ input::placeholder {
   padding: 0 0.6rem 0.6rem;
   overflow-y: auto;
   overscroll-behavior: contain;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
   list-style: none;
 }
 .notes h3 {
@@ -791,7 +796,7 @@ input::placeholder {
   scrollbar-width: none;
   overflow-y: auto;
   overscroll-behavior: contain;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
 }
 /* 八個角色排四欄兩列，把名字欄以下的空間填滿 */
 .cast {
@@ -1164,7 +1169,7 @@ input::placeholder {
   padding: 0.8rem 0.9rem 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
   pointer-events: auto;
   scrollbar-width: none;
 }
@@ -1396,7 +1401,7 @@ input::placeholder {
   gap: 0.6rem;
   min-height: 0;
   overflow-y: auto;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
 }
 .recipe {
   display: flex;
@@ -2395,9 +2400,8 @@ main.result {
   min-height: 0;
   margin: 0 -1.8rem;
   padding: 0 1.8rem;
-  overflow-x: hidden;
   overflow-y: auto;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
   pointer-events: auto;
   scrollbar-width: none;
 }

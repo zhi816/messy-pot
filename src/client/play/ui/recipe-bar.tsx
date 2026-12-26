@@ -100,7 +100,7 @@ export function RecipeBar({
               paddingTop: '1.3rem',
               marginTop: '-1.3rem',
               scrollbarWidth: 'none',
-              touchAction: 'pan-x',
+              touchAction: 'pan-x pan-y',
             }
           : {}),
       }}
