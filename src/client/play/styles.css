@@ -2762,10 +2762,10 @@ main.result {
   stroke: var(--main);
   stroke-width: 1.4;
 }
-.guide .go {
+.guide .key {
   fill: var(--main);
 }
-.guide .line.on-go {
+.guide .line.on-key {
   stroke: #fff;
 }
 .guide .on {

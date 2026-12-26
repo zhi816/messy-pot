@@ -110,8 +110,8 @@ const PicTap = () => (
     <path class="line soft" d="M15 24h34M15 32h22" />
     <rect class="sheet" x="12" y="41" width="18" height="20" rx="4" />
     <rect class="sheet" x="34" y="41" width="18" height="20" rx="4" />
-    <rect class="go" x="11" y="68" width="42" height="14" rx="5" />
-    <path class="line on-go" d="M24 71.5v5.5M21.4 74.6l2.6 2.6 2.6-2.6M20.8 79.2h6.4M32 75.4h12" />
+    <rect class="key" x="11" y="68" width="42" height="14" rx="5" />
+    <path class="line on-key" d="M24 71.5v5.5M21.4 74.6l2.6 2.6 2.6-2.6M20.8 79.2h6.4M32 75.4h12" />
     <Finger x={44} y={76} />
   </svg>
 );
