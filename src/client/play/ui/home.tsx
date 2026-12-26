@@ -9,6 +9,7 @@ import { MAX_STARS, totalStars } from '../model/hud.ts';
 import { SHADOW } from '../model/looks.ts';
 import { VERSION } from '../model/notes.ts';
 import { bodyPic, starPic } from '../model/pictures.ts';
+import { roomField } from '../model/room-field.ts';
 import type { Store } from '../store.ts';
 import { Button, Pic, useTyping } from './parts.tsx';
 import { MusicSwitch } from './sound.tsx';
@@ -95,26 +96,45 @@ export function NameField({ store }: { store: Store }) {
   );
 }
 
-/** 首頁、邀請連結、進房中共用：上面一塊招牌，下面一張單子。below 放單子下面、版本號左邊的空地 */
-function Counter({ children, below }: { children: ComponentChildren; below?: ComponentChildren }) {
+/** 首頁、邀請連結、進房中共用：店門口的小黑板，上面掛木招牌。below 放黑板下面、版本號左邊的空地 */
+function Counter(p: { children: ComponentChildren; below?: ComponentChildren }) {
   return (
     <section class="side">
-      <h1 class="logo signboard" aria-label="一鍋亂">
+      <h1 class="logo" aria-label="一鍋亂">
         <b>一</b>
         <b>鍋</b>
         <b>亂</b>
       </h1>
-      <div class="ticket">{children}</div>
-      {below}
+      <div class="ticket">{p.children}</div>
+      {p.below}
     </section>
   );
 }
+
+const EMPTY_CODE = [...'4碼房號'];
+/** 房號的四個小格子；還沒打的地方用淡淡的字寫「4碼房號」 */
+const Cells = ({ text }: { text: string }) => (
+  <>
+    {EMPTY_CODE.map((hint, i) => (
+      <i key={hint} class={text[i] ? 'on' : i === text.length ? 'next' : ''}>
+        {text[i] ?? hint}
+      </i>
+    ))}
+  </>
+);
 
 export function Home({ store }: { store: Store }) {
   const [invited, setInvited] = useState(() => store.platform.invite.roomFromUrl());
   const [text, setText] = useState('');
   const { login, records } = store.platform.saves;
-  const code = normalizeRoomCode(text);
+  // 格子亮什麼就加入什麼
+  const shown = roomField(text);
+  const code = normalizeRoomCode(shown);
+  /** 輸入框是透明的：多打的字要拿掉，不能藏在裡面。中文鍵盤組字中先不動它，選好字再收 */
+  const type = (input: HTMLInputElement, composing: boolean) => {
+    if (!composing) input.value = roomField(input.value);
+    setText(input.value);
+  };
   const stars = totalStars(records.value);
   const row = useTyping<HTMLFormElement>();
   // 大廳的空位和還沒拍好的朋友都用這張剪影，在首頁先拍好
@@ -129,7 +149,7 @@ export function Home({ store }: { store: Store }) {
             {stars}
             <small>/{MAX_STARS}</small>
           </b>
-          <span>{login.value ?? '取個 ID 保存紀錄'}</span>
+          <span>{login.value ?? '取個 ID 存紀錄'}</span>
         </Button>
         <MusicSwitch store={store} />
         <Button store={store} icon="sound" label="聲音" onClick={() => (store.sheet.value = 'sound')} />
@@ -172,7 +192,13 @@ export function Home({ store }: { store: Store }) {
           </>
         ) : (
           <>
-            <Button store={store} kind="main" disabled={store.busy.value} onClick={() => void store.open()}>
+            <Button
+              store={store}
+              kind="main"
+              icon="door"
+              disabled={store.busy.value}
+              onClick={() => void store.open()}
+            >
               {store.busy.value ? '開房中…' : '開房間'}
             </Button>
             <p class="or">或加入朋友的房間</p>
@@ -184,17 +210,19 @@ export function Home({ store }: { store: Store }) {
                 if (code) store.join(code, false);
               }}
             >
-              <input
-                value={text}
-                placeholder="4 碼房號"
-                aria-label="房間代碼"
-                maxLength={8}
-                autocomplete="off"
-                autocapitalize="characters"
-                spellcheck={false}
-                enterkeyhint="go"
-                onInput={(e) => setText(e.currentTarget.value.toUpperCase())}
-              />
+              <span class="cells">
+                <input
+                  value={text}
+                  aria-label="房間代碼"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck={false}
+                  enterkeyhint="go"
+                  onInput={(e) => type(e.currentTarget, (e as InputEvent).isComposing)}
+                  onCompositionEnd={(e) => type(e.currentTarget, false)}
+                />
+                <Cells text={shown} />
+              </span>
               <button type="submit" class="btn soft" disabled={!code}>
                 加入
               </button>

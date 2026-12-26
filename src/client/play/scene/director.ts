@@ -38,6 +38,7 @@ import {
 } from '../model/view.ts';
 import { loadKit } from './assets.ts';
 import { Chef } from './chef.ts';
+import { homeSet } from './home-set.ts';
 import type { Kit } from './kit.ts';
 import { badgeHeight } from './kitchen.ts';
 import { Overlay, type Person } from './overlay.ts';
@@ -125,6 +126,8 @@ export class Director {
   private playing: { session: Session; level: string } | null = null;
   private readonly line = new Map<number, Chef>();
   private rug: ReturnType<Stage['mesh']> | null = null;
+  /** 首頁和換造型後面的小場景 */
+  private home: ReturnType<Stage['group']> | null = null;
   private view: View | null = null;
   private localView: View | null = null;
   private layout: ScreenLayout | null = null;
@@ -189,7 +192,12 @@ export class Director {
     const counter = next.kind === 'chefs' && next.spots !== undefined;
     this.canvas.classList.toggle('counter', counter);
     this.canvas.classList.toggle('shop', next.kind === 'chefs' && next.shop === true);
-    if (!this.kit) return;
+    if (next.kind === 'chefs' && next.shop) this.buildHome();
+    else this.clearHome();
+    if (!this.kit) {
+      this.fit();
+      return;
+    }
     // 收掉廚房以前先拍一張，結算時放在後面
     if (counter && this.play) this.stage.keepView();
     if (next.kind !== 'kitchen') {
@@ -375,10 +383,10 @@ export class Director {
       this.rug = this.stage.mesh(podium('#f3e8d1', '#a9bca4'));
       this.stage.scene.add(this.rug);
     }
-    // 結算和首頁的背景是 styles.css 的 #stage.counter、#stage.shop，這裡留透明
+    // 結算的背景是 styles.css 的 #stage.counter，這裡留透明；首頁有自己的小場景
     this.stage.mood(s.spots || s.shop ? null : '#e9ecdf', '#fff0dc');
-    this.rug.visible = s.actors.length > 0 && !s.spots;
-    this.rug.scale.setScalar(s.small ? 0.28 : s.shop ? 0.36 : 1);
+    this.rug.visible = s.actors.length > 0 && !s.spots && !s.shop;
+    this.rug.scale.setScalar(s.small ? 0.28 : 1);
     const wanted = new Set(s.actors.map((a) => a.seat));
     for (const [seat, chef] of this.line) {
       if (wanted.has(seat)) continue;
@@ -395,6 +403,20 @@ export class Director {
         this.line.set(a.seat, made);
       }
     }
+  }
+  /** 小場景不用等模型下載：網頁一開就先畫出來，角色好了再站進去 */
+  private buildHome(): void {
+    if (this.home) return;
+    const { stage } = this;
+    const set = homeSet();
+    this.home = stage.group(stage.mesh(set.solid), stage.mesh(set.flat, stage.outside, false));
+    stage.scene.add(this.home);
+    stage.mood(null, '#fff0dc');
+  }
+  private clearHome(): void {
+    this.home?.removeFromParent();
+    for (const m of this.home?.children ?? []) (m as ReturnType<Stage['mesh']>).geometry.dispose();
+    this.home = null;
   }
   private clearLine(): void {
     for (const chef of this.line.values()) chef.dispose();
@@ -514,7 +536,11 @@ export class Director {
     this.frame = requestAnimationFrame(this.loop);
     const dt = Math.min(MAX_DT, (now - this.last) / 1000);
     this.last = now;
-    if (!this.kit || dt <= 0) return;
+    if (dt <= 0) return;
+    if (!this.kit) {
+      if (this.home) this.stage.render();
+      return;
+    }
     const { scene: s } = this;
     if (s.kind === 'chefs') this.drawLine(s, dt);
     else if (s.kind === 'kitchen' && this.play) this.drawKitchen(s, dt);
