@@ -65,3 +65,24 @@
 - **`5-6`**：**`(12,2)# → =`**（`L(11,0)`、`L(12,1)`、`I(12,3)` 全部 1 步可放，`4/4 all have two ways`）。
 
 > 本分支未動 `docs/levels/data/*.json`；請 Muse／Claude 合併時直接依上述 5 處單字元 `# → =` 同步更新關卡地圖 JSON 即可。
+
+---
+
+## 五、工作檯上先備飲料／冰淇淋顯示放大規格（專案負責人直接指派交辦，給 Muse／Claude 改 `src/`）
+
+- **問題現象（實機 `852×393` 截圖確認）**：目前飲料（如可樂 `cola`）與冰淇淋（如 `ice`／`soft-serve`／`pour(cup)`）放上工作檯 `=` 時仍維持 `1.0x` 原尺寸，在手機橫向畫面上僅約 5～6 px，玩家幾乎無法一眼分辨檯面上到底有沒有先備好的飲料或冰淇淋。
+- **需求規則**：
+  1. **僅在非客人桌的工作檯／出餐檯／輸送帶格位上顯示放大**（建議 **`1.8x`**，經 `1.0x` vs `1.6x` vs `1.8x` 實機截圖比對確認：`1.8x` 一眼可辨且仍穩穩落在 0.75 m 檯面內不溢出）。
+  2. **端回客人桌（`chair`／`table`）時自動回到原本正常大小**（由既有 `model/plates.ts` 排版計算），確保跟主餐盤併放時放得進去不擁擠。
+  3. **拿在廚師手上維持原大小**，不受影響。
+- **精準程式碼定位（`origin/muse/crew-0151`）**：
+  - 檔案：`src/client/play/scene/play-view.ts` 第 86–90 行 `kitchenItemScale(s, ware, item)`（與 `src/client/play/scene/theme-model.ts` 第 219 行 `KITCHEN_PLATE_SCALE = 1.3` 同處管理）。
+  - 現況：
+    ```ts
+    export function kitchenItemScale(s: Pick<Station, 'kind'>, ware: Ware, item: Item | undefined): number {
+      if (ware !== 'plate' || s.kind === 'chair' || s.kind === 'table') return 1;
+      return item?.t === 'plate' ? KITCHEN_PLATE_SCALE : 1;
+    }
+    ```
+  - 建議改法：在 `s.kind !== 'chair' && s.kind !== 'table'` 時，若 `item?.t === 'food'` 且屬於即時供應飲品／冰品（或依 `recipes.ts` 的 `dispenser` 產出項目，例如 `cola`、`ice`、`pour(cup)` 等小杯裝品項），回傳 **`KITCHEN_DRINK_SCALE = 1.8`**（注意不要被 `ware !== 'plate'` 擋掉，因全場所有盤型關卡含便當／碗裝都可能出現飲料／冰品）；其餘盤子維持既有 `KITCHEN_PLATE_SCALE = 1.3`，客人桌維持 `1`（由 `spot.dishes` 另算）。
+- **權責說明**：本分支（`antigravity/crew-shops-0151`）嚴格遵守不動 `src/` 規範，此規格已同步張貼於 PR #6 留言板，請負責 `src/` 的 Muse／Claude 直接套用並補齊單元測試。
