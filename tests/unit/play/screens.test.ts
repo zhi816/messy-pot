@@ -155,7 +155,7 @@ describe('雙畫面模型（model/screens.ts）', () => {
     const sharedCounter = map.byCell.get(cellOf(map.grid, 5, 7))!;
 
     const ent = new Map<string, Json>();
-    // 1. 宴席（screen 0）有 2 位等待點餐、1 位已點過餐（不算新點餐）
+    // 1. 宴席（screen 0）有 2 位等待點餐、1 位已點餐等上菜（不算新點餐，算有客人等，問題 53）
     setEnt<OrderWire>(ent, 'o1', {
       r: ['plain-noodles'],
       got: 0,
@@ -187,7 +187,7 @@ describe('雙畫面模型（model/screens.ts）', () => {
     expect(fromKitchen.map((a) => [a.kind, a.count, a.urgent, a.edge])).toEqual([
       ['call', 1, true, 'top'],
       ['order', 2, false, 'top'],
-      ['guest', 1, false, 'top'],
+      ['guest', 2, false, 'top'],
     ]);
     expect(fromKitchen[0]!.label).toBe('宴席　結帳');
     expect(fromKitchen[1]!.label).toBe('宴席　新點餐 ×2');
@@ -221,9 +221,10 @@ describe('雙畫面模型（model/screens.ts）', () => {
       ['order', 'right'],
       ['guest', 'right'],
     ]);
+    // 過了新點餐的 3 秒，站在窗口等取餐的人還是算有客人（問題 53）
     expect(
-      offScreenAlerts(layout36, ent36, COUNTER_NEW_ORDER_TICKS, 0, 0).map((a) => [a.kind, a.edge]),
-    ).toEqual([['guest', 'right']]);
+      offScreenAlerts(layout36, ent36, COUNTER_NEW_ORDER_TICKS, 0, 0).map((a) => [a.kind, a.count, a.edge]),
+    ).toEqual([['guest', 2, 'right']]);
   });
 
   it('W30：雙畫面關卡（4-6、5-6）的大桌在另一區時，邊緣提示會顯示倒數與先收桌', () => {
@@ -290,5 +291,36 @@ describe('雙畫面模型（model/screens.ts）', () => {
       setEnt<PartyWire>(ent, 't0', { table: party.table, size: party.size, k0: 0, k1: 240, in: 1 });
       expect(offScreenAlerts(layout, ent, 260, 0, 1)).toEqual([]);
     }
+  });
+  it('問題 53：另一區有客人等上菜、桌上髒盤、菜做好了，門邊都有指示；同一區不顯示', () => {
+    const lv = levelById('4-5')!;
+    const map = parseLevel(lv);
+    const layout = createScreenLayout(lv, map);
+    expect(layout.zones).toEqual(['露台', '廚房']);
+    const chair = map.stations.find((s) => s.kind === 'chair' && s.y < 7)!;
+    const stove = map.stations.find((s) => s.kind === 'stove' && s.y > 7)!;
+    const ent = new Map<string, Json>();
+    // 露台：一位已點餐等上菜、一張桌子有 2 個髒盤
+    setEnt<OrderWire>(ent, 'o1', { r: ['margherita'], got: 0, b: 0, d: 1000, n: 1000, at: chair.id });
+    setEnt<StationWire>(ent, chair.id, { d: 2 });
+    // 廚房：烤箱裡的披薩做好了，還沒人拿
+    setEnt<StationWire>(ent, stove.id, { cook: { p: 'dough', s: 1 } });
+
+    // 人在廚房（1）：看得到露台的等餐客人和髒盤，看不到自己這一區做好的菜
+    const fromKitchen = offScreenAlerts(layout, ent, 10, 0, 1);
+    expect(fromKitchen.map((a) => [a.kind, a.count, a.edge, a.label])).toEqual([
+      ['guest', 1, 'top', '露台　有客人'],
+      ['clean', 2, 'top', '露台　收盤子 ×2'],
+    ]);
+    // 人在露台（0）：看得到廚房做好的菜
+    expect(offScreenAlerts(layout, ent, 10, 0, 0).map((a) => [a.kind, a.edge, a.label])).toEqual([
+      ['ready', 'bottom', '廚房　做好了'],
+    ]);
+    // 吃完（單送齊）就不再算等餐；髒盤收走、菜拿走，指示就消失
+    setEnt<OrderWire>(ent, 'o1', { r: ['margherita'], got: 1, b: 0, d: 1000, n: 1000, at: chair.id });
+    ent.delete(chair.id);
+    ent.delete(stove.id);
+    expect(offScreenAlerts(layout, ent, 10, 0, 1)).toEqual([]);
+    expect(offScreenAlerts(layout, ent, 10, 0, 0)).toEqual([]);
   });
 });

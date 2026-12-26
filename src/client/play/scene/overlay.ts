@@ -20,7 +20,15 @@ import {
 import { coachSlot } from '../model/coach.ts';
 import { walkingIn } from '../model/guests.ts';
 import { alertPlaces, clearOfHud } from '../model/hints.ts';
-import { type CallView, callView, EMOTES, moodOf, type OrderView, orderViews } from '../model/hud.ts';
+import {
+  type CallView,
+  callView,
+  EMOTES,
+  moodOf,
+  type OrderView,
+  orderViews,
+  showsCoach,
+} from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
 import { type PartySignView, type PartySpotCache, partySignViews } from '../model/party.ts';
 import { COIN, facePic } from '../model/pictures.ts';
@@ -128,7 +136,7 @@ const topNotes = ({ waits, u, safe }: OverlayFrame, width: number): Box[] =>
 
 /** 教學提示的框（model/coach.ts 挑的，本來就避開客人的泡泡）：名牌和喊話也讓開 */
 const coachNotes = ({ waits, level, u, safe }: OverlayFrame, { width, height }: View): Box[] =>
-  !waits && level.teach ? [coachSlot(level, width, height, u, safe)] : [];
+  !waits && showsCoach(level) ? [coachSlot(level, width, height, u, safe)] : [];
 
 /** 叫人結帳的泡泡在名單裡的代號，其他的是單號 */
 const PAYER = 'pay';

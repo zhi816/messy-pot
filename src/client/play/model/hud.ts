@@ -1,4 +1,4 @@
-import { TICK_HZ } from '../../../shared/config.ts';
+import { Q, TICK_HZ } from '../../../shared/config.ts';
 import type { Json } from '../../../shared/entities.ts';
 import { gateOf, isOpen, LEVELS, levelById, levelsOf, VENUES } from '../../../shared/levels/index.ts';
 import { isSoon } from '../../../shared/levels/release.ts';
@@ -229,15 +229,52 @@ function coachBuffet(entities: Entities, held: Item | undefined): string {
   return next ? `點${next.food}箱，做${next.name}來補餐檯` : '看哪一格餐檯空了，先補那一道';
 }
 
+/** 哪些關卡畫面上要有教學提示框：教學關，和第一次分兩個畫面的關卡（試玩問題 53） */
+export const showsCoach = (level: LevelDef): boolean =>
+  level.teach === true || (level.screens?.length ?? 0) >= 2;
+
+/**
+ * 雙畫面關開局先教換區（試玩問題 53）：4-5、4-6 不是教學關，以前開局完全沒提示，
+ * 今日菜單也沒提點門去另一區。只看場上狀態：人還在出生那一區、第一道菜還沒送出時說；
+ * 自己走過門墊到另一區就學會了，不再說（照教學提示的消失規則：淡掉、卡住再出現）。
+ */
+function zoneCoach(level: LevelDef, chef: ChefWire, me: number): string | null {
+  const screens = level.screens;
+  if (!screens || screens.length < 2) return null;
+  const [a, b] = [screens[0]!, screens[1]!];
+  // 兩區共用的那一排／欄就是門墊排；座標在共用排上還沒換過去
+  const seamY = Math.max(a[1], b[1]);
+  const seamX = Math.max(a[0], b[0]);
+  const stacked = seamY === Math.min(a[1] + a[3] - 1, b[1] + b[3] - 1);
+  const sideBySide = seamX === Math.min(a[0] + a[2] - 1, b[0] + b[2] - 1);
+  if (!stacked && !sideBySide) return '點門墊去另一區，兩區換著做';
+  const seam = stacked ? seamY : seamX;
+  const low = stacked ? (a[1] < b[1] ? 0 : 1) : a[0] < b[0] ? 0 : 1;
+  const side = (x: number, y: number): number | null => {
+    const at = stacked ? y : x;
+    return at < seam - 0.45 ? low : at > seam + 0.45 ? 1 - low : null;
+  };
+  const spawn = level.spawns[me];
+  const from = spawn ? side(spawn[0], spawn[1]) : null;
+  const now = side(chef.x / Q, chef.y / Q);
+  if (from !== null && now !== null && now !== from) return null;
+  const other = 1 - (now ?? from ?? low);
+  const zone = level.zones?.find((z) => side(z.cell[0], z.cell[1]) === other)?.name;
+  return zone ? `點門墊去${zone}，兩區換著做` : '點門墊去另一區，兩區換著做';
+}
+
 /**
  * 教學關的一句提示：下一步點哪裡。只看場上狀態，不記進度，所以誰做、先做哪一步都不會講錯。
- * 送出第一道菜之後就不再提示。
+ * 送出第一道菜之後就不再提示。雙畫面關不是教學關時，開局只教點門墊換區（問題 53）。
  */
 export function coachLine(entities: Entities, level: LevelDef, me: number): string | null {
   const board = read<BoardWire>(entities, 'g');
   const recipe = level.cycle[0]?.[0];
   const chef = read<ChefWire>(entities, `c${me}`);
-  if (!level.teach || !recipe || !chef || !board || board.served > 0) return null;
+  if (!recipe || !chef || !board || board.served > 0) return null;
+  const zone = zoneCoach(level, chef, me);
+  if (zone) return zone;
+  if (!level.teach) return null;
   if (chef.h?.t === 'plate' && chef.h.n && level.service !== 'buffet') return '把盤子放到盤架或空檯面';
   if (level.service === 'buffet') return coachBuffet(entities, chef.h);
   if (level.service === 'table' && !chef.h)
@@ -385,11 +422,17 @@ export const marksOf = (entities: Entities): readonly number[] | null =>
 
 /** 這一關怎麼做生意，一句話。單數位置（第 2、4…段）是要加粗的動作 */
 export const howTo = (level: LevelDef): string[] => {
-  if (level.service === 'table') return ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子'];
-  if (level.service === 'buffet') return ['客人坐下先給', '空盤', '，他會自己夾菜，我們要', '把餐檯補滿'];
-  const { container } = level;
-  const pack = container === 'bag' || container === 'box' ? `，做好裝進${WARE[container]}，` : '，做好';
-  return ['看客人', '頭上的單', pack, '端到出餐口'];
+  let base: string[];
+  if (level.service === 'table') base = ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子'];
+  else if (level.service === 'buffet')
+    base = ['客人坐下先給', '空盤', '，他會自己夾菜，我們要', '把餐檯補滿'];
+  else {
+    const { container } = level;
+    const pack = container === 'bag' || container === 'box' ? `，做好裝進${WARE[container]}，` : '，做好';
+    base = ['看客人', '頭上的單', pack, '端到出餐口'];
+  }
+  // 今日菜單也要先講換區（試玩問題 53）：雙畫面關補一句點門墊，單畫面關不出現
+  return (level.screens?.length ?? 0) >= 2 ? [...base, '；點門墊', '換區'] : base;
 };
 
 /** 載入時看的提示，挑一句 */
