@@ -4,6 +4,7 @@ import type { LevelMap } from '../../../shared/levels/types.ts';
 import type { PartyWire, StationWire } from '../../../shared/sim/types.ts';
 import { areaOf, asksOf, type Plan, planBubbles, type Sight, sceneryOf } from './bubble-plan.ts';
 import { type Box, BUBBLE, cover, faceOf, framed, hudBoxes } from './bubbles.ts';
+import { holdKeep } from './hold.ts';
 import { wholeMap } from './seats.ts';
 import { project, TOP, worldX, worldZ } from './view.ts';
 
@@ -145,6 +146,7 @@ export function placePartySign(
     ...(door ? [door] : []),
     ...stocks,
     ...hudBoxes(view.width, u, safe),
+    holdKeep(sight.level, view, u, safe),
     ...[...p.orders.values(), ...p.pays.values(), ...p.spares.values()].map((b) =>
       framed(b, BUBBLE.edge * u),
     ),

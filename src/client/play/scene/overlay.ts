@@ -26,7 +26,7 @@ import { type PartySignView, type PartySpotCache, partySignViews } from '../mode
 import { COIN, facePic } from '../model/pictures.ts';
 import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
-import { boardTops, bodyBox, leaderOf, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
+import { boardTops, bodyBox, leaderOf, placeHeld, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
 import {
   cellPixels,
   type Insets,
@@ -84,6 +84,8 @@ export interface Person {
   z: number;
   on: boolean;
   look?: Look;
+  /** 手上拿的東西用哪張小圖 */
+  holds?: string;
 }
 interface Float {
   text: string;
@@ -116,6 +118,8 @@ export interface OverlayFrame {
   /** 角色縮成幾倍；沒給就是原來的大小 */
   size?: number;
   alerts?: readonly OffScreenAlert[];
+  /** 自己手上有東西時，右邊那顆「放下」占的位置（model/hold.ts） */
+  hold?: Box;
 }
 
 /** 上緣中間那一條字：等下一關的人看到還剩多久，教學關看到下一步 */
@@ -152,6 +156,7 @@ export class Overlay {
   private readonly ages = new Map<string, number>();
   private readonly spots = new Map<number, number>();
   private readonly shoutSpots = new Map<number, number>();
+  private readonly heldSpots = new Map<number, number>();
   private t = 0;
   private step = 0;
   icons: Icons = new Map();
@@ -181,6 +186,7 @@ export class Overlay {
     this.bubbles.clear();
     this.ages.clear();
     this.spots.clear();
+    this.heldSpots.clear();
     this.shoutSpots.clear();
     this.now.clear();
     this.plan = NO_PLAN;
@@ -241,7 +247,8 @@ export class Overlay {
     for (const id of this.ages.keys()) if (!this.now.has(id)) this.ages.delete(id);
     if (this.strip) this.called(this.strip, f);
     if (f.alerts && f.alerts.length > 0) this.drawAlerts(f, f.alerts);
-    this.shouts(filteredFrame, tags);
+    const held = this.held(filteredFrame, tags);
+    this.shouts(filteredFrame, [...tags, ...held]);
     this.rise(f);
   }
 
@@ -870,6 +877,7 @@ export class Overlay {
       ...this.partySigns.map((s) => framed(s.box, BUBBLE.edge * u)),
       ...(this.strip ? [this.strip] : []),
       ...hudBoxes(view.width, u, f.safe),
+      ...(f.hold ? [f.hold] : []),
       ...topNotes(f, view.width),
       ...this.badges(f),
     ];
@@ -949,6 +957,41 @@ export class Overlay {
   }
 
   /** 廚房裡的喊話：讓開名牌、訂單、按鈕、別人和食材箱 */
+  /** 每個人手上拿的東西：頭上一顆圓的小圖，外圈是座位顏色（問題 31） */
+  private held(f: OverlayFrame, tags: readonly Box[]): Box[] {
+    const { u, view, safe } = f;
+    const holding = f.people.filter((p) => p.holds);
+    const boxes = placeHeld(
+      holding.map((p) => ({ ...p, w: 0 })),
+      f.people.map((p) => ({ ...p, w: 0 })),
+      { view, u, size: f.size ?? 1, bottom: safe.bottom, taken: [...this.busy(f), ...tags] },
+      this.heldSpots,
+    );
+    const bodies = holding.map((p) => bodyBox(view, p.x, p.z, f.size ?? 1));
+    for (const [i, p] of holding.entries()) {
+      const b = boxes[i]!;
+      const [x, y] = [b.x + b.w / 2, b.y + b.h / 2];
+      // 被擠到離本人遠了，拉一條線指回去
+      const lead = leaderOf(
+        b,
+        bodies[i]!,
+        bodies.filter((_, k) => k !== i),
+        u,
+      );
+      if (lead) this.leader(lead, seatColor(p.seat), u);
+      const { c } = this;
+      c.beginPath();
+      c.arc(x, y, b.w / 2, 0, Math.PI * 2);
+      c.fillStyle = CREAM;
+      c.fill();
+      c.lineWidth = 2.2 * u;
+      c.strokeStyle = seatColor(p.seat);
+      c.stroke();
+      this.picture(p.holds!, x, y, b.w * 0.82, b.h * 0.82);
+    }
+    return boxes;
+  }
+
   private shouts(f: OverlayFrame, tags: readonly Box[]): void {
     const { u, view, safe, map } = f;
     const size = f.size ?? 1;

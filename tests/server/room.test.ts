@@ -521,7 +521,8 @@ describe('大廳裡很安靜', () => {
     const [a, b] = [await Client.join(code), await Client.join(code)];
     await play(code, [a, b]);
     await pass(10_000, [a]);
-    expect(a.seatInfo(1)?.on).toBe(false);
+    // 伺服器先回心跳、再廣播誰離線，忙碌的電腦上會晚一點才到
+    await until(() => a.seatInfo(1)?.on === false, '乙離線');
     await finish(code, [a], 0);
     await a.ping();
     expect(a.seatInfo(1)?.on).toBe(false);

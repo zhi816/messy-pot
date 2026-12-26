@@ -327,9 +327,9 @@ describe('經典菜單第二批（W4）：八道菜流程與沾粉／冰淇淋�
     b.use(b.id('plates'));
     expect(why(b.use(bowl))).toEqual(['wrong']);
     b.use(b.id('plates'));
-    // 未切的蝦
+    // 未切的蝦：拒絕，並說下一步（試玩問題 23）
     b.use(b.id('box', 'shrimp'));
-    expect(why(b.use(bowl))).toEqual(['wrong']);
+    expect(why(b.use(bowl))).toEqual(['cut']);
     expect(b.game.chefs.get(0)!.hold).toEqual({ t: 'food', p: 'shrimp' });
     b.use(b.id('trash'));
     // 馬鈴薯不用沾粉
@@ -338,7 +338,7 @@ describe('經典菜單第二批（W4）：八道菜流程與沾粉／冰淇淋�
     b.use(b.id('trash'));
     // 雞腿沒沾粉不能下油鍋
     b.use(b.id('box', 'drumstick'));
-    expect(why(b.use(fryer))).toEqual(['wrong']);
+    expect(why(b.use(fryer))).toEqual(['bread']);
     // 沾粉立即完成、再沾一次被拒
     const ev = b.use(bowl);
     expect(ev.some((e) => e.e === 'bread' && (e.x as { p: string }).p === 'drumstick^')).toBe(true);
