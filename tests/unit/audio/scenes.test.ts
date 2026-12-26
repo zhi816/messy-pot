@@ -15,6 +15,17 @@ let audio: GameAudio;
 /** 分頁切到背景、切回來 */
 let tab: (state: 'hidden' | 'visible') => void;
 let context: FakeContext | null = null;
+/** 這支手機存下來的東西 */
+let saved: Map<string, string>;
+const KEY = 'messy-pot/audio';
+/** 重新打開遊戲 */
+const reopen = () => {
+  audio.dispose();
+  songs = [];
+  loads = [];
+  context = null;
+  audio = createAudio();
+};
 
 const param = () => ({ value: 0, setValueAtTime() {}, setTargetAtTime() {} });
 const node = () => ({
@@ -38,6 +49,7 @@ class FakeContext {
   createGain = node;
   createBiquadFilter = node;
   createDynamicsCompressor = node;
+  createWaveShaper = node;
   createBuffer = () => ({ getChannelData: () => new Float32Array(200) });
   createBufferSource = () => {
     let song: Song | null = null;
@@ -77,6 +89,12 @@ beforeEach(() => {
   songs = [];
   loads = [];
   vi.stubGlobal('AudioContext', FakeContext);
+  saved = new Map();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => saved.get(k) ?? null,
+    setItem: (k: string, v: string) => saved.set(k, v),
+  });
+  context = null;
   let changed = () => {};
   const page = {
     visibilityState: 'visible',
@@ -103,18 +121,53 @@ afterEach(() => {
 });
 
 describe('音樂跟著畫面換', () => {
-  it('預設關閉：逛大廳、玩一關都不下載', async () => {
+  it('新玩家音樂和音效都開著；碰畫面之前沒有聲音裝置、不下載，碰了就放大廳的曲子', async () => {
     audio.scene('lobby');
-    audio.unlock();
-    audio.scene('kitchen', 'corner-pizza');
-    audio.scene('rush');
     await settle();
-    expect(audio.settings.value.music).toBe(0);
+    expect(audio.settings.value).toEqual({ music: 0.45, sfx: 0.6 });
+    expect(context).toBeNull();
     expect(loads).toEqual([]);
-    expect(playing()).toEqual([]);
+    audio.unlock();
+    await settle();
+    expect(playing()).toEqual(['lobby.m4a']);
   });
 
+  it('舊存檔音樂是 0 的，打開一次，音效照舊', () => {
+    saved.set(KEY, JSON.stringify({ music: 0, sfx: 0.35 }));
+    reopen();
+    expect(audio.settings.value).toEqual({ music: 0.45, sfx: 0.35 });
+    expect(JSON.parse(saved.get(KEY)!)).toEqual({ music: 0.45, sfx: 0.35, v: 2 });
+  });
+
+  it('舊存檔音樂本來就開著的，音量不動', () => {
+    saved.set(KEY, JSON.stringify({ music: 0.8, sfx: 0 }));
+    reopen();
+    expect(audio.settings.value).toEqual({ music: 0.8, sfx: 0 });
+    expect(JSON.parse(saved.get(KEY)!)).toEqual({ music: 0.8, sfx: 0, v: 2 });
+  });
+
+  for (const [from, before] of [
+    ['新玩家', null],
+    ['舊玩家', JSON.stringify({ music: 0, sfx: 0.6 })],
+  ] as const) {
+    it(`${from}自己關掉音樂，重開、再重開都還是關的`, async () => {
+      if (before) saved.set(KEY, before);
+      reopen();
+      audio.set({ music: 0 });
+      for (let i = 0; i < 2; i++) {
+        reopen();
+        audio.scene('lobby');
+        audio.unlock();
+        await settle();
+        expect(audio.settings.value.music).toBe(0);
+        expect(loads).toEqual([]);
+        expect(playing()).toEqual([]);
+      }
+    });
+  }
+
   it('在大廳按開馬上放大廳的曲子，按關就停', async () => {
+    audio.set({ music: 0 });
     audio.scene('lobby');
     audio.unlock();
     audio.set({ music: 0.45 });
@@ -125,6 +178,7 @@ describe('音樂跟著畫面換', () => {
   });
 
   it('關卡中途按開，放的是那家店的曲子', async () => {
+    audio.set({ music: 0 });
     audio.unlock();
     audio.scene('kitchen', 'bay-buffet');
     audio.set({ music: 0.45 });
@@ -133,6 +187,7 @@ describe('音樂跟著畫面換', () => {
   });
 
   it('在暫停畫面打開音樂，馬上聽得到；沒去動它就不出聲', async () => {
+    audio.set({ music: 0 });
     audio.unlock();
     audio.scene('kitchen', 'corner-pizza');
     audio.hold(true);

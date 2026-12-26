@@ -47,6 +47,7 @@ export class Chef {
   private phase = Math.random() * 6;
   private t = Math.random() * 10;
   private blinkIn = 2 + Math.random() * 3;
+  private faded = false;
 
   constructor(
     private readonly stage: Stage,
@@ -70,7 +71,7 @@ export class Chef {
     if (doll === this.doll) return;
     this.doll = doll;
     const { model } = doll;
-    const material = stage.glaze;
+    const material = this.faded ? stage.ghost : stage.glaze;
     for (const limb of LIMBS) {
       const { shape, pivot } = model[limb];
       const old = this.meshes[limb];
@@ -104,6 +105,15 @@ export class Chef {
     );
     this.lids.visible = false;
     this.joints.head.add(this.lids);
+  }
+
+  /** 斷線的人變半透明，接回來變回原樣（試玩問題 38） */
+  fade(faded: boolean): void {
+    if (faded === this.faded) return;
+    this.faded = faded;
+    const material = faded ? this.stage.ghost : this.stage.glaze;
+    for (const limb of LIMBS) this.meshes[limb].material = material;
+    if (this.lids) this.lids.material = material;
   }
 
   /** 開心地跳一下 */

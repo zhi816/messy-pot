@@ -57,8 +57,25 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
   // 選到的那關，今日菜單要用的圖趁現在先拍好
   const next = chosen?.level;
   useEffect(() => {
-    if (next) store.director.want(levelPics(next, []), true);
+    if (!next) return;
+    store.director.want(levelPics(next, []), true);
+    store.director.prepare(next.id);
   }, [store, next]);
+  // 自己還沒把這一關的店面載好，不能按開始或準備
+  const shop = next ? store.director.shopState(next.id) : 'ready';
+  const waitShop =
+    shop === 'ready' ? null : (
+      <Button
+        store={store}
+        kind="soft"
+        class="go"
+        disabled={shop === 'loading'}
+        onClick={() => store.director.retryShop(next!.id)}
+      >
+        {shop === 'loading' ? '準備中' : '再試一次'}
+        {shop === 'failed' && <small>畫面沒載完</small>}
+      </Button>
+    );
 
   const pickLevel = (c: LevelView) => {
     store.audio.ui(c.open ? 'tap' : 'nope');
@@ -163,22 +180,23 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
                 {chosen.score !== null && <small>最佳 {chosen.score} 分</small>}
               </span>
             </button>
-            {host ? (
-              <Button store={store} kind="main" class="go" onClick={() => session.start()}>
-                開始
-                {waiting > 0 && <small>還有 {waiting} 人沒準備</small>}
-              </Button>
-            ) : (
-              <Button
-                store={store}
-                kind={mine?.ready ? 'soft' : 'main'}
-                class="go"
-                onClick={() => session.ready(!mine?.ready)}
-              >
-                {mine?.ready ? '準備好了' : '準備'}
-                {mine?.ready && <small>等{hostName}開始</small>}
-              </Button>
-            )}
+            {waitShop ??
+              (host ? (
+                <Button store={store} kind="main" class="go" onClick={() => session.start()}>
+                  開始
+                  {waiting > 0 && <small>還有 {waiting} 人沒準備</small>}
+                </Button>
+              ) : (
+                <Button
+                  store={store}
+                  kind={mine?.ready ? 'soft' : 'main'}
+                  class="go"
+                  onClick={() => session.ready(!mine?.ready)}
+                >
+                  {mine?.ready ? '準備好了' : '準備'}
+                  {mine?.ready && <small>等{hostName}開始</small>}
+                </Button>
+              ))}
           </footer>
         )}
       </section>

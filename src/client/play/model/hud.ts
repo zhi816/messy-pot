@@ -15,6 +15,7 @@ import {
   splitMix,
 } from '../../../shared/recipes.ts';
 import { type Mood, RULES } from '../../../shared/sim/rules.ts';
+import type { Process } from '../../../shared/sim/types.ts';
 import {
   type BoardWire,
   BURNT,
@@ -60,6 +61,7 @@ export function partName(part: Part): string {
 export const itemName = (item: Item): string => {
   if (item.t === 'food') return partName(item.p);
   if (item.d) return '用過的盤子';
+  if (item.n) return `乾淨盤子 ×${item.n}`;
   return item.c.length === 0 ? '空盤' : item.c.map(partName).join('＋');
 };
 
@@ -241,6 +243,7 @@ export function coachLine(entities: Entities, level: LevelDef, me: number): stri
   const recipe = level.cycle[0]?.[0];
   const chef = read<ChefWire>(entities, `c${me}`);
   if (!level.teach || !recipe || !chef || !board || board.served > 0) return null;
+  if (chef.h?.t === 'plate' && chef.h.n && level.service !== 'buffet') return '把盤子放到盤架或空檯面';
   if (level.service === 'buffet') return coachBuffet(entities, chef.h);
   if (level.service === 'table' && !chef.h)
     for (const [key, value] of entities)
@@ -435,11 +438,12 @@ const NOPE: Readonly<Record<EventMap['nope']['why'], string>> = {
   far: '走不過去',
   closed: '半場才開放',
   busy: '還在煮，等一下',
-  none: '沒有乾淨的盤子了，快去洗',
+  none: '這裡沒有乾淨的盤子，去拿洗好的或快去洗',
   call: '客人叫的是別人',
   wait: '先等前面的客人結帳',
   incomplete: '料還沒組齊，組好再進烤箱',
   full: '餐檯已經滿了',
+  stack: '手上是一疊盤子，先放到盤架或空檯面',
   cut: '先切一切',
   bread: '先沾粉',
 };
@@ -530,6 +534,17 @@ export function levelViews(
   });
 }
 
+/** 大廳清單裡，這一關後面第一個開得了的關卡 */
+export function nextOpen(
+  id: string,
+  unlocked: ReadonlySet<string> | null,
+  records: ReadonlyMap<string, LevelRecord>,
+): LevelDef | undefined {
+  const cards = VENUES.flatMap((v) => levelViews(v.id, unlocked, records));
+  const at = cards.findIndex((c) => c.level.id === id);
+  return at < 0 ? undefined : cards.slice(at + 1).find((c) => c.open)?.level;
+}
+
 export const totalStars = (records: ReadonlyMap<string, LevelRecord>): number =>
   LEVELS.reduce((sum, l) => sum + (records.get(l.id)?.stars ?? 0), 0);
 /** 現在拿得到的星數上限，不算還沒開放的關卡 */
@@ -558,16 +573,42 @@ export function resultLines(r: ResultInfo): ResultLine[] {
   return all.filter((l, i) => i === 0 || l.value !== 0);
 }
 
+/** 下鍋幾次，照這一關實際的做法說：披薩店不是「煮好 3 鍋」（試玩問題 39） */
+const DONE_TIMES: Partial<Record<Process, (n: number) => string>> = {
+  boil: (n) => `煮好 ${n} 鍋`,
+  bake: (n) => `烤好 ${n} 個披薩`,
+  fry: (n) => `炸好 ${n} 份`,
+  grill: (n) => `煎好 ${n} 份`,
+  stirfry: (n) => `炒好 ${n} 份`,
+};
+
+export function cookedLine(level: LevelDef | undefined, n: number): string {
+  const used = new Set<Process>();
+  for (const id of level ? menuOf(level) : []) {
+    const { assemble, parts } = recipeOf(id);
+    if (assemble) used.add(assemble.process);
+    for (const part of parts) {
+      const { process } = parsePart(part);
+      // 飲料機裝飲料不算下鍋
+      if (process && process !== 'pour') used.add(process);
+    }
+  }
+  const [only, more] = used;
+  // 一關有兩種以上的做法，就不指哪一種
+  return (only && !more && DONE_TIMES[only]?.(n)) || `下廚 ${n} 次`;
+}
+
 /** 每個人最亮眼的一件事：只誇獎、不排名（BENCHMARK §5） */
 export function praise(r: ResultInfo, seat: number): string {
   const s = r.stats[seat];
   const fallback = r.crew <= 1 ? '獨自撐完全場' : '一起撐完全場';
   if (!s) return fallback;
   // 自助餐的菜是客人自己夾的，我們送的是空盤和飲料，不能寫成幾份餐
-  const buffet = levelById(r.level)?.service === 'buffet';
+  const level = levelById(r.level);
+  const buffet = level?.service === 'buffet';
   const all: [number, string][] = [
     [s.served * 1.3, buffet ? `送盤子飲料 ${s.served} 次` : `送出 ${s.served} 份餐`],
-    [s.cooked * 1.1, `煮好 ${s.cooked} 鍋`],
+    [s.cooked * 1.1, cookedLine(level, s.cooked)],
     [s.cut, `切了 ${s.cut} 次`],
     [s.plated * 0.9, `裝了 ${s.plated} 盤`],
     [s.washed, `洗了 ${s.washed} 個盤子`],

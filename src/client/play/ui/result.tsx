@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { levelById } from '../../../shared/levels/index.ts';
 import type { RoomState } from '../../../shared/protocol.ts';
 import type { Session } from '../../contract.ts';
-import { menuOf, praise, resultLines } from '../model/hud.ts';
+import { menuOf, nextOpen, praise, resultLines } from '../model/hud.ts';
 import { seatColor } from '../model/looks.ts';
 import { starPic } from '../model/pictures.ts';
 import { billSpots, lineOrder } from '../model/view.ts';
@@ -45,6 +45,13 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
     const id = setTimeout(() => store.audio.ui('record'), stamp * 1000);
     return () => clearTimeout(id);
   }, [r.run, best?.better]);
+
+  // 趁看成績的時候先抓下一關的店面檔，進關比較快
+  const { records } = store.platform.saves;
+  const coming = nextOpen(r.level, new Set(room.unlocked), records.value)?.id;
+  useEffect(() => {
+    if (coming) store.director.preload(coming);
+  }, [store, coming]);
 
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -138,6 +145,7 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
               </span>
             ))}
           </div>
+          {r.eased && <p class="eased">有人斷線，星星分數線降低了</p>}
           <p class="next">
             {next > 0 ? (
               <>

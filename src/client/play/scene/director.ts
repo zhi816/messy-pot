@@ -1,12 +1,13 @@
 import { signal } from '@preact/signals';
 import { cellOf } from '../../../shared/grid.ts';
+import { levelById } from '../../../shared/levels/index.ts';
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
 import type { GameEvent } from '../../../shared/protocol.ts';
 import type { ChefWire, StationWire } from '../../../shared/sim/types.ts';
 import { type GameAudio, KitchenCueTracker } from '../../audio/index.ts';
 import type { LinkState, Session } from '../../contract.ts';
-import { holdBox, holdShape } from '../model/hold.ts';
+import { cameraSafe, holdBox, holdShape } from '../model/hold.ts';
 import { floatOf } from '../model/hud.ts';
 import { COIN, heldPic, layOut, levelPics, PhotoQueue, photoSize } from '../model/pictures.ts';
 import {
@@ -20,6 +21,7 @@ import {
   screenAfterReconnect,
 } from '../model/screens.ts';
 import { standsIn, wholeMap } from '../model/seats.ts';
+import { mayReveal, ShopLoader, type ShopState } from '../model/shop-load.ts';
 import {
   fitChefs,
   fitScreen,
@@ -36,6 +38,7 @@ import {
 } from '../model/view.ts';
 import { loadKit } from './assets.ts';
 import { Chef } from './chef.ts';
+import { homeSet } from './home-set.ts';
 import type { Kit } from './kit.ts';
 import { badgeHeight } from './kitchen.ts';
 import { Overlay, type Person } from './overlay.ts';
@@ -77,6 +80,10 @@ export type Scene =
 /** 中途才來，正在等下一關 */
 const waits = (s: Session): boolean => s.room.peek()?.seats.find((x) => x.i === s.me.peek())?.wait === true;
 
+/** 長相跟著店面走的小圖：食物和工具 */
+const dressedPics = (level: LevelDef): string[] =>
+  levelPics(level, []).filter((key) => key !== COIN && !key.startsWith('star:'));
+
 /** 一個畫格最多拍幾張小圖，或準備模型超過幾毫秒就留到下一格 */
 const PER_FRAME = 8;
 const PHOTO_MS = 8;
@@ -97,15 +104,30 @@ export class Director {
   private readonly overlay: Overlay;
   private readonly cues = new KitchenCueTracker();
   private kit: Kit | null = null;
+  private readonly kitReady: Promise<Kit>;
+  private gotKit!: (kit: Kit) => void;
   private scene: Scene = { kind: 'none' };
   private play: PlayView | null = null;
-  /** 每一關的新店面：還在下載就是沒有，下載不到或沒有新店面是 null */
-  private readonly themes = new Map<string, Theme | null>();
-  private readonly fetching = new Set<string>();
+  /** 廚房已經用對的樣子畫好，可以露出來；沒好以前介面蓋著載入卡 */
+  readonly kitchenReady = signal(false);
+  /** 店面下載狀態變了就加一，介面靠它重畫 */
+  private readonly shopTick = signal(0);
+  private readonly shops = new ShopLoader<Theme>(
+    (id) => this.fetchShop(id),
+    () => this.shopChanged(),
+  );
   private themeMod: typeof import('./theme.ts') | null = null;
+  /** 每一關的店面抓了幾個模型檔 */
+  private readonly fetched = new Map<string, { done: number; total: number }>();
+  /** 廚房從什麼時候開始蓋著；null 是沒蓋 */
+  private coveredAt: number | null = null;
+  /** 房間現在選的關卡：店面要先下載、要留著 */
+  private wanted: string | null = null;
   private playing: { session: Session; level: string } | null = null;
   private readonly line = new Map<number, Chef>();
   private rug: ReturnType<Stage['mesh']> | null = null;
+  /** 首頁和換造型後面的小場景 */
+  private home: ReturnType<Stage['group']> | null = null;
   private view: View | null = null;
   private localView: View | null = null;
   private layout: ScreenLayout | null = null;
@@ -113,8 +135,8 @@ export class Director {
   private prevLink: LinkState | null = null;
   private readonly pictures = new Map<string, HTMLImageElement>();
   private readonly queue = new PhotoQueue();
-  /** 用新模型拍的小圖；換到別的關要用舊的重拍 */
-  private themedPics = new Set<string>();
+  /** 食物和工具的小圖是用哪間店拍的；'' 是沒有新店面的樣子 */
+  private readonly takenWith = new Map<string, string>();
   private unlisten: (() => void)[] = [];
   private last = 0;
   private frame = 0;
@@ -122,9 +144,12 @@ export class Director {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    paper: HTMLCanvasElement,
+    private readonly paper: HTMLCanvasElement,
     private readonly audio: GameAudio,
   ) {
+    this.kitReady = new Promise((done) => {
+      this.gotKit = done;
+    });
     this.stage = new Stage(canvas);
     this.overlay = new Overlay(paper);
     this.overlay.icons = this.pictures;
@@ -145,6 +170,7 @@ export class Director {
       });
       if (this.kit) return;
       this.kit = kit;
+      this.gotKit(kit);
       give('ready');
       this.show(this.scene);
     } catch {
@@ -158,14 +184,26 @@ export class Director {
   show(next: Scene): void {
     if (next.kind !== this.scene.kind) this.overlay.clear();
     this.scene = next;
+    // 瀏覽器實測逐格檢查用：現在演哪一幕、廚房畫的是哪間店
+    this.canvas.dataset.scene = next.kind;
+    // 廚房還沒擺出來（模型、店面沒到）就先蓋著
+    if (next.kind === 'kitchen' && !this.play) this.cover(true);
     // 模型還沒到也先把背景擺好
     const counter = next.kind === 'chefs' && next.spots !== undefined;
     this.canvas.classList.toggle('counter', counter);
     this.canvas.classList.toggle('shop', next.kind === 'chefs' && next.shop === true);
-    if (!this.kit) return;
+    if (next.kind === 'chefs' && next.shop) this.buildHome();
+    else this.clearHome();
+    if (!this.kit) {
+      this.fit();
+      return;
+    }
     // 收掉廚房以前先拍一張，結算時放在後面
     if (counter && this.play) this.stage.keepView();
-    if (next.kind !== 'kitchen') this.endPlay();
+    if (next.kind !== 'kitchen') {
+      this.endPlay();
+      this.cover(false);
+    }
     if (next.kind !== 'chefs') this.clearLine();
     if (next.kind === 'chefs') this.lineUp(next);
     if (next.kind === 'kitchen') this.enterKitchen(next);
@@ -195,7 +233,7 @@ export class Director {
         w,
         h,
         s.u,
-        s.safe,
+        cameraSafe(s.level, w, h, s.u, s.safe),
         [grid.w, grid.h],
         rect,
         stands,
@@ -211,6 +249,7 @@ export class Director {
   tap(at: Point): boolean {
     const s = this.scene;
     if (s.kind !== 'kitchen' || !this.play || !this.view || waits(s.session)) return false;
+    if (!this.kitchenReady.peek()) return false;
     const { layout } = this;
     const { grid } = this.play.map;
     if (layout?.split && this.overlay.hitAlert(at)) {
@@ -245,69 +284,98 @@ export class Director {
     for (const key of keys) this.queue.want(key, soon);
   }
 
-  // ───────── 一排角色 ─────────
-  /**
-   * 進到有新店面的關卡時才下載那些檔案。
-   * 下載好以前先用舊的樣子，一樣可以玩；下載不到就一直用舊的，下次進關再試。
-   */
-  private dressUp(level: LevelDef, map: PlayView['map']): Theme | undefined {
-    const ready = this.themes.get(level.id);
-    if (ready !== undefined) return ready ?? undefined;
-    if (!SHOP_LEVELS.has(level.id) || this.fetching.has(level.id)) return undefined;
-    this.fetching.add(level.id);
-    import('./theme.ts')
-      .then((m) => {
-        this.themeMod = m;
-        return m.loadTheme(this.kit!, level);
-      })
-      .then((theme) => {
-        this.fetching.delete(level.id);
-        this.themes.set(level.id, theme);
-        if (this.scene?.kind === 'kitchen' && this.play?.map === map) {
-          if (theme) this.redress(theme);
-          // 等新店面已經換上畫面（或確定沒有新店面）之後，才放掉上一間店
-          this.releaseOtherThemes(level.id);
-        } else if (this.scene?.kind === 'kitchen' && this.playing && this.playing.level !== level.id) {
-          // 下載回來前玩家已經切去別的關：只丟掉這一份過期的店面，等當前關顯示完成後再清舊店
-          if (!SHOP_LEVELS.has(this.playing.level) || this.themes.has(this.playing.level)) {
-            this.releaseOtherThemes(this.playing.level);
-          } else {
-            this.themes.delete(level.id);
-            const keep = new Set<string>([this.playing.level, ...this.themes.keys(), ...this.fetching]);
-            this.themeMod?.releaseOtherShops(keep);
-          }
-        }
-      })
-      .catch((error) => console.warn('new shop models did not load', error))
-      .finally(() => this.fetching.delete(level.id));
-    return undefined;
+  // ───────── 新店面 ─────────
+  /** 房間選好這一關就先下載它的店面，不用等開始 */
+  prepare(level: string): void {
+    this.wanted = level;
+    if (SHOP_LEVELS.has(level)) this.shops.want(level);
+    this.tidy();
   }
-  /** 放掉除了 keepLevelId（以及還在下載中關卡）以外的店面快取，共用模型由 theme.ts 保留 */
-  private releaseOtherThemes(keepLevelId: string): void {
-    const keep = new Set<string>([keepLevelId, ...this.fetching]);
-    for (const id of [...this.themes.keys()]) {
-      if (!keep.has(id)) this.themes.delete(id);
-    }
+
+  /** 介面用：這一關的店面好了沒（沒有新店面的關卡一直是 ready） */
+  shopState(level: string): ShopState {
+    void this.shopTick.value;
+    if (!SHOP_LEVELS.has(level)) return 'ready';
+    return this.shops.state(level) ?? 'loading';
+  }
+
+  /** 介面用：抓了幾個檔，給真的進度條 */
+  shopProgress(level: string): { done: number; total: number } | undefined {
+    void this.shopTick.value;
+    return this.fetched.get(level);
+  }
+
+  /** 結算時先把下一關的店面檔抓進快取；失敗就算了，進關時再抓 */
+  preload(level: string): void {
+    if (!SHOP_LEVELS.has(level) || this.shops.state(level)) return;
+    import('./theme.ts').then((m) => m.preloadShop(level)).catch(() => {});
+  }
+
+  retryShop(level: string): void {
+    // 程式檔載失敗只能重開網頁；網址上有房號，會回到同一個房間
+    if (this.shops.retry(level)) location.reload();
+  }
+
+  private async fetchShop(id: string): Promise<Theme> {
+    const kit = await this.kitReady;
+    this.themeMod = await import('./theme.ts');
+    const theme = await this.themeMod.loadTheme(kit, levelById(id)!, (done, total) => {
+      this.fetched.set(id, { done, total });
+      this.shopTick.value++;
+    });
+    // 地圖和店面對不起來：寧可停在「再試一次」，不畫舊店面
+    if (!theme) throw new Error(`shop ${id} does not match its level map`);
+    return theme;
+  }
+
+  private shopChanged(): void {
+    this.shopTick.value++;
+    if (this.scene.kind === 'kitchen') this.show(this.scene);
+    this.tidy();
+  }
+
+  /** 放掉用不到的店面（下載中的先留著），共用模型由 theme.ts 保留 */
+  private tidy(): void {
+    const keep = new Set<string>();
+    if (this.wanted) keep.add(this.wanted);
+    if (this.playing) keep.add(this.playing.level);
+    this.shops.keepOnly(keep);
+    for (const id of this.shops.ids()) keep.add(id);
     this.themeMod?.releaseOtherShops(keep);
   }
-  /** 同一局換上新的店面，其他東西（畫面切換、聲音、連線）都不動 */
-  private redress(theme: Theme): void {
-    const old = this.play!;
-    this.play = new PlayView(this.stage, this.kit!, old.level, old.map, theme);
-    old.dispose();
-    for (const seat of this.playing?.session.room.peek()?.seats ?? []) this.play.dress(seat.i, seat.look);
-    this.fit();
-    this.retake(old.level);
+
+  /** 把廚房藏起來或露出來 */
+  private cover(on: boolean): void {
+    if (!on) this.coveredAt = null;
+    else this.coveredAt ??= performance.now();
+    this.kitchenReady.value = !on;
+    this.canvas.classList.toggle('dressing', on);
+    this.paper.classList.toggle('dressing', on);
   }
-  /** 食物和工具的小圖要和場上的模型一樣，換了一套就重拍 */
+
+  /** 食物和工具的小圖要和場上的模型一樣，拍的時候不是這間店就重拍 */
   private retake(level: LevelDef): void {
-    const themed = this.play?.theme !== undefined;
-    for (const key of levelPics(level, [])) {
-      if (key === COIN || key.startsWith('star:') || themed === this.themedPics.has(key)) continue;
-      if (themed) this.themedPics.add(key);
-      else this.themedPics.delete(key);
-      this.queue.retake(key);
+    const now = this.play?.theme ? level.id : '';
+    for (const key of dressedPics(level)) {
+      const had = this.takenWith.get(key);
+      if (had !== undefined && had !== now) this.queue.retake(key);
     }
+  }
+
+  /** 有小圖不是照現在的樣子拍的；沒有新店面的關卡第一次進來不算，照舊邊玩邊拍 */
+  private picsStale(level: LevelDef): boolean {
+    const now = this.play?.theme ? level.id : '';
+    return dressedPics(level).some((key) => {
+      const had = this.takenWith.get(key);
+      return had !== now && (now !== '' || had !== undefined);
+    });
+  }
+
+  /** 小圖都對了，而且現在掀開不會讓載入卡閃一下 */
+  private revealIfReady(level: LevelDef): void {
+    if (this.kitchenReady.peek() || this.picsStale(level)) return;
+    if (this.coveredAt !== null && !mayReveal(performance.now() - this.coveredAt)) return;
+    this.cover(false);
   }
 
   private lineUp(s: Extract<Scene, { kind: 'chefs' }>): void {
@@ -315,10 +383,10 @@ export class Director {
       this.rug = this.stage.mesh(podium('#f3e8d1', '#a9bca4'));
       this.stage.scene.add(this.rug);
     }
-    // 結算和首頁的背景是 styles.css 的 #stage.counter、#stage.shop，這裡留透明
+    // 結算的背景是 styles.css 的 #stage.counter，這裡留透明；首頁有自己的小場景
     this.stage.mood(s.spots || s.shop ? null : '#e9ecdf', '#fff0dc');
-    this.rug.visible = s.actors.length > 0 && !s.spots;
-    this.rug.scale.setScalar(s.small ? 0.28 : s.shop ? 0.36 : 1);
+    this.rug.visible = s.actors.length > 0 && !s.spots && !s.shop;
+    this.rug.scale.setScalar(s.small ? 0.28 : 1);
     const wanted = new Set(s.actors.map((a) => a.seat));
     for (const [seat, chef] of this.line) {
       if (wanted.has(seat)) continue;
@@ -336,6 +404,20 @@ export class Director {
       }
     }
   }
+  /** 小場景不用等模型下載：網頁一開就先畫出來，角色好了再站進去 */
+  private buildHome(): void {
+    if (this.home) return;
+    const { stage } = this;
+    const set = homeSet();
+    this.home = stage.group(stage.mesh(set.solid), stage.mesh(set.flat, stage.outside, false));
+    stage.scene.add(this.home);
+    stage.mood(null, '#fff0dc');
+  }
+  private clearHome(): void {
+    this.home?.removeFromParent();
+    for (const m of this.home?.children ?? []) (m as ReturnType<Stage['mesh']>).geometry.dispose();
+    this.home = null;
+  }
   private clearLine(): void {
     for (const chef of this.line.values()) chef.dispose();
     this.line.clear();
@@ -349,9 +431,27 @@ export class Director {
   private enterKitchen(s: Extract<Scene, { kind: 'kitchen' }>): void {
     const map = s.session.map.peek();
     if (!map) return;
+    this.wanted = s.level.id;
+    let theme: Theme | undefined;
+    if (SHOP_LEVELS.has(s.level.id)) {
+      this.shops.want(s.level.id);
+      theme = this.shops.get(s.level.id);
+      // 店面還沒到：什麼都不畫，下載好了 shopChanged 會再進來一次
+      if (!theme) {
+        this.endPlay();
+        this.cover(true);
+        this.overlay.clear();
+        this.tidy();
+        return;
+      }
+    }
     if (this.play?.map !== map || this.playing?.session !== s.session) {
       this.endPlay();
-      this.play = new PlayView(this.stage, this.kit!, s.level, map, this.dressUp(s.level, map));
+      this.play = new PlayView(this.stage, this.kit!, s.level, map, theme);
+      this.canvas.dataset.shop = theme ? s.level.id : '';
+      // 小圖還不是這間店的樣子就先蓋著，重拍完、畫好一格再露出來；都備好了（重連、再玩一次）直接露出來
+      if (this.picsStale(s.level)) this.cover(true);
+      else this.revealIfReady(s.level);
       this.cues.reset();
       this.cues.bind(s.level, map);
       this.layout = createScreenLayout(s.level, map);
@@ -366,10 +466,7 @@ export class Director {
       this.screenIndex = at ? screenAfterReconnect(this.layout, at) : 0;
       this.prevLink = s.session.link.peek();
       this.playing = { session: s.session, level: s.level.id };
-      // 若這一關不需要下載新店面（非主題關或已快取），新畫面已就緒，立刻放掉別間店
-      if (!SHOP_LEVELS.has(s.level.id) || this.themes.has(s.level.id)) {
-        this.releaseOtherThemes(s.level.id);
-      }
+      this.tidy();
       this.unlisten = [
         s.session.onEvent((e) => this.happened(e)),
         s.session.onEmote((seat, id) => {
@@ -439,13 +536,18 @@ export class Director {
     this.frame = requestAnimationFrame(this.loop);
     const dt = Math.min(MAX_DT, (now - this.last) / 1000);
     this.last = now;
-    if (!this.kit || dt <= 0) return;
+    if (dt <= 0) return;
+    if (!this.kit) {
+      if (this.home) this.stage.render();
+      return;
+    }
     const { scene: s } = this;
     if (s.kind === 'chefs') this.drawLine(s, dt);
     else if (s.kind === 'kitchen' && this.play) this.drawKitchen(s, dt);
     else return;
     this.photograph();
     this.stage.render();
+    if (s.kind === 'kitchen') this.revealIfReady(s.level);
   };
 
   private drawLine(s: Extract<Scene, { kind: 'chefs' }>, dt: number): void {
@@ -498,6 +600,7 @@ export class Director {
     if (!this.view) return;
     const people: Person[] = [];
     for (const seat of room?.seats ?? []) {
+      play.chef(seat.i)?.fade(!seat.on);
       const at = play.headOf(seat.i);
       const held = (session.entities.get(`c${seat.i}`) as unknown as ChefWire | undefined)?.h;
       const holds = held ? heldPic(held, s.level) : undefined;
@@ -587,15 +690,19 @@ export class Director {
     const sizes = queue.next(PER_FRAME).map(photoSize);
     const { w, h } = stage.room(sizes[0]![0], sizes[0]![1]);
     const taken: string[] = [];
-    const themed = this.themedPics;
-    const own = this.play?.theme?.kit ?? kit;
+    const theme = this.play?.theme;
+    const dressed = new Set(this.play ? dressedPics(this.play.level) : []);
+    const shop = theme ? this.play!.level.id : '';
+    const { takenWith } = this;
     const started = performance.now();
     const jobs = function* () {
       for (const box of layOut(sizes, w, h)) {
         if (taken.length > 0 && performance.now() - started > PHOTO_MS) return;
         const key = queue.take();
         taken.push(key);
-        yield { shot: shotOf(themed.has(key) ? own : kit, key), box };
+        const worn = dressed.has(key);
+        takenWith.set(key, worn ? shop : '');
+        yield { shot: shotOf(worn && theme ? theme.kit : kit, key), box };
       }
     };
     const icons = new Map(this.icons.peek());
@@ -612,7 +719,7 @@ export class Director {
     cancelAnimationFrame(this.frame);
     this.endPlay();
     this.clearLine();
-    this.themes.clear();
+    this.shops.clear();
     this.themeMod?.releaseOtherShops(null);
   }
 }

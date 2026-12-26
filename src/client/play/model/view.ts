@@ -237,6 +237,8 @@ export function fitKitchen(
 
 /** 大廳裡角色之間的距離 */
 export const LINE_UP = 0.82;
+/** 平視角色時，鏡頭往下看多少（弧度） */
+export const FRONT_PITCH = 0.2;
 /** 平視一排角色：首頁、大廳、換造型用 */
 export function fitChefs(width: number, height: number, pad: Insets, count: number): View {
   const half = ((count - 1) * LINE_UP) / 2 + 0.42;
@@ -244,7 +246,7 @@ export function fitChefs(width: number, height: number, pad: Insets, count: numb
     width,
     height,
     pad,
-    0.2,
+    FRONT_PITCH,
     [-half, half].flatMap((x) => spots([x, 0, 0.3], [x, 1.12, 0])),
   );
 }

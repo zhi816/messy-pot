@@ -36,8 +36,8 @@ export const BURNT: Part = 'burnt';
 
 export type Item =
   | { t: 'food'; p: Part }
-  /** 容器（盤子、紙袋或鐵盤，看關卡）。裝了哪些料見 c（已排序）；d = 幾個用過的疊在一起 */
-  | { t: 'plate'; c: Part[]; d?: number };
+  /** 容器（盤子、紙袋或鐵盤，看關卡）。裝了哪些料見 c（已排序）；d = 幾個用過的疊在一起；n = 幾個乾淨空的疊在一起（一個時省略） */
+  | { t: 'plate'; c: Part[]; d?: number; n?: number };
 
 /** 設備裡正在煮的東西。進度 = tick − k，再用 cooking.ts 換算狀態 */
 export interface Cooking {
@@ -65,7 +65,7 @@ export interface StationWire {
   w?: Work;
   /** 爐子、煎台、飲料機裡的東西 */
   cook?: Cooking;
-  /** 可以拿的乾淨容器數（容器架、水槽旁；全廚房共用同一疊） */
+  /** 可以拿的乾淨容器數：容器架是全廚房共用的那一疊，水槽是洗好還沒拿走的 */
   n?: number;
   /** 等著洗的（水槽）或等著收的（桌子）用過的容器數 */
   d?: number;
@@ -289,6 +289,7 @@ export interface EventMap {
       | 'wait'
       | 'incomplete'
       | 'full'
+      | 'stack'
       | 'cut'
       | 'bread';
   };

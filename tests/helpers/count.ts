@@ -8,7 +8,7 @@ export function plateCount(game: Game): number {
   const isBuffet = game.level.service === 'buffet';
   let n = game.kitchen.clean + save.returning.length;
   const add = (i: Item | null) => {
-    if (i?.t === 'plate') n += i.d ?? 1;
+    if (i?.t === 'plate') n += i.d ?? i.n ?? 1;
   };
   for (const chef of game.chefs.values()) add(chef.hold);
   for (const st of game.kitchen.state.values()) {
@@ -18,7 +18,7 @@ export function plateCount(game: Game): number {
         ? 1
         : 0
       : (st.on ?? []).filter((r) => recipeOf(r).container).length;
-    n += st.dirty + onPlates;
+    n += st.dirty + (st.done ?? 0) + onPlates;
   }
   if (isBuffet) {
     for (const o of save.orders) {

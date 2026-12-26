@@ -16,7 +16,7 @@ import { findPath } from '../path.ts';
 import type { ChefStats, GameEvent, ScoreLines } from '../protocol.ts';
 import { cookedPart, priceOf, REUSABLE, recipeOf } from '../recipes.ts';
 import { cookTicks } from './cooking.ts';
-import { Kitchen, type StationState } from './kitchen.ts';
+import { cleanStack, Kitchen, type StationState } from './kitchen.ts';
 import {
   cycleOf,
   isEvery,
@@ -170,7 +170,7 @@ interface PartyGoneState {
 }
 
 /** 存檔欄位有變就加一；舊格式的局會放棄，不會載入到一半才壞 */
-const SAVE_VERSION = 8;
+const SAVE_VERSION = 9;
 
 export interface GameSave {
   v: typeof SAVE_VERSION;
@@ -234,6 +234,8 @@ export interface GameSummary {
   score: number;
   stars: number;
   marks: [number, number, number];
+  /** 中途少了人，門檻比開局時低 */
+  eased?: true;
   served: number;
   portions: number;
   missed: number;
@@ -344,7 +346,7 @@ export class Game {
     chef.hold = null;
     if (hold?.t !== 'plate') return;
     if (hold.d) this.kitchen.toSink(hold.d);
-    else this.kitchen.clean++;
+    else this.kitchen.clean += hold.n ?? 1;
   }
 
   /** 客戶端回報的 tick 只採信到合理範圍：不能早於上次改變，也不能晚於現在 */
@@ -787,7 +789,9 @@ export class Game {
     }
     if (order) {
       if (chef.hold?.t === 'plate' && chef.hold.c.length === 0 && !chef.hold.d && !order.buffet!.plate) {
-        chef.hold = null;
+        // 端著一疊的只給他最上面那一個
+        const left = (chef.hold.n ?? 1) - 1;
+        chef.hold = left > 0 ? cleanStack(left) : null;
         order.buffet!.plate = true;
         chef.stats.served++;
         this.emit('put', {}, at);
@@ -1208,12 +1212,18 @@ export class Game {
         this.emit('cut', { p: st.i.p }, { seat, id });
       } else if (st.dirty > 0) {
         st.dirty--;
-        this.kitchen.clean++;
+        st.done = (st.done ?? 0) + 1;
         if (workers[0]) workers[0].stats.washed++;
         this.emit('washed', null, { seat, id });
         if (st.dirty > 0) {
           st.w = { d: 0, n: RULES.washTicks, k: this.tick };
           continue;
+        }
+        // 整疊洗完：直接拿在洗的人手上，要放哪裡自己決定
+        const washer = workers[0];
+        if (washer && !washer.hold) {
+          washer.hold = cleanStack(st.done);
+          delete st.done;
         }
       }
       for (const c of workers) c.job = null;
@@ -1994,6 +2004,7 @@ export class Game {
       score: this.score,
       stars: starsFor(this.score, this.marks),
       marks: this.marks,
+      ...(this.marks.some((mark, i) => mark < this.lineSets[this.crew]![i]!) ? { eased: true as const } : {}),
       served: this.served,
       portions: this.portions,
       missed: this.missed,

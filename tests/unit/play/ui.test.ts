@@ -363,7 +363,8 @@ describe('結算版面', () => {
   it('矮的手機上可以捲，按鈕不會被裁掉', () => {
     expect(css).toMatch(/\.bill\s*\{[^}]*height:\s*calc\(100% - 0\.8rem\)/s);
     expect(css).toMatch(/\.sheet\s*\{[^}]*overflow-y:\s*auto/s);
-    expect(css).toMatch(/\.sheet\s*\{[^}]*touch-action:\s*pan-y/s);
+    // 兩個方向都允許：只寫 pan-y 的話，遊戲轉 90° 後滑不動（試玩問題 40）
+    expect(css).toMatch(/\.sheet\s*\{[^}]*touch-action:\s*pan-x pan-y/s);
   });
 });
 

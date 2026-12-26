@@ -49,8 +49,13 @@ export class Store {
   readonly mirror = signal<Box | null>(null);
   private toasts = 0;
   private stop: (() => void)[] = [];
-  /** 模型和地圖都好了，廚房可以給人看 */
-  readonly kitchen = computed(() => !!this.session.value?.map.value && this.director.state.value === 'ready');
+  /** 模型、地圖、店面和小圖都好了，廚房可以給人看 */
+  readonly kitchen = computed(
+    () =>
+      !!this.session.value?.map.value &&
+      this.director.state.value === 'ready' &&
+      this.director.kitchenReady.value,
+  );
   /** 上一次看到的房間是不是正在玩（含看今日菜單） */
   private inLevel = false;
 
@@ -229,8 +234,17 @@ export class Store {
     const me = session?.me.value ?? -1;
     if (!session || !room || me < 0 || this.sheet.value === 'look') {
       const { name, look } = this.platform.identity.profile.value;
-      // 左上角有按鈕，角色和名牌要在它們下面
-      const pad = this.sheet.value === 'look' ? beside(0.6, 74) : beside(0.54, 58);
+      // 首頁：最左邊一欄按鈕、右邊 HOME.panel 是面板，角色站中間，從頭到腳用滿整個高度。
+      // 換造型：左上角有按鈕，角色和名牌要在它們下面
+      const pad =
+        this.sheet.value === 'look'
+          ? beside(0.6, 74)
+          : {
+              top: safe.top + 14 * u,
+              bottom: safe.bottom + 14 * u,
+              left: safe.left + HOME.rail * u,
+              right: safe.right + HOME.panel * u,
+            };
       const actor: Actor = { seat: 0, name: this.sheet.value === 'look' ? name : '', look, on: true };
       return { kind: 'chefs', actors: [actor], me: 0, pad, shop: true };
     }
@@ -258,6 +272,9 @@ export class Store {
     return { kind: 'kitchen', session, level, u, safe };
   }
 }
+
+/** 首頁左邊按鈕那一欄、右邊面板各佔多寬（rem 的十倍，和 styles.css 的 .home 對齊） */
+const HOME = { rail: 118, panel: 342 } as const;
 
 export function createStore(canvas: HTMLCanvasElement, paper: HTMLCanvasElement): Store {
   const audio = createAudio();

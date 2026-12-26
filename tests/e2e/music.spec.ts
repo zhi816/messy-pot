@@ -56,14 +56,12 @@ for (const [i, level] of LEVELS.filter((l) => !isSoon(l.id)).entries()) {
   test(`音樂 ${level.id}：進店換歌、暫停和切到背景會停、回大廳換回來`, async ({ browser }) => {
     const me = await Cook.open(await browser.newContext(), '小宇', i);
     const { page } = me;
-    const files: string[] = [];
-    page.on('request', (r) => {
-      if (r.url().includes('.m4a')) files.push(r.url());
-    });
     await listen(page);
     await gather([me], level.id);
-    // 預設關閉，什麼都不下載
-    expect(files).toEqual([]);
+    // 預設開著：碰過畫面之後大廳的曲子就在放
+    await expect.poll(() => playing(page)).toEqual([SECONDS.lobby]);
+    await me.button('關掉音樂').tap();
+    await expect.poll(() => playing(page)).toEqual([]);
     await me.button('打開音樂').tap();
     await expect.poll(() => playing(page)).toEqual([SECONDS.lobby]);
 
@@ -102,6 +100,42 @@ for (const [i, level] of LEVELS.filter((l) => !isSoon(l.id)).entries()) {
     expect(me.errors).toEqual([]);
   });
 }
+
+test('音樂預設開著：碰畫面之前不下載；舊存檔打開一次；關掉之後重開還是關的', async ({ page }) => {
+  const files: string[] = [];
+  const errors: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('.m4a')) files.push(r.url());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await listen(page);
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('messy-pot/audio') ?? 'null'));
+  const open = async () => {
+    files.length = 0;
+    await page.goto('/');
+    await expect(page.locator('.boot')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /音樂$/ })).toBeVisible();
+  };
+
+  await open();
+  await page.waitForTimeout(1000);
+  expect(files).toEqual([]);
+  expect(await playing(page)).toEqual([]);
+  await page.mouse.click(4, 4);
+  await expect.poll(() => playing(page)).toEqual([SECONDS.lobby]);
+
+  await page.evaluate(() => localStorage.setItem('messy-pot/audio', '{"music":0,"sfx":0.35}'));
+  await open();
+  expect(await stored()).toEqual({ music: 0.45, sfx: 0.35, v: 2 });
+  await page.getByRole('button', { name: '關掉音樂' }).click();
+  await open();
+  await page.mouse.click(4, 4);
+  await page.waitForTimeout(1500);
+  expect(files).toEqual([]);
+  expect(await playing(page)).toEqual([]);
+  expect(await stored()).toEqual({ music: 0, sfx: 0.35, v: 2 });
+  expect(errors).toEqual([]);
+});
 
 /** 手指點得到的範圍 */
 const reachable = async (...buttons: Locator[]) => {
@@ -156,12 +190,12 @@ test.describe('畫面', () => {
         await me.page.bringToFront();
       };
       const both = async (name: string) => {
-        await shot(`${name} 音樂關`);
-        await reachable(me.button('打開音樂'));
-        await me.button('打開音樂').tap();
         await shot(`${name} 音樂開`);
         await reachable(me.button('關掉音樂'));
         await me.button('關掉音樂').tap();
+        await shot(`${name} 音樂關`);
+        await reachable(me.button('打開音樂'));
+        await me.button('打開音樂').tap();
       };
 
       await me.page.goto('/');

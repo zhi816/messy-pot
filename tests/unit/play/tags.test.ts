@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type Box, coachBox, cover, hudBoxes } from '../../../src/client/play/model/bubbles.ts';
+import { type Box, cover, hudBoxes } from '../../../src/client/play/model/bubbles.ts';
+import { coachScene, coachSlot } from '../../../src/client/play/model/coach.ts';
 import {
   boardTops,
   bodyBox,
@@ -151,7 +152,12 @@ describe('喊話的泡泡', () => {
       .filter((s) => s.kind === 'box')
       .map((s) => project(v, worldX(gw, s.x), TOP, worldZ(gh, s.y)))
       .map((p) => ({ x: p.x - 14, y: p.y - 18, w: 28, h: 28 }));
-    const taken = [...hudBoxes(sw, u, safe), coachBox(sw, u, safe)];
+    // 教學提示挑得到空地的話，喊話要讓開它。少數小畫面整個廚房都是走道，提示只能壓在地板上：
+    // 它半透明、幾秒就淡掉，不要求四個人擠在旁邊時還閃得開
+    const slot = coachSlot(levelById(id)!, sw, sh, u, safe);
+    const onFloor = coachScene(levelById(id)!, sw, sh, u, safe).floor.some((f) => cover(f, slot) > 0);
+    const openSlot = levelById(id)!.teach && !onFloor ? slot : null;
+    const taken = [...hudBoxes(sw, u, safe), ...(openSlot ? [openSlot] : [])];
     // 走得到的格子裡，每一組站在一起的四格都試
     const walk = (x: number, y: number) => m.grid.walk[y * gw + x] === 1;
     const bad: string[] = [];

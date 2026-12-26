@@ -12,7 +12,7 @@ export type { AudioEventContext } from './sfx.ts';
 
 /**
  * 遊戲聲音。設計前提是大家邊通話邊玩（GDD §5）：
- * - 音樂預設關、音效小聲；支援的瀏覽器設成 ambient，不搶通話的聲音
+ * - 音樂和音效預設都開著；支援的瀏覽器設成 ambient，不搶通話的聲音
  * - 切到背景就整個停掉
  * - 沒有聲音也能玩，所以任何失敗都安靜略過
  */
@@ -55,22 +55,64 @@ export interface GameAudio {
 }
 
 const STORE = 'messy-pot/audio';
-/** 音樂預設關：多半是邊通話邊玩（ADR-0025）；打開時用 MUSIC_ON 的音量 */
-const DEFAULTS: AudioSettings = { music: 0, sfx: 0.6 };
+/** 存檔格式版本。沒有這個欄位的是音樂預設關的舊版（ADR-0025） */
+const VERSION = 2;
 export const MUSIC_ON = 0.45;
+const DEFAULTS: AudioSettings = { music: MUSIC_ON, sfx: 0.6 };
 /** 同時發聲上限：再多手機會破音，也聽不出來 */
 const MAX_VOICES = 14;
 
-/** 音樂的音量。滑桿 45% 時大約 -27 LUFS：手機喇叭聽得到，蓋不過音效和通話 */
-export const musicGain = (v: number): number => v ** 1.5 * 0.9;
+/** 音樂的音量。滑桿 45% 時大約 -21 LUFS，比進門、警告這些重要音效小約 8 dB（ADR-0025） */
+export const musicGain = (v: number): number => v ** 1.5 * 1.8;
+/** 音效的音量；平方讓滑桿聽起來平均 */
+export const sfxGain = (v: number): number => v ** 2 * 2.7;
+
+/** 超過這個振幅開始慢慢壓住，最高不超過 CEILING（-2.5 dBFS；留空間給取樣點之間的峰值），同時很多聲音也不破音 */
+const KNEE = 0.55;
+const CEILING = 0.75;
+
+/** 音效和音樂共用的出口：先壓限，再擋住峰值。回傳要接上去的節點 */
+export function createOutput(ctx: BaseAudioContext): AudioNode {
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -14;
+  limiter.ratio.value = 6;
+  // 波形整形器只看 -1～1，先減半，超過 1 的聲音才不會被硬切
+  const half = ctx.createGain();
+  half.gain.value = 0.5;
+  const shaper = ctx.createWaveShaper();
+  shaper.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+    const x = i / 1024 - 2;
+    const a = Math.abs(x);
+    const y = a <= KNEE ? a : KNEE + (CEILING - KNEE) * Math.tanh((a - KNEE) / (CEILING - KNEE));
+    return Math.sign(x) * y;
+  });
+  limiter.connect(half).connect(shaper).connect(ctx.destination);
+  return limiter;
+}
 
 const clamp01 = (x: unknown, fallback: number): number =>
   typeof x === 'number' && Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : fallback;
 
+function saveSettings(settings: AudioSettings): void {
+  try {
+    localStorage.setItem(STORE, JSON.stringify({ ...settings, v: VERSION }));
+  } catch {
+    // 私密瀏覽存不了：這次開著的時候照樣有效
+  }
+}
+
 function loadSettings(): AudioSettings {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<AudioSettings>;
-    return { music: clamp01(raw.music, DEFAULTS.music), sfx: clamp01(raw.sfx, DEFAULTS.sfx) };
+    const stored = localStorage.getItem(STORE);
+    if (stored === null) return DEFAULTS;
+    const raw = JSON.parse(stored) as Partial<AudioSettings> & { v?: number };
+    const settings = { music: clamp01(raw.music, DEFAULTS.music), sfx: clamp01(raw.sfx, DEFAULTS.sfx) };
+    if (raw.v === undefined) {
+      // 舊存檔的音樂 0 分不出是自己關的還是沒開過：打開一次。之後照玩家的選擇，不再改
+      if (settings.music === 0) settings.music = MUSIC_ON;
+      saveSettings(settings);
+    }
+    return settings;
   } catch {
     return DEFAULTS;
   }
@@ -116,11 +158,7 @@ export function createAudio(): GameAudio {
     set(patch) {
       const next = { ...settings.value, ...patch };
       settings.value = { music: clamp01(next.music, DEFAULTS.music), sfx: clamp01(next.sfx, DEFAULTS.sfx) };
-      try {
-        localStorage.setItem(STORE, JSON.stringify(settings.value));
-      } catch {
-        // 私密瀏覽存不了：這次開著的時候照樣有效
-      }
+      saveSettings(settings.value);
       graph?.volume(settings.value);
       // 在暫停畫面動到音樂，要馬上聽得到調成多大聲
       if (held && patch.music !== undefined) graph?.hold(false);
@@ -189,22 +227,18 @@ function createGraph(): Graph | null {
     // 和通話混音、不搶焦點（docs/tech/NETWORK.md §11.6）；不支援的瀏覽器照常播放
     if (session) session.type = 'ambient';
     const ctx = new AudioContext({ latencyHint: 'interactive' });
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -14;
-    limiter.ratio.value = 6;
-    limiter.connect(ctx.destination);
+    const out = createOutput(ctx);
     const sfx = ctx.createGain();
     const music = ctx.createGain();
-    sfx.connect(limiter);
-    music.connect(limiter);
+    sfx.connect(out);
+    music.connect(out);
     const loops = createLoops(ctx, sfx);
     const player = createMusic(ctx, music);
     return {
       ctx,
       sfx,
       volume(s) {
-        // 平方讓滑桿聽起來平均
-        sfx.gain.setTargetAtTime(s.sfx ** 2 * 0.9, ctx.currentTime, 0.02);
+        sfx.gain.setTargetAtTime(sfxGain(s.sfx), ctx.currentTime, 0.02);
         music.gain.setTargetAtTime(musicGain(s.music), ctx.currentTime, 0.05);
         player.hear(s.music > 0);
       },

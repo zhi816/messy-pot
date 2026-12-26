@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { planBubbles } from '../../../src/client/play/model/bubble-plan.ts';
-import { coachBox, cover, hudBoxes } from '../../../src/client/play/model/bubbles.ts';
-import { hides, holdBox, holdShape, stationSpots } from '../../../src/client/play/model/hold.ts';
+import { cover, hudBoxes } from '../../../src/client/play/model/bubbles.ts';
+import { coachSlot } from '../../../src/client/play/model/coach.ts';
+import {
+  cameraSafe,
+  hides,
+  holdBox,
+  holdShape,
+  overlaps,
+  stationSpots,
+  stationTops,
+} from '../../../src/client/play/model/hold.ts';
 import { itemName } from '../../../src/client/play/model/hud.ts';
 import { heldPic, levelPics } from '../../../src/client/play/model/pictures.ts';
 import { createScreenLayout } from '../../../src/client/play/model/screens.ts';
@@ -41,7 +50,7 @@ describe('手上拿的東西看得出來（試玩問題 31）', () => {
         const u = uOf(w, h);
         const box = holdBox(w, u, safe, holdShape(level, w, h, u, safe));
         const at = `${w}×${h}`;
-        for (const spot of stationSpots(level, parseLevel(level), w, h, u, safe))
+        for (const spot of stationSpots(level, parseLevel(level), w, h, u, cameraSafe(level, w, h, u, safe)))
           expect(hides(spot, box), `${at} 蓋住工作站`).toBe(false);
         const pause = hudBoxes(w, u, safe)[3]!;
         expect(box.y - (pause.y + pause.h), `${at} 離暫停`).toBeGreaterThanOrEqual(6);
@@ -61,7 +70,7 @@ describe('手上拿的東西看得出來（試玩問題 31）', () => {
         const u = uOf(w, h);
         const map = parseLevel(level);
         const box = holdBox(w, u, safe, holdShape(level, w, h, u, safe));
-        expect(cover(coachBox(w, u, safe), box), `${level.id} ${w} 提示`).toBe(0);
+        if (level.teach) expect(cover(coachSlot(level, w, h, u, safe), box), `${level.id} ${w} 提示`).toBe(0);
         for (const rect of screensOf(level, map)) {
           const { world } = fitScreen(
             w,
@@ -126,5 +135,50 @@ describe('手上拿的東西看得出來（試玩問題 31）', () => {
       }
     }
     expect(tried).toBeGreaterThan(5);
+  });
+});
+
+describe('時間、暫停和分數牌不蓋工作站（審 #111 時發現）', () => {
+  const notch = { top: 0, right: 47, bottom: 21, left: 47 };
+  const cases = [
+    ...SIZES.map(([w, h]) => ({ w, h, inset: safe })),
+    { w: 844, h: 390, inset: notch },
+    { w: 932, h: 430, inset: notch },
+  ];
+
+  it.each(LEVELS.map((l) => [l.id, l] as const))('%s', (_, level) => {
+    for (const { w, h, inset } of cases) {
+      const u = uOf(w, h);
+      const camera = cameraSafe(level, w, h, u, inset);
+      const [score, , clock, pause] = hudBoxes(w, u, inset);
+      const at = `${w}×${h}${inset === notch ? ' 瀏海' : ''}`;
+      for (const top of stationTops(level, parseLevel(level), w, h, u, camera))
+        for (const box of [score!, clock!, pause!]) expect(overlaps(top, box), at).toBe(false);
+      // 只讓出需要的一點，廚房不會整個縮小
+      expect(camera.top - inset.top, at).toBeLessThan(32);
+    }
+  });
+
+  it('第一主題第 4～6 關原本被時間牌蓋到，鏡頭往下讓', () => {
+    for (const [id, w, h] of [
+      ['4-4', 667, 375],
+      ['4-5', 667, 325],
+      ['4-6', 667, 325],
+    ] as const) {
+      const level = levelById(id)!;
+      const u = uOf(w, h);
+      const clock = hudBoxes(w, u, safe)[2]!;
+      const before = stationTops(level, parseLevel(level), w, h, u, safe);
+      expect(
+        before.some((top) => overlaps(top, clock)),
+        id,
+      ).toBe(true);
+      expect(cameraSafe(level, w, h, u, safe).top, id).toBeGreaterThan(0);
+    }
+  });
+
+  it('沒被蓋到的不動：開放中的關卡鏡頭和原來一樣', () => {
+    for (const level of LEVELS.filter((l) => /^[45]-/.test(l.id) && !RELEASE.soon.includes(l.id)))
+      for (const [w, h] of SIZES) expect(cameraSafe(level, w, h, uOf(w, h), safe), level.id).toBe(safe);
   });
 });

@@ -1,6 +1,6 @@
 import { parseLevel } from '../../../shared/levels/parse.ts';
 import type { LevelDef, LevelMap } from '../../../shared/levels/types.ts';
-import { type Box, cover } from './bubbles.ts';
+import { type Box, cover, hudBoxes } from './bubbles.ts';
 import { createScreenLayout } from './screens.ts';
 import { standsIn, wholeMap } from './seats.ts';
 import { fitScreen, type Insets, project, SHOP_LEVELS, TILE, TOP, worldX, worldZ } from './view.ts';
@@ -28,6 +28,7 @@ export function stationSpots(
   height: number,
   u: number,
   safe: Insets,
+  half: number = TILE * 0.25,
 ): Box[] {
   const { w, h } = map.grid;
   const layout = createScreenLayout(level, map);
@@ -48,10 +49,7 @@ export function stationSpots(
       .filter((s) => s.x >= ox && s.x < ox + rw && s.y >= oy && s.y < oy + rh)
       .map((s) => {
         const [x, z] = [worldX(w, s.x), worldZ(h, s.y)];
-        const [a, b] = [
-          project(world, x - TILE * 0.25, TOP, z - TILE * 0.25),
-          project(world, x + TILE * 0.25, TOP, z + TILE * 0.25),
-        ];
+        const [a, b] = [project(world, x - half, TOP, z - half), project(world, x + half, TOP, z + half)];
         return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
       });
   });
@@ -59,6 +57,47 @@ export function stationSpots(
 
 /** 蓋住工作站中間超過十分之一才算擋到（邊角碰到一兩個像素照樣點得到） */
 export const hides = (spot: Box, button: Box): boolean => cover(spot, button) > spot.w * spot.h * 0.1;
+
+const rooms = new Map<string, number>();
+const keyOf = (level: LevelDef, width: number, height: number, u: number, safe: Insets) =>
+  [level.id, width, height, u, safe.top, safe.right, safe.bottom, safe.left].join(' ');
+
+/**
+ * 鏡頭用的安全區：右上那一排（時間、暫停）或分數牌會蓋到工作站的關卡，上面多留一點，
+ * 廚房往下移。其他關卡原樣不動。介面本身照真正的安全區擺。
+ */
+export function cameraSafe(level: LevelDef, width: number, height: number, u: number, safe: Insets): Insets {
+  const key = keyOf(level, width, height, u, safe);
+  let room = rooms.get(key);
+  if (room === undefined) {
+    const map = parseLevel(level);
+    const [score, , clock, pause] = hudBoxes(width, u, safe);
+    const covered = (extra: number) =>
+      stationTops(level, map, width, height, u, { ...safe, top: safe.top + extra }).some((top) =>
+        [score!, clock!, pause!].some((button) => overlaps(top, button)),
+      );
+    room = 0;
+    while (room < MOST_ROOM && covered(room)) room += 2;
+    rooms.set(key, room);
+  }
+  return room === 0 ? safe : { ...safe, top: safe.top + room };
+}
+
+/** 最多往下讓這麼多（px）。超過代表版面要重想，測試會擋下來 */
+const MOST_ROOM = 64;
+
+/** 整張檯面（含前後緣）在畫面上的範圍：上面那排介面看的是這個，蓋到一角就看得出來 */
+export const stationTops = (
+  level: LevelDef,
+  map: LevelMap,
+  width: number,
+  height: number,
+  u: number,
+  safe: Insets,
+): Box[] => stationSpots(level, map, width, height, u, safe, TILE * 0.45);
+
+/** 邊緣擦到一點點不算 */
+export const overlaps = (top: Box, button: Box): boolean => cover(top, button) > top.w * top.h * 0.04;
 
 const shapes = new Map<string, HoldShape>();
 
@@ -70,11 +109,12 @@ export function holdShape(
   u: number,
   safe: Insets,
 ): HoldShape {
-  const key = [level.id, width, height, u, safe.top, safe.right, safe.bottom, safe.left].join(' ');
+  const key = keyOf(level, width, height, u, safe);
   let shape = shapes.get(key);
   if (!shape) {
     const wide = holdBox(width, u, safe, 'wide');
-    const spots = stationSpots(level, parseLevel(level), width, height, u, safe);
+    const camera = cameraSafe(level, width, height, u, safe);
+    const spots = stationSpots(level, parseLevel(level), width, height, u, camera);
     shape = spots.some((s) => hides(s, wide)) ? 'tall' : 'wide';
     shapes.set(key, shape);
   }
