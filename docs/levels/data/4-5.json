@@ -7,8 +7,8 @@
   "grid": [
     "######E#####",
     "#,,,,,,,,,,#",
-    "#,h,h,,,,,,#",
-    "#,ttt,,hth,L",
+    "#,h,h,,,h,,#",
+    "#,ttt,,ht,,L",
     "#,h,h,,,,h,L",
     "T,,,,hth,t,=",
     "D,,,,,,,,h,D",
@@ -38,12 +38,12 @@
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 55.2, "orders": 4, "fullScore": 290, "stars": [75, 145, 225]},
-      "2": {"intervalSec": 30.7, "orders": 8, "fullScore": 580, "stars": [115, 230, 350]},
-      "3": {"intervalSec": 23.0, "orders": 10, "fullScore": 720, "stars": [195, 365, 585]},
+      "1": {"intervalSec": 55.1, "orders": 4, "fullScore": 290, "stars": [75, 145, 225]},
+      "2": {"intervalSec": 30.6, "orders": 8, "fullScore": 580, "stars": [115, 230, 350]},
+      "3": {"intervalSec": 22.9, "orders": 10, "fullScore": 720, "stars": [195, 365, 585]},
       "4": {"intervalSec": 19.7, "orders": 10, "fullScore": 730, "stars": [255, 495, 760]}
     },
-    "workSec": {"margherita": 50.314, "bacon-cheese-salad": 39.771, "cola": 10.781, "bacon-pizza": 61.4},
-    "patienceSec": [113.2, 113.7, 135.0]
+    "workSec": {"margherita": 50.21, "bacon-cheese-salad": 39.667, "cola": 10.676, "bacon-pizza": 61.295},
+    "patienceSec": [113.0, 113.3, 135.0]
   }
 }

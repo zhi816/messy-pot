@@ -32,9 +32,15 @@ const why = (events: { e: string; x?: unknown }[]) =>
   events.filter((e) => e.e === 'nope').map((e) => (e.x as { why: string }).why);
 const entities = (game: Game) => new Map<string, Json>(Object.entries(game.entities()));
 
+/** 開店備料（問題 13）後客人才進門：等第一位客人坐下 */
+function seated(b: Bench): OrderWire {
+  for (let n = 0; n < 120 * TICK_HZ && !orders(b).some((o) => o.buf); n++) b.run(1);
+  return orders(b).find((o) => o.buf)!;
+}
+
 /** 給第一位客人空盤，回傳他的座位 */
 function handPlate(b: Bench): string {
-  const at = orders(b)[0]!.at!;
+  const at = seated(b).at!;
   b.use(b.id('plates'));
   b.use(at);
   return at;
@@ -43,7 +49,7 @@ function handPlate(b: Bench): string {
 describe('自己夾菜：規則', () => {
   it('坐下只等空盤：裝了菜的盤子也不收，提示先給空盤', () => {
     const b = new Bench(LEVEL);
-    const o = orders(b)[0]!;
+    const o = seated(b);
     expect(o.buf).toMatchObject({ s: 'plate' });
     expect(o.ask).toBeUndefined();
     b.give({ t: 'plate', c: ['fry(potato+)'] });
@@ -102,7 +108,7 @@ describe('自己夾菜：規則', () => {
 
   it('不用盤子的店跳過第 1 步：坐下就開始想，吃完不留盤子', () => {
     const b = new Bench(NO_PLATE);
-    const o = orders(b)[0]!;
+    const o = seated(b);
     expect(o.buf).toMatchObject({ s: 'think' });
     expect(o.buf!.p).toBeUndefined();
     const plates = plateCount(b.game);
