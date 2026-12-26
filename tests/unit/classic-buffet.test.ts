@@ -141,12 +141,12 @@ function bufWire(b: Bench, id: string): StationWire['buf'] {
 function countPlates(game: Game): number {
   let n = game.kitchen.clean;
   for (const c of game.chefs.values()) {
-    if (c.hold?.t === 'plate') n += c.hold.d ?? 1;
+    if (c.hold?.t === 'plate') n += c.hold.d ?? c.hold.n ?? 1;
   }
   for (const s of game.map.stations) {
     const st = game.kitchen.at(s.id);
-    if (st.i?.t === 'plate') n += st.i.d ?? 1;
-    n += st.dirty;
+    if (st.i?.t === 'plate') n += st.i.d ?? st.i.n ?? 1;
+    n += st.dirty + (st.done ?? 0);
     if (st.on && s.kind === 'table' && game.level.service === 'buffet') {
       if (st.on.some((r) => recipeOf(r).container !== null)) n += 1;
     }
