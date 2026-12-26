@@ -7,6 +7,7 @@ import type { Session } from '../../contract.ts';
 import { howTo, marksOf, menuOf, partSteps, tipsFor, wareName } from '../model/hud.ts';
 import { type MenuFit, menuFit } from '../model/menu-fit.ts';
 import { facePic, rawPic, scenePic, starPic, toolPic } from '../model/pictures.ts';
+import { SHOP_LEVELS } from '../model/view.ts';
 import type { Store } from '../store.ts';
 import { Button, Icon, Pic, useBeat } from './parts.tsx';
 
@@ -36,26 +37,41 @@ export function Tip({ store, room, wait }: Omit<Props, 'session'> & { wait: bool
   const [pick] = useState(Math.random);
   if (!level) return null;
   const tips = tipsFor(level);
-  const failed = store.director.state.value === 'failed';
+  const shop = store.director.shopState(level.id);
+  const failed = store.director.state.value === 'failed' || shop === 'failed';
   const done = store.director.progress.value;
+  // 這張卡只蓋一下子；有新店面的關卡不放舊樣子拍的縮圖
+  const thumb = !SHOP_LEVELS.has(level.id);
   return (
     <main class="tip">
       <Button store={store} icon="back" label="離開房間" back onClick={() => store.leave()} />
       <div class="card-tip">
-        <Pic store={store} id={scenePic(level)} class="thumb" />
+        {thumb && <Pic store={store} id={scenePic(level)} class="thumb" />}
         <div>
           <Place level={level} />
           <p>{tips[Math.floor(pick * tips.length)]}</p>
           {failed ? (
             <div class="row">
               <span class="bad">畫面沒載完，檢查網路再試一次</span>
-              <Button store={store} kind="main" onClick={() => void store.director.load()}>
+              <Button
+                store={store}
+                kind="main"
+                onClick={() => {
+                  if (store.director.state.peek() === 'failed') void store.director.load();
+                  store.director.retryShop(level.id);
+                }}
+              >
                 再試一次
               </Button>
             </div>
           ) : (
             <>
-              <progress value={done} aria-label="載入進度" />
+              {/* 基本模型載完以後沒有百分比可報（店面、小圖），換成一直動的進度條 */}
+              {done < 1 ? (
+                <progress key="kit" value={done} aria-label="載入進度" />
+              ) : (
+                <progress key="shop" aria-label="載入進度" />
+              )}
               <small role="status">
                 {wait
                   ? '朋友已經開始了，先看他們煮，下一關一起玩'
