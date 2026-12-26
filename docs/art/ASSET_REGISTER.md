@@ -16,7 +16,7 @@
 | `src/client/audio/sfx.ts` | 音效 | Web Audio 即時合成，沒有錄音或取樣，本專案製作 | 本專案所有 | 是：Claude Code 撰寫 | 沒有參考 `game-audio` skill |
 | `src/client/audio/sfx.ts`（`bread`、`stock`、`pick`、`drink`、`iceCream`） | 音效（W17a 新增） | Web Audio 即時合成（`voices.ts`），沒有錄音或取樣，本專案製作 | 本專案所有 | 是：Gemini 撰寫 | 沒有參考 `game-audio` skill |
 | `src/client/audio/sfx.ts`（`pizzaBox`、`cookOven`、`cookFryer`、`cookedOven`、`cookedFryer`、`impatient`、`step`）、`src/client/audio/index.ts`（`oven`、`fryer` 環境循環） | 音效（W17b 新增） | Web Audio 即時合成（`voices.ts`），沒有錄音或取樣，本專案製作 | 本專案所有 | 是：Antigravity 撰寫 | 沒有參考 `game-audio` skill（參考已確認授權之 `audio-design`、`plinkfx` 設計原則） |
-| `src/client/audio/song.ts` | 背景音樂（廚房、大廳兩首） | 原創旋律與和弦，程式即時演奏 | 本專案所有 | 是：Claude Code 譜寫 | |
+| `assets/music/*.m4a`（十一首） | 背景音樂（大廳、五家店主曲與最後 30 秒快版） | 原創旋律、和弦與編曲，用 `tools/music/` 的程式把真樂器錄音排成曲子；錄音來自 VCSL、VSCO-2-CE、karoryfer 的 sneakybass、shinyguitar、big-rusty-drums，版本見 [music/README.md](music/README.md) | 曲子本專案所有；錄音 CC0 1.0，可商用、不用標示 | 是：Claude Code 譜寫、編曲 | 沒有比對過歌曲資料庫 |
 | `src/shared/levels/campaign.ts` | 關卡、菜名、文字 | 本專案製作 | 本專案所有 | 是：Claude Code 設計 | 菜色都是通用料理 |
 | `assets/glb/shops/4-1-lite.glb`、`4-1.json` | 3D 模型（店面） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模；W59（Antigravity）從 `shops-lite.glb`／`shops.json` 無損抽出 `shop_4-1*` 五個零件並壓縮 | 本專案所有 | 是：Claude Code 建模（W59 拆分） | 4-1 專用（11×9 加長版，從舊 `shops-lite.glb` 拆出，不含未使用的 4-2、4-3、5-1、5-2；原檔保留在店面分支） |
 | `assets/glb/shops/4-2-lite.glb`、`4-2.json` | 3D 模型（店面） | Claude（AI）用 `art/blender/` 建模（`claude/shop-spaces-v1` `8eb611d`）；W63 無損抽出 `shop_4-2*` 五個零件並壓縮 | 本專案所有 | 是：Claude Code 建模（W63 拆分） | 4-2 專用（13×9 街角兩排座），宇 2026-12-25 22:32 核准 |
@@ -24,6 +24,7 @@
 | `assets/glb/dining/dining-lite.glb`、`dining.json` | 3D 模型（桌椅、門、地板） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用 |
 | `assets/glb/characters/dolls-lite.glb`、`dolls.json` | 3D 模型（公仔角色） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 全部關卡和大廳都用，玩家自己選；荷包蛋、菇菇、番茄、小芽、冰淇淋，0.1.3 加上辣椒、飯糰、炸蝦（來源 `5e43705`） |
 | `assets/glb/guests/guests-lite.glb`、`guests.json` | 3D 模型（豆豆人客人） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用，六種顏色 |
+| `assets/glb/guests/old-guests.glb` | 3D 模型（舊版店面和關卡縮圖的客人零件） | 從原本的 `characters/chef.glb` 只留客人用得到的零件（`chef.glb` 已移除），本專案製作 | 本專案所有 | 是：Claude Code | 還沒換新店面的關卡用；每一關都換成新客人後可刪 |
 | `assets/glb/ingredients/foods-lite.glb`、`foods.json` | 3D 模型（食材、餐具） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 全部關卡都用；沒有新模型的食材仍用 `items.glb` |
 | `assets/glb/shops/tools.glb`、`tools.json` | 3D 模型（水槽、食材箱、砧板、盤架、垃圾桶） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用；從第二版廚具檔挑出這五件，形狀沒改 |
 | `assets/glb/kitchen/kitchen-kit-lite.glb` | 3D 模型（輕量版廚房設備，35 件） | Claude（AI）用 `art/blender/kit_lite.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 取代舊的 `kitchen-kit.glb`（223 KB → 147 KB），補齊炒鍋爐、煎台、炸爐、輸送帶、木箱等 15 件，並更新 `manifest.json` 到 57 色 |

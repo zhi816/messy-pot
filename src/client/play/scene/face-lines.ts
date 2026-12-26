@@ -3,7 +3,7 @@ import type { Part } from './kit.ts';
 /**
  * 臉上的細線條：瞇眼、睏眼、眉毛、微笑、貓嘴。
  *
- * chef.glb 裡這五個零件的位置不對：art/blender/char.py 的 face_arc 投影到臉上時，
+ * old-guests.glb 裡這五個零件的位置不對：art/blender/char.py 的 face_arc 投影到臉上時，
  * 把起點沿法線推了 0.2，兩眼就擠到臉中央、嘴巴跑到鼻子上。這裡用同一組參數重新算，
  * 蓋掉檔案裡的版本；模型修好重新匯出後，整個檔案可以刪掉。
  */

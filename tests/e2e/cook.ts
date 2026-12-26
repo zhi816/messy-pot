@@ -12,7 +12,6 @@ import { applyPatch, type Json } from '../../src/shared/entities.ts';
 import { cellOf, cellX, cellY } from '../../src/shared/grid.ts';
 import { levelById } from '../../src/shared/levels/index.ts';
 import { Terrain } from '../../src/shared/levels/terrain.ts';
-import { DEFAULT_LOOK } from '../../src/shared/look.ts';
 import type { ClockInfo, ErrorCode, GameEvent, RoomState, ServerMsg } from '../../src/shared/protocol.ts';
 import type {
   BoardWire,
@@ -62,7 +61,7 @@ export class Cook {
     const cook = new Cook(page);
     if (n !== undefined) {
       const saved = {
-        profile: { ...PLAYERS[n]!, name, look: { ...DEFAULT_LOOK, hat: n % 4, hair: n % 3, apron: n % 5 } },
+        profile: { ...PLAYERS[n]!, name, look: { who: 1 + (n % 8) } },
         named: true,
         dirty: true,
       };

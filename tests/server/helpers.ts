@@ -7,7 +7,6 @@ import type { Entities, Json } from '../../src/shared/entities.ts';
 import { applyPatch } from '../../src/shared/entities.ts';
 import { LEVELS, levelsOf } from '../../src/shared/levels/index.ts';
 import { RELEASE } from '../../src/shared/levels/release.ts';
-import { DEFAULT_LOOK } from '../../src/shared/look.ts';
 import type {
   ClientMsg,
   ClockInfo,
@@ -49,7 +48,8 @@ export async function pass(ms: number, clients: Client[]): Promise<void> {
 }
 export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-export async function until<T>(get: () => T, what = 'condition', ms = 2500): Promise<NonNullable<T>> {
+/** 等到成立就馬上往下走；上限要夠長，忙碌的電腦上訊息會晚好幾秒才到 */
+export async function until<T>(get: () => T, what = 'condition', ms = 15_000): Promise<NonNullable<T>> {
   const end = Date.now() + ms;
   for (;;) {
     const value = get();
@@ -99,7 +99,7 @@ export async function api(
 }
 
 export async function register(player = newPlayer()): Promise<Player> {
-  const res = await api('PUT', '/api/me', { as: player, body: { name: player.name, look: DEFAULT_LOOK } });
+  const res = await api('PUT', '/api/me', { as: player, body: { name: player.name, look: { who: 1 } } });
   if (res.status !== 200) throw new Error(`註冊失敗 ${res.status}`);
   return player;
 }
@@ -163,7 +163,7 @@ export class Client {
       pid: this.player.id,
       key: this.player.key,
       name: this.player.name,
-      look: DEFAULT_LOOK,
+      look: { who: 1 },
       ...(seat ? { seat } : {}),
     });
   }

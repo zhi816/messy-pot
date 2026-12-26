@@ -1,6 +1,6 @@
 import { LEVELS, levelsOf } from '../../../shared/levels/index.ts';
 import type { LevelDef, VenueId } from '../../../shared/levels/types.ts';
-import { DEFAULT_LOOK, type Look, parseLook } from '../../../shared/look.ts';
+import type { Look } from '../../../shared/look.ts';
 import { ingredientOf, parsePart, recipeOf, splitMix } from '../../../shared/recipes.ts';
 import { BURNT, type Item } from '../../../shared/sim/types.ts';
 import type { Box } from './bubbles.ts';
@@ -13,16 +13,11 @@ import { menuOf, partSteps } from './hud.ts';
 export const rawPic = (ingredient: string): string => `raw:${ingredient}`;
 export const toolPic = (step: string): string => `tool:${step}`;
 export const warePic = (ware: string): string => `ware:${ware}`;
-/** 造型寫進小圖的名字。公仔只看是哪一個，身上藏著的零件選項不同也是同一張圖 */
-const lookKey = (look: Look): string => (look.who === 0 ? JSON.stringify(look) : String(look.who));
-export function lookOf(key: string): Look {
-  const saved: unknown = JSON.parse(key);
-  return typeof saved === 'number' ? { ...DEFAULT_LOOK, who: saved } : parseLook(saved);
-}
-export const facePic = (look: Look): string => `face:${lookKey(look)}`;
+/** 小圖的名字 → 哪個角色 */
+export const lookOf = (key: string): Look => ({ who: Number(key) });
+export const facePic = (look: Look): string => `face:${look.who}`;
 /** 整個人，朋友格用 */
-export const bodyPic = (look: Look): string => `body:${lookKey(look)}`;
-export const hatPic = (look: Look, hat: number): string => `hat:${hat}-${look.hatColor}`;
+export const bodyPic = (look: Look): string => `body:${look.who}`;
 /** 關卡縮圖 */
 export const scenePic = (level: LevelDef): string => `scene:${level.id}`;
 export const starPic = (on: boolean): string => (on ? 'star:on' : 'star:off');
@@ -70,6 +65,43 @@ export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => 
 /** 這張小圖拍多大（px）：關卡縮圖是橫的，整道菜在今日菜單上放得很大 */
 export const photoSize = (key: string): readonly [number, number] =>
   key.startsWith('scene:') ? [300, 200] : key.includes(':') ? [160, 160] : [240, 240];
+
+/**
+ * 還沒拍的小圖。一格只拍得了幾張，先拍等在畫面上的，再來是等一下會用到的（soon），
+ * 最後才是選關那三十張縮圖。排隊中又被要一次（選到的那關），就移到前面。
+ */
+export class PhotoQueue {
+  private list: { key: string; rank: number }[] = [];
+  private readonly asked = new Set<string>();
+
+  get size(): number {
+    return this.list.length;
+  }
+  want(key: string, soon = false): void {
+    const at = this.list.findIndex((x) => x.key === key);
+    if (at < 0 && this.asked.has(key)) return;
+    const again = at >= 0;
+    if (again && soon) return;
+    if (again) this.list.splice(at, 1);
+    this.add(key, soon ? 1 : key.startsWith('scene:') && !again ? 2 : 0);
+  }
+  /** 拍過也要重拍 */
+  retake(key: string): void {
+    if (!this.list.some((x) => x.key === key)) this.add(key, 0);
+  }
+  private add(key: string, rank: number): void {
+    this.asked.add(key);
+    const at = this.list.findIndex((x) => x.rank > rank);
+    this.list.splice(at < 0 ? this.list.length : at, 0, { key, rank });
+  }
+  /** 接下來的 n 張，還留在隊伍裡 */
+  next(n: number): string[] {
+    return this.list.slice(0, n).map((x) => x.key);
+  }
+  take(): string {
+    return this.list.shift()!.key;
+  }
+}
 
 /** 把幾張小圖一排一排擺進畫布，擺不下的留到下一次。照順序，不跳過 */
 export function layOut(sizes: readonly (readonly [number, number])[], width: number, height: number): Box[] {

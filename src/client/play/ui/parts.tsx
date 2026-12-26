@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { recipeOf } from '../../../shared/recipes.ts';
 import { partName, partSteps, wareName } from '../model/hud.ts';
+import { pinned } from '../model/keyboard.ts';
 import { rawPic } from '../model/pictures.ts';
 import { typing } from '../screen.ts';
 import type { Store } from '../store.ts';
@@ -29,6 +30,9 @@ const PATHS = {
   play: 'M8 5l11 7-11 7z',
   sound: 'M4 10v4h4l5 4V6L8 10zM16 9q3 3 0 6M18.5 6.5q5 5.5 0 11',
   mute: 'M4 10v4h4l5 4V6L8 10zM17 9.5l5 5M22 9.5l-5 5',
+  music: 'M9 17.5V6l10-2v11.5M6.5 15a2.5 2.5 0 100 5 2.5 2.5 0 000-5M16.5 13a2.5 2.5 0 100 5 2.5 2.5 0 000-5',
+  musicOff:
+    'M9 17.5V6l10-2v11.5M6.5 15a2.5 2.5 0 100 5 2.5 2.5 0 000-5M16.5 13a2.5 2.5 0 100 5 2.5 2.5 0 000-5M3.5 3.5l17 17',
   share: 'M12 15V4M8 7.5L12 3.5l4 4M6 11v8h12v-8',
   shirt: 'M8 4l-5 4 2.5 3.5L7 10.5V20h10v-9.5l1.5 1L21 8l-5-4q-4 4-8 0z',
   smile: 'M12 3a9 9 0 100 18 9 9 0 000-18M8.5 14q3.5 3.5 7 0M9 9.2v.6M15 9.2v.6',
@@ -90,7 +94,7 @@ export function useTyping<T extends HTMLElement>() {
   return {
     ref,
     'data-typing': mine,
-    style: mine ? { left: area.x, top: area.y, width: area.w, height: area.h } : undefined,
+    style: mine ? pinned(area) : undefined,
     // 按按鈕時先不要讓輸入框放開：一放開這一列就搬回去，手指下面的按鈕也不見了
     onMouseDown: (e: Event) => {
       if (mine && (e.target as Element).closest('button')) e.preventDefault();
@@ -99,10 +103,18 @@ export function useTyping<T extends HTMLElement>() {
 }
 
 /** 小圖：直接用遊戲裡的模型拍的，還沒拍好時留空位。名字見 model/pictures.ts */
-export function Pic({ store, id, class: name = '' }: { store: Store; id: string; class?: string }) {
-  useEffect(() => store.director.want([id]), [store, id]);
-  const picture = store.director.icons.value.get(id);
-  return <span class={`pic ${name}`}>{picture && <img src={picture.url} alt="" draggable={false} />}</span>;
+/** shade：這張還沒拍好時，先放另一張的灰色剪影 */
+export function Pic(p: { store: Store; id: string; class?: string; shade?: string }) {
+  const { store, id, class: name = '', shade } = p;
+  useEffect(() => store.director.want(shade ? [shade, id] : [id]), [store, id, shade]);
+  const icons = store.director.icons.value;
+  const own = icons.get(id);
+  const picture = own ?? (shade && icons.get(shade));
+  return (
+    <span class={`pic ${name} ${shade && !own ? 'shade' : ''}`}>
+      {picture && <img src={picture.url} alt="" draggable={false} />}
+    </span>
+  );
 }
 
 /** 一道菜的做法：番茄 切→煮，裝盤子 */

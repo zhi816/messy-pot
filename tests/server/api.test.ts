@@ -1,6 +1,6 @@
 import { env, exports } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_LOOK } from '../../src/shared/look.ts';
+import { lookFor } from '../../src/shared/look.ts';
 import {
   api,
   type Client,
@@ -22,11 +22,26 @@ describe('玩家資料', () => {
     const p = newPlayer('小明');
     await register(p);
     await register(p);
-    const look = { ...DEFAULT_LOOK, skin: 5 };
+    const look = { who: 5 };
     const put = await api('PUT', '/api/me', { as: p, body: { name: ' 大明 ', look: { ...look, hat: 99 } } });
     expect(put.body).toEqual({ name: '大明', look, login: null, records: [] });
     expect((await api('GET', '/api/me', { as: p })).body).toEqual(put.body);
     expect(put.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('資料庫裡還是舊角色的人：讀到時換成固定的新角色並存回去', async () => {
+    const p = await register(newPlayer('老玩家'));
+    const old = JSON.stringify({ skin: 2, hat: 4, apron: 5, who: 0 });
+    await env.DB.prepare('UPDATE players SET look = ?2 WHERE id = ?1').bind(p.id, old).run();
+    expect((await api('GET', '/api/me', { as: p })).body).toMatchObject({ look: lookFor(p.id) });
+    const saved = await env.DB.prepare('SELECT look FROM players WHERE id = ?').bind(p.id).first('look');
+    expect(JSON.parse(saved as string)).toEqual(lookFor(p.id));
+  });
+
+  it('舊版頁面上傳舊角色：存成固定的新角色', async () => {
+    const p = newPlayer('舊頁面');
+    const put = await api('PUT', '/api/me', { as: p, body: { name: p.name, look: { hat: 3, who: 0 } } });
+    expect(put.body).toMatchObject({ look: lookFor(p.id) });
   });
 
   it('同時送兩次註冊也只有一個玩家', async () => {

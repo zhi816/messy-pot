@@ -2,16 +2,18 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ROOM } from '../../../shared/config.ts';
 import { levelsOf, VENUES } from '../../../shared/levels/index.ts';
 import type { VenueDef } from '../../../shared/levels/types.ts';
-import { DEFAULT_LOOK, LOOK_OPTIONS, shuffleLook } from '../../../shared/look.ts';
+import { CAST_SIZE, type Look, shuffleLook } from '../../../shared/look.ts';
 import type { RoomState } from '../../../shared/protocol.ts';
 import type { Session } from '../../contract.ts';
 import { hardOf, type LevelView, levelViews, menuOf } from '../model/hud.ts';
-import { CHARACTERS, outfitName, seatColor } from '../model/looks.ts';
-import { bodyPic, facePic, scenePic, signatureOf, starPic } from '../model/pictures.ts';
+import { characterOf, SHADOW, seatColor } from '../model/looks.ts';
+import { bodyPic, facePic, levelPics, scenePic, signatureOf, starPic } from '../model/pictures.ts';
 import { screen } from '../screen.ts';
 import type { Store } from '../store.ts';
 import { useShareLook } from './look.tsx';
 import { Button, Dialog, Icon, Pic, Recipe } from './parts.tsx';
+import { MusicSwitch } from './sound.tsx';
+import { UpdateNotice } from './update.tsx';
 
 type Seat = RoomState['seats'][number];
 
@@ -52,6 +54,12 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
     }
   }, [room.level]);
 
+  // 選到的那關，今日菜單要用的圖趁現在先拍好
+  const next = chosen?.level;
+  useEffect(() => {
+    if (next) store.director.want(levelPics(next, []), true);
+  }, [store, next]);
+
   const pickLevel = (c: LevelView) => {
     store.audio.ui(c.open ? 'tap' : 'nope');
     if (c.soon) return store.say(`「${c.level.name}」還在準備，即將開放`);
@@ -73,6 +81,7 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
               邀請
             </span>
           </button>
+          <MusicSwitch store={store} />
           <Button store={store} icon="sound" label="聲音" onClick={() => (store.sheet.value = 'sound')} />
         </header>
         <Myself store={store} />
@@ -89,7 +98,7 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
                   aria-label="空位，邀請朋友"
                   onClick={() => void store.invite()}
                 >
-                  <Pic store={store} id={bodyPic(DEFAULT_LOOK)} />
+                  <Pic store={store} id={bodyPic(SHADOW)} />
                   <span>
                     <Icon name="plus" />
                     邀請
@@ -102,6 +111,7 @@ export function Lobby({ store, session, room }: { store: Store; session: Session
       </section>
 
       <section class="levels">
+        <UpdateNotice store={store} />
         <div class="shelf scroll" ref={list}>
           {venues.map(({ venue, cards }) => (
             <section class="venue" key={venue.id} aria-label={venue.name}>
@@ -230,11 +240,10 @@ function Myself({ store }: { store: Store }) {
     if (box) store.mirror.value = { x, y, w: box.offsetWidth, h: box.offsetHeight };
   }, [store, w, h, safe, u]);
 
-  const all = LOOK_OPTIONS.who;
-  const at = (step: number) => (look.who + step + all) % all;
-  const be = (who: number) => {
+  const at = (step: number) => ({ who: 1 + ((look.who - 1 + step + CAST_SIZE) % CAST_SIZE) });
+  const be = (next: Look) => {
     store.audio.ui('tap');
-    identity.update({ look: { ...look, who } });
+    identity.update({ look: next });
   };
   return (
     <div class="me">
@@ -243,7 +252,7 @@ function Myself({ store }: { store: Store }) {
         <p class="tag">
           <b>{name}</b>
           <small>你</small>
-          <span>{outfitName(look)}</span>
+          <span>{characterOf(look).name}</span>
         </p>
         <div class="tools">
           <Button store={store} onClick={() => (store.sheet.value = 'look')} label="換造型">
@@ -259,17 +268,17 @@ function Myself({ store }: { store: Store }) {
           <Icon name="left" />
         </button>
         {[-1, 0, 1].map((step) => {
-          const who = at(step);
+          const other = at(step);
           return (
             <button
               type="button"
-              key={who}
+              key={other.who}
               class={step === 0 ? 'face on' : 'face'}
-              aria-label={CHARACTERS[who]!.name}
+              aria-label={characterOf(other).name}
               aria-pressed={step === 0}
-              onClick={() => be(who)}
+              onClick={() => be(other)}
             >
-              <Pic store={store} id={facePic({ ...look, who })} />
+              <Pic store={store} id={facePic(other)} />
             </button>
           );
         })}
@@ -288,7 +297,7 @@ function Friend(p: { store: Store; s: Seat; host: number; onKick?: ((s: Seat) =>
   const state = !s.on ? '斷線了' : s.i === p.host ? '房主' : s.ready ? '準備好了' : '還沒準備';
   const inside = (
     <>
-      <Pic store={store} id={bodyPic(s.look)} />
+      <Pic store={store} id={bodyPic(s.look)} shade={bodyPic(SHADOW)} />
       <b>{s.name}</b>
       <small>
         {ready && s.i !== p.host && <Icon name="check" />}

@@ -26,7 +26,7 @@ import { type PartySignView, type PartySpotCache, partySignViews } from '../mode
 import { COIN, facePic } from '../model/pictures.ts';
 import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
-import { boardTops, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
+import { boardTops, bodyBox, leaderOf, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
 import {
   cellPixels,
   type Insets,
@@ -383,22 +383,17 @@ export class Overlay {
       const { stock, cap } = wire.buf;
       const empty = stock === 0;
       const { dish } = wire.buf;
-      // 空的時候檯面上沒有菜：先畫出這一格要補哪一道，牌子疊在上面
-      if (empty) {
-        const size = Math.min(28 * u, cell * 0.66);
-        this.dot({ x: at.x, y: at.y + size * 0.62 }, size / 2, CREAM, MOOD.red);
-        this.picture(dish, at.x, at.y + size * 0.62, size * 0.88, size * 0.88);
-      }
       const pulse = empty ? 1 + Math.sin(this.t * 10) * 0.06 : 1;
-      // 餐檯一格挨著一格，牌子不能比一格寬。左邊是菜的小圖，右邊是還剩幾份
+      // 餐檯一格挨著一格，牌子不能比一格寬。左邊是菜的小圖（空的時候就看它補菜），右邊是還剩幾份
       const pw = Math.min(46 * u, cell - 4) * pulse;
       const ph = 20 * u * pulse;
       const py = at.y - 6 * u;
       this.capsule(at.x, py, pw, ph, empty ? MOOD.red : stock === 1 ? HEAT : CREAM, empty ? CREAM : INK);
       const pic = Math.min(20 * u, pw * 0.48);
       this.picture(dish, at.x - pw / 2 + pic * 0.56, py, pic, pic);
-      const size = Math.min(13 * u, pw * 0.31);
-      this.text(`${stock}/${cap}`, at.x + pic * 0.44, py + 0.5 * u, size, empty ? CREAM : INK);
+      // 數字置中在小圖右邊剩下的地方，不壓到圖
+      const size = Math.min(12.5 * u, pw * 0.285);
+      this.text(`${stock}/${cap}`, at.x + pw * 0.265, py + 0.5 * u, size, empty ? CREAM : INK);
       return;
     }
     if (wire.fire) {
@@ -739,8 +734,17 @@ export class Overlay {
   }
 
   // ───────── 人 ─────────
-  /** 一塊名牌。自己的是深底白字，別人是淺底，底下一條座位顏色 */
-  private tag(x: number, y: number, label: string, w: number, p: Person, me: boolean, u: number): void {
+  /** 一塊名牌。自己的是深底白字，別人是淺底，底下一條座位顏色。ring：拉了指線的，外框也用座位顏色 */
+  private tag(
+    x: number,
+    y: number,
+    label: string,
+    w: number,
+    p: Person,
+    me: boolean,
+    u: number,
+    ring = false,
+  ): void {
     const { c } = this;
     const h = 15 * u;
     c.globalAlpha = p.on ? 1 : 0.75;
@@ -755,8 +759,32 @@ export class Overlay {
       c.fillRect(x - w / 2, y + h - 2.4 * u, w, 2.4 * u);
       c.restore();
     }
+    if (ring) {
+      c.beginPath();
+      c.roundRect(x - w / 2, y, w, h, 7 * u);
+      c.lineWidth = 1.8 * u;
+      c.strokeStyle = me ? CREAM : seatColor(p.seat);
+      c.stroke();
+    }
     this.text(label, x, y + 7 * u, 11 * u, me ? CREAM : INK);
     c.globalAlpha = 1;
+  }
+
+  /** 名牌指回本人的線：座位顏色，白邊，尾端一個點 */
+  private leader({ from, to }: { from: Point; to: Point }, color: string, u: number): void {
+    const { c } = this;
+    for (const [width, ink] of [
+      [4 * u, CREAM],
+      [2 * u, color],
+    ] as const) {
+      c.beginPath();
+      c.moveTo(from.x, from.y);
+      c.lineTo(to.x, to.y);
+      c.lineWidth = width;
+      c.strokeStyle = ink;
+      c.stroke();
+    }
+    this.dot(to, 3 * u, color, CREAM);
   }
 
   /** 另一區邊緣提示：畫在對應邊緣，點擊區最少 44×44 px */
@@ -829,8 +857,7 @@ export class Overlay {
       const wire = entities.get(s.id) as StationWire | undefined;
       if (!wire?.cook && !(s.kind === 'buffet' && wire?.buf)) continue;
       const p = this.badgeAt(f, s);
-      const empty = wire.buf?.stock === 0;
-      out.push({ x: p.x - 20, y: p.y - 14, w: 40, h: empty ? 46 : 28 });
+      out.push({ x: p.x - 20, y: p.y - 14, w: 40, h: 28 });
     }
     return out;
   }
@@ -869,9 +896,20 @@ export class Overlay {
       },
       this.spots,
     );
+    const bodies = people.map((p) => bodyBox(view, p.x, p.z, f.size ?? 1));
+    const leads = boxes.map((box, i) =>
+      leaderOf(
+        box,
+        bodies[i]!,
+        bodies.filter((_, k) => k !== i),
+        u,
+      ),
+    );
+    // 先畫全部的指線，名牌蓋在上面
+    for (const [i, lead] of leads.entries()) if (lead) this.leader(lead, seatColor(people[i]!.seat), u);
     for (const [i, p] of people.entries()) {
       const box = boxes[i]!;
-      this.tag(box.x + box.w / 2, box.y, labels[i]!, box.w, p, p.seat === f.me, u);
+      this.tag(box.x + box.w / 2, box.y, labels[i]!, box.w, p, p.seat === f.me, u, leads[i] !== null);
     }
     return boxes;
   }
@@ -894,7 +932,8 @@ export class Overlay {
       // 名牌上面，斷線的字再上去
       const up = Math.max(4, at.y - (p.on ? 26 : 38) * u - SHOUT_H * u);
       const head = { x: at.x, y: at.y - (p.on ? 17 : 29) * u, chin: at.y };
-      this.shout(p, { id: String(p.seat), side: 'above', x: left, y: up, w: wide, h: SHOUT_H * u }, head, u);
+      const box: Placed = { id: String(p.seat), side: 'above', x: left, y: up, w: wide, h: SHOUT_H * u };
+      for (const words of [false, true]) this.shout(p, box, head, u, words);
     }
     this.hush();
   }
@@ -935,23 +974,32 @@ export class Overlay {
         },
         this.shoutSpots,
       );
-      for (const [i, p] of loud.entries()) {
+      const heads = loud.map((p) => {
         const top = project(view, p.x, 1.02 * size, p.z);
         const foot = project(view, p.x, 0, p.z);
-        this.shout(p, placed[i]!, { ...top, chin: top.y + (foot.y - top.y) * 0.62 }, u);
-      }
+        return { ...top, chin: top.y + (foot.y - top.y) * 0.62 };
+      });
+      // 先畫全部的尖角，再把泡泡蓋上去：擠在一起時，別人的尖角才不會劃過字
+      for (const words of [false, true])
+        for (const [i, p] of loud.entries()) this.shout(p, placed[i]!, heads[i]!, u, words);
     }
     this.hush();
   }
 
-  /** 一句喊話：座位顏色的外框，尖角指著說話的人，最後淡掉 */
-  private shout(p: Person, box: Placed, head: Head, u: number): void {
+  /** 一句喊話：座位顏色的外框，尖角指著說話的人，最後淡掉。words 是第二遍：只畫泡泡本身和字 */
+  private shout(p: Person, box: Placed, head: Head, u: number, words: boolean): void {
     const label = this.says(p);
     if (!label) return;
     this.c.save();
     this.c.globalAlpha = Math.min(1, this.bubbles.get(p.seat)!.left / 0.3);
+    if (words) {
+      const edge = 2.5 * u;
+      this.c.beginPath();
+      this.c.roundRect(box.x - edge, box.y - edge, box.w + edge * 2, box.h + edge * 2, box.h / 2 + edge);
+      this.c.clip();
+    }
     this.shell(box, box.side, head, seatColor(p.seat), CREAM, u);
-    this.text(label, box.x + box.w / 2, box.y + box.h / 2 + 0.5 * u, 13 * u, INK);
+    if (words) this.text(label, box.x + box.w / 2, box.y + box.h / 2 + 0.5 * u, 13 * u, INK);
     this.c.restore();
   }
   private hush(): void {

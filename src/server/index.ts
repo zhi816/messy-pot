@@ -1,7 +1,7 @@
 import { normalizeRoomCode, randomCode } from '../shared/codes.ts';
 import { ROOM } from '../shared/config.ts';
 import { parseLogin } from '../shared/login.ts';
-import { parseLook } from '../shared/look.ts';
+import { lookFor, parseLook } from '../shared/look.ts';
 import { parseName } from '../shared/name.ts';
 import type { ErrorCode } from '../shared/protocol.ts';
 import { type Credentials, readCredentials } from './auth.ts';
@@ -176,7 +176,7 @@ async function putMe(request: Request, env: Env): Promise<Response> {
   const body = await readBody(request);
   const name = parseName(body.name);
   if (!name) throw new HttpError(400, 'bad-name');
-  const id = await savePlayer(env.DB, who, name, parseLook(body.look));
+  const id = await savePlayer(env.DB, who, name, parseLook(body.look) ?? lookFor(who.id));
   if (!id) throw new HttpError(401, 'unauthorized');
   return json(await profile(env, id));
 }

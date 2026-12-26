@@ -75,7 +75,9 @@ export class Store {
       // 房主開始了：換造型、聲音的視窗還開著的話會擋住廚房。斷線的人回來時可能已經開始玩了
       if (inLevel && !this.inLevel && this.sheet.peek() !== 'login') this.sheet.value = null;
       this.inLevel = inLevel;
-      this.audio.scene(phase === 'playing' ? 'kitchen' : 'lobby');
+      if (phase === 'playing') this.audio.scene('kitchen', levelById(room?.level ?? '')?.venue);
+      else this.audio.scene('lobby');
+      this.audio.hold(phase === 'playing' && paused);
     });
   }
 

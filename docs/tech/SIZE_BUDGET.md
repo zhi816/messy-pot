@@ -105,18 +105,18 @@
 
 - `scripts/font-subset.sh:19-20` 產生 `ui-700/ui-900`；`:40-50` 產生 `name-0..9`；`scripts/font-chars.mjs:5`、`tests/unit/font.test.ts:5-7` 使用 `chars.txt`（非執行時檔）。
 
-## 5. 聲音的使用位置（沒有聲音檔）
+## 5. 聲音的使用位置
 
-**`dist/client` 沒有任何音訊檔**；所有聲音在 `src/client/audio/` 用 Web Audio 即時合成，包含在 `play-*.js`。`src/client/audio/sfx.ts:15-226` 定義 52 個 SFX；沒有可列為「找不到的檔案」的聲音檔。
+**背景音樂是 11 個 `.m4a`（合計約 6.7 MB），打開音樂、進店才下載，不算首次載入**，由 `scripts/check-size.mjs` 另外把關（ADR-0052）。其他聲音在 `src/client/audio/` 用 Web Audio 即時合成，包含在 `play-*.js`。`src/client/audio/sfx.ts:15-226` 定義 52 個 SFX；沒有可列為「找不到的檔案」的聲音檔。
 
 | 聲音種類 | 定義位置 | 使用／接線位置 |
 |---|---|---|
 | 52 個短音效（SFX） | `src/client/audio/sfx.ts:15-226`、`:306-343`、`:366-369` | `src/client/play/scene/director.ts:408-411`；`src/client/play/store.ts:177-178`、`src/client/play/scene/director.ts:362,548-559`、`src/client/play/ui/intro.tsx:208`、`src/client/play/ui/result.tsx:33,43`、`src/client/play/ui/lobby.tsx:56,121,143,237,309`、`src/client/play/ui/look.tsx:71`、`src/client/play/ui/parts.tsx:71`、`src/client/play/ui/sound.tsx:28` |
 | 5 條環境床＋切菜連拍 | `src/client/audio/index.ts:197-235` | `src/client/play/scene/director.ts:530-546` |
-| 2 首背景音樂（KITCHEN／LOBBY） | `src/client/audio/song.ts:40,163`；`src/client/audio/index.ts:238-285` | `src/client/play/store.ts:99-100,255`；`src/client/audio/index.ts:253,255,266,268` |
+| 11 首背景音樂 | `assets/music/`、`src/client/audio/tracks.ts`、`src/client/audio/music.ts` | `src/client/play/store.ts` 的 `audio.scene(...)` |
 | 客人快離開／離場關門／腳步／進房／離房／準備 | `src/client/audio/cues.ts:47-239,247-293` | `src/client/play/scene/director.ts:548-559`、`src/client/play/store.ts:173-178` |
 | 進門門聲與說話聲閘道 | `src/client/audio/gate.ts:48-113` | `src/client/audio/index.ts:121-126`；`src/client/play/scene/director.ts:408-411` |
-| 合成基礎 | `src/client/audio/voices.ts:17,46,74,96,103,108` | `src/client/audio/sfx.ts:5`、`src/client/audio/song.ts:1-5` |
+| 合成基礎 | `src/client/audio/voices.ts:17,46,74,96,103,108` | `src/client/audio/sfx.ts:5` |
 
 - 逐事件對照表在 `docs/design/SOUND_LIST.md`（DS9 更新到 `aae4abd`；本次只確認音訊檔與程式定義／接線）。
 

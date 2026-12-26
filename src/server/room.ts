@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { NET } from '../shared/config.ts';
 import { levelById } from '../shared/levels/index.ts';
 import { isSoon } from '../shared/levels/release.ts';
-import { LOOK_KEYS, type Look } from '../shared/look.ts';
+import { lookFor, parseLook } from '../shared/look.ts';
 import {
   type ClientMsg,
   type JoinMsg,
@@ -37,8 +37,6 @@ import {
   unlockedLevels,
 } from './room/state.ts';
 import { time } from './time.ts';
-
-const sameLook = (a: Look, b: Look): boolean => LOOK_KEYS.every((key) => a[key] === b[key]);
 
 export interface RoomStatus {
   exists: boolean;
@@ -80,6 +78,8 @@ export class GameRoom extends DurableObject<Env> {
     const saved = kv.get<RoomData>('room');
     // 補上預設值：更新程式後，舊房間的存檔可能少了新欄位
     this.data = saved ? { ...newRoom(saved.code, saved.epoch), ...saved } : null;
+    // 部署前就開著的房間，座位上可能還是拿掉的舊角色
+    for (const seat of this.data?.seats ?? []) seat.look = parseLook(seat.look) ?? lookFor(seat.rawPid);
     // 0.1.2 以前有 3、2、1 的階段；剛好停在那裡的房間當成還在看菜單
     if ((this.data?.phase as string) === 'countdown') this.data!.phase = 'loading';
     this.persisted = this.data !== null;
@@ -461,10 +461,11 @@ export class GameRoom extends DurableObject<Env> {
         conn.emoteAt = now;
         this.broadcast({ t: 'emote', seat: seat.i, id: msg.id });
         break;
-      case 'look':
-        if (seat.name === msg.name && sameLook(seat.look, msg.look)) break;
+      case 'look': {
+        const look = msg.look ?? seat.look;
+        if (seat.name === msg.name && seat.look.who === look.who) break;
         seat.name = msg.name;
-        seat.look = msg.look;
+        seat.look = look;
         this.roomBroadcast = true;
         if (lobby) {
           this.lookDirty = true;
@@ -473,6 +474,7 @@ export class GameRoom extends DurableObject<Env> {
           this.roomDirty = true;
         }
         break;
+      }
       case 'ready':
         if (!lobby || seat.ready === msg.on) break;
         seat.ready = msg.on;

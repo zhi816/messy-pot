@@ -3,7 +3,7 @@ import { BADGE_LIFT } from '../model/bubble-plan.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing, standsIn, wholeMap } from '../model/seats.ts';
 import { TILE, TOP, worldX, worldZ } from '../model/view.ts';
-import { foodShape, stackShape, type Ware } from './food.ts';
+import { breadingShape, foodShape, stackShape, type Ware } from './food.ts';
 import type { Kit } from './kit.ts';
 import { ball, box, dice, disc, fuse, grounded, keepFaces, pill, put, ring, type Shape } from './shape.ts';
 
@@ -106,6 +106,7 @@ function above(s: Shape, y: number): Shape {
 /** 一個步驟在哪種設備上做：整台，關卡縮圖用 */
 export const machineShape = (kit: Kit, step: string, venue: VenueId): Shape => {
   if (step === '煮') return kit.piece('stove_pot', venue);
+  if (step === '沾粉') return fuse(kit.piece('counter', venue), put(breadingShape(kit), { y: TOP }));
   const machine = { 炒: wok, 煎: griddle, 炸: fryer, 裝: drinks, 烤: griddle }[step];
   return machine ? fuse(kit.piece('counter', venue), machine()) : kit.piece('board', venue);
 };
@@ -113,6 +114,7 @@ export const machineShape = (kit: Kit, step: string, venue: VenueId): Shape => {
 /** 食譜欄的廚具小圖：每個步驟用哪一樣，和廚房裡的是同一個模型 */
 export const toolShape = (kit: Kit, step: string): Shape => {
   if (step === '煮') return above(kit.piece('stove_pot', 'alley-diner'), 0.53);
+  if (step === '沾粉') return breadingShape(kit);
   const machine = { 炒: wok, 煎: griddle, 炸: fryer, 裝: drinks, 烤: griddle }[step];
   return machine ? above(machine(), 0.5) : boardAndKnife();
 };
@@ -258,6 +260,7 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
       case 'dispenser':
         return fuse(piece('counter'), drinks());
       case 'breading':
+        return fuse(piece('counter'), put(breadingShape(kit), { y: TOP }));
       case 'buffet':
         return piece('counter');
       case 'plates':

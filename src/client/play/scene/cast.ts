@@ -1,5 +1,5 @@
 import type { Look } from '../../../shared/look.ts';
-import { castId } from '../model/looks.ts';
+import { characterOf } from '../model/looks.ts';
 import { type ChefModel, LIMBS, type Limb } from './chef-model.ts';
 import type { Part } from './kit.ts';
 import { type Colors, type Source, shaded } from './library.ts';
@@ -57,10 +57,9 @@ export class Cast {
 
   constructor(private readonly from: Source<DollBook>) {}
 
-  /** 這個造型是哪一個公仔；自己搭配的沒有（用 chef-model.ts 的零件拼） */
-  of(look: Look): Doll | null {
-    const who = castId(look);
-    if (who === null) return null;
+  /** 這個造型是哪一個公仔 */
+  of(look: Look): Doll {
+    const who = characterOf(look).id;
     let doll = this.made.get(who);
     if (!doll) {
       const { parts, book } = this.from;

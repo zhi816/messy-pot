@@ -1,9 +1,11 @@
 import { type ReadonlySignal, signal } from '@preact/signals';
+import type { VenueId } from '../../shared/levels/types.ts';
 import type { GameEvent } from '../../shared/protocol.ts';
 import { EntranceAudioGate } from './gate.ts';
+import { createMusic } from './music.ts';
 import { type AudioEventContext, loudness, playChatter, playSfx, playStep, type SfxName } from './sfx.ts';
-import { KITCHEN, LOBBY, type Note, notesAt, type Song, swingOffset } from './song.ts';
-import { bass, mallet, noise, noiseBuffer, pluck, type Voice } from './voices.ts';
+import { TRACKS, type TrackSet } from './tracks.ts';
+import { noiseBuffer, type Voice } from './voices.ts';
 
 export { KitchenCueTracker, RoomAudioTracker } from './cues.ts';
 export type { AudioEventContext } from './sfx.ts';
@@ -41,7 +43,10 @@ export interface GameAudio {
   ui(name: SfxName): void;
   /** 播自己的極輕腳步聲，parity 交替左右腳音高 */
   step?(parity?: number): void;
-  scene(s: MusicScene): void;
+  /** 廚房要帶場地，每家店放自己的曲子；rush 接著用同一家的快版 */
+  scene(s: MusicScene, venue?: VenueId): void;
+  /** 遊戲暫停：音樂停在原地，繼續後接著播。暫停畫面上打開音樂或調音量時先放給人聽 */
+  hold(on: boolean): void;
   /** 每個畫格或狀態變動時呼叫 */
   ambience(a: Ambience): void;
   /** 重連後短暫壓制進門音效，避免補播 */
@@ -52,10 +57,12 @@ export interface GameAudio {
 const STORE = 'messy-pot/audio';
 /** 音樂預設關：多半是邊通話邊玩（ADR-0025）；打開時用 MUSIC_ON 的音量 */
 const DEFAULTS: AudioSettings = { music: 0, sfx: 0.6 };
-export const MUSIC_ON = 0.35;
+export const MUSIC_ON = 0.45;
 /** 同時發聲上限：再多手機會破音，也聽不出來 */
 const MAX_VOICES = 14;
-const LOOKAHEAD = 0.25;
+
+/** 音樂的音量。滑桿 45% 時大約 -27 LUFS：手機喇叭聽得到，蓋不過音效和通話 */
+export const musicGain = (v: number): number => v ** 1.5 * 0.9;
 
 const clamp01 = (x: unknown, fallback: number): number =>
   typeof x === 'number' && Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : fallback;
@@ -74,6 +81,8 @@ export function createAudio(): GameAudio {
   const gate = new EntranceAudioGate();
   let graph: Graph | null = null;
   let scene: MusicScene = 'none';
+  let venue: VenueId | undefined;
+  let held = false;
   let recent: number[] = [];
   let fireActive = false;
 
@@ -87,6 +96,11 @@ export function createAudio(): GameAudio {
     if (name === 'chatter' && guestId !== undefined) playChatter(v, guestId);
     else if (name === 'step' && parity !== undefined) playStep(v, parity);
     else playSfx(name, v);
+  };
+
+  const playMusic = (): void => {
+    const set: TrackSet | undefined = scene === 'lobby' ? TRACKS.lobby : venue && TRACKS[venue];
+    graph?.music(scene === 'none' ? null : (set ?? null), scene === 'rush');
   };
 
   const onVisibility = (): void => {
@@ -108,12 +122,15 @@ export function createAudio(): GameAudio {
         // 私密瀏覽存不了：這次開著的時候照樣有效
       }
       graph?.volume(settings.value);
+      // 在暫停畫面動到音樂，要馬上聽得到調成多大聲
+      if (held && patch.music !== undefined) graph?.hold(false);
     },
     unlock() {
       if (!graph) {
         graph = createGraph();
+        graph?.hold(held);
         graph?.volume(settings.value);
-        graph?.play(scene);
+        playMusic();
       }
       // 來電或切換 app 後，iOS 會把狀態變成 interrupted，下一次觸碰時恢復
       if (graph && graph.ctx.state !== 'running') void graph.ctx.resume().catch(() => {});
@@ -126,11 +143,20 @@ export function createAudio(): GameAudio {
     },
     ui: (name) => play(name),
     step: (parity = 0) => play('step', 1, 0, undefined, parity),
-    scene(next) {
-      if (next === scene) return;
+    scene(next, at) {
+      // 有人進出時房間狀態會更新，不要從快版退回主曲
+      if (scene === 'rush' && next === 'kitchen' && at === venue) return;
+      const shop = next === 'rush' ? venue : at;
+      if (next === scene && shop === venue) return;
       if (next === 'lobby' || next === 'none') gate.reset();
       scene = next;
-      graph?.play(next);
+      venue = shop;
+      playMusic();
+    },
+    hold(on) {
+      if (on === held) return;
+      held = on;
+      graph?.hold(on);
     },
     ambience(a) {
       fireActive = a.fire > 0;
@@ -151,7 +177,8 @@ interface Graph {
   ctx: AudioContext;
   sfx: GainNode;
   volume(s: AudioSettings): void;
-  play(s: MusicScene): void;
+  music(set: TrackSet | null, rush: boolean): void;
+  hold(on: boolean): void;
   ambience(a: Ambience): void;
   stop(): void;
 }
@@ -171,17 +198,18 @@ function createGraph(): Graph | null {
     sfx.connect(limiter);
     music.connect(limiter);
     const loops = createLoops(ctx, sfx);
-    const player = createPlayer(ctx, music);
+    const player = createMusic(ctx, music);
     return {
       ctx,
       sfx,
       volume(s) {
         // 平方讓滑桿聽起來平均
         sfx.gain.setTargetAtTime(s.sfx ** 2 * 0.9, ctx.currentTime, 0.02);
-        music.gain.setTargetAtTime(s.music ** 2 * 0.55, ctx.currentTime, 0.05);
+        music.gain.setTargetAtTime(musicGain(s.music), ctx.currentTime, 0.05);
         player.hear(s.music > 0);
       },
-      play: player.play,
+      music: player.play,
+      hold: player.hold,
       ambience: loops,
       stop() {
         player.stop();
@@ -233,77 +261,4 @@ export function createLoops(ctx: AudioContext, out: AudioNode): (a: Ambience) =>
     water.gain.setTargetAtTime(level(a.washing, 0.07), now, 0.1);
     flame.gain.setTargetAtTime(level(a.fire, 0.22), now, 0.15);
   };
-}
-
-export function createPlayer(ctx: AudioContext, out: AudioNode) {
-  let song: Song | null = null;
-  let rush = false;
-  let audible = false;
-  let step = 0;
-  let next = 0;
-  const bus = ctx.createGain();
-  bus.connect(out);
-
-  const schedule = (): void => {
-    // 音樂預設關：聽不到就不要合成，省手機的電
-    if (!song || !audible || ctx.state !== 'running') return;
-    // 剛從背景回來：從現在接著彈，不要把錯過的音一次補完
-    if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
-    while (next < ctx.currentTime + LOOKAHEAD) {
-      const length = 60 / (song.bpm * (rush ? 1.24 : 1)) / 4;
-      const t = next + swingOffset(song, step) * length;
-      for (const note of notesAt(song, step, rush)) {
-        playNote({ ctx, out: bus, t, gain: note.vel }, note, length);
-      }
-      next += length;
-      step++;
-    }
-  };
-  const timer = setInterval(schedule, 80);
-
-  return {
-    play(scene: MusicScene): void {
-      const want = scene === 'none' ? null : scene === 'lobby' ? LOBBY : KITCHEN;
-      const wasRush = rush;
-      rush = scene === 'rush';
-      if (want === song) {
-        if (rush !== wasRush) schedule();
-        return;
-      }
-      song = want;
-      step = 0;
-      next = ctx.currentTime + 0.15;
-      bus.gain.cancelScheduledValues(ctx.currentTime);
-      bus.gain.setValueAtTime(want ? 0.0001 : bus.gain.value, ctx.currentTime);
-      bus.gain.linearRampToValueAtTime(want ? 1 : 0, ctx.currentTime + 0.4);
-    },
-    hear(on: boolean): void {
-      audible = on;
-    },
-    stop: () => clearInterval(timer),
-  };
-}
-
-export function playNote(v: Voice, note: Note, stepLength: number): void {
-  const len = note.len * stepLength;
-  switch (note.part) {
-    case 'lead':
-      mallet(v, note.n!, Math.max(0.18, len * 1.3), 0.5);
-      break;
-    case 'comp':
-      pluck(v, note.n!, 0.16, 0.22);
-      break;
-    case 'bass':
-      bass(v, note.n!, Math.max(0.2, len), 0.6);
-      break;
-    case 'shaker':
-      noise(v, { freq: 7200, len: 0.05, gain: 0.1, filter: 'highpass' });
-      break;
-    case 'block':
-      mallet(v, 91, 0.06, 0.16);
-      break;
-    case 'hat':
-      noise(v, { freq: 9000, len: 0.03, gain: 0.14, filter: 'highpass' });
-      break;
-  }
 }

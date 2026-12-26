@@ -1,10 +1,10 @@
 import type { LevelDef, LevelMap, ScreenRect, Station, VenueId } from '../../../shared/levels/types.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { facing } from '../model/seats.ts';
-import { PEOPLE, worldX, worldZ } from '../model/view.ts';
+import { PEOPLE, TOP, worldX, worldZ } from '../model/view.ts';
 import { type DollModel, type Gloss, jointed, painted } from './cast.ts';
 import type { Limb } from './chef-model.ts';
-import { foodShape } from './food.ts';
+import { breadingShape, foodShape } from './food.ts';
 import { Kit, type Palette } from './kit.ts';
 import { type ColorBook, type Colors, Library, type Source, type Triple } from './library.ts';
 import { box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
@@ -294,6 +294,8 @@ export class Theme {
       }
       case 'plates':
         return onTop('plate_rack');
+      case 'breading':
+        return put(breadingShape(this.kit), { y: TOP });
       case 'sink':
         return piece('sink');
       case 'trash':
