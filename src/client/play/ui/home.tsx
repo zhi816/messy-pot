@@ -1,13 +1,14 @@
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { normalizeRoomCode } from '../../../shared/codes.ts';
 import { ROOM } from '../../../shared/config.ts';
+import { DEFAULT_LOOK } from '../../../shared/look.ts';
 import { parseName } from '../../../shared/name.ts';
 import type { Session } from '../../contract.ts';
 import type { Box } from '../model/bubbles.ts';
 import { MAX_STARS, totalStars } from '../model/hud.ts';
 import { VERSION } from '../model/notes.ts';
-import { starPic } from '../model/pictures.ts';
+import { bodyPic, starPic } from '../model/pictures.ts';
 import type { Store } from '../store.ts';
 import { Button, Pic, useTyping } from './parts.tsx';
 
@@ -113,6 +114,8 @@ export function Home({ store }: { store: Store }) {
   const code = normalizeRoomCode(text);
   const stars = totalStars(records.value);
   const row = useTyping<HTMLFormElement>();
+  // 大廳的空位和還沒拍好的朋友都用這張剪影，在首頁先拍好
+  useEffect(() => store.director.want([bodyPic(DEFAULT_LOOK), starPic(false)], true), [store]);
 
   return (
     <main class="home">
