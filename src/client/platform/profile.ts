@@ -1,4 +1,4 @@
-import { type Look, parseLook, randomLook } from '../../shared/look.ts';
+import { type Look, lookFor, parseLook, randomLook } from '../../shared/look.ts';
 import { parseName } from '../../shared/name.ts';
 import { PLAYER_ID, PLAYER_KEY } from '../../shared/protocol.ts';
 import type { Profile } from '../contract.ts';
@@ -49,7 +49,7 @@ export function parseProfile(input: unknown): Profile | null {
   const { id, key, name, look } = input as Record<string, unknown>;
   if (typeof id !== 'string' || !PLAYER_ID.test(id)) return null;
   if (typeof key !== 'string' || !PLAYER_KEY.test(key)) return null;
-  return { id, key, name: parseName(name) ?? DEFAULT_NAME, look: parseLook(look) };
+  return { id, key, name: parseName(name) ?? DEFAULT_NAME, look: parseLook(look) ?? lookFor(id) };
 }
 
 export function saveProfile(store: Store, saved: SavedProfile): void {
@@ -68,8 +68,12 @@ export const freshGuest = (bytes: RandomBytes, name: string, look: Look): Profil
 export function loadProfile(store: Store, bytes: RandomBytes): SavedProfile {
   const raw = readJson(store, KEY) as Partial<SavedProfile> | null;
   const profile = parseProfile(raw?.profile);
-  if (profile)
-    return { profile, named: raw?.named === true, dirty: raw?.dirty !== false, own: raw?.own === true };
+  if (profile) {
+    const saved = { profile, named: raw?.named === true, dirty: raw?.dirty !== false, own: raw?.own === true };
+    // 以前存的是拿掉的舊角色：換好的存回去。伺服器會自己換成同一個，不用當成改動上傳
+    if (!parseLook(raw?.profile?.look)) saveProfile(store, saved);
+    return saved;
+  }
   const look = randomLook(() => bytes(1)[0]! / 256);
   const fresh: SavedProfile = {
     profile: freshGuest(bytes, DEFAULT_NAME, look),

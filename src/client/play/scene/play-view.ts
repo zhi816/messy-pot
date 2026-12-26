@@ -31,7 +31,7 @@ import {
 } from '../model/seats.ts';
 import { PEOPLE, TILE, WALL_TALL, wallFor, worldX, worldZ } from '../model/view.ts';
 import { type Act, Chef } from './chef.ts';
-import { guestShape } from './chef-model.ts';
+import { guestShape } from './old-guests.ts';
 import {
   dirtyShape,
   dishBaseShape,

@@ -155,8 +155,8 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
       else if (!dirty && untouched) {
         // 別台裝置改過暱稱或外觀
         const name = parseName(body.name) ?? mine.name;
-        const look = parseLook(body.look);
-        if (name !== mine.name || JSON.stringify(look) !== JSON.stringify(mine.look)) {
+        const look = parseLook(body.look) ?? mine.look;
+        if (name !== mine.name || look.who !== mine.look.who) {
           if (name !== mine.name) own = false;
           profile.value = { ...mine, name, look };
         }
@@ -266,7 +266,7 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
       update(patch) {
         const old = profile.peek();
         const name = patch.name === undefined ? null : parseName(patch.name);
-        const look = patch.look === undefined ? old.look : parseLook(patch.look);
+        const look = parseLook(patch.look) ?? old.look;
         batch(() => {
           profile.value = { ...old, name: name ?? old.name, look };
           if (name) named.value = true;

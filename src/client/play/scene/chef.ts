@@ -1,8 +1,7 @@
 import type { Group, Mesh } from 'three';
 import type { Look } from '../../../shared/look.ts';
-import { blinks } from '../model/looks.ts';
 import type { Doll } from './cast.ts';
-import { chefModel, LIMBS, type Limb } from './chef-model.ts';
+import { LIMBS, type Limb } from './chef-model.ts';
 import type { Kit } from './kit.ts';
 import { disc } from './shape.ts';
 import { geometryOf, type Stage } from './stage.ts';
@@ -35,12 +34,10 @@ export class Chef {
   private readonly meshes = {} as Record<Limb, Mesh>;
   private readonly shadow: Mesh;
   private readonly rest = {} as Record<Limb, readonly [number, number, number]>;
-  /** 現在是哪一個公仔；自己搭配的是 null */
+  /** 現在是哪一個公仔 */
   private doll: Doll | null = null;
-  /** 閉著的眼睛（公仔才有）；自己搭配的是把眼睛壓扁 */
+  /** 閉著的眼睛，眨眼時換上 */
   private lids: Mesh | null = null;
-  private lookKey = '';
-  private blinks = false;
   private yaw = 0;
   private walk = 0;
   private carry = 0;
@@ -68,16 +65,12 @@ export class Chef {
   }
 
   wear(look: Look): void {
-    const key = JSON.stringify(look);
-    if (key === this.lookKey) return;
-    this.lookKey = key;
     const { stage } = this;
     const doll = this.kit.cast.of(look);
-    if (doll && doll === this.doll) return;
+    if (doll === this.doll) return;
     this.doll = doll;
-    this.blinks = doll ? true : blinks(look);
-    const model = doll?.model ?? chefModel(this.kit, look);
-    const material = doll ? stage.glaze : stage.skin;
+    const { model } = doll;
+    const material = stage.glaze;
     for (const limb of LIMBS) {
       const { shape, pivot } = model[limb];
       const old = this.meshes[limb];
@@ -100,9 +93,7 @@ export class Chef {
     }
     this.lids?.removeFromParent();
     this.lids?.geometry.dispose();
-    this.lids = null;
     this.joints.eyes.visible = true;
-    if (!doll) return;
     const { lids, head } = doll.model;
     this.lids = stage.mesh(lids.shape, material);
     this.lids.receiveShadow = false;
@@ -189,7 +180,7 @@ export class Chef {
     let open = 1;
     if (this.blinkIn < 0.12) open = (Math.abs(this.blinkIn - 0.06) / 0.06) * 0.9 + 0.1;
     if (this.blinkIn <= 0) this.blinkIn = 2 + Math.random() * 3.5;
-    j.eyes.scale.y = this.blinks ? Math.min(1, open) : 1;
+    j.eyes.scale.y = Math.min(1, open);
     if (this.lids) {
       this.lids.visible = open < 0.5;
       j.eyes.visible = !this.lids.visible;

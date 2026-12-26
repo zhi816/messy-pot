@@ -9,11 +9,11 @@ import {
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import chefUrl from '../../../../assets/glb/characters/chef.glb?url';
 import dolls from '../../../../assets/glb/characters/dolls.json' with { type: 'json' };
 import dollsUrl from '../../../../assets/glb/characters/dolls-lite.glb?url';
 import foods from '../../../../assets/glb/ingredients/foods.json' with { type: 'json' };
 import foodsUrl from '../../../../assets/glb/ingredients/foods-lite.glb?url';
+import oldGuestsUrl from '../../../../assets/glb/guests/old-guests.glb?url';
 import itemsUrl from '../../../../assets/glb/ingredients/items.glb?url';
 import kitchenUrl from '../../../../assets/glb/kitchen/kitchen-kit-lite.glb?url';
 import manifest from '../../../../assets/glb/manifest.json' with { type: 'json' };
@@ -87,8 +87,8 @@ export const glbLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder
 export async function loadKit(progress: (part: number) => void = () => {}): Promise<Kit> {
   const parts = [0, 0, 0, 0, 0];
   const loader = glbLoader();
-  const [kitchen, items, chef, food, doll] = await Promise.all(
-    [kitchenUrl, itemsUrl, chefUrl, foodsUrl, dollsUrl].map((url, i, all) =>
+  const [kitchen, items, guests, food, doll] = await Promise.all(
+    [kitchenUrl, itemsUrl, oldGuestsUrl, foodsUrl, dollsUrl].map((url, i, all) =>
       readParts(url, loader, (part) => {
         parts[i] = part;
         progress(parts.reduce((sum, n) => sum + n, 0) / all.length);
@@ -98,7 +98,7 @@ export async function loadKit(progress: (part: number) => void = () => {}): Prom
   return new Kit([
     kitchen!,
     items!,
-    chef!.map(fixFace),
+    guests!.map(fixFace),
     manifest as unknown as Manifest,
     { parts: food!, book: foods as unknown as FoodBook },
     new Cast({ parts: doll!, book: dolls as unknown as DollBook }),
