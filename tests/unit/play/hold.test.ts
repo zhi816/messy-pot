@@ -27,10 +27,9 @@ import {
   worldX,
   worldZ,
 } from '../../../src/client/play/model/view.ts';
-import { RELEASE } from '../../../src/shared/levels/release.ts';
-
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
+import { RELEASE } from '../../../src/shared/levels/release.ts';
 import type { LevelDef, LevelMap } from '../../../src/shared/levels/types.ts';
 
 const safe = { top: 0, right: 0, bottom: 0, left: 0 };
