@@ -23,6 +23,8 @@ export interface Ask {
   h: number;
   /** 桌子或出餐口在他的哪一邊：別的地方放得下就不放這邊 */
   toward?: Side;
+  /** 泡泡只放頭上或旁邊：下巴底下那種貼著脖子，會蓋到一點臉 */
+  clear?: boolean;
 }
 export interface Placed extends Box {
   id: string;
@@ -117,7 +119,7 @@ function options(a: Ask, u: number): [Placed, number][] {
     const x = a.x - a.w / 2 + (k / 8) * slide;
     const off = Math.abs(k / 8) * slide;
     for (const lift of [0, 6, 14, 24, 38]) add(x, a.y - (TAIL + lift) * u - a.h, 'above', off + lift * 2);
-    for (const drop of [0, 5, 10, NAPE, 18, 28, 38])
+    for (const drop of a.clear ? [] : [0, 5, 10, NAPE, 18, 28, 38])
       add(x, a.chin + (CHIN_TAIL + drop) * u, 'below', 30 + off + Math.abs(drop - NAPE) * 2);
   }
   const mid = (a.y + a.chin) / 2 - a.h / 2;

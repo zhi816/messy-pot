@@ -110,12 +110,23 @@ export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight):
 const guestsIn = ({ level, map, rect, tall = 0 }: Sight): Place[] =>
   placesOf(level, map, rect).map((p) => (isStand(p.id) ? p : { ...p, y: p.y + tall }));
 
+/** 外帶窗口的客人臉要完全露出來：泡泡放頭上或旁邊（站位間隔三格，旁邊放得下） */
+const WINDOW_LEVELS: ReadonlySet<string> = new Set(['4-4']);
+
 /** 每位客人的泡泡要多大、頭在哪裡 */
 export function asksOf(sight: Sight, places: readonly Place[] = guestsIn(sight)): Ask[] {
   const { view, u } = sight;
   const { level } = sight;
   const w = Math.max(orderWidth(mostSlots(level)), level.service === 'counter' ? 0 : BUBBLE.ask) * u;
-  return places.map((p) => ({ id: p.id, ...headOf(view, p), w, h: BUBBLE.h * u, toward: p.toward }));
+  const window = WINDOW_LEVELS.has(level.id);
+  return places.map((p) => ({
+    id: p.id,
+    ...headOf(view, p),
+    w,
+    h: BUBBLE.h * u,
+    toward: p.toward,
+    clear: window && isStand(p.id),
+  }));
 }
 
 /** 食譜欄的盤子和菜名凸出上緣多少（styles.css 的 .dome、.tray > b） */
