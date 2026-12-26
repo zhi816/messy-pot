@@ -1,4 +1,11 @@
-import { type Ambience, createLoops, MUSIC_ON, musicGain as musicLevel } from '../../src/client/audio/index.ts';
+import {
+  type Ambience,
+  createLoops,
+  createOutput,
+  MUSIC_ON,
+  musicGain as musicLevel,
+  sfxGain as sfxLevel,
+} from '../../src/client/audio/index.ts';
 import { createMusic, type Music } from '../../src/client/audio/music.ts';
 import { playChatter, playSfx, SFX_NAMES, type SfxName } from '../../src/client/audio/sfx.ts';
 import { TRACKS } from '../../src/client/audio/tracks.ts';
@@ -36,15 +43,12 @@ class SoundPreviewEngine {
       const session = (navigator as { audioSession?: { type: string } }).audioSession;
       if (session) session.type = 'ambient';
       const ctx = new AudioContext({ latencyHint: 'interactive' });
-      const limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -14;
-      limiter.ratio.value = 6;
-      limiter.connect(ctx.destination);
+      const out = createOutput(ctx);
 
       const sfxGain = ctx.createGain();
       const musicGain = ctx.createGain();
-      sfxGain.connect(limiter);
-      musicGain.connect(limiter);
+      sfxGain.connect(out);
+      musicGain.connect(out);
 
       this.ctx = ctx;
       this.sfxGain = sfxGain;
@@ -62,7 +66,7 @@ class SoundPreviewEngine {
 
   private applyVolumes(): void {
     if (!this.ctx || !this.sfxGain || !this.musicGain) return;
-    this.sfxGain.gain.setTargetAtTime(this.sfxVol ** 2 * 0.9, this.ctx.currentTime, 0.02);
+    this.sfxGain.gain.setTargetAtTime(sfxLevel(this.sfxVol), this.ctx.currentTime, 0.02);
     this.musicGain.gain.setTargetAtTime(musicLevel(this.musicVol), this.ctx.currentTime, 0.04);
     this.player?.hear(this.musicVol > 0);
   }

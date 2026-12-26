@@ -83,7 +83,7 @@ npx wrangler tail
 | 選擇 | 為什麼 | 要改去哪裡 |
 |---|---|---|
 | 登入只要一個 ID，沒有密碼；知道別人 ID 的人可以改對方的暱稱和外觀，但弄不掉紀錄 | 只給朋友玩，輸入越少越好 | [ADR-0024](decisions/0024-login-id.md)、`src/shared/login.ts` |
-| 音樂預設關，音效 60% | 邊通話邊玩 | [ADR-0025](decisions/0025-quiet-audio.md)、`src/client/audio/index.ts` |
+| 音樂預設開（45%），音效 60% | 宇要不用特地打開 | [ADR-0025](decisions/0025-quiet-audio.md)、`src/client/audio/index.ts` |
 | 18 關照基準重接，原本的 28 關（含家常廚房）退役，留在 git 紀錄 | 規則和星線只留一套，不會兩邊對不上 | [ADR-0027](decisions/0027-benchmark-levels-in-sim.md)、`docs/levels/data/` |
 | 指名結帳：第 4 關起、2 人以上、一次一位；來晚了最多扣一半，30 秒後誰都能收 | 被叫到要緊張，但不會因為一個人卡住全隊 | 同上、`docs/design/scoring.v1.json` |
 | 裝走第一份就關火，剩下的不會焦 | 忘記關火不該是主要失誤 | `src/shared/sim/cooking.ts` |
