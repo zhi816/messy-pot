@@ -14,8 +14,10 @@ export function UpdateNotice({ store }: { store: Store }) {
           location.reload();
         }}
       >
-        遊戲更新了
-        <span>重新整理</span>
+        <b>
+          遊戲更新了
+          <span>重新整理</span>
+        </b>
       </button>
     </div>
   );
