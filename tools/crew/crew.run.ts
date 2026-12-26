@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { LEVELS } from '../../src/shared/levels/index.ts';
+import type { LevelDef } from '../../src/shared/levels/types.ts';
 import { planLevel } from '../../src/shared/sim/orders.ts';
 import { createWith, timetable } from './arrivals.ts';
 import { type Measure, measure } from './sim.ts';
@@ -18,6 +19,20 @@ const IDLE_MAX = 25;
 /** 新手走掉的客人超過這個比例就算太趕 */
 const LEFT_MAX = 0.1;
 
+/** 1 人照原本的量；2 人以上挑第一個每個人都閒不超過 25% 的，都不行就挑最不閒的（差 1% 以內取客人少的） */
+function choose(level: LevelDef, crew: number): { load: number; m: Measure } {
+  const tried: { load: number; m: Measure }[] = [];
+  for (const load of crew === 1 ? [1] : LOADS) {
+    const m = measure(level, crew, { profile: 'casual', runs: RUNS, create: createWith(load) });
+    // 太趕（走掉的客人太多）就不再往上加
+    if (tried.length && m.left > LEFT_MAX * (m.served + m.left)) break;
+    tried.push({ load, m });
+    if (Math.max(...m.idle) <= IDLE_MAX) return tried.at(-1)!;
+  }
+  const best = Math.min(...tried.map((t) => Math.max(...t.m.idle)));
+  return tried.find((t) => Math.max(...t.m.idle) <= best + 1)!;
+}
+
 it('忙碌、單人扛、客人時間表', () => {
   mkdirSync(OUT, { recursive: true });
   for (const [i, level] of LEVELS.entries()) {
@@ -27,27 +42,17 @@ it('忙碌、單人扛、客人時間表', () => {
       const skilled = measure(level, crew, { profile: 'skilled', runs: RUNS });
       const solo = crew > 1 ? measure(level, crew, { profile: 'skilled', runs: RUNS, active: 1 }) : null;
 
-      // 1 人照原本的量，只有 2 人以上往上調
-      let pick: { load: number; m: Measure } | null = null;
-      for (const load of crew === 1 ? [1] : LOADS) {
-        const m = measure(level, crew, { profile: 'casual', runs: RUNS, create: createWith(load) });
-        const tooRushed = m.left > LEFT_MAX * (m.served + m.left);
-        if (pick && tooRushed) break;
-        // 加量沒有讓人更忙（座位或同時客人上限卡住了）就停
-        if (pick && Math.max(...m.idle) >= Math.max(...pick.m.idle) - 1) break;
-        pick = { load, m };
-        if (Math.max(...m.idle) <= IDLE_MAX) break;
-      }
-      const create = createWith(pick!.load);
+      const pick = choose(level, crew);
+      const create = createWith(pick.load);
       const nextSkilled = measure(level, crew, { profile: 'skilled', runs: RUNS, create });
       const nextSolo =
         crew > 1 ? measure(level, crew, { profile: 'skilled', runs: RUNS, create, active: 1 }) : null;
-      const table = timetable(level, crew, pick!.load);
+      const table = timetable(level, crew, pick.load);
       const now = planLevel(level, crew);
       return {
         crew,
         now: { casual, skilled, solo, guests: now.planned, every: (now.at[now.planned - 1]! - now.at[0]!) },
-        next: { load: pick!.load, casual: pick!.m, skilled: nextSkilled, solo: nextSolo, table },
+        next: { load: pick.load, casual: pick.m, skilled: nextSkilled, solo: nextSolo, table },
       };
     });
     writeFileSync(`${OUT}/${level.id}.json`, JSON.stringify(rows));

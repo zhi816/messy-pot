@@ -41,6 +41,17 @@ def next_three(r):
     return r['next']['casual']['q75']
 
 
+def gear_at(i, floor):
+    """4 人（練過的團）全滿時間 >= floor% 的設備。水槽是在排隊洗，不算不夠"""
+    g = rows[i][3]['now']['skilled']['gear']
+    return [(k, g[k]) for k in GEAR if k in g and k not in ('sink', 'counter') and g[k]['full'] >= floor]
+
+
+def gear_text(i):
+    found = gear_at(i, 20)
+    return '夠' if not found else '、'.join(f"{GEAR[k]}{'不夠' if v['full'] >= 30 else '偏緊'}" for k, v in found)
+
+
 # ───────── 總表 ─────────
 out = []
 w = out.append
@@ -58,16 +69,26 @@ def worst(i, c, key='now'):
     return max((r['now']['casual'] if key == 'now' else r['next']['casual'])['idle'])
 idle_now = [i for i in ORDER if worst(i, 4) > 25]
 idle_next = [i for i in ORDER if worst(i, 4, 'next') > 25]
+more = {c: [f"{i}（{rows[i][c - 1]['next']['load']:g} 倍）" for i in ORDER if rows[i][c - 1]['next']['load'] > 1] for c in (2, 3, 4)}
+stuck = [f"{i} 的 {c} 人（{worst(i, c, 'next')}%）" for i in ORDER for c in (2, 3, 4) if worst(i, c, 'next') > 25]
 solo2 = [i for i in ORDER if rows[i][3]['now']['solo']['two'] >= 20]
 easy = [i for i in ORDER if rows[i][3]['now']['casual']['three'] > 40]
 hard = [i for i in ORDER if rows[i][3]['now']['casual']['three'] < 10]
 def ids(xs):
     return '沒有' if not xs else f'{len(xs)} 關（' + '、'.join(xs) + '）'
 w(f'1. **四人時有人閒超過 25% 的關**：現在 {ids(idle_now)}；照新的客人時間表 {ids(idle_next)}。')
+w(f"   - 客人時間表大多只是改成一批一批來、總數差不多。要多來客的：" + '；'.join(f"{c} 人 " + ('、'.join(v) or '沒有') for c, v in more.items()) + '。')
+if stuck:
+    w(f"   - 多加客人也壓不到 25% 以下：{'、'.join(stuck)}。加到 2 倍，閒置和出餐數就不太動了；卡在哪裡（同時在場上限、座位、還是工作本身不夠分）沒有另外查。")
 w(f'2. **一個人能不能扛全場**（4 人局只有 1 個人動手）：兩成以上的局還拿得到 2 星的有 {ids(solo2)}。')
 w(f'3. **四人第一次玩的三星率**（目標 10% 到 40%，現在的星線）：太容易 {ids(easy)}；太難 {ids(hard)}。')
-w(f'4. **座位**：有座位的 {len(tables)} 關裡，{len(reach)} 關排得到目標數。其餘受「兩條路」「椅子不相黏」和畫面大小限制，要重畫店面才放得下。')
-w('5. 櫃檯取餐的關（1-1、1-2、2-x、3-x、4-4）沒有座位，問題 43 不適用。')
+busy = [i for i in ORDER if rows[i][3]['now']['casual']['busiest'] > 35]
+w(f'4. **最忙的人做超過 35% 的關**（四人、第一次）：{ids(busy)}。模擬器會自己搶工作，真人可能比這裡偏。')
+lack = [i for i in ORDER if gear_at(i, 30)]
+near = [i for i in ORDER if gear_at(i, 20) and i not in lack]
+w(f'5. **設備**（四人、練過的團；全滿時間三成以上算不夠、兩成以上算偏緊）：不夠 {ids(lack)}；偏緊 {ids(near)}。哪一種設備看總表。')
+w(f'6. **座位**：有座位的 {len(tables)} 關裡，{len(reach)} 關排得到目標數。其餘受「兩條路」「椅子不相黏」和畫面大小限制，要重畫店面才放得下。')
+w('7. 櫃檯取餐的關（1-1、1-2、2-x、3-x、4-4）沒有座位，問題 43 不適用。')
 w('')
 w('## 要請你決定的')
 w('')
@@ -86,10 +107,10 @@ w('- 客人時間表是草案：同時在場上限照現在的 2、3、4、5（�
 w('')
 w('## 總表')
 w('')
-w('| 關 | 4 人最閒的人 現在→提案 | 4 人三星（第一次）現在 | 座位 現在→提案 |')
-w('|---|---|---|---|')
+w('| 關 | 4 人最閒的人 現在→提案 | 4 人三星（第一次）現在 | 4 人設備 | 座位 現在→提案 |')
+w('|---|---|---|---|---|')
 for i in ORDER:
-    w(f"| {i} {levels[i]['name']} | {worst(i, 4)}% → {worst(i, 4, 'next')}% | {rows[i][3]['now']['casual']['three']}% | {seats_text(i)} |")
+    w(f"| {i} {levels[i]['name']} | {worst(i, 4)}% → {worst(i, 4, 'next')}% | {rows[i][3]['now']['casual']['three']}% | {gear_text(i)} | {seats_text(i)} |")
 
 # ───────── 每一關 ─────────
 for i in ORDER:
