@@ -269,7 +269,7 @@
    "venue": "bay-buffet",
    "map": [
     "######E#####",
-    "#,,,,,,,,,,#",
+    "#,,,,,,,,,,=",
     "#,h,h,,hth,I",
     "#,ttt,,,,,,I",
     "#,ttt,,abcd#",
@@ -380,6 +380,7 @@
      9
     ]
    },
+   "stands": false,
    "zones": [
     {
      "node": "shop_5-5_a",
@@ -943,19 +944,12 @@
       ]
      ],
      "gates": [],
-     "tris": {
-      "inside": 34047,
-      "walls": 37543,
-      "out": 24546,
-      "glass": 50,
-      "shade": 1534
-     },
      "light": {
-      "inside": 3973,
-      "walls": 4259,
-      "out": 3357,
+      "inside": 3997,
+      "walls": 4322,
+      "out": 3354,
       "glass": 50,
-      "shade": 478
+      "shade": 486
      }
     },
     {
@@ -1734,13 +1728,6 @@
        7.07
       ]
      ],
-     "tris": {
-      "inside": 25551,
-      "walls": 23754,
-      "out": 24546,
-      "glass": 18,
-      "shade": 1251
-     },
      "light": {
       "inside": 3168,
       "walls": 2809,
