@@ -88,7 +88,7 @@
 | 進房（`join`） | 朋友加入房間 | 有：`src/client/audio/sfx.ts:205-209`（`join`） | 有：`src/client/audio/cues.ts:289-291` → `src/client/play/store.ts:176-178`（剛進房與重連不補播） | 大廳座位多出玩家 | 已補（W17b），待宇試聽 | 查不到 |
 | 離開（`gone`） | 朋友離開房間 | 有：`src/client/audio/sfx.ts:210-213`（`gone`） | 有：`src/client/audio/cues.ts:289-291` → `src/client/play/store.ts:176-178`（剛進房與重連不補播） | 大廳座位少一位玩家 | 已補（W17b），待宇試聽 | 查不到 |
 | 準備就緒（`ready`） | 玩家在大廳按準備 | 有：`src/client/audio/sfx.ts:201-204`（`ready`） | 有：`src/client/audio/cues.ts:289-291` → `src/client/play/store.ts:176-178`（剛進房與重連不補播） | 準備狀態勾勾／動作 | 已補（W17b），待宇試聽 | 查不到 |
-| 喊話（表情） | 玩家送出表情 | 有：`src/client/audio/emote.ts`（八種角色 × 六句，[ADR-0054](../decisions/0054-emote-voices.md)） | 有：`src/client/play/scene/director.ts` 的 `onEmote` → `audio.emote(句子, 角色)` | 角色頭上的喊話泡泡 | 聲音待宇試聽（`docs/playtest/emote-voices.html`） | 查不到 |
+| 喊話（表情） | 玩家送出表情 | 有：`src/client/audio/emote.ts`＋`assets/emotes-test/*.m4a`（八角色 × 六句，**測試版人聲 70 分先用、待換正式版**，[ADR-0054](../decisions/0054-emote-voices.md)） | 有：`src/client/play/scene/director.ts` 的 `onEmote` → `audio.emote(句子, 角色)` | 角色頭上的喊話泡泡 | 正式版聲音與商用授權待定（測試版先上） | 查不到 |
 
 ### 2.5 經典關卡設備
 

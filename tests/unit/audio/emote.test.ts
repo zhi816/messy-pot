@@ -13,40 +13,7 @@ import { EMOTES } from '../../../src/client/play/model/hud.ts';
 import { CHARACTERS } from '../../../src/client/play/model/looks.ts';
 import { EMOTES as EMOTE_COUNT } from '../../../src/shared/protocol.ts';
 
-/** 只記下建了幾個振盪器、音高多少，夠用來比較誰和誰不一樣 */
-function record(who: number, line: number): string {
-  const log: string[] = [];
-  const param = (name: string) => ({
-    set value(v: number) {
-      log.push(`${name}=${v.toFixed(1)}`);
-    },
-    setValueAtTime: (v: number) => log.push(`${name}@${v.toFixed(1)}`),
-    exponentialRampToValueAtTime: (v: number) => log.push(`${name}>${v.toFixed(1)}`),
-  });
-  const node = () => ({
-    connect: (to: unknown) => to,
-    start() {},
-    stop() {},
-    type: '',
-    loop: false,
-    buffer: null,
-    frequency: param('f'),
-    gain: param('g'),
-    Q: param('q'),
-  });
-  const ctx = {
-    sampleRate: 100,
-    createOscillator: node,
-    createGain: node,
-    createBiquadFilter: node,
-    createBufferSource: node,
-    createBuffer: () => ({ getChannelData: () => new Float32Array(100) }),
-  } as unknown as BaseAudioContext;
-  playEmote({ ctx, out: node() as unknown as AudioNode, t: 0, gain: 1 } satisfies Voice, who, line);
-  return log.join(' ');
-}
-
-describe('喊話的聲音', () => {
+describe('喊話的聲音（測試版人聲，宇判 70 分先用，之後換正式版）', () => {
   it('角色和句子的編號跟畫面上的一樣', () => {
     expect(EMOTE_CAST.map((c) => c.id)).toEqual(CHARACTERS.map((c) => c.id));
     expect(EMOTE_CAST).toHaveLength(8);
@@ -54,31 +21,34 @@ describe('喊話的聲音', () => {
     expect(EMOTE_LINES).toHaveLength(EMOTE_COUNT);
   });
 
-  it('每一句大約半秒', () => {
-    for (let who = 1; who <= EMOTE_CAST.length; who++) {
-      for (let line = 0; line < EMOTE_LINES.length; line++) {
-        const d = emoteDuration(who, line);
-        expect(d).toBeGreaterThan(0.35);
-        expect(d).toBeLessThan(0.65);
+  it('每個角色一條自己的音軌，六句切片齊全', () => {
+    expect(new Set(EMOTE_CAST.map((c) => c.url)).size).toBe(8);
+    for (const c of EMOTE_CAST) {
+      expect(c.slices).toHaveLength(6);
+      for (const d of c.slices) {
+        expect(d).toBeGreaterThan(0.5);
+        expect(d).toBeLessThan(1.35);
       }
     }
   });
 
-  it('同一句話八個角色各不相同，同一個角色六句也各不相同', () => {
-    const all = EMOTE_CAST.flatMap((_, i) => EMOTE_LINES.map((_line, line) => record(i + 1, line)));
-    expect(new Set(all).size).toBe(all.length);
+  it('認不得的角色用第一個角色，認不得的句子長度 0 且不出聲', () => {
+    expect(emoteDuration(99, 0)).toBe(emoteDuration(1, 0));
+    expect(emoteDuration(0, 0)).toBe(emoteDuration(1, 0));
+    expect(emoteDuration(1, 99)).toBe(0);
+    const ctx = { currentTime: 0 } as unknown as BaseAudioContext;
+    expect(() =>
+      playEmote({ ctx, out: {} as AudioNode, t: 0, gain: 1 } satisfies Voice, 1, 99),
+    ).not.toThrow();
   });
 
-  it('認不得的角色用第一個角色的聲音，認不得的句子不出聲', () => {
-    expect(record(99, 0)).toBe(record(1, 0));
-    expect(record(0, 0)).toBe(record(1, 0));
-    expect(record(1, 99)).toBe('');
-  });
-
-  it('快燒焦了比抱歉急：音節多、唸得密', () => {
+  it('快燒焦了比抱歉急：更快、更大聲、更短', () => {
     const [urgent, sorry] = [EMOTE_LINES[2]!, EMOTE_LINES[5]!];
-    expect(urgent.syllables.length).toBeGreaterThan(sorry.syllables.length);
+    expect(urgent.tempo).toBeGreaterThan(sorry.tempo);
     expect(urgent.gain).toBeGreaterThan(sorry.gain);
+    for (let who = 1; who <= 8; who++) {
+      expect(emoteDuration(who, 2)).toBeLessThan(emoteDuration(who, 5));
+    }
   });
 });
 

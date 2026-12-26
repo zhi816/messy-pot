@@ -1,7 +1,7 @@
 import { type ReadonlySignal, signal } from '@preact/signals';
 import type { VenueId } from '../../shared/levels/types.ts';
 import type { GameEvent } from '../../shared/protocol.ts';
-import { EmoteGate, emoteDuration, playEmote } from './emote.ts';
+import { EmoteGate, emoteDuration, playEmote, preloadEmotes } from './emote.ts';
 import { EntranceAudioGate } from './gate.ts';
 import { createMusic } from './music.ts';
 import { type AudioEventContext, loudness, playChatter, playSfx, playStep, type SfxName } from './sfx.ts';
@@ -181,6 +181,8 @@ export function createAudio(): GameAudio {
     unlock() {
       if (!graph) {
         graph = createGraph();
+        if (graph && (scene === 'kitchen' || scene === 'rush') && settings.value.sfx > 0)
+          preloadEmotes(graph.ctx);
         graph?.hold(held);
         graph?.volume(settings.value);
         playMusic();
@@ -205,6 +207,8 @@ export function createAudio(): GameAudio {
       if (next === 'lobby' || next === 'none') gate.reset();
       scene = next;
       venue = shop;
+      if (graph && (scene === 'kitchen' || scene === 'rush') && settings.value.sfx > 0)
+        preloadEmotes(graph.ctx);
       playMusic();
     },
     hold(on) {
