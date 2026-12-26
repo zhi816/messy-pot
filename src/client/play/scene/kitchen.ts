@@ -300,8 +300,8 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
       case 'buffet':
         return piece('counter');
       case 'plates':
-        // 盤架上的數量會變，由 play-view 疊上去；這裡只放墊子
-        return fuse(piece('counter'), put(box(0.46, 0.014, 0.4, 0.006, '#8bc79b'), { y: TOP + 0.004 }));
+        // 原盤子位不放墊子，就是一般檯面
+        return piece('counter');
       case 'sink':
         return piece('sink');
       case 'serve':

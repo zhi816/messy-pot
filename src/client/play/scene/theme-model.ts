@@ -325,7 +325,8 @@ export class Theme {
         );
       }
       case 'plates':
-        return onTop('plate_rack');
+        // 原盤子位不放托盤／盤架，就是一般檯面
+        return EMPTY;
       case 'breading':
         return put(breadingShape(this.kit), { y: TOP });
       case 'sink':

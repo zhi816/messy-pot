@@ -78,7 +78,6 @@ class Shelf {
 /** 舊版店面水槽比較小，疊著的盤子跟著縮一點（盤架和廚房檯面另用 KITCHEN_PLATE_SCALE） */
 const STACKED = 0.85;
 /** 新店面盤架內凹（底 0.526、框緣 0.554），放大後的盤子墊高到框緣之上避免穿模 */
-const PLATE_RACK_TOP = 0.54;
 
 /** 廚房格位上盤子的縮放倍率；客人桌與非盤子容器維持原比例（客人桌另由 model/plates.ts 計算） */
 export function kitchenPlateScale(
@@ -561,7 +560,7 @@ export class PlayView {
       station.item === 'pour' ? 0.14 : 0,
     );
     const sink = station.kind === 'sink';
-    const rackTop = this.theme && this.ware === 'plate' && station.kind === 'plates' ? PLATE_RACK_TOP : top;
+    const rackTop = top; // 原盤子位沒有盤架，盤子直接放檯面高度
     spot.clean.mesh.position.set(sink ? 0.2 : 0, sink ? 0.6 : rackTop, sink ? -0.12 : 0);
     spot.dirty.mesh.position.set(sink ? -0.1 : 0, sink ? 0.46 : rackTop, sink ? 0.08 : 0);
     spot.extra.mesh.position.y = top;
