@@ -600,6 +600,7 @@ export class Director {
     if (!this.view) return;
     const people: Person[] = [];
     for (const seat of room?.seats ?? []) {
+      play.chef(seat.i)?.fade(!seat.on);
       const at = play.headOf(seat.i);
       const held = (session.entities.get(`c${seat.i}`) as unknown as ChefWire | undefined)?.h;
       const holds = held ? heldPic(held, s.level) : undefined;
