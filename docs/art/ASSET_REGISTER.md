@@ -38,6 +38,7 @@
 | `assets/glb/shops/4-5-lite.glb`、`4-5.json` | 3D 模型（4-5 露台晚餐雙畫面店面） | Claude（AI）用 `art/blender/shops_4.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；測試版暫鎖（ADR-0048），只載進關才下載 |
 | `assets/glb/shops/4-6-lite.glb`、`4-6.json` | 3D 模型（4-6 商場美食廣場雙畫面店面） | Claude（AI）用 `art/blender/shops_4.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；測試版暫鎖（ADR-0048），只載進關才下載 |
 | `assets/glb/shops/5-5-lite.glb`、`5-5.json` | 3D 模型（5-5 炸物碼頭雙畫面店面） | Claude（AI）用 `art/blender/shops_5.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；測試版暫鎖（ADR-0048），只載進關才下載 |
+| `assets/thumbs/*.webp`（十二張） | 關卡縮圖（新店面照片） | 本專案製作：用 `tools/thumbs/make-thumbs.mjs` 在遊戲裡逐關拍新店面模型 | 本專案所有 | 是：Muse 撰寫拍攝腳本 | 450×300，每張 13–19 KB；店面改版要重跑腳本（ADR-0061） |
 | `src/client/play/fonts/*.woff2` | 介面字型 | 昭源環方 Chiron GoRound TC，The Chiron GoRound TC Project Authors | SIL OFL 1.1（可商用，不能單獨賣字型） | 否 | 只留用得到的字；`ui-*` 是介面的字，`name-*` 是玩家名字的常用字，用到才下載 |
 | `public/apple-touch-icon.png`、`public/icon-192.png`、`public/icon-512.png`、`public/manifest.webmanifest` | 正式 App 主畫面圖示（問題 6） | 基於本專案原創第四版角色（香菇、番茄、荷包蛋、冰淇淋）生成，宇 2026-12-25 親選核准 | 本專案所有 | 是：依本專案角色圖 AI 生成 | 180×180／192×192／512×512 PNG；未包含任何第三方 IP |
 

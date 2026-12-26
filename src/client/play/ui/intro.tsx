@@ -7,7 +7,6 @@ import type { Session } from '../../contract.ts';
 import { howTo, marksOf, menuOf, partSteps, tipsFor, wareName } from '../model/hud.ts';
 import { type MenuFit, menuFit } from '../model/menu-fit.ts';
 import { facePic, rawPic, scenePic, starPic, toolPic } from '../model/pictures.ts';
-import { SHOP_LEVELS } from '../model/view.ts';
 import type { Store } from '../store.ts';
 import { Button, Icon, Pic, useBeat } from './parts.tsx';
 
@@ -43,13 +42,12 @@ export function Tip({ store, room, wait }: Omit<Props, 'session'> & { wait: bool
   const failed = store.director.state.value === 'failed' || shop === 'failed';
   const done = store.director.progress.value;
   const files = store.director.shopProgress(level.id);
-  // 這張卡只蓋一下子；有新店面的關卡不放舊樣子拍的縮圖
-  const thumb = !SHOP_LEVELS.has(level.id);
+  // 縮圖就是這間店的樣子（新店面先拍好，見 scene/shop-thumbs.ts）
   return (
     <main class="tip">
       <Button store={store} icon="back" label="離開房間" back onClick={() => store.leave()} />
       <div class="card-tip">
-        {thumb && <Pic store={store} id={scenePic(level)} class="thumb" />}
+        <Pic store={store} id={scenePic(level)} class="thumb" />
         <div>
           <Place level={level} />
           <p>{tips[Math.floor(pick * tips.length)]}</p>

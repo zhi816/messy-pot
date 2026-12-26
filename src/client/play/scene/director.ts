@@ -44,6 +44,7 @@ import { badgeHeight } from './kitchen.ts';
 import { Overlay, type Person } from './overlay.ts';
 import { shotOf } from './pictures.ts';
 import { PlayView, podium } from './play-view.ts';
+import { SHOP_THUMBS } from './shop-thumbs.ts';
 import { type Picture, Stage } from './stage.ts';
 import type { Theme } from './theme-model.ts';
 
@@ -153,6 +154,15 @@ export class Director {
     this.stage = new Stage(canvas);
     this.overlay = new Overlay(paper);
     this.overlay.icons = this.pictures;
+    // 有新店面的關卡，縮圖先放好那間店的照片，不用等模型、也不拍舊小場景（問題 25）
+    const thumbs = new Map<string, Picture>();
+    for (const [id, url] of Object.entries(SHOP_THUMBS)) {
+      thumbs.set(`scene:${id}`, { url, ratio: 1.5 });
+      const image = new Image();
+      image.src = url;
+      this.pictures.set(`scene:${id}`, image);
+    }
+    this.icons.value = thumbs;
     void this.load();
     this.frame = requestAnimationFrame(this.loop);
   }
@@ -281,7 +291,11 @@ export class Director {
 
   /** 請它拍這些小圖（拍過的會略過），每個畫格拍幾張。soon：現在沒有要用，先準備著 */
   want(keys: Iterable<string>, soon = false): void {
-    for (const key of keys) this.queue.want(key, soon);
+    for (const key of keys) {
+      // 新店面的縮圖是先拍好的照片（shop-thumbs.ts），不要再用舊模型拍一張蓋掉
+      if (key.startsWith('scene:') && SHOP_THUMBS[key.slice(6)]) continue;
+      this.queue.want(key, soon);
+    }
   }
 
   // ───────── 新店面 ─────────

@@ -224,3 +224,16 @@ test('結算時只先抓下一關的店面檔', async ({ browser }) => {
   await host.page.waitForTimeout(3000);
   expect(shopsIn(await models(host.page))).toEqual(['4-1-lite', '4-2-lite']);
 });
+
+test('選關和今日菜單的縮圖是新店面，不用先下載那間店（問題 25）', async ({ browser }) => {
+  const [host] = (await room(browser, 1)) as [Cook];
+  await pickLevel(host, '4-1');
+  // 4-2 還沒選、店面檔還沒抓，卡片上的縮圖就已經是新店面的照片，不是舊廚房小場景
+  const card = host.button(new RegExp(`^${levelById('4-2')!.name}，`));
+  await expect(card.locator('.thumb img')).toHaveAttribute('src', /\.webp/);
+  expect(shopsIn(await models(host.page))).toEqual(['4-1-lite']);
+  await host.button(/^開始/).tap();
+  await expect(host.button(/^看好了/)).toBeVisible({ timeout: 30_000 });
+  await expect(host.page.locator('.hanger .thumb img')).toHaveAttribute('src', /\.webp/);
+  expect(host.errors).toEqual([]);
+});
