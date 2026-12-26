@@ -30,7 +30,7 @@ jobs:
         run: |
           git fetch --depth 1 origin ${{ github.sha }}
           git checkout ${{ github.sha }} -- tests/e2e playwright.config.ts
-      - run: npx playwright test tests/e2e/music.spec.ts ${{ matrix.args }}
+      - run: npx playwright test tests/e2e/update.spec.ts
         env:
           E2E_GL: software
           E2E_WORKERS: 1
@@ -38,5 +38,5 @@ jobs:
           SHOT_VER: ${{ matrix.what }}
       - if: always()
         run: |
-          cd test-results/shots/music 2>/dev/null || exit 0
+          cd test-results/shots/update 2>/dev/null || exit 0
           i=0; for f in *.png; do echo "NAME s$i $f"; base64 -w 6000 "$f" | sed "s/^/IMG s$i /"; i=$((i+1)); done
