@@ -16,6 +16,14 @@
 
 ## 紀錄
 
+### 2026-12-26 18:47｜K助理（Muse 代班主代理）｜接班＋0.1.5 上線
+- 做了什麼：宇親自指示 Claude 額度用完時由 K助理 代班（原給 Antigravity／Gemini 交接代理的規矩複製過來）。讀完 `LEAD.md` 第 1 節文件（`LEAD.md`、`LEAD_LOG.md`、`REQUIREMENTS.md` 全文、`ISSUES.md`、`AI_BOARD.md`、`RELEASES.md`、部署 skill），先向宇回報理解。照 `.claude/skills/deploy-messy-pot/SKILL.md` 在宇的 Mac 部署 0.1.5：commit `dabeb95`（`mac/browser-test` 最新），18:47 上線，新 Version ID `92d8187c-dfdc-436a-8414-8fca122bc3f1`，上一版 0.1.4 Version ID `73713d35-5874-4396-ac43-06587ae09ad0` 留著退回用。沒有進 `main`，沒有解鎖新關卡。
+- 為什麼這樣做：宇 18:33 說「幫我先部署0.1.5版本 Claude額度沒了」，18:36 補充代班做的事要記錄下來讓 Claude 之後看得到；部署要在宇的 Mac 上做（wrangler 登入在那邊），不在代班者自己的電腦 clone／部署（宇糾正過一次）。
+- 怎麼確認的：部署前 `npm run check` 在 Mac 重跑，89 檔、1,896 項全過（55 秒）；`wrangler d1 migrations list --remote` 顯示沒有待套用的遷移；部署前後玩家紀錄清單比對「OK 紀錄沒有少」（筆數前後相同）；線上首頁引用的 JS 檔名和本機 build 一致（`play-B9Q0ZYne.js`）；deployments list 確認最新一筆就是新 Version ID。沒測：真的手機、開房邀請連結、實際玩一關、音樂音效實際聽感——等宇重新整理後試玩確認。
+- 宇說了什麼：18:41 要求之後要能自動化、直接輸入、不要他操作。已設定 Tailscale＋SSH（宇批准裝置、開遠端登入、裝公鑰），K助理 之後可直接在宇的 Mac 跑指令，不借 VS Code／Antigravity 視窗打字（那兩個視窗的控制讀不到，試過不可靠）。這是新的長期權限，宇可隨時關遠端登入或移除公鑰撤銷。
+- 還沒做完、卡在哪：`RELEASES.md` 總表 0.1.5 上線紀錄待補小 PR；問題 37、38、39、40、46 等已上線待宇真手機確認；PR #119（問題 42、43 報告）等宇看；問題 45、47、48、49 待修／待分配；自助餐與 4-4 窗口客人的退回訊息還沒送到對方（Claude 卡片中途關掉，內容未確認，不亂傳）。
+- 要 Claude 看的：這筆接班＋部署；部署腳本在宇 Mac `~/Documents/messy-pot-deploy-015.sh`，log 在 `~/Documents/messy-pot-deploy-015.log`（不在 repo 內）。腳本抓上一版 Version ID 的方式有誤（deployments list 是舊到新，抓到最舊一筆），這次沒用到退回、已人工核對正確上一版如上；下次部署前先修腳本或照 skill 手動記。
+
 ### 2026-12-26 09:40｜Claude｜0.1.3 上線
 - 做了什麼：宇 09:12 同意部署，09:18 上線，commit `3a25528`，Version ID 記在 [RELEASES.md](RELEASES.md)。0.1.2 留著當退回用的版本。
 - 怎麼確認的：部署的對話檢查過線上版本號和檔案都對，玩家紀錄沒有少，線上實際玩了 4-1。另外四關沒有在線上玩，真的手機也還沒試。
