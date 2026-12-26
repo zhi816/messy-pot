@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sha256 } from '../../src/server/auth.ts';
 import { type RunRecord, readOldBests, writeRun } from '../../src/server/db/runs.ts';
+import { RULES } from '../../src/shared/sim/rules.ts';
 import {
   api,
   Client,
@@ -15,6 +16,7 @@ import {
   newRoom,
   OPEN,
   type Player,
+  pass,
   play,
   register,
   signIn,
@@ -117,6 +119,29 @@ describe('個人紀錄（ADR-0009）', () => {
     await write(3, 399);
     await write(3, 400);
     expect(await kept()).toMatchObject({ best_stars: 3, best_score: 400, run_id: better });
+  });
+
+  it('改計分規則（rulesVersion 升級）後，舊紀錄照樣在，星數只增不減', async () => {
+    const p = await register();
+    const old = { best_stars: 2, best_score: 385, run_id: 'old-rules', rules_version: RULES.version - 1 };
+    await env.DB.prepare(
+      `INSERT INTO level_records (player_id, level_id, best_stars, best_score, player_count, teammates, run_id, rules_version, achieved_at, fails)
+       VALUES (?, ?, 2, 385, 1, '[]', 'old-rules', ?, 1, 0)`,
+    )
+      .bind(p.id, LEVEL, old.rules_version)
+      .run();
+    const write = async (stars: number, score: number) => {
+      const run = await runOf(p, stars, score);
+      await readOldBests(env.DB, run);
+      await writeRun(env.DB, run);
+    };
+    const row = () => env.DB.prepare('SELECT * FROM level_records WHERE player_id = ?').bind(p.id).first();
+    expect(await recordsOf(p)).toMatchObject([{ level: LEVEL, stars: 2, score: 385 }]);
+    await write(1, 999);
+    await write(2, 385);
+    expect(await row()).toMatchObject(old);
+    await write(3, 300);
+    expect(await row()).toMatchObject({ best_stars: 3, best_score: 300, rules_version: RULES.version });
   });
 
   it('同一局送 10 次只記一次；失敗次數也不會重複加', async () => {
@@ -249,11 +274,8 @@ describe('資料庫出問題', () => {
     c.send({ t: 'start' });
     await c.phase('loading');
     c.send({ t: 'loaded' });
-    await c.phase('countdown');
+    await c.phase('playing');
     await inside(code, (r) => {
-      const { data } = r;
-      data!.startAt = 0;
-      r.commit();
       const game = r.flow!.game!;
       while (!game.over) game.step();
       Object.assign(game, { score: 500 });
@@ -263,5 +285,23 @@ describe('資料庫出問題', () => {
     c.send({ t: 'quit' });
     await c.phase('lobby');
     await until(() => c.room?.unlocked.includes(LEVEL), '解鎖下一關');
+  });
+
+  it('進房時資料庫連不上，之後好了：自己補上星數，不用重新進房', async () => {
+    const p = await register();
+    const first = await newRoom();
+    const c = await Client.join(first, p);
+    await play(first, [c]);
+    await finish(first, [c], 500);
+
+    const code = await newRoom();
+    await inside(code, (r) => Object.assign(r, { env: { ...env, DB: broken } }));
+    const again = await Client.join(code, p);
+    const before = again.room!.unlocked.length;
+    await inside(code, (r) => Object.assign(r, { env }));
+    await again.ping();
+    expect(again.room!.unlocked).toHaveLength(before); // 不會一直去敲
+    await pass(20_000, [again]);
+    await until(() => again.room!.unlocked.length > before, '補上進度');
   });
 });

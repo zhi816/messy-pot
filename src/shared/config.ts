@@ -1,4 +1,4 @@
-import scoring from '../../docs/design/scoring.v1.json';
+import scoring from '../../docs/design/scoring.v1.json' with { type: 'json' };
 
 /**
  * 全專案共用的技術常數。數字來自 docs/tech/NETWORK.md 的「初始目標」，實測後只改這裡。
@@ -20,7 +20,7 @@ export const MOTION = {
 } as const;
 
 export const NET = {
-  protocolVersion: 1,
+  protocolVersion: 2,
   /** 每幾個 tick 廣播一次差異（10 Hz） */
   snapshotEveryTicks: 2,
   /** 完整快照間隔 */
@@ -32,6 +32,8 @@ export const NET = {
   missedPongs: 3,
   /** 沒有任何人連著時，暫停多久後結束這關（ADR-0008） */
   emptyPauseMs: scoring.disconnect.pauseWhenEmptyMaxSec * 1000,
+  /** 有人按暫停後一直沒繼續，多久後結束這關回選關（房間一直醒著會吃掉免費用量） */
+  userPauseMs: 10 * 60_000,
   /** 大廳滿員時，離線超過這段時間的座位可以讓給新朋友 */
   seatStealMs: 60_000,
   /** 沒有人連線多久後關閉房間 */
@@ -64,9 +66,6 @@ export const ROOM = {
   maxPlayers: scoring.maxPlayers,
   codeLength: 4,
   nameMaxLength: 12,
-  /** 等所有人載完素材的上限 */
-  loadTimeoutMs: 20_000,
-  countdownMs: 3000,
   /** 暫停後繼續前的倒數 */
   resumeMs: 3000,
   /**

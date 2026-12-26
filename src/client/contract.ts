@@ -37,7 +37,12 @@ export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'failed';
  */
 export type SignInAnswer = 'new' | 'mine';
 export type SignInResult =
-  'ok' | 'invalid' | 'rate-limit' | 'offline' | { ask: 'new' } | { ask: 'mine'; stars: number };
+  | 'ok'
+  | 'invalid'
+  | 'rate-limit'
+  | 'offline'
+  | { ask: 'new' }
+  | { ask: 'mine'; login: string; stars: number };
 
 export interface Platform {
   identity: {
@@ -138,8 +143,8 @@ export interface Session {
   again(): void;
   kick(seat: number): void;
   emote(id: number): void;
-  /** 主動離開房間並關閉連線 */
-  leave(): void;
+  /** 主動離開房間並關閉連線。keepSeat：座位憑證留著，重新整理還能回原座位 */
+  leave(keepSeat?: boolean): void;
 }
 
 /** 開發用弱網路條件（docs/tech/NETWORK.md §11） */

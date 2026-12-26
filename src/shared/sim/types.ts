@@ -8,28 +8,36 @@ import type { ChefStats } from '../protocol.ts';
  *   c<座位>     ChefWire      角色
  *   s<格子>     StationWire   有動態內容的工作站（沒有內容時不出現）
  *   o<編號>     OrderWire     訂單
- *   n           CallWire      正在指名結帳的客人（一次最多一位）
+ *   w<編號>     GuestWalkWire   正在走進門的客人
+ *   t<第幾次>   PartyWire       預告中、還沒全部進門的整桌客人（只有用到的關卡才有）
+ *   p           PendingCallWire 櫃檯客人拿到餐後、還沒開始指名結帳前的 2 秒仍在站位
+ *   n           CallWire        正在指名結帳的客人（一次最多一位）
  *   g           BoardWire     分數與計時
  *   m           TerrainWire   會動的地形（只有用到的關卡才有）
  */
 
 /** 會自己煮的加工方式；由哪一種設備來做見 levels/parse.ts */
-export type Process = 'boil' | 'stirfry' | 'grill' | 'fry' | 'pour';
+export type Process = 'boil' | 'stirfry' | 'grill' | 'fry' | 'pour' | 'bake';
 
 /**
  * 一份料，用字串表示：
- *   'pork'         生的
- *   'pork+'        切好的
- *   'boil(pork+)'  煮好的一份
- *   'burnt'        燒焦的，只能丟掉
+ *   'pork'                            生的
+ *   'pork+'                           切好的
+ *   'drumstick^'                      沾粉的
+ *   'shrimp+^'                        切好又沾粉的
+ *   'fry(shrimp+^)'                   炸好的一份
+ *   'boil(pork+)'                     煮好的一份
+ *   'dough&mozzarella+&tomato+'       先組合的生料（底料在前，配料已排序）
+ *   'bake(dough&mozzarella+&tomato+)' 組好後烤熟的一份
+ *   'burnt'                           燒焦的，只能丟掉
  */
 export type Part = string;
 export const BURNT: Part = 'burnt';
 
 export type Item =
   | { t: 'food'; p: Part }
-  /** 容器（盤子、紙袋或鐵盤，看關卡）。裝了哪些料見 c（已排序）；d = 幾個用過的疊在一起 */
-  | { t: 'plate'; c: Part[]; d?: number };
+  /** 容器（盤子、紙袋或鐵盤，看關卡）。裝了哪些料見 c（已排序）；d = 幾個用過的疊在一起；n = 幾個乾淨空的疊在一起（一個時省略） */
+  | { t: 'plate'; c: Part[]; d?: number; n?: number };
 
 /** 設備裡正在煮的東西。進度 = tick − k，再用 cooking.ts 換算狀態 */
 export interface Cooking {
@@ -57,7 +65,7 @@ export interface StationWire {
   w?: Work;
   /** 爐子、煎台、飲料機裡的東西 */
   cook?: Cooking;
-  /** 可以拿的乾淨容器數（容器架、水槽旁；全廚房共用同一疊） */
+  /** 可以拿的乾淨容器數：容器架是全廚房共用的那一疊，水槽是洗好還沒拿走的 */
   n?: number;
   /** 等著洗的（水槽）或等著收的（桌子）用過的容器數 */
   d?: number;
@@ -67,12 +75,18 @@ export interface StationWire {
   eat?: number;
   /** 桌子：客人留下的小費與過期的 tick，走過去就收。還在吃（有 eat）時不要畫出來 */
   tip?: { pay: number; d: number };
+  /** 1 = 客人吃完要續點，第二張單還沒來之前座位仍有人 */
+  again?: 1;
+  /** 桌子：吃飯或等續點期間保留客人原始單號，讓重連的人看到的顏色一致 */
+  guest?: number;
   /** 1 = 半場才開放，現在還不能用 */
   off?: 1;
   /** 著火中（w 是滅火進度） */
   fire?: 1;
   /** 輸送帶：東西在這個 tick 從上一格移進來（畫面用來補滑動） */
   m?: number;
+  /** 自助餐檯：目前菜色、存量、上限、半場換菜待切換的下一道菜 */
+  buf?: { dish: string; stock: number; cap: number; next?: string };
 }
 
 /**
@@ -111,8 +125,14 @@ export interface OrderWire {
   d: number | null;
   /** 耐心總長（tick） */
   n: number;
+  /** 續點時保留第一張單的單號，讓重連的人看到的客人顏色一致；第一輪省略 */
+  guest?: number;
   /** 桌邊模式：客人在哪張桌子 */
   at?: string;
+  /** 櫃檯模式：客人站在第幾個 stand */
+  stand?: number;
+  /** 是第幾次整桌客人的一位（level.party 的索引） */
+  party?: number;
   /** 1 = 坐下了但還沒有人去點餐，畫面顯示「!」而不是菜 */
   ask?: 1;
   /** 1 = 趕時間的客人 */
@@ -123,12 +143,60 @@ export interface OrderWire {
   named?: 1;
   /** 「一起上」的單：第一樣送到的 tick，超過 RULES.togetherTicks 就沒有小費 */
   since?: number;
+  /** 自助餐模式狀態：s 階段、p 空盤已送、to 目標工作站、at0 出發工作站、k0 出發 tick、k1 抵達 tick */
+  buf?: {
+    s: 'plate' | 'walk' | 'wait' | 'back';
+    p?: 1;
+    to?: string;
+    at0?: string;
+    k0?: number;
+    k1?: number;
+  };
+}
+
+/** 正在從門走進來的客人（保留座位，尚未入座與開始算耐心） */
+export interface GuestWalkWire {
+  id: number;
+  /** 桌邊／自助餐：要坐哪張椅子 */
+  at?: string;
+  /** 櫃檯模式：要站第幾個 stand */
+  stand?: number;
+  /** 開門出發的 tick */
+  k0: number;
+  /** 入座（耐心開始）的 tick */
+  k1: number;
+  /** 是第幾次整桌客人的一位（level.party 的索引） */
+  party?: number;
+}
+
+/** 整桌客人的預告：這一桌先留著，時間到就開門 */
+export interface PartyWire {
+  /** LevelDef.tables 的第幾張桌子 */
+  table: number;
+  /** 會來幾位 */
+  size: number;
+  /** 開始預告的 tick */
+  k0: number;
+  /** 預定開門的 tick；桌子還沒空出來時會晚一點 */
+  k1: number;
+  /** 已經進門幾位；0 = 門還沒開 */
+  in: number;
+  /** 倒數完還沒開門的原因：'clean' 大桌真的有髒盤、'wait' 還有人坐或場上客人太多；還在倒數或已開始進門時省略 */
+  wait?: 'clean' | 'wait';
+  /** 1 = 等太久或來不及了，這桌不來了（純顯示用，保留約 4 秒後消失） */
+  gone?: 1;
 }
 
 /** 客人指名結帳：只有被叫到的人能收，太慢會少收 */
 export interface CallWire {
+  /** 對應原本訂單的客人編號，讓客戶端維持同一位客人外觀 */
+  id?: number;
+  /** 續點客人進入指名結帳時保留第一張單的單號 */
+  guest?: number;
   /** 客人在哪張桌子或哪個出餐口 */
   at: string;
+  /** 櫃檯模式：客人站在第幾個 stand */
+  stand?: number;
   /** 被叫到的座位；null = 等太久了，誰都可以收 */
   seat: number | null;
   /** 開始叫的 tick */
@@ -139,10 +207,16 @@ export interface CallWire {
   tip: number;
 }
 
+/** 櫃檯客人拿到餐後、還沒開始點名結帳前的 2 秒，讓客戶端知道這位客人還在原站位 */
+export interface PendingCallWire {
+  id: number;
+  stand: number;
+}
+
 export interface BoardWire {
   score: number;
-  /** 關卡結束的 tick；尚未開始計時為 null */
-  end: number | null;
+  /** 關卡結束的 tick */
+  end: number;
   /** 關卡總長（tick） */
   len: number;
   /** 三顆星的分數線；隊友斷線時會下降 */
@@ -160,8 +234,9 @@ export interface EventMap {
   /** 拿起／放下 */
   take: { p?: Part };
   put: { p?: Part };
-  /** 切好、洗好、滅火完成、煮好 */
+  /** 切好、洗好、滅火完成、煮好、沾粉 */
   cut: { p: Part };
+  bread: { p: Part };
   washed: null;
   out: null;
   cooked: null;
@@ -175,8 +250,15 @@ export interface EventMap {
   plate: { dish?: string };
   trash: null;
   order: { r: string[] };
+  /** 門打開、新客人開始走進來（ENTRANCE.md §3） */
+  guest: { id: number; at?: string; stand?: number; open: number; seat: number };
+  /** 預告整桌客人：第幾次、坐哪一桌、幾位、預定開門的 tick */
+  party: { party: number; table: number; size: number; open: number };
   /** 出餐：r 食譜、pay 這樣的菜價、tip 小費、mood 耐心等級、more 這張單還差幾樣 */
   serve: { r: string; pay: number; tip: number; mood: 'green' | 'yellow' | 'red'; more: number };
+  /** 自助餐檯補菜／客人自己夾菜 */
+  stock: { r: string; n: number; cap: number };
+  pick: { r: string };
   /** 到桌邊點好餐 */
   ask: { r: string[] };
   /** 收到桌上的小費 */
@@ -191,10 +273,25 @@ export interface EventMap {
   leave: { r: string[] };
   /**
    * 做不到。why：taken 被拿走了、wrong 不合理、order 沒有這張單、far 過不去、closed 還沒開放、
-   * busy 還在煮、none 沒有乾淨的容器了、call 客人叫的是別人、wait 這個窗口的客人還沒結帳
+   * busy 還在煮、none 沒有乾淨的容器了、call 客人叫的是別人、wait 這個窗口的客人還沒結帳、
+   * incomplete 料還沒組齊，不能進烤箱、full 自助餐檯已經滿了、cut 要先切、bread 要先沾粉
    */
   nope: {
-    why: 'taken' | 'wrong' | 'order' | 'far' | 'closed' | 'busy' | 'none' | 'call' | 'wait';
+    why:
+      | 'taken'
+      | 'wrong'
+      | 'order'
+      | 'far'
+      | 'closed'
+      | 'busy'
+      | 'none'
+      | 'call'
+      | 'wait'
+      | 'incomplete'
+      | 'full'
+      | 'stack'
+      | 'cut'
+      | 'bread';
   };
   /** 半場變化：新區域開放、換菜 */
   half: null;

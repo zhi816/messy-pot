@@ -1,26 +1,14 @@
 /*
  * 介面樣式。1rem = 10px × 放大倍率（ui/app.tsx 依畫面大小設定），設計基準是 667×375。
- * 樣子跟著模型走：奶油色塑膠、圓角、底部有厚度，像同一套公仔的零件（docs/art/ART_BIBLE.md §7）。
+ * 樣子像同一間廚房裡的東西：搪瓷白面、暖木厚邊、圓角（docs/design/UI_V2_SPEC.md §3）。
  */
+@import "./theme.css";
+
 :root {
-  --ink: #5a3b2e;
-  --soft-ink: #8a6a58;
-  --cream: #fffaf1;
-  --paper: #fff3e0;
-  --edge: #e5cbaa;
-  --coral: #ef6a52;
-  --coral-dark: #c94c38;
-  --gold: #f6bf3d;
-  --gold-dark: #cf9420;
-  --green: #5bb35f;
-  --yellow: #eda928;
-  --red: #e4503c;
-  --shadow: 0 0.4rem 1.2rem rgb(90 59 46 / 0.18);
   font-size: 10px;
   color: var(--ink);
-  font-family:
-    ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "PingFang TC", "Noto Sans TC",
-    "Microsoft JhengHei", system-ui, sans-serif;
+  font-family: var(--font);
+  font-weight: 700;
   -webkit-text-size-adjust: 100%;
 }
 * {
@@ -33,7 +21,7 @@ body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  background: #fbe9d0;
+  background: var(--cream-2);
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -49,10 +37,10 @@ button {
   touch-action: manipulation;
 }
 input[type="range"] {
-  accent-color: var(--coral);
+  accent-color: var(--main);
 }
 :focus-visible {
-  outline: 0.3rem solid #5fa3c8;
+  outline: 0.3rem solid var(--mist-deep);
   outline-offset: 0.2rem;
 }
 ul {
@@ -95,12 +83,18 @@ ul {
 .touch {
   touch-action: none;
 }
+/* 廚房還沒用對的樣子畫好：整個藏起來，只看得到載入卡 */
+#stage.dressing,
+#paper.dressing {
+  visibility: hidden;
+}
 .ui > * {
   pointer-events: none;
 }
 .ui button,
 .ui input,
 .ui .side,
+.ui .rail,
 .ui .veil {
   pointer-events: auto;
 }
@@ -112,55 +106,95 @@ ul {
   height: 100%;
 }
 
-/* ───────── 按鈕 ───────── */
+/* 連線燈號：三格，在時間旁邊 */
+.signal {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.16rem;
+  height: 1.3rem;
+}
+.signal i {
+  width: 0.35rem;
+  border-radius: 0.2rem;
+  background: var(--cream-edge);
+}
+.signal i:nth-child(1) {
+  height: 40%;
+}
+.signal i:nth-child(2) {
+  height: 70%;
+}
+.signal i:nth-child(3) {
+  height: 100%;
+}
+.signal.good i {
+  background: var(--good);
+}
+.signal.ok i:not(:nth-child(3)) {
+  background: var(--soon);
+}
+.signal.bad i:nth-child(1) {
+  background: var(--late);
+}
+
+/* ───────── 按鈕：搪瓷白面、暖色厚邊；主按鈕是青蔥綠 ───────── */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  min-height: 4.6rem;
-  min-width: 4.6rem;
-  padding: 0 1.6rem;
+  min-height: max(4.6rem, 44px);
+  min-width: max(4.6rem, 44px);
+  padding: 0 1.6rem 0.2rem;
   border: 0;
-  border-radius: 2.3rem;
+  border-radius: 1.4rem;
   font-size: 1.6rem;
-  font-weight: 700;
+  font-weight: 900;
   line-height: 1.15;
   white-space: nowrap;
-  background: var(--cream);
+  background: linear-gradient(#fff, var(--enamel) 40%, var(--cream-2));
   box-shadow:
-    inset 0 -0.35rem 0 var(--edge),
-    inset 0 0.15rem 0 #fff,
-    var(--shadow);
+    inset 0 0 0 0.2rem var(--cream-edge),
+    0 0.35rem 0 var(--wood),
+    0 0.6rem 0.8rem rgb(69 49 31 / 0.22);
   transition: transform 0.08s;
 }
+/* 按下去：往下沉，厚邊變薄 */
 .btn:active {
-  transform: translateY(0.2rem) scale(0.98);
+  transform: translateY(0.25rem);
 }
 .btn.round {
+  position: relative;
   padding: 0;
   flex: none;
+  border-radius: 50%;
 }
 .btn.main {
-  color: #fff;
-  background: var(--coral);
+  color: var(--on-main);
+  background: linear-gradient(var(--main-light), var(--main) 55%);
+  letter-spacing: 0.06em;
   box-shadow:
-    inset 0 -0.4rem 0 var(--coral-dark),
-    inset 0 0.2rem 0 #ff9d86,
-    var(--shadow);
-  text-shadow: 0 0.1rem 0 var(--coral-dark);
+    inset 0 0.25rem 0.3rem rgb(255 255 255 / 0.3),
+    0 0.4rem 0 var(--main-deep),
+    0 0.7rem 0.8rem rgb(69 49 31 / 0.28);
+  text-shadow: 0 0.1rem 0.15rem color-mix(in srgb, var(--main-deep) 45%, transparent);
 }
 .btn.quiet {
   background: transparent;
   box-shadow: none;
 }
+/* 不能按的不要靠變透明：字還是要看得清楚 */
 .btn:disabled {
-  opacity: 0.5;
+  color: var(--ink-2);
+  background: var(--cream-2);
+  box-shadow: inset 0 0 0 0.2rem var(--cream-edge);
+  text-shadow: none;
   cursor: default;
 }
 .btn small {
   font-size: 1.2rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 .icon {
   width: 2.2rem;
@@ -175,13 +209,13 @@ ul {
 .star {
   width: 1.8rem;
   height: 1.8rem;
-  fill: #ead9c1;
-  stroke: #cdb492;
+  fill: var(--cream-2);
+  stroke: var(--cream-edge);
   stroke-width: 1.6;
 }
 .star.on {
-  fill: var(--gold);
-  stroke: var(--gold-dark);
+  fill: var(--yolk);
+  stroke: var(--yolk-deep);
 }
 .stars {
   display: inline-flex;
@@ -211,13 +245,17 @@ ul {
 .line {
   font-size: 1.4rem;
   line-height: 1.45;
-  color: var(--soft-ink);
+  color: var(--ink-2);
 }
 .bad {
-  color: var(--red);
+  color: var(--late);
 }
 
-/* ───────── 首頁 ───────── */
+/* ───────── 首頁、邀請連結、進房中 ───────── */
+/* 後面的小店是 3D（scene/home-set.ts）；這裡是還沒畫出來之前的底色 */
+#stage.shop {
+  background: linear-gradient(#f3e4c8 72%, #e2b987 72%);
+}
 .corner {
   position: absolute;
   top: 0.8rem;
@@ -227,11 +265,104 @@ ul {
 }
 .corner.low {
   top: auto;
-  bottom: 0.8rem;
+  bottom: 0.9rem;
 }
-.home .corner {
-  top: auto;
-  bottom: 0.8rem;
+/* 遊戲更新了，請大家重新整理。大廳是選關清單最上面一條；首頁在單子下面的空地，不蓋角色也不碰版本號 */
+.update .btn {
+  padding: 0 0.7rem 0.2rem 1.4rem;
+  background: var(--mist-deep);
+  color: var(--enamel);
+  font-size: 1.5rem;
+}
+.update b {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  font-weight: 900;
+}
+.update span {
+  padding: 0.5rem 1.1rem 0.6rem;
+  border-radius: 1.1rem;
+  background: var(--enamel);
+  color: var(--ink);
+}
+.levels > .update .btn {
+  width: 100%;
+  border-radius: 0;
+}
+/* 空地很矮：看得到的牌子小一點，點得到的範圍往下留滿 44 px */
+.side > .update {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 0.8rem;
+}
+.side > .update .btn {
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.side > .update b {
+  height: 3.6rem;
+  padding: 0 0.5rem 0.1rem 1.2rem;
+  border-radius: 1.2rem;
+  background: var(--mist-deep);
+  box-shadow: 0 0.3rem 0 var(--wood-dark);
+}
+.side > .update span {
+  padding: 0.35rem 1rem 0.45rem;
+  border-radius: 0.9rem;
+  font-size: 1.4rem;
+}
+/* 版本號：字小，點的範圍夠大。放在單子下面的空地 */
+/* 字貼著最下面，才不會碰到單子；可以點的範圍往上多留一些 */
+.version {
+  position: absolute;
+  z-index: 1;
+  right: 0.4rem;
+  bottom: 0;
+  display: grid;
+  place-items: end;
+  min-width: 7rem;
+  height: max(4.4rem, 44px);
+  padding: 0 0.6rem;
+  border: 0;
+  background: none;
+}
+.version span {
+  padding: 0.3rem 0.9rem 0.4rem;
+  border-radius: 1rem;
+  background: rgb(255 250 241 / 0.86);
+  color: var(--ink-2);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.account {
+  gap: 0.5rem;
+  max-width: 21rem;
+  padding: 0 1.3rem 0 0.8rem;
+  font-size: 1.4rem;
+}
+.account .pic {
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.account b {
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+.account small {
+  color: var(--ink-2);
+  font-size: 1.2rem;
+}
+.account span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .side {
   position: absolute;
@@ -241,38 +372,380 @@ ul {
   display: flex;
   flex-direction: column;
 }
+/*
+ * 首頁分三塊：左邊一欄是自己的東西（ID、聲音、造型），中間整個高度讓給角色，右邊是玩。
+ * 左欄和右邊面板的寬度和 store.ts 的 HOME 對齊，角色才不會被蓋到。
+ */
+.home {
+  --hit: max(4.6rem, 44px);
+  --col: 11.6rem;
+}
+.home .corner {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  justify-items: center;
+  gap: 0.9rem 0.6rem;
+  width: var(--col);
+}
+.home .btn {
+  border-radius: 99rem;
+}
+.home .corner .btn {
+  background: linear-gradient(#fffefb, #fdf6e8);
+  box-shadow:
+    inset 0 0.15rem 0 #fff,
+    0 0.35rem 0 #e0c298,
+    0 0.7rem 1rem rgb(107 69 42 / 0.24);
+}
+.home .account {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  gap: 0 0.4rem;
+  width: 100%;
+  min-height: 5.4rem;
+  padding: 0.3rem 1rem 0.5rem;
+  border-radius: 2rem;
+  text-align: left;
+}
+.home .account b {
+  align-self: center;
+  font-size: 1.8rem;
+}
+.home .account span:last-child {
+  grid-column: 1 / -1;
+  max-width: 100%;
+  color: var(--sage-deep);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.home .tune,
+.home .corner .round {
+  width: var(--hit);
+  height: var(--hit);
+  padding: 0;
+}
+.home .corner .btn.tune.main {
+  background: linear-gradient(var(--main-light), var(--main) 60%);
+  box-shadow:
+    0 0.35rem 0 var(--main-deep),
+    0 0.7rem 1rem rgb(107 69 42 / 0.24);
+}
+.home .corner.low .btn {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 0 0 0.2rem;
+}
+
 .home .side {
-  width: 48%;
-  max-width: 40rem;
+  top: 0;
+  bottom: 0;
+  right: 2rem;
+  width: 30rem;
   justify-content: center;
-  gap: 1rem;
-  padding-right: 1.6rem;
+  /* 下面留一條空地：版本號，和「遊戲更新了」的提醒 */
+  padding-bottom: calc(var(--hit) + 0.2rem);
 }
-.logo {
+
+/* 店名：掛在黑板上緣的圓木招牌，奶油字、咖啡厚邊 */
+.home .logo {
+  position: relative;
+  z-index: 1;
   display: flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
   justify-content: center;
-  gap: 0.4rem;
-  font-size: 5.4rem;
-  line-height: 1.1;
+  gap: 0.9rem;
+  width: 24rem;
+  height: 7rem;
+  margin-bottom: -1.2rem;
+  border-radius: 3.5rem;
+  background: linear-gradient(#e6bd8b, #cf9660);
+  box-shadow:
+    inset 0 0.3rem 0 rgb(255 255 255 / 0.4),
+    inset 0 0 0 0.5rem rgb(154 102 56 / 0.28),
+    0 0.6rem 0 #a06d42,
+    0 1.2rem 1.4rem rgb(69 49 31 / 0.3);
+  font-size: 4.8rem;
+  font-weight: 900;
+  line-height: 1;
 }
-.logo b {
-  color: #fff;
-  -webkit-text-stroke: 0.9rem var(--coral);
+.home .logo b {
+  height: 1em;
+  color: #fff9ea;
+  -webkit-text-stroke: 0.8rem var(--wood-dark);
   paint-order: stroke fill;
-  filter: drop-shadow(0 0.4rem 0 var(--coral-dark));
 }
-.logo b:nth-child(1) {
-  transform: rotate(-7deg);
+.home .logo b:nth-of-type(1) {
+  rotate: -8deg;
+  translate: 0 1.1rem;
 }
-.logo b:nth-child(2) {
-  transform: translateY(-0.4rem) rotate(3deg);
-  -webkit-text-stroke-color: #e9a321;
-  filter: drop-shadow(0 0.4rem 0 #b97a10);
+.home .logo b:nth-of-type(2) {
+  rotate: 2deg;
+  translate: 0 0.8rem;
 }
-.logo b:nth-child(3) {
-  transform: rotate(9deg);
-  -webkit-text-stroke-color: #57a889;
-  filter: drop-shadow(0 0.4rem 0 #3b7f65);
+.home .logo b:nth-of-type(3) {
+  rotate: 8deg;
+  translate: 0 1.1rem;
+}
+
+/* 店門口的小黑板：深綠板子、圓木框 */
+.ticket {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.8rem;
+  width: 100%;
+  padding: 2.8rem 2.1rem 2.1rem;
+  border-radius: 3rem;
+  background: linear-gradient(160deg, #6d8a6c, #57735a);
+  box-shadow:
+    inset 0 0 0 0.8rem #d9a56e,
+    inset 0 0.25rem 0 0.8rem rgb(40 60 42 / 0.35),
+    0 0.6rem 0 #a06d42,
+    0 1.4rem 2rem rgb(69 49 31 / 0.34);
+  color: #fdf6e4;
+  text-align: center;
+}
+.ticket h2 {
+  font-size: 1.9rem;
+  font-weight: 900;
+}
+/* 深綠板子上，主按鈕用奶油黃才跳得出來 */
+.home .ticket .main {
+  min-height: max(5.6rem, 48px);
+  background: linear-gradient(#ffdc8a, #f4b94c 60%);
+  box-shadow:
+    inset 0 0.25rem 0 rgb(255 255 255 / 0.6),
+    0 0.4rem 0 #c08426,
+    0 0.8rem 1rem rgb(30 40 30 / 0.35);
+  color: #5a3a17;
+  font-size: 2.2rem;
+  text-shadow: none;
+}
+/* 黑板上的字是奶油色，白底的按鈕要換回深色 */
+.home .ticket .btn:not(.main, .quiet) {
+  color: var(--ink);
+}
+.home .ticket .quiet {
+  color: #fdf6e4;
+}
+.ticket .main .icon {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+/* 暱稱：像別在圍裙上的名牌，標籤和輸入框是同一塊 */
+.home .field:not([data-typing="true"]) {
+  gap: 0;
+  height: var(--hit);
+  padding-left: 0.5rem;
+  border-radius: 99rem;
+  background: #fff;
+  box-shadow:
+    inset 0 0.2rem 0.3rem rgb(154 102 56 / 0.18),
+    inset 0 0 0 0.15rem #ecdcc0;
+}
+.home .field:not([data-typing="true"]) input {
+  height: 100%;
+  padding: 0 1.4rem 0 1rem;
+  background: none;
+  box-shadow: none;
+}
+.home .field > span {
+  padding: 0.65rem 1.2rem 0.7rem;
+  border-radius: 99rem;
+  background: var(--sage-light);
+  color: var(--sage-deep);
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1;
+}
+/* 房號：四個小格子，真正的輸入框是疊在上面、看不見字的那一個 */
+.cells {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  min-width: 0;
+  height: var(--hit);
+}
+.cells i {
+  display: grid;
+  place-items: center;
+  border-radius: 1.3rem;
+  background: #fff;
+  box-shadow:
+    inset 0 0.2rem 0.3rem rgb(154 102 56 / 0.18),
+    inset 0 0 0 0.15rem #ecdcc0;
+  color: #a88a68;
+  font-size: 1.5rem;
+  font-style: normal;
+}
+.cells i.on {
+  background: linear-gradient(#fff, #fff7e4);
+  box-shadow:
+    inset 0 0 0 0.2rem var(--sage),
+    0 0.25rem 0 var(--sage);
+  color: var(--ink);
+  font-size: 2.3rem;
+  font-weight: 900;
+}
+.cells input:not([type="range"]) {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  height: 100%;
+  background: none;
+  box-shadow: none;
+  color: transparent;
+  caret-color: transparent;
+}
+/* 正在打的是哪一格：亮起下一格，不用外面那圈框 */
+.cells input:focus-visible {
+  outline: none;
+}
+.cells:focus-within .next {
+  background: #eef5ea;
+  box-shadow: inset 0 0 0 0.3rem var(--main);
+}
+.ui .join[data-typing="true"] {
+  justify-content: center;
+}
+.ui [data-typing="true"] .cells {
+  flex: 0 1 26rem;
+}
+.home .join .btn {
+  min-width: 7.6rem;
+}
+.home .join .btn:not(:disabled) {
+  background: linear-gradient(#fff3cf, #ffe09a);
+  box-shadow:
+    inset 0 0.15rem 0 #fff,
+    0 0.35rem 0 #dba94a,
+    0 0.6rem 0.8rem rgb(107 69 42 / 0.2);
+}
+
+/* 遊戲更新了：放在黑板下面那條空地，不碰版本號 */
+.home .side > .update {
+  position: absolute;
+  bottom: 0;
+  left: 0.2rem;
+  margin: 0;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0;
+  color: #f0e6cc;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  border-top: 0.15rem dashed var(--cream-edge);
+}
+.entering {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  padding: 0.8rem 0;
+}
+.entering h2 b {
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.9rem;
+  border-radius: 0.8rem;
+  background: var(--enamel);
+  color: var(--ink);
+  letter-spacing: 0.08em;
+}
+.entering p {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.ticket .bad {
+  color: #ffd7c4;
+}
+.dots {
+  display: flex;
+  gap: 0.8rem;
+  height: 1.8rem;
+  align-items: flex-end;
+}
+.dots i {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: #ffd77c;
+  animation: simmer 1s ease-in-out infinite;
+}
+.dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes simmer {
+  50% {
+    translate: 0 -0.8rem;
+  }
+}
+/* 角色還在載入：剪影站在同一個位置 */
+.boot {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 46%;
+  height: 100%;
+  padding: 6.4rem 0 2rem;
+}
+main.home ~ .boot {
+  left: 11.8rem;
+  width: auto;
+  right: 34.2rem;
+  padding: 1.4rem 0;
+}
+.boot > * {
+  grid-area: 1 / 1;
+}
+.boot svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  fill: rgb(69 49 31 / 0.16);
+}
+.boot p {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 0.9rem 1.4rem;
+  border-radius: 1.4rem;
+  background: var(--enamel);
+  box-shadow: var(--shadow);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.boot progress {
+  width: 11rem;
+}
+.boot.small {
+  padding: 0;
+}
+.boot.small p {
+  padding: 0.6rem 0.8rem;
+  font-size: 1.3rem;
+}
+.boot.small progress {
+  width: 8rem;
 }
 input:not([type="range"]) {
   width: 100%;
@@ -283,17 +756,17 @@ input:not([type="range"]) {
   border-radius: 2.3rem;
   background: #fff;
   box-shadow:
-    inset 0 0.2rem 0 var(--edge),
-    inset 0 0 0 0.2rem var(--edge);
+    inset 0 0.2rem 0 var(--cream-edge),
+    inset 0 0 0 0.2rem var(--cream-edge);
   /* 小於 16px 時 iPhone 會自動放大整個畫面 */
   font-size: max(16px, 1.6rem);
-  font-weight: 600;
+  font-weight: 700;
   user-select: text;
   -webkit-user-select: text;
 }
 input::placeholder {
-  color: #b79c86;
-  font-weight: 500;
+  color: var(--ink-2);
+  font-weight: 700;
 }
 .field {
   display: flex;
@@ -307,55 +780,65 @@ input::placeholder {
   display: flex;
   gap: 0.8rem;
 }
-.foot {
-  justify-content: space-between;
-}
-.foot .btn {
-  padding: 0 0.6rem;
-  gap: 0.4rem;
-  font-size: 1.4rem;
-  min-width: 4.6rem;
-}
-.foot .id {
-  max-width: 17rem;
+/* 手機打字時：這一列搬到鍵盤上面，蓋滿看得到的那一塊（位置見 ui/parts.tsx 的 useTyping） */
+.ui [data-typing="true"] {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: safe center;
+  gap: 0.6rem 1rem;
+  padding: 0 1.2rem;
   overflow: hidden;
-  text-overflow: ellipsis;
-  margin-left: 0.6rem;
-  text-decoration: underline;
-  text-underline-offset: 0.3rem;
+  background: var(--cream);
+  box-shadow: 0 0 0 10rem var(--cream);
+  pointer-events: auto;
 }
-
+.ui [data-typing="true"] input {
+  flex: 1 1 14rem;
+  width: auto;
+}
+.ui [data-typing="true"] .line {
+  order: 1;
+  flex-basis: 100%;
+  font-size: 1.3rem;
+  line-height: 1.3;
+}
 /* ───────── 小視窗 ───────── */
 .veil {
   position: absolute;
   inset: 0;
   z-index: 5;
   display: grid;
+  /* 列高鎖在畫面裡，內容太長時視窗裡面捲，不會跑出去 */
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
-  background: rgb(90 59 46 / 0.35);
+  background: rgb(69 49 31 / 0.35);
 }
 /* 視窗開在安全區裡，暗幕要一路蓋到螢幕邊緣 */
 .ui main .veil,
 .hud .veil {
-  box-shadow: 0 0 0 10rem rgb(90 59 46 / 0.35);
+  box-shadow: 0 0 0 10rem rgb(69 49 31 / 0.35);
 }
 .hud .veil.thin {
   background: none;
   box-shadow: none;
 }
 .dialog {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1rem;
   width: 40rem;
   max-width: calc(100% - 3rem);
-  max-height: calc(100% - 1.6rem);
+  max-height: calc(100% - 1.2rem);
   padding: 1.6rem 1.8rem;
   border-radius: 2.6rem;
-  background: var(--cream);
+  background: var(--enamel);
   box-shadow:
-    inset 0 -0.5rem 0 var(--edge),
-    0 0.8rem 2.4rem rgb(90 59 46 / 0.3);
+    inset 0 -0.5rem 0 var(--cream-edge),
+    0 0.8rem 2.4rem rgb(69 49 31 / 0.3);
   animation: pop 0.18s ease-out;
 }
 .dialog.wide {
@@ -363,11 +846,76 @@ input::placeholder {
 }
 .dialog h2 {
   font-size: 2rem;
+  font-weight: 900;
   text-align: center;
+}
+.dialog .shut {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.8rem;
 }
 .dialog form {
   display: grid;
   gap: 1rem;
+}
+/*
+ * 能捲動的清單一律寫 pan-x pan-y，不要只寫一個方向：touch-action 的方向照手機螢幕算，
+ * 遊戲轉 90° 之後清單的「上下」在手指上是左右（試玩問題 40）。
+ * 也不要把另一個方向寫 overflow hidden：轉過來的清單 Chrome 會整個滑不動
+ */
+.notes > ol {
+  display: grid;
+  gap: 1.4rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.6rem 0.6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  list-style: none;
+}
+.notes h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+.notes small {
+  color: var(--ink-2);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.notes em {
+  padding: 0.2rem 0.9rem 0.3rem;
+  border-radius: 1rem;
+  background: var(--main);
+  color: #fff;
+  font-size: 1.2rem;
+  font-style: normal;
+}
+.notes ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notes ul li {
+  display: grid;
+  grid-template-columns: 4.6rem 1fr;
+  gap: 0.8rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.notes ul b {
+  align-self: start;
+  border-radius: 0.8rem;
+  background: var(--cream-2);
+  color: var(--ink-2);
+  text-align: center;
 }
 .who {
   display: flex;
@@ -375,7 +923,7 @@ input::placeholder {
   align-items: center;
   gap: 1.2rem;
   font-size: 2.6rem;
-  font-weight: 800;
+  font-weight: 900;
 }
 .who span {
   display: inline-flex;
@@ -396,199 +944,634 @@ input::placeholder {
   font-size: 1.5rem;
   font-weight: 700;
 }
+/* 音樂開關：音符下面寫「音樂」，和旁邊的圓按鈕一樣大 */
+.btn.tune {
+  flex: none;
+  flex-direction: column;
+  gap: 0;
+  width: max(4.6rem, 44px);
+  height: max(4.6rem, 44px);
+  padding: 0;
+  letter-spacing: 0;
+}
+.tune small {
+  font-size: 1.1rem;
+  line-height: 1.1;
+}
 .volume input {
-  height: 4.4rem;
+  height: max(4.4rem, 44px);
 }
 
 /* ───────── 換造型 ───────── */
 .look .side {
   width: 58%;
-  padding: 1.2rem 1.4rem;
-  gap: 1rem;
-  border-radius: 2.4rem;
-  background: rgb(255 250 241 / 0.9);
-  box-shadow: var(--shadow);
+  padding: 0.9rem 1.2rem;
+  gap: 0.7rem;
+  border-radius: 2rem;
+  background: var(--cream);
+  box-shadow:
+    0 0 0 0.25rem var(--cream-edge),
+    0 0.55rem 0 var(--wood-deep),
+    var(--shadow);
+  scrollbar-width: none;
   overflow-y: auto;
   overscroll-behavior: contain;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
 }
-.pick h3 {
-  font-size: 1.3rem;
-  margin-bottom: 0.4rem;
-  color: var(--soft-ink);
-}
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.8rem;
-}
-.chip,
-.swatch {
-  min-width: 4.4rem;
-  height: 4.4rem;
-  border: 0.3rem solid transparent;
-  border-radius: 2.2rem;
-  background: #fff;
-  box-shadow:
-    inset 0 -0.3rem 0 rgb(90 59 46 / 0.14),
-    0 0 0 0.1rem var(--edge);
-  font-size: 1.4rem;
-  font-weight: 700;
-}
-.chip {
-  padding: 0 1.3rem;
-}
-.chip.on,
-.swatch.on {
-  border-color: var(--coral);
-  box-shadow: inset 0 0 0 0.25rem #fff;
-}
-.chip.on {
-  background: #ffe3d8;
-}
-
-/* ───────── 大廳 ───────── */
-.code {
-  letter-spacing: 0.15em;
-  font-size: 2rem;
-}
-.code small {
-  letter-spacing: 0;
-}
-.lobby .side {
-  width: 57%;
-  gap: 0.8rem;
-}
-.tabs {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 0.6rem;
-}
-.tabs button {
-  height: 4.4rem;
-  border: 0;
-  border-radius: 2.2rem;
-  background: rgb(255 250 241 / 0.7);
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--soft-ink);
-}
-.tabs button.on {
-  background: var(--ink);
-  color: var(--cream);
-}
-.cards {
+/* 八個角色排四欄兩列，把名字欄以下的空間填滿 */
+.cast {
   flex: 1;
   min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 0.8rem;
 }
-.card {
+.chip {
   position: relative;
+  min-width: 0;
+  min-height: 44px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  border: 0.35rem solid transparent;
-  border-radius: 2rem;
-  background: var(--cream);
+  padding: 0.4rem 0.2rem 0.6rem;
+  border: 0.3rem solid transparent;
+  border-radius: 1.6rem;
+  background: #fff;
   box-shadow:
-    inset 0 -0.4rem 0 var(--edge),
-    var(--shadow);
-  overflow: hidden;
+    inset 0 -0.3rem 0 rgb(69 49 31 / 0.14),
+    0 0 0 0.1rem var(--cream-edge);
+  font-size: 1.4rem;
+  font-weight: 700;
 }
-.card i {
-  position: absolute;
-  top: 0;
-  left: 0;
-  min-width: 2.6rem;
-  padding: 0.3rem 0.8rem 0.4rem;
-  border-bottom-right-radius: 1.2rem;
-  background: var(--tint, #ef9a6b);
-  color: #fff;
-  font-size: 1.3rem;
-  font-style: normal;
-  font-weight: 800;
+/* 頭像跟著格子大小縮放；小圖只拍 160px，不放到超過它 */
+.chip .pic {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-height: 8rem;
 }
-.card.breakfast-shop {
-  --tint: #5fa3c8;
+.chip.on {
+  border-color: var(--main);
+  background: var(--sage-light);
+  box-shadow: inset 0 0 0 0.25rem #fff;
 }
-.card.granny-buffet {
-  --tint: #7fae5c;
+
+/* ───────── 大廳 ───────── */
+/* 木板：直紋用幾條很淡的線，不貼圖 */
+.signboard,
+.rack {
+  background:
+    linear-gradient(rgb(255 255 255 / 0.22), transparent 18%),
+    repeating-linear-gradient(
+      91deg,
+      transparent 0 4.3rem,
+      rgb(107 69 42 / 0.13) 4.3rem 4.45rem,
+      transparent 4.45rem 7.1rem,
+      rgb(107 69 42 / 0.09) 7.1rem 7.2rem
+    ),
+    linear-gradient(var(--wood-light), var(--wood));
 }
-.card b {
-  max-width: 100%;
-  padding: 0 0.4rem;
-  font-size: 1.5rem;
-  line-height: 1.2;
-}
-.card.on {
-  border-color: var(--coral);
-}
-.card.shut {
-  color: #a68b78;
-  background: #f1e3cf;
-}
-.chosen {
-  display: flex;
+.ui main.lobby {
+  display: grid;
+  grid-template-columns: 25.6rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 0.8rem;
+  padding: 0.7rem 0.8rem 0.8rem;
 }
-.about {
+.booth {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-height: 0;
+}
+.booth > header {
+  display: flex;
+  gap: 0.5rem;
+}
+/* 房號和邀請是同一顆按鈕：上面「房號」和邀請，下面四碼。旁邊多了音樂，寬度只剩 85 px */
+.btn.code {
   flex: 1;
   min-width: 0;
-  height: 6rem;
-  padding: 0.6rem 1.4rem;
-  border: 0;
-  border-radius: 2rem;
-  background: rgb(255 250 241 / 0.92);
-  box-shadow: var(--shadow);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: center;
+  gap: 0.2rem 0.3rem;
+  height: var(--hit);
+  padding: 0 0.6rem 0.2rem 0.9rem;
   text-align: left;
-  overflow: hidden;
 }
-.about b {
-  display: flex;
-  align-items: baseline;
-  gap: 0.8rem;
-  font-size: 1.5rem;
-  white-space: nowrap;
+.code small {
+  align-self: center;
+  font-size: 1.1rem;
+  line-height: 1;
 }
-.about small {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.code b {
+  grid-row: 2;
+  grid-column: 1 / 3;
+  font-size: 1.9rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.05em;
 }
-.about small,
-.recipe small,
-.result h2 small {
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: var(--soft-ink);
-}
-.menu {
+.code span {
+  grid-row: 1;
+  grid-column: 2;
   display: flex;
   align-items: center;
   gap: 0.2rem;
+  height: 1.7rem;
+  padding: 0 0.5rem 0 0.4rem;
+  border-radius: 0.9rem;
+  background: var(--mist-deep);
+  color: #fff;
+  font-size: 1.1rem;
+  line-height: 1;
 }
-.menu .pic {
-  width: 2.6rem;
-  height: 2.6rem;
+.code .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  stroke-width: 3;
 }
-.more {
+
+/* 自己：鏡子是透明的窗口，後面的 3D 畫面站著真的角色 */
+.me {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 0.4rem solid var(--wood-light);
+  border-radius: 1.6rem;
+  box-shadow:
+    0 0.4rem 0 var(--wood-deep),
+    var(--shadow);
+}
+.mirror {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 1.2rem 1.2rem 0 0;
+  box-shadow: inset 0 0.3rem 0.7rem rgb(69 49 31 / 0.18);
+}
+.self {
+  position: absolute;
+  inset: 0.4rem auto 0.1rem 0;
+  width: 12.6rem;
+}
+.mirror .tag {
+  position: absolute;
+  left: 12.4rem;
+  right: 0.6rem;
+  top: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.6rem;
+  margin: 0;
+}
+.tag b {
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 1.9rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.tag small {
+  padding: 0.1rem 0.6rem;
+  border-radius: 0.8rem;
+  background: var(--mist-deep);
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.tag span {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.mirror .tools {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.8rem;
+  display: flex;
+  gap: 0.6rem;
+}
+.tools .btn {
+  width: 5.4rem;
+  height: var(--hit);
+  padding: 0;
+  border-radius: 1.2rem;
+  font-size: 1.5rem;
+}
+.rack {
+  display: flex;
+  align-items: stretch;
+  height: max(5rem, 49px);
+  border-radius: 0 0 1.2rem 1.2rem;
+  box-shadow:
+    inset 0 0.3rem 0.5rem rgb(69 49 31 / 0.35),
+    inset 0 -0.5rem 0 var(--wood-deep);
+}
+.rack button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wood-dark);
+}
+.rack .step {
+  width: var(--hit);
+}
+.rack .step .icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  stroke-width: 3.4;
+}
+.rack .face {
+  flex: 1;
+  min-width: 44px;
+  padding-bottom: 0.4rem;
+}
+.rack .pic {
+  width: 4.2rem;
+  height: 3.6rem;
+}
+.rack .face.on {
+  margin: 0.2rem 0 0.3rem;
+  padding: 0;
+  border-radius: 1rem;
+  background: var(--enamel);
+  box-shadow: 0 0 0 0.25rem var(--main);
+}
+
+.friends {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.7rem;
+  height: 10.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.friends li > * {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 1.3rem;
+  background: linear-gradient(var(--cream) 0 6.6rem, var(--cream-2) 6.6rem);
+  box-shadow:
+    inset 0 0 0 0.2rem var(--cream-edge),
+    0 0.3rem 0 var(--wood-deep),
+    var(--shadow);
+  text-align: center;
+  overflow: hidden;
+}
+.friends .pic {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.5rem;
+  width: auto;
+  height: 7rem;
+}
+.friends b,
+.friends small {
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friends b {
+  bottom: 2rem;
+  padding-top: 0.2rem;
+  background: linear-gradient(transparent, var(--cream-2) 30%);
+  font-size: 1.4rem;
+}
+/* 這個人的代表色：和廚房裡的名牌、腳下的圈一樣 */
+.friends b::before {
+  content: "";
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: var(--seat);
+}
+.friends small {
+  bottom: 0.5rem;
+  color: var(--ink-2);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.friends .ready {
+  box-shadow:
+    inset 0 0 0 0.25rem var(--main),
+    0 0.3rem 0 var(--main-deep),
+    var(--shadow);
+}
+.friends .ready small {
+  color: var(--main-deep);
+}
+.friends .off .pic {
+  filter: grayscale(0.8);
+  opacity: 0.55;
+}
+.friends .off small {
+  color: var(--tomato);
+}
+.friends small .icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  stroke-width: 4;
+  vertical-align: -0.2rem;
+}
+.empty .pic {
+  height: 8rem;
+}
+/* 空位，和朋友的樣子還沒拍好的時候：灰色剪影 */
+.empty .pic,
+.friends .pic.shade {
+  filter: brightness(0) invert(0.62) sepia(0.3);
+  opacity: 0.45;
+}
+.empty span:last-child {
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  height: 3.2rem;
+  border-radius: 1rem;
+  background: var(--mist-deep);
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.empty .icon {
+  width: 1.7rem;
+  height: 1.7rem;
+  stroke-width: 3.4;
+}
+
+/* 選關：一個場地一塊招牌，往下捲 */
+.levels {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 1.6rem;
+  background: var(--cream);
+  box-shadow:
+    0 0 0 0.25rem var(--cream-edge),
+    0 0.55rem 0 var(--wood-deep),
+    var(--shadow);
+  overflow: hidden;
+}
+.shelf {
+  flex: 1;
+  min-height: 0;
+  padding: 0.8rem 0.9rem 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+.signboard {
+  display: flex;
+  align-items: center;
+  height: 4.4rem;
+  padding-left: 0.5rem;
+  border-radius: 1.2rem;
+  box-shadow:
+    inset 0 0 0 0.2rem rgb(107 69 42 / 0.35),
+    0 0.25rem 0 var(--wood-deep);
+}
+.signboard > .pic {
+  width: 5rem;
+  height: 4.8rem;
+  margin: -0.6rem 0.8rem -0.3rem 0;
+  filter: drop-shadow(0 0.2rem 0.2rem rgb(69 49 31 / 0.4));
+}
+.signboard h2 {
+  font-size: 2.1rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-shadow: 0 0.1rem 0 rgb(255 255 255 / 0.35);
+}
+.tally {
+  display: flex;
+  align-items: center;
+  height: 2.8rem;
   margin-left: auto;
+  padding: 0 0.8rem 0 0.3rem;
+  border-radius: 1.4rem;
+  background: rgb(255 250 238 / 0.85);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.tally .pic {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.tally small {
+  color: var(--ink-2);
+  font-size: 1.2rem;
+}
+.ask {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: max(4.4rem, 44px);
+  height: max(4.4rem, 44px);
+  border: 0;
+  background: none;
+  color: var(--mist-deep);
+  font-size: 2.1rem;
+  font-weight: 900;
+  isolation: isolate;
+}
+.ask::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  background: var(--enamel);
+  box-shadow: 0 0.2rem 0 var(--wood-deep);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem 0.7rem;
+  padding: 0.95rem 0 1.05rem;
+}
+.card {
+  display: grid;
+  grid-template: "stars thumb" 5.6rem "stars label" 3.2rem / 2.1rem minmax(0, 1fr);
+  padding: 0.45rem 0.45rem 0.3rem;
+  border: 0;
+  border-radius: 1.2rem;
+  background: var(--enamel);
+  box-shadow:
+    inset 0 0 0 0.18rem var(--cream-edge),
+    0 0.25rem 0 var(--cream-edge);
+  text-align: left;
+}
+.card.on {
+  background: #fff;
+  box-shadow:
+    0 0 0 0.32rem var(--main),
+    0 0.55rem 0 var(--main-deep);
+}
+.column {
+  grid-area: stars;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 6rem;
+  margin-left: -0.2rem;
+}
+.column .pic {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+.pic.thumb {
+  display: block;
+  border-radius: 0.8rem;
+  background: var(--mist-light);
+  overflow: hidden;
+}
+.pic.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card .thumb {
+  grid-area: thumb;
+  width: auto;
+  height: auto;
+}
+.label {
+  grid-area: label;
+  display: grid;
+  align-content: center;
+  margin-left: 0.2rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.label b {
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+/* 六個字的店名（商場美食廣場）在小手機上會比牌子寬 */
+.label b.long {
   font-size: 1.3rem;
-  text-decoration: underline;
-  text-underline-offset: 0.3rem;
+}
+.hard {
+  color: var(--sage-deep);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.hard.h3,
+.hard.h4 {
+  color: var(--mist-deep);
+}
+.hard.h5,
+.hard.h6 {
+  color: #a8502e;
+}
+.card.shut {
+  background: var(--cream-2);
+}
+.shut .thumb img {
+  filter: grayscale(0.75) brightness(1.05);
+  opacity: 0.55;
+}
+.shut .label b,
+.shut .label .hard {
+  color: var(--ink-2);
+}
+.shut .hard {
+  font-size: 1.1rem;
+}
+/* 選中的那一關，緊挨著開始鈕 */
+.chosen {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 0.9rem 0.9rem;
+  background: var(--sage-light);
+  box-shadow:
+    inset 0 0.25rem 0 var(--sage),
+    0 -0.4rem 0.8rem rgb(69 49 31 / 0.16);
+}
+.what {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.what .thumb {
+  flex: none;
+  width: 7.8rem;
+  height: 5.2rem;
+  box-shadow:
+    0 0 0 0.25rem var(--enamel),
+    0 0.3rem 0.5rem rgb(69 49 31 / 0.3);
+}
+.what > span:last-child {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.what b {
+  font-size: 1.9rem;
+  font-weight: 900;
+}
+.what small {
+  color: var(--ink-2);
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 .go {
   flex-direction: column;
   gap: 0.1rem;
-  min-width: 13rem;
-  height: 6rem;
-  border-radius: 3rem;
-  font-size: 2rem;
+  min-width: 13.4rem;
+  height: max(4.9rem, 44px);
+  font-size: 2.1rem;
+}
+.ways {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding-left: 2rem;
+  font-size: 1.45rem;
 }
 
 /* ───────── 做法 ───────── */
@@ -598,7 +1581,7 @@ input::placeholder {
   gap: 0.6rem;
   min-height: 0;
   overflow-y: auto;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
 }
 .recipe {
   display: flex;
@@ -606,7 +1589,7 @@ input::placeholder {
   gap: 1rem;
   padding: 0.4rem 1rem;
   border-radius: 1.6rem;
-  background: var(--paper);
+  background: var(--cream);
 }
 .recipe b {
   display: flex;
@@ -629,196 +1612,663 @@ input::placeholder {
   padding: 0.1rem 0.6rem;
   border-radius: 1rem;
   background: var(--ink);
-  color: var(--cream);
+  color: var(--enamel);
   font-size: 1.3rem;
   font-style: normal;
   font-weight: 700;
 }
 .part.ware {
-  color: var(--soft-ink);
+  color: var(--ink-2);
 }
 
-/* ───────── 開場 ───────── */
+/* ───────── 開場：提示卡 → 今日菜單 → 開工 ───────── */
 .intro {
   display: grid;
   place-items: center;
 }
-.intro .dialog {
-  /* 四道菜加說明要在最矮的手機上一眼看完 */
-  width: 62rem;
-  gap: 0.6rem;
-  padding: 1.2rem 1.6rem;
-  background: rgb(255 250 241 / 0.95);
+.place {
+  display: grid;
+  line-height: 1.25;
+  white-space: nowrap;
 }
-.intro .line {
-  text-align: center;
+.place small {
+  font-size: 1.2rem;
+  font-weight: 700;
 }
-.count {
-  min-height: 4rem;
-  font-size: 3.2rem;
-  font-weight: 800;
-  text-align: center;
-  color: var(--coral);
-}
-.count.big {
-  font-size: 12rem;
-  color: #fff;
-  -webkit-text-stroke: 1.4rem var(--coral);
-  paint-order: stroke fill;
-}
-
-/* ───────── 遊戲中 ───────── */
-.strip {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.8rem;
-  padding: 0.2rem 0.6rem 0;
-}
-.orders {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  gap: 0.5rem;
-}
-.order {
-  --mood: var(--green);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-width: 4.4rem;
-  height: 4.4rem;
-  padding: 0.2rem 0.4rem 0.6rem;
-  border: 0;
-  border-radius: 0.8rem 0.8rem 1.4rem 1.4rem;
-  background: var(--cream);
-  box-shadow:
-    inset 0 -0.2rem 0 var(--edge),
-    0 0.2rem 0.6rem rgb(90 59 46 / 0.2);
-  animation: drop 0.25s ease-out;
-}
-.order.yellow {
-  --mood: var(--yellow);
-}
-.order.red {
-  --mood: var(--red);
-}
-.order.late {
-  animation: shake 0.5s infinite;
-}
-.dishes {
-  display: flex;
-  justify-content: center;
-}
-.order .pic {
-  flex: 0 1 2.8rem;
-  min-width: 0;
-}
-.dish {
-  min-width: 0;
-}
-.dish.done {
-  position: relative;
-  opacity: 0.45;
-}
-.dish.done::after {
-  content: "✓";
-  position: absolute;
-  inset: 0;
-  color: var(--green);
-  font-size: 2.4rem;
+.place b {
+  font-size: 1.8rem;
   font-weight: 900;
 }
-.bar {
-  display: block;
-  height: 0.6rem;
-  border-radius: 0.3rem;
-  background: rgb(90 59 46 / 0.16);
+main.tip {
+  display: grid;
+  place-items: center;
+}
+.tip > .btn {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+}
+.card-tip {
+  display: flex;
+  align-items: center;
+  gap: 1.8rem;
+  width: 52rem;
+  max-width: calc(100% - 3rem);
+  padding: 1.4rem;
+  border-radius: 2rem;
+  background: var(--cream);
+  box-shadow:
+    inset 0 0 0 0.5rem var(--wood),
+    inset 0 0 0 0.65rem var(--wood-deep),
+    0 0.5rem 0 var(--wood-deep),
+    var(--shadow);
+}
+.card-tip .thumb {
+  flex: none;
+  width: 21rem;
+  height: 14rem;
+  border-radius: 1.2rem;
+}
+.card-tip > div {
+  flex: 1;
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+  padding-right: 0.8rem;
+}
+.card-tip p {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.card-tip small {
+  color: var(--ink-2);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.card-tip .row {
+  align-items: center;
+}
+.card-tip .bad {
+  color: var(--tomato);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.ui progress {
+  appearance: none;
+  width: 100%;
+  height: 1.1rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: var(--cream-edge);
   overflow: hidden;
 }
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--mood, var(--coral));
-  transform-origin: left;
+.ui progress::-webkit-progress-bar {
+  background: none;
 }
-.order em {
+.ui progress::-webkit-progress-value {
+  border-radius: 0.6rem;
+  background: var(--main);
+}
+.ui progress::-moz-progress-bar {
+  border-radius: 0.6rem;
+  background: var(--main);
+}
+/* 很快就載好時不要讓卡片閃一下：晚一點才淡進來（model/shop-load.ts 的 CARD_AFTER_MS） */
+.card-tip {
+  animation: settle 0.15s 0.25s both;
+}
+.card-tip .busy {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.spin {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 0.35rem solid var(--cream-edge);
+  border-top-color: var(--main);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+/* 關掉動畫效果的手機也要看得出還在載入 */
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation-duration: 3s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+.card-tip .files {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.card-tip .files small {
+  flex: none;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+  }
+}
+
+main.today {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.8rem 1rem 1rem;
+  background: rgb(58 42 28 / 0.4);
+  box-shadow: 0 0 0 10rem rgb(58 42 28 / 0.4);
+}
+.hanger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 64rem;
+  max-width: 100%;
+}
+/* 牌子的寬、成品和小圖的大小由 model/menu-fit.ts 算，這裡的內距要和那邊一致 */
+.hanger > .signboard {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  width: 100%;
+  height: 5.8rem;
+  padding: 0 1rem;
+  border-radius: 1.4rem;
+  box-shadow:
+    inset 0 0 0 0.25rem rgb(107 69 42 / 0.35),
+    0 0.5rem 0 var(--wood-deep),
+    0 0.9rem 1.2rem rgb(40 26 14 / 0.4);
+}
+.hanger .thumb {
+  grid-area: 1 / 1;
+  width: 7.2rem;
+  height: 4.8rem;
+  margin: 0;
+  filter: none;
+  box-shadow: 0 0 0 0.22rem var(--enamel);
+}
+.hanger .place {
+  grid-area: 1 / 1;
+  margin-left: 8.4rem;
+}
+.hanger h1 {
+  grid-column: 2;
+  font-size: 3.4rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  text-shadow: 0 0.12rem 0 rgb(255 255 255 / 0.4);
+  white-space: nowrap;
+}
+.targets {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  gap: 1rem;
+  padding: 0.4rem 1rem 0.3rem;
+  border-radius: 1.1rem;
+  background: var(--enamel);
+  box-shadow: 0 0.2rem 0 var(--wood-deep);
+}
+.targets > span {
+  display: grid;
+  justify-items: center;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.targets > span > span {
+  display: flex;
+}
+.targets .pic {
+  width: 1.9rem;
+  height: 1.9rem;
+  margin: 0 -0.25rem;
+}
+.hanger > ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+  margin: 2rem 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+.hanger li {
+  position: relative;
+  width: var(--card);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 0 0.6rem 1.1rem;
+  border-radius: 1.4rem;
+  background: var(--cream);
+  box-shadow:
+    inset 0 0 0 0.5rem var(--wood),
+    inset 0 0 0 0.65rem var(--wood-deep),
+    0 0.5rem 0 var(--wood-deep),
+    0 1rem 1.4rem rgb(40 26 14 / 0.4);
+  transform-origin: 50% -2.4rem;
+  animation: hang 0.55s both cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.hanger li:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.hanger li:nth-child(3) {
+  animation-delay: 0.16s;
+}
+.hanger li:nth-child(4) {
+  animation-delay: 0.24s;
+}
+@keyframes hang {
+  from {
+    opacity: 0;
+    transform: translateY(-3rem) rotate(-3deg);
+  }
+}
+/* 掛牌子的兩條繩子 */
+.hanger li::before,
+.hanger li::after {
+  content: "";
   position: absolute;
-  top: -0.1rem;
-  right: -0.3rem;
-  padding: 0 0.5rem;
-  border-radius: 0.9rem;
-  background: var(--red);
-  color: #fff;
+  top: -2.1rem;
+  width: 0.35rem;
+  height: 2.6rem;
+  border-radius: 0.2rem;
+  background: linear-gradient(90deg, #8a6a48, #e6cda4, #8a6a48);
+}
+.hanger li::before {
+  left: 2.6rem;
+}
+.hanger li::after {
+  right: 2.6rem;
+}
+.hanger .dish {
+  width: var(--dish);
+  height: calc(var(--dish) * 0.78);
+  margin: 1rem 0 0.3rem;
+  filter: drop-shadow(0 0.4rem 0.4rem rgb(69 49 31 / 0.3));
+}
+.hanger li > b {
+  margin-bottom: 0.4rem;
+  font-size: var(--name);
+  font-weight: 900;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.hanger li small {
+  margin-left: 0.5rem;
+  color: var(--ink-2);
   font-size: 1.2rem;
-  font-style: normal;
-  font-weight: 800;
+  font-weight: 700;
 }
-.order em.named {
-  background: #8b6fc4;
+.hanger .steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
 }
-.board {
+.hanger .prep {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.25rem 0.3rem;
+  border-radius: 1rem;
+  background: var(--mist-light);
+}
+.hanger .prep .pic {
+  width: var(--icon);
+  height: calc(var(--icon) * 0.94);
+}
+/* 五道菜以上排兩行：成品在左，名字和做法在右 */
+.two li {
+  grid-template: auto 1fr / var(--dish) minmax(0, 1fr);
+  column-gap: 0.4rem;
+  align-items: center;
+  padding: 0.7rem 0.6rem;
+}
+.two .dish {
+  grid-row: 1 / 3;
+  height: calc(var(--dish) * 0.8);
+  margin: 0;
+}
+.two li > b {
+  margin: 0 0 0.2rem;
+}
+.two .steps {
+  align-self: start;
+}
+.today > footer {
   display: flex;
   align-items: center;
   gap: 1rem;
-  height: 4.4rem;
-  padding: 0 1.4rem;
-  border-radius: 2.2rem;
-  background: var(--cream);
+  width: 64rem;
+  max-width: 100%;
+  min-height: 5.6rem;
+  margin-top: auto;
+  padding: 0.4rem 0.8rem 0.5rem;
+  border-radius: 1.6rem;
+  background: var(--enamel);
   box-shadow:
-    inset 0 -0.3rem 0 var(--edge),
-    var(--shadow);
+    0 0.4rem 0 var(--wood-deep),
+    0 0.8rem 1rem rgb(40 26 14 / 0.35);
+}
+.today footer > p:not(.hold) {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  /* 換行只換在標點後面 */
+  word-break: keep-all;
+}
+.today footer > p:not(.hold) b {
+  color: var(--main-deep);
+  font-weight: 900;
+}
+.today .crew {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.today .crew li {
+  position: relative;
+  width: 3.8rem;
+  height: 3.8rem;
+  border-radius: 50%;
+  background: var(--mist-light);
+  box-shadow: inset 0 0 0 0.25rem var(--cream-edge);
+}
+.today .crew .pic {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  opacity: 0.5;
+  overflow: hidden;
+}
+.today .crew .ok {
+  box-shadow: 0 0 0 0.25rem var(--main);
+}
+.today .crew .ok .pic {
+  opacity: 1;
+}
+.today .crew .off .pic {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+.today .crew .icon {
+  position: absolute;
+  right: -0.5rem;
+  bottom: -0.3rem;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0.25rem;
+  border-radius: 50%;
+  background: var(--main);
+  color: #fff;
+  stroke-width: 5;
+}
+.today .hold,
+.today .seen {
+  width: 13.4rem;
+}
+.today .seen {
+  flex-direction: column;
+  gap: 0;
+  height: max(4.7rem, 44px);
+  padding: 0;
+  font-size: 1.9rem;
+}
+.today .seen small {
+  font-size: 1.2rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.time {
-  font-size: 2.2rem;
-}
-.board.rush .time {
-  color: var(--red);
-  animation: beat 1s infinite;
-}
-.points {
+.hold {
   display: grid;
-  gap: 0.2rem;
-  width: 11rem;
+  text-align: center;
+  line-height: 1.35;
 }
-.points > b {
-  font-size: 1.5rem;
+.hold b {
+  overflow: hidden;
+  font-size: 1.6rem;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hold small {
+  color: var(--ink-2);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.shout {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 15rem;
   line-height: 1;
+}
+.shout.long {
+  font-size: 10rem;
+}
+.shout b {
+  font-weight: 900;
+  -webkit-text-stroke: 1.6rem var(--main);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0.7rem 0 var(--main-deep)) drop-shadow(0 1rem 1rem rgb(40 26 14 / 0.45));
+  animation: shout 0.35s both cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes shout {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+/* ───────── 遊戲中 ───────── */
+.score,
+.clock {
+  position: absolute;
+  top: 0.6rem;
+  border-radius: 1.8rem;
+  background: var(--enamel);
+  box-shadow:
+    inset 0 0 0 0.2rem var(--cream-edge),
+    0 0.25rem 0 var(--wood-deep),
+    var(--shadow);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.score {
+  left: 0.6rem;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.4rem;
+  width: 9.2rem;
+  height: 5.2rem;
+  padding: 0.4rem 0.9rem 0.6rem 0.5rem;
+  border-radius: 1.6rem;
+}
+.score > .pic {
+  width: 2.8rem;
+  height: 2.6rem;
+}
+.score > b {
+  font-size: 2.5rem;
+  font-weight: 900;
 }
 .track {
   position: relative;
-  display: block;
-  height: 0.8rem;
-  margin-right: 0.9rem;
+  grid-column: 1 / -1;
+  height: 0.7rem;
+  margin: 0 0.8rem 0 0.4rem;
   border-radius: 0.4rem;
-  background: rgb(90 59 46 / 0.16);
+  background: var(--cream-2);
+  box-shadow: inset 0 0.1rem 0.2rem rgb(69 49 31 / 0.2);
 }
 .track > i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--gold);
-  transform-origin: left;
-  transition: transform 0.3s;
+  background: var(--yolk);
+  transition: width 0.3s;
 }
-.notch {
+.track > span {
   position: absolute;
   top: 50%;
-  translate: -50% -55%;
-  line-height: 0;
 }
-.left {
+.track .pic {
   position: absolute;
-  top: 5.2rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  margin: -0.9rem;
+  filter: drop-shadow(0 0.1rem 0.1rem rgb(69 49 31 / 0.5));
+}
+/* 時間和暫停同一排：時間在左、暫停在右，一樣高。位置和大小對齊 model/bubbles.ts 的 hudBoxes */
+.clock {
+  right: calc(0.6rem + var(--hit) + max(0.8rem, 8px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 8.6rem;
+  height: var(--hit);
+  padding: 0 1rem 0 0.9rem;
+}
+.time {
+  font-size: 2.2rem;
+  font-weight: 900;
+}
+.time.rush {
+  color: var(--late);
+  animation: beat 1s infinite;
+}
+.hud .pause {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+}
+.hud .btn.round {
+  width: var(--hit);
+  height: var(--hit);
+  min-width: 0;
+  min-height: 0;
+}
+.hands {
+  position: absolute;
+  top: 6.6rem;
   left: 0.6rem;
+}
+/* 手上拿的東西＋放下：右邊、暫停下面的長圓柱，和暫停隔開才不會按錯。位置和大小對齊 model/hold.ts 的 holdBox */
+.hud .btn.holding {
+  position: absolute;
+  top: calc(0.6rem + var(--hit) + 1.2rem);
+  right: 0.6rem;
+  justify-content: flex-start;
+  gap: 0.2rem;
+  width: 10.4rem;
+  height: max(5.2rem, 48px);
+  min-width: 0;
+  min-height: 0;
+  padding: 0 0.5rem 0 0.3rem;
+  border-radius: 3rem;
+}
+/* 橫的會蓋住右牆的工作站時改直的（model/hold.ts 決定） */
+.hud .btn.holding.tall {
+  right: 0.2rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  width: max(4.8rem, 46px);
+  height: 8.4rem;
+  padding: 0.2rem 0 0.4rem;
+  border-radius: 2.4rem;
+}
+.holding.tall span {
+  flex: none;
+  width: 100%;
+}
+.holding.tall b {
+  font-size: 1.1rem;
+  line-height: 1.2rem;
+}
+.holding .pic {
+  flex: none;
+  width: 3.8rem;
+  height: 4.2rem;
+}
+.holding.tall .pic {
+  width: 3.6rem;
+  height: 3.4rem;
+}
+.holding span {
   display: grid;
-  gap: 0.8rem;
+  flex: 1;
+  justify-items: center;
+  min-width: 0;
+  text-align: center;
+}
+/* 名字最多兩行 */
+.holding b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1.1rem;
+  line-height: 1.35rem;
+  white-space: normal;
+  /* 兩行一樣長：「裹粉的／雞腿」，不要只剩一個字掉下去 */
+  text-wrap: balance;
+}
+/* 「乾淨盤子 ×2」只在空格換行，不要拆成「乾淨盤／子」 */
+.holding b.stack {
+  word-break: keep-all;
+}
+.holding small {
+  color: var(--mist-deep);
+  font-size: 1.1rem;
+  line-height: 1.4rem;
+}
+.hand.face .pic {
+  width: 4rem;
+  height: 4rem;
+  margin-top: -0.4rem;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.btn.hand small {
+  position: absolute;
+  bottom: -0.35rem;
+  left: 50%;
+  translate: -50%;
+  padding: 0 0.6rem;
+  border-radius: 0.7rem;
+  background: var(--mist-deep);
+  color: #fff;
+  font-size: 1.15rem;
+  line-height: 1.5rem;
 }
 .emotes {
   position: absolute;
-  top: 5.2rem;
+  top: 6.6rem;
   left: 6rem;
   z-index: 2;
   display: grid;
@@ -826,172 +2276,636 @@ input::placeholder {
   gap: 0.6rem;
   padding: 0.8rem;
   border-radius: 2rem;
-  background: var(--cream);
+  background: var(--enamel);
   box-shadow: var(--shadow);
 }
 .emotes button {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  height: 4.4rem;
+  height: var(--hit);
   padding: 0 1.2rem;
   border: 0;
   border-radius: 1.4rem;
-  background: var(--paper);
+  background: var(--cream);
   font-size: 1.5rem;
   font-weight: 700;
 }
+
+/* 只給螢幕報讀聽的字 */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* 食譜欄：一整條木檯，鋪滿到螢幕邊緣和 Home 條。高度和 model/view.ts 的 railHeight 一致；
+   盤子和菜名凸出上緣不超過 model/bubble-plan.ts 的 LIP，不然會蓋到站在前面的客人 */
+.rail {
+  position: absolute;
+  bottom: calc(-1 * var(--low));
+  left: calc(-1 * var(--l));
+  right: calc(-1 * var(--r));
+  height: calc(max(4.8rem, 44px) + var(--low));
+  padding: 0 calc(0.8rem + var(--r)) var(--low) calc(0.8rem + var(--l));
+  background:
+    linear-gradient(rgb(255 255 255 / 0.22), transparent 18%),
+    repeating-linear-gradient(
+      91deg,
+      transparent 0 4.3rem,
+      rgb(107 69 42 / 0.13) 4.3rem 4.45rem,
+      transparent 4.45rem 7.1rem,
+      rgb(107 69 42 / 0.09) 7.1rem 7.2rem
+    ),
+    linear-gradient(var(--wood-light), var(--wood));
+  box-shadow:
+    inset 0 0.35rem 0 rgb(255 240 214 / 0.45),
+    0 -0.3rem 0.8rem rgb(69 49 31 / 0.35);
+  touch-action: none;
+}
+/* 間距改了，recipe-bar.tsx 的 iconSize 要跟著改 */
+.rail-cards {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 1rem;
+}
+.rail-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 44px;
+  height: max(4.8rem, 44px);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.dome {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 5.1rem;
+  height: 5.1rem;
+  margin: -0.75rem -1.3rem 0 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #fff 0, var(--enamel) 42%, var(--cream-2) 100%);
+  box-shadow:
+    inset 0 0 0 0.22rem #fff,
+    0 0 0 0.22rem var(--mist-deep),
+    0 0.45rem 0.6rem rgb(69 49 31 / 0.45);
+}
+.dome .pic {
+  width: 4.2rem;
+  height: 3.8rem;
+}
+.rail-card.on .dome {
+  box-shadow:
+    inset 0 0 0 0.22rem #fff,
+    0 0 0 0.35rem var(--yolk),
+    0 0.45rem 0.6rem rgb(69 49 31 / 0.45);
+}
+.tray {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 3.9rem;
+  margin-top: 0.3rem;
+  /* 只有一樣料的菜，托盤也要比菜名寬，下一道菜的盤子才不會蓋到名字 */
+  min-width: calc(var(--name, 0) * 1.3rem + 2.6rem);
+  padding: 0.2rem 0.6rem 0 1.8rem;
+  border-radius: 0 1.2rem 1.2rem 0;
+  background: rgb(77 48 26 / 0.36);
+  box-shadow:
+    inset 0 0.25rem 0.4rem rgb(60 36 18 / 0.45),
+    0 0.12rem 0 rgb(255 255 255 / 0.4);
+}
+.tray > b {
+  position: absolute;
+  top: -1.15rem;
+  left: 1.9rem;
+  padding: 0 0.7rem;
+  border-radius: 0.7rem;
+  background: var(--enamel);
+  box-shadow:
+    0 0 0 0.12rem var(--mist-deep),
+    0 0.2rem 0.3rem rgb(69 49 31 / 0.35);
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1.7rem;
+  white-space: nowrap;
+}
+.chain {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.chain + .chain::before {
+  content: "";
+  width: 0.25rem;
+  height: 2.2rem;
+  margin-right: 0.3rem;
+  border-radius: 0.2rem;
+  background: rgb(255 240 214 / 0.55);
+}
+.chain .pic {
+  display: contents;
+}
+.chain img {
+  width: auto;
+  height: auto;
+  max-width: calc(var(--icon) * var(--widest));
+  max-height: var(--icon);
+}
+.rail img {
+  filter: drop-shadow(0 0.12rem 0.1rem rgb(50 30 14 / 0.4));
+}
+/* 四道菜：盤子和間距小一點，省下的寬度給小圖 */
+.rail-cards.tight {
+  gap: 0.5rem;
+}
+.tight .dome {
+  width: 5rem;
+  height: 5rem;
+  margin: -0.7rem -1.3rem 0 0;
+}
+.tight .dome .pic {
+  width: 4.1rem;
+  height: 3.7rem;
+}
+.tight .tray {
+  gap: 0.2rem;
+  min-width: calc(var(--name, 0) * 1.3rem + 2.7rem);
+  padding: 0.2rem 0.4rem 0 1.5rem;
+}
+.tight .tray > b {
+  left: 1.6rem;
+}
+.tight .chain + .chain::before {
+  width: 0.2rem;
+  margin: 0 0.05rem 0 0;
+}
+
 .news {
   position: absolute;
-  top: 5.2rem;
+  bottom: calc(max(4.8rem, 44px) + 1.8rem);
   left: 6rem;
   right: 6rem;
   display: grid;
   justify-items: center;
   gap: 0.4rem;
 }
+/* 另一區在下面的關卡：食譜欄上面那一排留給邊緣提示 */
+.stacked .news {
+  bottom: calc(max(4.8rem, 44px) + 4.6rem);
+}
+/* 客人站在下緣的櫃檯關卡：下面是訂單泡泡，提示改放上面，讓開「客人叫你收錢」那一條 */
+.below .news {
+  top: 3.7rem;
+  bottom: auto;
+}
 .news p {
   padding: 0.5rem 1.4rem;
   border-radius: 1.6rem;
-  background: rgb(255 250 241 / 0.94);
+  background: rgb(255 253 247 / 0.94);
   box-shadow: var(--shadow);
   font-size: 1.4rem;
   font-weight: 700;
 }
-.news .coach {
-  background: var(--ink);
-  color: var(--cream);
+/* 教學提示：上緣正中間，半透明，幾秒後淡掉（model/bubbles.ts 的 coachBox 要對齊） */
+.coach {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.5s,
+    visibility 0.5s;
 }
-.news .call {
-  background: #8b6fc4;
+/* 底很透，看得到後面的廚房；字靠一圈深色陰影撐住 */
+.coach span {
+  max-width: 100%;
+  /* 左右窄一點：最窄的框一行要放得下「點客人的桌子，」 */
+  padding: 0.3rem 0.5rem;
+  border-radius: 1.35rem;
+  background: rgb(69 49 31 / 0.5);
   color: #fff;
-  font-size: 1.6rem;
-  animation: beat 0.8s infinite;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.6rem;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow:
+    0 0 0.2rem rgb(69 49 31),
+    0 0.1rem 0.3rem rgb(69 49 31),
+    0 0 0.1rem rgb(69 49 31);
 }
-.news .bar {
-  --mood: #ffe08a;
-  height: 0.5rem;
-  margin-top: 0.3rem;
+/* 每一句自成一塊，放得下就整句同一行；句子裡只在 <wbr>（詞的交界）換行 */
+.coach i {
+  display: inline-block;
+  max-width: 100%;
+  font-style: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
-
-/* ───────── 結算 ───────── */
-.result .side {
-  width: 50%;
-  justify-content: space-between;
-  gap: 0.4rem;
-  padding: 1.2rem 1.6rem;
-  border-radius: 2.4rem;
-  background: rgb(255 250 241 / 0.94);
+.coach.off {
+  opacity: 0;
+  visibility: hidden;
+}
+/* 中途才來：上緣中間（model/bubbles.ts 的 waitingBox 要對齊），泡泡會避開 */
+.meanwhile {
+  position: absolute;
+  top: 0.6rem;
+  left: 50%;
+  display: grid;
+  gap: 0.2rem;
+  width: 19rem;
+  padding: 0.5rem 0.8rem 0.6rem;
+  border-radius: 1.6rem;
+  background: var(--mist-deep);
   box-shadow:
-    inset 0 -0.5rem 0 var(--edge),
+    inset 0 0 0 0.2rem rgb(255 255 255 / 0.35),
     var(--shadow);
-  overflow-y: auto;
-  touch-action: pan-y;
+  color: #fff;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  translate: -50% 0;
 }
-.result h2 {
+.meanwhile b {
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+.meanwhile small {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.hud .exit {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+}
+/* ───────── 結算 ───────── */
+/* 角色站在出餐檯上，後面是剛剛那間廚房（很小的一張圖放大，自然就是模糊的） */
+#stage.counter {
+  background:
+    linear-gradient(#f0cf9f, #f0cf9f) bottom 5.1rem left / 100% 0.35rem no-repeat,
+    repeating-linear-gradient(
+      91deg,
+      transparent 0 4.3rem,
+      rgb(107 69 42 / 0.13) 4.3rem 4.45rem,
+      transparent 4.45rem 7.1rem,
+      rgb(107 69 42 / 0.09) 7.1rem 7.2rem
+    )
+    bottom left / 100% 5.4rem no-repeat,
+    linear-gradient(var(--wood-light), var(--wood)) bottom left / 100% 5.4rem no-repeat,
+    linear-gradient(transparent 55%, rgb(69 49 31 / 0.28)) bottom 5.4rem left / 100% 100% no-repeat,
+    var(--view, none) center / cover no-repeat,
+    var(--mist-light);
+}
+main.result {
   display: flex;
-  align-items: baseline;
   justify-content: center;
-  gap: 0.8rem;
-  font-size: 1.8rem;
+  padding-top: 0.8rem;
 }
-.medal {
-  display: flex;
-  justify-content: center;
-  gap: 0.8rem;
-}
-.medal span {
+.mate {
+  position: absolute;
+  bottom: calc(-1 * var(--low, 0px));
   display: grid;
   justify-items: center;
-  animation: star 0.4s both cubic-bezier(0.3, 1.6, 0.5, 1);
+  align-content: start;
+  height: 5.4rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  translate: -50% 0;
 }
-.medal .star {
-  width: 5.6rem;
-  height: 5.6rem;
-  stroke-width: 1.2;
+.mate b {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 0.9rem;
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--seat) 76%, #1b120a);
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.medal small {
+.mate small {
+  margin-top: 0.2rem;
+  color: #3b2414;
   font-size: 1.2rem;
-  color: var(--soft-ink);
+  font-weight: 700;
+  white-space: nowrap;
 }
-.total {
+.prize {
+  position: absolute;
+  bottom: calc(5rem - var(--low, 0px));
+  translate: -50% 0;
+}
+.prize .pic {
+  width: 11rem;
+  height: 8.4rem;
+  filter: drop-shadow(0 0.5rem 0.4rem rgb(69 49 31 / 0.35));
+}
+.bill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 30.4rem;
+  height: calc(100% - 0.8rem);
+  padding: 0.9rem 1.8rem 1.1rem;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: var(--enamel);
+  filter: drop-shadow(0 0.5rem 0.8rem rgb(50 32 16 / 0.35));
+}
+/* 撕下來的鋸齒邊 */
+.bill::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 0.8rem;
+  background: conic-gradient(from 135deg at 50% 0, var(--enamel) 90deg, transparent 0) 0 0 / 1.6rem 0.8rem;
+}
+/* 矮的手機放不下時中間可以捲，按鈕一直在 */
+.sheet {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -1.8rem;
+  padding: 0 1.8rem;
+  overflow-y: auto;
+  touch-action: pan-x pan-y;
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+.bill .eased {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: center;
+}
+.bill header {
   display: flex;
   align-items: baseline;
-  justify-content: center;
-  gap: 0.6rem;
+  justify-content: space-between;
+  padding-bottom: 0.5rem;
+  border-bottom: 0.2rem solid var(--ink);
+}
+.bill h1 {
+  font-size: 2.2rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+.bill header p {
   font-size: 1.5rem;
+  font-weight: 700;
+}
+.bill header small {
+  margin-left: 0.6rem;
+  color: var(--ink-2);
+  font-size: 1.2rem;
+}
+.bill ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.8rem 0 0.7rem;
+  list-style: none;
+}
+.bill li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bill li,
+.bill .total {
+  animation: print 0.25s both ease-out;
+}
+@keyframes print {
+  from {
+    opacity: 0;
+    transform: translateY(-0.8rem);
+  }
+}
+.bill li i {
+  flex: 1;
+  border-bottom: 0.15rem dotted var(--cream-edge);
+}
+.bill li b {
+  color: var(--main-deep);
+  font-weight: 900;
+}
+.bill .loss b {
+  color: var(--tomato);
+}
+.bill .total {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.6rem 0 0.2rem;
+  border-top: 0.15rem solid var(--cream-edge);
+  font-size: 1.7rem;
+  font-weight: 700;
 }
 .total b {
-  font-size: 2.8rem;
+  font-size: 3.6rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
-.total small {
-  font-size: 1.3rem;
-  color: var(--soft-ink);
+.stamp {
+  position: absolute;
+  left: 6.2rem;
+  top: 0.5rem;
+  padding: 0.2rem 0.9rem;
+  border: 0.28rem solid var(--tomato);
+  border-radius: 0.7rem;
+  color: var(--tomato);
+  font-size: 1.7rem;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  rotate: -9deg;
+  animation: stamp 0.25s both cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-.lines {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.1rem 2rem;
-  font-size: 1.4rem;
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.4);
+  }
 }
-.lines li {
+.medals {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 0.4rem;
 }
-.praise {
+.medals > span {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.1rem 2rem;
-  font-size: 1.3rem;
-  color: var(--soft-ink);
+  justify-items: center;
 }
-.praise b {
-  margin-right: 0.6rem;
+.medals > span > span {
+  position: relative;
+  display: block;
+}
+.medals .pic {
+  display: block;
+  width: 7rem;
+  height: 7rem;
+}
+.medals > span:nth-child(2) .pic {
+  width: 7.8rem;
+  height: 7.8rem;
+}
+.medals > span:nth-child(2) {
+  margin-top: -0.8rem;
+}
+.lit {
+  position: absolute;
+  inset: 0;
+  animation: star 0.4s both cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.medals small {
+  margin-top: -0.2rem;
+  color: var(--ink-2);
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.medals .on small {
+  color: var(--yolk-deep);
+  font-weight: 900;
+}
+.next {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-align: center;
+}
+.next b {
   color: var(--ink);
+  font-size: 1.6rem;
+  font-weight: 900;
 }
-.saved {
-  margin-right: auto;
-  font-size: 1.3rem;
-  color: var(--soft-ink);
+.next small {
+  margin-left: 0.8rem;
+  padding-left: 0.8rem;
+  border-left: 0.15rem solid var(--cream-edge);
+  font-size: 1.2rem;
 }
-.saved.new {
-  color: var(--coral);
-  font-size: 1.5rem;
-  font-weight: 800;
+/* 扣分的項目多的時候擠一點 */
+.long ul {
+  gap: 0.1rem;
+  padding: 0.5rem 0 0.4rem;
+}
+.long li {
+  font-size: 1.45rem;
+}
+.bill.long .total {
+  padding-top: 0.4rem;
+}
+.long .total b {
+  font-size: 3.2rem;
+}
+.long .medals {
+  margin-top: 0.2rem;
+}
+.long .medals .pic,
+.long .medals > span:nth-child(2) .pic {
+  width: 5.8rem;
+  height: 5.8rem;
+}
+.long .medals > span:nth-child(2) {
+  margin-top: 0;
+}
+.bill footer {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  align-items: center;
+  gap: 1rem;
+  margin-top: auto;
+}
+
+.bill footer.wait {
+  visibility: hidden;
+}
+.bill footer .btn {
+  height: max(4.9rem, 44px);
+  padding: 0;
+  font-size: 1.7rem;
+}
+.bill footer .main {
+  font-size: 1.9rem;
 }
 
 /* ───────── 其他 ───────── */
+/* 要蓋過「把手機轉成橫的」：邀請連結多半是直著打開，不然看不到為什麼進不去 */
 .toast {
   position: absolute;
   bottom: calc(1.2rem + var(--low, 0px));
   left: 50%;
-  z-index: 9;
+  z-index: 30;
   max-width: 80%;
   padding: 0.9rem 2rem;
   border-radius: 2.2rem;
   background: var(--ink);
-  color: var(--cream);
+  color: var(--enamel);
   font-size: 1.5rem;
   font-weight: 700;
   translate: -50% 0;
   animation: rise 0.2s ease-out;
 }
-.wait,
-.boot {
+/* 遊戲中：蓋在食譜欄那一帶。食譜欄以上整片是廚房，人、名牌、訂單泡泡哪裡都可能在（問題 26） */
+.hud ~ .toast {
+  bottom: calc(var(--low, 0px) + 0.2rem);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 1.2rem;
-  padding-bottom: 3rem;
-  font-size: 1.8rem;
-  font-weight: 700;
+  height: calc(max(4.8rem, 44px) - 0.4rem);
+  padding-block: 0;
+  white-space: nowrap;
 }
-.boot {
+.lost {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 46%;
+  top: 0.8rem;
+  left: 50%;
+  z-index: 25;
+  padding: 0.6rem 1.8rem;
+  border-radius: 2rem;
+  background: var(--late);
+  color: var(--enamel);
+  font-size: 1.4rem;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+.sorry {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1.2rem;
+  height: 100%;
+  padding: 2rem;
+  font-size: 1.6rem;
+  text-align: center;
 }
 .rotate {
   position: absolute;
@@ -1003,7 +2917,7 @@ input::placeholder {
   justify-content: center;
   gap: 1.6rem;
   padding: 2rem;
-  background: #fbe9d0;
+  background: var(--cream-2);
   text-align: center;
   font-size: 1.5rem;
 }
@@ -1015,8 +2929,238 @@ input::placeholder {
   height: 11rem;
   border: 0.6rem solid var(--ink);
   border-radius: 1.4rem;
-  background: linear-gradient(var(--coral) 0 0) center / 60% 60% no-repeat var(--cream);
+  background: linear-gradient(var(--main) 0 0) center / 60% 60% no-repeat var(--enamel);
   animation: tilt 2.4s infinite;
+}
+
+.rotate .full {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+  padding-top: 1.6rem;
+  border-top: 0.2rem solid var(--cream-edge);
+}
+
+/* ───────── 加到主畫面的教學：直的兩欄、橫的一排 ───────── */
+.guide {
+  position: absolute;
+  inset: 0;
+  z-index: 21;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  background: var(--cream-2);
+  font-size: 1.4rem;
+}
+.guide > * {
+  margin: 0.7rem 1.4rem;
+}
+.guide header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.guide header img {
+  width: 4.4rem;
+  height: 4.4rem;
+  border-radius: 1.1rem;
+  box-shadow: var(--shadow);
+}
+.guide h2 {
+  font-size: 2rem;
+  line-height: 1.25;
+}
+.guide header p {
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+.guide .room {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 0.8rem;
+  padding: 0.4rem 1.2rem;
+  border-radius: 1.2rem;
+  background: var(--enamel);
+  box-shadow: inset 0 0 0 0.25rem var(--yolk);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.guide .room b {
+  grid-area: 1 / 2 / span 2;
+  font-size: 3rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+.guide .room span {
+  max-width: 15rem;
+  color: var(--ink-2);
+  font-size: 1.2rem;
+}
+.guide ol {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  justify-content: center;
+  gap: 0.8rem;
+  min-height: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0.7rem;
+  border-radius: 1.6rem;
+  background: var(--enamel);
+  box-shadow: inset 0 -0.3rem 0 var(--cream-edge);
+}
+.guide li svg {
+  flex: 1;
+  min-height: 0;
+  /* 兩邊留給左上角的數字 */
+  max-width: calc(100% - 5.6rem);
+}
+/* 只在標點旁邊換行，「以網頁 App 打開」這種要找的字不會斷成兩半 */
+.guide li p {
+  max-width: 100%;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.guide li b {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--main);
+  color: var(--on-main);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.guide footer {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 1.2rem;
+  margin-bottom: 1rem;
+}
+.guide footer .soft {
+  font-size: 1.4rem;
+}
+.guide.tall {
+  grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+/* 沒有房號時第二列空著，其他的不能往上遞補：會變成按鈕被拉長 */
+.guide.tall footer {
+  grid-row: 4;
+}
+.guide.tall ol {
+  grid-row: 3;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+}
+/* 只有兩步：上下疊，圖在左字在右，不會變成又高又空的兩條 */
+.guide.tall ol:not(:has(li:nth-child(3))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.guide.tall ol:not(:has(li:nth-child(3))) li {
+  flex-direction: row;
+  justify-content: center;
+  gap: 1.6rem;
+  font-size: 1.7rem;
+}
+.guide.tall ol:not(:has(li:nth-child(3))) li svg {
+  flex: 0 1 40%;
+  height: 100%;
+  max-height: 22rem;
+}
+.guide.tall ol:not(:has(li:nth-child(3))) li p {
+  flex: 0 1 46%;
+  text-align: left;
+}
+.guide.tall .room {
+  justify-content: space-between;
+}
+.guide.tall .room span {
+  max-width: none;
+}
+.guide .case {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+}
+.guide .shop {
+  fill: var(--mist-light);
+}
+.guide .bar,
+.guide .sheet {
+  fill: #fff;
+  stroke: var(--cream-edge);
+  stroke-width: 1;
+}
+.guide .apps {
+  fill: var(--mist);
+}
+.guide .line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.guide .line.soft {
+  stroke: var(--cream-edge);
+  stroke-width: 2.4;
+}
+.guide .line.dots {
+  stroke-width: 2.4;
+}
+.guide .pick {
+  fill: color-mix(in srgb, var(--main) 14%, #fff);
+  stroke: var(--main);
+  stroke-width: 1.4;
+}
+/* 綠色按鈕上不用再圈一圈 */
+.guide .key ~ .finger circle {
+  display: none;
+}
+.guide .key {
+  fill: var(--main);
+}
+.guide .line.on-key {
+  stroke: #fff;
+}
+.guide .on {
+  fill: var(--main);
+}
+.guide .knob {
+  fill: #fff;
+}
+.guide .finger circle {
+  fill: color-mix(in srgb, var(--main) 22%, transparent);
+  stroke: var(--main);
+  stroke-width: 1.6;
+}
+.guide .finger path {
+  fill: #ffe3c7;
+  stroke: var(--ink);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
 }
 
 @keyframes pop {
@@ -1064,9 +3208,21 @@ input::placeholder {
     transform: rotate(-90deg);
   }
 }
+@media (max-height: 340px) {
+  .dialog {
+    gap: 0.6rem;
+    padding: 1rem 1.4rem;
+  }
+  .look .side {
+    gap: 0.4rem;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
 }

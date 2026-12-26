@@ -1,6 +1,6 @@
 import { env, exports } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_LOOK } from '../../src/shared/look.ts';
+import { lookFor } from '../../src/shared/look.ts';
 import {
   api,
   type Client,
@@ -22,11 +22,26 @@ describe('玩家資料', () => {
     const p = newPlayer('小明');
     await register(p);
     await register(p);
-    const look = { ...DEFAULT_LOOK, skin: 5 };
+    const look = { who: 5 };
     const put = await api('PUT', '/api/me', { as: p, body: { name: ' 大明 ', look: { ...look, hat: 99 } } });
     expect(put.body).toEqual({ name: '大明', look, login: null, records: [] });
     expect((await api('GET', '/api/me', { as: p })).body).toEqual(put.body);
     expect(put.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('資料庫裡還是舊角色的人：讀到時換成固定的新角色並存回去', async () => {
+    const p = await register(newPlayer('老玩家'));
+    const old = JSON.stringify({ skin: 2, hat: 4, apron: 5, who: 0 });
+    await env.DB.prepare('UPDATE players SET look = ?2 WHERE id = ?1').bind(p.id, old).run();
+    expect((await api('GET', '/api/me', { as: p })).body).toMatchObject({ look: lookFor(p.id) });
+    const saved = await env.DB.prepare('SELECT look FROM players WHERE id = ?').bind(p.id).first('look');
+    expect(JSON.parse(saved as string)).toEqual(lookFor(p.id));
+  });
+
+  it('舊版頁面上傳舊角色：存成固定的新角色', async () => {
+    const p = newPlayer('舊頁面');
+    const put = await api('PUT', '/api/me', { as: p, body: { name: p.name, look: { hat: 3, who: 0 } } });
+    expect(put.body).toMatchObject({ look: lookFor(p.id) });
   });
 
   it('同時送兩次註冊也只有一個玩家', async () => {
@@ -90,6 +105,18 @@ describe('來源與限流', () => {
     await res.text();
   });
 
+  it('開發時自訂 WEB_PORT / PORT 代理也可以用', async () => {
+    const res = await exports.default.fetch(
+      new Request('http://127.0.0.1:8797/api/rooms', {
+        method: 'POST',
+        headers: { origin: 'http://localhost:5179' },
+      }),
+    );
+    expect(res.status).toBe(201);
+    expect(res.headers.get('access-control-allow-origin')).toBe('http://localhost:5179');
+    await res.text();
+  });
+
   it('同一個 IP 一直猜房號會被擋，過一分鐘恢復', async () => {
     const headers = { 'cf-connecting-ip': '203.0.113.7' };
     const code = await newRoom();
@@ -100,9 +127,10 @@ describe('來源與限流', () => {
     expect(seen.at(-1)).toBe(429);
     // 猜中也看不到
     expect((await guess(code)).status).toBe(429);
-    const blocked: Client = await RoomClient.open(code, newPlayer(), '', headers);
-    await until(() => blocked.error, 'err');
-    expect(blocked.error).toBe('rate-limit');
+    // 但同一個 Wi-Fi 上拿著對的代碼的朋友照樣進得去
+    const friend: Client = await RoomClient.open(code, newPlayer(), '', headers);
+    friend.hello();
+    await until(() => friend.me === 0, 'welcome');
     // 別人不受影響
     expect(
       (await api('GET', `/api/rooms/${code}`, { headers: { 'cf-connecting-ip': '203.0.113.8' } })).status,
@@ -110,4 +138,24 @@ describe('來源與限流', () => {
     skip(61_000);
     expect((await guess(code)).status).toBe(200);
   });
+
+  it('一般請求用完額度不影響進房；進房自己也有上限', async () => {
+    const headers = { 'cf-connecting-ip': '203.0.113.20' };
+    const code = await newRoom();
+    const me = newPlayer();
+    // 計數每分鐘歸零，測試可能剛好跨過去，所以一直試到被擋為止
+    const query = async () => (await api('GET', '/api/me', { as: me, headers })).status;
+    let tries = 0;
+    while ((await query()) !== 429) if (++tries > 130) throw new Error('一般請求沒有上限');
+    const enter = async () => {
+      const c = await RoomClient.open(code, me, '', headers);
+      c.hello();
+      await until(() => c.me === 0 || c.error, 'welcome');
+      c.ws.close(1000, '');
+      return c.error;
+    };
+    expect(await enter()).toBeNull();
+    tries = 0;
+    while ((await enter()) !== 'rate-limit') if (++tries > 130) throw new Error('進房沒有上限');
+  }, 20_000);
 });

@@ -1,0 +1,15 @@
+/* 顏色和字型用遊戲的那一份；這裡只留給宇挑的其他組合 */
+@import '../../src/client/play/theme.css';
+
+/* 另外兩組給宇挑，只換「可以按」的顏色：?theme=mist、?theme=yolk */
+[data-theme='mist'] {
+  --main: #3f7690;
+  --main-light: #6298b1;
+  --main-deep: #28526a;
+}
+[data-theme='yolk'] {
+  --main: #f0ae37;
+  --main-light: #f9c866;
+  --main-deep: #a8690c;
+  --on-main: #3b2414;
+}

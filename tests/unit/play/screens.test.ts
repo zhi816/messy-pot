@@ -1,0 +1,294 @@
+import { describe, expect, it } from 'vitest';
+import {
+  COUNTER_NEW_ORDER_TICKS,
+  createScreenLayout,
+  crossViaNearestMat,
+  edgeToOtherScreen,
+  isCellInScreen,
+  isDoorMat,
+  nearestDoorMat,
+  offScreenAlerts,
+  resolveScreen,
+  resolveTapCell,
+  screenAfterReconnect,
+  stepAcrossMat,
+} from '../../../src/client/play/model/screens.ts';
+import type { Json } from '../../../src/shared/entities.ts';
+import { cellOf, cellX, cellY } from '../../../src/shared/grid.ts';
+import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
+import { parseLevel } from '../../../src/shared/levels/parse.ts';
+import { cookTicks } from '../../../src/shared/sim/cooking.ts';
+import { RULES } from '../../../src/shared/sim/rules.ts';
+import type {
+  CallWire,
+  GuestWalkWire,
+  OrderWire,
+  PartyWire,
+  StationWire,
+} from '../../../src/shared/sim/types.ts';
+
+const setEnt = <T>(m: Map<string, Json>, key: string, value: T) => m.set(key, value as unknown as Json);
+
+describe('雙畫面模型（model/screens.ts）', () => {
+  it('30 關全部可初始化：雙畫面關卡（共 7 關）的門墊與 doors 一致，其餘 23 關為單畫面', () => {
+    let twoCount = 0;
+    for (const lv of LEVELS) {
+      const map = parseLevel(lv);
+      const layout = createScreenLayout(lv, map);
+      if ((lv.screens?.length ?? 0) === 2) {
+        twoCount += 1;
+        expect(layout.split, lv.id).not.toBeNull();
+        expect(layout.screens).toHaveLength(2);
+        expect(layout.mats.length, lv.id).toBeGreaterThanOrEqual(2);
+        const expected = lv.doors!.map(([x, y]) => cellOf(map.grid, x, y));
+        expect(layout.mats, lv.id).toEqual(expected);
+        expect(offScreenAlerts(layout, new Map(), 0, 0, 0)).toEqual([]);
+      } else {
+        expect(layout.split, lv.id).toBeNull();
+        expect(layout.screens).toHaveLength(1);
+        expect(layout.mats).toEqual([]);
+        expect(edgeToOtherScreen(layout, 0)).toBeNull();
+        expect(resolveScreen(layout, { x: 2, y: 2 }, 0)).toBe(0);
+      }
+    }
+    expect(twoCount).toBe(7);
+  });
+
+  it('1-5 與 1-6（上下兩區）：走過門墊自己的畫面切換、隊友跨區不影響自己、站共用排不閃動', () => {
+    const l16 = levelById('1-6')!;
+    const map = parseLevel(l16);
+    const layout = createScreenLayout(l16, map);
+    expect(layout.split).toEqual({ axis: 'y', seam: 7, lowIndex: 0, highIndex: 1 });
+    expect(layout.zones).toEqual(['宴席', '廚房']);
+    expect(edgeToOtherScreen(layout, 0)).toBe('bottom');
+    expect(edgeToOtherScreen(layout, 1)).toBe('top');
+
+    // 我在廚房（y=8 → 1），隊友在宴席（y=4 → 0）
+    let mine = resolveScreen(layout, { x: 6, y: 8 }, 1);
+    const mate = resolveScreen(layout, { x: 6, y: 4 }, 1);
+    expect(mine).toBe(1);
+    expect(mate).toBe(0);
+
+    // 我走上門墊（y=7）：維持原畫面不閃動
+    mine = resolveScreen(layout, { x: 1, y: 7 }, mine);
+    expect(mine).toBe(1);
+
+    // 踏過門墊進到宴席第一格（y=6）：立刻切到 0
+    mine = resolveScreen(layout, { x: 1, y: 6 }, mine);
+    expect(mine).toBe(0);
+
+    // 隊友再怎麼跨區，我自己的畫面不受影響
+    expect(resolveScreen(layout, { x: 6, y: 5 }, mine)).toBe(0);
+    expect(screenAfterReconnect(layout, { x: 6, y: 9 })).toBe(1);
+    expect(screenAfterReconnect(layout, { x: 6, y: 2 })).toBe(0);
+
+    // 1-5 同樣驗證
+    const l15 = levelById('1-5')!;
+    const layout15 = createScreenLayout(l15, parseLevel(l15));
+    expect(layout15.split).toEqual({ axis: 'y', seam: 7, lowIndex: 0, highIndex: 1 });
+    expect(layout15.zones).toEqual(['樓上廚房', '樓下客席']);
+  });
+
+  it('3-6（左右兩區）：走過門墊左右切換，且地圖外 stand 座標正確歸到右邊畫面', () => {
+    const l36 = levelById('3-6')!;
+    const map = parseLevel(l36);
+    const layout = createScreenLayout(l36, map);
+    expect(layout.split).toEqual({ axis: 'x', seam: 11, lowIndex: 0, highIndex: 1 });
+    expect(layout.zones).toEqual(['大鍋廚房', '便當檯']);
+    expect(edgeToOtherScreen(layout, 0)).toBe('right');
+    expect(edgeToOtherScreen(layout, 1)).toBe('left');
+
+    let mine = screenAfterReconnect(layout, { x: 3, y: 1 });
+    expect(mine).toBe(0);
+    // 踩上門墊（x=11, y=1）保持 0；跨到 (12, 1) 切到 1
+    mine = resolveScreen(layout, { x: 11, y: 1 }, mine);
+    expect(mine).toBe(0);
+    mine = resolveScreen(layout, { x: 12, y: 1 }, mine);
+    expect(mine).toBe(1);
+    // 斷線重連回到左側
+    expect(screenAfterReconnect(layout, { x: 4, y: 6 })).toBe(0);
+    expect(screenAfterReconnect(layout, { x: 15, y: 2 })).toBe(1);
+  });
+
+  it('門墊不能停：點門墊回對面第一格且可走；點另一區回 null；共用排兩邊都看得到也點得到', () => {
+    const l16 = levelById('1-6')!;
+    const map = parseLevel(l16);
+    const layout = createScreenLayout(l16, map);
+
+    const mat = cellOf(map.grid, 1, 7);
+    expect(isDoorMat(layout, mat)).toBe(true);
+    // 從廚房（1）點門墊 → 走到宴席第一格（1, 6）
+    const toHall = resolveTapCell(layout, mat, 1);
+    expect(toHall).toBe(cellOf(map.grid, 1, 6));
+    expect(map.grid.walk[toHall!]).toBe(1);
+    // 從宴席（0）點門墊 → 走到廚房第一格（1, 8）
+    const toKitchen = resolveTapCell(layout, mat, 0);
+    expect(toKitchen).toBe(cellOf(map.grid, 1, 8));
+    expect(map.grid.walk[toKitchen!]).toBe(1);
+
+    // 共用排上的出餐檯（5, 7）：兩邊都在範圍內
+    const sharedCounter = cellOf(map.grid, 5, 7);
+    expect(isCellInScreen(layout, 0, sharedCounter)).toBe(true);
+    expect(isCellInScreen(layout, 1, sharedCounter)).toBe(true);
+
+    // 另一區非共用排不可直接點
+    expect(resolveTapCell(layout, cellOf(map.grid, 6, 3), 1)).toBeNull();
+    expect(resolveTapCell(layout, cellOf(map.grid, 6, 10), 0)).toBeNull();
+
+    // 3-6 點最近門墊並跨過去
+    const l36 = levelById('3-6')!;
+    const map36 = parseLevel(l36);
+    const layout36 = createScreenLayout(l36, map36);
+    const nearTop = nearestDoorMat(layout36, cellOf(map36.grid, 5, 1))!;
+    expect([cellX(map36.grid, nearTop), cellY(map36.grid, nearTop)]).toEqual([11, 1]);
+    const cross = crossViaNearestMat(layout36, cellOf(map36.grid, 5, 1), 0)!;
+    expect([cellX(map36.grid, cross), cellY(map36.grid, cross)]).toEqual([12, 1]);
+    expect(stepAcrossMat(layout36, nearTop, 1)).toBe(cellOf(map36.grid, 10, 1));
+  });
+
+  it('邊緣提示 offScreenAlerts：四種事件、同類合併、忽略共用排、自己被點名排最前', () => {
+    const l16 = levelById('1-6')!;
+    const map = parseLevel(l16);
+    const layout = createScreenLayout(l16, map);
+    const chairs = map.stations.filter((s) => s.kind === 'chair');
+    const stoves = map.stations.filter((s) => s.kind === 'stove');
+    const sharedCounter = map.byCell.get(cellOf(map.grid, 5, 7))!;
+
+    const ent = new Map<string, Json>();
+    // 1. 宴席（screen 0）有 2 位等待點餐、1 位已點過餐（不算新點餐）
+    setEnt<OrderWire>(ent, 'o1', {
+      r: ['plain-noodles'],
+      got: 0,
+      b: 0,
+      d: 1000,
+      n: 1000,
+      at: chairs[0]!.id,
+      ask: 1,
+    });
+    setEnt<OrderWire>(ent, 'o2', {
+      r: ['plain-noodles'],
+      got: 0,
+      b: 0,
+      d: 1000,
+      n: 1000,
+      at: chairs[1]!.id,
+      ask: 1,
+    });
+    setEnt<OrderWire>(ent, 'o3', { r: ['plain-noodles'], got: 0, b: 0, d: 1000, n: 1000, at: chairs[2]!.id });
+    // 2. 宴席有 1 位客人正從門走進來
+    setEnt<GuestWalkWire>(ent, 'w4', { id: 4, at: chairs[3]!.id, k0: 10, k1: 40 });
+    // 3. 宴席有指名結帳叫到我自己（seat = 0）
+    setEnt<CallWire>(ent, 'n', { at: chairs[0]!.id, seat: 0, k: 10, g: 100, pay: 40, tip: 10 });
+    // 4. 共用排（y=7）著火不算另一區
+    setEnt<StationWire>(ent, sharedCounter.id, { fire: 1 });
+
+    // 從廚房（1）看宴席（0）：自己被點名排第一
+    const fromKitchen = offScreenAlerts(layout, ent, 10, 0, 1);
+    expect(fromKitchen.map((a) => [a.kind, a.count, a.urgent, a.edge])).toEqual([
+      ['call', 1, true, 'top'],
+      ['order', 2, false, 'top'],
+      ['guest', 1, false, 'top'],
+    ]);
+    expect(fromKitchen[0]!.label).toBe('宴席　結帳');
+    expect(fromKitchen[1]!.label).toBe('宴席　新點餐 ×2');
+
+    // 廚房（1）有 1 爐快燒焦 + 1 爐著火；從宴席（0）看過去應合併成 burn ×2
+    const warnTick = cookTicks('boil') + RULES.warnTicks + 1;
+    setEnt<StationWire>(ent, stoves[0]!.id, { fire: 1 });
+    setEnt<StationWire>(ent, stoves[1]!.id, { cook: { p: 'noodle', s: 1, k: 0 } });
+    const fromHall = offScreenAlerts(layout, ent, warnTick, 0, 0);
+    expect(fromHall).toEqual([
+      {
+        screen: 1,
+        zone: '廚房',
+        edge: 'bottom',
+        kind: 'burn',
+        count: 2,
+        urgent: false,
+        label: '廚房　快燒焦 ×2',
+      },
+    ]);
+
+    // 3-6 櫃檯關：從左側備料區（0）看右側（1）的 stand 客人；新點餐只亮入座後 3 秒（60 ticks）
+    const l36 = levelById('3-6')!;
+    const layout36 = createScreenLayout(l36, parseLevel(l36));
+    const ent36 = new Map<string, Json>();
+    setEnt<OrderWire>(ent36, 'o1', { r: ['tray-egg'], got: 0, b: 0, d: 500, n: 500, stand: 2 });
+    setEnt<GuestWalkWire>(ent36, 'w2', { id: 2, stand: 4, k0: 0, k1: 20 });
+    expect(
+      offScreenAlerts(layout36, ent36, COUNTER_NEW_ORDER_TICKS - 1, 0, 0).map((a) => [a.kind, a.edge]),
+    ).toEqual([
+      ['order', 'right'],
+      ['guest', 'right'],
+    ]);
+    expect(
+      offScreenAlerts(layout36, ent36, COUNTER_NEW_ORDER_TICKS, 0, 0).map((a) => [a.kind, a.edge]),
+    ).toEqual([['guest', 'right']]);
+  });
+
+  it('W30：雙畫面關卡（4-6、5-6）的大桌在另一區時，邊緣提示會顯示倒數與先收桌', () => {
+    for (const id of ['4-6', '5-6']) {
+      const lv = levelById(id)!;
+      const layout = createScreenLayout(lv, parseLevel(lv));
+      const party = lv.party![0]!;
+      const ent = new Map<string, Json>();
+      setEnt<PartyWire>(ent, 't0', { table: party.table, size: party.size, k0: 0, k1: 240, in: 0 });
+
+      // 玩家在廚房（1），大桌在用餐區（0）：看到倒數提示
+      const countdown = offScreenAlerts(layout, ent, 0, 0, 1);
+      expect(countdown).toHaveLength(1);
+      expect(countdown[0]!.kind).toBe('party');
+      expect(countdown[0]!.urgent).toBe(false);
+      expect(countdown[0]!.label).toContain(`${party.size} 位 12`);
+
+      // 玩家和大桌在同一區（0）：不顯示邊緣提示
+      expect(offScreenAlerts(layout, ent, 0, 0, 0)).toEqual([]);
+
+      // 倒數完但桌子上有髒盤：顯示 urgent 先收桌
+      setEnt<PartyWire>(ent, 't0', {
+        table: party.table,
+        size: party.size,
+        k0: 0,
+        k1: 240,
+        in: 0,
+        wait: 'clean',
+      });
+      const delayed = offScreenAlerts(layout, ent, 250, 0, 1);
+      expect(delayed[0]!.kind).toBe('party');
+      expect(delayed[0]!.urgent).toBe(true);
+      expect(delayed[0]!.label).toContain('先收桌');
+
+      // 倒數完但沒有髒盤（有人在坐或客人太多）：顯示非 urgent 等位中
+      setEnt<PartyWire>(ent, 't0', {
+        table: party.table,
+        size: party.size,
+        k0: 0,
+        k1: 240,
+        in: 0,
+        wait: 'wait',
+      });
+      const waiting = offScreenAlerts(layout, ent, 250, 0, 1);
+      expect(waiting[0]!.kind).toBe('party');
+      expect(waiting[0]!.urgent).toBe(false);
+      expect(waiting[0]!.label).toContain('等位中');
+
+      // 放棄後 短暫顯示非 urgent 不來了
+      setEnt<PartyWire>(ent, 't0', {
+        table: party.table,
+        size: party.size,
+        k0: 0,
+        k1: 240,
+        in: 0,
+        gone: 1,
+      });
+      const gone = offScreenAlerts(layout, ent, 250, 0, 1);
+      expect(gone[0]!.kind).toBe('party');
+      expect(gone[0]!.urgent).toBe(false);
+      expect(gone[0]!.label).toContain('不來了');
+
+      // 已經開始進門（in > 0）：不再顯示 party 提示
+      setEnt<PartyWire>(ent, 't0', { table: party.table, size: party.size, k0: 0, k1: 240, in: 1 });
+      expect(offScreenAlerts(layout, ent, 260, 0, 1)).toEqual([]);
+    }
+  });
+});

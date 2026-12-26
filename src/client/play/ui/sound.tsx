@@ -1,39 +1,58 @@
 import { MUSIC_ON } from '../../audio/index.ts';
 import type { Store } from '../store.ts';
-import { Button, Dialog } from './parts.tsx';
+import { Button, Dialog, Icon } from './parts.tsx';
 
-/** 兩條音量。音樂預設關，多半是邊通話邊玩 */
+/** 音樂開關：首頁、大廳、暫停都看得到，按一下就開或關。開著是綠底音符，關著是劃掉的音符 */
+export function MusicSwitch({ store }: { store: Store }) {
+  const on = store.audio.settings.value.music > 0;
+  return (
+    <Button
+      store={store}
+      kind={on ? 'main' : 'soft'}
+      class="tune"
+      label={on ? '關掉音樂' : '打開音樂'}
+      onClick={() => store.audio.set({ music: on ? 0 : MUSIC_ON })}
+    >
+      <Icon name={on ? 'music' : 'musicOff'} />
+      <small>音樂</small>
+    </Button>
+  );
+}
+
+/** 兩條音量。預設都開著；多半是邊通話邊玩，所以隨時關得掉 */
 export function SoundRows({ store }: { store: Store }) {
   const { settings } = store.audio;
-  const row = (title: string, key: 'sfx' | 'music', usual: number) => {
-    const v = settings.value[key];
-    return (
+  const { sfx, music } = settings.value;
+  const slider = (title: string, key: 'sfx' | 'music') => (
+    <input
+      type="range"
+      min={0}
+      max={1}
+      step={0.05}
+      value={settings.value[key]}
+      aria-label={`${title}音量`}
+      onInput={(e) => store.audio.set({ [key]: Number(e.currentTarget.value) })}
+      onChange={() => store.audio.ui('tap')}
+    />
+  );
+  return (
+    <>
       <div class="volume">
         <Button
           store={store}
           kind="quiet"
-          icon={v > 0 ? 'sound' : 'mute'}
-          label={v > 0 ? `關掉${title}` : `打開${title}`}
-          onClick={() => store.audio.set({ [key]: v > 0 ? 0 : usual })}
+          icon={sfx > 0 ? 'sound' : 'mute'}
+          label={sfx > 0 ? '關掉音效' : '打開音效'}
+          onClick={() => store.audio.set({ sfx: sfx > 0 ? 0 : 0.6 })}
         />
-        <span>{title}</span>
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={v}
-          aria-label={`${title}音量`}
-          onInput={(e) => store.audio.set({ [key]: Number(e.currentTarget.value) })}
-          onChange={() => store.audio.ui('tap')}
-        />
+        <span>音效</span>
+        {slider('音效', 'sfx')}
       </div>
-    );
-  };
-  return (
-    <>
-      {row('音效', 'sfx', 0.6)}
-      {row('音樂', 'music', MUSIC_ON)}
+      <div class="volume">
+        <MusicSwitch store={store} />
+        <span>{music > 0 ? '開著' : '關著'}</span>
+        {slider('音樂', 'music')}
+      </div>
     </>
   );
 }

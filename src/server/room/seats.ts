@@ -1,7 +1,7 @@
 import { NET, ROOM } from '../../shared/config.ts';
 import type { Look } from '../../shared/look.ts';
 import { randomSecret, sameSecret } from '../auth.ts';
-import type { RoomData, SeatData } from './state.ts';
+import { isIdle, type RoomData, type SeatData } from './state.ts';
 
 export interface Joiner {
   /** 合併後的 ID；沒註冊時等於 rawPid */
@@ -10,12 +10,18 @@ export interface Joiner {
   keyHash: string;
   /** 資料庫確認過密鑰 */
   proven: boolean;
+  /** 這個 ID 什麼時候建立的（真實時間）；還沒登記是 null */
+  since: number | null;
   name: string;
   look: Look;
   token?: string | undefined;
 }
 
-export type SeatChoice = { seat: SeatData } | { error: 'full' | 'denied' };
+/** moved：這個座位還給原本的人，現在坐著的要換位子 */
+export type SeatChoice = { seat: SeatData; moved?: boolean } | { error: 'full' | 'denied' };
+
+/** 斷線後過一下才發現，所以比離線時間早這麼多建立的 ID 也算「剛建立」 */
+const JUST_MADE_MS = 60_000;
 
 /**
  * 決定進來的人坐哪裡，並把座位登記到他名下。
@@ -33,14 +39,29 @@ export function takeSeat(
     if (!who.proven && !sameSecret(mine.keyHash, who.keyHash)) return { error: 'denied' };
     return { seat: settle(mine, who) };
   }
+  // 座位被拿著憑證的人接走了，而原本的 ID 又回來：代表那不是同一支手機被清掉資料，是朋友點了網址列的連結
+  const lent = data.seats.find(
+    ({ prev }) => prev?.pid === who.pid && (who.proven || sameSecret(prev.keyHash, who.keyHash)),
+  );
+  if (lent) {
+    Object.assign(lent, { token: randomSecret(), prev: null });
+    return { seat: settle(lent, who), moved: true };
+  }
 
   // 2. 帶著座位憑證、但 ID 不同：同一台裝置的儲存空間被清掉了（Messenger 內建瀏覽器）。
-  //    網址可能被轉貼出去，所以只在那個座位沒有連線時才認，並換掉憑證
+  //    憑證寫在網址裡，直接複製網址列的連結給朋友就會帶出去，所以只在這些情況認：正在玩、那個座位沒有
+  //    連線、而且這個 ID 是離線之後才建立的（儲存空間清掉後，網頁一打開就會登記新的訪客）。
+  //    早就有 ID 的是另一個人。在大廳（通常是傳連結的時候）換個座位沒有損失
   const token = who.token;
-  if (token) {
+  if (token && !isIdle(data)) {
     const lost = data.seats.find((s) => sameSecret(s.token, token));
-    if (lost && !hasSocket(lost.i)) {
-      lost.token = randomSecret();
+    const leftAt = data.epoch + (lost?.offSince ?? now);
+    const other = who.since !== null && who.since < leftAt - JUST_MADE_MS;
+    if (lost && !other && !hasSocket(lost.i)) {
+      Object.assign(lost, {
+        token: randomSecret(),
+        prev: lost.prev ?? { pid: lost.pid, keyHash: lost.keyHash },
+      });
       return { seat: settle(lost, who) };
     }
   }
@@ -52,6 +73,7 @@ export function takeSeat(
         i,
         ...identity(who),
         token: randomSecret(),
+        prev: null,
         order: data.nextOrder++,
         on: false,
         offSince: now,
@@ -60,6 +82,7 @@ export function takeSeat(
         seq: 0,
         left: false,
         waived: false,
+        late: false,
       };
       data.seats.push(seat);
       return { seat };
@@ -73,7 +96,7 @@ export function takeSeat(
     .filter((s) => s.left || (idle && s.offSince !== null && now - s.offSince >= NET.seatStealMs))
     .sort((a, b) => Number(b.left) - Number(a.left) || (a.offSince ?? 0) - (b.offSince ?? 0))[0];
   if (!spare) return { error: 'full' };
-  spare.token = randomSecret();
+  Object.assign(spare, { token: randomSecret(), prev: null });
   spare.order = data.nextOrder++;
   spare.ready = false;
   return { seat: settle(spare, who) };

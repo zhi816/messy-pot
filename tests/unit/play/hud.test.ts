@@ -1,12 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { COACH } from '../../../src/client/play/model/coach.ts';
+import { coachSeen } from '../../../src/client/play/model/hints.ts';
 import {
   boardView,
   callView,
   clock,
   coachLine,
   floatOf,
+  howTo,
   itemName,
   levelViews,
+  MAX_STARS,
   menuOf,
   orderViews,
   partSteps,
@@ -15,17 +19,17 @@ import {
   toastOf,
   wareName,
 } from '../../../src/client/play/model/hud.ts';
-import { LOOK_ROWS, missingLooks } from '../../../src/client/play/model/looks.ts';
 import type { Json } from '../../../src/shared/entities.ts';
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
-import { LOOK_OPTIONS } from '../../../src/shared/look.ts';
+import { RELEASE } from '../../../src/shared/levels/release.ts';
 import type { ResultInfo } from '../../../src/shared/protocol.ts';
+import { parsePart, recipeOf } from '../../../src/shared/recipes.ts';
 import { play } from '../../helpers/play.ts';
 
 const world = (o: Record<string, unknown>) =>
   new Map(Object.entries(o)) as unknown as ReadonlyMap<string, Json>;
 const first = levelById('1-1')!;
-const board = { score: 0, end: null, len: 3600, marks: [50, 100, 150], served: 0, missed: 0 };
+const board = { score: 0, end: 3600, len: 3600, marks: [50, 100, 150], served: 0, missed: 0 };
 
 describe('訂單', () => {
   it('照出現順序排，耐心變少就換顏色', () => {
@@ -42,7 +46,7 @@ describe('訂單', () => {
     expect(orderViews(e, 990)[1]!.mood).toBe('red');
     expect(orderViews(e, 5000)[1]!.left).toBe(0);
   });
-  it('教學關還沒開始倒數時耐心是滿的', () => {
+  it('客人自己去夾菜的路上（不計時）耐心是滿的', () => {
     expect(
       orderViews(world({ o1: { r: ['tomato-soup'], got: 0, b: 0, d: null, n: 900 } }), 9999)[0]!.left,
     ).toBe(1);
@@ -56,7 +60,11 @@ describe('分數與時間', () => {
     expect(at(0, 0)).toMatchObject({ stars: 0, next: 50, seconds: 180, rush: false });
     expect(at(100, 3100)).toMatchObject({ stars: 2, next: 150, seconds: 25, rush: true });
     expect(at(400, 3600)).toMatchObject({ stars: 3, next: null, fill: 1, seconds: 0 });
-    expect(boardView(world({ g: board }), 50)!.seconds).toBeNull();
+    // 門檻 50／100／150：三顆星在 1/3、2/3、1，每一段照自己的進度爬
+    expect(at(25, 0).fill).toBeCloseTo(1 / 6);
+    expect(at(50, 0).fill).toBeCloseTo(1 / 3);
+    expect(at(125, 0).fill).toBeCloseTo(2.5 / 3);
+    expect(at(-20, 0).fill).toBe(0);
     expect([clock(180), clock(65), clock(5)]).toEqual(['3:00', '1:05', '0:05']);
   });
   it('指名結帳的剩餘時間', () => {
@@ -100,6 +108,65 @@ describe('教學提示', () => {
     expect(say({ h: { t: 'plate', c: [] } })).toMatch(/盛起來/);
     expect(say({ h: { t: 'plate', c: [`boil(${raw}+)`] } })).toMatch(/出餐口/);
   });
+  it('先組合再烤的披薩，每一步都說得出人看得懂的話', () => {
+    const pizza = LEVELS.find((l) => l.id === '4-1')!;
+    const tell = (chef: object, stations: object = {}) =>
+      coachLine(world({ g: board, c0: { x: 0, y: 0, f: 0, ...chef }, ...stations }), pizza, 0)!;
+    const on = (p: string) => ({ s9: { i: { t: 'food', p } } });
+    const hold = (p: string) => ({ h: { t: 'food', p } });
+    const all = 'dough&mozzarella+&tomato+';
+    const lines = [
+      [tell({}), /麵團箱/],
+      [tell(hold('dough')), /空檯面/],
+      [tell({}, on('dough')), /番茄箱/],
+      [tell(hold('tomato'), on('dough')), /砧板/],
+      [tell(hold('tomato+'), on('dough')), /疊上去/],
+      [tell(hold('tomato+')), /空檯面/],
+      [tell({}, on('dough&tomato+')), /起司|莫/],
+      [tell({}, on(all)), /拿去烤/],
+      [tell(hold(all)), /烤箱/],
+      [tell({}, { s9: { cook: { p: all, s: 3, k: 5 } } }), /盤子/],
+      [tell({ h: { t: 'plate', c: [] } }), /盛起來/],
+      [tell({ h: { t: 'plate', c: [`bake(${all})`] } }), /桌子/],
+    ] as const;
+    for (const [line, want] of lines) {
+      expect(line).toMatch(want);
+      expect(line).not.toMatch(/[a-z&+]/);
+    }
+  });
+  it('客人還沒點餐，先叫人去點', () => {
+    const pizza = LEVELS.find((l) => l.id === '4-1')!;
+    const e = (ask: object) =>
+      world({ g: board, c0: { x: 0, y: 0, f: 0 }, o1: { r: ['x'], got: 0, d: null, n: 1, ...ask } });
+    expect(coachLine(e({ ask: 1 }), pizza, 0)).toMatch(/點餐/);
+    expect(coachLine(e({}), pizza, 0)).toMatch(/麵團箱/);
+  });
+  it('自助餐：先送空盤，再照存量補餐檯', () => {
+    const bay = LEVELS.find((l) => l.id === '5-1')!;
+    const [fries, leg] = ['fries', 'fried-drumstick'];
+    const bufs = {
+      s1: { buf: { dish: fries, stock: 1, cap: 5 } },
+      s2: { buf: { dish: leg, stock: 0, cap: 3 } },
+    };
+    const tell = (chef: object, more: object = {}) =>
+      coachLine(world({ g: board, c0: { x: 0, y: 0, f: 0, ...chef }, ...bufs, ...more }), bay, 0)!;
+    const guest = { o1: { r: [fries], got: 0, d: null, n: 1, buf: { s: 'plate' } } };
+    const done = recipeOf(leg!).parts[0]!;
+    const lines = [
+      [tell({}, guest), /空盤.*客人/],
+      [tell({ h: { t: 'plate', c: [] } }, guest), /空盤端給/],
+      [tell({}), /雞腿箱.*餐檯/],
+      [tell({ h: { t: 'food', p: 'drumstick' } }), /砧板|炸鍋/],
+      [tell({ h: { t: 'food', p: done } }), /餐檯.*雞腿/],
+      [tell({ h: { t: 'plate', c: [done] } }), /餐檯.*雞腿/],
+      [tell({}, { s9: { cook: { p: parsePart(done).item, s: 1 } } }), /炸鍋.*雞腿/],
+      [tell({ h: { t: 'plate', c: [], d: 1 } }), /水槽/],
+    ] as const;
+    for (const [line, want] of lines) {
+      expect(line).toMatch(want);
+      expect(line).not.toMatch(/[a-z&+]|出餐口/);
+    }
+  });
   it('送出第一道菜、或不是教學關，就不再出現', () => {
     expect(coachLine(world({ g: { ...board, served: 1 }, c0: { x: 0, y: 0, f: 0 } }), first, 0)).toBeNull();
     expect(
@@ -113,13 +180,16 @@ describe('教學提示', () => {
         inspect: (g) => {
           const e = world(g.entities());
           if ((e.get('g') as unknown as typeof board).served > 0) return;
-          expect(coachLine(e, level, 0), `${level.id} tick ${g.tick}`).toBeTruthy();
+          const line = coachLine(e, level, 0);
+          expect(line, `${level.id} tick ${g.tick}`).toBeTruthy();
+          // 一行放得下：每個字寬 COACH.font，左右各留 1.2rem
+          expect(line!.length * COACH.font + 24, line!).toBeLessThanOrEqual(COACH.w);
           said++;
         },
       });
       expect(said).toBeGreaterThan(0);
     }
-  });
+  }, 30_000);
 });
 
 describe('提示與飄字', () => {
@@ -133,6 +203,10 @@ describe('提示與飄字', () => {
     expect(toastOf({ k: 1, e: 'call', seat: 2 }, 0, name)).toBe('客人叫 小明 去結帳');
     expect(toastOf({ k: 1, e: 'call', seat: 0 }, 0, name)).toBeNull();
   });
+  it('整桌客人要來，先說幾位', () => {
+    const x = { party: 0, table: 1, size: 6, open: 90 };
+    expect(toastOf({ k: 1, e: 'party', x }, 0, name)).toBe('一桌 6 位客人快到了，先把大桌收好');
+  });
   it('加分是綠的、扣分是紅的', () => {
     expect(floatOf({ k: 1, e: 'serve', x: { pay: 40, tip: 5 } })).toEqual({ text: '+45', good: true });
     expect(floatOf({ k: 1, e: 'miss', x: { pay: -5 } })).toEqual({ text: '−5', good: false });
@@ -141,15 +215,43 @@ describe('提示與飄字', () => {
 });
 
 describe('選關與結算', () => {
-  it('沒過前一關就鎖住，並說要過哪一關', () => {
-    const list = levelViews('alley-diner', null, new Map());
+  const testBuild = { ...RELEASE };
+  afterEach(() => {
+    Object.assign(RELEASE, testBuild);
+  });
+
+  it('測試版：沒做完的關顯示即將開放，只開放 5 關；星數上限不算鎖住的', () => {
+    const list = levelViews('corner-pizza', null, new Map());
+    expect(list.map((c) => c.open)).toEqual([true, true, true, false, false, false]);
+    expect(list.map((c) => c.soon)).toEqual([false, false, false, true, true, true]);
+    expect(list.map((c) => c.need)).toEqual(Array(6).fill(null));
+    const bay = levelViews('bay-buffet', null, new Map());
+    expect(bay.map((c) => c.open)).toEqual([true, true, false, false, false, false]);
+    expect(bay.map((c) => c.soon)).toEqual([false, false, true, true, true, true]);
+    const alley = levelViews('alley-diner', null, new Map());
+    expect(alley.map((c) => c.soon)).toEqual(Array(6).fill(true));
+    expect(MAX_STARS).toBe(5 * 3);
+    // 房間裡以伺服器給的名單為準
+    const room = levelViews('corner-pizza', new Set(['4-1']), new Map());
+    expect(room[1]).toMatchObject({ open: false, soon: false });
+    expect(room[4]).toMatchObject({ open: false, soon: true });
+  });
+
+  it('正式版：沒過前一關就鎖住，並說要過哪一關；已有舊紀錄保持開啟', () => {
+    Object.assign(RELEASE, { openAll: false, soon: [] });
+    const list = levelViews('corner-pizza', null, new Map());
     expect(list.map((l) => l.open)).toEqual([true, false, false, false, false, false]);
     expect(list[1]!.need).toBe(list[0]!.level.name);
-    const one = { level: '1-1', stars: 2, score: 90, crew: 2, mates: [] };
-    expect(levelViews('alley-diner', null, new Map([['1-1', one]]))[1]!.open).toBe(true);
+    const pizzaOne = { level: '4-1', stars: 2, score: 90, crew: 2, mates: [] };
+    expect(levelViews('corner-pizza', null, new Map([['4-1', pizzaOne]]))[1]!.open).toBe(true);
+    const legacyOne = { level: '1-1', stars: 2, score: 90, crew: 2, mates: [] };
+    const alley = levelViews('alley-diner', null, new Map([['1-1', legacyOne]]));
+    expect(alley[0]!.open).toBe(true);
+    expect(alley[1]!.open).toBe(true);
   });
   it('分數明細加起來等於總分，沒發生的扣分不列', () => {
     const r = {
+      crew: 2,
       served: 4,
       missed: 1,
       lines: { dishes: 160, tips: 20, late: 0, left: 5, burnt: 0 },
@@ -160,13 +262,25 @@ describe('選關與結算', () => {
     expect(lines.map((l) => l.label).join()).not.toMatch(/燒焦|來晚/);
     expect(praise(r, 0)).toBe('切了 9 次');
     expect(praise(r, 3)).toBe('一起撐完全場');
+    expect(praise({ ...r, crew: 1 }, 3)).toBe('獨自撐完全場');
   });
 });
 
-describe('造型', () => {
-  it('每一項的選項數和協定一致，模型裡都找得到零件', () => {
-    for (const row of LOOK_ROWS) expect(row.options.length, row.title).toBe(LOOK_OPTIONS[row.key]);
-    expect(LOOK_ROWS.map((r) => r.key).sort()).toEqual(Object.keys(LOOK_OPTIONS).sort());
-    expect(missingLooks()).toEqual([]);
+describe('教學提示多久出現一次', () => {
+  it('先看得到，幾秒後淡掉；同一步卡久了再出現', () => {
+    expect([0, 3, 5.9].map(coachSeen)).toEqual([true, true, true]);
+    expect([6, 10, 13.9].map(coachSeen)).toEqual([false, false, false]);
+    expect([14, 19].map(coachSeen)).toEqual([true, true]);
+  });
+});
+describe('這家店怎麼做生意', () => {
+  it('桌邊、自助餐、外帶和櫃檯各有各的說法', () => {
+    const how = (id: string) => howTo(LEVELS.find((l) => l.id === id)!).join('');
+    expect(how('4-1')).toMatch(/點餐.*收盤子/);
+    expect(how('5-1')).toMatch(/空盤.*餐檯/);
+    expect(how('5-1')).not.toMatch(/出餐口/);
+    expect(how('4-4')).toMatch(/披薩盒.*出餐口/);
+    expect(how('2-1')).toMatch(/紙袋.*出餐口/);
+    expect(how('1-1')).not.toMatch(/紙袋|盒/);
   });
 });

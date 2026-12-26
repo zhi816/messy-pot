@@ -1,6 +1,6 @@
 {
   "name": "messy-pot",
-  "version": "0.1.0",
+  "version": "0.1.5",
   "private": true,
   "description": "一鍋亂：2–4 人手機橫向合作廚房遊戲",
   "type": "module",
@@ -9,10 +9,10 @@
   },
   "scripts": {
     "dev": "npm run db:local && concurrently -k -n api,web \"npm run dev:api\" \"npm run dev:web\"",
-    "dev:api": "wrangler dev --port 8787",
+    "dev:api": "wrangler dev --port ${PORT:-8787}",
     "dev:web": "vite",
     "build": "vite build && node scripts/check-size.mjs",
-    "preview": "npm run build && npm run db:local && wrangler dev --port 8787",
+    "preview": "npm run build && npm run db:local && wrangler dev --port ${PORT:-8787}",
     "db:local": "wrangler d1 migrations apply messy-pot --local",
     "db:remote": "wrangler d1 migrations apply messy-pot --remote",
     "deploy": "npm run build && wrangler deploy",

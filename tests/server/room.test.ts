@@ -1,11 +1,14 @@
 import { evictDurableObject, runDurableObjectAlarm } from 'cloudflare:test';
+import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { SERVER } from '../../src/server/config.ts';
 import { NET, ROOM } from '../../src/shared/config.ts';
 import {
   api,
   Client,
   finish,
   gameOf,
+  HOME,
   inside,
   migrate,
   newPlayer,
@@ -14,6 +17,7 @@ import {
   pass,
   play,
   register,
+  signIn,
   skip,
   sleep,
   stubOf,
@@ -78,6 +82,139 @@ describe('開房與進房', () => {
     expect(odd.error).toBe('not-found');
   });
 
+  it('未送 join 的 ?open=1 握手不能開房，也不能寫入 DO 儲存或鬧鐘', async () => {
+    const code = 'ZZZX';
+    expect((await api('GET', `/api/rooms/${code}`)).body).toEqual({
+      exists: false,
+      players: 0,
+      phase: null,
+    });
+    const probe = await Client.open(code, newPlayer(), '?open=1');
+    await probe.close();
+    expect((await api('GET', `/api/rooms/${code}`)).body.exists).toBe(false);
+    const left = await inside(code, (_, state) => state.storage.list());
+    expect(left.size).toBe(0);
+    expect(await inside(code, (_, state) => state.storage.getAlarm())).toBeNull();
+    expect(await inside(code, (room) => (room as unknown as { timer: unknown }).timer)).toBeNull();
+    expect(await stubOf(code).claim(code)).toBe(true);
+  });
+
+  it('?open=1 連上卻不 join，逾時會斷線且不留下計時器', async () => {
+    const code = 'ZZJT';
+    const silent = await Client.open(code, newPlayer(), '?open=1');
+    skip(SERVER.joinTimeoutMs + 1000);
+    await inside(code, (room) => room.commit());
+    await until(() => silent.closed, 'closed');
+    expect(silent.closed).not.toBeNull();
+    expect((await api('GET', `/api/rooms/${code}`)).body.exists).toBe(false);
+    expect((await inside(code, (_, state) => state.storage.list())).size).toBe(0);
+    expect(await inside(code, (_, state) => state.storage.getAlarm())).toBeNull();
+    expect(await inside(code, (room) => (room as unknown as { timer: unknown }).timer)).toBeNull();
+  });
+
+  it('缺房 ?open=1 送垃圾訊息或 join 被拒，仍不寫入儲存', async () => {
+    const junkCode = 'ZZJV';
+    const junk = await Client.open(junkCode, newPlayer(), '?open=1');
+    junk.ws.send('hello');
+    await junk.close();
+    expect((await api('GET', `/api/rooms/${junkCode}`)).body.exists).toBe(false);
+    expect((await inside(junkCode, (_, state) => state.storage.list())).size).toBe(0);
+    expect(await inside(junkCode, (_, state) => state.storage.getAlarm())).toBeNull();
+
+    const deniedCode = 'ZZJD';
+    const owner = await register();
+    const fake = await Client.open(deniedCode, { ...newPlayer(), id: owner.id }, '?open=1');
+    fake.hello();
+    await until(() => fake.error, 'err');
+    expect(fake.error).toBe('auth');
+    expect((await api('GET', `/api/rooms/${deniedCode}`)).body.exists).toBe(false);
+    expect((await inside(deniedCode, (_, state) => state.storage.list())).size).toBe(0);
+    expect(await inside(deniedCode, (_, state) => state.storage.getAlarm())).toBeNull();
+  });
+
+  it('用 ?open=1 重開房間後，開房的人 ping 有回應', async () => {
+    const host = await Client.join('ZZPK', newPlayer(), undefined, '?open=1');
+    expect(host.room?.code).toBe('ZZPK');
+    await host.ping();
+    expect(host.closed).toBeNull();
+  });
+
+  it('過了 1-1 的人用 ?open=1 重開房間，welcome 看得到下一關', async () => {
+    const p = await register();
+    await env.DB.prepare(
+      `INSERT INTO level_records VALUES (?1, ?2, ?3, ?4, 2, '[{"id":"secret-id","name":"小華"}]', ?5, 1, 1, ?6)`,
+    )
+      .bind(p.id, HOME[0]!, 1, 100, crypto.randomUUID(), 0)
+      .run();
+    const host = await Client.join('ZZPU', p, undefined, '?open=1');
+    expect(host.room?.unlocked).toEqual([HOME[0], HOME[1]]);
+  });
+
+  it('重開時資料庫連不上，恢復後會補上進度', async () => {
+    const p = await register();
+    await env.DB.prepare(
+      `INSERT INTO level_records VALUES (?1, ?2, ?3, ?4, 2, '[{"id":"secret-id","name":"小華"}]', ?5, 1, 1, ?6)`,
+    )
+      .bind(p.id, HOME[0]!, 1, 100, crypto.randomUUID(), 0)
+      .run();
+    const broken = {
+      prepare: () => ({ bind: () => ({}) }),
+      batch: () => Promise.reject(new Error('D1 down')),
+    } as unknown as D1Database;
+    const pending = await Client.open('ZZPD', p, '?open=1');
+    await inside('ZZPD', (r) => Object.assign(r, { env: { ...env, DB: broken } }));
+    pending.hello();
+    await until(() => pending.me >= 0 || pending.error, 'welcome');
+    expect(pending.error).toBeNull();
+    const before = pending.room!.unlocked.length;
+    await inside('ZZPD', (r) => Object.assign(r, { env }));
+    await pending.ping();
+    expect(pending.room!.unlocked).toHaveLength(before);
+    await pass(20_000, [pending]);
+    await until(() => pending.room!.unlocked.length > before, '補上進度');
+    expect(pending.room?.unlocked).toEqual([HOME[0], HOME[1]]);
+  });
+
+  it('房間不存在時，?open=1 開房要走一般請求額度', async () => {
+    const headers = { 'cf-connecting-ip': '203.0.113.41' };
+    const me = newPlayer();
+    let tries = 0;
+    while ((await api('GET', '/api/me', { as: me, headers })).status !== 429) {
+      if (++tries > 130) throw new Error('一般請求沒有上限');
+    }
+    const probe = await Client.open('ZZZW', me, '?open=1', headers);
+    await until(() => probe.error, 'err');
+    expect(probe.error).toBe('rate-limit');
+    expect(
+      (await api('GET', '/api/rooms/ZZZW', { headers: { 'cf-connecting-ip': '203.0.113.42' } })).body.exists,
+    ).toBe(false);
+  }, 20_000);
+
+  it('房間已存在時，?open=1 進房不會多呼叫一次 status()', async () => {
+    const code = await newRoom();
+    const a = await Client.join(code, newPlayer('房主'));
+    let statusCalls = 0;
+    let original: (() => unknown) | undefined;
+    await inside(code, (room) => {
+      const proto = Object.getPrototypeOf(room) as { status: () => unknown };
+      original = proto.status;
+      proto.status = function (this: typeof room) {
+        statusCalls++;
+        return original!.call(this);
+      };
+    });
+    try {
+      const b = await Client.join(code, newPlayer('朋友'), undefined, '?open=1');
+      expect(b.me).toBe(1);
+      await until(() => a.room?.seats.length === 2, '房主看到朋友');
+      expect(statusCalls).toBe(0);
+    } finally {
+      await inside(code, (room) => {
+        if (original) (Object.getPrototypeOf(room) as { status: () => unknown }).status = original;
+      });
+    }
+  });
+
   it('滿員時多的人進不來；離線夠久的位子可以讓出來', async () => {
     const code = await newRoom();
     const all = await fillRoom(code);
@@ -132,10 +269,11 @@ describe('座位', () => {
     expect(a.room?.seats).toHaveLength(2);
   });
 
-  it('ID 不見了但有憑證：座位沒人連著才能接回，連著時搶不走', async () => {
+  it('ID 不見了但有憑證：遊戲中、座位沒人連著才能接回，連著時搶不走', async () => {
     const code = await newRoom();
     const a = await Client.join(code);
     const b = await Client.join(code);
+    await play(code, [a, b]);
     const thief = await Client.join(code, newPlayer(), b.seat);
     expect(thief.me).toBe(2);
     expect(b.closed).toBeNull();
@@ -144,7 +282,7 @@ describe('座位', () => {
     await b.ping();
     skip(NET.awayGraceMs);
     await a.ping();
-    expect(a.seatInfo(1)?.on).toBe(false);
+    await until(() => a.seatInfo(1)?.on === false, '乙離線');
     expect((await Client.join(code, newPlayer(), b.seat)).me).toBe(3);
 
     await b.close();
@@ -152,6 +290,55 @@ describe('座位', () => {
     expect(reborn.me).toBe(1);
     expect(reborn.seat).not.toBe(b.seat);
   });
+
+  it('Messenger 清掉儲存空間後重開：新訪客已經登記了，還是坐回原位', async () => {
+    const code = await newRoom();
+    const all = [];
+    for (let i = 0; i < 4; i++) all.push(await Client.join(code));
+    await play(code, all);
+    await all[3]!.close();
+    // 網頁一打開就先登記新的訪客，比進房早
+    const back = await Client.join(code, await register(), all[3]!.seat);
+    expect({ me: back.me, error: back.error }).toEqual({ me: 3, error: null });
+  }, 15_000);
+
+  it('房主把網址列的連結貼給朋友：朋友坐自己的位子，房主回來還是房主', async () => {
+    const known = await register();
+    skip(2 * 60_000);
+    const code = await newRoom();
+    const host = await Client.join(code);
+    await host.close(); // 切去貼連結，手機把網頁停掉了
+    const friend = await Client.join(code, newPlayer(), host.seat);
+    expect(friend.me).toBe(1);
+    const back = await Client.join(code, host.player, host.seat);
+    expect(back.me).toBe(0);
+    await until(() => friend.room?.host === 0, '房主拿回來');
+
+    // 玩到一半也一樣：早就有 ID 的玩家是另一個人，不是「同一支手機、資料被清掉」
+    await play(code, [back, friend]);
+    await back.close();
+    const other = await Client.join(code, known, back.seat);
+    expect(other.me).toBe(2);
+  });
+
+  it('玩到一半把網址列的連結貼給第一次玩的朋友：房主回來拿回座位，朋友自動換位子', async () => {
+    const code = await newRoom();
+    const host = await Client.join(code, await register());
+    await play(code, [host]);
+    await host.close();
+    // 剛登記的新朋友和「同一支手機被清掉資料」分不出來，先讓他坐
+    const friend = await Client.join(code, await register(), host.seat);
+    expect(friend.me).toBe(0);
+    const back = await Client.join(code, host.player, host.seat);
+    expect(back.me).toBe(0);
+    await until(() => friend.closed, '換位子');
+    expect(friend.error).toBeNull(); // 沒有錯誤訊息，網頁會自己重連
+    const again = await Client.join(code, friend.player, friend.seat);
+    expect(again.me).toBe(1);
+    await until(() => again.room?.host === 0, '房主還是房主');
+    // 朋友的 ID 不能再用來要房主的座位
+    expect(back.closed).toBeNull();
+  }, 15_000);
 
   it('別人拿已註冊的 ID 但密鑰不對，進不來', async () => {
     const code = await newRoom();
@@ -179,7 +366,7 @@ describe('座位', () => {
     expect(c.room?.host).toBe(1); // 短暫切出去不算離開
     skip(NET.awayGraceMs);
     await c.ping();
-    expect(c.room?.host).toBe(2);
+    await until(() => c.room?.host === 2, '丙是房主');
     b.send({ t: 'away', on: false });
     await until(() => c.room?.host === 1, '乙回來');
     await Client.join(code, a.player, a.seat);
@@ -201,6 +388,67 @@ describe('座位', () => {
     expect(a.room?.seats).toHaveLength(1);
   });
 
+  it('踢掉有登入 ID 的人：用登入前那個訪客身分也進不來', async () => {
+    const code = await newRoom();
+    const owner = await register();
+    const id = (await signIn(owner, '阿寶踢')).body.id;
+    const phone = await register();
+    const signed = (await signIn(phone, '阿寶踢', true)).body as { id: string; key: string };
+    expect(signed.id).toBe(id);
+    const a = await Client.join(code);
+    // 還沒換成新身分的分頁：自稱是舊的訪客，伺服器認得他是同一個人
+    const b = await Client.join(code, phone);
+    a.send({ t: 'kick', seat: b.me });
+    await until(() => b.closed, 'closed');
+    for (const again of [phone, { ...phone, ...signed }]) {
+      expect((await Client.join(code, again)).error).toBe('kicked');
+    }
+  });
+
+  it('只有房主能選關、結束這一關', async () => {
+    const code = await newRoom();
+    const a = await Client.join(code);
+    const b = await Client.join(code);
+    await inside(code, (room) => {
+      room.data!.progress[a.player.id] = { stars: { [HOME[0]!]: 1 }, fails: {} };
+    });
+    b.send({ t: 'pick', level: HOME[1]! });
+    await b.ping();
+    await a.ping();
+    expect(a.room?.level).toBe(HOME[0]);
+    a.send({ t: 'pick', level: HOME[1]! });
+    await until(() => b.room?.level === HOME[1], '房主選的');
+    await play(code, [a, b]);
+    b.send({ t: 'quit' });
+    await b.ping();
+    await a.ping();
+    expect(a.room?.phase).toBe('playing');
+  });
+
+  it('解鎖這一關的人走了：退回還能玩的關，不會停在按了沒反應的關', async () => {
+    for (const when of ['大廳', '玩到一半'] as const) {
+      const code = await newRoom();
+      const a = await Client.join(code);
+      const b = await Client.join(code);
+      await inside(code, (room) => {
+        room.data!.progress[b.player.id] = { stars: { [HOME[0]!]: 1 }, fails: {} };
+      });
+      a.send({ t: 'pick', level: HOME[1]! });
+      await until(() => b.room?.level === HOME[1], '選好');
+      if (when === '玩到一半') {
+        a.send({ t: 'start' });
+        await a.phase('loading');
+      }
+      b.send({ t: 'leave' });
+      await a.ping();
+      if (when === '玩到一半') a.send({ t: 'quit' });
+      await until(() => a.room?.phase === 'lobby' && a.room.seats.length === 1, when);
+      expect(a.room, when).toMatchObject({ level: HOME[0], unlocked: [HOME[0]] });
+      a.send({ t: 'start' });
+      await a.phase('loading');
+    }
+  });
+
   it('主動離開：大廳空出位子，關卡中保留到回大廳', async () => {
     const code = await newRoom();
     const a = await Client.join(code);
@@ -220,13 +468,13 @@ describe('座位', () => {
     const code = await newRoom();
     const a = await Client.join(code);
     const b = await Client.join(code);
-    b.send({ t: 'look', name: '阿寶', look: { ...a.room!.seats[0]!.look, hat: 3 } });
+    b.send({ t: 'look', name: '阿寶', look: { who: 3 } });
     b.send({ t: 'ready', on: true });
     b.send({ t: 'emote', id: 2 });
     b.send({ t: 'emote', id: 3 });
     await b.ping();
     await a.ping();
-    expect(a.seatInfo(1)).toMatchObject({ name: '阿寶', ready: true, look: { hat: 3 } });
+    expect(a.seatInfo(1)).toMatchObject({ name: '阿寶', ready: true, look: { who: 3 } });
     expect(a.log.filter((m) => m.t === 'emote')).toEqual([{ t: 'emote', seat: 1, id: 2 }]);
   });
 });
@@ -246,7 +494,7 @@ describe('大廳裡很安靜', () => {
     expect(a.seatInfo(1)?.on).toBe(true);
     skip(1000);
     await a.ping();
-    expect(a.seatInfo(1)?.on).toBe(false);
+    await until(() => a.seatInfo(1)?.on === false, '乙離線');
     b.send({ t: 'loaded' });
     await until(() => a.seatInfo(1)?.on, '有聲音就回來');
   });
@@ -264,7 +512,7 @@ describe('大廳裡很安靜', () => {
     expect(b.closed).toBeNull();
     skip(1000);
     await a.ping();
-    expect(a.seatInfo(1)?.on).toBe(false);
+    await until(() => a.seatInfo(1)?.on === false, '乙離線');
     await until(() => b.closed, 'closed');
   });
 
@@ -273,7 +521,8 @@ describe('大廳裡很安靜', () => {
     const [a, b] = [await Client.join(code), await Client.join(code)];
     await play(code, [a, b]);
     await pass(10_000, [a]);
-    expect(a.seatInfo(1)?.on).toBe(false);
+    // 伺服器先回心跳、再廣播誰離線，忙碌的電腦上會晚一點才到
+    await until(() => a.seatInfo(1)?.on === false, '乙離線');
     await finish(code, [a], 0);
     await a.ping();
     expect(a.seatInfo(1)?.on).toBe(false);
@@ -341,6 +590,33 @@ describe('休眠與關閉', () => {
       ],
     });
     await a.ping();
+  });
+
+  it('房主沒了聲音：房間每次都休眠過，還是會發現並換人', async () => {
+    const code = await newRoom();
+    const [a, b] = [await Client.join(code), await Client.join(code)];
+    // 手機沒電或進了隧道：連線沒有正常關閉。朋友照大廳的節奏每 20 秒一次心跳
+    for (let i = 0; i < 4; i++) {
+      skip(NET.idlePingMs);
+      await evictDurableObject(stubOf(code));
+      await b.ping();
+    }
+    expect(b.seatInfo(a.me)?.on).toBe(false);
+    expect(b.room?.host).toBe(b.me);
+    b.send({ t: 'start' });
+    await b.phase('loading');
+  });
+
+  it('切到背景的時間，休眠後照算', async () => {
+    const code = await newRoom();
+    const [a, b] = [await Client.join(code), await Client.join(code)];
+    a.send({ t: 'away', on: true });
+    await a.ping();
+    await evictDurableObject(stubOf(code));
+    skip(NET.awayGraceMs);
+    await b.ping();
+    await until(() => b.seatInfo(0)?.on === false, '甲離線');
+    expect(a.closed).toBeNull(); // 背景的連線留著，回來就能接著用
   });
 
   it('大廳沒有計時器在跑，才能休眠', async () => {

@@ -1,10 +1,11 @@
-import { parsePart } from '../../../shared/recipes.ts';
-import { BURNT, type Item, type Part } from '../../../shared/sim/types.ts';
+import { type Container, parsePart } from '../../../shared/recipes.ts';
+import { RULES } from '../../../shared/sim/rules.ts';
+import type { Item, Part } from '../../../shared/sim/types.ts';
 import type { Kit } from './kit.ts';
-import { ball, box, dice, disc, EMPTY, fuse, pill, put, ring, type Shape } from './shape.ts';
+import { ball, box, dice, disc, EMPTY, fuse, pill, put, recolor, ring, type Shape } from './shape.ts';
 
 /**
- * 每一種食材、料理和容器的樣子。底部在 y=0、放在半徑約 0.12 公尺的圈裡。
+ * 每一種食材、料理和容器的樣子。有新模型的（披薩、炸物、番茄、蛋…）從 foods-lite.glb 來，其他的在這裡畫。底部在 y=0、放在半徑約 0.12 公尺的圈裡。
  * 俯看也要分得出來：生的保留整顆的外形，切好的散成小塊，煮好的顏色變深。
  */
 type Build = (kit: Kit) => Shape;
@@ -69,8 +70,6 @@ function teaCup(tea: string | null): Shape {
 
 const FOOD: Readonly<Record<string, Build>> = {
   // ── 番茄、麵、蔥、小黃瓜 ──
-  tomato: (k) => k.item('item_tomato_raw'),
-  'tomato+': (k) => k.item('item_tomato_cut'),
   'boil(tomato+)': () =>
     fuse(
       disc(0.082, 0.016, '#e5533d', 0.006),
@@ -176,27 +175,6 @@ const FOOD: Readonly<Record<string, Build>> = {
   'grill(fish+)': (k) => put(k.item('item_fish_cooked'), { s: 1.25 }),
 
   // ── 青菜 ──
-  greens: () =>
-    fuse(
-      ...[-1.5, -0.5, 0.5, 1.5].map((i) =>
-        fuse(
-          put(pill(0.015, 0.1, '#e4f2c4', 8), {
-            x: i * 0.022,
-            y: 0.022,
-            z: 0.06,
-            rx: Math.PI / 2,
-            ry: i * 0.12,
-          }),
-          put(ball(0.05, i % 1 > 0 ? '#58a14f' : '#6cb65c', 10), {
-            x: i * 0.042,
-            y: 0.034,
-            z: -0.045,
-            s: [0.75, 0.38, 1.35],
-            ry: -i * 0.18,
-          }),
-        ),
-      ),
-    ),
   'greens+': () => mound(['#6cb65c', '#8fce78', '#e4f2c4'], 21, 12),
   'stirfry(greens+)': () => mound(['#3f8a45', '#57a653', '#b9d98a'], 22, 16),
   cabbage: () =>
@@ -260,8 +238,6 @@ const FOOD: Readonly<Record<string, Build>> = {
       disc(0.112, 0.014, '#f0c274', 0.006, 0.112, 24),
       scatter(10, 32, 0.09, () => put(disc(0.014, 0.003, '#c98433', 0.001, 0.014, 8), { y: 0.0135 })),
     ),
-  egg: (k) => k.item('item_egg_raw'),
-  'grill(egg)': (k) => put(k.item('item_egg_cooked'), { s: 1.1 }),
   cup: () => teaCup(null),
   'pour(cup)': () => teaCup('#c98f5f'),
   bun: () =>
@@ -307,49 +283,26 @@ function memo(kit: Kit, key: string, make: () => Shape): Shape {
   return shape;
 }
 
-/** 有沒有替這份料做過模型；測試用它確認沒有漏掉的 */
-export const hasFood = (part: Part): boolean => part === BURNT || part in FOOD;
-
 export function foodShape(kit: Kit, part: Part): Shape {
   return memo(kit, part, () => {
-    if (part === BURNT) return put(kit.item('item_burnt'), { s: 1.15 });
+    const own = kit.food(part);
+    if (own) return own;
     const build = FOOD[part];
     if (build) return build(kit);
     // 新食材還沒有模型：先用同一種食材的生料或一顆球頂著，不讓畫面壞掉
     const { item } = parsePart(part);
-    return FOOD[item]?.(kit) ?? put(ball(0.07, '#d9c3a5'), { y: 0.07 });
+    return kit.food(item) ?? FOOD[item]?.(kit) ?? put(ball(0.07, '#d9c3a5'), { y: 0.07 });
   });
 }
 
 // ───────── 容器 ─────────
-export type Ware = 'plate' | 'bag' | 'pan';
+export type Ware = Container;
 
 /** 湯湯水水和飯麵用碗，其他用盤子 */
 const inBowl = (parts: readonly Part[]) =>
   parts.some((p) => p === 'boil(tomato+)' || p === 'boil(noodle)' || p === 'rice');
 /** 鋪在最底下的料 */
 const BASE = ['boil(tomato+)', 'boil(noodle)', 'rice', 'grill(wrap)'];
-
-function bowl(kit: Kit, parts: readonly Part[]): Shape {
-  const base = parts.filter((p) => BASE.includes(p));
-  const top = parts.filter((p) => !BASE.includes(p));
-  const cup = put(kit.item('ware_bowl'), { s: 1.5 });
-  const beef = parts.includes('boil(beef+)');
-  const lift = parts.includes('rice') ? 0.165 : 0.14;
-  const soup = parts.includes('boil(noodle)')
-    ? put(disc(0.118, 0.01, beef ? '#a8552f' : '#f3d08f', 0.004), { y: 0.11 })
-    : EMPTY;
-  return fuse(
-    cup,
-    soup,
-    ...base.map((p) => put(foodShape(kit, p), p === 'rice' ? { y: 0.05, s: 1.25 } : { y: 0.118, s: 1.35 })),
-    ...top.map((p, k) => {
-      const t = (k / Math.max(1, top.length)) * Math.PI * 2 + 0.6;
-      const far = top.length === 1 && !beef ? 0.02 : 0.05;
-      return put(foodShape(kit, p), { x: Math.cos(t) * far, y: lift, z: Math.sin(t) * far, s: 0.72 });
-    }),
-  );
-}
 
 function burger(kit: Kit, parts: readonly Part[]): Shape {
   const layers: Shape[] = [disc(0.092, 0.035, '#e9ad57', 0.014)];
@@ -383,52 +336,151 @@ function spread(kit: Kit, parts: readonly Part[], y: number, far: number, size: 
   );
 }
 
-export function wareShape(kit: Kit, ware: Ware, parts: readonly Part[]): Shape {
-  return memo(kit, `${ware}[${parts.join()}]`, () => {
-    if (ware === 'plate') {
-      if (inBowl(parts)) return bowl(kit, parts);
-      return fuse(put(kit.item('ware_plate'), { s: 1.35 }), spread(kit, parts, 0.034, 0.062, 0.75));
-    }
-    if (ware === 'bag') {
-      // 攤開的防油紙，俯看才看得到裡面包了什麼
-      const paper = fuse(
-        put(box(0.29, 0.014, 0.25, 0.006, '#e6c793'), { y: 0.008 }),
-        put(box(0.25, 0.008, 0.21, 0.004, '#fff4dc'), { y: 0.016 }),
-        ...[-1, 1].map((side) =>
-          put(box(0.022, 0.05, 0.25, 0.009, '#d8b278'), { x: side * 0.143, y: 0.028, rz: side * -0.35 }),
-        ),
-      );
-      return fuse(
-        paper,
-        parts.includes('bun') ? put(burger(kit, parts), { y: 0.02 }) : spread(kit, parts, 0.021, 0.062, 0.8),
-      );
-    }
-    const steel = '#c9d3d6';
-    const tray = fuse(
-      put(box(0.36, 0.016, 0.26, 0.007, '#aebbc0'), { y: 0.01 }),
-      ...[-1, 1].map((s) => put(box(0.36, 0.05, 0.02, 0.009, steel), { y: 0.03, z: s * 0.125 })),
-      ...[-1, 1].map((s) => put(box(0.02, 0.05, 0.26, 0.009, steel), { x: s * 0.175, y: 0.03 })),
-    );
-    if (parts.length === 0) return tray;
-    // 自助餐是一整盤同一道菜，左右各鋪一堆才有份量
-    return fuse(
-      tray,
-      ...[-0.08, 0.08].map((x, k) =>
-        put(spread(kit, parts, 0, 0.05, 0.8), { x, y: 0.018, ry: k * 2.4, s: 0.98 }),
+/** 盤子的平底離桌面多高：一份料放在平底上，幾份分開放會靠近盤邊，墊高一點才不會陷進去 */
+const PLATE = 0.0165;
+const onPlate = (kit: Kit, parts: readonly Part[]): number =>
+  parts.length > 1 ? 0.02 : (kit.foodLift(parts[0] ?? '') ?? PLATE);
+
+/** 客人正在吃飯時，食物縮放的下限（不能縮到像一塊污漬） */
+export const MIN_EAT_FOOD_SCALE = 0.45;
+
+/**
+ * 客人正在吃飯時，食物要縮成原本的幾倍（盤子不縮）。
+ * 最小停在 0.45 倍；時間到（eat <= tick）直接回 0 換成髒盤。
+ * 依伺服器絕對 tick 計算，重連後會看到完全一樣的大小。
+ */
+export function eatFoodScale(
+  eat: number | undefined,
+  tick: number,
+  totalTicks: number = RULES.eatTicks,
+): number {
+  if (eat === undefined) return 1;
+  const left = Math.max(0, Math.min(1, (eat - tick) / Math.max(1, totalTicks)));
+  return left <= 0 ? 0 : MIN_EAT_FOOD_SCALE + (1 - MIN_EAT_FOOD_SCALE) * left;
+}
+
+function bowlParts(kit: Kit, parts: readonly Part[]): { base: Shape; food: Shape } {
+  const base = parts.filter((p) => BASE.includes(p));
+  const top = parts.filter((p) => !BASE.includes(p));
+  const cup = put(kit.item('ware_bowl'), { s: 1.5 });
+  const beef = parts.includes('boil(beef+)');
+  const lift = parts.includes('rice') ? 0.165 : 0.14;
+  const soup = parts.includes('boil(noodle)')
+    ? put(disc(0.118, 0.01, beef ? '#a8552f' : '#f3d08f', 0.004), { y: 0.11 })
+    : EMPTY;
+  const food = fuse(
+    soup,
+    ...base.map((p) => put(foodShape(kit, p), p === 'rice' ? { y: 0.05, s: 1.25 } : { y: 0.118, s: 1.35 })),
+    ...top.map((p, k) => {
+      const t = (k / Math.max(1, top.length)) * Math.PI * 2 + 0.6;
+      const far = top.length === 1 && !beef ? 0.02 : 0.05;
+      return put(foodShape(kit, p), { x: Math.cos(t) * far, y: lift, z: Math.sin(t) * far, s: 0.72 });
+    }),
+  );
+  return { base: cup, food };
+}
+
+function wareParts(kit: Kit, ware: Ware, parts: readonly Part[]): { base: Shape; food: Shape } {
+  if (ware === 'plate') {
+    if (inBowl(parts)) return bowlParts(kit, parts);
+    return {
+      base: put(kit.item('ware_plate'), { s: kit.plate }),
+      food: parts.length > 0 ? spread(kit, parts, onPlate(kit, parts), 0.062, 0.75) : EMPTY,
+    };
+  }
+  if (ware === 'bag' || ware === 'box') {
+    // 攤開的防油紙，俯看才看得到裡面包了什麼
+    const paper = fuse(
+      put(box(0.29, 0.014, 0.25, 0.006, '#e6c793'), { y: 0.008 }),
+      put(box(0.25, 0.008, 0.21, 0.004, '#fff4dc'), { y: 0.016 }),
+      ...[-1, 1].map((side) =>
+        put(box(0.022, 0.05, 0.25, 0.009, '#d8b278'), { x: side * 0.143, y: 0.028, rz: side * -0.35 }),
       ),
     );
+    const food =
+      parts.length === 0
+        ? EMPTY
+        : parts.includes('bun')
+          ? put(burger(kit, parts), { y: 0.02 })
+          : spread(kit, parts, 0.021, 0.062, 0.8);
+    return { base: paper, food };
+  }
+  const steel = '#c9d3d6';
+  const tray = fuse(
+    put(box(0.36, 0.016, 0.26, 0.007, '#aebbc0'), { y: 0.01 }),
+    ...[-1, 1].map((s) => put(box(0.36, 0.05, 0.02, 0.009, steel), { y: 0.03, z: s * 0.125 })),
+    ...[-1, 1].map((s) => put(box(0.02, 0.05, 0.26, 0.009, steel), { x: s * 0.175, y: 0.03 })),
+  );
+  // 自助餐是一整盤同一道菜，左右各鋪一堆才有份量
+  const food =
+    parts.length === 0
+      ? EMPTY
+      : fuse(
+          ...[-0.08, 0.08].map((x, k) =>
+            put(spread(kit, parts, 0, 0.05, 0.8), { x, y: 0.018, ry: k * 2.4, s: 0.98 }),
+          ),
+        );
+  return { base: tray, food };
+}
+
+/** 只有容器（盤子、碗、紙盒、餐盤），給「在吃」狀態保持容器原大小 */
+export function dishBaseShape(kit: Kit, ware: Ware | null, parts: readonly Part[]): Shape {
+  if (!ware) return EMPTY;
+  const tag = ware === 'plate' && inBowl(parts) ? 'bowl' : ware;
+  return memo(kit, `base:${tag}`, () => wareParts(kit, ware, parts).base);
+}
+
+/** 只有食物部分（不含容器），給「在吃」狀態隨時間縮小 */
+export function dishFoodShape(kit: Kit, ware: Ware | null, parts: readonly Part[]): Shape {
+  if (!ware) return parts[0] ? foodShape(kit, parts[0]) : EMPTY;
+  if (parts.length === 0) return EMPTY;
+  return memo(kit, `food:${ware}[${parts.join()}]`, () => wareParts(kit, ware, parts).food);
+}
+
+export function wareShape(kit: Kit, ware: Ware, parts: readonly Part[]): Shape {
+  return memo(kit, `${ware}[${parts.join()}]`, () => {
+    const { base, food } = wareParts(kit, ware, parts);
+    return food === EMPTY ? base : fuse(base, food);
   });
 }
 
-/** 用過的容器，疊 n 個 */
+/** 用過的容器，疊 n 個。盤子 3 個以上改用 foods-lite.glb 做好的 ware_plates_dirty */
 export function dirtyShape(kit: Kit, ware: Ware, n: number): Shape {
   const count = Math.min(6, Math.max(1, n));
+  if (ware === 'plate' && count >= 3) {
+    return memo(kit, 'plate:dirty3+', () => put(kit.item('ware_plates_dirty'), { s: kit.plate }));
+  }
+  const y = ware === 'plate' ? PLATE : 0.034;
   return memo(kit, `${ware}:dirty${count}`, () => {
-    const one = fuse(
-      wareShape(kit, ware, []),
-      put(ball(0.05, '#9c6238', 10), { x: 0.02, y: 0.034, z: 0.01, s: [1.1, 0.12, 0.8] }),
-      put(ball(0.022, '#7dbb6f', 8), { x: -0.05, y: 0.036, z: -0.03, s: [1, 0.25, 1] }),
+    // 1、2 個髒盤：盤身改灰褐色、醬汁抹開蓋住約六成盤面、再加明顯碎屑，與乾淨白盤一眼分得出來
+    if (ware === 'plate') {
+      const soiledPlate = recolor(wareShape(kit, 'plate', []), '#8f7d68');
+      const stain = fuse(
+        // 醬汁抹開覆蓋約六成盤面（半徑約 0.203m）
+        put(ball(0.118, '#5a3018', 12), { x: 0.016, y: y + 0.002, z: 0.012, s: [1.22, 0.09, 1.04] }),
+        put(ball(0.088, '#7c3d1e', 10), { x: -0.048, y: y + 0.004, z: 0.032, s: [1.14, 0.09, 0.92] }),
+        put(ball(0.068, '#9e4124', 10), { x: 0.052, y: y + 0.005, z: -0.044, s: [1.12, 0.09, 0.86] }),
+        put(ball(0.052, '#3f2111', 8), { x: -0.018, y: y + 0.006, z: -0.025, s: [1.2, 0.09, 0.72] }),
+        // 碎屑（金黃炸屑、菜葉碎片、深色殘渣）
+        put(ball(0.021, '#c6934d', 8), { x: -0.088, y: y + 0.011, z: -0.042, s: [1.2, 0.52, 0.9] }),
+        put(ball(0.017, '#4f7e38', 8), { x: 0.086, y: y + 0.011, z: 0.048, s: [1.3, 0.45, 0.85] }),
+        put(ball(0.018, '#3d2314', 8), { x: -0.012, y: y + 0.012, z: 0.086, s: [1.15, 0.5, 1.0] }),
+        put(ball(0.015, '#d6c49e', 8), { x: 0.072, y: y + 0.012, z: -0.082, s: [1.1, 0.55, 0.95] }),
+        put(ball(0.016, '#b47b3a', 8), { x: -0.056, y: y + 0.012, z: 0.068, s: [1.05, 0.5, 1.15] }),
+        put(ball(0.014, '#689949', 8), { x: 0.024, y: y + 0.013, z: -0.068, s: [1.25, 0.45, 0.8] }),
+      );
+      const one = fuse(soiledPlate, stain);
+      return fuse(
+        ...Array.from({ length: count }, (_, k) =>
+          put(one, { x: k * 0.02, y: k * 0.036, z: k * -0.012, ry: k * 0.85 }),
+        ),
+      );
+    }
+    const stain = fuse(
+      put(ball(0.05, '#9c6238', 10), { x: 0.02, y, z: 0.01, s: [1.1, 0.12, 0.8] }),
+      put(ball(0.022, '#7dbb6f', 8), { x: -0.05, y: y + 0.002, z: -0.03, s: [1, 0.25, 1] }),
     );
+    const one = fuse(wareShape(kit, ware, []), stain);
     return fuse(
       ...Array.from({ length: count }, (_, k) => put(one, { x: (k % 2) * 0.012, y: k * 0.03, ry: k * 0.7 })),
     );
@@ -447,11 +499,25 @@ export function stackShape(kit: Kit, ware: Ware, n: number): Shape {
 
 export function itemShape(kit: Kit, ware: Ware, item: Item): Shape {
   if (item.t === 'food') return foodShape(kit, item.p);
-  return item.d ? dirtyShape(kit, ware, item.d) : wareShape(kit, ware, item.c);
+  if (item.d) return dirtyShape(kit, ware, item.d);
+  return item.n ? stackShape(kit, ware, Math.min(item.n, 5)) : wareShape(kit, ware, item.c);
 }
 
 /** 完成的一道菜，給訂單圖示用 */
 export function dishShape(kit: Kit, ware: Ware | null, parts: readonly Part[]): Shape {
   if (ware) return wareShape(kit, ware, parts);
   return parts[0] ? foodShape(kit, parts[0]) : EMPTY;
+}
+
+/**
+ * 沾粉盆（問題 23）：寬口盆裝麵包粉，上面擱著沾好的雞腿和蝦。
+ * 全是現有模型組的；廚房裡、食譜列的「沾粉」小圖、關卡縮圖都用這一個。
+ */
+export function breadingShape(kit: Kit): Shape {
+  return fuse(
+    put(recolor(kit.item('ware_bowl'), '#5f93ad'), { s: [2.9, 2.3, 2.9] }),
+    put(recolor(kit.item('ware_soupfill'), '#f4d690'), { y: 0.19, s: [2.85, 3, 2.85] }),
+    put(kit.item('item_drumstick_breaded'), { x: -0.06, y: 0.205, z: -0.06, ry: 0.6, s: 1.15 }),
+    put(kit.item('item_shrimp_breaded'), { x: 0.07, y: 0.215, z: 0.07, ry: -0.5, s: 1.15 }),
+  );
 }

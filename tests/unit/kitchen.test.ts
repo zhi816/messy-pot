@@ -136,6 +136,10 @@ describe('拿放切煮（BENCHMARK §2.2）', () => {
     const sink = b.id('sink');
     expect(b.station(sink).d).toBe(1);
     b.use(sink);
+    // 洗好的在手上，架上要自己放回去（問題 41）
+    expect(b.hold()).toEqual({ t: 'plate', c: [] });
+    expect(clean()).toBe(total - 1);
+    b.use(b.id('plates'));
     expect(clean()).toBe(total);
     b.game.kitchen.clean = 0;
     expect(why(b.use(b.id('plates')))).toEqual(['none']);
@@ -160,6 +164,9 @@ describe('拿放切煮（BENCHMARK §2.2）', () => {
     expect(why(b.use(b.id('plates')))).toEqual(['wrong']);
     const before = b.game.kitchen.clean;
     b.use(b.id('sink'));
+    expect(b.game.kitchen.clean).toBe(before);
+    expect(b.hold()).toEqual({ t: 'plate', c: [], n: 2 });
+    b.use(b.id('plates'));
     expect(b.game.kitchen.clean).toBe(before + 2);
   });
 
@@ -271,21 +278,14 @@ describe('分數與計時', () => {
     expect(b.game.summary().lines.left).toBe(7);
   });
 
-  it('教學關送出第一道菜才開始計時，在那之前客人不會不耐煩', () => {
+  it('教學關也是開工就倒數，客人照樣會等不及', () => {
     const b = new Bench({ ...SOUP, teach: true });
-    b.run(400);
-    expect(b.board.end).toBeNull();
-    expect(b.orders.every((o) => o.d === null)).toBe(true);
-    serveSoup(b);
-    expect(b.board.end).toBeGreaterThan(b.game.tick);
-    expect(b.game.score).toBe(30);
-  });
-
-  it('教學關太久沒送出第一道菜，也會開始計時', () => {
-    const b = new Bench({ ...SOUP, teach: true });
-    b.run(RULES.teachStartTicks + 1);
-    expect(b.board.end).toBeGreaterThan(b.game.tick);
-    expect(b.orders[0]!.d).toBeGreaterThan(b.game.tick);
+    b.run(20);
+    expect(b.board.end).toBe(b.board.len);
+    expect(b.orders.every((o) => o.d! > b.game.tick)).toBe(true);
+    const plain = new Bench({ ...SOUP, teach: false });
+    plain.run(20);
+    expect(b.game.entities()).toEqual(plain.game.entities());
   });
 
   it('場上訂單太少滿一段時間，下一張提早來', () => {

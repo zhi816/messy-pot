@@ -3,33 +3,36 @@
   "venue": "breakfast-shop",
   "index": 1,
   "name": "鐵門拉開",
-  "size": [8, 6],
+  "size": [10, 7],
   "grid": [
-    "#1=CC=2#",
-    "=......=",
-    "D..GG..D",
-    "=..GG..=",
-    "=......T",
-    "#=PP=1=#"
+    "#1=C==C=2#",
+    "=........=",
+    "D........D",
+    "=..GGGG..=",
+    "=........=",
+    "=........T",
+    "#=PP=1=1=#"
   ],
   "crates": {"1": "toast", "2": "radish-cake"},
-  "spawns": [[2, 1], [5, 1], [2, 4], [5, 4]],
+  "spawns": [[2, 2], [6, 2], [2, 3], [6, 4]],
   "service": "counter",
   "features": {"wash": false, "fire": false},
   "orderCycle": [["grilled-toast"], ["radish-cake"]],
   "tutorial": true,
   "teaches": "煎台會燒焦：翻面的時機。外帶用紙袋，不必洗",
-  "starTune": {"1": [0.35, 0.93, 1.08], "2": [0.35, 0.87, 1.02], "3": [0.35, 0.85, 1.0], "4": [0.35, 0.92, 1.07]},
+  "starTune": {"1": [0.132, 0.474, 0.868], "2": [0.325, 0.597, 0.974], "3": [0.323, 0.636, 0.98], "4": [0.355, 0.702, 1.074]},
+  "lane": [[0, 7], [9, 7]],
+  "stand": [[1, 7], [2.5, 7], [4, 7], [5.5, 7], [7, 7]],
   "generated": {
-    "rulesVersion": 2,
+    "rulesVersion": 5,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 19.2, "orders": 8, "fullScore": 220, "stars": [75, 205, 240]},
-      "2": {"intervalSec": 10.7, "orders": 16, "fullScore": 440, "stars": [155, 385, 450]},
-      "3": {"intervalSec": 8.0, "orders": 20, "fullScore": 550, "stars": [195, 470, 550]},
-      "4": {"intervalSec": 6.9, "orders": 24, "fullScore": 660, "stars": [230, 605, 705]}
+      "1": {"intervalSec": 21.9, "orders": 7, "fullScore": 190, "stars": [25, 90, 165]},
+      "2": {"intervalSec": 12.1, "orders": 14, "fullScore": 385, "stars": [125, 230, 375]},
+      "3": {"intervalSec": 9.1, "orders": 18, "fullScore": 495, "stars": [160, 315, 485]},
+      "4": {"intervalSec": 7.8, "orders": 22, "fullScore": 605, "stars": [215, 425, 650]}
     },
-    "workSec": {"grilled-toast": 11.143, "radish-cake": 15.79},
+    "workSec": {"grilled-toast": 12.714, "radish-cake": 17.886},
     "patienceSec": [54.0, 54.0]
   }
 }

@@ -1,4 +1,4 @@
-import scoring from '../../../docs/design/scoring.v1.json';
+import scoring from '../../../docs/design/scoring.v1.json' with { type: 'json' };
 import { TICK_HZ } from '../config.ts';
 
 /**
@@ -20,6 +20,8 @@ export type Mood = 'green' | 'yellow' | 'red';
 
 const station = scoring.stationSec;
 const named = scoring.namedCheckout;
+const party = scoring.customerTypes.party;
+const partyShare = byNumber(party.sizeByCrew);
 
 export const RULES = {
   version: scoring.rulesVersion,
@@ -76,8 +78,6 @@ export const RULES = {
   /** 剩下不到這麼久就不收新單（或這道菜的 W，取較長的） */
   lastOrderSec: scoring.lastOrderSec,
   rushTicks: sec(30),
-  /** 教學關太久沒送出第一道菜也要開始計時，免得先囤一堆菜 */
-  teachStartTicks: sec(scoring.teachStartMaxSec),
   patience: scoring.patience,
 
   /** 指名結帳（BENCHMARK §4.5） */
@@ -93,6 +93,24 @@ export const RULES = {
     shrinkTicks: sec(named.shrink.everySec),
     shrinkBy: named.shrink.amount,
     floorRatio: named.shrink.floorRatio,
+  },
+
+  /** 一批訂單（BENCHMARK §4.7）：一張單裡同樣的東西，這個人數玩時最多幾份 */
+  batch: byNumber(scoring.customerTypes.batch.byCrew),
+
+  /** 整桌客人一起到（BENCHMARK §4.6） */
+  party: {
+    holdTicks: sec(party.holdSec),
+    warnTicks: sec(party.warnSec),
+    dishKinds: party.dishKinds,
+    patienceStep: byNumber(party.patienceStep),
+    /** 這個人數玩時實際來幾位 */
+    size: (full: number, crew: number): number =>
+      Math.min(full, Math.max(party.minSize, Math.round(full * partyShare(crew)))),
+    othersMax: byNumber(party.othersMax),
+    doorGapTicks: sec(party.doorGapSec),
+    giveUpTicks: sec(party.giveUpSec),
+    lastEntryTicks: sec(party.lastEntrySec),
   },
 
   compensateTicks: sec(scoring.disconnect.compensateAfterSec),

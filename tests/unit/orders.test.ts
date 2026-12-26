@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import scoring from '../../docs/design/scoring.v1.json';
+import scoring from '../../docs/design/scoring.v1.json' with { type: 'json' };
 import { RAW_LEVELS } from '../../src/shared/levels/data.ts';
 import { LEVELS, levelById } from '../../src/shared/levels/index.ts';
 import { priceOf, recipeOf } from '../../src/shared/recipes.ts';

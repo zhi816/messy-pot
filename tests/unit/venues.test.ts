@@ -79,7 +79,9 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
 
   it('盤子沒收走，那張桌子不會有新客人；等不到的客人離開扣分', () => {
     const b = new Bench({ ...level('1-3'), teach: false }, 4);
-    for (const t of b.game.map.stations.filter((s) => s.kind === 'table')) b.game.kitchen.at(t.id).dirty = 1;
+    const chairs = b.game.map.stations.filter((s) => s.kind === 'chair');
+    const seats = chairs.length > 0 ? chairs : b.game.map.stations.filter((s) => s.kind === 'table');
+    for (const t of seats) b.game.kitchen.at(t.id).dirty = 1;
     const before = b.orders.length;
     b.run(1000);
     expect(b.orders.length).toBeLessThanOrEqual(before);
@@ -93,7 +95,8 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
   });
 
   it('續點的客人吃完留在原位，下一張單是他的', () => {
-    const b = new Bench(level('1-5'), 1);
+    // 不放整桌客人：留桌之後那一桌不續點（party-edge.test.ts）
+    const b = new Bench({ ...level('1-5'), party: [] }, 1);
     let guest = b.orders.find((o) => o.again);
     for (let i = 0; i < 20 && !guest; i++) {
       const next = b.orders[0];
@@ -238,7 +241,21 @@ describe('半場變化', () => {
   const toHalf = (b: Bench) => b.run(b.board.half! - b.game.tick - 1);
 
   it('晚開的桌子半場前不能用、沒有客人，半場後開放並換菜單', () => {
-    const b = new Bench(level('1-6'), 4);
+    // 目前的桌邊關卡沒有晚開的桌子，借 1-6 的地圖讓小圓桌半場才開
+    const base = level('1-6');
+    const lv: LevelDef = {
+      ...base,
+      party: undefined,
+      change: {
+        ...base.change!,
+        opens: [
+          [8, 2],
+          [10, 2],
+          [9, 2],
+        ],
+      },
+    };
+    const b = new Bench(lv, 4);
     const late = b.game.map.stations.filter((s) => s.late);
     expect(late).toHaveLength(3);
     expect(b.station(late[0]!.id).off).toBe(1);

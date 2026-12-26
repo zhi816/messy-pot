@@ -6,7 +6,7 @@ const EXPIRE_MS = 10_000;
 /**
  * 房間操作（準備、選關、開始…）沒有序號，伺服器也不會逐一確認。
  * 連線是有序的，所以「之後送出的心跳有回應」就代表這些操作已經到了；
- * 還沒得到這個保證就斷線的，重連後再送一次。這些操作重做一次結果都一樣，重複送達不會出錯。
+ * 還沒得到這個保證就斷線的，重連後再送一次。除了踢人，這些操作重做一次結果都一樣，重複送達不會出錯。
  */
 export class CommandLog {
   /** at = 玩家按下的時間；sent = 最近一次送出的時間，還沒送過為 null */
@@ -25,9 +25,11 @@ export class CommandLog {
     if (this.unsure.length > 0) this.unsure = this.unsure.filter((e) => e.sent === null || e.sent >= ping);
   }
 
-  /** 重連後要補送的操作 */
+  /** 重連後要補送的操作。踢人不補：座位上可能已經換人了，寧可讓房主再按一次 */
   resend(now: number): LobbyMsg[] {
-    this.unsure = this.unsure.filter((e) => now - e.at <= EXPIRE_MS);
+    this.unsure = this.unsure.filter(
+      (e) => now - e.at <= EXPIRE_MS && (e.msg.t !== 'kick' || e.sent === null),
+    );
     for (const e of this.unsure) e.sent = now;
     return this.unsure.map((e) => e.msg);
   }

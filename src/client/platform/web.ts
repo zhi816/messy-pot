@@ -10,6 +10,7 @@ import { type Api, type ApiResult, createApi } from './api.ts';
 import { browserLegacyCopy, createInvite, type InviteParts } from './invite.ts';
 import {
   browserBytes,
+  DEFAULT_NAME,
   freshGuest,
   loadProfile,
   parseProfile,
@@ -37,8 +38,8 @@ type Records = ReadonlyMap<string, LevelRecord>;
 
 /** 背景同步的重試間隔；用完後停在最後一個，網路恢復時會立刻再試 */
 const RETRY_MS = [2000, 5000, 15_000, 60_000];
-/** 連續調整外觀時，停手這麼久才上傳一次 */
-const SETTLE_MS = 800;
+/** 連續調整外觀時，停手這麼久才上傳一次。挑造型常常一秒多按一下，太短就變成每按必傳 */
+export const SETTLE_MS = 3000;
 
 const browserParts = (): WebParts => ({
   store: safeStore(() => localStorage),
@@ -68,6 +69,7 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
   const records = signal<Records>(mergeRecords(new Map(), parseRecords(readJson(store, 'records'))));
   const login = signal<string | null>(parseLogin(store.get('login')));
   let dirty = saved.dirty;
+  let own = saved.own === true;
   let failures = 0;
   let timer: unknown = null;
   let syncing: Promise<Outcome> | null = null;
@@ -80,7 +82,7 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
 
   // ───────── 本機狀態 ─────────
 
-  const persist = () => saveProfile(store, { profile: profile.peek(), named: named.peek(), dirty });
+  const persist = () => saveProfile(store, { profile: profile.peek(), named: named.peek(), dirty, own });
 
   const setRecords = (next: Records) => {
     if (next === records.peek()) return;
@@ -92,10 +94,27 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
     store.set('login', login.peek() ?? '');
   };
 
-  /** 換成全新的訪客，名字與外觀留著 */
+  /**
+   * 建了 ID 卻沒取過暱稱：拿 ID 當暱稱，朋友在房間裡才認得出來。
+   * 自己打的名字永遠不動，就算剛好打了預設的那個。
+   */
+  const nameAfterLogin = () => {
+    const id = login.peek();
+    const mine = profile.peek();
+    const name = id && !own && mine.name === DEFAULT_NAME ? parseName(id) : null;
+    if (!name) return;
+    profile.value = { ...mine, name };
+    named.value = true;
+    dirty = true;
+  };
+
+  /** 換成全新的訪客，名字與外觀留著；借 ID 來用的暱稱跟著那個 ID 走，不留 */
   const reset = () => {
-    const { name, look } = profile.peek();
+    const { name: old, look } = profile.peek();
+    const borrowed = !own && old === login.peek();
+    const name = borrowed ? DEFAULT_NAME : old;
     batch(() => {
+      if (borrowed) named.value = false;
       profile.value = freshGuest(bytes, name, look);
       setRecords(new Map());
       setLogin(null);
@@ -136,11 +155,13 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
       else if (!dirty && untouched) {
         // 別台裝置改過暱稱或外觀
         const name = parseName(body.name) ?? mine.name;
-        const look = parseLook(body.look);
-        if (name !== mine.name || JSON.stringify(look) !== JSON.stringify(mine.look)) {
+        const look = parseLook(body.look) ?? mine.look;
+        if (name !== mine.name || look.who !== mine.look.who) {
+          if (name !== mine.name) own = false;
           profile.value = { ...mine, name, look };
         }
       }
+      nameAfterLogin();
     });
     persist();
     return dirty ? 'again' : 'ok';
@@ -181,8 +202,12 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
       if (res.status === 429) return 'rate-limit';
       if (res.status === 409 && res.error === 'new') return { ask: 'new' };
       if (res.status === 409 && res.error === 'taken') {
-        const stars = res.body?.stars;
-        return { ask: 'mine', stars: typeof stars === 'number' ? stars : 0 };
+        const { stars, login: shown } = res.body ?? {};
+        return {
+          ask: 'mine',
+          login: parseLogin(shown) ?? wanted,
+          stars: typeof stars === 'number' ? stars : 0,
+        };
       }
       if (res.status === 409 && res.error === 'signed-in') {
         // 目前的身分已經有登入 ID：用新訪客去登入。成功才換過去，問「這是你嗎？」時按取消就什麼都沒變
@@ -217,13 +242,18 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
       named.value = true;
       setLogin(body.login);
       setRecords(mergeRecords(kept, parseRecords(body.records)));
+      dirty = unsent;
+      if (!unsent) own = false;
+      nameAfterLogin();
     });
     spare = null;
-    dirty = unsent;
     persist();
     return true;
   };
 
+  // 以前建的 ID 沒有順便改暱稱，開起來就補上
+  batch(nameAfterLogin);
+  if (dirty) persist();
   void sync();
   page.listen((e) => {
     if ((e === 'online' || e === 'visible') && (dirty || failures > 0)) void sync();
@@ -236,11 +266,12 @@ export function createWebPlatform(overrides: Partial<WebParts> = {}): Platform {
       update(patch) {
         const old = profile.peek();
         const name = patch.name === undefined ? null : parseName(patch.name);
-        const look = patch.look === undefined ? old.look : parseLook(patch.look);
+        const look = parseLook(patch.look) ?? old.look;
         batch(() => {
           profile.value = { ...old, name: name ?? old.name, look };
           if (name) named.value = true;
         });
+        if (name) own = true;
         dirty = true;
         persist();
         later(SETTLE_MS);

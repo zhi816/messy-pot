@@ -9,11 +9,16 @@ export type StationKind =
   | 'counter' // 檯面，可放一樣東西
   | 'box' // 食材箱（item = 食材 id）
   | 'board' // 砧板
-  | 'stove' // 會自己煮的設備（item = 加工方式：boil、stirfry、grill、fry、pour）
+  | 'stove' // 會自己煮的設備（item = 加工方式：boil、stirfry、grill、fry、pour、bake）
+  | 'dispenser' // 即時供應機：點一下就拿到，口味寫在關卡資料
+  | 'breading' // 沾粉碗：點一下就沾好，不用等
+  | 'buffet' // 自助餐檯：存量／上限，廚師補菜、客人自己夾
   | 'plates' // 容器架：盤子、紙袋或鐵盤
   | 'sink' // 水槽，洗好的疊在旁邊可以直接拿
   | 'serve' // 出餐口
   | 'table' // 客人的桌子：點餐、上菜、收盤子、收錢都在這裡
+  | 'chair' // 椅子：一格坐一位客人，每位有自己的訂單與結帳
+  | 'entrance' // 客人的門：在最外圈，一張地圖一扇
   | 'trash' // 垃圾桶
   | 'belt' // 輸送帶（dir = 前進方向）
   | 'door'; // 小門：分隔廚房，單人或有一側沒人時會打開
@@ -21,13 +26,37 @@ export type StationKind =
 export interface StationDef {
   kind: StationKind;
   item?: string;
+  /** 即時供應機提供的食譜清單（對應 LevelDef.dispensers） */
+  items?: readonly string[];
+  /** 自助餐檯的地圖符號（'a'–'f'）與存量上限 */
+  slot?: string;
+  cap?: number;
+  /** 自助餐檯開店時的份數 */
+  start?: number;
   /** 輸送帶方向：0 上、1 右、2 下、3 左 */
   dir?: 0 | 1 | 2 | 3;
   /** 屬於哪一組移動流理台，對應 LevelDef.movers */
   mover?: string;
+  /** 屬於 LevelDef.tables 的第幾張桌子（table 與 chair 都有） */
+  table?: number;
+  /** 椅子前面那格放盤子的桌子座標編號 */
+  tableCell?: Cell;
+  /** 被椅子圍住、旁邊沒地方站的桌面格：點它就走到同一張桌子站得到的地方 */
+  reach?: Cell[];
   /** 半場才開放（LevelDef.change.opens） */
   late?: boolean;
 }
+
+export type TableKind = 'square' | 'booth' | 'bar' | 'long' | 'cafe' | 'round' | 'banquet' | 'big-round';
+
+export interface TableDef {
+  kind: TableKind;
+  at: readonly [number, number];
+  size: readonly [number, number];
+}
+
+/** 一個畫面範圍：[左上欄, 左上列, 寬, 高] */
+export type ScreenRect = readonly [number, number, number, number];
 
 /** 一組會來回移動的流理台：停 rest 秒 → 花 travel 秒滑到另一邊 → 再停 */
 export interface MoverDef {
@@ -37,7 +66,7 @@ export interface MoverDef {
   travel: number;
 }
 
-export type VenueId = 'alley-diner' | 'breakfast-shop' | 'granny-buffet';
+export type VenueId = 'corner-pizza' | 'bay-buffet' | 'alley-diner' | 'breakfast-shop' | 'granny-buffet';
 
 /** 場地：一組共用主題和上菜方式的關卡 */
 export interface VenueDef {
@@ -53,16 +82,35 @@ export interface RushDef {
   gapFactor: number;
 }
 
+export interface BuffetSlotDef {
+  dish: string;
+  cap: number;
+  /** 開店時先放幾份，沒寫是 0。半場換上來的菜一律從 0 開始 */
+  start?: number;
+}
+
 export interface ChangeDef {
   atSec: number;
   /** 提前多久預告 */
-  warnSec: number;
+  warnSec?: number;
   /** 之後的客人改點這些 */
   orderCycle: string[][];
+  /** 半場換菜的自助餐檯設定 */
+  buffet?: Readonly<Record<string, BuffetSlotDef>>;
   /** 這時才開放的桌子或出餐口 [x, y] */
-  opens: [number, number][];
+  opens?: [number, number][];
   /** 給玩家看的一句話 */
-  text: string;
+  text?: string;
+}
+
+/** 一次整桌的客人：幾位、坐哪一桌、什麼時候開門（docs/design/BENCHMARK.md §4.6） */
+export interface PartyDef {
+  /** tables 的第幾張桌子 */
+  table: number;
+  /** 4 人局來幾位；人少時照 scoring.v1.json 的比例減少 */
+  size: number;
+  /** 開始計時後第幾秒開門；預告會更早出現 */
+  atSec: number;
 }
 
 export interface LevelDef {
@@ -78,9 +126,13 @@ export interface LevelDef {
   map: readonly string[];
   /** 數字格子 → 食材 id */
   crates: Readonly<Record<string, string>>;
+  /** 供應機字元 → 食譜 id 清單，例如 { L: ['cola'] } */
+  dispensers?: Readonly<Record<string, readonly string[]>>;
+  /** 自助餐檯字元 → 菜色與存量上限，例如 { a: { dish: 'fries', cap: 5 } } */
+  buffet?: Readonly<Record<string, BuffetSlotDef>>;
   spawns: readonly (readonly [number, number])[];
-  /** counter：送到出餐口；table：要到桌邊點餐、上菜、收盤子 */
-  service: 'counter' | 'table';
+  /** counter：送到出餐口；table：要到桌邊點餐、上菜、收盤子；buffet：送空盤、補餐檯、客人自取 */
+  service: 'counter' | 'table' | 'buffet';
   container: Container;
   /** 客人點的東西，依序循環。每張單 1–3 樣 */
   cycle: readonly (readonly string[])[];
@@ -103,10 +155,23 @@ export interface LevelDef {
   secondRoundEvery?: number;
   /** 同一張單要一起上，不然沒有小費 */
   serveTogether?: boolean;
+  /** 整桌客人一起到，依時間排好；沒寫就沒有這種客人 */
+  party?: readonly PartyDef[];
   /** 人數 → 負載微調 */
   loadAdjust?: Readonly<Record<string, number>>;
+  /** 人數 → 耐心倍數，沒寫是 1。自助餐等空盤的時間不受影響 */
+  patienceAdjust?: Readonly<Record<string, number>>;
   /** 分區名稱，畫面標示用 */
   zones?: readonly { name: string; cell: readonly [number, number] }[];
+  /** 桌型清單（桌邊模式） */
+  tables?: readonly TableDef[];
+  /** 大場地分兩個畫面 */
+  screens?: readonly ScreenRect[];
+  /** 分區小門／雙畫面門墊座標 */
+  doors?: readonly (readonly [number, number])[];
+  /** 櫃檯關客人走的路線與 5 個站位（地圖外座標，可為半格） */
+  lane?: readonly (readonly [number, number])[];
+  stand?: readonly (readonly [number, number])[];
   /** 額外或覆蓋的地圖字元 */
   legend?: Readonly<Record<string, StationDef>>;
   movers?: Readonly<Record<string, MoverDef>>;
@@ -126,8 +191,12 @@ export interface Station extends StationDef {
  */
 export interface LevelMap {
   grid: Grid;
+  /** 內外場地板：0 = 內場（. 與工作站），1 = 外場（,、E、h、t） */
+  floor: Uint8Array;
   stations: Station[];
   byId: ReadonlyMap<string, Station>;
   byCell: ReadonlyMap<Cell, Station>;
   spawns: Cell[];
+  /** 客人的門（桌邊與自助餐關卡） */
+  entrance?: Station;
 }

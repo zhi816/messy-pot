@@ -3,32 +3,35 @@
   "venue": "alley-diner",
   "index": 2,
   "name": "麵攤開張",
-  "size": [9, 6],
+  "size": [9, 7],
   "grid": [
     "#1=2=3=T#",
     "D.......=",
-    "=..C=C..P",
-    "=..=C=..P",
+    "=...C...P",
+    "=...=...P",
+    "=...C...=",
     "D.......=",
     "#=SSSS=1#"
   ],
   "crates": {"1": "noodle", "2": "scallion", "3": "tomato"},
-  "spawns": [[2, 1], [6, 1], [2, 4], [6, 4]],
+  "spawns": [[2, 2], [5, 2], [2, 3], [5, 3]],
   "service": "counter",
   "features": {"wash": false, "fire": false},
   "orderCycle": [["plain-noodles"], ["tomato-soup"], ["plain-noodles"]],
   "teaches": "兩種食材要湊齊，同時顧兩道菜",
-  "starTune": {"1": [0.35, 0.81, 0.96], "2": [0.35, 0.89, 1.04], "3": [0.35, 0.8, 0.95], "4": [0.35, 0.91, 1.06]},
+  "starTune": {"1": [0.123, 0.351, 0.895], "2": [0.219, 0.39, 0.952], "3": [0.311, 0.57, 0.941], "4": [0.358, 0.673, 1.082]},
+  "lane": [[9, 5], [9, 0]],
+  "stand": [[9, 0], [9, 1], [9, 2], [9, 3], [9, 4]],
   "generated": {
-    "rulesVersion": 2,
+    "rulesVersion": 5,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 24.7, "orders": 7, "fullScore": 285, "stars": [100, 230, 275]},
-      "2": {"intervalSec": 13.7, "orders": 12, "fullScore": 480, "stars": [170, 425, 500]},
-      "3": {"intervalSec": 10.3, "orders": 16, "fullScore": 645, "stars": [225, 515, 615]},
-      "4": {"intervalSec": 8.8, "orders": 20, "fullScore": 795, "stars": [280, 725, 845]}
+      "1": {"intervalSec": 23.8, "orders": 7, "fullScore": 285, "stars": [35, 100, 255]},
+      "2": {"intervalSec": 13.2, "orders": 13, "fullScore": 525, "stars": [115, 205, 500]},
+      "3": {"intervalSec": 9.9, "orders": 17, "fullScore": 675, "stars": [210, 385, 635]},
+      "4": {"intervalSec": 8.5, "orders": 20, "fullScore": 795, "stars": [285, 535, 860]}
     },
-    "workSec": {"plain-noodles": 21.181, "tomato-soup": 16.838},
-    "patienceSec": [58.2, 49.5, 58.2]
+    "workSec": {"plain-noodles": 20.133, "tomato-soup": 16.838},
+    "patienceSec": [55.4, 49.5, 55.4]
   }
 }

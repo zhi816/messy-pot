@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CODE_ALPHABET, normalizeRoomCode, randomCode } from '../../src/shared/codes.ts';
-import { LOGIN, parseLogin } from '../../src/shared/login.ts';
-import { DEFAULT_LOOK, parseLook } from '../../src/shared/look.ts';
+import { LOGIN, loginKey, parseLogin } from '../../src/shared/login.ts';
+import { lookFor } from '../../src/shared/look.ts';
 import { parseName } from '../../src/shared/name.ts';
 import { parseClientMsg } from '../../src/shared/protocol.ts';
 
@@ -19,13 +19,28 @@ describe('代碼', () => {
 
 describe('登入 ID', () => {
   it('大小寫、全形、前後空白都算同一個；一個字也行；空的、太長、中間有空白、有怪字元都不收', () => {
-    expect(parseLogin(' Ａmy_01 ')).toBe('amy_01');
+    expect(parseLogin(' Ａmy０1 ')).toBe('Amy01');
+    expect(loginKey('Amy01')).toBe(loginKey('AMY01'));
+    expect(parseLogin('小宇Yu2')).toBe('小宇Yu2');
     expect(parseLogin('小明')).toBe('小明');
     expect(parseLogin('a')).toBe('a');
     expect(parseLogin('一二三四五六七八九十甲乙')).toBe('一二三四五六七八九十甲乙');
     expect(parseLogin('  ')).toBeNull();
     expect(parseLogin('a'.repeat(LOGIN.max + 1))).toBeNull();
-    for (const bad of ['a b', '小 明', 'a/b', 'a\u202eb', '<b>', '小明🍜', 5, null])
+    for (const bad of [
+      'a b',
+      '小 明',
+      'a/b',
+      'a\u202eb',
+      '<b>',
+      '小明🍜',
+      'a-b',
+      'a_b',
+      '小明！',
+      'ㄒㄧㄠ',
+      5,
+      null,
+    ])
       expect(parseLogin(bad as string), String(bad)).toBeNull();
   });
 });
@@ -45,9 +60,9 @@ describe('parseClientMsg', () => {
   const key = 'a'.repeat(43);
   it('接受正確訊息並清理內容', () => {
     const msg = parseClientMsg(
-      JSON.stringify({ t: 'join', v: 1, pid, key, name: ' 宇 ', look: { hat: 99, skin: 2 }, junk: 1 }),
+      JSON.stringify({ t: 'join', v: 1, pid, key, name: ' 宇 ', look: { who: 5, hat: 99 }, junk: 1 }),
     );
-    expect(msg).toEqual({ t: 'join', v: 1, pid, key, name: '宇', look: { ...DEFAULT_LOOK, skin: 2 } });
+    expect(msg).toEqual({ t: 'join', v: 1, pid, key, name: '宇', look: { who: 5 } });
     expect(parseClientMsg('{"t":"mv","s":1,"k":0,"c":12}')).toEqual({ t: 'mv', s: 1, k: 0, c: 12 });
   });
   it('拒絕壞訊息，不丟例外', () => {
@@ -70,8 +85,13 @@ describe('parseClientMsg', () => {
     ])
       expect(parseClientMsg(raw)).toBeNull();
   });
-  it('外觀永遠完整且在範圍內', () => {
-    expect(parseLook(null)).toEqual(DEFAULT_LOOK);
-    expect(parseLook({ skin: -1, face: '1', hair: 2 })).toEqual({ ...DEFAULT_LOOK, hair: 2 });
+  it('舊版頁面送來的舊角色，換成照玩家 ID 固定的新角色', () => {
+    for (const look of [undefined, { hat: 3, skin: 2 }, { who: 0 }, { who: 99 }]) {
+      const msg = parseClientMsg(JSON.stringify({ t: 'join', v: 1, pid, key, name: '宇', look }));
+      expect(msg).toMatchObject({ look: lookFor(pid) });
+      // 進房之後改名字：看不懂的造型不動座位上的角色
+      const rename = parseClientMsg(JSON.stringify({ t: 'look', name: '宇', look }));
+      expect(rename).toEqual({ t: 'look', name: '宇', look: null });
+    }
   });
 });

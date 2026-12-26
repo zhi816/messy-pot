@@ -3,35 +3,38 @@
   "venue": "breakfast-shop",
   "index": 4,
   "name": "騎樓店面",
-  "size": [11, 7],
+  "size": [10, 8],
   "grid": [
-    "#3=MM=4=C=#",
-    "=.........C",
-    "1.........2",
-    "#.=GG=GG=.#",
-    "=.........=",
-    "D.........D",
-    "#=PP=T=PP=#"
+    "#3=MMG4C=#",
+    "=........C",
+    "1........2",
+    "=........=",
+    "#.=GG=G=.#",
+    "D........D",
+    "=........=",
+    "#=PP=TPP=#"
   ],
   "crates": {"1": "wrap", "2": "egg", "3": "cup", "4": "radish-cake"},
-  "spawns": [[3, 2], [7, 2], [3, 4], [7, 4]],
+  "spawns": [[2, 3], [6, 3], [1, 4], [6, 5]],
   "service": "counter",
   "features": {"wash": false, "fire": true},
   "orderCycle": [["egg-pancake", "milk-tea"], ["radish-cake"], ["egg-pancake"], ["radish-cake", "milk-tea"]],
-  "doors": [[1, 3], [9, 3]],
-  "zones": [{"name": "店裡備料", "cell": [5, 2]}, {"name": "騎樓出餐", "cell": [5, 4]}],
+  "doors": [[1, 4], [8, 4]],
+  "zones": [{"name": "店裡備料", "cell": [5, 2]}, {"name": "騎樓出餐", "cell": [5, 5]}],
   "teaches": "煎台夾在店裡和騎樓中間，兩邊都碰得到：裡面下鍋，外面起鍋",
-  "starTune": {"1": [0.15, 0.72, 0.9], "2": [0.21, 0.7, 1.0], "3": [0.33, 0.84, 0.99], "4": [0.35, 0.82, 1.04]},
+  "starTune": {"1": [0.05, 0.312, 0.775], "2": [0.286, 0.4, 0.936], "3": [0.322, 0.55, 0.972], "4": [0.345, 0.609, 1.036]},
+  "lane": [[0, 8], [9, 8]],
+  "stand": [[1, 8], [3, 8], [5, 8], [7, 8], [9, 8]],
   "generated": {
-    "rulesVersion": 2,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 28.2, "orders": 8, "fullScore": 400, "stars": [60, 290, 360]},
-      "2": {"intervalSec": 15.7, "orders": 15, "fullScore": 745, "stars": [155, 520, 745]},
-      "3": {"intervalSec": 11.8, "orders": 19, "fullScore": 945, "stars": [310, 795, 935]},
-      "4": {"intervalSec": 10.1, "orders": 23, "fullScore": 1145, "stars": [400, 940, 1190]}
+      "1": {"intervalSec": 30.0, "orders": 8, "fullScore": 400, "stars": [20, 125, 310]},
+      "2": {"intervalSec": 16.7, "orders": 14, "fullScore": 700, "stars": [200, 280, 655]},
+      "3": {"intervalSec": 12.5, "orders": 18, "fullScore": 900, "stars": [290, 495, 875]},
+      "4": {"intervalSec": 10.7, "orders": 22, "fullScore": 1100, "stars": [380, 670, 1140]}
     },
-    "workSec": {"egg-pancake": 24.229, "milk-tea": 8.067, "radish-cake": 17.362},
-    "patienceSec": [76.7, 42.8, 57.5, 60.4]
+    "workSec": {"egg-pancake": 23.705, "milk-tea": 8.59, "radish-cake": 20.505},
+    "patienceSec": [76.7, 48.7, 56.3, 69.1]
   }
 }

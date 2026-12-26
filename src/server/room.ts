@@ -1,6 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { NET } from '../shared/config.ts';
 import { levelById } from '../shared/levels/index.ts';
+import { isSoon } from '../shared/levels/release.ts';
+import { lookFor, parseLook } from '../shared/look.ts';
 import {
   type ClientMsg,
   type JoinMsg,
@@ -24,12 +26,14 @@ import { Saver } from './room/saver.ts';
 import { takeSeat } from './room/seats.ts';
 import {
   hostOf,
+  inRun,
   isIdle,
   newRoom,
   type RoomData,
   type RunData,
   roomView,
   type SeatData,
+  starterOf,
   unlockedLevels,
 } from './room/state.ts';
 import { time } from './time.ts';
@@ -56,11 +60,16 @@ export class GameRoom extends DurableObject<Env> {
   /** 已設定的鬧鐘；undefined = 剛重啟，還不知道 */
   private alarmAt: number | null | undefined;
   private roomDirty = false;
+  private roomBroadcast = false;
+  private lookDirty = false;
+  private lookFlushAt: number | null = null;
   private clockDirty = false;
   private snapshotDue = false;
   private wasIdle = true;
   private dbTriedAt = Number.NEGATIVE_INFINITY;
   private failures = 0;
+  /** 已寫入儲存。?open=1 可先在記憶體裡開房，第一個人坐上才算存在 */
+  private persisted = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -69,7 +78,28 @@ export class GameRoom extends DurableObject<Env> {
     const saved = kv.get<RoomData>('room');
     // 補上預設值：更新程式後，舊房間的存檔可能少了新欄位
     this.data = saved ? { ...newRoom(saved.code, saved.epoch), ...saved } : null;
-    if (!this.data) return;
+    // 部署前就開著的房間，座位上可能還是拿掉的舊角色
+    for (const seat of this.data?.seats ?? []) seat.look = parseLook(seat.look) ?? lookFor(seat.rawPid);
+    // 0.1.2 以前有 3、2、1 的階段；剛好停在那裡的房間當成還在看菜單
+    if ((this.data?.phase as string) === 'countdown') this.data!.phase = 'loading';
+    this.persisted = this.data !== null;
+    if (!this.data) {
+      // 還沒寫入的 ?open=1 草稿碰上重啟：接回連線，仍用同一套房間時鐘
+      const code = ctx.id.name;
+      const sockets = [...ctx.getWebSockets()];
+      if (!code || sockets.length === 0) return;
+      this.open(code);
+      const now = this.now();
+      for (const ws of sockets) {
+        const conn = Conn.restore(ws, now);
+        if (!conn) continue;
+        conn.joinBy = now + SERVER.joinTimeoutMs;
+        conn.recount(now);
+        this.conns.set(ws, conn);
+      }
+      this.schedule();
+      return;
+    }
     const now = this.now();
     for (const ws of ctx.getWebSockets()) {
       const conn = Conn.restore(ws, now);
@@ -77,6 +107,8 @@ export class GameRoom extends DurableObject<Env> {
     }
     this.flow = this.newFlow(this.data);
     this.flow.restore(kv.get<string>('game'), now);
+    this.markLateSeats();
+    this.fixLevel(); // 重新部署後，停在大廳的房間可能選著剛鎖住的關
     this.wasIdle = isIdle(this.data);
     for (const conn of this.conns.values()) {
       const seat = this.seatOf(conn);
@@ -102,13 +134,14 @@ export class GameRoom extends DurableObject<Env> {
   claim(code: string): boolean {
     if (this.data) return false;
     this.open(code);
+    this.persisted = true;
     this.commit();
     return true;
   }
 
   status(): RoomStatus {
     const { data } = this;
-    if (!data) return { exists: false, players: 0, phase: null };
+    if (!data || !this.persisted) return { exists: false, players: 0, phase: null };
     return { exists: true, players: data.seats.filter((s) => s.on).length, phase: data.phase };
   }
 
@@ -119,12 +152,30 @@ export class GameRoom extends DurableObject<Env> {
     log('info', 'room-opened');
   }
 
+  /** 草稿還沒人坐上：丟掉記憶體狀態，不留儲存與鬧鐘 */
+  private discardDraft(): void {
+    if (this.persisted) return;
+    this.data = null;
+    this.flow = null;
+    this.roomDirty = false;
+    this.roomBroadcast = false;
+    this.lookDirty = false;
+    this.lookFlushAt = null;
+    clearTimeout(this.timer);
+    this.timer = null;
+  }
+
   // ───────── 連線進出 ─────────
 
   override async fetch(request: Request): Promise<Response> {
+    if (!this.data && request.headers.get('x-try-open') === '1') {
+      return new Response(null, { status: 404 });
+    }
     const url = new URL(request.url);
-    // 邀請連結：房間閒置關掉後，用同一個代碼重新打開，朋友不用再傳一次連結
-    if (!this.data && url.searchParams.get('open') === '1') this.open(url.pathname.split('/').pop()!);
+    // 邀請連結：房間閒置關掉後，用同一個代碼重新打開。先在記憶體裡開房，第一個人坐上才寫入
+    if (!this.data && url.searchParams.get('open') === '1') {
+      this.open(url.pathname.split('/').pop() ?? this.ctx.id.name ?? '');
+    }
 
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
@@ -137,7 +188,8 @@ export class GameRoom extends DurableObject<Env> {
     else {
       conn.remember();
       this.conns.set(server, conn);
-      this.commit();
+      if (this.persisted) this.commit();
+      else this.schedule();
     }
     return new Response(null, { status: 101, webSocket: client, headers });
   }
@@ -190,12 +242,14 @@ export class GameRoom extends DurableObject<Env> {
     this.conns.delete(conn.ws);
     conn.forget();
     conn.close(code);
+    if (!this.persisted) this.commit();
   }
 
   private discard(conn: Conn, code: number, reason: string): void {
     this.conns.delete(conn.ws);
     conn.forget();
     conn.hangUp(code, reason);
+    if (!this.persisted) this.commit();
   }
 
   private connOf(seat: number): Conn | undefined {
@@ -217,15 +271,16 @@ export class GameRoom extends DurableObject<Env> {
     // 剛斷線又回來的人已經驗過了，不必再問資料庫，重連才夠快
     const member =
       known && this.data?.progress[known.pid]
-        ? { status: 'ok' as const, id: known.pid }
+        ? { status: 'ok' as const, id: known.pid, since: 0 }
         : await this.identify(msg.pid, keyHash);
     conn.joining = false;
 
     // 等資料庫的期間，對方可能已經斷線，房間也可能關了
-    const { data, flow } = this;
-    if (!data || !flow || !this.conns.has(conn.ws)) return;
-    const now = this.now();
+    if (!this.conns.has(conn.ws)) return;
     if (member.status === 'denied') return this.drop(conn, 'auth');
+    const { data, flow } = this;
+    if (!data || !flow) return;
+    const now = this.now();
     const pid = member.status === 'ok' ? member.id : msg.pid;
     if (data.kicked.includes(pid) || data.kicked.includes(msg.pid)) return this.drop(conn, 'kicked');
 
@@ -236,6 +291,7 @@ export class GameRoom extends DurableObject<Env> {
         rawPid: msg.pid,
         keyHash,
         proven: member.status === 'ok',
+        since: member.status === 'ok' ? member.since : null,
         name: msg.name,
         look: msg.look,
         token: msg.seat,
@@ -247,10 +303,13 @@ export class GameRoom extends DurableObject<Env> {
 
     const { seat } = choice;
     const old = this.connOf(seat.i);
-    if (old) this.drop(old, 'replaced');
+    // 直接斷線、不說原因：他的網頁會自己重連，坐到新的位子
+    if (old && choice.moved) this.discard(old, 4000, 'moved');
+    else if (old) this.drop(old, 'replaced');
     conn.seat = seat.i;
     conn.heard(now);
     conn.remember();
+    this.markLate(seat);
     this.roomDirty = true;
     this.refreshPresence(now);
     flow.enter(seat);
@@ -274,7 +333,11 @@ export class GameRoom extends DurableObject<Env> {
         loadMember(this.env.DB, { id, keyHash }),
         SERVER.dbTimeoutMs,
       );
-      if (check.status !== 'denied') this.learn(check.status === 'ok' ? check.id : id, progress);
+      if (check.status === 'denied') return check;
+      const pid = check.status === 'ok' ? check.id : id;
+      this.learn(pid, progress);
+      // 進房時 D1 逾時會先用客戶端自稱的 ID 入座；恢復後若已合併，要改成合併後的 ID
+      if (check.status === 'ok') this.adopt(id, pid);
       return check;
     } catch (err) {
       this.dbTriedAt = this.now();
@@ -296,12 +359,70 @@ export class GameRoom extends DurableObject<Env> {
     this.roomDirty = true;
   }
 
+  /**
+   * 把還停在舊訪客 ID 的座位改成合併後的 ID。
+   * 不改的話 progress 寫在新 ID 底下，retryProgress 會以為還沒載入而一直重查。
+   */
+  private adopt(rawPid: string, pid: string): void {
+    const { data } = this;
+    if (!data || rawPid === pid) return;
+    const stale = data.progress[rawPid];
+    if (stale) {
+      this.learn(pid, stale);
+      delete data.progress[rawPid];
+    }
+    for (const seat of data.seats) {
+      if (seat.pid !== rawPid && seat.rawPid !== rawPid) continue;
+      const other = data.seats.find((s) => s !== seat && s.pid === pid);
+      if (other) {
+        // 合併後的身分已經在房間裡：這條是同一個人多出來的座位
+        const conn = this.connOf(seat.i);
+        // 另一個座位還連著：這條是重複分頁。那邊已離線：讓網頁自己重連回去
+        if (conn) {
+          if (other.on) this.drop(conn, 'replaced');
+          else this.discard(conn, 4000, 'moved');
+        }
+        if (data.phase === 'lobby' || data.phase === 'result') this.removeSeat(seat);
+        else seat.left = true;
+        this.roomDirty = true;
+        continue;
+      }
+      const before = seat.pid;
+      seat.pid = pid;
+      if (data.run) {
+        for (const starter of data.run.starters) {
+          // 座位可能已被別人接手：只改原本就是這個人的開局紀錄
+          if (starter.seat === seat.i && starter.pid === before) starter.pid = pid;
+        }
+      }
+      this.roomDirty = true;
+    }
+  }
+
   /** 進房時資料庫連不上的人，過一陣子再補載入進度 */
   private retryProgress(now: number): void {
     const missing = this.data?.seats.find((s) => s.on && !this.data?.progress[s.pid]);
     if (!missing || now - this.dbTriedAt < SERVER.dbRetryMs) return;
     this.dbTriedAt = now;
-    this.background(this.identify(missing.rawPid, missing.keyHash).then(() => this.commit()));
+    const { rawPid, keyHash } = missing;
+    this.background(
+      this.identify(rawPid, keyHash).then((check) => {
+        const data = this.data;
+        const seat = data?.seats.find((s) => s.rawPid === rawPid && s.keyHash === keyHash);
+        const conn = seat ? this.connOf(seat.i) : undefined;
+        // 逾時先進來的人，恢復後若密鑰不對或已被踢，要停下來，不能一直重查
+        if (conn && check.status === 'denied') this.drop(conn, 'auth');
+        else if (
+          conn &&
+          check.status === 'ok' &&
+          data &&
+          (data.kicked.includes(check.id) || data.kicked.includes(rawPid))
+        ) {
+          this.drop(conn, 'kicked');
+        }
+        this.commit();
+      }),
+    );
   }
 
   // ───────── 訊息 ─────────
@@ -312,11 +433,13 @@ export class GameRoom extends DurableObject<Env> {
     const now = this.now();
     const isHost = hostOf(data) === seat.i;
     const lobby = data.phase === 'lobby';
+    const playing = inRun(data, seat);
     switch (msg.t) {
       case 'mv':
       case 'it':
       case 'ac':
       case 'drop': {
+        if (!playing) break;
         const note = flow.intent(seat, msg, now);
         if (note) conn.note(note);
         break;
@@ -334,15 +457,24 @@ export class GameRoom extends DurableObject<Env> {
         conn.resync();
         break;
       case 'emote':
-        if (now - conn.emoteAt < SERVER.emoteMs) break;
+        if (!playing || now - conn.emoteAt < SERVER.emoteMs) break;
         conn.emoteAt = now;
         this.broadcast({ t: 'emote', seat: seat.i, id: msg.id });
         break;
-      case 'look':
+      case 'look': {
+        const look = msg.look ?? seat.look;
+        if (seat.name === msg.name && seat.look.who === look.who) break;
         seat.name = msg.name;
-        seat.look = msg.look;
-        this.roomDirty = true;
+        seat.look = look;
+        this.roomBroadcast = true;
+        if (lobby) {
+          this.lookDirty = true;
+          this.lookFlushAt ??= now + SERVER.lookSaveMs;
+        } else {
+          this.roomDirty = true;
+        }
         break;
+      }
       case 'ready':
         if (!lobby || seat.ready === msg.on) break;
         seat.ready = msg.on;
@@ -354,27 +486,33 @@ export class GameRoom extends DurableObject<Env> {
         this.roomDirty = true;
         break;
       case 'pause':
-        flow.pause(seat, msg.on);
+        if (playing) flow.pause(seat, msg.on);
         break;
       case 'skip':
-        flow.skipWait();
+        if (playing) flow.skipWait();
         break;
       case 'pick':
-        if (!isHost || !lobby || !unlockedLevels(data).includes(msg.level)) break;
+        if (!isHost || !lobby || data.level === msg.level || !unlockedLevels(data).includes(msg.level)) break;
         data.level = msg.level;
         this.roomDirty = true;
         break;
       case 'start':
-        if (isHost && lobby && unlockedLevels(data).includes(data.level)) flow.start(now, true);
+        if (isHost && lobby && unlockedLevels(data).includes(data.level)) flow.start(now);
         break;
       case 'again':
-        if (isHost && data.phase === 'result') flow.start(now, false);
+        if (!isHost || data.phase !== 'result') break;
+        if (!isSoon(data.level)) flow.start(now);
+        else {
+          // 玩到一半剛好重新部署、這關被鎖起來：回去選別關
+          flow.toLobby(now);
+          this.fixLevel();
+        }
         break;
       case 'quit':
-        if (isHost && !lobby) flow.toLobby(now);
+        if (isHost && playing && !lobby) flow.toLobby(now);
         break;
       case 'kick':
-        if (isHost && msg.seat !== seat.i) this.kick(msg.seat);
+        if (isHost && playing && msg.seat !== seat.i) this.kick(msg.seat);
         break;
       case 'leave':
         this.discard(conn, 1000, 'leave');
@@ -384,6 +522,26 @@ export class GameRoom extends DurableObject<Env> {
         this.roomDirty = true;
         break;
     }
+  }
+
+  /** 舊房間可能還沒有 late；依開局名單補上，重啟後中途加入的人仍在等待 */
+  private markLateSeats(): void {
+    const { data } = this;
+    if (!data?.run || isIdle(data)) return;
+    for (const seat of data.seats) {
+      seat.late ??= !starterOf(data, seat);
+    }
+  }
+
+  /** 開局後才進來的人先等下一關；本局成員（含斷線重連、清掉儲存空間接回）隨時可以回來 */
+  private markLate(seat: SeatData): void {
+    const { data } = this;
+    if (!data) return;
+    if (!data.run || isIdle(data)) {
+      seat.late = false;
+      return;
+    }
+    seat.late = !starterOf(data, seat);
   }
 
   private kick(i: number): void {
@@ -405,7 +563,7 @@ export class GameRoom extends DurableObject<Env> {
     this.roomDirty = true;
   }
 
-  /** 解鎖那一關的人走了：退回同一個場地裡大家還能選的最後一關 */
+  /** 解鎖那一關的人走了，或那一關被鎖住：退回同一個場地裡大家還能選的最後一關 */
   private fixLevel(): void {
     const { data } = this;
     if (data?.phase !== 'lobby') return;
@@ -445,13 +603,29 @@ export class GameRoom extends DurableObject<Env> {
   private commit(): void {
     const { data, flow } = this;
     if (!data || !flow) return;
+    // 草稿還沒人坐上：先踢掉逾時連線，再決定丟掉或繼續等，不寫入、不設鬧鐘
+    if (!this.persisted && data.seats.length === 0) {
+      this.refreshPresence(this.now());
+      if (!this.data) return;
+      if (this.conns.size === 0) this.discardDraft();
+      else this.schedule();
+      return;
+    }
+    this.persisted = true;
     const now = this.now();
     this.refreshPresence(now);
     flow.advance(now);
-    if (this.roomDirty) {
+    if (this.roomDirty || (this.lookDirty && this.lookFlushAt !== null && now >= this.lookFlushAt)) {
+      this.fixLevel();
       this.ctx.storage.kv.put('room', data);
-      this.broadcast({ t: 'room', room: roomView(data) });
+      if (this.roomDirty) this.roomBroadcast = true;
       this.roomDirty = false;
+      this.lookDirty = false;
+      this.lookFlushAt = null;
+    }
+    if (this.roomBroadcast) {
+      this.broadcast({ t: 'room', room: roomView(data) });
+      this.roomBroadcast = false;
     }
     if (this.clockDirty) {
       this.broadcast({ t: 'clock', clock: data.clock });
@@ -471,6 +645,7 @@ export class GameRoom extends DurableObject<Env> {
     if (!data) return;
     const idle = isIdle(data);
     let at = this.flow?.deadline() ?? Number.POSITIVE_INFINITY;
+    if (this.lookFlushAt !== null) at = Math.min(at, this.lookFlushAt);
     for (const conn of this.conns.values()) {
       if (conn.seat < 0) at = Math.min(at, conn.joinBy);
       else if (this.seatOf(conn)?.on) {
@@ -507,7 +682,12 @@ export class GameRoom extends DurableObject<Env> {
   private nextAlarm(data: RoomData): number {
     const at = [time.now() + NET.roomIdleMs];
     if (data.idleSince !== null && !this.expired(data)) at.push(data.epoch + data.idleSince + NET.roomIdleMs);
-    if (data.emptySince !== null) at.push(data.epoch + data.emptySince + NET.emptyPauseMs + 1000);
+    // 沒有人在的房間會休眠，靠這個醒來結束關卡：有人按了暫停就等久一點（flow.updatePause）
+    if (data.emptySince !== null) {
+      const end =
+        data.pausedAt === null ? data.emptySince + NET.emptyPauseMs : data.pausedAt + NET.userPauseMs;
+      at.push(data.epoch + end + 1000);
+    }
     const save = this.saver.nextAt();
     if (save !== null) at.push(save);
     return Math.min(...at);
@@ -515,7 +695,7 @@ export class GameRoom extends DurableObject<Env> {
 
   private setAlarm(): void {
     const { data } = this;
-    if (!data) return;
+    if (!data || !this.persisted) return;
     const want = this.nextAlarm(data);
     // 已經有更早的就不動：它響的時候會重新計算，不必每次都寫入
     if (this.alarmAt !== undefined && this.alarmAt !== null && this.alarmAt <= want) return;
@@ -548,6 +728,7 @@ export class GameRoom extends DurableObject<Env> {
     clearTimeout(this.timer);
     this.data = null;
     this.flow = null;
+    this.persisted = false;
     await this.ctx.storage.deleteAll();
     log('info', 'room-closed');
   }

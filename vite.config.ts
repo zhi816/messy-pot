@@ -1,7 +1,17 @@
 import { existsSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
+import { readNotes, readVersion } from './scripts/release-notes.mjs';
 
-const api = 'http://127.0.0.1:8787';
+const parsePort = (raw: string | undefined, fallback: number, name: string): number => {
+  if (!raw) return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > 65535) throw new Error(`Invalid ${name}: ${raw}`);
+  return n;
+};
+
+const apiPort = parsePort(process.env.PORT, 8787, 'PORT');
+const webPort = parsePort(process.env.WEB_PORT, 5173, 'WEB_PORT');
+const api = `http://127.0.0.1:${apiPort}`;
 
 const hasIndex = existsSync('index.html');
 
@@ -30,8 +40,27 @@ const playAtRoot: Plugin = {
   },
 };
 
+/** 網站現在是哪一版。開著舊頁面的人靠它知道更新了（src/client/play/update.ts） */
+const versionFile: Plugin = {
+  name: 'version-file',
+  configureServer(server) {
+    server.middlewares.use('/version.json', (_req, res) => {
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ version: readVersion() }));
+    });
+  },
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'version.json',
+      source: JSON.stringify({ version: readVersion() }),
+    });
+  },
+};
+
 export default defineConfig({
-  plugins: [playAtRoot],
+  plugins: [playAtRoot, versionFile],
+  define: { __VERSION__: JSON.stringify(readVersion()), __NOTES__: JSON.stringify(readNotes()) },
   build: {
     outDir: 'dist/client',
     target: ['es2022', 'safari16'],
@@ -40,7 +69,8 @@ export default defineConfig({
     rollupOptions: { input: hasIndex ? ['index.html', 'play.html'] : ['play.html'] },
   },
   server: {
-    port: 5173,
+    port: webPort,
+    strictPort: true,
     proxy: {
       '/api': api,
       '/room': { target: api, ws: true },

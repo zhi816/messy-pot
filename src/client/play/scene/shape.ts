@@ -8,6 +8,8 @@ export interface Shape {
   p: Float32Array;
   n: Float32Array;
   c: Float32Array;
+  /** 每頂點有多亮 0–1（釉面、眼睛、磁磚）；沒有就是整塊同樣的霧面 */
+  g?: Float32Array;
   i: Uint32Array;
 }
 
@@ -93,6 +95,46 @@ export function disc(r: number, h: number, hex: string, bevel = 0.012, top = r, 
     hex,
     sides,
   );
+}
+
+/** 鼓鼓的五角星，正面朝 +z。r 外角半徑、h 中間多厚 */
+export function star(r: number, h: number, hex: string): Shape {
+  const [turns, rings] = [100, 10];
+  // 尖角磨圓：每個方向取附近幾個方向的平均
+  const sharp = (t: number) => {
+    const a = Math.abs((((t / Math.PI) * 5) % 2) - 1);
+    return r * (0.56 + 0.44 * a);
+  };
+  const edge = (t: number) => {
+    let sum = 0;
+    for (let k = -3; k <= 3; k++) sum += sharp(t + 10 * Math.PI + k * 0.045);
+    return sum / 7;
+  };
+  const at = (j: number, k: number): [number, number, number] => {
+    const t = (j / turns) * Math.PI * 2;
+    const q = k / rings;
+    const d = edge(t) * q;
+    return [Math.sin(t) * d, Math.cos(t) * d, h * Math.sqrt(1 - q ** 3)];
+  };
+  const p: number[] = [];
+  const n: number[] = [];
+  const idx: number[] = [];
+  for (let k = 0; k <= rings; k++) {
+    for (let j = 0; j <= turns; j++) {
+      p.push(...at(j, k));
+      const [a, b] = [at(j - 0.5, Math.max(0.5, k)), at(j + 0.5, Math.max(0.5, k))];
+      const [c, d] = [at(j, Math.max(0, k - 0.5)), at(j, Math.min(rings, k + 0.5))];
+      const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const [vx, vy, vz] = [d[0] - c[0], d[1] - c[1], d[2] - c[2]];
+      const m = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+      const len = Math.hypot(...m) || 1;
+      n.push(m[0]! / len, m[1]! / len, m[2]! / len);
+      if (k === rings || j === turns) continue;
+      const v = k * (turns + 1) + j;
+      idx.push(v, v + 1, v + turns + 1, v + 1, v + turns + 2, v + turns + 1);
+    }
+  }
+  return painted(p, n, idx, hex);
 }
 
 /** 躺在 y=0 平面上的圓環：R 大半徑、q 粗細 */
@@ -184,7 +226,7 @@ export function put(shape: Shape, o: Pose): Shape {
     n[k + 1] = d[1] / len;
     n[k + 2] = d[2] / len;
   }
-  return { p, n, c: shape.c, i: shape.i };
+  return { ...shape, p, n };
 }
 
 export function fuse(...shapes: readonly Shape[]): Shape {
@@ -195,12 +237,14 @@ export function fuse(...shapes: readonly Shape[]): Shape {
     c: new Float32Array(size),
     i: new Uint32Array(shapes.reduce((sum, s) => sum + s.i.length, 0)),
   };
+  if (shapes.some((s) => s.g)) out.g = new Float32Array(size / 3);
   let v = 0;
   let k = 0;
   for (const s of shapes) {
     out.p.set(s.p, v);
     out.n.set(s.n, v);
     out.c.set(s.c, v);
+    if (s.g) out.g!.set(s.g, v / 3);
     for (const index of s.i) out.i[k++] = index + v / 3;
     v += s.p.length;
   }
@@ -218,6 +262,36 @@ export function grounded(shape: Shape, height: number, dark = 0.6): Shape {
     c[k + 2] = shape.c[k + 2]! * f;
   }
   return { ...shape, c };
+}
+
+/** 只留符合條件的三角形，用不到的頂點一起拿掉。test 收到三個角的高度 */
+export const keepFaces = (s: Shape, test: (low: number, high: number) => boolean): Shape =>
+  pickFaces(s, (tri) => {
+    const ys = tri.map((v) => s.p[v * 3 + 1]!);
+    return test(Math.min(...ys), Math.max(...ys));
+  });
+
+function pickFaces(s: Shape, test: (tri: readonly number[]) => boolean): Shape {
+  const at = new Map<number, number>();
+  const i: number[] = [];
+  for (let k = 0; k < s.i.length; k += 3) {
+    const tri = [s.i[k]!, s.i[k + 1]!, s.i[k + 2]!];
+    if (!test(tri)) continue;
+    for (const v of tri) {
+      if (!at.has(v)) at.set(v, at.size);
+      i.push(at.get(v)!);
+    }
+  }
+  const from = [...at.keys()];
+  const pick = (a: Float32Array) =>
+    Float32Array.from(from.flatMap((v) => [a[v * 3]!, a[v * 3 + 1]!, a[v * 3 + 2]!]));
+  return {
+    p: pick(s.p),
+    n: pick(s.n),
+    c: pick(s.c),
+    ...(s.g && { g: Float32Array.from(from, (v) => s.g![v]!) }),
+    i: Uint32Array.from(i),
+  };
 }
 
 export function recolor(shape: Shape, hex: string, shade = 1): Shape {

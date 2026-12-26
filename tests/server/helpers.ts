@@ -6,7 +6,7 @@ import { NET } from '../../src/shared/config.ts';
 import type { Entities, Json } from '../../src/shared/entities.ts';
 import { applyPatch } from '../../src/shared/entities.ts';
 import { LEVELS, levelsOf } from '../../src/shared/levels/index.ts';
-import { DEFAULT_LOOK } from '../../src/shared/look.ts';
+import { RELEASE } from '../../src/shared/levels/release.ts';
 import type {
   ClientMsg,
   ClockInfo,
@@ -18,6 +18,11 @@ import type {
 import type { Game } from '../../src/shared/sim/game.ts';
 
 export const ORIGIN = 'https://game.test';
+/** 測試版實際的開放設定；release.test.ts 測這一份 */
+export const TEST_BUILD = { ...RELEASE };
+// 其他測試用正式版的規則：一關一關解鎖，30 關都做完
+Object.assign(RELEASE, { openAll: false, soon: [] });
+
 /** 第一個場地的關卡，依解鎖順序。測試只用這個場地，其他場地加關卡時不受影響 */
 export const HOME = levelsOf(LEVELS[0]!.venue).map((l) => l.id);
 /** 不帶教學的關卡：一開始就計時 */
@@ -43,7 +48,8 @@ export async function pass(ms: number, clients: Client[]): Promise<void> {
 }
 export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-export async function until<T>(get: () => T, what = 'condition', ms = 2500): Promise<NonNullable<T>> {
+/** 等到成立就馬上往下走；上限要夠長，忙碌的電腦上訊息會晚好幾秒才到 */
+export async function until<T>(get: () => T, what = 'condition', ms = 15_000): Promise<NonNullable<T>> {
   const end = Date.now() + ms;
   for (;;) {
     const value = get();
@@ -93,7 +99,7 @@ export async function api(
 }
 
 export async function register(player = newPlayer()): Promise<Player> {
-  const res = await api('PUT', '/api/me', { as: player, body: { name: player.name, look: DEFAULT_LOOK } });
+  const res = await api('PUT', '/api/me', { as: player, body: { name: player.name, look: { who: 1 } } });
   if (res.status !== 200) throw new Error(`註冊失敗 ${res.status}`);
   return player;
 }
@@ -157,7 +163,7 @@ export class Client {
       pid: this.player.id,
       key: this.player.key,
       name: this.player.name,
-      look: DEFAULT_LOOK,
+      look: { who: 1 },
       ...(seat ? { seat } : {}),
     });
   }
@@ -232,22 +238,19 @@ export const inside = <T>(code: string, fn: (room: Inside, state: DurableObjectS
 export const gameOf = async (code: string): Promise<Entities> =>
   inside(code, (room) => room.flow?.game?.entities() ?? {});
 
-/** 從大廳開始一關，跳過倒數，直到遊戲進行中 */
+/** 從大廳開始一關，每個人都按「看好了」，直到遊戲進行中 */
 export async function play(code: string, clients: Client[], level = LEVEL): Promise<void> {
   const host = clients.find((c) => c.me === c.room?.host) ?? clients[0]!;
   // 直接指定關卡：解鎖另外測
   await inside(code, (room) => {
     room.data!.level = level;
-    const before = Object.fromEntries(HOME.map((id) => [id, 1]));
+    const before = Object.fromEntries(LEVELS.map((l) => [l.id, 1]));
     for (const p of Object.values(room.data!.progress)) Object.assign(p.stars, before);
   });
   host.send({ t: 'start' });
   await host.phase('loading');
   for (const c of clients) c.send({ t: 'loaded' });
-  await host.phase('countdown');
-  skip(3000);
-  for (const c of clients) await c.ping();
-  await host.phase('playing');
+  for (const c of clients) await c.phase('playing');
 }
 
 /** 把這一局直接跑到時間結束，並指定分數 */

@@ -3,35 +3,37 @@
   "venue": "alley-diner",
   "index": 4,
   "name": "後巷廚房",
-  "size": [11, 7],
+  "size": [13, 8],
   "grid": [
-    "#1=2=S=ttt#",
-    "3.........t",
-    "C...=.....t",
-    "C...=.SK..t",
-    "=...=.....W",
-    "4.........=",
-    "#==T=D=ttt#"
+    "#1C2C##E#####",
+    "3.....,,,,,,#",
+    "S....=,,hth,#",
+    "S....=,,,,,,#",
+    "S....=hth,t,#",
+    "K....=,,,,h,#",
+    "T.....,,,,,,W",
+    "#4=D=##D=####"
   ],
   "crates": {"1": "rice", "2": "pork", "3": "tomato", "4": "greens"},
-  "spawns": [[2, 2], [2, 4], [6, 2], [7, 4]],
+  "spawns": [[2, 2], [3, 5], [7, 3], [7, 6]],
   "service": "table",
   "features": {"wash": true, "fire": true},
   "orderCycle": [["braised-pork-rice"], ["tomato-soup"], ["stir-fried-greens"]],
-  "doors": [[4, 1], [4, 5]],
-  "zones": [{"name": "備料間", "cell": [2, 3]}, {"name": "爐台和外場", "cell": [7, 2]}],
-  "teaches": "第一次分區：左邊備料，右邊煮和上桌，東西從中間的檯面遞過去",
-  "starTune": {"1": [0.35, 0.84, 1.04], "2": [0.32, 0.75, 0.93], "3": [0.35, 0.77, 0.92], "4": [0.35, 0.86, 1.01]},
+  "doors": [[5, 1], [5, 6]],
+  "zones": [{"name": "廚房", "cell": [2, 3]}, {"name": "外場", "cell": [7, 3]}],
+  "teaches": "第一次分區：左邊廚房，右邊外場。菜從中間那排檯面遞過去，外場的人端給客人、收盤子來洗",
+  "starTune": {"1": [0.071, 0.333, 0.833], "2": [0.238, 0.405, 0.881], "3": [0.333, 0.552, 1.0], "4": [0.365, 0.667, 1.095]},
   "generated": {
-    "rulesVersion": 2,
+    "rulesVersion": 5,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 33.6, "orders": 7, "fullScore": 255, "stars": [90, 215, 265]},
-      "2": {"intervalSec": 18.7, "orders": 13, "fullScore": 465, "stars": [150, 350, 430]},
-      "3": {"intervalSec": 14.0, "orders": 17, "fullScore": 600, "stars": [210, 460, 550]},
-      "4": {"intervalSec": 12.0, "orders": 20, "fullScore": 705, "stars": [245, 605, 710]}
+      "1": {"intervalSec": 36.6, "orders": 6, "fullScore": 210, "stars": [15, 70, 175]},
+      "2": {"intervalSec": 20.4, "orders": 12, "fullScore": 420, "stars": [100, 170, 370]},
+      "3": {"intervalSec": 15.3, "orders": 15, "fullScore": 525, "stars": [175, 290, 525]},
+      "4": {"intervalSec": 13.1, "orders": 18, "fullScore": 630, "stars": [230, 420, 690]}
     },
-    "workSec": {"braised-pork-rice": 31.412, "tomato-soup": 27.069, "stir-fried-greens": 30.212},
-    "patienceSec": [74.6, 64.3, 71.8]
-  }
+    "workSec": {"braised-pork-rice": 32.867, "tomato-soup": 30.619, "stir-fried-greens": 33.238},
+    "patienceSec": [78.1, 72.7, 78.9]
+  },
+  "tables": [{"kind": "round", "at": [9, 2], "size": [1, 1]}, {"kind": "round", "at": [7, 4], "size": [1, 1]}, {"kind": "round", "at": [10, 4], "size": [1, 1]}]
 }

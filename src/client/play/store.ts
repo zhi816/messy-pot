@@ -1,12 +1,13 @@
-import { effect, signal } from '@preact/signals';
+import { computed, effect, signal } from '@preact/signals';
 import { levelById } from '../../shared/levels/index.ts';
 import type { ErrorCode, GameEvent } from '../../shared/protocol.ts';
-import { createAudio, type GameAudio } from '../audio/index.ts';
+import { createAudio, type GameAudio, RoomAudioTracker } from '../audio/index.ts';
 import type { Platform, Session } from '../contract.ts';
 import { createSession } from '../net/session.ts';
 import { createWebPlatform } from '../platform/web.ts';
+import type { Box } from './model/bubbles.ts';
 import { toastOf } from './model/hud.ts';
-import type { Insets } from './model/view.ts';
+import { billSpots, type Insets, ledgePad, lineOrder } from './model/view.ts';
 import { type Actor, Director, type Scene } from './scene/director.ts';
 import { keepAwake, screen, tryLandscape } from './screen.ts';
 
@@ -24,10 +25,14 @@ const GONE: Record<ErrorCode | 'offline', string> = {
   offline: '連不上線，檢查網路再試一次',
 };
 
-export type Sheet = 'login' | 'look' | 'sound';
+/** 重新整理就能回到同一個房間：網址和座位憑證都留著 */
+const COME_BACK: ReadonlySet<ErrorCode> = new Set(['full', 'version', 'auth']);
 
-/** 上緣一條（訂單、時間、分數、暫停）的高度 */
-export const STRIP = 44;
+/** 開房間時連不上：隔多久再試、最多試幾次 */
+const OPEN_AGAIN_MS = 3000;
+const OPEN_TRIES = 10;
+
+export type Sheet = 'login' | 'look' | 'sound' | 'notes';
 
 /** 整個客戶端的狀態。畫面（ui/）只讀這裡的 signal、呼叫這裡的方法 */
 export class Store {
@@ -35,14 +40,30 @@ export class Store {
   readonly code = signal<string | null>(null);
   readonly sheet = signal<Sheet | null>(null);
   readonly toast = signal<{ n: number; text: string } | null>(null);
+  /** 正在開房間 */
   readonly busy = signal(false);
+  /** 開房間時連不上，正在自己重試 */
+  readonly retrying = signal(false);
+  private opening = 0;
+  /** 大廳裡自己的角色站在畫面上的哪一塊，由大廳量好放進來 */
+  readonly mirror = signal<Box | null>(null);
   private toasts = 0;
   private stop: (() => void)[] = [];
+  /** 模型、地圖、店面和小圖都好了，廚房可以給人看 */
+  readonly kitchen = computed(
+    () =>
+      !!this.session.value?.map.value &&
+      this.director.state.value === 'ready' &&
+      this.director.kitchenReady.value,
+  );
+  /** 上一次看到的房間是不是正在玩（含看今日菜單） */
+  private inLevel = false;
 
   constructor(
     readonly platform: Platform,
     readonly audio: GameAudio,
     readonly director: Director,
+    private readonly connect: typeof createSession = createSession,
   ) {
     effect(() => {
       const scene = this.scene();
@@ -50,16 +71,18 @@ export class Store {
       queueMicrotask(() => this.director.show(scene));
     });
     effect(() => {
-      const phase = this.session.value?.room.value?.phase;
-      keepAwake(phase === 'loading' || phase === 'countdown' || phase === 'playing');
-      if (phase !== 'playing' && phase !== 'countdown') this.audio.scene('lobby');
-      else this.audio.scene('kitchen');
-    });
-    // 模型和地圖都好了，才告訴伺服器可以開始
-    effect(() => {
-      const s = this.session.value;
-      if (s?.room.value?.phase === 'loading' && s.map.value && this.director.state.value === 'ready')
-        s.loaded();
+      const room = this.session.value?.room.value;
+      const phase = room?.phase;
+      // 暫停著就讓手機照平常自己關螢幕，不要整晚亮著
+      const paused = !!room?.pause && room.pause.resumeAt === undefined;
+      const inLevel = phase === 'loading' || phase === 'playing';
+      keepAwake(inLevel && !(phase === 'playing' && paused));
+      // 房主開始了：換造型、聲音的視窗還開著的話會擋住廚房。斷線的人回來時可能已經開始玩了
+      if (inLevel && !this.inLevel && this.sheet.peek() !== 'login') this.sheet.value = null;
+      this.inLevel = inLevel;
+      if (phase === 'playing') this.audio.scene('kitchen', levelById(room?.level ?? '')?.venue);
+      else this.audio.scene('lobby');
+      this.audio.hold(phase === 'playing' && paused);
     });
   }
 
@@ -72,37 +95,94 @@ export class Store {
     if (this.busy.value) return;
     tryLandscape();
     this.busy.value = true;
-    const r = await this.platform.rooms.create();
+    const mine = ++this.opening;
+    for (let left = OPEN_TRIES; ; left--) {
+      const r = await this.platform.rooms.create();
+      // 等的時候改去朋友的房間了
+      if (mine !== this.opening) return;
+      if (r.ok) return this.join(r.code, true);
+      if (r.why !== 'offline' || left <= 1) {
+        this.giveUp();
+        return this.say(r.why === 'offline' ? GONE.offline : GONE['rate-limit']);
+      }
+      this.retrying.value = true;
+      await new Promise((done) => setTimeout(done, OPEN_AGAIN_MS));
+      if (mine !== this.opening) return;
+    }
+  }
+
+  /** 不再試著開房間 */
+  private giveUp(): void {
+    this.opening++;
     this.busy.value = false;
-    if (r.ok) this.join(r.code, true);
-    else this.say(r.why === 'offline' ? GONE.offline : GONE['rate-limit']);
+    this.retrying.value = false;
   }
 
   /** open：剛開的房間或邀請連結，過期了就重新打開；自己打的代碼不會，免得打錯字變成新房間 */
   join(code: string, open: boolean): void {
+    this.giveUp();
     this.drop();
     tryLandscape();
-    const session = createSession({ code, open, profile: this.platform.identity.profile.peek() });
+    const session = this.connect({ code, open, profile: this.platform.identity.profile.peek() });
     this.code.value = code;
     this.sheet.value = null;
     this.session.value = session;
+    let saved = false;
+    const roomAudio = new RoomAudioTracker();
     this.stop = [
       session.onEvent((e) => this.happened(session, e)),
+      effect(() => {
+        const cues = roomAudio.update(session.room.value, session.me.value, session.link.value === 'online');
+        for (const name of cues) this.audio.ui(name);
+      }),
       session.error.subscribe((why) => {
         if (!why) return;
+        // 連不上時留在「進入房間」的畫面繼續試，網路回來就自動進去
+        if (why === 'offline') return;
         // 還在畫面更新的途中，等一下再拆房間
         queueMicrotask(() => {
           if (this.session.peek() !== session) return;
-          this.leave();
-          this.say(GONE[why]);
+          // 進去過的房間找不到了 = 太久沒人收掉了，只是沒收到通知
+          const gone = why === 'not-found' && session.me.peek() >= 0;
+          this.ended(code, gone ? 'closed' : why);
         });
       }),
       effect(() => {
         if (session.me.value >= 0) this.platform.invite.setUrl(code);
-        const save = session.room.value?.result?.save;
-        if (save === 'saved') void this.platform.saves.refresh();
+      }),
+      // 每局存好後抓一次就好，不是房間每次有變化都抓
+      effect(() => {
+        const now = session.room.value?.result?.save === 'saved';
+        if (now && !saved) void this.platform.saves.refresh();
+        saved = now;
       }),
     ];
+  }
+
+  /** 被伺服器請出房間 */
+  private ended(code: string, why: ErrorCode): void {
+    if (why === 'closed') {
+      // 大家都離開太久，房間收掉了。回到畫面前就用同一個代碼重新打開，朋友不用再傳連結
+      this.drop();
+      this.reopen(code);
+      return;
+    }
+    if (COME_BACK.has(why)) this.drop(true);
+    else this.leave();
+    this.say(GONE[why]);
+  }
+
+  private reopen(code: string): void {
+    const back = (): void => {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', back);
+      // 這段時間已經進了別的房間就算了
+      if (this.session.peek()) return;
+      this.join(code, true);
+      this.say('太久沒人，房間重新打開了');
+    };
+    document.addEventListener('visibilitychange', back);
+    back();
   }
 
   leave(): void {
@@ -110,10 +190,10 @@ export class Store {
     this.platform.invite.setUrl(null);
   }
 
-  private drop(): void {
+  private drop(keepSeat = false): void {
     for (const stop of this.stop) stop();
     this.stop = [];
-    this.session.peek()?.leave();
+    this.session.peek()?.leave(keepSeat);
     this.session.value = null;
     this.code.value = null;
   }
@@ -135,19 +215,13 @@ export class Store {
     if (e.e === 'end') this.toast.value = null;
     if (e.e === 'half') {
       const level = levelById(session.room.peek()?.level ?? '');
-      if (level?.change) this.say(level.change.text);
+      if (level?.change?.text) this.say(level.change.text);
     }
   }
 
   // ───────── 現在該演哪一幕 ─────────
   private scene(): Scene {
-    const { w, safe, u } = screen.value;
-    const pad = (p: Insets): Insets => ({
-      top: safe.top + p.top * u,
-      right: safe.right + p.right * u,
-      bottom: safe.bottom + p.bottom * u,
-      left: safe.left + p.left * u,
-    });
+    const { w, h, safe, u } = screen.value;
     /** 左邊站人、右邊放面板：part 是面板佔的寬度 */
     const beside = (part: number, top = 24, bottom = 16): Insets => ({
       top: safe.top + top * u,
@@ -160,28 +234,47 @@ export class Store {
     const me = session?.me.value ?? -1;
     if (!session || !room || me < 0 || this.sheet.value === 'look') {
       const { name, look } = this.platform.identity.profile.value;
+      // 首頁：最左邊一欄按鈕、右邊 HOME.panel 是面板，角色站中間，從頭到腳用滿整個高度。
+      // 換造型：左上角有按鈕，角色和名牌要在它們下面
+      const pad =
+        this.sheet.value === 'look'
+          ? beside(0.6, 74)
+          : {
+              top: safe.top + 14 * u,
+              bottom: safe.bottom + 14 * u,
+              left: safe.left + HOME.rail * u,
+              right: safe.right + HOME.panel * u,
+            };
       const actor: Actor = { seat: 0, name: this.sheet.value === 'look' ? name : '', look, on: true };
-      return { kind: 'chefs', actors: [actor], me: 0, pad: beside(this.sheet.value === 'look' ? 0.6 : 0.54) };
+      return { kind: 'chefs', actors: [actor], me: 0, pad, shop: true };
     }
-    const actors: Actor[] = room.seats.map((s) => ({
-      seat: s.i,
-      name: s.name,
-      look: s.look,
-      on: s.on,
-      ready: s.ready && s.i !== room.host,
-    }));
-    if (room.phase === 'result') {
-      const mood = (room.result?.stars ?? 0) > 0 ? 'cheer' : undefined;
-      return { kind: 'chefs', actors, me, pad: beside(0.52, 60, 24), ...(mood && { mood }) };
+    if (room.phase === 'result' && room.result) {
+      const { stats, stars } = room.result;
+      const team = lineOrder(room.seats, me).filter((s) => stats[s.i]);
+      const actors: Actor[] = team.map((s) => ({ seat: s.i, name: '', look: s.look, on: s.on }));
+      const { at: spots, wide } = billSpots(w, u, safe, team.length);
+      const mood = stars > 0 ? 'cheer' : undefined;
+      return { kind: 'chefs', actors, me, pad: ledgePad(h, u, wide), spots, ...(mood && { mood }) };
     }
     const level = levelById(room.level);
     const map = session.map.value;
-    if (room.phase === 'lobby' || !map || !level) {
-      return { kind: 'chefs', actors, me, pad: beside(0.58, 74, 58) };
+    if (room.phase === 'lobby') {
+      // 大廳只站自己，朋友在下面的格子裡。用手上最新的造型，不等伺服器傳回來
+      const { look } = this.platform.identity.profile.value;
+      const box = this.mirror.value;
+      const pad = box
+        ? { top: box.y, left: box.x, right: w - box.x - box.w, bottom: h - box.y - box.h }
+        : beside(0.8, 80, 180);
+      return { kind: 'chefs', actors: [{ seat: me, name: '', look, on: true }], me, pad, small: true };
     }
-    return { kind: 'kitchen', session, level, pad: pad({ top: STRIP, right: 6, bottom: 6, left: 6 }) };
+    // 還在載入：畫面上只有提示卡
+    if (!map || !level) return { kind: 'chefs', actors: [], me, pad: beside(0.58) };
+    return { kind: 'kitchen', session, level, u, safe };
   }
 }
+
+/** 首頁左邊按鈕那一欄、右邊面板各佔多寬（rem 的十倍，和 styles.css 的 .home 對齊） */
+const HOME = { rail: 118, panel: 342 } as const;
 
 export function createStore(canvas: HTMLCanvasElement, paper: HTMLCanvasElement): Store {
   const audio = createAudio();

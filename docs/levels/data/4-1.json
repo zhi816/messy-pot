@@ -1,0 +1,40 @@
+{
+  "id": "4-1",
+  "venue": "corner-pizza",
+  "index": 1,
+  "name": "開幕第一爐",
+  "service": "table",
+  "grid": [
+    "#####E#####",
+    "#,,,,,,,,,#",
+    "#hth,,,hth#",
+    "#,,,ht,,,,#",
+    "T.===.===.W",
+    "1.........=",
+    "=.........=",
+    "2.........D",
+    "#3=C=C=OO=#"
+  ],
+  "tables": [{"kind": "booth", "at": [2, 2], "size": [1, 1]}, {"kind": "square", "at": [5, 3], "size": [1, 1]}, {"kind": "square", "at": [8, 2], "size": [1, 1]}],
+  "crates": {"1": "dough", "2": "tomato", "3": "mozzarella"},
+  "spawns": [[2, 6], [4, 6], [6, 6], [8, 6]],
+  "loadAdjust": {"1": 0.9},
+  "features": {"wash": true, "fire": false},
+  "orderCycle": [["margherita"]],
+  "teaches": "切、組合、烤、裝盤、上桌：一種披薩做到熟",
+  "tutorial": true,
+  "size": [11, 9],
+  "starTune": {"1": [0.238, 0.524, 0.881], "2": [0.286, 0.476, 0.952], "3": [0.378, 0.694, 1.133], "4": [0.365, 0.714, 1.103]},
+  "generated": {
+    "rulesVersion": 5,
+    "levelSec": 180,
+    "players": {
+      "1": {"intervalSec": 68.2, "orders": 3, "fullScore": 210, "stars": [50, 110, 185]},
+      "2": {"intervalSec": 34.1, "orders": 6, "fullScore": 420, "stars": [120, 200, 400]},
+      "3": {"intervalSec": 25.6, "orders": 7, "fullScore": 490, "stars": [185, 340, 555]},
+      "4": {"intervalSec": 21.9, "orders": 9, "fullScore": 630, "stars": [230, 450, 695]}
+    },
+    "workSec": {"margherita": 42.981},
+    "patienceSec": [128.9]
+  }
+}

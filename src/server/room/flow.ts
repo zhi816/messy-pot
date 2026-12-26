@@ -4,7 +4,7 @@ import type { GameEvent, Intent } from '../../shared/protocol.ts';
 import { Game, type GameSummary } from '../../shared/sim/game.ts';
 import { SERVER } from '../config.ts';
 import { errorText, log } from '../log.ts';
-import type { RoomData, RunData, SeatData } from './state.ts';
+import { inRun, type RoomData, type RunData, type SeatData } from './state.ts';
 
 /** 流程需要房間配合的事。流程本身不碰連線、儲存空間、資料庫。 */
 export interface FlowHooks {
@@ -22,7 +22,7 @@ export interface FlowHooks {
 }
 
 /**
- * 一局的流程：大廳 → 載入 → 倒數 → 遊戲（含暫停）→ 結算。
+ * 一局的流程：大廳 → 載入與看今日菜單 → 遊戲（含暫停）→ 結算。
  * 所有期限都寫在 RoomData 裡，由 advance(now) 推進，所以重啟後照樣接得上。
  */
 export class Flow {
@@ -54,13 +54,14 @@ export class Flow {
 
   // ───────── 換階段 ─────────
 
-  /** 開始一局。fresh = false 是「再來一次」：素材已經載過的人不用再等 */
-  start(now: number, fresh: boolean): void {
+  /** 開始一局：先看今日菜單，每一局大家都要重新按「看好了」 */
+  start(now: number): void {
     const { data } = this;
     const level = levelById(data.level);
     const present = data.seats.filter((s) => s.on);
     if (!level || present.length === 0) return;
     data.seats = data.seats.filter((s) => !s.left);
+    for (const seat of data.seats) seat.late = !seat.on;
     const game = new Game(level, present.length);
     // 依加入順序上場：分隔廚房靠這個把人分到兩邊
     for (const seat of [...present].sort((a, b) => a.order - b.order)) game.addChef(seat.i);
@@ -72,11 +73,10 @@ export class Flow {
       starters: present.map((s) => ({ seat: s.i, pid: s.pid, keyHash: s.keyHash, name: s.name, ticks: 0 })),
     };
     data.phase = 'loading';
-    data.loadBy = now + ROOM.loadTimeoutMs;
     data.result = null;
     this.clearPause();
     for (const seat of data.seats) {
-      if (fresh) seat.loaded = false;
+      seat.loaded = false;
       seat.waived = false;
     }
     this.setClock(now, false);
@@ -92,10 +92,11 @@ export class Flow {
     data.phase = 'lobby';
     data.run = null;
     data.result = null;
-    data.loadBy = null;
-    data.startAt = null;
     data.seats = data.seats.filter((s) => !s.left);
-    for (const seat of data.seats) seat.ready = false;
+    for (const seat of data.seats) {
+      seat.ready = false;
+      seat.late = false;
+    }
     this.clearPause();
     this.setClock(now, false);
     this.hooks.changed();
@@ -118,16 +119,18 @@ export class Flow {
 
   get active(): boolean {
     const { phase } = this.data;
-    return phase === 'loading' || phase === 'countdown' || phase === 'playing';
+    return phase === 'loading' || phase === 'playing';
   }
 
-  /** 有人進場（新加入或接回）：馬上有角色可以動 */
+  /** 有人進場（新加入或接回）：本局成員才上場；中途加入的人等下一關 */
   enter(seat: SeatData): void {
-    if (this.active) this.game?.addChef(seat.i);
+    if (this.active && inRun(this.data, seat)) this.game?.addChef(seat.i);
   }
 
   /** 連線狀態變了。放下手上的東西、出單變慢等都由 Game 依 tick 處理 */
   presence(seat: SeatData): void {
+    // 等待中的人沒有本局角色；接手已離開的座位時也不能 resume，否則會取消斷線補償
+    if (!inRun(this.data, seat)) return;
     if (seat.on) {
       seat.waived = false;
       this.enter(seat);
@@ -142,7 +145,7 @@ export class Flow {
   // ───────── 玩家操作 ─────────
 
   /**
-   * 執行一則意圖。同一個序號重送不會做兩次；暫停與倒數時只記下序號、不執行。
+   * 執行一則意圖。同一個序號重送不會做兩次；看菜單與暫停時只記下序號、不執行。
    * 回傳要單獨告訴這位玩家的事件（走不到）。
    */
   intent(seat: SeatData, msg: Intent, now: number): GameEvent | null {
@@ -193,27 +196,30 @@ export class Flow {
   /** 推進到現在。每次收到訊息、計時器或鬧鐘響時呼叫 */
   advance(now: number): void {
     const { data } = this;
-    if (data.phase === 'loading') {
-      const present = data.seats.filter((s) => s.on);
-      const ready = present.length > 0 && present.every((s) => s.loaded);
-      if (ready || now >= (data.loadBy ?? 0)) {
-        data.phase = 'countdown';
-        data.loadBy = null;
-        data.startAt = now + ROOM.countdownMs;
-        this.hooks.changed();
-      }
-    }
-    if (data.phase === 'countdown' && now >= (data.startAt ?? 0)) {
-      const at = this.recent(data.startAt ?? now, now);
-      data.phase = 'playing';
-      data.startAt = null;
-      this.setClock(at, true);
-      this.hooks.changed();
-    }
+    if (data.phase === 'loading') this.waitForAll(now);
     if (data.phase === 'playing') {
       this.updatePause(now);
       if (this.data.clock.run) this.tick(now);
     }
+  }
+
+  /**
+   * 連著的人全部按了「看好了」就開工（ADR-0051）。沒有時間上限，房主也不能先開；
+   * 斷線的人不算，回來直接進場。大家都斷線就和玩到一半一樣，等一陣子沒人回來便結束。
+   */
+  private waitForAll(now: number): void {
+    const { data } = this;
+    const crew = data.seats.filter((s) => inRun(data, s) && !s.left);
+    const present = crew.filter((s) => s.on);
+    data.emptySince = present.length > 0 ? null : (data.emptySince ?? now);
+    if (crew.length === 0 || (data.emptySince !== null && now - data.emptySince >= NET.emptyPauseMs)) {
+      this.toLobby(now);
+      return;
+    }
+    if (present.length === 0 || !present.every((s) => s.loaded)) return;
+    data.phase = 'playing';
+    this.setClock(now, true);
+    this.hooks.changed();
   }
 
   /**
@@ -223,14 +229,11 @@ export class Flow {
   deadline(): number | null {
     const { data, game } = this;
     switch (data.phase) {
-      case 'loading':
-        return data.loadBy;
-      case 'countdown':
-        return data.startAt;
       case 'playing': {
         if (data.clock.run && game) return data.clock.at + (game.tick + 1 - data.clock.k) * TICK_MS;
         const at = [
           data.pause?.resumeAt,
+          data.pausedAt === null || data.emptySince !== null ? undefined : data.pausedAt + NET.userPauseMs,
           data.waitSince === null ? undefined : data.waitSince + NET.emptyPauseMs,
         ].filter((v) => v !== undefined);
         return at.length > 0 ? Math.min(...at) : null;
@@ -246,14 +249,21 @@ export class Flow {
    */
   private updatePause(now: number): void {
     const { data } = this;
-    if (data.seats.every((s) => s.left)) {
-      this.toLobby(now); // 大家都主動離開了，不用等
+    const active = data.seats.filter((s) => inRun(data, s));
+    if (active.length === 0 || active.every((s) => s.left)) {
+      this.toLobby(now); // 本局成員都走了，不用等還在看的人
       return;
     }
-    const empty = !data.seats.some((s) => s.on);
+    const empty = !data.seats.some((s) => s.on && inRun(data, s));
     data.emptySince = empty ? (data.emptySince ?? now) : null;
-    if (data.emptySince !== null && now - data.emptySince >= NET.emptyPauseMs) {
+    data.pausedAt = data.pausedBy === null ? null : (data.pausedAt ?? now);
+    // 按了暫停再放下手機，螢幕會自己關掉，所以有人按暫停時照暫停的期限算
+    if (data.pausedAt === null && data.emptySince !== null && now - data.emptySince >= NET.emptyPauseMs) {
       this.toLobby(now); // 等太久沒人回來：這關結束，不寫紀錄
+      return;
+    }
+    if (data.pausedAt !== null && now - data.pausedAt >= NET.userPauseMs) {
+      this.toLobby(now); // 按了暫停就去忙別的了
       return;
     }
 
@@ -293,7 +303,9 @@ export class Flow {
 
   private waiting(): SeatData[] {
     if (ROOM.onDisconnect !== 'wait') return [];
-    return this.data.seats.filter((s) => !s.on && !s.left && !s.waived && this.game?.chefs.has(s.i));
+    return this.data.seats.filter(
+      (s) => !s.on && !s.left && !s.waived && inRun(this.data, s) && this.game?.chefs.has(s.i),
+    );
   }
 
   private tick(now: number): void {
@@ -336,6 +348,12 @@ export class Flow {
   }
 
   private clearPause(): void {
-    Object.assign(this.data, { pause: null, pausedBy: null, emptySince: null, waitSince: null });
+    Object.assign(this.data, {
+      pause: null,
+      pausedBy: null,
+      pausedAt: null,
+      emptySince: null,
+      waitSince: null,
+    });
   }
 }

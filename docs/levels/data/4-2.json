@@ -1,0 +1,39 @@
+{
+  "id": "4-2",
+  "venue": "corner-pizza",
+  "index": 2,
+  "name": "街角兩排座",
+  "service": "table",
+  "grid": [
+    "#=L=##E######",
+    "T...,,,,,,,,#",
+    "=...,,h,hth,#",
+    "=...=,t,,,,,#",
+    "#===,,h,,==D#",
+    "##hth,,,=...O",
+    "##,,,,,.....O",
+    "##,,,,,.....C",
+    "#####W=123CD#"
+  ],
+  "tables": [{"kind": "square", "at": [9, 2], "size": [1, 1]}, {"kind": "square", "at": [6, 3], "size": [1, 1]}, {"kind": "booth", "at": [3, 5], "size": [1, 1]}],
+  "crates": {"1": "dough", "2": "tomato", "3": "mozzarella"},
+  "spawns": [[3, 3], [9, 5], [2, 3], [7, 6]],
+  "loadAdjust": {"1": 0.75},
+  "features": {"wash": true, "fire": false},
+  "orderCycle": [["margherita"], ["margherita", "cola"]],
+  "teaches": "飲料機點一下就拿到；一張單有餐加飲料；兩排座位要分頭送",
+  "size": [13, 9],
+  "starTune": {"1": [0.032, 0.484, 1.194], "2": [0.28, 0.43, 0.914], "3": [0.306, 0.548, 0.919], "4": [0.316, 0.529, 0.955]},
+  "generated": {
+    "rulesVersion": 5,
+    "levelSec": 180,
+    "players": {
+      "1": {"intervalSec": 69.7, "orders": 2, "fullScore": 155, "stars": [5, 75, 185]},
+      "2": {"intervalSec": 29.0, "orders": 6, "fullScore": 465, "stars": [130, 200, 425]},
+      "3": {"intervalSec": 21.8, "orders": 8, "fullScore": 620, "stars": [190, 340, 570]},
+      "4": {"intervalSec": 18.7, "orders": 10, "fullScore": 775, "stars": [245, 410, 740]}
+    },
+    "workSec": {"margherita": 38.441, "cola": 6.765},
+    "patienceSec": [105.7, 124.3]
+  }
+}

@@ -1,16 +1,19 @@
 import type { VenueId } from '../../../shared/levels/types.ts';
-import { EMPTY, rgb, type Shape } from './shape.ts';
+import type { Part as Parts } from '../../../shared/sim/types.ts';
+import type { Cast } from './cast.ts';
+import { type ColorBook, Library, type Source } from './library.ts';
+import { EMPTY, fuse, rgb, type Shape } from './shape.ts';
 
 /**
  * 從 GLB 讀進來的零件。檔案裡沒有顏色，只有「這塊是什麼」：
- * 廚房和食材的頂點帶著（烘焙好的明暗, 色票編號 / 63），角色的零件整塊同一個色票。
+ * 廚房和食材的頂點帶著（烘焙好的明暗, 色票編號 / 63），舊客人的零件整塊同一個色票。
  */
 export interface Part {
   name: string;
   p: Float32Array;
   n: Float32Array;
   i: Uint32Array;
-  /** 每頂點 4 個數：明暗、色票、－、－ */
+  /** 每頂點 4 個數：明暗、色票、混到第二個顏色多少（只有新一套模型有）、－ */
   tag?: Float32Array;
   extras: Readonly<Record<string, string>>;
   /** 轉動的支點（角色的頭、手、腳） */
@@ -26,13 +29,23 @@ export interface Palette {
 /** assets/glb/manifest.json 裡用得到的部分 */
 export interface Manifest {
   files: {
-    'kitchen/kitchen-kit.glb': { slots: string[]; venues: Record<string, Palette> };
+    'kitchen/kitchen-kit-lite.glb': { slots: string[]; venues: Record<string, Palette> };
     'ingredients/items.glb': { slots: string[]; palette: Record<string, string> };
   };
 }
 
+/** assets/glb/ingredients/foods.json：新一套食物的顏色，和「這份料用哪幾塊模型」 */
+export interface FoodBook extends ColorBook {
+  /** 食材代號 → 疊在同一個原點的幾塊，由下往上。待烤的披薩是餅皮加上每一樣料 */
+  parts: Readonly<Record<string, readonly string[]>>;
+  /** 放在 1.2 倍的盤子上要墊多高；沒寫就照一般的高度 */
+  items: Readonly<Record<string, { lift?: number }>>;
+}
+
 /** 場地 → 素材裡的配色，再換掉幾個顏色。素材的 night 配色留給之後的夜市 */
 const VENUE_LOOK: Readonly<Record<VenueId, { base: string; bg?: string; pal?: Record<string, string> }>> = {
+  'corner-pizza': { base: 'seaside' },
+  'bay-buffet': { base: 'cosy' },
   'alley-diner': { base: 'cosy' },
   'breakfast-shop': { base: 'seaside' },
   'granny-buffet': {
@@ -75,19 +88,39 @@ export class Kit {
   private readonly kitchen: ReadonlyMap<string, Part>;
   private readonly items: ReadonlyMap<string, Part>;
   private readonly itemShapes = new Map<string, Shape>();
+  /** 舊客人的零件（old-guests.ts） */
+  readonly oldGuests: readonly Part[];
+  /** 玩家可以選的公仔 */
+  readonly cast: Cast;
+  /** 盤子模型放大幾倍：半徑 0.2 公尺，剛好放得下披薩 */
+  readonly plate: number = 1.2;
+  private readonly manifest: Manifest;
+  private readonly foods: Library;
+  private readonly foodBook: FoodBook;
 
   constructor(
-    kitchen: readonly Part[],
-    items: readonly Part[],
-    readonly chef: readonly Part[],
-    private readonly manifest: Manifest,
+    /** 做這一套用的零件，主題要換掉其中幾樣時再用一次 */
+    readonly made: readonly [
+      kitchen: readonly Part[],
+      items: readonly Part[],
+      oldGuests: readonly Part[],
+      manifest: Manifest,
+      foods: Source<FoodBook>,
+      cast: Cast,
+    ],
   ) {
+    const [kitchen, items, oldGuests, manifest, foods, cast] = made;
+    this.foods = new Library(foods);
+    this.foodBook = foods.book;
+    this.oldGuests = oldGuests;
+    this.cast = cast;
+    this.manifest = manifest;
     this.kitchen = new Map(kitchen.map((p) => [p.name, p]));
     this.items = new Map(items.map((p) => [p.name, p]));
   }
 
   palette(venue: VenueId): Palette {
-    const all = this.manifest.files['kitchen/kitchen-kit.glb'].venues;
+    const all = this.manifest.files['kitchen/kitchen-kit-lite.glb'].venues;
     const look = VENUE_LOOK[venue];
     const base = all[look.base] ?? Object.values(all)[0]!;
     return { ...base, bg: look.bg ?? base.bg, pal: { ...base.pal, ...look.pal } };
@@ -97,10 +130,28 @@ export class Kit {
   piece(name: string, venue: VenueId, swap = false): Shape {
     const part = this.kitchen.get(name);
     if (!part) return EMPTY;
-    return tint(part, this.manifest.files['kitchen/kitchen-kit.glb'].slots, this.palette(venue).pal, swap);
+    return tint(
+      part,
+      this.manifest.files['kitchen/kitchen-kit-lite.glb'].slots,
+      this.palette(venue).pal,
+      swap,
+    );
   }
 
+  /** 這份料的新模型；還沒做的回傳 null，用 food.ts 的 */
+  food(part: Parts): Shape | null {
+    const names = this.foodBook.parts[part];
+    return names ? fuse(...names.map((name) => this.foods.get(name))) : null;
+  }
+  /** 這份料放在盤子上要墊多高：披薩比盤子的平底大，要架在盤邊上 */
+  foodLift(part: Parts): number | undefined {
+    const [first] = this.foodBook.parts[part] ?? [];
+    return first === undefined ? undefined : this.foodBook.items[first]?.lift;
+  }
+
+  /** 食材和餐具：有新模型的用新的，其他照舊 */
   item(name: string): Shape {
+    if (this.foods.has(name)) return this.foods.get(name);
     let shape = this.itemShapes.get(name);
     if (!shape) {
       const part = this.items.get(name);

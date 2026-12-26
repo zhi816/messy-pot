@@ -1,86 +1,115 @@
-import { useState } from 'preact/hooks';
+import { Fragment } from 'preact';
+import { useRef, useState } from 'preact/hooks';
 import { levelById } from '../../../shared/levels/index.ts';
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { RoomState } from '../../../shared/protocol.ts';
 import type { ChefWire } from '../../../shared/sim/types.ts';
 import type { Session } from '../../contract.ts';
-import {
-  boardView,
-  callView,
-  clock,
-  coachLine,
-  EMOTES,
-  itemName,
-  menuOf,
-  type OrderView,
-  orderViews,
-} from '../model/hud.ts';
+import type { Box } from '../model/bubbles.ts';
+import { coachParts, coachSlot } from '../model/coach.ts';
+import { coachSeen } from '../model/hints.ts';
+import { holdShape } from '../model/hold.ts';
+import { boardView, callView, clock, coachLine, EMOTES, itemName, menuOf } from '../model/hud.ts';
+import { COIN, facePic, heldPic, starPic } from '../model/pictures.ts';
+import { guestsBelow } from '../model/seats.ts';
+import type { Insets } from '../model/view.ts';
+import { screen } from '../screen.ts';
 import type { Store } from '../store.ts';
-import { Button, Dialog, Icon, Pic, Recipe, Star, useBeat } from './parts.tsx';
+import { Shout } from './intro.tsx';
+import { Button, Dialog, Icon, Pic, Recipe, useBeat } from './parts.tsx';
+import { BottomSlot, RecipeBar } from './recipe-bar.tsx';
 import { SoundRows } from './sound.tsx';
 
 type Props = { store: Store; session: Session; room: RoomState };
 
-/** 開場：載入時看菜單，倒數時看數字 */
-export function Intro({ store, session, room }: Props) {
-  useBeat(100);
-  const level = levelById(room.level);
-  if (!level) return null;
-  const left = room.startAt === undefined ? null : Math.ceil((room.startAt - session.serverNow()) / 1000);
-  const slow = room.seats.filter((s) => s.on && !s.loaded).map((s) => s.name);
-  const table = level.service === 'table';
+/** 畫面座標 → 安全區裡面的 .hud 座標 */
+const inHud = (b: Box, safe: Insets): Box => ({ ...b, x: b.x - safe.left, y: b.y - safe.top });
+
+/** 點底欄的菜：大一點的做法 */
+function Recipes(p: { store: Store; dishes: readonly string[]; onClose: () => void }) {
   return (
-    <div class="intro">
-      <div class="dialog wide">
-        <h2>
-          {level.id}　{level.name}
-        </h2>
-        <p class="line">{level.blurb}</p>
-        <div class="recipes">
-          {menuOf(level).map((id) => (
-            <Recipe key={id} store={store} id={id} />
-          ))}
-        </div>
-        <p class="line hint">
-          {table
-            ? '走到客人桌邊點餐，煮好端過去，吃完記得收盤子。'
-            : '照左上角的單子做，做好點出餐口送出去。'}
-        </p>
-        <div class="count" role="status">
-          {left === null
-            ? slow.length > 0
-              ? `等 ${slow.join('、')}`
-              : '準備中…'
-            : left > 0
-              ? left
-              : '開始！'}
-        </div>
+    <Dialog title={p.dishes.length === 1 ? '怎麼做' : '菜單'} shut={p.store} class="wide" onClose={p.onClose}>
+      <div class="recipes">
+        {p.dishes.map((id) => (
+          <Recipe key={id} store={p.store} id={id} />
+        ))}
       </div>
+    </Dialog>
+  );
+}
+
+/** 開局後才進來：先看朋友煮，下一關再上場 */
+export function Waiting({ store, session, room }: Props) {
+  useBeat(250);
+  const level = levelById(room.level) as LevelDef;
+  const [dish, setDish] = useState<string | null>(null);
+  const seconds = boardView(session.entities, session.tick(), level)?.seconds ?? null;
+  const soon = room.phase !== 'playing';
+  const headline = soon
+    ? '朋友正要開始這一關'
+    : room.pause
+      ? '朋友按了暫停'
+      : seconds === null
+        ? '朋友還在煮這一關'
+        : `這一關還有 ${clock(seconds)}`;
+  return (
+    <div class="hud">
+      <Button store={store} icon="back" label="離開房間" class="exit" back onClick={() => store.leave()} />
+      <p class="meanwhile">
+        <b>{headline}</b>
+        <small>
+          {session.link.value === 'reconnecting' ? '連線斷了，正在重新連線…' : '先看他們煮，下一關一起玩'}
+        </small>
+      </p>
+      <BottomSlot>
+        <RecipeBar store={store} dishes={menuOf(level)} current={dish} onPick={setDish} />
+      </BottomSlot>
+      {dish && <Recipes store={store} dishes={[dish]} onClose={() => setDish(null)} />}
     </div>
   );
 }
 
-function Order({ store, order, onOpen }: { store: Store; order: OrderView; onOpen: () => void }) {
+const SIGNAL = { good: '網路順暢', ok: '網路有點慢', bad: '網路不穩' } as const;
+
+/** 連線燈號：格數和顏色一起變。自己覺得卡的時候，看得出是不是網路 */
+function Signal({ session }: { session: Session }) {
+  const { level } = session.quality.value;
   return (
-    <button
-      type="button"
-      class={`order ${order.mood} ${order.left < 0.2 ? 'late' : ''}`}
-      aria-label={order.dishes.map((d) => d.name).join('、')}
-      onClick={onOpen}
+    <span class={`signal ${level}`} role="img" aria-label={SIGNAL[level]}>
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+/** 教學提示：放在這一關找好的空位，說完幾秒就淡掉，換下一步或卡住了才再出現。不擋點擊 */
+function Coach({ text, box }: { text: string | null; box: Box }) {
+  const said = useRef({ text, at: performance.now() });
+  if (said.current.text !== text) said.current = { text, at: performance.now() };
+  const on = text !== null && coachSeen((performance.now() - said.current.at) / 1000);
+  // 淡掉的時候還要看得到剛才那一句
+  const last = useRef('');
+  if (text) last.current = text;
+  return (
+    <p
+      class={on ? 'coach' : 'coach off'}
+      style={{ left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` }}
+      role="status"
     >
-      <span class="dishes">
-        {order.dishes.map((d, i) => (
-          <span class={d.done ? 'dish done' : 'dish'} key={`${d.id}${i}`}>
-            <Pic store={store} id={d.id} />
-          </span>
+      <span>
+        {coachParts(last.current).map((clause) => (
+          <i key={clause.join('')}>
+            {clause.map((part, i) => (
+              <Fragment key={`${i}${part}`}>
+                {i > 0 && <wbr />}
+                {part}
+              </Fragment>
+            ))}
+          </i>
         ))}
       </span>
-      <span class="bar">
-        <i style={{ transform: `scaleX(${order.left})` }} />
-      </span>
-      {order.hurry && <em>急</em>}
-      {order.named && <em class="named">指名</em>}
-    </button>
+    </p>
   );
 }
 
@@ -94,63 +123,69 @@ export function Hud({ store, session, room }: Props) {
   const tick = session.tick();
   const { entities } = session;
   const board = boardView(entities, tick, level);
-  const orders = orderViews(entities, tick);
   const call = callView(entities, tick);
   const chef = entities.get(`c${me}`) as unknown as ChefWire | undefined;
   const held = chef?.h;
-  const mine = call !== null && (call.seat === me || call.seat === null);
   const coach = coachLine(entities, level, me);
   const link = session.link.value;
+  const menu = menuOf(level);
+  const look = room.seats.find((s) => s.i === me)?.look;
+  const { w, h, u, safe } = screen.value;
+
+  // 上下兩區的關卡，食譜欄上面那一排留給邊緣提示
+  const [one, two] = level.screens ?? [];
+  const stacked = one && two && one[1] !== two[1];
 
   return (
-    <div class="hud">
-      <div class="strip">
-        <div class="orders">
-          {level.service === 'counter' ? (
-            orders.map((o) => (
-              <Order key={o.key} store={store} order={o} onOpen={() => setDish(o.dishes[0]!.id)} />
-            ))
-          ) : (
-            <button type="button" class="order plain" onClick={() => setOpen('menu')}>
-              <span class="dishes">
-                {menuOf(level)
-                  .slice(0, 4)
-                  .map((id) => (
-                    <Pic key={id} store={store} id={id} />
-                  ))}
+    <div class={`hud${stacked ? ' stacked' : ''}${guestsBelow(level) ? ' below' : ''}`}>
+      {board && (
+        <div class="score">
+          <Pic store={store} id={COIN} />
+          <b>{board.score}</b>
+          <span
+            class="track"
+            role="img"
+            aria-label={board.next === null ? '三顆星都拿到了' : `下一顆星 ${board.next} 分`}
+          >
+            <i style={{ width: `${board.fill * 100}%` }} />
+            {[1, 2, 3].map((n) => (
+              <span key={n} style={{ left: `${(n / 3) * 100}%` }}>
+                <Pic store={store} id={starPic(board.stars >= n)} />
               </span>
-            </button>
-          )}
+            ))}
+          </span>
         </div>
-        {board && (
-          <div class={board.rush ? 'board rush' : 'board'}>
-            <b class="time">{board.seconds === null ? '--:--' : clock(board.seconds)}</b>
-            <div class="points">
-              <b>{board.score}</b>
-              <span class="track">
-                <i style={{ transform: `scaleX(${board.fill})` }} />
-                {[...board.notches, 1].map((at, i) => (
-                  <span class="notch" key={i} style={{ left: `${at * 100}%` }}>
-                    <Star on={board.stars > i} />
-                  </span>
-                ))}
-              </span>
-            </div>
-          </div>
-        )}
-        <Button store={store} icon="pause" label="暫停" class="pause" onClick={() => session.pause(true)} />
+      )}
+      <div class="clock">
+        <Signal session={session} />
+        {board && <b class={board.rush ? 'time rush' : 'time'}>{clock(board.seconds)}</b>}
       </div>
+      <Button store={store} icon="pause" label="暫停" class="pause" onClick={() => session.pause(true)} />
 
-      <div class="left">
+      {held && (
         <Button
           store={store}
-          icon="smile"
-          label="表情"
+          class={`holding ${holdShape(level, w, h, u, safe)}`}
+          label={`放下${itemName(held)}`}
+          onClick={() => session.drop()}
+        >
+          <Pic store={store} id={heldPic(held, level)} />
+          <span>
+            <b class={held.t === 'plate' && held.n ? 'stack' : undefined}>{itemName(held)}</b>
+            <small>放下</small>
+          </span>
+        </Button>
+      )}
+      <div class="hands">
+        <Button
+          store={store}
+          class="round hand face"
+          label="喊話"
           onClick={() => setOpen(open === 'emote' ? null : 'emote')}
-        />
-        {held && (
-          <Button store={store} icon="down" label={`放下${itemName(held)}`} onClick={() => session.drop()} />
-        )}
+        >
+          {look && <Pic store={store} id={facePic(look)} />}
+          <small>喊話</small>
+        </Button>
       </div>
       {open === 'emote' && (
         <div class="emotes">
@@ -170,40 +205,42 @@ export function Hud({ store, session, room }: Props) {
         </div>
       )}
 
+      {/* 畫面上的提示畫在畫布上（overlay.ts），這裡唸給螢幕報讀聽 */}
+      <p class="spoken" role="status">
+        {call?.seat === me ? '客人叫你收錢' : call?.seat === null ? '客人等著結帳，誰都可以收' : ''}
+      </p>
+      {level.teach && <Coach text={coach} box={inHud(coachSlot(level, w, h, u, safe), safe)} />}
       <div class="news">
         {link === 'reconnecting' && <p class="bad">重新連線中，朋友會先繼續玩…</p>}
-        {call && mine && (
-          <p class="call">
-            {call.seat === null ? '客人等著結帳，誰都可以去收' : '客人叫你去結帳！'}
-            <span class="bar">
-              <i style={{ transform: `scaleX(${call.left})` }} />
-            </span>
-          </p>
-        )}
         {board?.half && level.change && (
           <p>
             {board.half} 秒後：{level.change.text}
           </p>
         )}
         {board?.easy && <p>有人斷線，客人先變少，分數線也降低了</p>}
-        {coach && <p class="coach">{coach}</p>}
       </div>
 
+      <BottomSlot>
+        <RecipeBar
+          store={store}
+          dishes={menu}
+          current={dish}
+          onPick={(id) => {
+            setDish(id);
+            setOpen(null);
+          }}
+        />
+      </BottomSlot>
+
       {(dish || open === 'menu') && (
-        <Dialog
-          title={dish ? '怎麼做' : '菜單'}
-          class="wide"
+        <Recipes
+          store={store}
+          dishes={dish ? [dish] : menu}
           onClose={() => {
             setDish(null);
             setOpen(null);
           }}
-        >
-          <div class="recipes">
-            {(dish ? [dish] : menuOf(level)).map((id) => (
-              <Recipe key={id} store={store} id={id} />
-            ))}
-          </div>
-        </Dialog>
+        />
       )}
       {room.pause && <Paused store={store} session={session} room={room} />}
     </div>
@@ -219,9 +256,7 @@ function Paused({ store, session, room }: Props) {
     const left = Math.max(1, Math.ceil((pause.resumeAt - session.serverNow()) / 1000));
     return (
       <div class="veil thin">
-        <div class="count big" role="status">
-          {left}
-        </div>
+        <Shout text={String(left)} />
       </div>
     );
   }

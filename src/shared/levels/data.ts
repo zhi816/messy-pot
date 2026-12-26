@@ -1,25 +1,47 @@
-import l11 from '../../../docs/levels/data/1-1.json';
-import l12 from '../../../docs/levels/data/1-2.json';
-import l13 from '../../../docs/levels/data/1-3.json';
-import l14 from '../../../docs/levels/data/1-4.json';
-import l15 from '../../../docs/levels/data/1-5.json';
-import l16 from '../../../docs/levels/data/1-6.json';
-import l21 from '../../../docs/levels/data/2-1.json';
-import l22 from '../../../docs/levels/data/2-2.json';
-import l23 from '../../../docs/levels/data/2-3.json';
-import l24 from '../../../docs/levels/data/2-4.json';
-import l25 from '../../../docs/levels/data/2-5.json';
-import l26 from '../../../docs/levels/data/2-6.json';
-import l31 from '../../../docs/levels/data/3-1.json';
-import l32 from '../../../docs/levels/data/3-2.json';
-import l33 from '../../../docs/levels/data/3-3.json';
-import l34 from '../../../docs/levels/data/3-4.json';
-import l35 from '../../../docs/levels/data/3-5.json';
-import l36 from '../../../docs/levels/data/3-6.json';
-import catalog from '../../../docs/levels/data/catalog.json';
+import l11 from '../../../docs/levels/data/1-1.json' with { type: 'json' };
+import l12 from '../../../docs/levels/data/1-2.json' with { type: 'json' };
+import l13 from '../../../docs/levels/data/1-3.json' with { type: 'json' };
+import l14 from '../../../docs/levels/data/1-4.json' with { type: 'json' };
+import l15 from '../../../docs/levels/data/1-5.json' with { type: 'json' };
+import l16 from '../../../docs/levels/data/1-6.json' with { type: 'json' };
+import l21 from '../../../docs/levels/data/2-1.json' with { type: 'json' };
+import l22 from '../../../docs/levels/data/2-2.json' with { type: 'json' };
+import l23 from '../../../docs/levels/data/2-3.json' with { type: 'json' };
+import l24 from '../../../docs/levels/data/2-4.json' with { type: 'json' };
+import l25 from '../../../docs/levels/data/2-5.json' with { type: 'json' };
+import l26 from '../../../docs/levels/data/2-6.json' with { type: 'json' };
+import l31 from '../../../docs/levels/data/3-1.json' with { type: 'json' };
+import l32 from '../../../docs/levels/data/3-2.json' with { type: 'json' };
+import l33 from '../../../docs/levels/data/3-3.json' with { type: 'json' };
+import l34 from '../../../docs/levels/data/3-4.json' with { type: 'json' };
+import l35 from '../../../docs/levels/data/3-5.json' with { type: 'json' };
+import l36 from '../../../docs/levels/data/3-6.json' with { type: 'json' };
+import l41 from '../../../docs/levels/data/4-1.json' with { type: 'json' };
+import l42 from '../../../docs/levels/data/4-2.json' with { type: 'json' };
+import l43 from '../../../docs/levels/data/4-3.json' with { type: 'json' };
+import l44 from '../../../docs/levels/data/4-4.json' with { type: 'json' };
+import l45 from '../../../docs/levels/data/4-5.json' with { type: 'json' };
+import l46 from '../../../docs/levels/data/4-6.json' with { type: 'json' };
+import l51 from '../../../docs/levels/data/5-1.json' with { type: 'json' };
+import l52 from '../../../docs/levels/data/5-2.json' with { type: 'json' };
+import l53 from '../../../docs/levels/data/5-3.json' with { type: 'json' };
+import l54 from '../../../docs/levels/data/5-4.json' with { type: 'json' };
+import l55 from '../../../docs/levels/data/5-5.json' with { type: 'json' };
+import l56 from '../../../docs/levels/data/5-6.json' with { type: 'json' };
+import catalog from '../../../docs/levels/data/catalog.json' with { type: 'json' };
 import { type Container, recipeOf } from '../recipes.ts';
 import { RULES } from '../sim/rules.ts';
-import type { ChangeDef, LevelDef, RushDef, VenueDef, VenueId } from './types.ts';
+import type {
+  BuffetSlotDef,
+  ChangeDef,
+  LevelDef,
+  PartyDef,
+  RushDef,
+  ScreenRect,
+  TableDef,
+  VenueDef,
+  VenueId,
+} from './types.ts';
 
 /** docs/levels/data/*.json 的樣子（說明見 docs/levels/README.md §3） */
 export interface RawLevel {
@@ -30,18 +52,35 @@ export interface RawLevel {
   size: number[];
   grid: string[];
   crates: Record<string, string>;
+  dispensers?: Record<string, string[]>;
+  buffet?: Record<string, BuffetSlotDef>;
+  container?: Container;
   spawns: number[][];
   service: string;
   features: { wash: boolean; fire: boolean };
   orderCycle: string[][];
   tutorial?: boolean;
   zones?: { name: string; cell: number[] }[];
+  tables?: TableDef[];
+  screens?: ScreenRect[];
+  doors?: number[][];
+  lane?: number[][];
+  stand?: number[][];
   rush?: RushDef[];
-  change?: { atSec: number; warnSec: number; orderCycle: string[][]; opens: number[][]; text: string };
+  change?: {
+    atSec: number;
+    warnSec?: number;
+    orderCycle: string[][];
+    buffet?: Record<string, BuffetSlotDef>;
+    opens?: number[][];
+    text?: string;
+  };
   hurryEvery?: number;
   secondRoundEvery?: number;
   serveTogether?: boolean;
+  party?: PartyDef[];
   loadAdjust?: Record<string, number>;
+  patienceAdjust?: Record<string, number>;
   teaches: string;
   generated: {
     rulesVersion: number;
@@ -53,6 +92,18 @@ export interface RawLevel {
 }
 
 export const RAW_LEVELS = [
+  l41,
+  l42,
+  l43,
+  l44,
+  l45,
+  l46,
+  l51,
+  l52,
+  l53,
+  l54,
+  l55,
+  l56,
   l11,
   l12,
   l13,
@@ -100,8 +151,10 @@ export function toLevel(raw: RawLevel): LevelDef {
     map: raw.grid,
     crates: raw.crates,
     spawns: raw.spawns as Spot[],
-    service: raw.service === 'table' ? 'table' : 'counter',
-    container: containerOf([...raw.orderCycle, ...(change?.orderCycle ?? [])]),
+    service: raw.service === 'table' ? 'table' : raw.service === 'buffet' ? 'buffet' : 'counter',
+    container: raw.container ?? containerOf([...raw.orderCycle, ...(change?.orderCycle ?? [])]),
+    ...(raw.dispensers ? { dispensers: raw.dispensers } : {}),
+    ...(raw.buffet ? { buffet: raw.buffet } : {}),
     cycle: raw.orderCycle,
     work: generated.workSec,
     stars: Object.fromEntries(Object.entries(generated.players).map(([n, p]) => [n, p.stars])),
@@ -113,7 +166,14 @@ export function toLevel(raw: RawLevel): LevelDef {
     ...(raw.hurryEvery ? { hurryEvery: raw.hurryEvery } : {}),
     ...(raw.secondRoundEvery ? { secondRoundEvery: raw.secondRoundEvery } : {}),
     ...(raw.serveTogether ? { serveTogether: true } : {}),
+    ...(raw.party ? { party: raw.party } : {}),
     ...(raw.loadAdjust ? { loadAdjust: raw.loadAdjust } : {}),
+    ...(raw.patienceAdjust ? { patienceAdjust: raw.patienceAdjust } : {}),
     ...(raw.zones ? { zones: raw.zones as { name: string; cell: Spot }[] } : {}),
+    ...(raw.tables ? { tables: raw.tables } : {}),
+    ...(raw.screens ? { screens: raw.screens } : {}),
+    ...(raw.doors ? { doors: raw.doors as Spot[] } : {}),
+    ...(raw.lane ? { lane: raw.lane as Spot[] } : {}),
+    ...(raw.stand ? { stand: raw.stand as Spot[] } : {}),
   };
 }
