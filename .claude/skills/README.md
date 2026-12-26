@@ -33,6 +33,7 @@
 | 伺服器 | `cloudflare` | 選 Cloudflare 產品；D1、Pages、靜態資源等參考資料 | Cloudflare 官方（`632f781`） | Apache-2.0 |
 | 伺服器 | `workers-best-practices` | 寫或審 Workers 程式 | Cloudflare 官方（`632f781`） | Apache-2.0 |
 | 伺服器 | `workers-development` | 本機開發、除錯、看 log | Cloudflare 官方（`632f781`） | Apache-2.0 |
+| 部署 | `deploy-messy-pot` | 把測試版重新部署到 Cloudflare，或退回上一版；每次都要宇當場說可以。`.agents/skills/` 有一份指向它的短檔給 Antigravity | 本專案自己寫的 | 同本專案 |
 | 部署 | `cf-cli` | Cloudflare 官方 cf CLI：建專案、部署、D1 指令 | Cloudflare 官方（`632f781`） | Apache-2.0 |
 | 部署 | `wrangler` | 專案若用 wrangler 設定檔時 | Cloudflare 官方（`632f781`） | Apache-2.0 |
 | 測試 | `playwright-cli` | 操作瀏覽器、寫 E2E 測試、錄影、手機尺寸測試 | Microsoft 官方 [microsoft/playwright-cli](https://github.com/microsoft/playwright-cli)（`e21cc1f`） | Apache-2.0 |

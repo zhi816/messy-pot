@@ -27,11 +27,11 @@ Cloudflare Worker（路由、建房、存檔 API）
 身分、邀請、存檔、分享連結放在一層薄薄的平台介面後面，遊戲邏輯不直接呼叫任何平台 API：
 | 介面 | 網頁版（第一版）實作 |
 |---|---|
-| `identity` | 匿名 ID＋暱稱（[ADR-0002](../decisions/0002-anonymous-saves.md)） |
+| `identity` | 訪客匿名 ID＋暱稱，可設自己取的 ID，沒有密碼（[GDD §6](../design/GDD.md)） |
 | `invite` | Web Share 分享面板，退而求其次複製連結 |
-| `saves` | Worker API → D1，存檔代碼 |
+| `saves` | Worker API → D1，輸入同一個 ID 就接回紀錄 |
 | `shareLink` | `https://<網域>/r/<代碼>` |
-日後上架 Discord Activities 或 Facebook Instant Games（路線圖最後一階段），只要新增該平台的實作，不動遊戲邏輯。第一版**不加入**任何平台 SDK。見 [ADR-0007](../decisions/0007-platform-interface.md)。
+只給幾個朋友玩，不上架 Facebook，**不加入**任何平台 SDK。見 [ADR-0007](../decisions/0007-platform-interface.md)。
 
 ## 2. 房間
 - 房間代碼：4 字元，避開易混淆字元（0/O、1/I/L）
