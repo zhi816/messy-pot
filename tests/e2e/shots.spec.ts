@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { levelById } from '../../src/shared/levels/index.ts';
+import { createScreenLayout } from '../../src/client/play/model/screens.ts';
+import type { Terrain } from "../../src/shared/levels/terrain.ts";
 import { Cook, closeAll } from './cook.ts';
 import { NodeChef } from './node-chef.ts';
 
@@ -77,7 +79,12 @@ test(`拍 ${id} ${w}x${h}`, async ({ browser, baseURL }) => {
   await work;
   // 兩個畫面的大店：兩邊各拍一張
   const layoutTwo = async (k: number) => {
-    for (let t = 0; t < 12 && !(await me.walkToZone(k)); t++) await page.waitForTimeout(600);
+    const close = page.getByRole('button', { name: /關閉|關掉|✕|×/ });
+    if (await close.first().isVisible().catch(() => false)) await close.first().tap().catch(() => {});
+    if (id === '4-6' && k === 1) {
+      const layout = createScreenLayout(level, (me as unknown as { terrain: Terrain }).terrain.map);
+      await me.tapCell(layout.mats.at(-1)!); // 左邊的門墊會點到食譜，走右邊
+    } else for (let t = 0; t < 12 && !(await me.walkToZone(k)); t++) await page.waitForTimeout(600);
     await page.waitForTimeout(6000);
     await shoot(page, `4-screen${k + 1}`);
   };

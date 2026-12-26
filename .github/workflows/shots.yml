@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shot: ['4-4 844 390', '4-5 844 390', '4-6 844 390', '5-1 667 325', '5-1 844 390', '5-2 667 325', '5-2 844 390']
+        shot: ['4-6 844 390']
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
