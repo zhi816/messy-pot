@@ -27,9 +27,9 @@ const rows: Row[] = table
   }));
 
 describe('回歸防線對照表（docs/REGRESSION.md）', () => {
-  it('問題 1–63 每個編號都登記一次，不漏不重', () => {
+  it('問題 1–64 每個編號都登記一次，不漏不重', () => {
     const ids = rows.map((r) => r.id).sort((a, b) => a - b);
-    expect(ids).toEqual(Array.from({ length: 63 }, (_, i) => i + 1));
+    expect(ids).toEqual(Array.from({ length: 64 }, (_, i) => i + 1));
   });
 
   it('登記的防復發測試檔都真的存在', () => {

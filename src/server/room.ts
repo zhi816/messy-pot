@@ -520,7 +520,9 @@ export class GameRoom extends DurableObject<Env> {
         break;
       }
       case 'quit':
-        if (isHost && playing && !lobby) flow.toLobby(now);
+        // 暫停時場上每個人都能帶大家回選關（問題 64）；playing 是本局成員，
+        // 還沒進場等待的人不在裡面。沒暫停、載入、結算仍只有房主能結束這一關
+        if (playing && !lobby && (isHost || data.pause)) flow.toLobby(now);
         break;
       case 'kick':
         if (isHost && playing && msg.seat !== seat.i) this.kick(msg.seat);

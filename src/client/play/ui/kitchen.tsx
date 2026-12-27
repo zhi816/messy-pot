@@ -251,7 +251,6 @@ function Paused({ store, session, room }: Props) {
   const [sure, setSure] = useState<'quit' | 'leave' | null>(null);
   const pause = room.pause!;
   const who = pause.seats.map((i) => room.seats.find((s) => s.i === i)?.name ?? '朋友').join('、');
-  const host = room.host === session.me.value;
   if (pause.resumeAt !== undefined) {
     const left = Math.max(1, Math.ceil((pause.resumeAt - session.serverNow()) / 1000));
     return (
@@ -292,11 +291,10 @@ function Paused({ store, session, room }: Props) {
           <Icon name="door" />
           離開房間
         </Button>
-        {host && (
-          <Button store={store} onClick={() => setSure('quit')}>
-            回選關
-          </Button>
-        )}
+        {/* 暫停時場上每個人都看得到（問題 64）；還沒進場的人看的是等待畫面，沒有這顆 */}
+        <Button store={store} onClick={() => setSure('quit')}>
+          回選關
+        </Button>
         {pause.why === 'wait' ? (
           <Button store={store} kind="main" onClick={() => session.skipWait()}>
             先不等
