@@ -7,9 +7,18 @@ import type { LevelMap, Station } from './types.ts';
  * 規則見 docs/design/ENTRANCE.md §2.1、§2.6、§3。
  */
 
-/** 客人走路速度：每秒 4 格；最久 2.5 秒（路太長就走快一點） */
+/**
+ * 客人走路速度：每秒 4 格（玩家 4.2 格/秒，體感差不多）。
+ * 問題 61：拿掉舊的「整段最久 2.5 秒」上限，路多長就走多久，不再長路衝刺。
+ * 進門、去餐檯、回座位、離開四段都用同一個換算。
+ */
 export const GUEST_WALK_SPEED = 4;
-export const GUEST_WALK_MAX_TICKS = Math.round(2.5 * TICK_HZ);
+/**
+ * 去餐檯那段耐心最多扣這麼久（舊上限 2.5 秒）：走超過的部分不扣耐心，
+ * 出發時把耐心截止往後延超過的長度（game.ts advanceBuffetGuest）。
+ * 這不是走路時間上限，只是耐心不被長路偷吃的那條線。
+ */
+export const GUEST_WALK_PATIENCE_TICKS = Math.round(2.5 * TICK_HZ);
 
 /** 同樣距離時的固定尋路順序：右、左、下、上 */
 const DIRS: readonly (readonly [number, number])[] = [
@@ -21,9 +30,9 @@ const DIRS: readonly (readonly [number, number])[] = [
 
 export type Point2 = readonly [number, number];
 
-/** 距離（格）→ 走路所需 tick（至少 1、至多 2.5 秒） */
+/** 距離（格）→ 走路所需 tick（至少 1，沒有上限：照 4 格/秒走完） */
 export function guestWalkTicksForDistance(cells: number): number {
-  return Math.max(1, Math.min(GUEST_WALK_MAX_TICKS, Math.round((cells / GUEST_WALK_SPEED) * TICK_HZ)));
+  return Math.max(1, Math.round((cells / GUEST_WALK_SPEED) * TICK_HZ));
 }
 
 /** 折線總長度（格） */

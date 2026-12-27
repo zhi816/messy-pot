@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TICK_HZ } from '../../src/shared/config.ts';
 import {
   farthestFreeStand,
-  GUEST_WALK_MAX_TICKS,
+  GUEST_WALK_SPEED,
   guestPathToChair,
   guestPathToStand,
   guestPosAt,
@@ -38,7 +38,7 @@ const ordersOf = (g: Game): [string, OrderWire][] =>
   Object.entries(g.entities()).filter(([k]) => /^o\d+$/.test(k)) as unknown as [string, OrderWire][];
 
 describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
-  it('28 關所有椅子與櫃檯站位都有合法路徑，走路時間在 1～50 tick（上限 2.5 秒）之間', () => {
+  it('28 關所有椅子與櫃檯站位都有合法路徑，走路時間照距離 4 格/秒、沒有上限（問題 61）', () => {
     for (const lv of LEVELS) {
       const map = parseLevel(lv);
       if (lv.service === 'table' || lv.service === 'buffet') {
@@ -48,9 +48,9 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
         for (const c of chairs) {
           const path = guestPathToChair(map, c);
           expect(path.length, `${lv.id} ${c.id}`).toBeGreaterThanOrEqual(2);
-          const ticks = guestWalkTicksForDistance(pathDistance(path));
-          expect(ticks).toBeGreaterThanOrEqual(1);
-          expect(ticks).toBeLessThanOrEqual(GUEST_WALK_MAX_TICKS);
+          const dist = pathDistance(path);
+          const ticks = guestWalkTicksForDistance(dist);
+          expect(ticks).toBe(Math.max(1, Math.round((dist / GUEST_WALK_SPEED) * TICK_HZ)));
           expect(guestPosAt(path, 10, 10 + ticks, 10 + ticks)).toEqual({ x: c.x, y: c.y });
         }
       } else {
@@ -61,9 +61,9 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
           expect(path.length).toBeGreaterThanOrEqual(1);
           expect(path[0]).toEqual(lv.lane![0]);
           expect(path[path.length - 1]).toEqual(st);
-          const ticks = guestWalkTicksForDistance(pathDistance(path));
-          expect(ticks).toBeGreaterThanOrEqual(1);
-          expect(ticks).toBeLessThanOrEqual(GUEST_WALK_MAX_TICKS);
+          const dist = pathDistance(path);
+          const ticks = guestWalkTicksForDistance(dist);
+          expect(ticks).toBe(Math.max(1, Math.round((dist / GUEST_WALK_SPEED) * TICK_HZ)));
         }
       }
     }

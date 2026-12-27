@@ -29,7 +29,7 @@ import {
   within,
 } from '../model/bubbles.ts';
 import { coachSlot } from '../model/coach.ts';
-import { walkingIn } from '../model/guests.ts';
+import { openingGuestWalkTicks, walkingIn } from '../model/guests.ts';
 import { alertPlaces, clearOfHud, payStripPlace, type StripAvoid } from '../model/hints.ts';
 import {
   type CallView,
@@ -257,7 +257,14 @@ export class Overlay {
       if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell);
     }
     // 剛開工的客人還在走進來，坐好了泡泡才出來
-    const orders = orderViews(f.entities, f.tick).filter((o) => !walkingIn({ b: o.born }, f.tick));
+    const orders = orderViews(f.entities, f.tick).filter(
+      (o) =>
+        !walkingIn(
+          { b: o.born },
+          f.tick,
+          openingGuestWalkTicks(f.level, f.map, o.table ?? undefined, o.stand),
+        ),
+    );
     const call = callView(f.entities, f.tick);
     this.arrange(f, orders, call, rect);
     this.partySigns = partySignViews(
