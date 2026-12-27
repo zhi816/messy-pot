@@ -69,7 +69,7 @@ export function stationSpots(
 /** 蓋住工作站中間超過十分之一才算擋到（邊角碰到一兩個像素照樣點得到） */
 export const hides = (spot: Box, button: Box): boolean => cover(spot, button) > spot.w * spot.h * 0.1;
 
-const rooms = new Map<string, { top: number; bottom: number }>();
+const rooms = new Map<string, { top: number; bottom: number; right: number }>();
 const keyOf = (level: LevelDef, width: number, height: number, u: number, safe: Insets) =>
   [level.id, width, height, u, safe.top, safe.right, safe.bottom, safe.left].join(' ');
 
@@ -88,20 +88,26 @@ export function cameraSafe(level: LevelDef, width: number, height: number, u: nu
   if (room === undefined) {
     const map = parseLevel(level);
     const [score, , clock, pause] = hudBoxes(width, u, safe);
-    const covered = (top: number, bottom: number) =>
+    const covered = (top: number, bottom: number, right = 0) =>
       stationTops(level, map, width, height, u, {
         ...safe,
         top: safe.top + top,
         bottom: safe.bottom + bottom,
+        right: safe.right + right,
       }).some((station) => [score!, clock!, pause!].some((button) => overlaps(station, button)));
     let top = BACK_WALL_ROOM[level.id] ?? 0;
     // 問題 48：雙畫面的門墊前緣不能落在食譜欄（連凸出的盤子和菜名）後面，
     // 不然點門墊會打開食譜、角色不走。下面多留一點，整張圖往上讓。
     const layout = createScreenLayout(level, map);
     const railTop = height - safe.bottom - railHeight(u) - RAIL_LIP * u;
-    const matCovered = (topRoom: number, extra: number) => {
+    const matCovered = (topRoom: number, extra: number, right = 0) => {
       if (!layout.split) return false;
-      const inset = { ...safe, top: safe.top + topRoom, bottom: safe.bottom + extra };
+      const inset = {
+        ...safe,
+        top: safe.top + topRoom,
+        bottom: safe.bottom + extra,
+        right: safe.right + right,
+      };
       return layout.screens.some((rect) => {
         const { world } = fitScreen(
           width,
@@ -132,12 +138,33 @@ export function cameraSafe(level: LevelDef, width: number, height: number, u: nu
       while (bottom < MOST_ROOM && matCovered(top, bottom)) bottom += 2;
       if (!covered(top, bottom) && !matCovered(top, bottom)) break;
     }
-    room = { top, bottom };
+    let right = 0;
+    // 雙畫面關上方最多讓 12px（原標準）：門墊前緣要讓、下面多留會把上排工作站推向
+    // 右上時間牌，上面再往下讓廚房就太矮。改成右邊多留一點，整間廚房往左推離時間牌，
+    // 上方停在 12px；工作站和門墊一樣要全露出來，找不到就退回上面多讓的舊算法。
+    if (layout.split && top > TOP_ROOM && BACK_WALL_ROOM[level.id] === undefined) {
+      for (let r = 2; r <= MOST_ROOM; r += 2) {
+        let b = bottom;
+        while (b < MOST_ROOM && matCovered(TOP_ROOM, b, r)) b += 2;
+        if (!covered(TOP_ROOM, b, r) && !matCovered(TOP_ROOM, b, r)) {
+          top = TOP_ROOM;
+          bottom = b;
+          right = r;
+          break;
+        }
+      }
+    }
+    room = { top, bottom, right };
     rooms.set(key, room);
   }
-  return room.top === 0 && room.bottom === 0
+  return room.top === 0 && room.bottom === 0 && room.right === 0
     ? safe
-    : { ...safe, top: safe.top + room.top, bottom: safe.bottom + room.bottom };
+    : {
+        ...safe,
+        top: safe.top + room.top,
+        bottom: safe.bottom + room.bottom,
+        right: safe.right + room.right,
+      };
 }
 
 /** 食譜欄的盤子和菜名凸出上緣多少（乘介面倍率前，styles.css 的 .dome／.tray > b） */
@@ -145,6 +172,9 @@ export const RAIL_LIP = 10;
 
 /** 最多往下讓這麼多（px）。超過代表版面要重想，測試會擋下來 */
 const MOST_ROOM = 64;
+
+/** 雙畫面關鏡頭上方最多讓這麼多（px），不夠就改右邊多留（見 cameraSafe） */
+const TOP_ROOM = 12;
 
 /** 整張檯面（含前後緣）在畫面上的範圍：上面那排介面看的是這個，蓋到一角就看得出來 */
 export const stationTops = (

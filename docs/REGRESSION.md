@@ -51,7 +51,7 @@
 | 28 | 舊頁面看不到更新提醒 | `tests/unit/play/update.test.ts`、`tests/e2e/update.spec.ts` | 舊頁面、首頁大廳提醒、玩時不吵 | 已守 |
 | 29 | 選角還有舊小廚師建模 | `tests/unit/look.test.ts`、`tests/e2e/old-look.spec.ts` | 只剩八角色、舊存檔映射 | 已守 |
 | 30 | 自助餐先給盤子客人自己夾 | `tests/unit/self-serve.test.ts` | 坐下只等空盤、想 3 秒不扣耐心、自己夾、廚師不能直端、自助餐六關 | 已守 |
-| 31 | 手上拿什麼看不出、暫停時間同排 | `tests/unit/play/hold.test.ts`、`tests/unit/play/ui.test.ts` | 手上大圖名字、時間暫停同排 | 已守 |
+| 31 | 手上拿什麼看不出、暫停時間同排 | `tests/unit/play/hold.test.ts`、`tests/unit/play/ui.test.ts`、`tests/e2e/step9-flow.spec.ts` | 手上大圖名字、時間暫停同排；開放 12 關（4-1～4-6、5-1～5-6）客人的泡泡與教學提示都讓開「放下」、844×390 都是橫的長圓柱；雙畫面 4-5／4-6／5-5／5-6 鏡頭上方讓位回到原標準 12px（667×325 剛好 12、其餘尺寸不超過 12，4-4 招牌 44px 例外），不夠靠右邊多留把廚房推離時間牌，工作站不被時間／暫停／分數牌蓋、門墊前緣不被食譜欄蓋；兩瀏覽器加入→開始→走路補菜→下一關→回選關→5-6 鏡頭 667×325／844×390 截圖 | 已守（未部署，真手機未試） |
 | 32 | 進關閃舊店面 | `tests/unit/play/shop-load.test.ts`、`tests/unit/play/store.test.ts`、`tests/e2e/shop-load.spec.ts` | 只見載入或新店面、重試 | 已守 |
 | 33 | 沒沾粉就炸沒提示 | `tests/unit/play/breading.test.ts` | 差哪一步說哪一步 | 已守 |
 | 34 | 空窯像已放生餅 | `tests/unit/play/shop-props.test.ts` | 窯底顏色辨識 | 已守（修正分支合併後複核） |

@@ -65,7 +65,8 @@ describe('手上拿的東西看得出來（試玩問題 31）', () => {
     },
   );
 
-  const open = LEVELS.filter((l) => ['4-1', '4-2', '4-3', '5-1', '5-2'].includes(l.id));
+  // 開放中的 12 關（披薩 4-1～4-6、自助餐 5-1～5-6）全部都要驗，不只前幾關
+  const open = LEVELS.filter((l) => /^[45]-/.test(l.id) && !RELEASE.soon.includes(l.id));
 
   it('開放中的關卡：客人的泡泡、教學提示都讓開「放下」', () => {
     for (const level of open)
@@ -219,15 +220,14 @@ describe('時間、暫停和分數牌不蓋工作站（審 #111 時發現）', (
         !['4-4', '4-5', '4-6', '5-5', '5-6'].includes(l.id),
     ))
       for (const [w, h] of SIZES) expect(cameraSafe(level, w, h, uOf(w, h), safe), level.id).toBe(safe);
-    // 5-5、5-6 上排工作站會被時間牌蓋到，667×325 鏡頭往下讓 12px
-    // 門墊改查前緣後下面多讓一點，5-6 在 667×375 上面連帶讓到 20px，其餘尺寸不超過 14px
-    for (const id of ['5-5', '5-6']) {
+    // 雙畫面 4-5、4-6、5-5、5-6 上排工作站會被時間牌蓋到：667×325 鏡頭上方讓 12px，
+    // 其餘尺寸不超過 12px（49629fa 原標準；門墊改查前緣後曾放寬到 14／20px，第 9 步改回來，
+    // 靠右邊多留一點把廚房推離時間牌，不靠上面一直往下讓；4-4 招牌 44px 是宇確認的例外）
+    for (const id of ['4-5', '4-6', '5-5', '5-6']) {
       const level = levelById(id)!;
-      expect(cameraSafe(level, 667, 325, uOf(667, 325), safe).top, id).toBe(id === '5-6' ? 14 : 12);
+      expect(cameraSafe(level, 667, 325, uOf(667, 325), safe).top, id).toBe(12);
       for (const [w, h] of SIZES)
-        expect(cameraSafe(level, w, h, uOf(w, h), safe).top, `${id} ${w}×${h}`).toBeLessThanOrEqual(
-          id === '5-6' && w === 667 && h === 375 ? 20 : 14,
-        );
+        expect(cameraSafe(level, w, h, uOf(w, h), safe).top, `${id} ${w}×${h}`).toBeLessThanOrEqual(12);
     }
   });
 });

@@ -153,10 +153,11 @@ export function coachSlot(level: LevelDef, width: number, height: number, u: num
 
 function findSlot({ hard, floor, bottom }: CoachScene, width: number, u: number, safe: Insets): Box {
   const middle = (safe.left + width - safe.right) / 2;
-  // 蓋到不能蓋的東西貴一百倍；已經比目前最好的貴就不用算完
+  // 蓋到不能蓋的東西貴一萬倍：地板蓋再多也不能換蓋工作站／泡泡（廚房往左推後 1-6 曾因此選到蓋硬物的位置）
+  // 已經比目前最好的貴就不用算完
   const price = (box: Box, limit: number): number => {
     let cost = 0;
-    for (let i = 0; cost <= limit && i < hard.length; i++) cost += cover(box, hard[i]!) * 100;
+    for (let i = 0; cost <= limit && i < hard.length; i++) cost += cover(box, hard[i]!) * 10_000;
     for (let i = 0; cost <= limit && i < floor.length; i++) cost += cover(box, floor[i]!);
     return cost;
   };
