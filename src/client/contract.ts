@@ -141,6 +141,8 @@ export interface Session {
   skipWait(): void;
   quitLevel(): void;
   again(): void;
+  /** 結算按「下一關」：帶這次結算的 run，伺服器一次換關＋開始 */
+  nextLevel(run: string): void;
   kick(seat: number): void;
   emote(id: number): void;
   /** 主動離開房間並關閉連線。keepSeat：座位憑證留著，重新整理還能回原座位 */

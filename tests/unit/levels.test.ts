@@ -9,6 +9,7 @@ import {
   LEVELS,
   levelById,
   levelsOf,
+  nextAfter,
   nextLevel,
   VENUES,
 } from '../../src/shared/levels/index.ts';
@@ -89,6 +90,17 @@ describe('測試版先開哪些關（ADR-0048）', () => {
     expect(nextLevel('1-3')).toBeNull();
     Object.assign(RELEASE, { soon: ['2-3'] });
     expect(nextLevel('2-2')).toBe('2-4');
+  });
+
+  it('結算下一關只認緊接的下一號：最後一關沒有，下一關鎖著不跳關（問題 63）', () => {
+    expect(nextAfter('4-1')).toBe('4-2');
+    expect(nextAfter('4-5')).toBe('4-6');
+    expect(nextAfter('4-6')).toBeNull();
+    expect(nextAfter('5-5')).toBe('5-6');
+    expect(nextAfter('5-6')).toBeNull();
+    Object.assign(RELEASE, { soon: [...SOON, '4-2'] });
+    expect(nextAfter('4-1')).toBeNull();
+    expect(nextLevel('4-1')).toBe('4-3'); // 預載用的 nextLevel 照舊跳過鎖住的
   });
 
   it('做好一關就從名單拿掉，那一關馬上能選', () => {

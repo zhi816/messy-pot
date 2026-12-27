@@ -42,6 +42,8 @@ export type LobbyMsg =
   /** 結束這關回大廳 */
   | { t: 'quit' }
   | { t: 'again' }
+  /** 結算按「下一關」：run 是這次結算的識別碼，伺服器靠它擋連點與重送（只能前進一關） */
+  | { t: 'next'; run: string }
   | { t: 'kick'; seat: number }
   | { t: 'emote'; id: number };
 
@@ -268,6 +270,8 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
       return bool ? { t: m.t, on } : null;
     case 'pick':
       return isStr(m.level, 32) ? { t: 'pick', level: m.level } : null;
+    case 'next':
+      return isStr(m.run, 100) ? { t: 'next', run: m.run } : null;
     case 'start':
     case 'loaded':
     case 'skip':

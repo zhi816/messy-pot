@@ -22,6 +22,13 @@ export function nextLevel(id: string): string | null {
     : null;
 }
 
+/** 結算「下一關」用的緊接下一關：同場地下一號。最後一關、或下一關還鎖著（即將開放）就沒有，不跳關 */
+export function nextAfter(id: string): string | null {
+  const level = LEVELS.find((l) => l.id === id);
+  const next = level ? levelsOf(level.venue)[level.index] : undefined;
+  return next && !isSoon(next.id) ? next.id : null;
+}
+
 /** 要先過哪一關：同場地的前一關；下一個場地的第 1 關要先過前一個場地的第 2 關（BENCHMARK §7.2） */
 export function gateOf(level: LevelDef): LevelDef | undefined {
   if (level.index > 1) return levelsOf(level.venue)[level.index - 2];

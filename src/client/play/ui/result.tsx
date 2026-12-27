@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { levelById } from '../../../shared/levels/index.ts';
+import { levelById, nextAfter } from '../../../shared/levels/index.ts';
 import type { RoomState } from '../../../shared/protocol.ts';
 import type { Session } from '../../contract.ts';
 import { menuOf, nextOpen, praise, resultLines } from '../model/hud.ts';
@@ -64,6 +64,9 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
   const team = lineOrder(room.seats, me).filter((s) => r.stats[s.i]);
   const spots = billSpots(w, u, safe, team.length);
   const host = room.seats.find((s) => s.i === room.host);
+  // 下一關：主題最後一關、下一關還鎖著、或還沒解鎖，都不顯示（問題 63）
+  const following = nextAfter(r.level);
+  const canNext = following !== null && room.unlocked.includes(following);
 
   const saved =
     r.save === 'saving'
@@ -157,13 +160,18 @@ export function Result({ store, session, room }: { store: Store; session: Sessio
             {saved && <small role="status">{saved}</small>}
           </p>
         </div>
-        <footer class={ready ? '' : 'wait'}>
+        <footer class={`${ready ? '' : 'wait'}${canNext && room.host === me ? ' three' : ''}`}>
           {room.host === me ? (
             <>
-              <Button store={store} kind="main" onClick={() => session.again()}>
+              {canNext && (
+                <Button store={store} kind="main" onClick={() => session.nextLevel(r.run)}>
+                  下一關
+                </Button>
+              )}
+              <Button store={store} kind={canNext ? 'soft' : 'main'} onClick={() => session.again()}>
                 再來一次
               </Button>
-              <Button store={store} onClick={() => session.quitLevel()}>
+              <Button store={store} kind={canNext ? 'quiet' : 'soft'} onClick={() => session.quitLevel()}>
                 回選關
               </Button>
             </>

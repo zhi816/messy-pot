@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { NET } from '../shared/config.ts';
-import { levelById } from '../shared/levels/index.ts';
+import { levelById, nextAfter } from '../shared/levels/index.ts';
 import { isSoon } from '../shared/levels/release.ts';
 import { lookFor, parseLook } from '../shared/look.ts';
 import {
@@ -508,6 +508,17 @@ export class GameRoom extends DurableObject<Env> {
           this.fixLevel();
         }
         break;
+      case 'next': {
+        // 結算「下一關」：換關＋開始在伺服器一次完成。run 對不上這次結算就不動，
+        // 連點、兩個人同時按、斷線重連補送同一則，都只能前進一關（問題 63）
+        if (!isHost || data.phase !== 'result' || data.result?.run !== msg.run) break;
+        const next = nextAfter(data.result.level);
+        if (!next || !unlockedLevels(data).includes(next)) break;
+        const before = data.level;
+        data.level = next;
+        if (!flow.start(now)) data.level = before;
+        break;
+      }
       case 'quit':
         if (isHost && playing && !lobby) flow.toLobby(now);
         break;
