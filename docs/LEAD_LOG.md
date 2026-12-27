@@ -16,6 +16,14 @@
 
 ## 紀錄
 
+### 2026-12-27 16:01｜Muse 代班主代理｜main 基準推到 0.1.5、muse/issues-56-59 已推，未部署
+- 做了什麼：宇在 Mac 本機推 `muse/issues-56-59` 與 `main`。遠端核對：`muse/issues-56-59` HEAD `4825ec0`（回歸表更新，接 254be4a）；`main` HEAD `dabeb95fdd6802c88715a64d2a5d29bf785cd065`，即 0.1.5，未推 0.1.5.1、未強制推送、未部署，線上仍 0.1.5.1。
+- 為什麼這樣做：0.1.5 上線過且合併時測試與畫面看過；0.1.5.1 多了許多提交、宇玩過沒問題，但程式還沒有第二個人完整看過，先不進 main。
+- 怎麼確認的：GitHub 遠端 list_commits 核對 main 首筆 dabeb95、muse/issues-56-59 首筆 4825ec0。
+- 宇說了什麼：2026-12-27 同意「main 先推 0.1.5，不要推 0.1.5.1」，並在 Mac 本機執行推送後回報好了。
+- 還沒做完、卡在哪：問題 56–64 修好且程式有人完整看過後，再把新版推上 main。
+- 要 Claude 看的：**新的修改仍從 `mac/browser-test` 接著做，不要從 main 開始**，不然會少掉 0.1.5.1 的內容；main 目前只是 0.1.5 基準。
+
 ### 2026-12-27 14:19｜Muse 代班主代理｜回歸表更新：8 個已修待補改已守、55 登記核實，未部署
 - 做了什麼：docs/REGRESSION.md 問題 9、10（emote.test.ts）、13（crew-timetable.test.ts）、25（shop-thumbs.test.ts）、30（self-serve.test.ts）、45（counter-count.test.ts）、47（levels.test.ts 出生點）、51（theme.test.ts＋hold.test.ts 招牌）由待補改已守；52（ui.test.ts 食譜欄全關卡含 4-6／5-6）、53（coach／hud／zone-teach e2e）複核改已守；55（plates.test.ts 原盤子位改一般檯面）已登記核實。本地 commit `4825ec0` 在 `muse/issues-56-59`（接 254be4a），未部署。
 - 怎麼確認的：逐一核對登記測試檔真的存在且內容對應問題；守門 tests/unit/regression.test.ts 加上述相關測試共 13 檔、537 項全過。真手機未測（本次只改對照表）。
