@@ -2,6 +2,9 @@
 
 > 摘要：誰在做什麼、哪些檔案有人在改、有哪些工作可以直接領。Mac 上的 Claude Code 看「[Mac 的 Claude Code 從這裡開始](#mac-的-claude-code-從這裡開始)」、DeepSeek 看「[DeepSeek 從這裡開始](#deepseek-從這裡開始)」就能開工。**現在做到哪、下一件是什麼，看「[現在只做這一條線](#現在只做這一條線2026-12-26-起)」。**Antigravity 的 [W52（4-4 店面）](#w52-現在就做)已經交出、外觀通過，**現在沒有工作，全部暫停**。**每件工作只寫一個名字，不是自己的不要領。**規則細節在 [AI_COLLAB.md](AI_COLLAB.md)，對話和認領都寫在協作 PR 的留言。
 
+## 問題 56–59（2026-12-27，Muse 代班主代理）
+- 56 髒盤圖標已修未部署（muse/issues-56-59 `11a3f78`）；57 5-3/5-4 太簡單提案待宇確認；58 門口兩格判定待 Muse；59 廚房佈局建模交 Antigravity，提示詞在整合分支 docs/art/kitchen-compact-antigravity-prompt.md。詳見 ISSUES 56–59、LEAD_LOG 最新筆。未部署。
+
 ## 0.1.5.1 已上線（2026-12-27，Muse 代班主代理）
 
 - **線上版 0.1.5.1**：部署 commit `872b4ac`，Cloudflare Version ID `138b29aa`（短版號）。前兩主題 12 關全開（4-1～4-6、5-1～5-6），台灣主題 18 關仍鎖；0.1.5 已換掉、留作退回。

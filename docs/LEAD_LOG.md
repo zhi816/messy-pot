@@ -16,6 +16,12 @@
 
 ## 紀錄
 
+### 2026-12-27 13:08｜Muse 代班主代理｜問題 56–59 登記、56 已修，未部署
+- 做了什麼：宇真手機回報四項登記 ISSUES 56–59 附圖（docs/issues/56–59.jpg）。56 髒盤圖標已修（分支 muse/issues-56-59 commit 11a3f78，dirty 小圖、pictures 測試、REGRESSION 56–59 列，完整 check 全過）。57 難度數據與提案寫入 ISSUES（只動 1P/2P，待宇確認人數核准）。58 門口深度兩格判定待 Muse 實作。59 廚房佈局建模提示詞 docs/art/kitchen-compact-antigravity-prompt.md 交 Antigravity，先 grid 提案核准才建模。
+- 宇說了什麼：拿髒盤圖標顯示乾淨盤會搞錯應顯示髒盤；5-3/5-4 明顯太簡單、5-1/5-2 偏難可接受；上下門口要兩格判定；廚房太大很空佈局調整、建模給提示詞交 Antigravity（2026-12-27 13:08）。
+- 還沒做完：未部署（等宇批准）；57 未改數值、58 未實作、59 待 Antigravity；分支含 jpg 二進位，GitHub 推送需宇 Mac 本機推 muse/issues-56-59。
+- 要 Claude 看的：不要把 57 提案當已核准；58 是深度兩格不是只加寬；59 先對帳 compact-shops 分支勿帶 4-4。
+
 ### 2026-12-27 01:27｜Muse 代班主代理｜0.1.5.1 更新內容補完整並重新部署
 - 做了什麼：宇 00:46 看更新內容截圖說「這裡沒改啊而且寫太少了吧都沒寫清楚的感覺」，00:47 同意繼續修改檢查並重新部署。`docs/RELEASES.md` 0.1.5.1 玩家說明由 3 條補成 16 條（12 關全開、自助餐先給盤、換區教學、喊話測試版、備料與客人批次、座位星線、店面與飲料放大、盤子隨便放、問題 48～55、25／45／47），拿掉「還沒部署」。commit `1b1da98` 推 `mac/browser-test`（Mac 本地同內容 `8a5ea54`，SSH 推不了改連接器推文字檔）。
 - 怎麼確認的：`npm run check` 全過；更新內容 852×393、667×325 截圖親眼看過、無「還沒部署」；部署前 `check:full` unit 98 檔 2,156 項、e2e 63 passed／5 skipped／0 failed（18 分 59 秒）；無 migration；D1 紀錄 players 35、logins 1、level_records 12 前後沒少；線上 version.json 0.1.5.1、play 檔與本機 build 一致。
