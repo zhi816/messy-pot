@@ -39,6 +39,12 @@ export interface ScreenLayout {
   /** 共用那一排上的門墊格子（可走） */
   mats: readonly number[];
   matSet: ReadonlySet<number>;
+  /**
+   * 點下去算點門的格子：門墊加上兩側的前一格（問題 58）。
+   * 給 pick() 用：前一格前面有輸送帶／櫃台時，檯面靠後那一段要讓給門口，
+   * 不然點前一格會先判到前面的檯面。櫃台中間和靠前那段照舊是櫃台。
+   */
+  doorTapSet: ReadonlySet<number>;
   /** 與 screens 一一對應的區名 */
   zones: readonly string[];
 }
@@ -151,12 +157,34 @@ function resolveZoneNames(
   });
 }
 
+/**
+ * 門墊靠某一區那側的前一格（問題 58 的兩格判定）。
+ * 這一格必須是可走的地板；上面有櫃台之類的工作站就不算，櫃台照舊點櫃台。
+ */
+function approachOf(split: ScreenSplit, map: LevelMap, matCell: number, screen: number): number | null {
+  const { grid } = map;
+  const toward = screen === split.lowIndex ? -1 : 1;
+  const x = cellX(grid, matCell) + (split.axis === 'x' ? toward : 0);
+  const y = cellY(grid, matCell) + (split.axis === 'y' ? toward : 0);
+  if (x < 0 || y < 0 || x >= grid.w || y >= grid.h) return null;
+  const cell = cellOf(grid, x, y);
+  if (grid.walk[cell] !== 1 || map.byCell.has(cell)) return null;
+  return cell;
+}
+
 /** 建立關卡的畫面分區模型（單畫面關卡也有單一區） */
 export function createScreenLayout(level: LevelDef, map: LevelMap): ScreenLayout {
   const screens: readonly ScreenRect[] =
     level.screens && level.screens.length >= 2 ? level.screens : [[0, 0, map.grid.w, map.grid.h]];
   const split = computeSplit(screens);
   const mats = findMats(level, map, split);
+  const doorTapSet = new Set(mats);
+  if (split)
+    for (const mat of mats)
+      for (const screen of [split.lowIndex, split.highIndex]) {
+        const approach = approachOf(split, map, mat, screen);
+        if (approach !== null) doorTapSet.add(approach);
+      }
   return {
     level,
     map,
@@ -164,6 +192,7 @@ export function createScreenLayout(level: LevelDef, map: LevelMap): ScreenLayout
     split,
     mats,
     matSet: new Set(mats),
+    doorTapSet,
     zones: resolveZoneNames(level, screens, split),
   };
 }
@@ -256,13 +285,38 @@ export function stepAcrossMat(layout: ScreenLayout, matCell: number, currentScre
   return best;
 }
 
-/** 處理玩家點擊地板：點門墊就走到對面第一格；點另一區不能直接走過去 */
+/**
+ * 問題 58：門墊靠玩家這側的前一格。門口只有共用排一格深太難點，
+ * 所以判定做兩格深：門墊本格加上這一格，點到都算點門。
+ */
+export function doorApproachCell(
+  layout: ScreenLayout,
+  matCell: number,
+  currentScreen: number,
+): number | null {
+  if (!layout.split) return null;
+  return approachOf(layout.split, layout.map, matCell, currentScreen);
+}
+
+/** 點到的格子算哪一扇門：門墊本格，或它靠玩家這側的前一格；都不是回 null */
+export function matForTapCell(
+  layout: ScreenLayout,
+  tappedCell: number,
+  currentScreen: number,
+): number | null {
+  if (isDoorMat(layout, tappedCell)) return tappedCell;
+  for (const mat of layout.mats) if (doorApproachCell(layout, mat, currentScreen) === tappedCell) return mat;
+  return null;
+}
+
+/** 處理玩家點擊地板：點門墊或門墊前一格就走到對面第一格；點另一區不能直接走過去 */
 export function resolveTapCell(
   layout: ScreenLayout,
   tappedCell: number,
   currentScreen: number,
 ): number | null {
-  if (isDoorMat(layout, tappedCell)) return stepAcrossMat(layout, tappedCell, currentScreen);
+  const mat = matForTapCell(layout, tappedCell, currentScreen);
+  if (mat !== null) return stepAcrossMat(layout, mat, currentScreen);
   if (!isCellInScreen(layout, currentScreen, tappedCell)) return null;
   return tappedCell;
 }

@@ -146,6 +146,35 @@ describe('雙畫面模型（model/screens.ts）', () => {
     expect(stepAcrossMat(layout36, nearTop, 1)).toBe(cellOf(map36.grid, 10, 1));
   });
 
+  it('問題 58：門墊靠玩家這側的前一格也算點門，跨到對面；對面那格和普通地板不算', () => {
+    // 1-6 上下兩區，門墊 (1,7)
+    const l16 = levelById('1-6')!;
+    const map = parseLevel(l16);
+    const layout = createScreenLayout(l16, map);
+    // 從宴席（0）點門墊前一格 (1,6) → 跨到廚房第一格 (1,8)，不是只走到 (1,6)
+    expect(resolveTapCell(layout, cellOf(map.grid, 1, 6), 0)).toBe(cellOf(map.grid, 1, 8));
+    // 從廚房（1）點門墊前一格 (1,8) → 跨回宴席第一格 (1,6)
+    expect(resolveTapCell(layout, cellOf(map.grid, 1, 8), 1)).toBe(cellOf(map.grid, 1, 6));
+    // 對面那一格不是自己這側的前一格，點不到
+    expect(resolveTapCell(layout, cellOf(map.grid, 1, 8), 0)).toBeNull();
+    expect(resolveTapCell(layout, cellOf(map.grid, 1, 6), 1)).toBeNull();
+    // 不是門口前一格的普通地板照舊只走過去
+    expect(resolveTapCell(layout, cellOf(map.grid, 2, 6), 0)).toBe(cellOf(map.grid, 2, 6));
+    expect(resolveTapCell(layout, cellOf(map.grid, 2, 8), 1)).toBe(cellOf(map.grid, 2, 8));
+    // 相鄰兩扇門 (10,7)、(11,7) 各自的前一格跨到各自對面
+    expect(resolveTapCell(layout, cellOf(map.grid, 10, 6), 0)).toBe(cellOf(map.grid, 10, 8));
+    expect(resolveTapCell(layout, cellOf(map.grid, 11, 8), 1)).toBe(cellOf(map.grid, 11, 6));
+
+    // 3-6 左右兩區，門墊 (11,1)
+    const l36 = levelById('3-6')!;
+    const map36 = parseLevel(l36);
+    const layout36 = createScreenLayout(l36, map36);
+    expect(resolveTapCell(layout36, cellOf(map36.grid, 10, 1), 0)).toBe(cellOf(map36.grid, 12, 1));
+    expect(resolveTapCell(layout36, cellOf(map36.grid, 12, 1), 1)).toBe(cellOf(map36.grid, 10, 1));
+    expect(resolveTapCell(layout36, cellOf(map36.grid, 12, 6), 0)).toBeNull();
+    expect(resolveTapCell(layout36, cellOf(map36.grid, 9, 1), 0)).toBe(cellOf(map36.grid, 9, 1));
+  });
+
   it('邊緣提示 offScreenAlerts：四種事件、同類合併、忽略共用排、自己被點名排最前', () => {
     const l16 = levelById('1-6')!;
     const map = parseLevel(l16);

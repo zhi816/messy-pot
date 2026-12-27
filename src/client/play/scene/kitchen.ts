@@ -182,8 +182,11 @@ export function crate(kit: Kit, item: string): Shape {
 const diningFloor = (odd: boolean): Shape =>
   put(box(TILE, 0.04, TILE, 0.008, odd ? '#d8c2a0' : '#c9b08a'), { y: -0.02 });
 
-/** 雙畫面之間的門墊 */
-const doorMat = (): Shape => put(box(0.62, 0.018, 0.62, 0.008, '#d9a877'), { y: 0.01 });
+/** 雙畫面之間的門墊：沿換區方向拉長成門檻，蓋到兩側前一格（問題 58 的兩格判定） */
+const doorMat = (axis: 'x' | 'y'): Shape =>
+  put(box(axis === 'x' ? 1.62 : 0.62, 0.018, axis === 'y' ? 1.62 : 0.62, 0.008, '#d9a877'), {
+    y: 0.01,
+  });
 
 /** 椅子：低座墊加矮靠背，背朝桌子對面才看得出面向 */
 const chairShape = (): Shape =>
@@ -388,8 +391,9 @@ export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenM
     still.push(place(multiTableShape(t, cloth), cx, cy));
   }
   if (level.screens && level.screens.length >= 2 && level.doors) {
+    const axis = level.screens[1]![0] !== level.screens[0]![0] ? 'x' : 'y';
     for (const [dx, dy] of level.doors) {
-      still.push(place(doorMat(), dx, dy));
+      still.push(place(doorMat(axis), dx, dy));
     }
   }
   // 後牆在最上排設備的後面，不佔格子

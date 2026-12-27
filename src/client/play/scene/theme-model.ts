@@ -425,8 +425,11 @@ export function withShopPropRepairs(id: string, parts: readonly Part[], book: Bo
   return out;
 }
 
-/** 雙畫面之間的門墊（和 kitchen.ts 的門墊一樣） */
-const doorMat = (): Shape => put(box(0.62, 0.018, 0.62, 0.008, '#d9a877'), { y: 0.01 });
+/** 雙畫面之間的門墊（和 kitchen.ts 的門墊一樣）：沿換區方向拉長成門檻（問題 58） */
+const doorMat = (axis: 'x' | 'y'): Shape =>
+  put(box(axis === 'x' ? 1.62 : 0.62, 0.018, axis === 'y' ? 1.62 : 0.62, 0.008, '#d9a877'), {
+    y: 0.01,
+  });
 
 /** 雙畫面店面套到輕量版設備上的色票欄位，讓爐子、水槽、木箱和櫃子同色 */
 const KIT_MATCH_KEYS = ['cab', 'cabDoor', 'top', 'knob', 'wood', 'woodDark'] as const;
@@ -657,8 +660,9 @@ export class Theme {
       for (const [name, x, zz, yaw] of z.floor)
         still.push(put(hall.get(name), { x, z: zz, ry: (yaw * Math.PI) / 180 }));
       if (multi && level.doors) {
+        const axis = level.screens && level.screens[1]![0] !== level.screens[0]![0] ? 'x' : 'y';
         for (const [mx, my] of level.doors) {
-          if (inRect(own, mx, my)) still.push(place(doorMat(), mx, my));
+          if (inRect(own, mx, my)) still.push(place(doorMat(axis), mx, my));
         }
       }
       for (const { t, shape } of tableList) {

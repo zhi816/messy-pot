@@ -307,8 +307,8 @@ export type Tap = { do: 'move'; cell: number } | { do: 'use'; station: Station }
  * 視線先穿過檯面的高度、再碰到地板，所以先看檯面那格；都不是就找最近的可用格子，
  * 讓點在牆上或邊界外一點點也算數（手指比游標粗）。
  *
- * mats 是大場地換區用的門墊。門墊前面有檯面時會被擋住大半，所以檯面靠後那一段讓給門墊，
- * 不然只剩幾個像素點得到，會過不去另一區；檯面中間和靠前那段照舊。
+ * mats 是大場地換區用的門墊和它兩側的前一格（問題 58）。門口前面有檯面時會被擋住大半，
+ * 所以檯面靠後那一段讓給門口，不然只剩幾個像素點得到，會過不去另一區；檯面中間和靠前那段照舊。
  */
 export function pick(v: View, map: LevelMap, at: Point, mats: ReadonlySet<number> = NO_MATS): Tap {
   const { grid } = map;
