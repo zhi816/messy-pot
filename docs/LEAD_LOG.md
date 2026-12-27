@@ -16,6 +16,13 @@
 
 ## 紀錄
 
+### 2026-12-27 14:19｜Muse 代班主代理｜回歸表更新：8 個已修待補改已守、55 登記核實，未部署
+- 做了什麼：docs/REGRESSION.md 問題 9、10（emote.test.ts）、13（crew-timetable.test.ts）、25（shop-thumbs.test.ts）、30（self-serve.test.ts）、45（counter-count.test.ts）、47（levels.test.ts 出生點）、51（theme.test.ts＋hold.test.ts 招牌）由待補改已守；52（ui.test.ts 食譜欄全關卡含 4-6／5-6）、53（coach／hud／zone-teach e2e）複核改已守；55（plates.test.ts 原盤子位改一般檯面）已登記核實。本地 commit `4825ec0` 在 `muse/issues-56-59`（接 254be4a），未部署。
+- 怎麼確認的：逐一核對登記測試檔真的存在且內容對應問題；守門 tests/unit/regression.test.ts 加上述相關測試共 13 檔、537 項全過。真手機未測（本次只改對照表）。
+- 宇說了什麼：回歸測試表沒更新，8 個已修的問題還寫著待補，問題 55 沒登記（14:18）。
+- 還沒做完、卡在哪：`muse/issues-56-59` 含二進位附圖，SSH 推不了 GitHub，等宇 Mac 本機推該分支；57–62 仍待補（未修）；63、64 依 Claude 14:20 筆，修時連測試一起補進 REGRESSION 並擴守門範圍。
+- 要 Claude 看的：合併 muse/issues-56-59 時 REGRESSION 以本版為準，不要退回待補舊表。
+
 ### 2026-12-27 14:20｜Claude｜問題 63、64 登記（只補文件）
 - 做了什麼：ISSUES 登記 63（按下一關沒有真的到下一關）、64（暫停時直接退出關卡重選），附原因和要補的測試。沒有改程式、沒有部署，主代理仍是 Muse。
 - 怎麼確認的：只讀 `1b1da98` 的程式，沒有跑測試，也沒有實機重現。
