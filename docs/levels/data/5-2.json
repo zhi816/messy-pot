@@ -24,15 +24,15 @@
   "orderCycle": [["fries", "cola"], ["fried-shrimp"], ["fried-drumstick", "fries"], ["fried-shrimp", "fried-drumstick"]],
   "teaches": "多一樣要切又要沾粉的菜；有的客人另外點可樂",
   "size": [13, 8],
-  "starTune": {"1": [0.353, 1.412, 2.24], "2": [0.35, 0.7, 1.23], "3": [0.349, 0.698, 1.08], "4": [0.347, 0.674, 1.03]},
+  "starTune": {"1": [0.7059, 1.4118, 2.2941], "2": [0.45, 0.8667, 1.4167], "3": [0.5116, 0.9884, 1.6047], "4": [0.5368, 1.0421, 1.6842]},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 89.5, "orders": 2, "fullScore": 85, "stars": [30, 120, 190]},
-      "2": {"intervalSec": 29.8, "orders": 6, "fullScore": 300, "stars": [105, 210, 370]},
-      "3": {"intervalSec": 22.4, "orders": 8, "fullScore": 430, "stars": [150, 300, 465]},
-      "4": {"intervalSec": 19.2, "orders": 9, "fullScore": 475, "stars": [165, 320, 490]}
+      "1": {"intervalSec": 89.5, "orders": 2, "fullScore": 85, "stars": [60, 120, 195]},
+      "2": {"intervalSec": 29.8, "orders": 6, "fullScore": 300, "stars": [135, 260, 425]},
+      "3": {"intervalSec": 22.4, "orders": 8, "fullScore": 430, "stars": [220, 425, 690]},
+      "4": {"intervalSec": 19.2, "orders": 9, "fullScore": 475, "stars": [255, 495, 800]}
     },
     "workSec": {"fries": 28.633, "cola": 2.248, "fried-shrimp": 29.757, "fried-drumstick": 26.419},
     "patienceSec": [84.9, 81.8, 151.4, 154.5]

@@ -36,15 +36,15 @@
   "teaches": "中島接力：廚房炸好放中島，外場拿去補餐檯；第一次有 4 位客人整桌一起到",
   "size": [12, 15],
   "loadAdjust": {"1": 0.6},
-  "starTune": {"1": [0.333, 1.095, 1.69], "2": [0.302, 0.556, 0.9], "3": [0.333, 0.644, 1.0], "4": [0.343, 0.676, 1.04]},
+  "starTune": {"1": [0.6667, 1.2857, 2.0476], "2": [0.4603, 0.8889, 1.4286], "3": [0.5111, 0.9889, 1.6], "4": [0.5741, 1.1019, 1.787]},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 104.6, "orders": 2, "fullScore": 105, "stars": [35, 115, 175]},
-      "2": {"intervalSec": 34.9, "orders": 6, "fullScore": 315, "stars": [95, 175, 285]},
-      "3": {"intervalSec": 26.1, "orders": 8, "fullScore": 450, "stars": [150, 290, 450]},
-      "4": {"intervalSec": 22.4, "orders": 10, "fullScore": 540, "stars": [185, 365, 560]}
+      "1": {"intervalSec": 104.6, "orders": 2, "fullScore": 105, "stars": [70, 135, 215]},
+      "2": {"intervalSec": 34.9, "orders": 6, "fullScore": 315, "stars": [145, 280, 450]},
+      "3": {"intervalSec": 26.1, "orders": 8, "fullScore": 450, "stars": [230, 445, 720]},
+      "4": {"intervalSec": 22.4, "orders": 10, "fullScore": 540, "stars": [310, 595, 965]}
     },
     "workSec": {"fries": 37.538, "ice-cream": 5.914, "sauteed-greens": 31.581, "fried-shrimp": 38.4, "fried-drumstick": 33.49},
     "patienceSec": [97.8, 135.0, 135.0]
