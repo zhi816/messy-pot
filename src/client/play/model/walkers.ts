@@ -23,13 +23,31 @@ export interface Walker {
   moving: boolean;
 }
 
-/** 盤子上看得到的菜；手上沒有盤子是 undefined */
+/** 盤子上看得到的菜；手上沒有盤子（或已坐回座位等飲料，改放桌上，見問題 66）是 undefined */
 export function plateParts(order: Pick<OrderWire, 'r' | 'got' | 'buf'>): Part[] | undefined {
-  if (!order.buf?.p) return undefined;
+  if (!order.buf?.p || order.buf.s === 'sit') return undefined;
   return order.r.flatMap((id, i) => {
     const r = recipeOf(id);
     return (order.got >> i) & 1 && r.container !== null ? r.parts : [];
   });
+}
+
+/** 自助餐桌面上要畫的菜：已上桌的（飲料或開動後整張單），加上坐回座位等飲料時先放上桌的盤裝菜（問題 66） */
+export function buffetTableDishes(
+  stationId: string,
+  wireOn: readonly string[] | undefined,
+  entities: ReadonlyMap<string, Json>,
+): readonly string[] {
+  const base = wireOn ?? [];
+  for (const [key, value] of entities) {
+    if (key[0] !== 'o') continue;
+    const o = value as unknown as OrderWire;
+    if (o.at !== stationId || o.buf?.s !== 'sit' || !o.buf.p) continue;
+    const seated = o.r.filter((id, i) => ((o.got >> i) & 1) !== 0 && recipeOf(id).container !== null);
+    if (seated.length === 0) return base;
+    return base.length === 0 ? seated : [...base, ...seated];
+  }
+  return base;
 }
 
 /** 這一段他不在座位上 */
