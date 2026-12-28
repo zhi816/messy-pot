@@ -66,7 +66,7 @@ const fryer = (): Shape =>
   );
 
 /** 飲料機：上面一桶奶茶，前面放杯子 */
-const drinks = (): Shape =>
+export const drinks = (): Shape =>
   fuse(
     put(box(0.58, 0.46, 0.26, 0.06, '#f2705a'), { y: 0.75, z: -0.17 }),
     put(disc(0.19, 0.16, '#d9a877', 0.03, 0.17), { y: 0.97, z: -0.15 }),
