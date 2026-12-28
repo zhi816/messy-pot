@@ -23,7 +23,7 @@ import { Bench } from '../helpers/kitchen.ts';
  * 去餐檯超過舊上限 2.5 秒的那一段把耐心截止往後延同樣長度。
  */
 
-/** 開放 12 關每關最長客人路線（格）：進門/離開、座位↔餐檯、餐檯→餐檯取最大 */
+/** 開放 24 關每關最長客人路線（格）：進門/離開、座位↔餐檯、餐檯→餐檯取最大（1/2 關 0.1.5.3 解鎖時量測） */
 const LONGEST: Record<string, number> = {
   '4-1': 6,
   '4-2': 11,
@@ -37,6 +37,18 @@ const LONGEST: Record<string, number> = {
   '5-4': 13,
   '5-5': 16,
   '5-6': 19,
+  '1-1': 5,
+  '1-2': 5,
+  '1-3': 8,
+  '1-4': 8,
+  '1-5': 12,
+  '1-6': 13,
+  '2-1': 7,
+  '2-2': 7,
+  '2-3': 9,
+  '2-4': 9,
+  '2-5': 9,
+  '2-6': 11,
 };
 
 function longestRoute(levelId: string): number {
@@ -73,7 +85,7 @@ describe('問題 61：客人走路拿掉 2.5 秒上限', () => {
     }
   });
 
-  it('開放 12 關最長路線：改前被壓到 2.5 秒的，改後照 4 格/秒走完', () => {
+  it('開放 24 關最長路線：改前被壓到 2.5 秒的，改後照 4 格/秒走完', () => {
     const open = LEVELS.filter((l) => !isSoon(l.id)).map((l) => l.id);
     expect(open).toEqual(Object.keys(LONGEST));
     for (const id of open) {

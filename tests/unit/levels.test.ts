@@ -23,26 +23,7 @@ const CREWS = [1, 2, 3, 4];
 /** 半場前後會點到的所有菜 */
 const dishesOf = (l: LevelDef) => [...new Set([...l.cycle, ...(l.change?.orderCycle ?? [])].flat())];
 
-const SOON = [
-  '1-1',
-  '1-2',
-  '1-3',
-  '1-4',
-  '1-5',
-  '1-6',
-  '2-1',
-  '2-2',
-  '2-3',
-  '2-4',
-  '2-5',
-  '2-6',
-  '3-1',
-  '3-2',
-  '3-3',
-  '3-4',
-  '3-5',
-  '3-6',
-];
+const SOON = ['3-1', '3-2', '3-3', '3-4', '3-5', '3-6'];
 const TEST_BUILD = { ...RELEASE };
 
 describe('測試版先開哪些關（ADR-0048）', () => {
@@ -52,7 +33,7 @@ describe('測試版先開哪些關（ADR-0048）', () => {
   const open = (stars: Record<string, number> = {}) =>
     LEVELS.filter((l) => isOpen(l, stars, {})).map((l) => l.id);
 
-  it('鎖住的編號都是真的關卡；其餘 12 關新玩家直接能選', () => {
+  it('鎖住的編號都是真的關卡；其餘 24 關新玩家直接能選（0.1.5.3 解鎖 1/2 主題）', () => {
     expect([...RELEASE.soon].sort()).toEqual(SOON);
     expect(RELEASE.soon.filter((id) => !levelById(id))).toEqual([]);
     expect(open()).toEqual([
@@ -68,12 +49,24 @@ describe('測試版先開哪些關（ADR-0048）', () => {
       '5-4',
       '5-5',
       '5-6',
+      '1-1',
+      '1-2',
+      '1-3',
+      '1-4',
+      '1-5',
+      '1-6',
+      '2-1',
+      '2-2',
+      '2-3',
+      '2-4',
+      '2-5',
+      '2-6',
     ]);
-    expect(open()).toHaveLength(12);
+    expect(open()).toHaveLength(24);
   });
 
   it('以前過關的紀錄也打不開鎖住的關', () => {
-    expect(open(Object.fromEntries(LEVELS.map((l) => [l.id, 3])))).toHaveLength(12);
+    expect(open(Object.fromEntries(LEVELS.map((l) => [l.id, 3])))).toHaveLength(24);
   });
 
   it('下一關跳過鎖住的；後面都鎖住就沒有下一關', () => {
@@ -87,7 +80,11 @@ describe('測試版先開哪些關（ADR-0048）', () => {
     expect(nextLevel('5-4')).toBe('5-5');
     expect(nextLevel('5-5')).toBe('5-6');
     expect(nextLevel('5-6')).toBeNull();
-    expect(nextLevel('1-3')).toBeNull();
+    expect(nextLevel('1-1')).toBe('1-2');
+    expect(nextLevel('1-6')).toBeNull();
+    expect(nextLevel('2-1')).toBe('2-2');
+    expect(nextLevel('2-6')).toBeNull();
+    expect(nextLevel('3-1')).toBeNull();
     Object.assign(RELEASE, { soon: ['2-3'] });
     expect(nextLevel('2-2')).toBe('2-4');
   });
@@ -104,10 +101,10 @@ describe('測試版先開哪些關（ADR-0048）', () => {
   });
 
   it('做好一關就從名單拿掉，那一關馬上能選', () => {
-    Object.assign(RELEASE, { soon: SOON.filter((id) => id !== '1-5') });
-    expect(isSoon('1-5')).toBe(false);
-    expect(open()).toContain('1-5');
-    expect(open()).toHaveLength(13);
+    Object.assign(RELEASE, { soon: SOON.filter((id) => id !== '3-5') });
+    expect(isSoon('3-5')).toBe(false);
+    expect(open()).toContain('3-5');
+    expect(open()).toHaveLength(25);
   });
 
   it('切回正式版：一關一關解鎖，下一關照順序', () => {
@@ -266,8 +263,8 @@ describe('開放中的關卡，開工後時間會走、客人會來（問題 21�
   const cases = LEVELS.filter((l) => !isSoon(l.id)).flatMap((l) =>
     CREWS.map((crew) => [l.id, crew, l] as const),
   );
-  it('十二關都有測到', () => {
-    expect(cases).toHaveLength(12 * CREWS.length);
+  it('二十四關都有測到（0.1.5.3）', () => {
+    expect(cases).toHaveLength(24 * CREWS.length);
   });
   it.each(cases)('%s，%i 人：什麼都不做，時間照走、新客人照來', (_, crew, level) => {
     const game = new Game(level, crew);

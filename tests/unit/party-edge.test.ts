@@ -225,7 +225,7 @@ describe('整桌客人的邊界情況', () => {
     expect(new Set(got).size).toBe(PARTY.dishKinds);
     for (const r of got) expect(half).toContain(r);
     expect(got).not.toContain('plain-noodles');
-    expect(game.save().queue.taken[0], '半場前沒有因為整桌客人被跳過').toBe(3);
+    expect(game.save().queue.taken[0], '半場前沒有因為整桌客人被跳過').toBe(0);
     expect(game.save().queue.taken[1]).toBe(2);
   });
 

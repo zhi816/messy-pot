@@ -22,17 +22,17 @@
   "doors": [[1, 4], [8, 4]],
   "zones": [{"name": "店裡備料", "cell": [5, 2]}, {"name": "騎樓出餐", "cell": [5, 5]}],
   "teaches": "煎台夾在店裡和騎樓中間，兩邊都碰得到：裡面下鍋，外面起鍋",
-  "starTune": {"1": [0.05, 0.312, 0.775], "2": [0.286, 0.4, 0.936], "3": [0.322, 0.55, 0.972], "4": [0.345, 0.609, 1.036]},
+  "starTune": {"1": [0.175, 0.3375, 0.5375], "2": [0.2483, 0.4765, 0.7718], "3": [0.245, 0.47, 0.76], "4": [0.2664, 0.5109, 0.8253]},
   "lane": [[0, 8], [9, 8]],
   "stand": [[1, 8], [3, 8], [5, 8], [7, 8], [9, 8]],
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 30.0, "orders": 8, "fullScore": 400, "stars": [20, 125, 310]},
-      "2": {"intervalSec": 16.7, "orders": 14, "fullScore": 700, "stars": [200, 280, 655]},
-      "3": {"intervalSec": 12.5, "orders": 18, "fullScore": 900, "stars": [290, 495, 875]},
-      "4": {"intervalSec": 10.7, "orders": 22, "fullScore": 1100, "stars": [380, 670, 1140]}
+      "1": {"intervalSec": 30.0, "orders": 8, "fullScore": 400, "stars": [70, 135, 215]},
+      "2": {"intervalSec": 16.7, "orders": 15, "fullScore": 745, "stars": [185, 355, 575]},
+      "3": {"intervalSec": 12.5, "orders": 20, "fullScore": 1000, "stars": [245, 470, 760]},
+      "4": {"intervalSec": 10.7, "orders": 23, "fullScore": 1145, "stars": [305, 585, 945]}
     },
     "workSec": {"egg-pancake": 23.705, "milk-tea": 8.59, "radish-cake": 20.505},
     "patienceSec": [76.7, 48.7, 56.3, 69.1]

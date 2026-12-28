@@ -50,6 +50,18 @@ export function alertPlaces(
     let y = edge === 'top' ? safe.top + 6 * u : view.height - safe.bottom - railHeight(u) - h - 8 * u;
     if (strip && cover({ x, y, w: total, h }, strip) > 0)
       y = edge === 'top' ? strip.y + strip.h + gap : strip.y - h - gap;
+    if (edge === 'top') {
+      // 問題 71：667×325 三枚膠囊置中會貼到右上計時卡。整排先夾進
+      // 分數卡和計時卡之間的空檔；空檔塞不下整排就移到 HUD 下方。
+      const [score, , clock] = hudBoxes(view.width, u, safe);
+      const row = { x, y, w: total, h };
+      if (score && clock && (cover(row, score) > 0 || cover(row, clock) > 0 || clock.x - (x + total) < gap)) {
+        const left = score.x + score.w + gap;
+        const right = clock.x - gap - total;
+        if (right >= left) x = Math.min(Math.max(x, left), right);
+        else y = Math.max(y, clock.y + clock.h + gap);
+      }
+    }
     return widths.map((w) => {
       const box = { x, y, w, h };
       x += w + gap;

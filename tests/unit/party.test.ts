@@ -148,7 +148,6 @@ describe('沒開整桌客人的關卡和以前完全一樣', () => {
       '5-6 6 位',
       '1-5 4 位',
       '1-6 6 位',
-      '1-6 6 位',
     ]);
     for (const crew of CREWS) {
       const plain = planLevel(without(TABLE), crew);

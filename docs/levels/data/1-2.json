@@ -19,17 +19,17 @@
   "features": {"wash": false, "fire": false},
   "orderCycle": [["plain-noodles"], ["tomato-soup"], ["plain-noodles"]],
   "teaches": "兩種食材要湊齊，同時顧兩道菜",
-  "starTune": {"1": [0.123, 0.351, 0.895], "2": [0.219, 0.39, 0.952], "3": [0.311, 0.57, 0.941], "4": [0.358, 0.673, 1.082]},
+  "starTune": {"1": [0.1754, 0.3509, 0.5614], "2": [0.2162, 0.4144, 0.6667], "3": [0.25, 0.4792, 0.7708], "4": [0.2798, 0.5417, 0.881]},
   "lane": [[9, 5], [9, 0]],
   "stand": [[9, 0], [9, 1], [9, 2], [9, 3], [9, 4]],
   "generated": {
     "rulesVersion": 6,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 23.8, "orders": 7, "fullScore": 285, "stars": [35, 100, 255]},
-      "2": {"intervalSec": 13.2, "orders": 13, "fullScore": 525, "stars": [115, 205, 500]},
-      "3": {"intervalSec": 9.9, "orders": 17, "fullScore": 675, "stars": [210, 385, 635]},
-      "4": {"intervalSec": 8.5, "orders": 20, "fullScore": 795, "stars": [285, 535, 860]}
+      "1": {"intervalSec": 23.8, "orders": 7, "fullScore": 285, "stars": [50, 100, 160]},
+      "2": {"intervalSec": 13.2, "orders": 14, "fullScore": 555, "stars": [120, 230, 370]},
+      "3": {"intervalSec": 9.9, "orders": 18, "fullScore": 720, "stars": [180, 345, 555]},
+      "4": {"intervalSec": 8.5, "orders": 21, "fullScore": 840, "stars": [235, 455, 740]}
     },
     "workSec": {"plain-noodles": 20.133, "tomato-soup": 16.838},
     "patienceSec": [55.4, 49.5, 55.4]

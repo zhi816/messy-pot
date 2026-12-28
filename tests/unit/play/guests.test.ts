@@ -384,6 +384,8 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
     const game = new Game(lvTable, 1);
     game.addChef(0);
     const trackerA = new GuestTracker(lvTable, game.map);
+    // 開店先備料（問題 13）：等第一位客人進門
+    for (let i = 0; i < 2000 && !Object.keys(game.entities()).some((k) => k[0] === 'o'); i++) game.step();
 
     const firstEnt = game.entities();
     const firstOrderEntry = Object.entries(firstEnt).find(([k]) => k[0] === 'o');

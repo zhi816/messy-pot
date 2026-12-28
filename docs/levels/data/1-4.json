@@ -22,15 +22,15 @@
   "doors": [[5, 1], [5, 6]],
   "zones": [{"name": "廚房", "cell": [2, 3]}, {"name": "外場", "cell": [7, 3]}],
   "teaches": "第一次分區：左邊廚房，右邊外場。菜從中間那排檯面遞過去，外場的人端給客人、收盤子來洗",
-  "starTune": {"1": [0.071, 0.333, 0.833], "2": [0.238, 0.405, 0.881], "3": [0.333, 0.552, 1.0], "4": [0.365, 0.667, 1.095]},
+  "starTune": {"1": [0.1569, 0.2941, 0.4706], "2": [0.2262, 0.4524, 0.7262], "3": [0.2544, 0.4912, 0.7895], "4": [0.2766, 0.5319, 0.8582]},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 36.6, "orders": 6, "fullScore": 210, "stars": [15, 70, 175]},
-      "2": {"intervalSec": 20.4, "orders": 12, "fullScore": 420, "stars": [100, 170, 370]},
-      "3": {"intervalSec": 15.3, "orders": 15, "fullScore": 525, "stars": [175, 290, 525]},
-      "4": {"intervalSec": 13.1, "orders": 18, "fullScore": 630, "stars": [230, 420, 690]}
+      "1": {"intervalSec": 36.6, "orders": 7, "fullScore": 255, "stars": [40, 75, 120]},
+      "2": {"intervalSec": 20.4, "orders": 12, "fullScore": 420, "stars": [95, 190, 305]},
+      "3": {"intervalSec": 15.3, "orders": 16, "fullScore": 570, "stars": [145, 280, 450]},
+      "4": {"intervalSec": 13.1, "orders": 20, "fullScore": 705, "stars": [195, 375, 605]}
     },
     "workSec": {"braised-pork-rice": 32.867, "tomato-soup": 30.619, "stir-fried-greens": 33.238},
     "patienceSec": [78.1, 72.7, 78.9]

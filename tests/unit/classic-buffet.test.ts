@@ -313,6 +313,7 @@ describe('經典菜單第二批（W4）：八道菜流程與沾粉／冰淇淋�
       } else {
         single.use(single.id('dispenser', 'ice-cream'));
       }
+      single.waitGuest();
       const ev = single.use(single.id('serve'));
       expect(ev.some((e) => e.e === 'serve' && (e.x as { r: string }).r === dish)).toBe(true);
       expect(single.game.score).toBeGreaterThan(prev);
@@ -899,7 +900,11 @@ describe('W26：開店存量 start 與耐心倍數 patienceAdjust', () => {
 
   it('耐心照人數乘上倍數；沒寫到的人數不變，等空盤的 30 秒也不變', () => {
     const level: LevelDef = { ...W4_COUNTER, id: 't-w26-patience', patienceAdjust: { '1': 1.3 } };
-    const first = (l: LevelDef, crew: number) => ordersOf(makeBench(l, crew))[0]![1].n;
+    const first = (l: LevelDef, crew: number) => {
+      const b = makeBench(l, crew);
+      b.waitGuest();
+      return ordersOf(b)[0]![1].n;
+    };
     expect(first(level, 1) / first(W4_COUNTER, 1)).toBeCloseTo(1.3, 2);
     expect(first(level, 2)).toBe(first(W4_COUNTER, 2));
     const buffet: LevelDef = { ...BUFFET_LEVEL, id: 't-w26-plate', patienceAdjust: { '1': 1.3 } };

@@ -336,11 +336,13 @@ describe('隊友斷線（BENCHMARK §5.3、NETWORK §8）', () => {
   });
 
   it('從頭斷到尾，門檻也不會低於少一個人的程度', () => {
+    const solo = new Bench(FULL, 1).board.marks;
     const b = new Bench(FULL, 2);
     const before = b.board.marks[2];
     b.game.halt(1);
     b.run(6000);
-    expect(b.game.marks[2] / before).toBeGreaterThan(RULES.power(1) / RULES.power(2) - 0.03);
+    expect(b.game.marks[2]).toBeLessThan(before);
+    for (let i = 0; i < 3; i++) expect(b.game.marks[i]).toBeGreaterThanOrEqual(solo[i]!);
   });
 
   it('多出來的客人先離開，不扣分', () => {

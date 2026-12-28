@@ -138,9 +138,102 @@ export function diningPath(
 /** 座位（客人坐在上面）以外的工作站，客人站在旁邊 */
 const sits = (s: Station): boolean => s.kind === 'chair' || s.kind === 'table';
 
-/** 自己夾菜的客人：座位、餐檯之間怎麼走。座位的端點是椅子本身，餐檯的端點是它前面那一格 */
-export function guestPathBetween(map: LevelMap, from: Station, to: Station): readonly Point2[] {
-  const found = diningPath(map, diningBeside(map, from), new Set(diningBeside(map, to)));
+/** 從餐檯前面那幾格往外數，外場地板由近到遠（最多 24 格，伺服器與客戶端共用） */
+export function buffetSpots(map: LevelMap, counter: Station): number[] {
+  const { grid, floor } = map;
+  const out = diningBeside(map, counter);
+  const seen = new Set(out);
+  for (let head = 0; head < out.length && out.length < 24; head++) {
+    const x = cellX(grid, out[head]!);
+    const y = cellY(grid, out[head]!);
+    for (const [dx, dy] of [
+      [0, 1],
+      [0, -1],
+      [1, 0],
+      [-1, 0],
+    ] as const) {
+      const [nx, ny] = [x + dx, y + dy];
+      if (nx < 0 || ny < 0 || nx >= grid.w || ny >= grid.h) continue;
+      const cell = cellOf(grid, nx, ny);
+      if (seen.has(cell) || floor[cell] !== 1 || grid.walk[cell] !== 1) continue;
+      seen.add(cell);
+      out.push(cell);
+    }
+  }
+  return out;
+}
+
+/**
+ * 替要走到指定餐檯的客人挑一個站位格：
+ * 先依離餐檯的圈數由近到遠（優先貼檯空位，沒空位才往外圈排），
+ * 在該圈空位裡挑沿外場地板離 fromCells 實際步數最近的那一格；全滿時退回貼檯格中最近的一格。
+ */
+export function pickBuffetSpot(
+  map: LevelMap,
+  counter: Station,
+  fromCells: readonly number[],
+  used: ReadonlySet<number>,
+): number | undefined {
+  const { grid, floor } = map;
+  const front = diningBeside(map, counter);
+  if (front.length === 0) return undefined;
+  const rings: number[][] = [front];
+  const seen = new Set(front);
+  let total = front.length;
+  for (let r = 0; r < rings.length && total < 24; r++) {
+    const next: number[] = [];
+    for (const cur of rings[r]!) {
+      const x = cellX(grid, cur);
+      const y = cellY(grid, cur);
+      for (const [dx, dy] of [
+        [0, 1],
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+      ] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= grid.w || ny >= grid.h) continue;
+        const cell = cellOf(grid, nx, ny);
+        if (seen.has(cell) || floor[cell] !== 1 || grid.walk[cell] !== 1) continue;
+        seen.add(cell);
+        next.push(cell);
+        total++;
+        if (total >= 24) break;
+      }
+      if (total >= 24) break;
+    }
+    if (next.length > 0) rings.push(next);
+  }
+  let candidates: number[] | undefined;
+  for (const ring of rings) {
+    const free = ring.filter((c) => !used.has(c));
+    if (free.length > 0) {
+      candidates = free;
+      break;
+    }
+  }
+  candidates ??= front;
+  if (candidates.length === 1 || fromCells.length === 0) return candidates[0];
+  const found = diningPath(map, fromCells, new Set(candidates));
+  if (found && found.length > 0) {
+    const last = found[found.length - 1]!;
+    return cellOf(grid, last[0], last[1]);
+  }
+  return candidates[0];
+}
+
+/** 自己夾菜的客人：指定起訖站位格時，座位、餐檯之間怎麼走（伺服器算時間與客戶端畫路線共用） */
+export function guestPathBetweenCells(
+  map: LevelMap,
+  from: Station,
+  to: Station,
+  fromCell?: number,
+  toCell?: number,
+): readonly Point2[] {
+  const start = !sits(from) && fromCell !== undefined ? [fromCell] : diningBeside(map, from);
+  const end = !sits(to) && toCell !== undefined ? [toCell] : diningBeside(map, to);
+  const found = diningPath(map, start, new Set(end));
   if (!found)
     return [
       [from.x, from.y],
@@ -149,6 +242,11 @@ export function guestPathBetween(map: LevelMap, from: Station, to: Station): rea
   if (sits(from)) found.unshift([from.x, from.y]);
   if (sits(to)) found.push([to.x, to.y]);
   return found;
+}
+
+/** 自己夾菜的客人：座位、餐檯之間怎麼走。座位的端點是椅子本身，餐檯的端點是它前面那一格 */
+export function guestPathBetween(map: LevelMap, from: Station, to: Station): readonly Point2[] {
+  return guestPathBetweenCells(map, from, to);
 }
 
 const EPS = 1e-6;

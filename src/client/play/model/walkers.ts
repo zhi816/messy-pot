@@ -1,6 +1,6 @@
 import type { Json } from '../../../shared/entities.ts';
-import { cellOf, cellX, cellY } from '../../../shared/grid.ts';
-import { diningBeside, diningPath, type Point2 } from '../../../shared/levels/guest-path.ts';
+import { cellX, cellY } from '../../../shared/grid.ts';
+import { buffetSpots, guestPathBetweenCells, type Point2 } from '../../../shared/levels/guest-path.ts';
 import type { LevelMap, Station } from '../../../shared/levels/types.ts';
 import { recipeOf } from '../../../shared/recipes.ts';
 import type { OrderWire, Part } from '../../../shared/sim/types.ts';
@@ -8,8 +8,8 @@ import { guestPoseOnPath } from './path-pose.ts';
 
 /**
  * 自己夾菜的客人離開座位之後在哪裡：走去餐檯、站在餐檯前等、端著盤子走回來。
- * 只看伺服器給的訂單（buf）和目前的 tick，重連時照樣擺得出來。站位只是畫面，不影響規則，
- * 也不擋廚師：好幾位等同一座餐檯就往外排開。
+ * 站位格由伺服器決定並隨訂單 buf（at / c0）傳來，重連時照樣精準還原；
+ * 舊存檔／舊快照未帶 at 與 c0 時，自動退回本機就近排位以維持向下相容。
  */
 
 export interface Walker {
@@ -23,13 +23,31 @@ export interface Walker {
   moving: boolean;
 }
 
-/** 盤子上看得到的菜；手上沒有盤子是 undefined */
+/** 盤子上看得到的菜；手上沒有盤子（或已坐回座位等飲料，改放桌上，見問題 66）是 undefined */
 export function plateParts(order: Pick<OrderWire, 'r' | 'got' | 'buf'>): Part[] | undefined {
-  if (!order.buf?.p) return undefined;
+  if (!order.buf?.p || order.buf.s === 'sit') return undefined;
   return order.r.flatMap((id, i) => {
     const r = recipeOf(id);
     return (order.got >> i) & 1 && r.container !== null ? r.parts : [];
   });
+}
+
+/** 自助餐桌面上要畫的菜：已上桌的（飲料或開動後整張單），加上坐回座位等飲料時先放上桌的盤裝菜（問題 66） */
+export function buffetTableDishes(
+  stationId: string,
+  wireOn: readonly string[] | undefined,
+  entities: ReadonlyMap<string, Json>,
+): readonly string[] {
+  const base = wireOn ?? [];
+  for (const [key, value] of entities) {
+    if (key[0] !== 'o') continue;
+    const o = value as unknown as OrderWire;
+    if (o.at !== stationId || o.buf?.s !== 'sit' || !o.buf.p) continue;
+    const seated = o.r.filter((id, i) => ((o.got >> i) & 1) !== 0 && recipeOf(id).container !== null);
+    if (seated.length === 0) return base;
+    return base.length === 0 ? seated : [...base, ...seated];
+  }
+  return base;
 }
 
 /** 這一段他不在座位上 */
@@ -41,31 +59,6 @@ interface Spot {
   cell: number;
   /** 走來這裡之前站的那一格（換餐檯時用） */
   from?: number;
-}
-
-/** 從餐檯前面那幾格往外數，外場地板由近到遠 */
-function around(map: LevelMap, counter: Station): number[] {
-  const { grid, floor } = map;
-  const out = diningBeside(map, counter);
-  const seen = new Set(out);
-  for (let head = 0; head < out.length && out.length < 24; head++) {
-    const x = cellX(grid, out[head]!);
-    const y = cellY(grid, out[head]!);
-    for (const [dx, dy] of [
-      [0, 1],
-      [0, -1],
-      [1, 0],
-      [-1, 0],
-    ] as const) {
-      const [nx, ny] = [x + dx, y + dy];
-      if (nx < 0 || ny < 0 || nx >= grid.w || ny >= grid.h) continue;
-      const cell = cellOf(grid, nx, ny);
-      if (seen.has(cell) || floor[cell] !== 1 || grid.walk[cell] !== 1) continue;
-      seen.add(cell);
-      out.push(cell);
-    }
-  }
-  return out;
 }
 
 const pointOf = (map: LevelMap, cell: number): Point2 => [cellX(map.grid, cell), cellY(map.grid, cell)];
@@ -81,7 +74,7 @@ export class Walkers {
   private cells(map: LevelMap, counter: Station): number[] {
     let cells = this.near.get(counter.id);
     if (!cells) {
-      cells = around(map, counter);
+      cells = buffetSpots(map, counter);
       this.near.set(counter.id, cells);
     }
     return cells;
@@ -98,16 +91,29 @@ export class Walkers {
 
     // 走了的人把位子讓出來
     for (const key of this.spots.keys()) if (!orders.some(([k]) => k === key)) this.spots.delete(key);
-    // 已經有位子的不挪，新來的挑最近的空位
+
+    // 伺服器已給站位格的直接同步；舊資料沒給（at / c0 皆無）才退回本機排位
     const used = new Set<number>();
     const heading = ([, o]: [string, OrderWire]) => o.buf!.s !== 'back';
     for (const [key, o] of orders.filter(heading)) {
+      const buf = o.buf!;
+      if (buf.at !== undefined && buf.to) {
+        used.add(buf.at);
+        this.spots.set(key, {
+          counter: buf.to,
+          cell: buf.at,
+          ...(buf.c0 !== undefined ? { from: buf.c0 } : {}),
+        });
+        continue;
+      }
       const spot = this.spots.get(key);
-      if (spot && spot.counter === o.buf!.to) used.add(spot.cell);
+      if (spot && spot.counter === buf.to) used.add(spot.cell);
     }
     for (const [key, o] of orders.filter(heading)) {
+      const buf = o.buf!;
+      if (buf.at !== undefined) continue;
       const old = this.spots.get(key);
-      const to = o.buf!.to;
+      const to = buf.to;
       if (!to || old?.counter === to) continue;
       const counter = map.byId.get(to);
       if (!counter) continue;
@@ -118,7 +124,7 @@ export class Walkers {
       this.spots.set(key, {
         counter: to,
         cell,
-        ...(old && old.counter === o.buf!.at0 ? { from: old.cell } : {}),
+        ...(old && old.counter === buf.at0 ? { from: old.cell } : {}),
       });
     }
 
@@ -146,29 +152,22 @@ export class Walkers {
     });
 
     if (buf.s === 'wait') {
-      if (!spot || !to) return null;
-      const [x, y] = pointOf(map, spot.cell);
+      const cell = buf.at ?? spot?.cell;
+      if (cell === undefined || !to) return null;
+      const [x, y] = pointOf(map, cell);
       return make(x, y, Math.atan2(to.x - x, to.y - y), false);
     }
 
     const from = buf.at0 ? map.byId.get(buf.at0) : undefined;
     if (!from || !to) return null;
     const seated = (s: Station) => s.id === chair.id;
-    // 起點：座位旁邊的地板，或剛才在餐檯前站的那一格
-    const start = seated(from)
-      ? diningBeside(map, from)
-      : [
-          (buf.s === 'back' && spot?.counter === from.id ? spot.cell : spot?.from) ??
-            this.cells(map, from)[0]!,
-        ];
-    const end = seated(to) ? diningBeside(map, to) : spot ? [spot.cell] : diningBeside(map, to);
-    const found = diningPath(map, start, new Set(end));
-    const path: Point2[] = found ?? [
-      [from.x, from.y],
-      [to.x, to.y],
-    ];
-    if (found && seated(from)) path.unshift([from.x, from.y]);
-    if (found && seated(to)) path.push([to.x, to.y]);
+    const fromCell = seated(from)
+      ? undefined
+      : (buf.c0 ??
+        (buf.s === 'back' && spot?.counter === from.id ? spot.cell : spot?.from) ??
+        this.cells(map, from)[0]);
+    const toCell = seated(to) ? undefined : (buf.at ?? spot?.cell);
+    const path = guestPathBetweenCells(map, from, to, fromCell, toCell);
     const pose = guestPoseOnPath(path, buf.k0 ?? tick, buf.k1 ?? tick, tick);
     const moving = pose.progress < 1;
     const yaw = moving || seated(to) ? pose.yaw : Math.atan2(to.x - pose.x, to.y - pose.y);

@@ -13,6 +13,7 @@ import { type DollModel, type Gloss, jointed, painted } from './cast.ts';
 import type { Limb } from './chef-model.ts';
 import { breadingShape, foodShape } from './food.ts';
 import { Kit, type Palette, type Part } from './kit.ts';
+import { drinks } from './kitchen.ts';
 import { type ColorBook, type Colors, Library, type Source, type Triple } from './library.ts';
 import { box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
 
@@ -584,6 +585,7 @@ export class Theme {
       case 'belt':
         return this.tools ? EMPTY : this.kit.piece('belt', venue);
       case 'stove': {
+        if (s.item === 'pour') return drinks();
         const stove = {
           boil: 'stove_pot',
           stirfry: 'stove_wok',

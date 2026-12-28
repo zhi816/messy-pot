@@ -147,6 +147,7 @@ describe('經典菜單第一批（W2）：價錢與資料定義', () => {
 describe('經典菜單第一批（W2）：六道菜從拿食材到出餐', () => {
   it('番茄起司沙拉與培根起司沙拉：切完裝盤上桌', () => {
     const b = new Bench({ ...DINE_IN, cycle: [['tomato-cheese-salad'], ['bacon-cheese-salad']] });
+    b.waitGuest();
     const t0 = b.orders[0]!.at!;
     b.use(t0); // 點餐
     chopFromCrate(b, 'tomato');
@@ -178,6 +179,7 @@ describe('經典菜單第一批（W2）：六道菜從拿食材到出餐', () =>
 
   it('瑪格麗特披薩：內用裝盤（吃完變髒盤）', () => {
     const b = new Bench({ ...DINE_IN, cycle: [['margherita']] });
+    b.waitGuest();
     const table = b.orders[0]!.at!;
     b.use(table);
     const oven = bakePizza(b, ['tomato', 'mozzarella']);
@@ -254,6 +256,7 @@ describe('經典菜單第一批（W2）：六道菜從拿食材到出餐', () =>
 
   it('可樂機點一下立即拿到並出餐，不影響現有 M 4 秒飲料機', () => {
     const b = new Bench({ ...CUSTOM_DISPENSER });
+    b.waitGuest();
     const dispenser = b.id('dispenser');
     const take = b.use(dispenser);
     expect(take.some((e) => e.e === 'take' && (e.x as { p?: string }).p === 'cola')).toBe(true);

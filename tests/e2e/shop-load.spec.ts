@@ -171,11 +171,11 @@ test('店面下載失敗：停在「再試一次」，不退回舊店面', async
 test('換關再回來：每一次露出來的都是這一關的店', async ({ browser }) => {
   const [host] = (await room(browser, 1)) as [Cook];
   await delay(host.page, 800);
-  // 4-1、1-5 有新店面；1-1 還是舊畫法；最後回到第一間
+  // 4-1、1-5、1-1 都有新店面（1-1 於 0.1.5.3 接入）；最後回到第一間
   for (const [id, shop] of [
     ['4-1', '4-1'],
     ['1-5', '1-5'],
-    ['1-1', ''],
+    ['1-1', '1-1'],
     ['4-1', '4-1'],
   ] as const) {
     await pickLevel(host, id);

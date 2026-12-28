@@ -112,8 +112,9 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     const lv = { ...levelById('1-3')!, teach: false };
     const b = new Bench(lv, 2);
     const map = b.game.map;
-    // 開局客人開工時已經坐好
+    // 開店先備料（問題 13）：開工時尚未迎客，備料結束後第一位客人進門入座
     expect(walksOf(b.game)).toEqual([]);
+    b.waitGuest();
     expect(ordersOf(b.game).length).toBeGreaterThanOrEqual(1);
 
     // 推進到第一位新客人開門（發出 guest 事件）
@@ -227,6 +228,7 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     expect(l16.change?.text).toBe('換菜單：陽春麵收掉，換成牛肉麵');
 
     const b = new Bench({ ...l16, teach: false, secondRoundEvery: 1, party: [] }, 2);
+    b.waitGuest();
     const first = ordersOf(b.game)[0]![1];
     const seatId = first.at!;
     for (const r of first.r) {
@@ -236,7 +238,7 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     b.give(null);
     // 等吃完：續點客人應該直接原地再點，不發指向 seatId 的 guest 事件
     const evs = [];
-    for (let i = 0; i < 500; i++) {
+    for (let i = 0; i < 900; i++) {
       evs.push(...b.run(1));
       if (ordersOf(b.game).some(([, o]) => o.at === seatId)) break;
     }
@@ -298,6 +300,7 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     // 1. 桌邊續點：o → eat+again → 空檔(無eat仍有again) → 第二張單(again清除)
     const l16 = { ...levelById('1-6')!, teach: false, secondRoundEvery: 1, party: [] };
     const bt = new Bench(l16, 2);
+    bt.waitGuest();
     const first = ordersOf(bt.game)[0]![1];
     const seatId = first.at!;
     for (const r of first.r) {
