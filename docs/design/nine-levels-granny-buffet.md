@@ -1,6 +1,6 @@
 # 《一鍋亂》第 7–9 關企劃書：阿嬤自助餐（`3-7`、`3-8`、`3-9`）
 
-> **文件狀態**：初稿完成（主筆：遊戲企劃師；3 張地圖全數通過 `docs/levels/tools/levels.py check` **0 錯誤**；待架構師複核 §5、UI/UX 把關 §4／§6）。
+> **文件狀態**：初稿完成（主筆：遊戲企劃師；3 張地圖全數通過 `docs/levels/tools/levels.py check` **0 錯誤**；架構師 §5 已定案；待 UI/UX 把關 §4／§6）。
 > **依據來源**：`docs/design/future-nine-levels.md`、`docs/design/scoring.v1.json`、`docs/levels/data/3-5.json`、`3-6.json`、`docs/levels/tools/levels.py`。
 
 ---
@@ -86,9 +86,9 @@ D...........S
 
 ---
 
-## 5. 程式規劃（待架構師複核）
-- **單點擊秤重**：復用與 `2-7` 相同的 `checkoutHatch` 狀態機（固定 `1.5s`、純點一下），僅在客戶端加播電子秤跳數字與「嗶！」音效，零新協定與小遊戲。
-- **便當車班次**：新增輕量 `VanState { active, dueTick, need: DishId[], packed: number, bonus }`，停靠於右側 `P` 口；交進符合 `need` 的菜盒即累加 `packed`，滿載或到點觸發發車事件結算。
+## 5. 程式規劃（專案架構師複核定案）
+- **單點擊秤重（零重複開發）**：直接復用 `2-7` 的 `checkoutHatch` 狀態機（關卡 JSON 指定右側秤重 `P` 座標、固定 `1.5s` 單點擊），僅在客戶端加播電子秤跳數字與「嗶！」音效，零新協定、零小遊戲；`levels.py` 同步計入每客 `1.5s` 秤重工時。
+- **便當車班次與重連**：於房間快照（`types.ts`）新增選用 `van?: VanState { active, dueTick, need: DishId[], packed: number, bonus }`（確保斷線重連精準還原剩餘盒數與發車倒數），關卡 JSON 指定停靠口 `vanHatch`；交進符合 `need` 的菜盒累加 `packed`，滿載立刻發車給滿載獎金、到點則按已裝盒數比例結算不倒扣。
 
 ## 6. 新模型與圖示清單（待 UI/UX 把關）
 - **3D**：`3-7`/`3-8`/`3-9` `-lite.glb` 店面＋3 張縮圖；台式鐵皮電子秤、紙便當盒堆疊、停在店外的藍白發財便當車。

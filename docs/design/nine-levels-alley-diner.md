@@ -1,6 +1,6 @@
 # 《一鍋亂》第 7–9 關企劃書：巷口小館（`1-7`、`1-8`、`1-9`）
 
-> **文件狀態**：初稿完成（主筆：遊戲企劃師；3 張地圖全數通過 `docs/levels/tools/levels.py check` **0 錯誤**；已正式納入 Claude 核准之巷口小館 9 兩條護欄；待架構師複核 §5、UI/UX 把關 §4／§6）。
+> **文件狀態**：初稿完成（主筆：遊戲企劃師；3 張地圖全數通過 `docs/levels/tools/levels.py check` **0 錯誤**；已正式納入 Claude 核准之巷口小館 9 兩條護欄；架構師 §5 已定案；待 UI/UX 把關 §4／§6）。
 > **依據來源**：`docs/design/future-nine-levels.md`、`docs/design/scoring.v1.json`、`docs/levels/data/1-5.json`、`1-6.json`、`docs/levels/tools/levels.py`。
 
 ---
@@ -94,10 +94,10 @@ K.....=.....M
 
 ---
 
-## 5. 程式規劃（待架構師複核）
-- **手搖珍奶**：`catalog.json` 新增 `boba-tea`（`tea + pearl` → `shake` `4s` 無燒焦 → `seal` `1s`），共用 `cookTicks()` 與 `StationWire`。
-- **小菜推車實體**：新增輕量 `CartState { x, y, targetTable, stock, maxStock }`，由點桌指令驅動尋路滑行（**零拖曳事件**），停靠桌邊自動扣 `stock` 加分；在 `1-9` 額外將該桌設 `again: true` 並鎖定續點 `boba-tea`。
-- **滿座提醒**：純客戶端 HUD 監測 `freeSeats <= 1 || queue > 0`，於推車旁顯示橘色警告標籤，不增連線欄位。
+## 5. 程式規劃（專案架構師複核定案）
+- **手搖珍奶（防燒焦＋單點封口）**：`catalog.json` 新增 `boba-tea`（`tea + pearl` → `shake` `4s` → `seal` `1s`），共用 `cookTicks()` 與 `StationWire`；`cooking.ts` 的 `heatState()` 須為 `shake` 支援 `noBurn: true`（避免套用爐具預設燒焦秒數），`seal` 採 `board` 同款單點互動站（`1s` 不需看守也不會焦）。
+- **小菜推車實體與斷線重連**：於房間快照（`types.ts`）新增選用 `cart?: CartState { x, y, targetTable, stock, maxStock }` 確保重連／中途加入狀態一致；操作採點桌指令尋路滑行（**零拖曳事件**）；`1-9` 該桌觸發續點時在訂單上帶明確 `followUp: 'boba-tea'`（避免續點隨機抽到麵類）。
+- **滿座提醒**：純客戶端 HUD 依既有座位／排隊狀態監測 `freeSeats <= 1 || queue > 0`，於推車旁顯示橘色警告標籤，零增連線欄位；`levels.py` 需加「全程推車仍穩過 2★」的自動化驗收檢查。
 
 ## 6. 新模型與圖示清單（待 UI/UX 把關）
 - **3D**：`1-7`/`1-8`/`1-9` `-lite.glb` 店面＋3 張縮圖；搖茶機、封口機、珍奶杯（透明杯＋黑珍珠吸管）、木質小菜推車（滿／空兩種視覺）。

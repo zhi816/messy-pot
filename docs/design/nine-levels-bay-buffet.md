@@ -1,6 +1,6 @@
 # 《一鍋亂》第 7–9 關企劃書：海灣自助餐（`5-7`、`5-8`、`5-9`）
 
-> **文件狀態**：初稿完成（主筆：遊戲企劃師；3 張地圖全數通過 `docs/levels/tools/levels.py check` **0 錯誤**；待架構師複核 §5、UI/UX 美術設計師把關 §4／§6）。
+> **文件狀態**：初稿完成（主筆：遊戲企劃師；3 張地圖全數通過 `docs/levels/tools/levels.py check` **0 錯誤**；架構師 §5 已定案；待 UI/UX 美術設計師把關 §4／§6）。
 > **依據來源**：`docs/design/future-nine-levels.md`、`docs/design/scoring.v1.json`、`docs/levels/data/5-5.json`、`5-6.json`、`docs/levels/tools/levels.py`。
 
 ---
@@ -93,10 +93,10 @@ W...........D
 
 ---
 
-## 5. 程式規劃（待架構師複核）
-- **蛋糕切片批次補櫃**：在 `catalog.json` 為蛋糕切片標記 `batchYield: 4`（沿用既有 `buffet` 補貨一次加多份機制，零改 `StationWire` 協定）。
-- **現煎鐵板排隊上限**：`orders.ts`／`game.ts` 客人選餐時檢查鐵板隊列 `queue.length < crew`，額滿即導流至其他餐檯；斷線重連由既有 `orders` 狀態還原。
-- **共用食材島**：純場地配置，零新狀態機；需補 `levels.py` 單人步程與 4P 繞路單測。
+## 5. 程式規劃（專案架構師複核定案）
+- **蛋糕切片批次補櫃（直接復用既有欄位）**：`catalog.json`／`src/shared/recipes.ts`（L44、L57）**已有 `batch?: number` 欄位**，蛋糕切片直接設 `batch: 4` 即可一次補 4 份，零改 `StationWire.buf` 協定；另因「先烤後切」會產生 `bake(cake-batter)+`（`toPart()` 於 `chop` 採 `+` 後綴），須與披薩 `4-7` 共用同一批 `parsePart`/`pricePart`/`heldPic` 巢狀半成品單測。
+- **現煎鐵板排隊上限（`queue.length < crew`）**：`orders.ts`／`game.ts` 選餐時以現有 `OrderWire.buf` 處於 `wait` 且目標為鐵板口 `a` 的客人數即時計算隊列（斷線重連直接由 `orders` 還原，不增額外隊列同步欄位）；`levels.py` 須標記現煎口為單點現做站而非自助補櫃站，以免低估單人工時。
+- **共用食材島**：純場地配置、零新狀態機；補 `levels.py` 1P 步程與 4P 雙格環道繞路測試即可。
 
 ## 6. 新模型與圖示清單（待 UI/UX 把關）
 - **3D**：`5-7`/`5-8`/`5-9` `-lite.glb` 店面＋3 張縮圖；整顆烤蛋糕 `cake_whole`、切片盤 `cake_slices`、透明玻璃蛋糕櫃 `display_cake`；中央市集食材島裝飾框。

@@ -1,6 +1,6 @@
 # 《一鍋亂》第 7–9 關企劃書：早安早餐店（`2-7`、`2-8`、`2-9`）
 
-> **文件狀態**：初稿完成（主筆：遊戲企劃師；3 張地圖全數通過 `docs/levels/tools/levels.py check` **0 錯誤**；待架構師複核 §5、UI/UX 把關 §4／§6）。
+> **文件狀態**：初稿完成（主筆：遊戲企劃師；3 張地圖全數通過 `docs/levels/tools/levels.py check` **0 錯誤**；架構師 §5 已定案；待 UI/UX 把關 §4／§6）。
 > **依據來源**：`docs/design/future-nine-levels.md`、`docs/design/scoring.v1.json`、`docs/levels/data/2-5.json`、`2-6.json`、`docs/levels/tools/levels.py`。
 
 ---
@@ -86,9 +86,9 @@ D...........G
 
 ---
 
-## 5. 程式規劃（待架構師複核）
-- **排隊結帳**：在 `counter` 關卡中，將最右側 `P` 指定為 `checkoutHatch`（或獨立 `register` 站），客人取餐後沿 `lane` 外側排隊不擋出餐口；隊列長度 `>= 3` 時套用 `1.35x` 耐心消耗係數。
-- **電話預訂**：於 `OrderWire` 沿用既有欄位擴充 `preorderDueTick?: number`，到點前放滿右側預訂口自動結算準時獎金；`2-9` 到點時轉入同一條 `checkoutQueue`。
+## 5. 程式規劃（專案架構師複核定案）
+- **排隊結帳（與阿嬤自助餐 `3-7`/`3-9` 共用單一狀態機）**：關卡 JSON 明確宣告 `checkoutHatch` 與 `preorderHatch` 座標（不寫死「最右側 `P`」，因 `2-7` 無 `x=10` 窗口而 `2-8`/`2-9` 有）；客人取餐後沿 `lane` 外側排隊不擋出餐口，單點收銀固定 `1.5s`，隊列長度 `>= 3` 時套用 `1.35x` 耐心消耗係數；`levels.py` 工時估算同步為每位結帳客加計 `1.5s`。
+- **電話預訂與重連**：於 `OrderWire` 擴充選用欄位 `preorderDueTick?: number`（斷線重連完整保留交期倒數），到點前放滿 `preorderHatch` 自動結算準時獎金，超時仍可交付不重做；`2-9` 到點時直接轉入同一條 `checkoutQueue`。
 
 ## 6. 新模型與圖示清單（待 UI/UX 把關）
 - **3D**：`2-7`/`2-8`/`2-9` `-lite.glb` 店面＋3 張縮圖；復古早餐店收銀機、外帶牛皮紙袋、櫃檯電話機。
