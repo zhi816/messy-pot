@@ -550,7 +550,7 @@ def shop_1_3():
     old_street_flagstones(s)
     dining_dark_wood_floor(s)
     kitchen_red_hex_tiles(s)
-    sunlight_window_beams(s)
+    # Note: hard-edged glass sunlight quad removed per review so wood floor reads naturally clean!
 
     bx = lambda c: float(s.xy(c, 0)[0])
     by = float(s.xy(0, 0)[1]) + 0.04
@@ -589,9 +589,9 @@ def shop_1_3():
     for cx_l in (2.30, 5.25, 9.65):
         s.put(vintage_opal_pendant(drop=0.14), cx_l, 0.34, 1.44, 0)
 
-    # 3. LARGE WOODEN LATTICE DIAGONAL WINDOW (左前角大木格斜窗) — >=0.40m head clearance!
-    pw0 = (lx, zy(6.48))
-    pw1 = (bx(2.02), fy_front - 0.14)
+    # 3. CLEAN FLAT-TOPPED WOODEN LATTICE DIAGONAL WINDOW (左前角大木格斜窗) — crisp sash, visible glass & lattice, zero jagged overhangs!
+    pw0 = (lx + 0.04, zy(6.48))
+    pw1 = (bx(2.02), fy_front + 0.04)
     dw = np.array(pw1) - np.array(pw0)
     Lw = float(np.linalg.norm(dw))
     ang_w = math.degrees(math.atan2(dw[1], dw[0]))
@@ -599,16 +599,49 @@ def shop_1_3():
     Rw = np.array([[math.cos(math.radians(ang_w)), -math.sin(math.radians(ang_w)), 0],
                    [math.sin(math.radians(ang_w)), math.cos(math.radians(ang_w)), 0],
                    [0, 0, 1]])
-    # Low solid wainscot base + thick walnut sill + multi-pane wooden lattice grid (木格!) + translucent glass
-    s.solid += move(bx3('wain', Lw + 0.18, 0.20, 0.26, 0, 0.0, 0.13, mix=0.06), Rw, (mid_w[0], mid_w[1], 0.0))
-    s.solid += move(bx3('woodDark', Lw + 0.20, 0.26, 0.044, 0, 0.0, 0.278, mix=0.14), Rw, (mid_w[0], mid_w[1], 0.0))
-    s.solid += move(bx3('woodDark', Lw + 0.20, 0.22, 0.056, 0, 0.0, 0.86, mix=0.14), Rw, (mid_w[0], mid_w[1], 0.0))
-    # 5 vertical mullions & 2 horizontal muntins creating crisp classic Taiwanese old-house 木格窗!
-    for u_m in np.linspace(-Lw * 0.46, Lw * 0.46, 5):
-        s.solid += move(bx3('wood', 0.048, 0.14, 0.54, float(u_m), 0.0, 0.57, mix=0.08), Rw, (mid_w[0], mid_w[1], 0.0))
-    for z_m in (0.48, 0.67):
-        s.solid += move(bx3('wood', Lw * 0.94, 0.09, 0.028, 0.0, 0.0, z_m, mix=0.08), Rw, (mid_w[0], mid_w[1], 0.0))
-    s.glass += move([S.quad('glass', [(-Lw * 0.46, 0.0, 0.302), (Lw * 0.46, 0.0, 0.302), (Lw * 0.46, 0.0, 0.832), (-Lw * 0.46, 0.0, 0.832)], (0, -1, 0), 0.12)], Rw, (mid_w[0], mid_w[1], 0.0))
+    # Flush corner trim piers joining cleanly to the left wall cap & front brick curb (no poking ears!)
+    s.solid += move(bx3('wain', 0.18, 0.20, 0.84, 0, 0, 0.42, mix=0.06), t=(lx - 0.02, zy(6.48), 0.0))
+    s.solid += move(bx3('cap', 0.22, 0.24, 0.055, 0, 0, 0.86, mix=0.12), t=(lx - 0.02, zy(6.48), 0.0))
+    s.solid += move(bx3('brick', 0.18, 0.18, 0.46, 0, 0, 0.23, mix=0.10), t=(bx(2.02), fy_front, 0.0))
+    s.solid += move(bx3('cap', 0.22, 0.22, 0.048, 0, 0, 0.46, mix=0.12), t=(bx(2.02), fy_front, 0.0))
+    # Low cream-wainscot sill wall shifted slightly OUTWARD onto the street edge so top rail stays strictly clear (HEAD >= 0.41m!)
+    win_h0, win_h1 = 0.24, 0.72
+    tilt = math.radians(-30.0)
+    sh_h = (win_h1 - win_h0) / math.cos(tilt)
+    sill_out = -(win_h1 - win_h0) * math.tan(abs(tilt))   # bottom sits -0.27m outward (-Y)!
+    Rx_t = np.array([[1., 0., 0.], [0., math.cos(tilt), -math.sin(tilt)], [0., math.sin(tilt), math.cos(tilt)]])
+    R_win = Rw @ Rx_t
+    s.solid += move(bx3('wain', Lw, 0.14, win_h0 - 0.02, 0, sill_out, (win_h0 - 0.02) * 0.5, mix=0.06), Rw, (mid_w[0], mid_w[1], 0.0))
+    s.solid += move(bx3('woodDark', Lw + 0.04, 0.18, 0.036, 0, sill_out, win_h0, mix=0.12), Rw, (mid_w[0], mid_w[1], 0.0))
+    # Side triangular cheek panels sealing both ends of the angled bay window cleanly (strictly outward CCW normals!)
+    for sx_c in (-Lw * 0.5, Lw * 0.5):
+        nx_c = -1.0 if sx_c < 0 else 1.0
+        pts_c = [(sx_c, 0.0, win_h0), (sx_c, 0.0, win_h1), (sx_c, sill_out, win_h0)]
+        if sx_c < 0:
+            pts_c = pts_c[::-1]
+        s.solid += move([P_('wain', pts_c, [(0, 1, 2)], [V(nx_c, 0, 0)] * 3, 0.08)], Rw, (mid_w[0], mid_w[1], 0.0))
+        s.solid += move(bx3('woodDark', 0.045, abs(sill_out) + 0.06, win_h0, sx_c, sill_out * 0.5, win_h0 * 0.5, mix=0.12), Rw, (mid_w[0], mid_w[1], 0.0))
+    # Mid-center offset shifts top rail cleanly back to y=0.0 (strictly clear of room!) while window glass & lattice face camera!
+    mid_shift = Rw @ np.array([0.0, sill_out * 0.5, 0.0])
+    win_origin = (mid_w[0] + mid_shift[0], mid_w[1] + mid_shift[1], (win_h0 + win_h1) * 0.5)
+    sash_parts = []
+    # Walnut outer top/bottom frame bars + cream inner sash bars (completely flat, clean, zero jaggies!)
+    sash_parts += bx3('wood', Lw + 0.02, 0.056, 0.046, 0, 0, sh_h * 0.5 + 0.008, mix=0.08)
+    sash_parts += bx3('trim', Lw - 0.04, 0.038, 0.030, 0, -0.004, -sh_h * 0.5 + 0.015, mix=0.04)
+    sash_parts += bx3('trim', Lw - 0.04, 0.038, 0.030, 0, -0.004, sh_h * 0.5 - 0.020, mix=0.04)
+    # 5 crisp vertical cream wooden mullions & 2 horizontal muntins creating classic multi-pane Taiwanese 木格窗!
+    for u_m in np.linspace(-(Lw - 0.10) * 0.5, (Lw - 0.10) * 0.5, 5):
+        sash_parts += bx3('trim', 0.038, 0.042, sh_h - 0.02, float(u_m), -0.006, -0.004, mix=0.04)
+    for fz in (-0.16, 0.16):
+        sash_parts += bx3('trim', Lw - 0.06, 0.040, 0.026, 0.0, -0.006, sh_h * fz, mix=0.04)
+    # Backing dark-sky blue window tint behind the glass so glass reads clearly even against dark walnut floorboards!
+    sash_parts.append(S.quad('water', [(-(Lw - 0.10) * 0.5, 0.014, -sh_h * 0.46), ((Lw - 0.10) * 0.5, 0.014, -sh_h * 0.46),
+                                       ((Lw - 0.10) * 0.5, 0.014, sh_h * 0.46), (-(Lw - 0.10) * 0.5, 0.014, sh_h * 0.46)], (0, -1, 0), 0.18))
+    s.solid += move(sash_parts, R_win, win_origin)
+    # Clear sky-blue glossy glass pane over the lattice frame!
+    glass_q = [S.quad('glass', [(-(Lw - 0.10) * 0.5, -0.016, -sh_h * 0.46), ((Lw - 0.10) * 0.5, -0.016, -sh_h * 0.46),
+                                ((Lw - 0.10) * 0.5, -0.016, sh_h * 0.46), (-(Lw - 0.10) * 0.5, -0.016, sh_h * 0.46)], (0, -1, 0), 0.06)]
+    s.glass += move(glass_q, R_win, win_origin)
 
     # Low front red-brick & green-wainscot curb wall (c=2.02..7.0, h=0.46m so all 3 tables stay 100% open!)
     fw_len = (7.0 - 2.02) * T

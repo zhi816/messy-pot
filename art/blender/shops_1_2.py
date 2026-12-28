@@ -48,18 +48,18 @@ PAL_12 = dict(
     wain='#285944',         # deep forest-green arcade pillar / tile trim (墨綠大方柱)
     wainB='#367056',
     wainDeep='#1a3c2d',
-    trim='#f4f3ec',         # crisp white tile & floral tile base
-    trimDeep='#cdd0c8',
+    trim='#eeeae0',         # calm warm off-white floral tile base (quiet under guests!)
+    trimDeep='#d8d5cc',
     reveal='#e6e8e1',
     cap='#224d3a',          # dark green glazed pillar cap
     capDeep='#153225',
     tile='#eef1ea',         # white small square interior tiles (白綠小方磚)
     tileB='#92b49f',        # sage-green small square interior tiles
     grout='#b4bdb6',
-    brick='#d6cbb8',        # warm beige arcade corridor floral tile base
-    brickB='#c07358',       # terracotta floral diamond center (花磚)
-    brickDeep='#7b8f7e',    # muted sage floral petal accent
-    mortar='#d2cfc6',
+    brick='#dfd9cc',        # quiet warm beige arcade corridor floral tile base
+    brickB='#ddd0c3',       # very soft muted terracotta-blush diamond (調淡不搶客人!)
+    brickDeep='#cfd8cf',    # very soft muted pale sage diamond (調淡不搶客人!)
+    mortar='#d8d4ca',
     kick='#2c3732',
     cab='#32644e',          # forest-green enameled stall cabinet frame
     cabDeep='#1e4132',
@@ -208,16 +208,16 @@ def arcade_floral_corridor_and_road(s):
     # Stone curb step separating arcade floral corridor (x=-6.0..11.05, z=-1.0..8.6) from asphalt road!
     xa0, ya0 = s.xy(-6.0, 8.6)
     xa1, ya1 = s.xy(11.05, -0.5)
-    s.out.append(S.quad('paveDeep', [(xa0, ya0, -0.006), (xa1, ya0, -0.006), (xa1, ya1, -0.006), (xa0, ya1, -0.006)], (0, 0, 1), 0.18))
+    # Use calm warm cream backing (ZERO dark brown grid lines between floral tiles!)
+    s.out.append(S.quad('trim', [(xa0, ya0, -0.006), (xa1, ya0, -0.006), (xa1, ya1, -0.006), (xa0, ya1, -0.006)], (0, 0, 1), 0.08))
     s.out += bx2('mortar', 0.18, ya1 - ya0, 0.016, xa1 + 0.09, (ya0 + ya1) * 0.5, -0.008, mix=0.12)
     # Front curb edge along z=8.6
     s.out += bx2('mortar', xa1 - xa0 + 0.18, 0.18, 0.016, (xa0 + xa1) * 0.5, ya0 - 0.09, -0.008, mix=0.12)
-    # Patterned floral cement tiles (花磚) across the arcade corridor (left, right guest queue & front sidewalk!)
+    # Softened seamless floral cement tiles (花磚 — NO brown grid lines, calm muted diamonds so guests stand out!)
     sz = 0.375
     nx = int(round((xa1 - xa0) / sz))
     ny = int(round((ya1 - ya0) / sz))
     cw, ch = (xa1 - xa0) / nx, (ya1 - ya0) / ny
-    gap = 0.008
     for r in range(ny):
         for c in range(nx):
             mx = xa0 + (c + 0.5) * cw
@@ -228,12 +228,12 @@ def arcade_floral_corridor_and_road(s):
             in_chamfer = gx > 7.86 and gz < (gx - 7.86) * (0.78 / (8.82 - 7.86)) - 0.14
             if 0.02 < gx < 8.86 and 0.02 < gz < 6.96 and not in_chamfer:
                 continue
-            hw, hh = cw * 0.5 - gap * 0.5, ch * 0.5 - gap * 0.5
-            s.out.append(S.quad('trim', [(mx - hw, my - hh, -0.004), (mx + hw, my - hh, -0.004), (mx + hw, my + hh, -0.004), (mx - hw, my + hh, -0.004)], (0, 0, 1), 0.05 + 0.04 * ((r + c) % 2)))
-            # Crisp terracotta diamond & sage inner square floral motif (花磚!)
-            q = hw * 0.72
+            hw, hh = cw * 0.5, ch * 0.5
+            s.out.append(S.quad('trim', [(mx - hw, my - hh, -0.004), (mx + hw, my - hh, -0.004), (mx + hw, my + hh, -0.004), (mx - hw, my + hh, -0.004)], (0, 0, 1), 0.03 + 0.03 * ((r + c) % 2)))
+            # Soft muted coral-blush & pale-sage diamond floral motif (zero harsh coffee grid!)
+            q = hw * 0.68
             s.out.append(S.quad('brickB' if (r + c) % 2 == 0 else 'brickDeep',
-                                [(mx, my - q, -0.003), (mx + q, my, -0.003), (mx, my + q, -0.003), (mx - q, my, -0.003)], (0, 0, 1), 0.04))
+                                [(mx, my - q, -0.003), (mx + q, my, -0.003), (mx, my + q, -0.003), (mx - q, my, -0.003)], (0, 0, 1), 0.0))
             k = hw * 0.28
             s.out.append(S.quad('trim', [(mx - k, my - k, -0.002), (mx + k, my - k, -0.002), (mx + k, my + k, -0.002), (mx - k, my + k, -0.002)], (0, 0, 1), 0.02))
 

@@ -171,56 +171,22 @@ def rivet_dot(slot, cx, cy, cz, r=0.011, normal=(0, -1, 0)):
     return post(slot, (cx, cy, cz), (cx + nx * r * 0.9, cy + ny * r * 0.9, cz + nz * r * 0.9), r, r * 0.6, 8, k=2, mix=0.14)
 
 
-def puddle_patch(cx, cy, rx, ry, seed=1, z=0.0012):
-    """subtle dark glossy wet puddle reflecting faint cool sky sheen (地上積水 — natural, NOT bright blue stickers!)"""
+def subtle_alley_puddle(cx, cy, rx, ry, seed=1, z=-0.004):
+    """ONE subtle exterior damp puddle with NO dark border rim — color stays close to the concrete alley ground"""
     rng = np.random.default_rng(seed)
-    n = 20
+    n = 18
     angs = np.linspace(0, math.tau, n, endpoint=False)
-    radii = 0.84 + 0.20 * np.sin(angs * 3 + seed) + 0.12 * np.cos(angs * 5 - seed * 0.7) + rng.uniform(-0.04, 0.04, n)
-    outer = [(cx + math.cos(a) * rx * rr, cy + math.sin(a) * ry * rr, z) for a, rr in zip(angs, radii)]
-    inner = [(cx + math.cos(a) * rx * rr * 0.76, cy + math.sin(a) * ry * rr * 0.76, z + 0.0005) for a, rr in zip(angs, radii)]
-    # Glossy dark damp rim blending smoothly into reflective cool slate-metal inner mirror
-    out = [P_('paveDeep', outer, [(0, i, i + 1) for i in range(1, n - 1)], np.tile(V(0, 0, 1), (n, 1)), 0.22)]
-    out.append(P_('metalDark', inner, [(0, i, i + 1) for i in range(1, n - 1)], np.tile(V(0, 0, 1), (n, 1)), 0.42))
-    # Subtle soft sky-glint highlight crescent
-    gl = [(cx - rx * 0.36, cy + ry * 0.14, z + 0.0010), (cx + rx * 0.08, cy + ry * 0.22, z + 0.0010),
-          (cx + rx * 0.16, cy + ry * 0.11, z + 0.0010), (cx - rx * 0.28, cy + ry * 0.03, z + 0.0010)]
-    out.append(S.quad('reveal', gl, (0, 0, 1), 0.34))
-    return out
+    radii = 0.84 + 0.18 * np.sin(angs * 3 + seed) + 0.10 * np.cos(angs * 5 - seed * 0.7) + rng.uniform(-0.04, 0.04, n)
+    pts = [(cx + math.cos(a) * rx * rr, cy + math.sin(a) * ry * rr, z) for a, rr in zip(angs, radii)]
+    # Soft cool-grey slightly darker sheen matching road concrete closely (ZERO black rim, ZERO cutout white sticker!)
+    return [P_('road', pts, [(0, i, i + 1) for i in range(1, n - 1)], np.tile(V(0, 0, 1), (n, 1)), 0.48)]
 
 
-def warm_floor_glow_pool(cx, cy, rx, ry, z=0.0018):
-    """ultra-soft feathered radial warm-amber light pool on dark wet cement (mix=0 center -> mix=1 exact pave base!)"""
-    n_ang, n_rad = 24, 5
-    verts, norms, mixes, faces = [(cx, cy, z)], [(0, 0, 1)], [0.12], []
-    for ri in range(1, n_rad + 1):
-        t = ri / n_rad
-        # Smooth cubic fade to exact background `pave` color at t=1.0 -> ZERO hard edge!
-        m = float(np.clip(0.12 + 0.88 * (t * t * (3.0 - 2.0 * t)), 0.0, 1.0))
-        for ai in range(n_ang):
-            a = ai * math.tau / n_ang
-            verts.append((cx + math.cos(a) * rx * t, cy + math.sin(a) * ry * t, z))
-            norms.append((0, 0, 1))
-            mixes.append(m)
-    for ai in range(n_ang):
-        aj = (ai + 1) % n_ang
-        faces.append((0, 1 + ai, 1 + aj))
-    for ri in range(1, n_rad):
-        b0 = 1 + (ri - 1) * n_ang
-        b1 = 1 + ri * n_ang
-        for ai in range(n_ang):
-            aj = (ai + 1) % n_ang
-            faces.append((b0 + ai, b1 + ai, b1 + aj))
-            faces.append((b0 + ai, b1 + aj, b0 + aj))
-    return [P_('grass', np.array(verts), np.array(faces), np.array(norms), np.array(mixes))]
-
-
-# ------------------------------------------------------------------ floors: wet glossy cement (kitchen) | retro vinyl tiles (dining) | wet back-alley puddles (outside)
+# ------------------------------------------------------------------ floors: wet glossy cement (kitchen) | retro vinyl tiles (dining) | wet back-alley (outside)
 def alley_exterior_and_puddles(s):
-    """narrow wet back-alley concrete/asphalt floor outside with glossy dark puddles (地上積水)"""
+    """narrow back-alley concrete floor outside with ONLY ONE subtle borderless damp puddle"""
     s.out.append(S.quad('road', [(*s.xy(-6.5, -4.5), -0.012), (*s.xy(19.5, -4.5), -0.012),
                                  (*s.xy(19.5, 12.5), -0.012), (*s.xy(-6.5, 12.5), -0.012)], (0, 0, 1), 0.18))
-    # Subtle weathered concrete slab tonal shifts along left & right narrow alleys (NO framing borders!)
     rng = np.random.default_rng(1404)
     for row_z in np.arange(-2.5, 11.5, 1.35):
         for col_x in np.arange(-4.5, 17.5, 1.50):
@@ -231,17 +197,9 @@ def alley_exterior_and_puddles(s):
             tone = float(rng.uniform(0.05, 0.34))
             s.out.append(S.quad('roadDeep' if rng.random() < 0.36 else 'road',
                                 [(xa, ya, -0.009), (xb, ya, -0.009), (xb, yb, -0.009), (xa, yb, -0.009)], (0, 0, 1), tone))
-    # Glossy puddles right in the narrow left alley, recessed notch, right alley & front margin!
-    for px, pz, rx, ry, sd in (
-        (-1.18, 3.35, 0.56, 0.38, 11),
-        (-0.92, 6.20, 0.42, 0.28, 12),
-        (0.42, 0.46, 0.28, 0.22, 13),
-        (13.92, 3.85, 0.48, 0.36, 14),
-        (13.85, 6.55, 0.38, 0.25, 15),
-        (6.40, 8.55, 0.62, 0.26, 16),
-    ):
-        wx, wy = s.xy(px, pz)
-        s.out += puddle_patch(wx, wy, rx, ry, seed=sd, z=-0.005)
+    # Only ONE soft borderless exterior puddle matching the ground tone closely!
+    wx, wy = s.xy(6.40, 8.52)
+    s.out += subtle_alley_puddle(wx, wy, 0.56, 0.24, seed=16, z=-0.005)
 
 
 def kitchen_wet_cement_floor(s):
@@ -277,14 +235,7 @@ def kitchen_wet_cement_floor(s):
             faces.append((a, d, b))
             faces.append((b, d, c))
     s.solid.append(P_('pave', np.array(verts), np.array(faces), np.array(norms), np.array(mixes)))
-    # Subtle glossy wet sheen pools inside kitchen walkway (dark slate mirror, never bright stickers!)
-    for wx_g, wz_g, rx_g, ry_g, sd_g in ((2.25, 2.95, 0.44, 0.32, 21), (3.45, 5.25, 0.40, 0.28, 22)):
-        gx, gy = s.xy(wx_g, wz_g)
-        s.solid += puddle_patch(gx, gy, rx_g * 0.72, ry_g * 0.72, seed=sd_g, z=0.0013)
-    # Ultra-soft feathered warm-amber glow pools directly under the 2 overhead orange string lights (1.32 & 4.10)!
-    for lx_w, lz_w, rx_w, ry_w in ((2.95, 1.55, 0.96, 0.46), (2.95, 4.12, 1.04, 0.50)):
-        cx_w, cy_w = s.xy(lx_w, lz_w)
-        s.solid += warm_floor_glow_pool(cx_w, cy_w, rx_w, ry_w, z=0.0018)
+    # Clean wet cement floor (removed orange glow ovals & dark-rimmed puddles per review!)
     # One organic curved hairline wet cement fissure
     pts_c = [s.xy(1.6 + 0.14 * k, 3.8 + 0.12 * k + 0.06 * math.sin(k * 0.9)) for k in range(8)]
     s.solid.append(S.line('paveDeep', pts_c, 0.007, 0.0010, 0.25))
@@ -307,15 +258,14 @@ def dining_retro_vinyl_floor(s):
             mx = xa0 + (c + 0.5) * cw
             my = ya0 + (r + 0.5) * ch
             gx, gz = mx / T + 6.5, 4.0 - my / T
-            # Subtle warm orange light spill right beneath the 2 overhead string-light rows (1.32 & 4.10)!
-            warm = (abs(gz - 1.48) < 0.72) or (abs(gz - 4.12) < 0.74)
-            base_sl = ('petalB' if warm else 'tile') if (r + c) % 2 == 0 else ('petalA' if warm else 'trimDeep')
+            # Uniform clean retro vinyl tiles (no fake hard-edged warm stripe bands!)
+            base_sl = 'tile' if (r + c) % 2 == 0 else 'trimDeep'
             hw, hh = cw * 0.5 - gap * 0.5, ch * 0.5 - gap * 0.5
             tone = 0.04 + 0.06 * ((r * 3 + c * 5) % 3)
             s.solid.append(S.quad(base_sl, [(mx - hw, my - hh, 0.0), (mx + hw, my - hh, 0.0), (mx + hw, my + hh, 0.0), (mx - hw, my + hh, 0.0)], (0, 0, 1), tone))
             # Crisp retro geometric diamond inlay inside every vinyl tile!
             q = hw * 0.62
-            d_sl = ('gold' if warm else 'tileB') if (r + c) % 2 == 0 else ('petalC' if warm else 'gold')
+            d_sl = 'tileB' if (r + c) % 2 == 0 else 'petalA'
             s.solid.append(S.quad(d_sl, [(mx, my - q, 0.0008), (mx + q, my, 0.0008), (mx, my + q, 0.0008), (mx - q, my, 0.0008)], (0, 0, 1), 0.05))
             k = hw * 0.22
             s.solid.append(S.quad('trim' if (r + c) % 2 == 0 else 'wain',
@@ -477,29 +427,29 @@ def left_wall_hero_exhaust_duct(lx, y_start, y_exit, z_h=1.18):
 
 
 # ------------------------------------------------------------------ hero prop 2: WARM ORANGE STRING LIGHTS (橘色燈串) across left -> right wall!
-def orange_string_lights(x_left, x_right, y_pos, z_end=1.34, sag=0.16, n_bulbs=9):
-    """chunky glowing warm orange bulb festoon cable spanning left wall to right wall:
-    high enough to clear all cook/guest heads & order bubbles, prominent inside 667x325!"""
+def orange_string_lights_wall(p0, p1, z_end=1.38, sag=0.10, n_bulbs=6):
+    """warm glowing orange bulb festoon cable mounted cleanly ALONG A WALL (never crossing walkways/sightlines!)"""
     out = []
+    a, b = np.array(p0, float), np.array(p1, float)
     pts = []
-    for k in range(25):
-        t = k / 24.0
-        px = x_left + (x_right - x_left) * t
+    for k in range(17):
+        t = k / 16.0
+        px = a[0] + (b[0] - a[0]) * t
+        py = a[1] + (b[1] - a[1]) * t
         pz = z_end - sag * 4.0 * t * (1.0 - t)
-        pts.append((px, y_pos, pz))
-    out += pipe_sweep('iron', pts, 0.011, sides=8, mix=0.22)
-    # Mounting brackets at both walls
-    for wx in (x_left, x_right):
-        out += bx4('iron', 0.05, 0.05, 0.06, wx, y_pos, z_end, mix=0.20)
-    # Chunky warm glowing orange industrial bulb sockets & bulbs (sleek & clear of SIGHT rays!)
+        pts.append((px, py, pz))
+    out += pipe_sweep('iron', pts, 0.009, sides=8, mix=0.22)
+    for px_e, py_e in (a, b):
+        out += bx4('iron', 0.045, 0.045, 0.055, float(px_e), float(py_e), z_end, mix=0.20)
     for i in range(n_bulbs):
         t = (i + 0.5) / n_bulbs
-        px = x_left + (x_right - x_left) * t
+        px = float(a[0] + (b[0] - a[0]) * t)
+        py = float(a[1] + (b[1] - a[1]) * t)
         pz = z_end - sag * 4.0 * t * (1.0 - t)
-        out.append(post('iron', (px, y_pos, pz), (px, y_pos, pz - 0.036), 0.007, 0.007, 8, k=2))
-        out.append(post('lamp', (px, y_pos, pz - 0.032), (px, y_pos, pz - 0.060), 0.030, 0.056, 16, k=2, mix=0.04))
-        out.append(S.blob('bulb', (px, y_pos, pz - 0.076), (0.040, 0.040, 0.042), 14, 10, low=-0.95, mix=0.0))
-        out.append(post('ember', (px, y_pos, pz - 0.056), (px, y_pos, pz - 0.066), 0.054, 0.054, 16, k=2, mix=0.02))
+        out.append(post('iron', (px, py, pz), (px, py, pz - 0.032), 0.007, 0.007, 8, k=2))
+        out.append(post('lamp', (px, py, pz - 0.028), (px, py, pz - 0.054), 0.028, 0.052, 16, k=2, mix=0.04))
+        out.append(S.blob('bulb', (px, py, pz - 0.070), (0.038, 0.038, 0.040), 14, 10, low=-0.95, mix=0.0))
+        out.append(post('ember', (px, py, pz - 0.050), (px, py, pz - 0.060), 0.050, 0.050, 16, k=2, mix=0.02))
     return out
 
 
@@ -653,10 +603,11 @@ def shop_1_4():
     # (A) BIG THICK EXHAUST DUCT running above left stoves (0,2..5) forward, curving OUT front-left into alley!
     s.solid += left_wall_hero_exhaust_duct(lx + 0.02, zy(1.55), zy(6.35), z_h=1.18)
 
-    # (B) TWO WARM GLOWING ORANGE STRING LIGHT LINES spanning LEFT corrugated wall -> RIGHT corrugated wall!
-    # Kept strictly >= 1.24m high (clear of cook/guest heads!) and compact so they glow brightly with minimal occlusion!
-    s.solid += orange_string_lights(lx + 0.03, rx - 0.03, zy(1.32), z_end=1.48, sag=0.10, n_bulbs=9)
-    s.solid += orange_string_lights(lx + 0.03, rx - 0.03, zy(4.10), z_end=1.44, sag=0.09, n_bulbs=9)
+    # (B) WARM ORANGE STRING LIGHTS hugged strictly ALONG BACK, LEFT & RIGHT WALLS (never crossing walkways -> SIGHT OK!)
+    s.solid += orange_string_lights_wall((bx(1.10), by - 0.14), (bx(6.75), by - 0.14), z_end=1.34, sag=0.10, n_bulbs=6)
+    s.solid += orange_string_lights_wall((bx(8.22), by - 0.14), (bx(12.82), by - 0.14), z_end=1.34, sag=0.10, n_bulbs=5)
+    s.solid += orange_string_lights_wall((lx + 0.16, zy(1.25)), (lx + 0.16, zy(6.85)), z_end=1.38, sag=0.10, n_bulbs=6)
+    s.solid += orange_string_lights_wall((rx - 0.16, zy(0.35)), (rx - 0.16, zy(5.75)), z_end=1.36, sag=0.10, n_bulbs=6)
 
     # (C) Utensil rail & vintage slate chalkboard menu (no text!) + electric meter + glass pane
     Rx_wall = np.array([[1., 0., 0.], [0., 0., -1.], [0., 1., 0.]])
@@ -708,10 +659,9 @@ def shop_1_4():
                         joints=[((8.0, 7.04), (8.0, 7.96))], slats_sides=True)
     alley_steel_counter(s, [(12.0, 6.0, 0.08), (13.0, 6.0, 0.0), (13.0, 7.0, 0.0), (12.0, 7.0, 0.08)])
 
-    # 5. NON-COUNTER `#` ALCOVES — HERO STACKED PLASTIC BASKETS (疊高的塑膠籃, zero drink_crates/stool_stack!)
+    # 5. NON-COUNTER `#` ALCOVES — DECLUTTERED ~50% so usable counters pop immediately!
     s.step([(5.0, 0.0, 0), (7.0, 0.0, 0), (7.0, 1.0, 0), (5.0, 1.0, 0)], 0.08, 'kick', 'woodDark')
-    s.put(ventilated_baskets(n=6, slots=('water', 'trim', 'red', 'water', 'gold', 'water')), 5.48, 0.44, 0.08, 6)
-    s.put(ventilated_baskets(n=4, slots=('gold', 'pot', 'trim', 'water'), w=0.36, d=0.26, h=0.14), 6.28, 0.48, 0.08, -8)
+    s.put(ventilated_baskets(n=5, slots=('water', 'trim', 'red', 'water', 'gold')), 5.65, 0.44, 0.08, 6)
 
     s.step([(0.0, 7.0, 0), (1.0, 7.0, 0), (1.0, 8.0, 0), (0.0, 8.0, 0)], 0.08, 'kick', 'woodDark')
     gx, gy = s.xy(0.46, 7.46)
@@ -719,21 +669,15 @@ def shop_1_4():
     s.solid += move([S.ring2('iron', (0, 0), 0.120, 0.015, 0.28, n=24, mix=0.18)], t=(gx, gy, 0.0))
 
     s.step([(5.0, 7.0, 0), (7.0, 7.0, 0), (7.0, 8.0, 0), (5.0, 8.0, 0)], 0.08, 'kick', 'woodDark')
-    s.put(mop_bucket_set(), 5.65, 7.44, 0.08, 22)
-    s.put(ventilated_baskets(n=2, slots=('lamp', 'water'), w=0.34, d=0.24, h=0.14), 6.42, 7.44, 0.08, -10)
+    s.put(mop_bucket_set(), 5.75, 7.44, 0.08, 22)
 
     s.step([(12.0, 0.0, 0), (13.0, 0.0, 0), (13.0, 6.0, 0), (12.0, 6.0, 0)], 0.08, 'kick', 'woodDark')
-    s.put(ventilated_baskets(n=6, slots=('trim', 'water', 'red', 'water', 'gold', 'trim')), 12.48, 0.50, 0.08, -5)
-    s.put(ventilated_baskets(n=3, slots=('red', 'trim', 'water'), w=0.34, d=0.25, h=0.14), 12.48, 1.56, 0.08, 8)
-    s.put(S.basins(3, r=0.16, slots=('water', 'trim', 'lamp')), 12.48, 2.55, 0.08, 0)
-    s.put(ventilated_baskets(n=2, slots=('gold', 'water'), w=0.34, d=0.25, h=0.14), 12.48, 3.55, 0.08, -6)
-    s.put(S.gas_bottle('metalDark', 0.42, 0.11), 12.48, 4.45, 0.08, 0)
-    s.put(S.pot_plant('leafy', 1.05, 5, 'pot'), 12.48, 5.28, 0.08, 0)
+    s.put(ventilated_baskets(n=5, slots=('trim', 'water', 'red', 'gold', 'trim')), 12.48, 0.54, 0.08, -5)
+    s.put(S.gas_bottle('metalDark', 0.42, 0.11), 12.48, 3.60, 0.08, 0)
+    s.put(S.pot_plant('leafy', 1.05, 5, 'pot'), 12.48, 5.20, 0.08, 0)
 
     s.step([(9.0, 7.0, 0), (13.0, 7.0, 0), (13.0, 8.0, 0), (9.0, 8.0, 0)], 0.08, 'kick', 'woodDark')
-    s.put(ventilated_baskets(n=2, slots=('water', 'trim'), w=0.34, d=0.25, h=0.14), 9.75, 7.42, 0.08, -8)
-    s.put(ventilated_baskets(n=2, slots=('red', 'gold'), w=0.34, d=0.25, h=0.14), 10.75, 7.42, 0.08, 10)
-    s.put(S.basins(2, r=0.15, slots=('water', 'lamp')), 12.30, 7.42, 0.08, 0)
+    s.put(S.basins(2, r=0.15, slots=('water', 'lamp')), 12.25, 7.42, 0.08, 0)
 
     # 6. NARROW BACK-ALLEY EXTERIOR: NEIGHBOR REAR WALLS + IRON WINDOW GRILLES + AC CONDUITS + LAUNDRY + BASKETS!
     # Left neighbor rear wall (x=-2.35) + right neighbor rear wall (x=14.95) framing a cramped back alley!

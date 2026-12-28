@@ -323,6 +323,13 @@
     "out": 21516,
     "glass": 2,
     "shade": 1040
+   },
+   "light": {
+    "inside": 7199,
+    "walls": 4180,
+    "out": 7026,
+    "glass": 2,
+    "shade": 1040
    }
   }
  }
