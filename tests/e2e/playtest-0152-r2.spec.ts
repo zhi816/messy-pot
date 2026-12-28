@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import type { CallWire } from '../../src/shared/sim/types.ts';
 import { Cook, closeAll, gather } from './cook.ts';
 
+test.skip(process.env.R2_PLAYTEST !== '1', '設定 R2_PLAYTEST=1 才執行 0.1.5.2 R2 32 場真玩測試');
 test.afterEach(closeAll);
 
 interface GamePlan {
@@ -74,8 +75,7 @@ for (const plan of PLANS) {
     const cooks: Cook[] = [];
     for (let i = 0; i < plan.crew; i += 1) {
       // 4P 場：測試A=667x325、測試B=844x390，deviceScaleFactor=1 確保實際像素 === 檔名尺寸
-      const viewport =
-        plan.shots && i === 0 ? { width: 667, height: 325 } : { width: 844, height: 390 };
+      const viewport = plan.shots && i === 0 ? { width: 667, height: 325 } : { width: 844, height: 390 };
       const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
       cooks.push(await Cook.open(ctx, NAMES[i]!, i));
     }
