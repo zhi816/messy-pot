@@ -13,6 +13,8 @@ import { menuOf, type PartStep, partSteps } from './hud.ts';
 export const rawPic = (ingredient: string): string => `raw:${ingredient}`;
 export const toolPic = (step: string): string => `tool:${step}`;
 export const warePic = (ware: string): string => `ware:${ware}`;
+/** 用過的容器小圖（問題 56：髒盤圖標不能跟乾淨盤一樣） */
+export const dirtyPic = (ware: string): string => `dirty:${ware}`;
 /** 小圖的名字 → 哪個角色 */
 export const lookOf = (key: string): Look => ({ who: Number(key) });
 export const facePic = (look: Look): string => `face:${look.who}`;
@@ -49,7 +51,8 @@ export function heldPic(item: Item, level: LevelDef): string {
     return rawPic(ingredientOf(splitMix(inner)[0]!));
   }
   const ware = warePic(level.container ?? 'plate');
-  if (item.d || item.c.length === 0) return ware;
+  if (item.d) return dirtyPic(level.container ?? 'plate');
+  if (item.c.length === 0) return ware;
   const has = (id: string) => item.c.every((p) => recipeOf(id).parts.includes(p));
   return menuOf(level).find(has) ?? ware;
 }
@@ -74,6 +77,7 @@ export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => 
     ...parts.flatMap((p) => [rawPic(p.item), partPic(p), ...p.steps.map(toolPic)]),
     ...breadStages(level).map(rawPic),
     warePic(level.container ?? 'plate'),
+    dirtyPic(level.container ?? 'plate'),
     BURNT_PIC,
     COIN,
     starPic(true),

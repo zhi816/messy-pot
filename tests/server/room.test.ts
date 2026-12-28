@@ -405,7 +405,7 @@ describe('座位', () => {
     }
   });
 
-  it('只有房主能選關、結束這一關', async () => {
+  it('只有房主能選關；沒暫停時非房主不能結束這一關（暫停時可以，見 pause-quit）', async () => {
     const code = await newRoom();
     const a = await Client.join(code);
     const b = await Client.join(code);

@@ -4,7 +4,7 @@ import {
   GuestTracker,
   guestPoseOnPath,
   nudgeGuestsFromChefs,
-  OPENING_WALK,
+  openingWalkTicks,
   reversePartialPath,
   seatFacingYaw,
 } from '../../../src/client/play/model/guests.ts';
@@ -63,14 +63,14 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
     const walkTicks = guestWalkTicksForDistance(pathDistance(path));
     const tracker = new GuestTracker(lv, map);
 
-    // 剛開工（第 0 個 tick）在門口，OPENING_WALK 時坐好
+    // 剛開工（第 0 個 tick）在門口，照路線距離走完（openingWalkTicks）時坐好
     const openEnt = new Map<string, Json>();
     setEnt<OrderWire>(openEnt, 'o0', { r: ['plain-noodles'], got: 0, b: 0, d: null, n: 600, at: chair.id });
     const atDoor = tracker.update(openEnt, 0)[0]!;
     expect(atDoor.phase).toBe('entering');
     expect(atDoor.x).toBeCloseTo(path[0]![0], 5);
     expect(atDoor.y).toBeCloseTo(path[0]![1], 5);
-    const seated = tracker.update(openEnt, OPENING_WALK)[0]!;
+    const seated = tracker.update(openEnt, openingWalkTicks(path))[0]!;
     expect(seated.phase).toBe('seated');
     expect(seated.moving).toBe(false);
     expect(seated.x).toBeCloseTo(chair.x, 5);

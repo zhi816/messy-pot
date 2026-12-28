@@ -78,41 +78,61 @@ function share(
 }
 
 describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
-  it.each(twoScreens.map((l) => [l.id, l] as const))('%s：門墊和旁邊的檯面都有六成以上點得到', (_, level) => {
-    const { game, layout, grid, views, shown } = open(level, 2, w, h);
-    const { map } = game;
-    const x = (c: number) => worldX(grid.w, c);
-    const z = (r: number) => worldZ(grid.h, r);
-    views.forEach((v, screen) => {
-      for (const mat of layout.mats) {
-        const at: [number, number] = [cellX(grid, mat), cellY(grid, mat)];
-        const crosses = (p: Point) => {
-          const hit = pick(v, map, p, layout.matSet);
-          if (!shown(p) || hit?.do !== 'move') return false;
-          const dest = resolveTapCell(layout, hit.cell, screen);
-          return dest !== null && dest !== hit.cell;
-        };
-        expect(share(v, x, z, 0, at, crosses), `門墊 ${at} 畫面 ${screen}`).toBeGreaterThanOrEqual(0.6);
-        expect(crosses(project(v, x(at[0]), 0, z(at[1]))), `門墊 ${at} 正中央 畫面 ${screen}`).toBe(true);
-        // 門墊後面是牆的話，點在牆腳也算點門墊
-        const behind = mat - grid.w;
-        if (!grid.walk[behind] && !map.byCell.has(behind))
-          expect(crosses(project(v, x(at[0]), 0, z(at[1] - 0.7))), `門墊 ${at} 後面的牆`).toBe(true);
-        for (const s of map.stations) {
-          if (Math.max(Math.abs(s.x - at[0]), Math.abs(s.y - at[1])) > 1) continue;
-          if (s.kind === 'door' || !isStationInScreen(layout, screen, s)) continue;
-          const uses = (p: Point) => {
-            const hit = pick(v, map, p, layout.matSet);
-            return hit?.do === 'use' && hit.station === s;
+  it.each(twoScreens.map((l) => [l.id, l] as const))(
+    '%s：門墊、門墊前一格和旁邊的檯面都有六成以上點得到（問題 58）',
+    (_, level) => {
+      const { game, layout, grid, views, shown } = open(level, 2, w, h);
+      const { map } = game;
+      const x = (c: number) => worldX(grid.w, c);
+      const z = (r: number) => worldZ(grid.h, r);
+      views.forEach((v, screen) => {
+        for (const mat of layout.mats) {
+          const at: [number, number] = [cellX(grid, mat), cellY(grid, mat)];
+          const crosses = (p: Point) => {
+            const hit = pick(v, map, p, layout.doorTapSet);
+            if (!shown(p) || hit?.do !== 'move') return false;
+            const dest = resolveTapCell(layout, hit.cell, screen);
+            return dest !== null && dest !== hit.cell;
           };
-          expect(share(v, x, z, TOP, [s.x, s.y], uses), `${s.kind} ${s.x},${s.y}`).toBeGreaterThanOrEqual(
-            0.6,
-          );
-          expect(uses(project(v, x(s.x), TOP, z(s.y))), `${s.kind} 正中央`).toBe(true);
+          expect(share(v, x, z, 0, at, crosses), `門墊 ${at} 畫面 ${screen}`).toBeGreaterThanOrEqual(0.6);
+          expect(crosses(project(v, x(at[0]), 0, z(at[1]))), `門墊 ${at} 正中央 畫面 ${screen}`).toBe(true);
+          // 問題 58：門墊靠玩家這側的前一格（approach）也算點門，跨到對面，不只是走過去站著
+          const split = layout.split!;
+          const toward = screen === split.lowIndex ? -1 : 1;
+          const approach: [number, number] =
+            split.axis === 'y' ? [at[0], at[1] + toward] : [at[0] + toward, at[1]];
+          expect(grid.walk[cellOf(grid, approach[0], approach[1])], `approach ${approach} 可走`).toBe(1);
+          expect(
+            share(v, x, z, 0, approach, crosses),
+            `門墊前一格 ${approach} 畫面 ${screen}`,
+          ).toBeGreaterThanOrEqual(0.6);
+          expect(
+            crosses(project(v, x(approach[0]), 0, z(approach[1]))),
+            `門墊前一格 ${approach} 正中央 畫面 ${screen}`,
+          ).toBe(true);
+          // 門墊後面是牆的話，點在牆腳也算點門墊
+          const behind = mat - grid.w;
+          if (!grid.walk[behind] && !map.byCell.has(behind))
+            expect(crosses(project(v, x(at[0]), 0, z(at[1] - 0.7))), `門墊 ${at} 後面的牆`).toBe(true);
+          for (const s of map.stations) {
+            // 門墊旁邊、和門墊前一格旁邊的櫃台都不能被兩格判定吃掉
+            const nearMat = Math.max(Math.abs(s.x - at[0]), Math.abs(s.y - at[1])) <= 1;
+            const nearApproach = Math.max(Math.abs(s.x - approach[0]), Math.abs(s.y - approach[1])) <= 1;
+            if (!nearMat && !nearApproach) continue;
+            if (s.kind === 'door' || !isStationInScreen(layout, screen, s)) continue;
+            const uses = (p: Point) => {
+              const hit = pick(v, map, p, layout.doorTapSet);
+              return hit?.do === 'use' && hit.station === s;
+            };
+            expect(share(v, x, z, TOP, [s.x, s.y], uses), `${s.kind} ${s.x},${s.y}`).toBeGreaterThanOrEqual(
+              0.6,
+            );
+            expect(uses(project(v, x(s.x), TOP, z(s.y))), `${s.kind} 正中央`).toBe(true);
+          }
         }
-      }
-    });
-  });
+      });
+    },
+  );
 
   it.each(twoScreens.flatMap((l) => [1, 2, 4].map((crew) => [l.id, crew, l] as const)))(
     '%s %i 人：只靠點畫面，整關玩得完、有星星',
@@ -143,7 +163,7 @@ describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
           const v = views[screen]!;
           if (isStationInScreen(layout, screen, station)) {
             const p = project(v, worldX(grid.w, station.x), TOP, worldZ(grid.h, station.y));
-            const hit = pick(v, map, p, layout.matSet);
+            const hit = pick(v, map, p, layout.doorTapSet);
             if (shown(p) && hit?.do === 'use' && hit.station === station) game.interact(s, id, game.tick);
             else missed.push(id);
             continue;
@@ -151,7 +171,7 @@ describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
           const from = cellOf(grid, Math.round(pos.x), Math.round(pos.y));
           const mat = nearestDoorMat(layout, from)!;
           const p = project(v, worldX(grid.w, cellX(grid, mat)), 0, worldZ(grid.h, cellY(grid, mat)));
-          const hit = pick(v, map, p, layout.matSet);
+          const hit = pick(v, map, p, layout.doorTapSet);
           const dest = hit?.do === 'move' ? resolveTapCell(layout, hit.cell, screen) : null;
           if (!shown(p) || dest === null || dest !== crossViaNearestMat(layout, from, screen)) {
             missed.push(`門墊 ${mat}`);

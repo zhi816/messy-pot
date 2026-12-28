@@ -74,7 +74,8 @@ describe('小圖', () => {
     expect(heldPic({ t: 'food', p: 'boil(tomato+)' }, at)).toBe('raw:tomato');
     expect(heldPic({ t: 'food', p: 'burnt' }, at)).toBe('burnt');
     expect(heldPic({ t: 'plate', c: [] }, at)).toBe('ware:plate');
-    expect(heldPic({ t: 'plate', c: [], d: 2 }, at)).toBe('ware:plate');
+    expect(heldPic({ t: 'plate', c: [], d: 2 }, at)).toBe('dirty:plate');
+    expect(heldPic({ t: 'plate', c: [], d: 2 }, at)).not.toBe(heldPic({ t: 'plate', c: [] }, at));
     expect(heldPic({ t: 'plate', c: ['boil(tomato+)'] }, at)).toBe('tomato-soup');
     // 組到一半的披薩：用餅皮的圖
     expect(heldPic({ t: 'food', p: 'dough&tomato+' }, at)).toBe('raw:dough');

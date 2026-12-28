@@ -209,7 +209,7 @@ function coachBuffet(entities: Entities, held: Item | undefined): string {
   });
   const fill = (part: Part) => {
     const d = dishes.find((x) => x.done === part);
-    return d ? `點餐檯，把${d.name}補上去` : '現在用不到，拿去垃圾桶';
+    return d ? `點餐檯補${d.name}，不用盤子一次3份` : '現在用不到，拿去垃圾桶';
   };
   if (held?.t === 'plate') {
     if (held.d) return '拿去水槽洗';
@@ -435,8 +435,8 @@ export const howTo = (level: LevelDef): string[] => {
   else if (level.service === 'buffet') {
     const drinks = menuOf(level).some((id) => recipeOf(id).container === null);
     const own = level.guestPlate
-      ? ['客人坐下先給', '空盤', '，他選好了自己夾，我們', '把餐檯補滿']
-      : ['客人選好了', '自己到餐檯夾', '，我們', '把餐檯補滿'];
+      ? ['客人坐下先給', '空盤', '，他選好了自己夾，我們做好', '直接點餐檯補', '，不用盤子，一次補', '3份']
+      : ['客人選好了', '自己到餐檯夾', '，我們做好', '直接點餐檯補', '，不用盤子，一次補', '3份'];
     base = drinks ? [...own, '；飲料', '放到他桌上'] : own;
   } else {
     const { container } = level;

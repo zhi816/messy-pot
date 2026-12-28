@@ -374,14 +374,15 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
     expect(bufWire(b, slotA)!.stock).toBe(0);
     b.use(b.id('trash'));
 
-    // 第 1 份：徒手補薯條 → 1/2
+    // 徒手補薯條（問題 60：不用盤子、一次補 3 份）→ 上限 2 截斷成 2/2
     cookDish(b, 'fries');
     const s1 = b.use(slotA);
     expect(s1.some((e) => e.e === 'stock')).toBe(true);
-    expect(bufWire(b, slotA)).toEqual({ dish: 'fries', stock: 1, cap: 2 });
+    expect(bufWire(b, slotA)).toEqual({ dish: 'fries', stock: 2, cap: 2 });
     expect(b.game.chefs.get(0)!.hold).toBeNull();
 
-    // 第 2 份：從盤子倒進餐檯 → 2/2，空盤留在手上
+    // 模擬客人夾完歸 0，再驗證從盤子倒進餐檯也照樣補（一次 3 份截斷 2/2），空盤留在手上
+    b.game.kitchen.at(slotA).buf!.stock = 0;
     b.use(b.id('box', 'potato'));
     b.use(b.id('board'));
     b.use(b.id('board'));
@@ -468,13 +469,13 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
     expect(ordersOf(b).find(([k]) => k === 'o0')![1].got & 2).toBeTruthy();
     expect(b.game.kitchen.at(tableId).on).toEqual(['ice-cream']);
 
-    // 補一份薯條 → 客人立刻夾走並走回座位
+    // 補薯條（一次 3 份、上限 2 截斷）→ 客人立刻夾走 1 份並走回座位，餐檯剩 1 份
     cookDish(b, 'fries');
     const stockEv = b.use(slotA);
     expect(stockEv.some((e) => e.e === 'stock')).toBe(true);
     const pickEv = [...stockEv, ...b.run(1)];
     expect(pickEv.some((e) => e.e === 'pick' && (e.x as { r: string }).r === 'fries')).toBe(true);
-    expect(bufWire(b, slotA)!.stock).toBe(0);
+    expect(bufWire(b, slotA)!.stock).toBe(1);
     const walkingBack = ordersOf(b).find(([k]) => k === 'o0')![1];
     expect(walkingBack.buf?.s).toBe('back');
 
@@ -572,9 +573,10 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
     const c1 = counters[0]!.id;
     const c2 = counters[1]!.id;
 
-    // 半場前備妥：餐檯 1 份薯條、檯面 c1 一份薯條、檯面 c2 一份炸蝦
+    // 半場前備妥：餐檯剩 1 份薯條（補一次 3 份截斷 2/2，模擬已被夾走 1 份）、檯面 c1 一份薯條、檯面 c2 一份炸蝦
     cookDish(b, 'fries');
     b.use(slotA);
+    b.game.kitchen.at(slotA).buf!.stock = 1;
     cookDish(b, 'fries');
     b.use(c1);
     cookDish(b, 'fried-shrimp');
@@ -710,11 +712,11 @@ describe('經典菜單第二批（W4）：自助餐檯與完整服務流程', ()
     const waiting3 = ordersOf(b).find(([, o]) => o.at === postHalf[2]!.at!);
     expect(waiting3?.[1].buf?.s).toBe('wait');
 
-    // 補 1 份炸蝦 → 第三位夾走，存量歸 0，走回座位拿到炸蝦 25 分
+    // 補炸蝦（一次 3 份）→ 第三位夾走 1 份，存量剩 2，走回座位拿到炸蝦 25 分
     cookDish(b, 'fried-shrimp');
     b.use(slotA, 0);
     b.run(Math.round(5 * TICK_HZ));
-    expect(bufWire(b, slotA)).toEqual({ dish: 'fried-shrimp', stock: 0, cap: 3 });
+    expect(bufWire(b, slotA)).toEqual({ dish: 'fried-shrimp', stock: 2, cap: 3 });
     expect(b.game.score - after2).toBe(25);
   });
 

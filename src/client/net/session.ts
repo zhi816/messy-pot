@@ -304,6 +304,9 @@ class RoomSession implements NetSession {
   again(): void {
     this.command({ t: 'again' });
   }
+  nextLevel(run: string): void {
+    this.command({ t: 'next', run });
+  }
   kick(seat: number): void {
     this.command({ t: 'kick', seat });
   }

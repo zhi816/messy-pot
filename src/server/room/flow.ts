@@ -54,12 +54,12 @@ export class Flow {
 
   // ───────── 換階段 ─────────
 
-  /** 開始一局：先看今日菜單，每一局大家都要重新按「看好了」 */
-  start(now: number): void {
+  /** 開始一局：先看今日菜單，每一局大家都要重新按「看好了」。沒開成回傳 false，狀態不動 */
+  start(now: number): boolean {
     const { data } = this;
     const level = levelById(data.level);
     const present = data.seats.filter((s) => s.on);
-    if (!level || present.length === 0) return;
+    if (!level || present.length === 0) return false;
     data.seats = data.seats.filter((s) => !s.left);
     for (const seat of data.seats) seat.late = !seat.on;
     const game = new Game(level, present.length);
@@ -83,6 +83,7 @@ export class Flow {
     this.hooks.changed();
     this.hooks.resync();
     this.hooks.save();
+    return true;
   }
 
   /** 結束這關回大廳，不留結果 */

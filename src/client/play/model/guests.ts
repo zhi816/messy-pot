@@ -51,11 +51,37 @@ export interface GuestPose {
 }
 
 const EPS = 1e-6;
-/** 開工時就在的客人從門口走到位子要幾個 tick（2 秒）。只是畫面，訂單從第 0 個 tick 就算 */
-export const OPENING_WALK = 40;
-/** 這張單的客人開工時就在，現在還在走進來 */
-export const walkingIn = (order: Pick<OrderWire, 'b'>, tick: number): boolean =>
-  order.b === 0 && tick < OPENING_WALK;
+/**
+ * 開工時就在的客人從門口走到位子要幾個 tick：照路線距離、客人速度 4 格/秒，
+ * 跟其他進門客人一樣（問題 61，舊版固定 2 秒、長路衝刺）。只是畫面，訂單從第 0 個 tick 就算。
+ */
+export const openingWalkTicks = (path: readonly Point2[]): number =>
+  guestWalkTicksForDistance(pathDistance(path));
+const openingTicksCache = new Map<string, number>();
+/** 開場客人走到這個座位／站位要幾個 tick（照路線距離，快取起來每幀都能問） */
+export function openingGuestWalkTicks(
+  level: LevelDef,
+  map: LevelMap,
+  at: string | undefined,
+  stand: number | undefined,
+): number {
+  const key = `${level.id}:${at ?? ''}:${stand ?? ''}`;
+  let ticks = openingTicksCache.get(key);
+  if (ticks === undefined) {
+    const chair = at ? map.byId.get(at) : undefined;
+    const path = chair
+      ? guestPathToChair(map, chair)
+      : stand !== undefined && level.lane && level.stand?.[stand]
+        ? guestPathToStand(level.lane, level.stand[stand]!)
+        : [];
+    ticks = path.length >= 2 ? openingWalkTicks(path) : 0;
+    openingTicksCache.set(key, ticks);
+  }
+  return ticks;
+}
+/** 這張單的客人開工時就在，現在還在走進來（walkTicks 是他那條路線要走多久） */
+export const walkingIn = (order: Pick<OrderWire, 'b'>, tick: number, walkTicks: number): boolean =>
+  order.b === 0 && tick < walkTicks;
 /** 超過這個 tick 跳躍（3 秒）視為重連或時間回捲：清空進行中的離開動畫、直接對齊快照 */
 const RECONNECT_JUMP_TICKS = 60;
 const NUDGE_NEAR = 0.45;
@@ -334,7 +360,7 @@ export class GuestTracker {
         const o = value as unknown as OrderWire;
         const seed = o.guest ?? id;
         const explicit = o.guest !== undefined;
-        const coming = walkingIn(o, tick);
+        const coming = o.b === 0;
         if (o.at && this.isSeatStation(o.at))
           tableOrders.set(o.at, { seed, explicit, coming, key, plate: plateParts(o) });
         else if (o.stand !== undefined) counterNow.set(id, { stand: o.stand, coming, seed, explicit });
@@ -457,8 +483,8 @@ export class GuestTracker {
           away: true,
           ...(plate ? { plate } : {}),
         });
-      } else if (orderInfo?.coming && path.length >= 2) {
-        const pose = guestPoseOnPath(path, 0, OPENING_WALK, tick);
+      } else if (orderInfo?.coming && path.length >= 2 && tick < openingWalkTicks(path)) {
+        const pose = guestPoseOnPath(path, 0, openingWalkTicks(path), tick);
         out.push({
           key: `g${seed}`,
           seed,
@@ -498,8 +524,8 @@ export class GuestTracker {
 
       nextCounterOccupants.set(id, { id, seed, stand: info.stand, path, x, y, faceYaw });
 
-      if (info.coming && path.length >= 2) {
-        const pose = guestPoseOnPath(path, 0, OPENING_WALK, tick);
+      if (info.coming && path.length >= 2 && tick < openingWalkTicks(path)) {
+        const pose = guestPoseOnPath(path, 0, openingWalkTicks(path), tick);
         out.push({
           key: `g${seed}`,
           seed,

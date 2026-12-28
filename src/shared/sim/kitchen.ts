@@ -45,7 +45,7 @@ export type Outcome =
   | { do: 'take' | 'put'; p?: Part }
   /** 沾粉碗：點一下就沾好 */
   | { do: 'bread'; p: Part }
-  /** 自助餐檯補進一份菜 */
+  /** 自助餐檯補菜：一次補 3 份、不超過上限（問題 60） */
   | { do: 'stock'; dish: string; n: number; cap: number }
   /** 開始（或接著）做需要站著的工作 */
   | { do: 'work'; put?: Part }
@@ -467,7 +467,11 @@ export class Kitchen {
     return many && station.kind !== 'sink' ? nope('stack') : null;
   }
 
-  /** 自助餐檯補菜：半場換菜等待舊菜清空期間不再收舊菜，滿了就不收 */
+  /**
+   * 自助餐檯補菜（問題 60）：煮好的菜拿手上直接點餐檯就能補，不需要盤子；
+   * 裝在盤子上也照樣能補（空盤留手上）。補一次加 3 份、不超過上限；
+   * 滿了／菜不對拒絕、菜留手上。半場換菜等待舊菜清空期間不再收舊菜。
+   */
   private restockBuffet(hands: Hands, st: StationState, part: Part, fromPlate: boolean): Outcome {
     const buf = st.buf;
     if (!buf) return nope();
@@ -476,7 +480,7 @@ export class Kitchen {
     if (buf.next) return nope(matches ? 'wrong' : 'busy');
     if (!matches) return nope();
     if (buf.stock >= buf.cap) return nope('full');
-    buf.stock++;
+    buf.stock = Math.min(buf.cap, buf.stock + 3);
     hands.hold = fromPlate ? plate() : null;
     return { do: 'stock', dish: buf.dish, n: buf.stock, cap: buf.cap };
   }

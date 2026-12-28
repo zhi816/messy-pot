@@ -2863,6 +2863,18 @@ main.result {
 .bill footer .main {
   font-size: 1.9rem;
 }
+/* 有「下一關」時三顆並排（問題 63）：字縮一點，三顆都點得到 */
+.bill footer.three {
+  grid-template-columns: 1.15fr 1.25fr 1fr;
+  gap: 0.7rem;
+}
+.bill footer.three .btn {
+  font-size: 1.5rem;
+  white-space: nowrap;
+}
+.bill footer.three .main {
+  font-size: 1.7rem;
+}
 
 /* ───────── 其他 ───────── */
 /* 要蓋過「把手機轉成橫的」：邀請連結多半是直著打開，不然看不到為什麼進不去 */

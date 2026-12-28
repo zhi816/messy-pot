@@ -5,7 +5,7 @@ import { BURNT } from '../../../shared/sim/types.ts';
 import { lookOf } from '../model/pictures.ts';
 import { wholeBody } from './chef-model.ts';
 import { dioramaShape } from './diorama.ts';
-import { dishShape, foodShape, type Ware, wareShape } from './food.ts';
+import { dirtyShape, dishShape, foodShape, type Ware, wareShape } from './food.ts';
 import type { Kit } from './kit.ts';
 import { toolShape } from './kitchen.ts';
 import { disc, fuse, put, type Shape, star } from './shape.ts';
@@ -62,6 +62,8 @@ export function shotOf(kit: Kit, key: string): Shot {
       return { shape: toolShape(kit, name) };
     case 'ware':
       return { shape: wareShape(kit, name as Ware, []) };
+    case 'dirty':
+      return { shape: dirtyShape(kit, name as Ware, 1) };
     case 'burnt':
       return { shape: foodShape(kit, BURNT) };
     case 'coin':

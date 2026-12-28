@@ -275,7 +275,7 @@ export class Director {
         return true;
       }
     }
-    const hit = pick(this.view, this.play.map, at, layout?.matSet);
+    const hit = pick(this.view, this.play.map, at, layout?.doorTapSet);
     if (!hit) return false;
     if (hit.do === 'use') {
       if (layout?.split && !isStationInScreen(layout, this.screenIndex, hit.station)) return false;

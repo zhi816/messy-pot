@@ -3,6 +3,7 @@ import type { Entities, Json } from '../entities.ts';
 import { cellOf, cellX, cellY, FACING_DX, FACING_DY, inGrid, standCells } from '../grid.ts';
 import {
   farthestFreeStand,
+  GUEST_WALK_PATIENCE_TICKS,
   guestPathBetween,
   guestPathToChair,
   guestPathToStand,
@@ -991,6 +992,13 @@ export class Game {
       }
       target = counter.id;
     } else order.d = null;
+    const walkTicks = this.guestWalkTicks(fromId, target);
+    // 問題 61：去餐檯走路變久不能偷吃耐心。耐心照舊最多扣 2.5 秒，
+    // 超過的那段把截止往後延同樣長度；回座位本來就不扣（上面 d = null），
+    // 進門耐心入座才起算、開門時間提早（releaseOrders），離開沒有訂單了。
+    if (nextIdx >= 0 && order.d !== null) {
+      order.d += Math.max(0, walkTicks - GUEST_WALK_PATIENCE_TICKS);
+    }
     order.buffet = {
       stage: nextIdx >= 0 ? 'walk' : 'back',
       plate: bf.plate,
@@ -998,7 +1006,7 @@ export class Game {
       from: fromId,
       target,
       fromTick: this.tick,
-      arrive: this.tick + this.guestWalkTicks(fromId, target),
+      arrive: this.tick + walkTicks,
     };
   }
 
@@ -1840,11 +1848,23 @@ export class Game {
     }
   }
 
-  /** 剩下的時間不夠做下一張單：不收新單了。照這張單算，免得出一張一定做不完的 */
+  /**
+   * 剩下的時間不夠做下一張單：不收新單了。照這張單算，免得出一張一定做不完的。
+   * 問題 61：客人走路變久，開門到入座之間菜單輪次會被先入座的人拿走，
+   * 所以要看「還在走的客人＋這位」可能拿到的最重一張（半場前後都算），
+   * 不能只看現在輪到的那張，不然入座時拿到更重的菜、剩下的時間不夠做。
+   */
   private tooLate(now: number): boolean {
     const half = this.kitchen.halved ? 1 : 0;
-    const cycle = cycleOf(this.level, half, this.pace);
-    const next = orderWork(this.level, cycle[this.queue.taken[half] % cycle.length]!) * TICK_HZ;
+    const window = this.arrivals.length + 1;
+    let next = 0;
+    for (const h of half === 0 ? ([0, 1] as const) : ([1] as const)) {
+      const cycle = cycleOf(this.level, h, this.pace);
+      for (let i = 0; i < window; i++) {
+        const dish = cycle[(this.queue.taken[h] + i) % cycle.length]!;
+        next = Math.max(next, orderWork(this.level, dish) * TICK_HZ);
+      }
+    }
     return this.length - now < Math.max(lastCallTicks(this.level, half, this.pace), next);
   }
 
