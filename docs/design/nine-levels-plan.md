@@ -172,15 +172,15 @@ O.....=.....C
    - 雙烤系列（`parbaked-margherita`、`parbaked-mushroom-pizza`、`parbaked-half-pizza`）的 `parts[0]` 改為 `{ "item": "dough", "steps": ["bake"] }`；`4-7`／`4-9` 關卡啟用生麵糰不可直接鋪料規則，**`4-1`～`4-6` 維持原樣零變動並附回歸測試證明**。
    - 4-8 單烤雙拼（`half-mushroom-bacon-pizza`）採 `dough`（無預烤）＋`tomato`＋`mozzarella`＋`mushroom`＋`bacon` → 單烤 `10s`，且放第 2 種不同配料才變雙拼、同一種不可重複放。
 2. **【必補 #1】兩邊計價同步支援預烤 `+5` 與對照測試**：
-   - `src/shared/sim/recipes.ts` 的 `pricePart()` 與 `docs/levels/tools/levels.py` 的 `price()` 目前皆只算一次烹調，不會自動為預烤餅底加 `+5`（亦需對齊 4-8 雙拼 `70`／4-9 雙烤雙拼 `75`）。
+   - `docs/levels/tools/levels.py` 的 `price(r)`（L37–39）已算入 `len(p['steps'])`，但 **`src/shared/recipes.ts` 的 `pricePart(part)`（L146–152）** 只拆最外層 `parsePart(part)` 一次，沒算內層 `pieces` 的 `'bake(dough)'` 會少 `+5` → 須補計 `innerCooks = pieces.filter(x => parsePart(x).process).length`，並與 `levels.py` 對齊 4-8（`45/60/60/70`）與 4-9（`50/75`）。
    - **解法**：兩邊同步更新計價邏輯，並新增自動化對照測試驗證 `recipes.ts` 與 `levels.py` 算出的每道菜價 100% 一致（雙烤瑪格麗特 `50`、雙烤蘑菇 `65`、單烤雙拼 `70`、雙烤雙拼 `75`）。
 3. **【必補 #2】全面檢查並補測拆解 `bake(dough)` 半成品的所有函式**：
-   - 逐一盤點並為 `'bake(dough)'` 補上單元測試：判斷「切過沒」、辨識「是什麼食材」、防呆／新手教學提示（「生麵糰請先預烤」／「已預烤請加料」）、工作檯／手部／泡泡 2D 圖示解析、以及 `canCombine`／`isIncomplete` 對 `assemble.base === 'bake(dough)'` 的處理。
+   - 已確認具體爆點：**`src/client/play/model/pictures.ts` 的 `heldPic()`（L51）** 遇到 `'bake(dough)&...'` 會拿 `'bake(dough)'` 當原料名找圖失敗。必查清單：`recipes.ts`（`parsePart`/`ingredientOf`/`isCut`/`isBreaded`/`splitMix`）、`cooking.ts`（`Menu`/`canCombine`/`isIncomplete`）、`pictures.ts`（`heldPic`/`partSteps`/`levelPics`）、`coach.ts` 與 `foods` 3D 層，針對 4 種狀態（`'dough'`、`'bake(dough)'`、`'bake(dough)&...'`、`'bake(bake(dough)&...)'`）全數補單測。
 4. **【必補 #3】依內容決定烤的秒數，並由 `game.ts` 與 `overlay.ts` 共用同一來源**：
    - 抽共用函式 `cookTicks(process, item?)`：空麵糰預烤 `5s`、已鋪料預烤餅底二烤 `6s`、一般單烤（含 `4-1`～`4-6` 與 `4-8`）維持 `10s`。
-   - **`game.ts` 的進度累加與燒焦判斷**（`warnAfterDone` / `burnAfterDone`）與 **`overlay.ts` 的進度圈百分比繪製**一律呼叫同一個 `cookTicks()`，絕不兩邊各寫死常數。
+   - 三處一律共用同一個 `cookTicks(process, item?)`：`src/shared/sim/cooking.ts` `heatState()`（L25 傳 `c.p`）、**`src/shared/sim/game.ts` `stepHeat()`（L1339 傳 `st.cook.p`）**，以及 **`src/client/play/scene/overlay.ts` `station()`（L554 傳 `wire.cook.p`）**，避免進度圈與燒焦／失火脫鉤。
 5. **【必補 #4】`docs/levels/tools/levels.py` 工時估算與模擬支援「烤兩次」**：
-   - 更新 `levels.py` 的 `workSec` 估算與內建模擬器，使其看懂 `parts[0].steps` 含 `"bake"` 的前置預烤工時與烤箱佔用（兩段佔爐 `5s + 6s`），否則計算出的客人耐心與星線會嚴重失真。
+   - 更新 **`docs/levels/tools/levels.py` 的 `work_recipe()`（L125–137）** 依內外層區分 `5s + 6s`（避免誤算成 `10s+10s=20s` 導致耐心與星線失真），並讓 `tests/helpers/bot.ts`／模擬器支援「空烤 `dough` → 取出加料 → 二烤」動作鏈。
 
 ### 5.3 四步分期交付計畫
 | 期別 | 交付內容 | 驗收門檻 |
