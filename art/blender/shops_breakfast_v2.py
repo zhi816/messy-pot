@@ -50,6 +50,7 @@ def wbox_b(slot, sx, sy, sz, cx=0.0, cy=0.0, cz=0.0, mix=.06):
 
 
 def cyl_z(slot, r, h, n=24, cx=0.0, cy=0.0, cz=0.0, mix=.06, cap_bot=False):
+    n = Q(n, max(8, int(round(n * .60))))
     out = [S.lathe(slot, [(r, cz + h), (r, cz)], n, (cx, cy, 0), mix=mix)]
     out.append(S.dot(slot, (cx, cy), r, cz + h, n, mix * .5))
     if cap_bot:
@@ -76,6 +77,7 @@ def rot_y(deg):
 
 
 def curved_leaf(angle, r_base, z_base, L_len, w_max, rise, droop, sc, slot, segs=8):
+    segs = Q(segs, 4)
     ca, sa = math.cos(angle), math.sin(angle)
     pa, pb = -sa, ca
     rs, zs = r_base + .020 * sc, z_base + rise * .28 * sc
@@ -649,16 +651,26 @@ def shop_2_6_v2():
     for lx, lz in ((.68, 2.05), (.68, 6.18), (12.32, 2.05), (12.32, 6.18)):
         s.put(brass_dome_pendant(.54, .190), lx, lz, 1.46)
 
-    # ================= 矮巧對稱白木黃銅中隔墩 (5,3)#、(7,3)#、(6,7)#（齊檯高零擋視線！） =================
+    # ================= 裝飾性大理石花瓶圓矮柱 (5,3)#、(7,3)#、(6,7)#（高 0.56 絕不擋 (5.5,2.5) 視線，明顯非機器！） =================
     for px_c, pz_c in ((5.50, 3.50), (7.50, 3.50), (6.50, 7.50)):
         s.put([
-            *wbox('capDeep', .46, .46, .07, 0, 0, .035, .14),
-            *wbox('trim', .42, .42, .42, 0, 0, .28, .04),
-            *wbox('wain', .36, .44, .24, 0, 0, .26, .08),
-            *wbox('knob', .45, .45, .032, 0, 0, .495, .03),
-            *wbox('top', .47, .47, .034, 0, 0, .528, .02),
-            *cyl_z('knob', .12, .010, 22, 0, 0, .546, .03),
-            *cyl_z('trim', .078, .014, 18, 0, 0, .546, .02),
+            # 圓形階梯大理石柱座＋細長凹槽圓柱（r=.155 遠比方檯細巧，高 .31）
+            *cyl_z('capDeep', .20, .036, 22, 0, 0, 0, .12),
+            *cyl_z('knob', .175, .020, 22, 0, 0, .036, .04),
+            S.lathe('trim', [(0, .30), (.16, .30), (.135, .27), (.125, .08), (.155, .056), (0, .056)], Q(22, 14), mix=.03),
+            *cyl_z('knob', .172, .018, 22, 0, 0, .30, .03),
+            *cyl_z('top', .182, .022, 22, 0, 0, .318, .02),
+            # 象牙白細頸瓷花瓶＋柔桃／薰衣草／白花束（無泥土盆、無黃圈，總高 ~0.56 遠離視線！）
+            S.lathe('trim', [(0, .48), (.036, .48), (.030, .44), (.068, .39), (.052, .34), (0, .34)], Q(18, 12), mix=.02),
+            S.lathe('knob', [(0, .488), (.042, .488), (.042, .472), (0, .472)], Q(18, 12), mix=.03),
+            post('leafDark', (0, 0, .46), (-.045, .025, .54), .008, .006, 6, k=2),
+            post('leafDark', (0, 0, .46), (.045, -.02, .545), .008, .006, 6, k=2),
+            post('leafDark', (0, 0, .46), (.01, .04, .555), .008, .006, 6, k=2),
+            S.blob('leaf', (-.055, -.025, .515), (.052, .038, .028), Q(10, 6), Q(6, 4), low=-.3, mix=.05),
+            S.blob('leafB', (.055, .025, .515), (.050, .036, .028), Q(10, 6), Q(6, 4), low=-.3, mix=.05),
+            S.blob('petalA', (-.045, .025, .55), (.042, .042, .034), Q(10, 6), Q(8, 4), low=-.3, mix=.02),
+            S.blob('petalC', (.045, -.02, .555), (.040, .040, .032), Q(10, 6), Q(8, 4), low=-.3, mix=.02),
+            S.blob('trim', (.01, .04, .56), (.038, .038, .030), Q(10, 6), Q(8, 4), low=-.3, mix=.02),
         ], px_c, pz_c, 0.0)
 
     # ================= 4-2 等級弧形大理石＋黃銅收邊工作檯（100% 符合 MAP_26！） =================
@@ -843,7 +855,7 @@ def draw_penny_mosaic_22(s, x0, z0, x1, z1):
             is_blue = ((i + j) % 3 == 0) or ((i * 5 + j * 3) % 11 == 0)
             sl = 'tileB' if is_blue else 'tile'
             mx = .03 if is_blue else .01
-            s.solid.append(S.dot(sl, (cx, cy), r_dot, zd + .0006, 10, mx))
+            s.solid.append(S.dot(sl, (cx, cy), r_dot, zd + .0006, Q(10, 6), mx))
 
 
 def giant_milk_tea_cup_22():
@@ -1038,14 +1050,14 @@ def city_bus_nose_22():
 def bus_stop_exterior_22(s):
     """2-2 車站外廣場群組：淺灰車站廣場＋排隊腳印引導＋左前巨型奶茶杯＋右側候車亭／站牌／公車車頭！"""
     z = -.009
-    # 滿版乾淨背景（清爽車站人行道＋右側深灰公車專用車道，留足夠車距絕不撞牆！）
-    s.out.append(ground(s, 'pave', [(-8, -7), (11.35, -7), (11.35, 14), (-8, 14)], z - .005, mix=.06))
-    s.out.append(ground(s, 'road', [(11.35, -7), (22, -7), (22, 14), (11.35, 14)], z - .006, mix=.08))
+    # 滿版乾淨背景（清爽車站人行道＋右側深灰公車專用車道，公車靠近店面讓 667×325 也看得清楚！）
+    s.out.append(ground(s, 'pave', [(-8, -7), (10.75, -7), (10.75, 14), (-8, 14)], z - .005, mix=.06))
+    s.out.append(ground(s, 'road', [(10.75, -7), (22, -7), (22, 14), (10.75, 14)], z - .006, mix=.08))
     # 遠方草坪帶點晨間綠意
-    s.out.append(ground(s, 'grass', [(-8, -7), (11.35, -7), (11.35, -2.0), (-8, -2.0)], z - .003, mix=.10))
+    s.out.append(ground(s, 'grass', [(-8, -7), (10.75, -7), (10.75, -2.0), (-8, -2.0)], z - .003, mix=.10))
     # 公車道白色虛線標線（在路中央）
     for lz in (-1.2, 1.2, 3.6, 6.0, 8.4):
-        p0, p1 = s.xy(11.75, lz + .8), s.xy(11.95, lz - .4)
+        p0, p1 = s.xy(11.15, lz + .8), s.xy(11.35, lz - .4)
         s.out.append(S.quad('line', [(p0[0], p0[1], z - .002), (p1[0], p0[1], z - .002), (p1[0], p1[1], z - .002), (p0[0], p1[1], z - .002)], (0, 0, 1), .0))
     # 左側廣場輕量淺石踏磚層次（絕無分隔線或框線！）＋兩支車站金帽矮防撞柱＋通勤木長椅
     rng22 = np.random.default_rng(224)
@@ -1088,10 +1100,10 @@ def bus_stop_exterior_22(s):
     # 左側唯一一盆藍白陶瓷圓潤植物（改到杯子後方左緣，形成層次群組！）
     s.put(lush_single_plant(.86, 'pot', 'potDeep', seed=22), -1.02, 5.10, z, 15, 'out')
 
-    # 右外側公車站完整群組：候車亭＋明顯露出站牌＋拉開安全距離的公車車頭！
-    s.put(bus_shelter_22(), 11.15, 2.75, z, -90, 'out')
-    s.put(bus_stop_sign_22(), 10.65, 7.22, z, -12, 'out')
-    s.put(city_bus_nose_22(), 12.78, 5.92, z, 16, 'out')
+    # 右外側公車站完整群組（往店面靠近，yaw=0 停直不內斜，667×325 也看得出公車車頭與站牌！）
+    s.put(bus_shelter_22(), 10.95, 2.75, z, -90, 'out')
+    s.put(bus_stop_sign_22(), 10.22, 7.12, z, -10, 'out')
+    s.put(city_bus_nose_22(), 12.16, 6.05, z, 0, 'out')
 
     # 遠景後側低矮車站灌木叢＋淡藍色小型捷運／公車欄杆背景
     for tx, tz, rad in ((-2.5, 1.2, .44), (-2.6, 2.8, .38), (4.5, -1.6, .48), (8.2, -1.5, .42)):
@@ -1178,11 +1190,11 @@ def shop_2_2_v2():
     curved_counter_with_rim(s, [(4, 4, .10), (6, 4, .10), (6, 5, .36), (4, 5, .36)], body='trim', top='top', rim='cloth', slats_slot='wain')
     mount_doors(s, [(4.5, 4.0 + .034 / T, 180, 'double', .58), (5.5, 4.0 + .034 / T, 180, 'drawers', .58)], panel='cabDoor', frame='cab', accent='tileB', metal='knob')
 
-    # 前排白色大圓角弧形檯面＋前緣鮮明天空藍飾帶（4-2 等級弧形收邊！）
-    O_f = curved_counter_with_rim(s, [(1, 6, .28), (9, 6, .28), (9, 7.02, 0), (1, 7.02, 0)], body='trim', top='top', rim='cloth', slats_slot='trim')
+    # 前排白色大圓角弧形檯面（(8,6) T 垃圾桶必須完全留空，在 x=8 收好側板與圓角！）
+    O_f = curved_counter_with_rim(s, [(1, 6, .26), (8, 6, .26), (8, 7.02, 0), (1, 7.02, 0)], body='trim', top='top', rim='cloth', slats_slot='trim')
     # 前緣再加一條寬亮天空藍飾帶環繞弧角（上下收進櫃身 +.048 內，外緣凸出 -.012，實心封閉零背面洞！）
     s.solid.append(solid('cloth', O_f, [(.048, TOP - .142, 0, -1), (-.012, TOP - .134, 1, -.1), (-.012, TOP - .068, 1, .1), (.048, TOP - .062, 0, 1)], .03))
-    mount_doors(s, [(x + .5, 6.0 + .034 / T, 180, 'double' if x % 2 == 0 else 'drawers', .48 if x in (1, 8) else .58) for x in range(1, 9)], panel='cabDoor', frame='cab', accent='tileB', metal='knob')
+    mount_doors(s, [(x + .5, 6.0 + .034 / T, 180, 'double' if x % 2 == 0 else 'drawers', .46 if x in (1, 7) else .58) for x in range(1, 8)], panel='cabDoor', frame='cab', accent='tileB', metal='knob')
     # 出餐口 P (2,6) (3,6) 清爽天空藍白托盤標示框
     for col in (2, 3):
         cx, cy = s.xy(col + .5, 6.50)
@@ -1462,9 +1474,13 @@ def barrel_planter_23(seed=1):
 def old_bookstore_window_23():
     """standing 2-3 左外側老街書店櫥窗牆面（暖木框展示窗＋小書本群＋鑄鐵掛招！）"""
     out = [
-        # 老紅磚鄰街立面（高 1.8m）
+        # 老紅磚鄰街立面（高 1.8m）＋屋簷層與凹凸紅瓦屋頂，不再是大片素深色塊！
         *wbox_b('brickB', .46, 2.35, 1.82, -.23, 0, .91, .10),
-        *wbox('cap', .54, 2.42, .14, -.23, 0, 1.85, .14),
+        *wbox('cap', .56, 2.48, .10, -.23, 0, 1.83, .12),
+        *wbox('brick', .62, 2.52, .06, -.20, 0, 1.91, .08),
+        # 紅陶瓦楞＋側緣收邊
+        *[p for k in range(7) for p in wbox('brickB' if k % 2 == 0 else 'brick', .58, .31, .055, -.20, -.96 + k * .32, 1.96, .06)],
+        *wbox('trim', .06, 2.54, .06, .10, 0, 1.86, .06),
         # 深胡桃木櫥窗框
         *wbox('cap', .14, 1.76, .98, .03, 0, .86, .12),
         *wbox('glass', .08, 1.56, .80, .06, 0, .86, .0),
@@ -1492,25 +1508,28 @@ def old_bookstore_window_23():
 def old_street_exterior_23(s):
     """2-3 老街群組：不規則深灰石板路＋左外側老書店櫥窗與鑄鐵招牌＋左右木桶花台＋右側木百葉老宅窗＋老木箱疊放！"""
     z = -.009
-    s.out.append(ground(s, 'paveDeep', [(-8, -7), (20, -7), (20, 14), (-8, 14)], z - .006, mix=.08))
-    # 隨機深淺石板路磚塊（無區框、無分隔線！）
+    s.out.append(ground(s, 'paveDeep', [(-8, -7), (20, -7), (20, 14), (-8, 14)], z - .006, mix=.05))
+    # 整齊柔和的暖灰老街石板路（相近色階、大小統一、無迷彩雜斑、無分隔線！）
     rng = np.random.default_rng(235)
     for row in range(18):
-        gz = -2.2 + row * .72
-        off = .44 if row % 2 else 0.0
+        gz = -2.2 + row * .70
+        off = .42 if row % 2 else 0.0
         for col in range(22):
-            gx = -3.8 + col * .88 + off
+            gx = -3.8 + col * .84 + off
             if 0.3 < gx < 9.7 and 0.3 < gz < 6.7:
                 continue
             px, py = s.xy(gx, gz)
-            sl = ('pave', 'paveB', 'paveDeep')[int(rng.integers(0, 3))]
-            s.out += wbox(sl, float(rng.uniform(.74, .82)), float(rng.uniform(.60, .68)), .010, px, py, z + .001, float(rng.uniform(.04, .14)))
+            sl = 'pave' if (row + col) % 3 != 0 else 'paveB'
+            s.out += wbox(sl, .79, .65, .010, px, py, z + .001, float(rng.uniform(.01, .04)))
 
     # 左外側老書店櫥窗＋鑄鐵掛招（拉前並微開巷距，招牌探出 667×325 清楚看見老街韻味！）
     s.put(old_bookstore_window_23(), -1.52, 4.15, z, 0, 'out')
-    # 右外側老街裁縫店／木百葉窗立面（和左側完全不同造型！）
+    # 右外側老街裁縫店／木百葉窗立面（加淺屋簷與紅陶屋瓦，不再是大片深黑頂！）
     s.out += move([
-        *wbox_b('cap', .46, 2.50, 1.72, .23, 0, .86, .14),
+        *wbox_b('cap', .46, 2.50, 1.72, .23, 0, .86, .12),
+        *wbox('trim', .56, 2.60, .08, .20, 0, 1.74, .06),
+        *wbox('cloth', .62, 2.64, .05, .18, 0, 1.80, .08),
+        *[p for k in range(8) for p in wbox('brick' if k % 2 == 0 else 'brickB', .58, .28, .055, .18, -1.08 + k * .31, 1.85, .05)],
         *wbox('trim', .10, 1.48, .88, -.03, 0, .88, .06),
         *wbox('glass', .08, 1.28, .72, -.05, 0, .88, .0),
         *wbox('cloth', .10, .30, .92, -.06, -.86, .88, .08),
@@ -1620,9 +1639,10 @@ def shop_2_3_v2():
         (9.0 + .034 / T, 3.5, -90, 'double', .58), (9.0 + .034 / T, 4.5, -90, 'single', .58), (9.0 + .034 / T, 5.5, -90, 'drawers', .58),
     ], panel='cabDoor', frame='cab', accent='woodPale', metal='knob')
 
-    # 前排厚重深木凹凸吧檯＋外側整條亮銅腳桿！
-    curved_counter_with_rim(s, [(1, 6, .20), (9, 6, .20), (9, 7.02, 0), (1, 7.02, 0)], body='wain', top='top', rim='knob', slats_slot='wain')
-    mount_doors(s, [(x + .5, 6.0 + .034 / T, 180, 'double' if x % 2 == 0 else 'drawers', .50 if x in (1, 8) else .58) for x in range(1, 9)], panel='cabDoor', frame='cab', accent='woodPale', metal='knob')
+    # 前排厚重深木凹凸吧檯（(7,6) T 垃圾桶必須完全留空，兩側各自收側板與圓角！）
+    curved_counter_with_rim(s, [(1, 6, .18), (7, 6, .18), (7, 7.02, 0), (1, 7.02, 0)], body='wain', top='top', rim='knob', slats_slot='wain')
+    curved_counter_with_rim(s, [(8, 6, .18), (9, 6, .18), (9, 7.02, 0), (8, 7.02, 0)], body='wain', top='top', rim='knob', slats_slot='wain')
+    mount_doors(s, [(x + .5, 6.0 + .034 / T, 180, 'double' if x % 2 == 0 else 'drawers', .46 if x in (1, 6, 8) else .58) for x in (1, 2, 3, 4, 5, 6, 8)], panel='cabDoor', frame='cab', accent='woodPale', metal='knob')
     # 銅腳桿（裝在前紅磚吧檯外側 z=7.26, h=0.20，避開俯視壓頂遮擋，整排黃銅橫桿閃亮清楚！）
     px0, py_r = s.xy(1.18, 7.26)
     px1, _ = s.xy(8.82, 7.26)
@@ -1765,12 +1785,12 @@ def draw_split_floor_24(s):
     # 前半騎樓（4..8）：等高灰色洗石子地＋細緻密集天然碎石顆粒（絕非大圓點 confetti、無分隔線！）
     q0, q1 = s.xy(0.0, 8.0), s.xy(10.0, 4.0)
     s.solid.append(S.quad('pave', [(q0[0], q0[1], zd), (q1[0], q0[1], zd), (q1[0], q1[1], zd), (q0[0], q1[1], zd)], (0, 0, 1), .05))
-    for i in range(420):
+    for i in range(Q(420, 180)):
         gx, gz = float(rng.uniform(.06, 9.94)), float(rng.uniform(4.06, 7.94))
         px, py = s.xy(gx, gz)
         r = float(rng.uniform(.011, .024))
         sl = ('paveB', 'paveDeep', 'mortar')[int(rng.integers(0, 3))]
-        s.solid.append(S.dot(sl, (px, py), r, zd + .0006, 6, float(rng.uniform(0, .10))))
+        s.solid.append(S.dot(sl, (px, py), r, zd + .0006, Q(6, 5), float(rng.uniform(0, .10))))
 
 
 def striped_arcade_awning_24(width_y=2.85, reach_x=1.45, drop_z=.38, stripe_a='cloth', stripe_b='trim', side=1):
@@ -2071,10 +2091,10 @@ def shop_2_4_v2():
     pushcart_trim_24(s, 5.0, 6.0, 4.0, 5.0, left_handle=False, right_handle=False)
     pushcart_trim_24(s, 7.0, 8.0, 4.0, 5.0, left_handle=False, right_handle=True)
 
-    # ================= 前排不鏽鋼檯面＋深綠帆布圍裙（667×325 清楚鮮明！） =================
-    O_f = curved_counter_with_rim(s, [(1, 7, .18), (9, 7, .18), (9, 8.02, 0), (1, 8.02, 0)], body='wain', top='top', rim='metal', slats_slot='wain')
-    # 內外雙側一體成形的深森林綠帆布圍裙裙褶＋黃銅扣眼！
-    s.solid.append(solid('cloth', O_f, [(.048, TOP - .28, 0, -1), (-.018, TOP - .26, 1, -.15), (-.018, TOP - .066, 1, .15), (.048, TOP - .060, 0, 1)], .05))
+    # ================= 前排不鏽鋼檯面＋深綠帆布圍裙（(5,7) T 垃圾桶必須完全留空，兩側各自收圓角！） =================
+    for xa, xb in ((1, 5), (6, 9)):
+        O_f = curved_counter_with_rim(s, [(xa, 7, .16), (xb, 7, .16), (xb, 8.02, 0), (xa, 8.02, 0)], body='wain', top='top', rim='metal', slats_slot='wain')
+        s.solid.append(solid('cloth', O_f, [(.048, TOP - .28, 0, -1), (-.018, TOP - .26, 1, -.15), (-.018, TOP - .066, 1, .15), (.048, TOP - .060, 0, 1)], .05))
     # 前緣裝在矮牆外側的垂墜綠帆布圍裙皺褶（加高外推至 0.30m 含黃銅扣眼，手機俯視極有攤位感！）
     y_ap = s.xy(0, 8.05)[1]
     for i in range(16):
@@ -2082,7 +2102,7 @@ def shop_2_4_v2():
         s.out += wbox('cloth' if i % 2 == 0 else 'wainB', .44, .042, .26, ax, y_ap - .030, .24, .06)
         if i % 2 == 0:
             s.out += move(cyl_z('knob', .026, .020, 12, 0, 0, 0, .03), rot_x(90), (ax, y_ap - .048, .33))
-    mount_doors(s, [(x + .5, 7.0 + .034 / T, 180, 'double' if x % 2 == 0 else 'drawers', .50 if x in (1, 8) else .58) for x in range(1, 9)], panel='cabDoor', frame='wain', accent='tileB', metal='knob')
+    mount_doors(s, [(x + .5, 7.0 + .034 / T, 180, 'double' if x % 2 == 0 else 'drawers', .46 if x in (1, 4, 6, 8) else .58) for x in (1, 2, 3, 4, 6, 7, 8)], panel='cabDoor', frame='wain', accent='tileB', metal='knob')
     # 出餐口 P (2,7)(3,7)(6,7)(7,7) 不鏽鋼簡約托盤標記框
     for col in (2, 3, 6, 7):
         cx, cy = s.xy(col + .5, 7.50)
@@ -2371,12 +2391,26 @@ def school_gate_and_fence_25(s):
 
 
 def school_bus_25():
-    """standing 2-5 明亮黃色小校車（半截停靠在斑馬線右側，車窗／黑條紋／圓燈／輪胎！）"""
+    """standing 2-5 明亮黃色小校車（車頂加亮黃圓角邊框、強化肋、兩扇逃生窗、冷氣機、車頂警示燈，俯視一眼認出校車！）"""
     out = [
         *wbox_b('gold', 2.95, 1.52, .74, 0, 0, .48, .06),
         *wbox('lamp', 2.92, 1.50, .70, 0, 0, 1.18, .04),
-        *wbox('trim', 2.96, 1.54, .12, 0, 0, 1.56, .02),
-        # 經典黑色校車護條
+        # 圓潤雙層黃白車頂（外圍鮮明黃色邊條＋內嵌奶油圓頂＋強化橫肋！）
+        *wbox('gold', 2.98, 1.56, .09, 0, 0, 1.54, .05),
+        *wbox('trim', 2.74, 1.32, .08, 0, 0, 1.60, .02),
+        *wbox('gold', 2.52, 1.12, .03, 0, 0, 1.63, .04),
+        # 車頂三條橫向黃色防滑肋條
+        *[p for rx in (-1.05, -.28, .62) for p in wbox('trim', .06, 1.24, .04, rx, 0, 1.64, .02)],
+        # 兩扇明顯黑色框白蓋逃生天窗＋車頂冷氣組
+        *wbox('iron', .46, .46, .06, -.66, 0, 1.655, .14),
+        *wbox('trim', .36, .36, .07, -.66, 0, 1.662, .02),
+        *wbox('iron', .46, .46, .06, .20, 0, 1.655, .14),
+        *wbox('trim', .36, .36, .07, .20, 0, 1.662, .02),
+        *wbox('metal', .52, .76, .11, 1.02, 0, 1.67, .06),
+        *wbox('metalDark', .38, .58, .04, 1.02, 0, 1.73, .10),
+        # 車頂前緣兩顆醒目橘紅警示燈＋黑條紋護條
+        *wbox('ember', .08, .18, .08, -1.44, -.46, 1.62, .04),
+        *wbox('ember', .08, .18, .08, -1.44, .46, 1.62, .04),
         *wbox('iron', 2.98, 1.56, .09, 0, 0, .76, .16),
         # 擋風玻璃＋兩側側窗
         *wbox('glass', .08, 1.32, .52, -1.46, 0, 1.18, .0),
@@ -2433,10 +2467,12 @@ def school_crossing_exterior_25(s):
         px, py = s.xy(bx, bz)
         s.out += cyl_z('gold', .068, .42, 14, px, py, z, .05)
         s.out += cyl_z('iron', .073, .08, 14, px, py, z + .24, .16)
-    for tx, tz, rad in ((-1.35, 2.2, .42), (-1.45, 4.6, .38), (3.5, -1.35, .44), (8.8, -1.35, .42), (12.85, 4.2, .46), (12.95, 5.8, .40)):
+    # 右側／後方校牆外綠意灌木小樹（清掉原本貼近左牆容易看起來像破面的兩個綠色凸塊！）
+    for tx, tz, rad in ((3.5, -1.35, .44), (8.8, -1.35, .42), (12.85, 4.2, .46), (12.95, 5.8, .40)):
         px, py = s.xy(tx, tz)
-        s.out.append(S.blob('leafDark', (px, py, z + rad * .72), (rad, rad, rad * .86), 12, 8, low=-.4, mix=.10))
-        s.out.append(S.blob('leafB', (px + .06, py - .04, z + rad * .95), (rad * .58, rad * .58, rad * .52), 10, 6, low=-.4, mix=.06))
+        s.out += cyl_z('woodDark', .08, .36, 12, px, py, z, .16)
+        s.out.append(S.blob('leafDark', (px, py, z + .34 + rad * .62), (rad, rad, rad * .82), 14, 10, low=-.4, mix=.10))
+        s.out.append(S.blob('leafB', (px + .06, py - .04, z + .36 + rad * .86), (rad * .58, rad * .58, rad * .52), 12, 8, low=-.4, mix=.06))
 
 
 def shop_2_5_v2():
@@ -2504,14 +2540,15 @@ def shop_2_5_v2():
         (5.5, 1.0 - .034 / T, 0, 'open', .58), (9.5, 1.0 - .034 / T, 0, 'drawers', .58), (10.5, 1.0 - .034 / T, 0, 'single', .58),
     ], panel='cabDoor', frame='cab', accent='woodPale', metal='knob')
 
-    # 左右排
+    # 左右排（右排 (11,3) T 垃圾桶必須完全留空，在 z=3..4 各自收好側板與圓角！）
     curved_counter_with_rim(s, [(-.025, 1, 0), (1, 1, .16), (1, 7, .16), (-.025, 7, 0)], body='cab', top='top', rim='knob')
-    curved_counter_with_rim(s, [(11, 1, .16), (12.025, 1, 0), (12.025, 5, 0), (11, 5, .16)], body='cab', top='top', rim='knob')
+    curved_counter_with_rim(s, [(11, 1, .16), (12.025, 1, 0), (12.025, 3, 0), (11, 3, .16)], body='cab', top='top', rim='knob')
+    curved_counter_with_rim(s, [(11, 4, .16), (12.025, 4, 0), (12.025, 5, 0), (11, 5, .16)], body='cab', top='top', rim='knob')
     mount_doors(s, [
         (1.0 - .034 / T, 1.5, 90, 'double', .58), (1.0 - .034 / T, 2.5, 90, 'open', .58), (1.0 - .034 / T, 3.5, 90, 'drawers', .58),
         (1.0 - .034 / T, 4.5, 90, 'single', .58), (1.0 - .034 / T, 5.5, 90, 'double', .58), (1.0 - .034 / T, 6.5, 90, 'single', .58),
-        (11.0 + .034 / T, 1.5, -90, 'single', .58), (11.0 + .034 / T, 2.5, -90, 'drawers', .58),
-        (11.0 + .034 / T, 3.5, -90, 'double', .58), (11.0 + .034 / T, 4.5, -90, 'single', .58),
+        (11.0 + .034 / T, 1.5, -90, 'single', .52), (11.0 + .034 / T, 2.5, -90, 'drawers', .48),
+        (11.0 + .034 / T, 4.5, -90, 'single', .48),
     ], panel='cabDoor', frame='cab', accent='woodPale', metal='knob')
 
     # 中間直分隔轉角島 (4, 2..4) 與 (4, 6)：大圓角收邊！
@@ -2550,54 +2587,71 @@ REGISTRY = {
 }
 
 
-def build_standalone(key, make_fn, out_dir):
+def build_standalone(key, make_fn, out_dir, build_lite=False):
     os.makedirs(out_dir, exist_ok=True)
-    s_fine, res_fine = SH.build(make_fn, False)
-    parts, n = [], {}
-    for part, (v, f, nn, c) in res_fine.items():
-        p = Part(f'shop_{key}{part}', 'body', 'shop', 'shop', '', v, f, nn)
-        p.color, p.extras = c, dict(item=p.name)
-        parts.append(p)
-        n[part[1:] or 'inside'] = len(f)
-    info = dict(
-        venue=s_fine.venue,
-        map=s_fine.rows,
-        places=s_fine.places,
-        palette=s_fine.palette,
-        hall=s_fine.hall,
-        cells=[s_fine.W, s_fine.H],
-        floor=s_fine.floor,
-        door=s_fine.door,
-        stands=True,
-        waist=s_fine.waist,
-        tris=n,
-    )
-    write_glb(os.path.join(out_dir, f'{key}.glb'), parts)
-    print(key, 'fine', n, sum(n.values()), flush=True)
+    info, tris_by_mode = None, {}
+    modes = (False, True) if build_lite else (False,)
+    for lite in modes:
+        s_cur, res_cur = SH.build(make_fn, lite)
+        parts, n = [], {}
+        for part, (v, f, nn, c) in res_cur.items():
+            p = Part(f'shop_{key}{part}', 'body', 'shop', 'shop', '', v, f, nn)
+            p.color, p.extras = c, dict(item=p.name)
+            parts.append(p)
+            n[part[1:] or 'inside'] = len(f)
+        if not lite:
+            info = dict(
+                venue=s_cur.venue,
+                map=s_cur.rows,
+                places=s_cur.places,
+                palette=s_cur.palette,
+                hall=s_cur.hall,
+                cells=[s_cur.W, s_cur.H],
+                floor=s_cur.floor,
+                door=s_cur.door,
+                stands=True,
+                waist=s_cur.waist,
+                tris=n,
+            )
+        else:
+            info['light'] = n
+        fname = f'{key}-lite.glb' if lite else f'{key}.glb'
+        write_glb(os.path.join(out_dir, fname), parts)
+        print(key, 'light' if lite else 'fine', n, sum(n.values()), flush=True)
+        tris_by_mode[lite] = sum(n.values())
     meta = dict(slots=SH.SLOTS, palette=SH.PAL, blend=SH.BLEND, gloss=SH.GLOSS, venues={VENUE: SH.VENUES.get(VENUE, {})}, shops={key: info})
     with open(os.path.join(out_dir, f'{key}.json'), 'w') as fp:
         json.dump(meta, fp, indent=1, ensure_ascii=False)
     return meta
 
 
-def run_qa(key, out_dir):
+def run_qa(key, out_dir, check_lite=False):
     import qa_shops
     meta = json.load(open(os.path.join(out_dir, f'{key}.json')))['shops'][key]
     W_, H_ = meta['cells']
     qa_info = dict(map=meta['map'], waist=meta['waist'], door=meta['door'], zone=dict(rect=[0, 0, W_, H_], own=[0, 0, W_, H_], gates=[], more=[], stands=True))
-    line, bad = qa_shops.check((os.path.join(out_dir, f'{key}.glb'), key, qa_info, False))
-    print(line, flush=True)
-    print('QA', 'OK' if not bad else f'{bad} PROBLEMS', flush=True)
-    return bad
+    bad_all = 0
+    modes = (False, True) if check_lite else (False,)
+    for lite in modes:
+        fname = f'{key}-lite.glb' if lite else f'{key}.glb'
+        p = os.path.join(out_dir, fname)
+        if not os.path.exists(p):
+            continue
+        line, bad = qa_shops.check((p, key, qa_info, lite))
+        print(line, flush=True)
+        bad_all += bad
+    print('QA', 'OK' if not bad_all else f'{bad_all} PROBLEMS', flush=True)
+    return bad_all
 
 
 if __name__ == '__main__':
     target = os.environ.get('SHOPS', '2-6').split(',')
     qa = bool(os.environ.get('QA'))
+    build_lite = bool(os.environ.get('LITE'))
     rc = 0
     for k in target:
         out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', f'{k}_v2')
-        build_standalone(k, REGISTRY[k][0], out)
-        if qa and run_qa(k, out):
+        build_standalone(k, REGISTRY[k][0], out, build_lite=build_lite)
+        if qa and run_qa(k, out, check_lite=build_lite):
             rc = 1
     sys.exit(rc)

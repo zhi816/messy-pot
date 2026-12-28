@@ -331,11 +331,18 @@
    "stands": true,
    "waist": [],
    "tris": {
-    "inside": 19054,
+    "inside": 19426,
     "walls": 31624,
-    "out": 8867,
+    "out": 8967,
     "glass": 160,
-    "shade": 408
+    "shade": 486
+   },
+   "light": {
+    "inside": 3077,
+    "walls": 5749,
+    "out": 3454,
+    "glass": 79,
+    "shade": 178
    }
   }
  }
