@@ -237,11 +237,11 @@
    "places": {
     "plates": [
      [
-      0,
-      2
+      2,
+      6
      ],
      [
-      6,
+      3,
       6
      ]
     ],
@@ -249,504 +249,89 @@
     "washed": null
    },
    "palette": {
-    "wall": "#d6eaf5",
-    "wallDeep": "#a9cee2",
-    "wain": "#6da4c9",
-    "wainB": "#8bbbd9",
-    "wainDeep": "#46799c",
-    "trim": "#fbfaf6",
-    "trimDeep": "#cfd8dc",
-    "reveal": "#edf4f8",
-    "cap": "#4f7c9b",
-    "capDeep": "#355870",
-    "tile": "#f7fafb",
-    "tileB": "#dce9f0",
-    "grout": "#b7cbd6",
-    "brick": "#9eb5c4",
-    "brickB": "#8aa3b4",
-    "brickDeep": "#657d8d",
-    "mortar": "#e1e8ec",
-    "kick": "#45525a",
-    "cab": "#77aac9",
-    "cabDeep": "#50809e",
-    "cabDoor": "#f5f8fa",
-    "top": "#cbd6db",
-    "topDeep": "#93a5ad",
-    "wood": "#b89a78",
-    "woodDark": "#7b6147",
-    "woodPale": "#e5d2b5",
-    "knob": "#d4ae52",
-    "glass": "#cce8f0",
-    "glassDeep": "#9dc8d6",
-    "shine": "#eef9ff",
-    "metal": "#d8e2e6",
-    "metalDark": "#708792",
-    "iron": "#3e4c54",
-    "lamp": "#5a8dae",
-    "lampDeep": "#38637f",
-    "bulb": "#ffea9c",
-    "gold": "#e6b24c",
-    "crisp": "#b87c42",
-    "ember": "#df7f42",
-    "cloth": "#4f8bb4",
-    "red": "#cf5d47",
-    "petalA": "#e8be8c",
-    "petalB": "#fae6a2",
-    "petalC": "#cf8255",
-    "water": "#78b0c4",
-    "waterDeep": "#4f879c",
-    "foam": "#f7f9fa",
-    "slate": "#364954",
-    "chalk": "#f7f8f5",
-    "rope": "#cfb48a",
-    "pot": "#c77952",
-    "potDeep": "#8d5234",
-    "leaf": "#6a9a58",
-    "leafDark": "#436b37",
-    "leafB": "#91b873",
-    "pave": "#c9cfd2",
-    "paveB": "#bcc3c7",
-    "paveDeep": "#929ba0",
-    "road": "#6e767d",
-    "roadDeep": "#565e65",
-    "line": "#f4f6f5",
-    "grass": "#7fa668",
-    "grassDeep": "#5b7d48"
+    "wall": "#edf5fb",
+    "wallDeep": "#bdd5e8",
+    "wain": "#4a96cf",
+    "wainB": "#66ade0",
+    "wainDeep": "#2d6998",
+    "trim": "#fbfdfe",
+    "trimDeep": "#d2dee8",
+    "reveal": "#e2eff8",
+    "cap": "#2a587d",
+    "capDeep": "#1c3d59",
+    "tile": "#f8fbfe",
+    "tileB": "#78b7e6",
+    "grout": "#cfe0ee",
+    "brick": "#8ea5b8",
+    "brickB": "#7c94a8",
+    "brickDeep": "#586e80",
+    "mortar": "#dce6ee",
+    "kick": "#25455e",
+    "cab": "#58a1d9",
+    "cabDeep": "#3372a3",
+    "cabDoor": "#f7fbfe",
+    "top": "#f6f9fc",
+    "topDeep": "#c7d6e2",
+    "wood": "#b89062",
+    "woodDark": "#7a5a38",
+    "woodPale": "#e7d3b4",
+    "knob": "#f2c44d",
+    "glass": "#cbeaf7",
+    "glassDeep": "#8dc4de",
+    "shine": "#f7fcff",
+    "metal": "#d8e0e6",
+    "metalDark": "#6b7b88",
+    "iron": "#303d4a",
+    "lamp": "#ffd361",
+    "lampDeep": "#c79322",
+    "bulb": "#fff5c2",
+    "gold": "#efc455",
+    "crisp": "#c88e4a",
+    "ember": "#e0704a",
+    "cloth": "#3a89c9",
+    "red": "#d6584f",
+    "petalA": "#d9a87a",
+    "petalB": "#fae8bd",
+    "petalC": "#5a3b2a",
+    "water": "#84c1e8",
+    "waterDeep": "#4f92bf",
+    "foam": "#f7f9fb",
+    "slate": "#234866",
+    "chalk": "#f4f8fb",
+    "rope": "#d6c29e",
+    "pot": "#70a8d4",
+    "potDeep": "#4578a3",
+    "leaf": "#5b9956",
+    "leafDark": "#376634",
+    "leafB": "#87bd72",
+    "pave": "#d6dce1",
+    "paveB": "#c8d0d7",
+    "paveDeep": "#9ca6b0",
+    "road": "#68717a",
+    "roadDeep": "#525a62",
+    "line": "#f4f7fa",
+    "grass": "#76a85f",
+    "grassDeep": "#527a3f"
    },
    "hall": {
-    "tileA": "#eceff1",
-    "tileB": "#d8dfe3",
-    "grout": "#bfc8cd"
+    "tileA": "#f2f7fb",
+    "tileB": "#dceaf4",
+    "grout": "#c4d6e4"
    },
    "cells": [
     10,
     7
    ],
-   "floor": [
-    [
-     "floor_kitchen",
-     -3.375,
-     -2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -2.625,
-     -2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.875,
-     -2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.125,
-     -2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -0.375,
-     -2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     0.375,
-     -2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.125,
-     -2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.875,
-     -2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     2.625,
-     -2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -3.375,
-     -1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -2.625,
-     -1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.875,
-     -1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.125,
-     -1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -0.375,
-     -1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     0.375,
-     -1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.125,
-     -1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.875,
-     -1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     2.625,
-     -1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     3.375,
-     -1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -3.375,
-     -0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -2.625,
-     -0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.875,
-     -0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.125,
-     -0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -0.375,
-     -0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     0.375,
-     -0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.125,
-     -0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.875,
-     -0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     2.625,
-     -0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     3.375,
-     -0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -3.375,
-     0.0,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -2.625,
-     0.0,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.875,
-     0.0,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.125,
-     0.0,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -0.375,
-     0.0,
-     0
-    ],
-    [
-     "floor_kitchen",
-     0.375,
-     0.0,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.125,
-     0.0,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.875,
-     0.0,
-     0
-    ],
-    [
-     "floor_kitchen",
-     2.625,
-     0.0,
-     0
-    ],
-    [
-     "floor_kitchen",
-     3.375,
-     0.0,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -3.375,
-     0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -2.625,
-     0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.875,
-     0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.125,
-     0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -0.375,
-     0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     0.375,
-     0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.125,
-     0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.875,
-     0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     2.625,
-     0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     3.375,
-     0.75,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -3.375,
-     1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -2.625,
-     1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.875,
-     1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.125,
-     1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -0.375,
-     1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     0.375,
-     1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.125,
-     1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.875,
-     1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     2.625,
-     1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     3.375,
-     1.5,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -3.375,
-     2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -2.625,
-     2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.875,
-     2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -1.125,
-     2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     -0.375,
-     2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     0.375,
-     2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.125,
-     2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     1.875,
-     2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     2.625,
-     2.25,
-     0
-    ],
-    [
-     "floor_kitchen",
-     3.375,
-     2.25,
-     0
-    ]
-   ],
+   "floor": [],
    "door": null,
    "stands": true,
    "waist": [],
    "tris": {
-    "inside": 13942,
-    "walls": 13376,
-    "out": 14239,
-    "glass": 54,
-    "shade": 1032
+    "inside": 22416,
+    "walls": 8214,
+    "out": 8327,
+    "glass": 240,
+    "shade": 684
    }
   }
  }
