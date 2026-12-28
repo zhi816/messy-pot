@@ -32,6 +32,9 @@ export const RULES = {
   washTicks: sec(station.wash),
   douseTicks: sec(station.extinguish),
   cookTicks: sec(station.cook),
+  /** 兩段烘烤（4-7／4-9）：空餅底預烤 5 秒、鋪料回爐 6 秒 */
+  parbakeTicks: sec(5),
+  rebakeTicks: sec(6),
   /** 飲料機：比較快，而且不會燒焦 */
   pourTicks: sec(4),
   /** 以下從「煮好」起算 */

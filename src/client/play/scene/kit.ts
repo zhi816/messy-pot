@@ -1,8 +1,9 @@
 import type { VenueId } from '../../../shared/levels/types.ts';
+import { ingredientOf, parsePart, splitMix } from '../../../shared/recipes.ts';
 import type { Part as Parts } from '../../../shared/sim/types.ts';
 import type { Cast } from './cast.ts';
 import { type ColorBook, Library, type Source } from './library.ts';
-import { EMPTY, fuse, rgb, type Shape } from './shape.ts';
+import { EMPTY, fuse, put, recolor, rgb, type Shape } from './shape.ts';
 
 /**
  * 從 GLB 讀進來的零件。檔案裡沒有顏色，只有「這塊是什麼」：
@@ -141,11 +142,34 @@ export class Kit {
   /** 這份料的新模型；還沒做的回傳 null，用 food.ts 的 */
   food(part: Parts): Shape | null {
     const names = this.foodBook.parts[part];
-    return names ? fuse(...names.map((name) => this.foods.get(name))) : null;
+    if (names) return fuse(...names.map((name) => this.foods.get(name)));
+    // 兩段烘烤披薩（4-7／4-9）：不改 .glb，以既有餅底與配料模型組合出淺金黃微澎預烤餅底與成品
+    if (part === 'bake(dough)') {
+      return put(recolor(this.foods.get('item_pizza_base'), '#e8b96a'), { s: [1.02, 1.18, 1.02] });
+    }
+    const { process, item } = parsePart(part);
+    const pieces = splitMix(item);
+    if (pieces[0] === 'bake(dough)') {
+      if (process === 'bake') {
+        const normalized = `bake(${['dough', ...pieces.slice(1)].join('&')})`;
+        const base = this.foodBook.parts[normalized];
+        return base ? put(fuse(...base.map((n) => this.foods.get(n))), { s: [1.01, 1.05, 1.01] }) : null;
+      }
+      const crust = put(recolor(this.foods.get('item_pizza_base'), '#e8b96a'), { s: [1.02, 1.18, 1.02] });
+      const tops = pieces.slice(1).map((p) => this.foods.get(`item_pizza_top_${ingredientOf(p)}`));
+      return fuse(crust, ...tops);
+    }
+    return null;
   }
   /** 這份料放在盤子上要墊多高：披薩比盤子的平底大，要架在盤邊上 */
   foodLift(part: Parts): number | undefined {
-    const [first] = this.foodBook.parts[part] ?? [];
+    const direct = this.foodBook.parts[part];
+    const [first] =
+      direct ??
+      (part.includes('bake(dough)')
+        ? this.foodBook.parts[part.replace('bake(dough)', 'dough')]
+        : undefined) ??
+      [];
     return first === undefined ? undefined : this.foodBook.items[first]?.lift;
   }
 

@@ -137,8 +137,8 @@ export function parsePart(part: Part): { process: Process | null; item: string }
   return m ? { process: m[1] as Process, item: m[2]! } : { process: null, item: part };
 }
 
-/** 去掉切好與沾粉的記號 */
-export const ingredientOf = (item: string): string => item.replace(/\+?\^?$/, '');
+/** 去掉外層烹調（如 bake(dough)）、切好與沾粉的記號 */
+export const ingredientOf = (item: string): string => parsePart(item).item.replace(/\+?\^?$/, '');
 export const isBreaded = (item: string): boolean => item.endsWith('^');
 export const isCut = (item: string): boolean => item.replace(/\^$/, '').endsWith('+');
 
@@ -148,7 +148,11 @@ export function pricePart(part: Part): number {
   const pieces = splitMix(item);
   const cuts = pieces.reduce((sum, x) => sum + (isCut(x) ? 1 : 0), 0);
   const breads = pieces.reduce((sum, x) => sum + (isBreaded(x) ? 1 : 0), 0);
-  return RULES.pricePerIngredient * pieces.length + RULES.pricePerStep * (cuts + breads + (process ? 1 : 0));
+  const innerCooks = pieces.reduce((sum, x) => sum + (parsePart(x).process ? 1 : 0), 0);
+  return (
+    RULES.pricePerIngredient * pieces.length +
+    RULES.pricePerStep * (cuts + breads + innerCooks + (process ? 1 : 0))
+  );
 }
 
 export const priceOf = (recipe: RecipeDef): number => recipe.parts.reduce((sum, p) => sum + pricePart(p), 0);

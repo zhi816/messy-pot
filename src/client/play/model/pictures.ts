@@ -44,9 +44,22 @@ export const signatureOf = (venue: VenueId): string => {
 export function heldPic(item: Item, level: LevelDef): string {
   if (item.t === 'food') {
     if (item.p === BURNT) return BURNT_PIC;
-    const inner = parsePart(item.p).item;
+    const { process, item: inner } = parsePart(item.p);
     // 要沾粉的料：生的、切好的、沾好粉的、炸好的各拍一張，手上拿的是哪一步一看就知道（問題 23、31）
     if (breadStages(level).includes(item.p)) return rawPic(item.p);
+    // 兩段烤：生麵糰(raw:dough) → 預烤餅底／鋪料餅底(raw:bake(dough)) → 成品(菜名圖)
+    const par = parbakeStages(level);
+    if (par.length > 0) {
+      if (par.includes(item.p)) return rawPic(item.p);
+      if (!process && par.includes(splitMix(inner)[0]!)) return rawPic(splitMix(inner)[0]!);
+      if (process) {
+        const finished = menuOf(level).find((id) => {
+          const { parts } = recipeOf(id);
+          return parts.length === 1 && parts[0] === item.p;
+        });
+        if (finished) return finished;
+      }
+    }
     // 先組合再烤的（餅皮＋料）用底料的圖
     return rawPic(ingredientOf(splitMix(inner)[0]!));
   }
@@ -68,6 +81,15 @@ const breadStages = (level: LevelDef): string[] =>
       return [raw, ...(isCut(item) ? [`${raw}+`] : []), item, part];
     });
 
+/** 這一關有兩段烘烤（如 bake(dough)）時的預烤半成品小圖 */
+const parbakeStages = (level: LevelDef): string[] => [
+  ...new Set(
+    menuOf(level)
+      .map((id) => recipeOf(id).assemble?.base)
+      .filter((base): base is string => base !== undefined && parsePart(base).process !== null),
+  ),
+];
+
 /** 這一關在遊戲中會用到的所有小圖，開局前拍完 */
 export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => {
   const menu = menuOf(level);
@@ -76,6 +98,7 @@ export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => 
     ...menu,
     ...parts.flatMap((p) => [rawPic(p.item), partPic(p), ...p.steps.map(toolPic)]),
     ...breadStages(level).map(rawPic),
+    ...parbakeStages(level).map(rawPic),
     warePic(level.container ?? 'plate'),
     dirtyPic(level.container ?? 'plate'),
     BURNT_PIC,

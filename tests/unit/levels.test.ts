@@ -42,6 +42,7 @@ const SOON = [
   '3-4',
   '3-5',
   '3-6',
+  '4-7',
 ];
 const TEST_BUILD = { ...RELEASE };
 
@@ -120,7 +121,7 @@ describe('測試版先開哪些關（ADR-0048）', () => {
 
 describe('關卡資料', () => {
   it('五個場地各六關，編號維持既定場地編號', () => {
-    expect(LEVELS).toHaveLength(30);
+    expect(LEVELS).toHaveLength(31);
     expect(VENUES.map((v) => v.id)).toEqual([
       'corner-pizza',
       'bay-buffet',
@@ -137,7 +138,10 @@ describe('關卡資料', () => {
     } as const;
     for (const v of VENUES) {
       const levels = levelsOf(v.id);
-      expect(levels.map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6].map((i) => `${prefix[v.id]}-${i}`));
+      const count = v.id === 'corner-pizza' ? 7 : 6;
+      expect(levels.map((l) => l.id)).toEqual(
+        Array.from({ length: count }, (_, i) => `${prefix[v.id]}-${i + 1}`),
+      );
       levels.forEach((l, i) => {
         expect(levelById(l.id)).toBe(l);
         expect(l.index).toBe(i + 1);

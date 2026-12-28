@@ -22,6 +22,7 @@ import l43 from '../../../docs/levels/data/4-3.json' with { type: 'json' };
 import l44 from '../../../docs/levels/data/4-4.json' with { type: 'json' };
 import l45 from '../../../docs/levels/data/4-5.json' with { type: 'json' };
 import l46 from '../../../docs/levels/data/4-6.json' with { type: 'json' };
+import l47 from '../../../docs/levels/data/4-7.json' with { type: 'json' };
 import l51 from '../../../docs/levels/data/5-1.json' with { type: 'json' };
 import l52 from '../../../docs/levels/data/5-2.json' with { type: 'json' };
 import l53 from '../../../docs/levels/data/5-3.json' with { type: 'json' };
@@ -99,6 +100,7 @@ export const RAW_LEVELS = [
   l44,
   l45,
   l46,
+  l47,
   l51,
   l52,
   l53,

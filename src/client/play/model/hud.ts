@@ -40,13 +40,17 @@ const read = <T>(entities: Entities, key: string): T | undefined =>
 const COOKED = { boil: '煮好的', stirfry: '炒好的', grill: '煎好的', fry: '炸好的', bake: '烤好的' } as const;
 
 const pieceName = (p: Part): string => {
-  const name = INGREDIENTS[ingredientOf(p)] ?? p;
-  if (isBreaded(p)) return `裹粉的${isCut(p) ? '切好的' : ''}${name}`;
-  return isCut(p) ? `切好的${name}` : name;
+  if (p === 'bake(dough)') return '預烤餅底';
+  const inner = parsePart(p);
+  const name = INGREDIENTS[ingredientOf(inner.item)] ?? inner.item;
+  if (inner.process && inner.process !== 'pour') return COOKED[inner.process] + name;
+  if (isBreaded(inner.item)) return `裹粉的${isCut(inner.item) ? '切好的' : ''}${name}`;
+  return isCut(inner.item) ? `切好的${name}` : name;
 };
 
 export function partName(part: Part): string {
   if (part === BURNT) return '燒焦了';
+  if (part === 'bake(dough)') return '預烤餅底';
   const { process, item } = parsePart(part);
   if (item.includes('&')) {
     const names = splitMix(item).map(pieceName).join('＋');
@@ -93,11 +97,17 @@ export const partSteps = (recipe: string): PartStep[] => {
   if (def.assemble) {
     const { needs, process } = def.assemble;
     return needs.map((part, i) => {
-      const raw = ingredientOf(part);
+      const inner = parsePart(part);
+      const raw = ingredientOf(inner.item);
       return {
         item: raw,
         name: INGREDIENTS[raw] ?? raw,
-        steps: [...(isCut(part) ? ['切'] : []), ...(i === needs.length - 1 ? [STEPS[process]] : [])],
+        steps: [
+          ...(isCut(inner.item) ? ['切'] : []),
+          ...(isBreaded(inner.item) ? ['沾粉'] : []),
+          ...(inner.process ? [STEPS[inner.process]] : []),
+          ...(i === needs.length - 1 ? [STEPS[process]] : []),
+        ],
       };
     });
   }
@@ -135,7 +145,10 @@ export const menuOf = (level: LevelDef): string[] => [
 function coachMix(entities: Entities, level: LevelDef, recipe: string, held: Item | undefined): string {
   const { assemble, parts, container } = recipeOf(recipe);
   const { base, needs, process } = assemble!;
-  const name = (p: Part) => INGREDIENTS[ingredientOf(p)] ?? p;
+  const baseInner = parsePart(base);
+  const parbake = baseInner.process !== null;
+  const rawBase = baseInner.item;
+  const name = (p: Part) => (p === 'bake(dough)' ? '預烤餅底' : (INGREDIENTS[ingredientOf(p)] ?? p));
   const oven = WHERE[process];
   const ware = container ? WARE[level.container ?? container] : null;
   const send = level.service === 'table' ? '端到客人的桌子' : '點出餐口送出去';
@@ -147,12 +160,15 @@ function coachMix(entities: Entities, level: LevelDef, recipe: string, held: Ite
     return held.c.includes(done) ? send : `點烤好的${recipeOf(recipe).name}，把它盛起來`;
   }
   const out: Part[] = [];
-  let [cooked, cooking, dish] = [false, false, false];
+  let [cooked, cooking, dish, parCooked, parCooking] = [false, false, false, false, false];
   for (const [key, value] of entities) {
     if (key[0] !== 's') continue;
     const s = value as unknown as StationWire;
     if (s.cook) {
-      if (s.cook.k === undefined) cooked = true;
+      if (parbake && s.cook.p === rawBase) {
+        if (s.cook.k === undefined) parCooked = true;
+        else parCooking = true;
+      } else if (s.cook.k === undefined) cooked = true;
       else cooking = true;
     }
     if (s.i?.t === 'food' && s.i.p !== BURNT) out.push(s.i.p);
@@ -163,6 +179,7 @@ function coachMix(entities: Entities, level: LevelDef, recipe: string, held: Ite
     const { p } = held;
     if (p === BURNT) return '燒焦了，拿去垃圾桶丟掉';
     if (p === done) return ware ? `點${ware}，把料裝進去` : send;
+    if (parbake && p === rawBase) return `點${oven}，先把餅底空烤`;
     if (splitMix(p)[0] === base) {
       const next = lacks(p)[0];
       return next ? `放到空檯面上，再把${partName(next)}疊上去` : `點${oven}，放進去${STEPS[process]}`;
@@ -170,13 +187,19 @@ function coachMix(entities: Entities, level: LevelDef, recipe: string, held: Ite
     if (needs.includes(`${p}+`)) return '點砧板，會自動切好';
     return doughs.some((d) => lacks(d).includes(p))
       ? `點檯面上的${name(base)}，把${name(p)}疊上去`
-      : `先放到空檯面上，再去拿${name(base)}`;
+      : `先放到空檯面上，再去拿${parbake ? name(rawBase) : name(base)}`;
   }
   if (dish) return `點裝好的${ware ?? '餐點'}，再${send}`;
   if ((cooked || cooking) && ware) return `${STEPS[process]}好前先去拿一個${ware}`;
   // 最接近做好的那一份
   const best = [...doughs].sort((a, b) => lacks(a).length - lacks(b).length)[0];
-  if (!best) return `點${name(base)}箱，拿一份${name(base)}`;
+  if (!best) {
+    if (parCooked) return `點${oven}，取出${name(base)}`;
+    if (parCooking) return `等${name(base)}預烤好`;
+    return parbake
+      ? `點${name(rawBase)}箱，拿一份${name(rawBase)}先空烤`
+      : `點${name(base)}箱，拿一份${name(base)}`;
+  }
   const next = lacks(best)[0];
   if (!next) return `點疊好的${name(base)}，拿去${STEPS[process]}`;
   if (out.includes(next)) return `點${partName(next)}，拿去疊在${name(base)}上`;

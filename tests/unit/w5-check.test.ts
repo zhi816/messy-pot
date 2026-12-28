@@ -84,7 +84,7 @@ describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）
       .filter((f) => /^\d+-\d+\.json$/.test(f))
       .sort()
       .map((f) => f.replace('.json', ''));
-    expect(ids).toHaveLength(30);
+    expect(ids).toHaveLength(31);
     const results = pyCheck(ids.map(readRaw));
     ids.forEach((id, i) => {
       expect(results[i], `${id} 不該有錯`).toEqual([]);

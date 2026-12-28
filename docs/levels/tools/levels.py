@@ -124,14 +124,17 @@ def work_recipe(m, r):
             best = min(best, t); continue
         if rc.get('cook'):
             asm = m.near(c, m.by['counter'])
+            has_parbake = rc['cook'] == 'bake' and any('bake' in part['steps'] for part in rc['parts'])
             for part in rc['parts']:
                 s = m.near(c, m.by['crate:' + part['item']]); n, c = m.to(c, s); t += walk(n) + A
                 for st in part['steps']:
                     p = PROC[st]; s = m.near(c, m.by[p['station']]); n, c = m.to(c, s)
-                    t += walk(n) + A + p['sec'] * (1 if p['attended'] else WK['unattendedRatio'])
+                    sec = 5.0 if (has_parbake and st == 'bake') else p['sec']
+                    t += walk(n) + A + sec * (1 if p['attended'] else WK['unattendedRatio'])
                 n, c = m.to(c, asm); t += walk(n) + A
             p = PROC[rc['cook']]; ov = m.near(c, m.by[p['station']]); n, c = m.to(c, ov)
-            t += walk(n) + A + p['sec'] * (1 if p['attended'] else WK['unattendedRatio'])
+            sec = 6.0 if has_parbake else p['sec']
+            t += walk(n) + A + sec * (1 if p['attended'] else WK['unattendedRatio'])
             ra = m.near(c, m.by['rack']); n, c = m.to(c, ra); t += walk(n) + A
             n, c = m.to(c, ov); t += walk(n) + A
             n, _ = m.to(c, sv); t += walk(n) + A

@@ -99,7 +99,7 @@ describe('W20：地圖檢查工具 docs/levels/tools/audit.py', () => {
   const rows = pyAudit(all);
 
   it('一定要過：現有 30 關每個 =、D、W 都走得到，且需要洗盤子的關都有水槽和盤架', () => {
-    expect(rows).toHaveLength(30);
+    expect(rows).toHaveLength(31);
     for (const row of rows) {
       expect(row.errors, row.id).toEqual([]);
       expect(row.unreachableCounters, row.id).toEqual([]);

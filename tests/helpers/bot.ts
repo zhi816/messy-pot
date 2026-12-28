@@ -59,8 +59,14 @@ type Found<T> = { x: T; at: Station | null };
 interface Assembly {
   base: Part;
   process: Process;
-  /** 檯面上或手上的生組合物（null = 還沒拿麵團） */
+  /** 檯面上或手上的生組合物（null = 還沒拿麵團／還沒預烤好） */
   built: Found<Part> | null;
+  /** 兩段烤：預烤餅底烤好在烤箱裡待取 */
+  baseReady?: Station | null;
+  /** 兩段烤：空麵糰正在烤箱裡預烤中 */
+  baseCooking?: boolean;
+  /** 兩段烤：生麵糰放在檯面上待進烤箱 */
+  baseRaw?: Station | null;
   /** 還差哪些切好／生配料 */
   todo: { part: Part; ready: Station | 'box' | null; stage: Station | null; missing: boolean }[];
 }
@@ -201,7 +207,6 @@ class Turn {
       return pa[0] === pb[0] && pa.length === pb.length && pa.every((x) => pb.includes(x));
     };
     const fitsAsm = (asm: NonNullable<RecipeDef['assemble']>, p: Part): boolean => {
-      if (parsePart(p).process !== null) return false;
       const pieces = splitMix(p);
       return (
         pieces[0] === asm.base &&
@@ -295,11 +300,36 @@ class Turn {
                 if (rawFound) return { part: tp, ready: null, stage: rawFound.at, missing: false };
                 return { part: tp, ready: null, stage: null, missing: true };
               });
+              let baseReady: Station | null = null;
+              let baseCooking = false;
+              let baseRaw: Station | null = null;
+              const baseInner = parsePart(asmDef.base);
+              if (!built && baseInner.process) {
+                const parCook = take(cooks, (f) => f.x === asmDef.base);
+                if (parCook) {
+                  if (isReady(baseInner.process, this.at(parCook.at!).cook!, tick)) baseReady = parCook.at;
+                  else baseCooking = true;
+                } else {
+                  const rawBase = take(foods, (f) => f.x === baseInner.item);
+                  if (rawBase) {
+                    if (rawBase.at) baseRaw = rawBase.at;
+                    else baseCooking = true; // 有人正拿著生麵糰要去烤
+                  }
+                }
+              }
               const completeRaw = built && todo.length === 0 && sameMix(built.x, item);
               return {
                 ...none,
                 stage: completeRaw ? built.at : null,
-                asm: { base: asmDef.base, process: asmDef.process, built, todo },
+                asm: {
+                  base: asmDef.base,
+                  process: asmDef.process,
+                  built,
+                  baseReady,
+                  baseCooking,
+                  baseRaw,
+                  todo,
+                },
               };
             }
             if (!process && !isCut(item) && !isBreaded(item)) return { ...none, ready: 'box' as const };
@@ -632,11 +662,20 @@ class Turn {
     for (const { rest } of this.dishes) {
       for (const r of rest) {
         if (r.asm) {
-          const { base, process, built, todo } = r.asm;
+          const { base, process, built, baseReady, baseCooking, baseRaw, todo } = r.asm;
+          const baseInner = parsePart(base);
           if (built && todo.length === 0 && built.at && !this.at(built.at).w && this.go(built.at)) {
             if (this.freeStove(process, built.x)) return built.at.id;
           }
-          if (!built && this.freeCounters > 0) {
+          if (!built && baseInner.process) {
+            if (baseReady && this.freeCounters > 0 && this.go(baseReady)) return baseReady.id;
+            if (baseRaw && this.freeStove(baseInner.process, baseInner.item) && this.go(baseRaw))
+              return baseRaw.id;
+            if (!baseReady && !baseCooking && !baseRaw && this.freeStove(baseInner.process, baseInner.item)) {
+              const box = this.nearest((s) => s.kind === 'box' && s.item === baseInner.item, true);
+              if (box) return box;
+            }
+          } else if (!built && this.freeCounters > 0) {
             const box = this.nearest((s) => s.kind === 'box' && s.item === base, true);
             if (box) return box;
           }
@@ -644,6 +683,8 @@ class Turn {
             for (const tp of todo) {
               if (tp.ready && tp.ready !== 'box' && this.go(tp.ready)) return tp.ready.id;
             }
+          }
+          if (built?.at || baseCooking || baseReady) {
             for (const tp of todo) {
               if (tp.stage && !this.at(tp.stage).w && this.go(tp.stage) && this.freeBoard())
                 return tp.stage.id;

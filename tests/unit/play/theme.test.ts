@@ -244,7 +244,7 @@ describe('第一間新店面（4-1）', () => {
 
   it('角落披薩和海灣自助餐的每一份料，每一步都有模型', () => {
     const late = LEVELS.filter((l) => ['4', '5'].includes(l.id[0]!));
-    expect(late).toHaveLength(12);
+    expect(late).toHaveLength(13);
     const subsets = (all: readonly string[]) =>
       Array.from({ length: 2 ** all.length }, (_, k) => all.filter((_, i) => (k >> i) & 1));
     const parts = new Set<string>([BURNT]);

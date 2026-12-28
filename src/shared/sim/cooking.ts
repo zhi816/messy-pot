@@ -17,12 +17,19 @@ import { BURNT, type Cooking, type Part, type Process, type Work } from './types
 
 export type HeatState = 'cooking' | 'done' | 'warn' | 'burnt';
 
-export const cookTicks = (process: Process): number =>
-  process === 'pour' ? RULES.pourTicks : RULES.cookTicks;
+/** 烹調所需 tick：飲料 4s；兩段烘烤依內容區分空餅底 5s／鋪料二烤 6s；一般單烤與其他烹調 10s */
+export const cookTicks = (process: Process, item?: Part): number => {
+  if (process === 'pour') return RULES.pourTicks;
+  if (process === 'bake' && item !== undefined) {
+    if (item === 'dough') return RULES.parbakeTicks;
+    if (splitMix(item).some((piece) => parsePart(piece).process === 'bake')) return RULES.rebakeTicks;
+  }
+  return RULES.cookTicks;
+};
 
 export function heatState(process: Process, c: Cooking, tick: number): HeatState {
   if (c.k === undefined) return 'done';
-  const over = tick - c.k - cookTicks(process);
+  const over = tick - c.k - cookTicks(process, c.p);
   if (over < 0) return 'cooking';
   if (process === 'pour' || over < RULES.warnTicks) return 'done';
   return over < RULES.burnTicks ? 'warn' : 'burnt';
@@ -62,6 +69,11 @@ export class Menu {
       for (const part of dish.parts) {
         const { process, item } = parsePart(part);
         for (const piece of splitMix(item)) {
+          const inner = parsePart(piece);
+          if (inner.process) {
+            const innerKey = `${inner.process}/${inner.item}`;
+            this.batches.set(innerKey, Math.max(this.batches.get(innerKey) ?? 1, dish.batch));
+          }
           if (isBreaded(piece)) {
             const pre = piece.slice(0, -1);
             this.breads.add(pre);
@@ -94,12 +106,7 @@ export class Menu {
 
   /** 先組合再烤：把 addItem 疊到 baseItem 上；可以的話回傳合併後的規範化 Part，不行回傳 null */
   canCombine(baseItem: Part, addItem: Part): Part | null {
-    if (
-      baseItem === BURNT ||
-      addItem === BURNT ||
-      parsePart(baseItem).process !== null ||
-      parsePart(addItem).process !== null
-    ) {
+    if (baseItem === BURNT || addItem === BURNT || parsePart(addItem).process !== null) {
       return null;
     }
     const basePieces = splitMix(baseItem);
@@ -113,7 +120,7 @@ export class Menu {
 
   /** 這份生料是不是某道「先組合再烤」料理的半成品（還沒湊齊不能進烤箱） */
   isIncomplete(process: Process, item: Part): boolean {
-    if (item === BURNT || parsePart(item).process !== null) return false;
+    if (item === BURNT) return false;
     const pieces = splitMix(item);
     return this.dishes.some(
       (d) =>

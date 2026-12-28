@@ -1,7 +1,7 @@
 import type { Json } from '../../../shared/entities.ts';
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
-import { recipeOf } from '../../../shared/recipes.ts';
+import { parsePart, recipeOf, splitMix } from '../../../shared/recipes.ts';
 import { cookTicks, heatState, workDone } from '../../../shared/sim/cooking.ts';
 import type { Process, StationWire } from '../../../shared/sim/types.ts';
 import {
@@ -499,7 +499,16 @@ export class Overlay {
     const process = s.item as Process;
     const state = heatState(process, wire.cook, tick);
     if (state === 'cooking') {
-      this.pie(at, 14, (tick - (wire.cook.k ?? tick)) / cookTicks(process), MOOD.yellow);
+      this.pie(at, 14, (tick - (wire.cook.k ?? tick)) / cookTicks(process, wire.cook.p), MOOD.yellow);
+      if (process === 'bake') {
+        const stage =
+          wire.cook.p === 'dough'
+            ? '1/2'
+            : splitMix(wire.cook.p).some((x) => parsePart(x).process === 'bake')
+              ? '2/2'
+              : null;
+        if (stage) this.text(stage, at.x, at.y - 22, 11 * u, CREAM, INK);
+      }
     } else if (state === 'done') {
       this.dot({ x: at.x + 12, y: at.y - 8 }, 9, MOOD.green, CREAM);
       this.tickMark({ x: at.x + 12, y: at.y - 8 }, 4.5);

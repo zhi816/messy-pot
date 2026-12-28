@@ -228,7 +228,7 @@ describe('經典菜單第二批（W4）：價錢與資料定義', () => {
   });
 
   it('現有 30 關與阿嬤自助餐（3-1～3-6）規則未變', () => {
-    expect(LEVELS).toHaveLength(30);
+    expect(LEVELS).toHaveLength(31);
     for (const v of ['alley-diner', 'breakfast-shop', 'granny-buffet'] as const) {
       expect(LEVELS.filter((l) => l.venue === v)).toHaveLength(6);
     }

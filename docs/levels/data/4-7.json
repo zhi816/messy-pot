@@ -1,0 +1,180 @@
+{
+  "id": "4-7",
+  "venue": "corner-pizza",
+  "index": 7,
+  "name": "金黃雙烤爐",
+  "service": "table",
+  "grid": [
+    "#12=T####E##",
+    "O....=,,,,,#",
+    "O....=,hth,#",
+    "O....W,,,,,#",
+    "C.....,hth,#",
+    "C....=,,,,,#",
+    "D.....,hth,#",
+    "##34==L#####"
+  ],
+  "crates": {
+    "1": "dough",
+    "2": "tomato",
+    "3": "mozzarella",
+    "4": "mushroom"
+  },
+  "tables": [
+    {
+      "kind": "square",
+      "at": [
+        8,
+        2
+      ],
+      "size": [
+        1,
+        1
+      ]
+    },
+    {
+      "kind": "square",
+      "at": [
+        8,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ]
+    },
+    {
+      "kind": "square",
+      "at": [
+        8,
+        6
+      ],
+      "size": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spawns": [
+    [
+      2,
+      2
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      3,
+      5
+    ]
+  ],
+  "features": {
+    "wash": true,
+    "fire": true
+  },
+  "orderCycle": [
+    [
+      "parbaked-margherita"
+    ],
+    [
+      "parbaked-mushroom-pizza"
+    ],
+    [
+      "parbaked-margherita",
+      "cola"
+    ],
+    [
+      "parbaked-mushroom-pizza",
+      "cola"
+    ]
+  ],
+  "teaches": "餅皮先空烤 5 秒成預烤餅底，取出放料再回爐烤 6 秒",
+  "size": [
+    12,
+    8
+  ],
+  "generated": {
+    "rulesVersion": 6,
+    "levelSec": 180,
+    "players": {
+      "1": {
+        "intervalSec": 62.5,
+        "orders": 2,
+        "fullScore": 175,
+        "stars": [
+          50,
+          95,
+          150
+        ]
+      },
+      "2": {
+        "intervalSec": 34.7,
+        "orders": 5,
+        "fullScore": 455,
+        "stars": [
+          90,
+          170,
+          275
+        ]
+      },
+      "3": {
+        "intervalSec": 26.1,
+        "orders": 6,
+        "fullScore": 555,
+        "stars": [
+          150,
+          290,
+          465
+        ]
+      },
+      "4": {
+        "intervalSec": 22.3,
+        "orders": 8,
+        "fullScore": 760,
+        "stars": [
+          200,
+          385,
+          620
+        ]
+      }
+    },
+    "workSec": {
+      "parbaked-margherita": 42.684,
+      "parbaked-mushroom-pizza": 51.151,
+      "cola": 6.241
+    },
+    "patienceSec": [
+      106.7,
+      127.9,
+      122.3,
+      143.5
+    ]
+  },
+  "starTune": {
+    "1": [
+      0.2857,
+      0.5429,
+      0.8571
+    ],
+    "2": [
+      0.1978,
+      0.3736,
+      0.6044
+    ],
+    "3": [
+      0.2703,
+      0.5225,
+      0.8378
+    ],
+    "4": [
+      0.2632,
+      0.5066,
+      0.8158
+    ]
+  }
+}

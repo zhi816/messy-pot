@@ -31,7 +31,8 @@
     "3": { "load": 0.88, "patienceFactor": 1.00, "levelSec": 240 },
     "4": { "load": 0.88, "patienceFactor": 0.95, "levelSec": 240 },
     "5": { "load": 0.98, "patienceFactor": 0.90, "levelSec": 240 },
-    "6": { "load": 1.08, "patienceFactor": 0.80, "levelSec": 240 }
+    "6": { "load": 1.08, "patienceFactor": 0.80, "levelSec": 240 },
+    "7": { "load": 0.80, "patienceFactor": 1.00, "levelSec": 180 }
   },
   "work": { "walkCellsPerSec": 4.2, "walkFactor": 1.1, "actionSec": 0.6, "unattendedRatio": 0.5 },
   "patience": { "timesWork": 2.5, "minSec": 45, "maxSec": 150 },

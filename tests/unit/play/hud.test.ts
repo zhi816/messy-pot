@@ -250,9 +250,9 @@ describe('選關與結算', () => {
 
   it('測試版：沒做完的關顯示即將開放，只開放 12 關；星數上限不算鎖住的', () => {
     const list = levelViews('corner-pizza', null, new Map());
-    expect(list.map((c) => c.open)).toEqual([true, true, true, true, true, true]);
-    expect(list.map((c) => c.soon)).toEqual([false, false, false, false, false, false]);
-    expect(list.map((c) => c.need)).toEqual(Array(6).fill(null));
+    expect(list.map((c) => c.open)).toEqual([true, true, true, true, true, true, false]);
+    expect(list.map((c) => c.soon)).toEqual([false, false, false, false, false, false, true]);
+    expect(list.map((c) => c.need)).toEqual(Array(7).fill(null));
     const bay = levelViews('bay-buffet', null, new Map());
     expect(bay.map((c) => c.open)).toEqual([true, true, true, true, true, true]);
     expect(bay.map((c) => c.soon)).toEqual([false, false, false, false, false, false]);
@@ -268,7 +268,7 @@ describe('選關與結算', () => {
   it('正式版：沒過前一關就鎖住，並說要過哪一關；已有舊紀錄保持開啟', () => {
     Object.assign(RELEASE, { openAll: false, soon: [] });
     const list = levelViews('corner-pizza', null, new Map());
-    expect(list.map((l) => l.open)).toEqual([true, false, false, false, false, false]);
+    expect(list.map((l) => l.open)).toEqual([true, false, false, false, false, false, false]);
     expect(list[1]!.need).toBe(list[0]!.level.name);
     const pizzaOne = { level: '4-1', stars: 2, score: 90, crew: 2, mates: [] };
     expect(levelViews('corner-pizza', null, new Map([['4-1', pizzaOne]]))[1]!.open).toBe(true);

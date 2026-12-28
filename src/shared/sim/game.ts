@@ -1336,7 +1336,7 @@ export class Game {
       const st = this.kitchen.at(station.id);
       if (st.cook?.k === undefined || st.fire) continue;
       const process = station.item as Process;
-      const over = this.tick - st.cook.k - cookTicks(process);
+      const over = this.tick - st.cook.k - cookTicks(process, st.cook.p);
       const at = { id: station.id };
       if (over === 0) this.emit('cooked', null, at);
       if (process === 'pour') continue;
