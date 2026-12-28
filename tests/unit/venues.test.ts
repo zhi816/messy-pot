@@ -275,6 +275,12 @@ describe('半場變化', () => {
     expect(before).not.toContain('beef-noodles');
     expect(names(b.run(1))).toContain('half');
     expect(b.station(late[0]!.id).off).toBeUndefined();
+    // 1-6 4P 加密後上半場不送餐會把同時單量佔滿到停單線，先出掉一單讓下半場新客進門
+    const first = b.orders[0]!;
+    for (const r of first.r) {
+      b.give(dish(r));
+      b.use(first.at!);
+    }
     const mark = b.events.length;
     b.run(1500);
     const after = b.events.slice(mark).flatMap((e) => (e.e === 'order' ? (e.x as { r: string[] }).r : []));
