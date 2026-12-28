@@ -73,9 +73,9 @@ PAL_11 = dict(
     pave='#c0bfb9',         # poured alley concrete base A (水泥地)
     paveB='#b2b1ab',        # subtle troweled repair patch / weathered drift
     paveDeep='#8c8a83',     # hairline cement cracks / subtle patch edges
-    road='#b5b4ae',         # seamless outer alley cement ground (matches pave closely!)
-    roadDeep='#86847d',
-    line='#dbd8d0',
+    road='#52575d',         # dark asphalt cross-street at alley intersection (柏油路!)
+    roadDeep='#3a3e44',     # dark asphalt wear / curb gutter shadow
+    line='#e8e5dc',         # crisp painted intersection road edge line
     pot='#a96444',          # copper-terracotta big soup pot body
     potDeep='#754029',
     red='#cf4c39',          # simmering tomato soup broth / carved tomato emblem
@@ -482,8 +482,8 @@ def awning_canopy_curved(w, depth=0.28, drop=0.16, stripes=16, slots=('trim', 'c
         x0 = -w / 2 + i * sw
         x1 = x0 + sw
         sl = slots[i % len(slots)]
-        # Slight alternating seam ridge (cloth panel feel!)
-        dip0 = 0.008 if i % 2 == 0 else 0.0
+        # Slight alternating seam ridge + deeper cloth drape fold!
+        dip0 = 0.018 if i % 2 == 0 else 0.004
         for j in range(ny_segs):
             sag0 = dip0 * math.sin(u[j] * math.pi)
             sag1 = dip0 * math.sin(u[j + 1] * math.pi)
@@ -529,15 +529,16 @@ def awning_canopy_curved(w, depth=0.28, drop=0.16, stripes=16, slots=('trim', 'c
         ax = -w / 2 + 0.08 + (w - 0.16) * (k / n_arms)
         out.append(post('woodDark', (ax, -0.01, -0.25), (ax, -depth + 0.055, -drop - 0.036), 0.022, 0.020, 8, k=2, mix=0.16))
         out += fbox('iron', 0.052, 0.026, 0.052, ax, -0.015, -0.25, mix=0.20)
-    # Visible curving rope tie-downs (綁繩) with knotted collar loops wrapping bamboo bar!
-    for sx in (-w / 2 + 0.10, w / 2 - 0.10):
-        out.append(post('rope', (sx - 0.014, -depth + 0.045, -drop - 0.030), (sx + 0.014, -depth + 0.045, -drop - 0.030), 0.021, 0.021, 10, k=2, mix=0.08))
+    # Visible curving rope tie-downs (綁繩) across brackets & corners wrapping bamboo bar!
+    rope_xs = np.linspace(-w / 2 + 0.14, w / 2 - 0.14, max(n_arms + 1, 3))
+    for sx in rope_xs:
+        out.append(post('rope', (sx - 0.016, -depth + 0.045, -drop - 0.030), (sx + 0.016, -depth + 0.045, -drop - 0.030), 0.022, 0.022, 10, k=2, mix=0.08))
         rope_pts = [
             (sx, -depth + 0.045, -drop - 0.030),
-            (sx * 0.99, -depth * 0.62, -drop - 0.125),
-            (sx * 0.985, -0.03, -0.22),
+            (sx * 0.992, -depth * 0.62, -drop - 0.130),
+            (sx * 0.988, -0.03, -0.22),
         ]
-        out += tapered_tube('rope', rope_pts, [0.011, 0.010, 0.011], sides=8, mix=0.10)
+        out += tapered_tube('rope', rope_pts, [0.012, 0.011, 0.012], sides=8, mix=0.10)
     return out
 
 
@@ -629,21 +630,64 @@ def poured_cement_floor(s):
     soft_crack(9.05, 2.85, 0.70, 0.25, 44, branch=False)
 
 
-def manhole_cover_round(r=0.29):
-    """silky 32-sided round cast-iron alley manhole cover sitting FLUSH directly on the cement ground (NO outer grey ring!)"""
+def manhole_cover_round(r=0.18):
+    """smaller, lighter weathered cast-iron round alley manhole cover sitting FLUSH on the cement ground"""
     m = 32  # >= 24!
     out = [
-        cap('iron', np.c_[disc(r, m)(0)[0], np.full(m, 0.0016)], (0, 0, 1), 0.26),
-        S.ring2('metalDark', (0, 0), r * 0.88, 0.015, 0.0028, n=m, mix=0.26),
-        S.ring2('metalDark', (0, 0), r * 0.52, 0.009, 0.0028, n=28, mix=0.32),
+        cap('wain', np.c_[disc(r, m)(0)[0], np.full(m, 0.0014)], (0, 0, 1), 0.28),
+        S.ring2('paveDeep', (0, 0), r * 0.88, 0.011, 0.0024, n=m, mix=0.18),
+        S.ring2('paveDeep', (0, 0), r * 0.52, 0.007, 0.0024, n=28, mix=0.20),
     ]
-    for d in (-0.11, -0.04, 0.04, 0.11):
-        span = math.sqrt(max(0.0, (r * 0.80) ** 2 - d * d))
-        out.append(S.line('slate', [(-span, d), (span, d)], 0.009, 0.0023, 0.18))
-        out.append(S.line('slate', [(d, -span), (d, span)], 0.009, 0.0023, 0.18))
+    for d in (-0.07, -0.025, 0.025, 0.07):
+        span = math.sqrt(max(0.0, (r * 0.78) ** 2 - d * d))
+        out.append(S.line('paveDeep', [(-span, d), (span, d)], 0.006, 0.0020, 0.22))
+        out.append(S.line('paveDeep', [(d, -span), (d, span)], 0.006, 0.0020, 0.22))
     for sx in (-r * 0.66, r * 0.66):
-        out.append(cap('slate', np.c_[rect(0.036, 0.018, 0.004, 1, at=(sx, 0))(0)[0], np.full(8, 0.0034)], (0, 0, 1), 0.48))
+        out.append(cap('cap', np.c_[rect(0.024, 0.012, 0.003, 1, at=(sx, 0))(0)[0], np.full(8, 0.0028)], (0, 0, 1), 0.24))
     return out
+
+
+def drain_grate_compact(w=0.44, d=0.26):
+    """compact roadside cast-iron slotted storm drain grate tucked against curb/wall (水溝蓋, NOT a floor divider!)"""
+    out = fbox('paveDeep', w + 0.03, d + 0.03, 0.006, 0, 0, 0.001, mix=0.26)
+    out += fbox('metalDark', w, d, 0.008, 0, 0, 0.002, mix=0.18)
+    for ox in np.linspace(-w * 0.40, w * 0.40, 7):
+        out += fbox('slate', 0.026, d - 0.04, 0.006, float(ox), 0, 0.0045, mix=0.24)
+    return out
+
+
+def alley_utility_pole(h=2.15):
+    """Taiwanese concrete alley utility pole (電線桿) with black/yellow warning bands, steel crossarm & ceramic insulators"""
+    out = [
+        post('cap', (0, 0, 0.0), (0, 0, h), 0.125, 0.095, 20, k=2, mix=0.10),
+        post('iron', (0, 0, 0.0), (0, 0, 0.08), 0.136, 0.136, 20, k=2, mix=0.18),
+    ]
+    # Classic Taiwanese black-and-yellow diagonal-stripe hazard collar near base
+    for i in range(4):
+        z0 = 0.24 + i * 0.11
+        sl = 'gold' if i % 2 == 0 else 'iron'
+        out.append(post(sl, (0, 0, z0), (0, 0, z0 + 0.11), 0.128, 0.126, 20, k=2, mix=0.06 if sl == 'gold' else 0.18))
+    # Iron climbing pegs
+    for i, cz in enumerate((0.92, 1.18, 1.44, 1.70)):
+        sx = -1 if i % 2 == 0 else 1
+        out.append(post('iron', (sx * 0.09, 0, cz), (sx * 0.17, 0, cz), 0.009, 0.009, 6, k=2))
+    # Steel crossarm & white ceramic pin insulators
+    out += fbox('iron', 0.72, 0.048, 0.048, 0, 0, h - 0.24, mix=0.20)
+    for ix in (-0.28, 0.0, 0.28):
+        out.append(post('trim', (ix, 0, h - 0.21), (ix, 0, h - 0.15), 0.024, 0.018, 12, k=2, mix=0.04))
+    return out
+
+
+def mini_warm_lantern(drop=0.08):
+    """small warm glowing round paper-glass stall lantern hanging cleanly under cart awning (小燈!)"""
+    return [
+        post('iron', (0, 0, 0.0), (0, 0, -drop), 0.005, 0.005, 6, k=2),
+        post('gold', (0, 0, -drop), (0, 0, -drop - 0.022), 0.026, 0.030, 12, k=2, mix=0.06),
+        S.blob('bulb', (0, 0, -drop - 0.068), (0.056, 0.056, 0.052), 18, 10, low=-0.95, mix=0.0),
+        post('lamp', (0, 0, -drop - 0.040), (0, 0, -drop - 0.046), 0.058, 0.058, 18, k=2, mix=0.06),
+        post('lamp', (0, 0, -drop - 0.090), (0, 0, -drop - 0.096), 0.056, 0.056, 18, k=2, mix=0.06),
+        post('gold', (0, 0, -drop - 0.114), (0, 0, -drop - 0.128), 0.020, 0.012, 10, k=2, mix=0.08),
+    ]
 
 
 # ------------------------------------------------------------------ stall bulbs, brick wall, integrated push handles & corner props
@@ -933,10 +977,26 @@ def shop_1_1():
         PAL_11,
     )
 
-    # 1. SEAMLESS POURED CEMENT FLOOR (水泥地 — NO divider strip, NO checkerboard grid, NO trench drain!)
+    # 1. SEAMLESS POURED CEMENT ALLEY + REAL ASPHALT CROSS-STREET (柏油路) + COMPACT ROADSIDE DRAIN GRATES (水溝蓋) + SMALLER LIGHTER MANHOLE!
     poured_cement_floor(s)
-    # Silky 32-sided round manhole cover in front alley
-    s.put(manhole_cover_round(0.29), 2.30, 6.50, 0.0, 0, to='out')
+    # Dark asphalt road wrapping the intersection across the front (z>=6.60) and far-right cross-lane (x>=9.65)
+    s.out.append(S.quad('road', [(*s.xy(-8.0, 6.60), -0.0005), (*s.xy(16.0, 6.60), -0.0005),
+                                 (*s.xy(16.0, 10.5), -0.0005), (*s.xy(-8.0, 10.5), -0.0005)], (0, 0, 1), 0.12))
+    s.out.append(S.quad('road', [(*s.xy(9.65, -4.5), -0.0005), (*s.xy(16.0, -4.5), -0.0005),
+                                 (*s.xy(16.0, 7.0), -0.0005), (*s.xy(9.65, 7.0), -0.0005)], (0, 0, 1), 0.12))
+    # Stone curb step & crisp white painted edge stripe along intersection asphalt edge
+    s.out += fbox('mortar', 24.0 * T, 0.14, 0.018, float(s.xy(4.0, 6.53)[0]), float(s.xy(0, 6.53)[1]), 0.006, mix=0.14)
+    s.out.append(S.quad('line', [(*s.xy(-6.0, 6.72), 0.0008), (*s.xy(9.50, 6.72), 0.0008),
+                                 (*s.xy(9.50, 6.80), 0.0008), (*s.xy(-6.0, 6.80), 0.0008)], (0, 0, 1), 0.04))
+    s.out += fbox('mortar', 0.14, 11.2 * T, 0.018, float(s.xy(9.58, 0)[0]), float(s.xy(0, 1.0)[1]), 0.006, mix=0.14)
+    s.out.append(S.quad('line', [(*s.xy(9.80, -1.0), 0.0008), (*s.xy(9.88, -1.0), 0.0008),
+                                 (*s.xy(9.88, 6.72), 0.0008), (*s.xy(9.80, 6.72), 0.0008)], (0, 0, 1), 0.04))
+    # Compact roadside cast-iron storm drain grates (水溝蓋) tucked cleanly against road curb!
+    s.put(drain_grate_compact(0.46, 0.24), -1.90, 6.38, 0.0, 0, to='out')
+    s.put(drain_grate_compact(0.46, 0.24), 5.65, 6.38, 0.0, 0, to='out')
+    s.put(drain_grate_compact(0.44, 0.24), 9.38, 3.65, 0.0, 90, to='out')
+    # Smaller, lighter weathered round manhole cover sitting flush on cement
+    s.put(manhole_cover_round(0.18), 2.30, 6.30, 0.0, 0, to='out')
 
     # 2. BACK WALL — NEIGHBOR'S CLOSED CORRUGATED STEEL ROLLING SHUTTER (鄰居鐵捲門)
     bx = lambda c: float(s.xy(c, 0)[0])
@@ -966,12 +1026,31 @@ def shop_1_1():
     s.glass.append(S.quad('glass', [(bx(-0.14) - 0.04, by - 0.125, 0.54), (bx(-0.14) + 0.04, by - 0.125, 0.54), (bx(-0.14) + 0.04, by - 0.125, 0.62), (bx(-0.14) - 0.04, by - 0.125, 0.62)], (0, -1, 0), 0.1))
     s.shade.append(K.shade(np.array([(bx(-6.8), by - 0.02), (bx(14.8), by - 0.02)]), np.array([(0, -1), (0, -1)]), 0.22, 0.0024))
 
-    # Side alley neighbor building facades: weathered stucco with subtle stone coping & clean brick wainscot (NO mystery bare red-brown block!)
-    s.out += move(fbox('wall', 1.4, 6.2 * T, 1.55, 0, 0, 0.775, mix=0.14), t=(bx(-5.60), float(s.xy(0, 3.0)[1]), 0.0))
-    s.out += move(fbox('wain', 1.48, 6.26 * T, 0.44, 0, 0, 0.22, mix=0.16), t=(bx(-5.60), float(s.xy(0, 3.0)[1]), 0.0))
-    s.out += move(fbox('cap', 1.52, 6.30 * T, 0.06, 0, 0, 0.47, mix=0.14), t=(bx(-5.60), float(s.xy(0, 3.0)[1]), 0.0))
-    s.out += move(fbox('wall', 1.8, 5.2 * T, 1.65, 0, 0, 0.825, mix=0.14), t=(bx(12.85), float(s.xy(0, 2.4)[1]), 0.0))
-    s.out += move(fbox('wain', 1.86, 5.26 * T, 0.42, 0, 0, 0.21, mix=0.16), t=(bx(12.85), float(s.xy(0, 2.4)[1]), 0.0))
+    # Side alley neighbor building facades forming a TRUE narrow alley around guest queue x=-1!
+    # Left brick wall brought INSIDE 844x390 & 667x325 left margin (x=-2.95, backing strictly behind brick face!)
+    s.out += move(fbox('wall', 1.4, 7.0 * T, 1.52, -0.72, 0, 0.76, mix=0.14), t=(bx(-2.95), float(s.xy(0, 3.1)[1]), 0.0))
+    s.out += move(fbox('cap', 1.50, 7.08 * T, 0.06, -0.72, 0, 1.54, mix=0.14), t=(bx(-2.95), float(s.xy(0, 3.1)[1]), 0.0))
+    Rz_left_in = np.array([[0., -1., 0.], [1., 0., 0.], [0., 0., 1.]])
+    s.out += move(brick_courses(0.0, 0.0, 6.8 * T, 0.92, rows=8, cols=10), Rz_left_in, (bx(-2.95), float(s.xy(0, 3.1)[1]), 0.0))
+    # Utility pole (電線桿) with black/yellow stripes clearly visible inside the left alley margin — power wires stay strictly LEFT of cart (x <= -0.3)!
+    pole_x, pole_z = -2.62, 5.25
+    s.put(alley_utility_pole(2.05), pole_x, pole_z, 0.0, 0, to='out')
+    px_w, py_w = s.xy(pole_x, pole_z)
+    for ox_wire, tx_wire in ((-0.26, -2.75), (0.0, -1.65), (0.26, -0.55)):
+        pts_w = []
+        p_end = np.array([bx(tx_wire), by + 0.02, 1.78])
+        p_start = np.array([px_w + ox_wire, py_w, 1.88])
+        for k in range(11):
+            t_w = k / 10.0
+            pp = p_start * (1 - t_w) + p_end * t_w
+            pp[2] -= 0.14 * 4 * t_w * (1 - t_w)
+            pts_w.append(pp)
+        s.out += tapered_tube('iron', pts_w, [0.008] * len(pts_w), sides=6, mix=0.22)
+    # Right neighbor brick building wall tucked along the cross-lane (backing strictly behind brick face!)
+    s.out += move(fbox('wall', 1.8, 5.4 * T, 1.65, 0.92, 0, 0.825, mix=0.14), t=(bx(11.14), float(s.xy(0, 2.3)[1]), 0.0))
+    s.out += move(fbox('cap', 1.90, 5.48 * T, 0.06, 0.92, 0, 1.68, mix=0.14), t=(bx(11.14), float(s.xy(0, 2.3)[1]), 0.0))
+    Rz_right_in = np.array([[0., 1., 0.], [-1., 0., 0.], [0., 0., 1.]])
+    s.out += move(brick_courses(0.0, 0.0, 5.2 * T, 0.90, rows=8, cols=8), Rz_right_in, (bx(11.14), float(s.xy(0, 2.3)[1]), 0.0))
 
     # 3. CURVED CREAM CANVAS AWNING (米白帆布棚 — lifted slightly so full carved signboard shows cleanly!)
     aw_w = 7.90 * T
@@ -979,6 +1058,9 @@ def shop_1_1():
     # Right brick-wall awning starts cleanly RIGHT of the cantilevered soup-pot sign (x=9.65..11.65) -> ZERO overlap!
     s.solid += move(awning_canopy_curved(1.98 * T, depth=0.25, drop=0.14, stripes=5, slots=('trim', 'cloth'), accent='woodPale'), t=(bx(10.65), by - 0.02, 1.16))
     s.solid += stall_bulbs((bx(0.55), by - 0.19, 1.01), (bx(7.45), by - 0.19, 1.01), n=7, sag=0.04)
+    # 3 small warm glowing hanging stall lanterns (小燈!) tucked under the curved awning rail!
+    for lx_lan in (0.62, 4.00, 7.38):
+        s.solid += move(mini_warm_lantern(drop=0.05), t=(bx(lx_lan), by - 0.20, 1.01))
 
     # Back shutter carved wood signboard (湯碗 | 湯鍋 | 番茄 sculpted emblems — 100% unobstructed below valance!)
     s.solid += move(shutter_wood_signboard(), t=(bx(4.0), by - 0.020, 0.0))
@@ -1064,11 +1146,31 @@ def shop_1_1():
         s.solid.append(smooth_rivet('gold', ex + nx_s * 0.016, cy_f - 0.028, 0.082, r=0.011, normal=(nx_s, 0, 0)))
     # Continuous right longitudinal chassis beam unifying (7,1), (7,2)T, (7,3), (7,4), (7,5) into ONE wheeled cart!
     s.solid += fbox('woodDark', 0.082, 6.02 * T, 0.088, cx_r + 0.026, cy_r, 0.082, mix=0.16)
-    # Iron corner gusset plates with brass rivets along the front & corner beams
+    # Iron corner gusset plates, wooden mortise-and-tenon joinery pegs (木頭榫接!) & brass rivets along front beams
     for sx in (0.04, 1.04, 6.96, 7.96):
         ix, iy = s.xy(sx, 6.0)
         s.solid += fbox('iron', 0.070, 0.034, 0.11, ix, iy - 0.068, 0.085, mix=0.18)
         s.solid.append(smooth_rivet('gold', ix, iy - 0.086, 0.085, r=0.011, normal=(0, -1, 0)))
+    # Visible protruding mortise-and-tenon pegs & iron straps along front apron facing camera!
+    for sx in (1.02, 2.02, 5.98, 6.98):
+        ix, iy = s.xy(sx, 6.0)
+        s.solid += fbox('woodPale', 0.044, 0.036, 0.044, ix, iy - 0.072, 0.082, mix=0.06)
+        s.solid.append(smooth_rivet('woodDark', ix, iy - 0.091, 0.082, r=0.010, normal=(0, -1, 0)))
+    # Extra hanging wooden/metal soup ladles on a small iron rail along front-left apron (1.15..1.85, z=0.40)
+    lx_a0, ly_a0 = s.xy(1.12, 6.0)
+    lx_a1, ly_a1 = s.xy(1.88, 6.0)
+    s.solid.append(post('iron', (lx_a0, ly_a0 - 0.042, 0.41), (lx_a1, ly_a1 - 0.042, 0.41), 0.009, 0.009, 8, k=2, mix=0.18))
+    for cx_ld, sl_ld in ((1.30, 'metal'), (1.50, 'woodPale'), (1.70, 'metal')):
+        px_ld, py_ld = s.xy(cx_ld, 6.0)
+        s.solid.append(smooth_rivet('gold', px_ld, py_ld - 0.042, 0.41, r=0.010, normal=(0, -1, 0)))
+        s.solid.append(post('wood', (px_ld, py_ld - 0.052, 0.40), (px_ld, py_ld - 0.052, 0.19), 0.009, 0.008, 8, k=2, mix=0.08))
+        s.solid.append(S.blob(sl_ld, (px_ld, py_ld - 0.054, 0.16), (0.040, 0.024, 0.040), 16, 8, low=-0.7, mix=0.08))
+    # Twin front mini warm hanging lantern brackets at cart front corners (0.18, 5.95) & (7.82, 5.95)
+    for cx_fl, sign_x in ((0.18, -1), (7.82, 1)):
+        fx_l, fy_l = s.xy(cx_fl, 5.96)
+        s.solid += fbox('iron', 0.036, 0.036, 0.09, fx_l, fy_l - 0.030, 0.42, mix=0.18)
+        s.solid.append(post('iron', (fx_l, fy_l - 0.036, 0.44), (fx_l + sign_x * 0.10, fy_l - 0.09, 0.44), 0.008, 0.008, 8, k=2))
+        s.solid += move(mini_warm_lantern(drop=0.04), t=(fx_l + sign_x * 0.10, fy_l - 0.09, 0.44))
     for sx in (1.04, 6.96):
         ix, iy = s.xy(sx, 6.0)
         s.solid += fbox('iron', 0.056, 0.030, 0.44, ix, iy - 0.016, 0.27, mix=0.20)
@@ -1135,21 +1237,20 @@ def shop_1_1():
     s.put([cap('potDeep', np.c_[disc(0.115, 24)(0)[0], np.full(24, 0.016)], (0, 0, 1), 0.20), post('potDeep', (0, 0, 0), (0, 0, 0.016), 0.118, 0.108, 24, k=2)], 11.25, 0.42, 0.0, 0, to='out')
     s.put(S.pot_plant('leafy', 1.15, 1, 'pot'), 11.25, 0.42, 0.015, 0, to='out')
 
-    # Left neighbor shutter wall group (strictly x <= -1.8, WAY clear of guest queue x = -1!)
-    # Bicycle parked snugly along the neighbor rolling shutter (with kickstand, NOT floating mid-alley!)
-    s.put(S.drink_crates(2, slots=('red', 'water'), w=0.34, d=0.25, h=0.18), -3.25, 0.38, 0.0, 6, to='out')
-    s.put(S.stool_stack(4, 'water', 0.25), -2.55, 0.38, 0.0, -14, to='out')
-    s.put(S.folded_table(0.42), -1.85, 0.12, 0.0, 0, to='out')
-    s.put(smooth_alley_bicycle('water'), -2.42, 1.66, 0.0, 14, to='out')
-    s.put([cap('potDeep', np.c_[disc(0.105, 24)(0)[0], np.full(24, 0.014)], (0, 0, 1), 0.20), post('potDeep', (0, 0, 0), (0, 0, 0.014), 0.108, 0.098, 24, k=2)], -3.72, 0.50, 0.0, 0, to='out')
-    s.put(S.pot_plant('leafy', 1.05, 2, 'pot'), -3.72, 0.50, 0.014, 0, to='out')
+    # Left neighbor shutter wall group (tucked strictly between x=-2.90..-1.75 inside the cozy brick alley!)
+    s.put(S.drink_crates(2, slots=('red', 'water'), w=0.34, d=0.25, h=0.18), -2.52, 0.38, 0.0, 6, to='out')
+    s.put(S.stool_stack(4, 'water', 0.25), -2.02, 0.38, 0.0, -14, to='out')
+    s.put(S.folded_table(0.42), -1.35, 0.12, 0.0, 0, to='out')
+    s.put(smooth_alley_bicycle('water'), -2.38, 1.98, 0.0, 82, to='out')
+    s.put([cap('potDeep', np.c_[disc(0.105, 24)(0)[0], np.full(24, 0.014)], (0, 0, 1), 0.20), post('potDeep', (0, 0, 0), (0, 0, 0.014), 0.108, 0.098, 24, k=2)], -2.52, 3.65, 0.0, 0, to='out')
+    s.put(S.pot_plant('leafy', 1.05, 2, 'pot'), -2.52, 3.65, 0.014, 0, to='out')
 
-    # Subtle bottom-left & bottom-right edge-framing alley clusters (clear of front skirt & manhole!)
-    s.put(S.stool_stack(3, 'red', 0.24), -1.05, 6.28, 0.0, 18, to='out')
-    s.put(S.drink_crates(1, slots=('gold',), w=0.36, d=0.26, h=0.18), -0.46, 6.45, 0.0, -8, to='out')
-    s.put(S.stool_stack(3, 'water', 0.24), 8.65, 6.32, 0.0, -16, to='out')
-    s.put([cap('potDeep', np.c_[disc(0.105, 24)(0)[0], np.full(24, 0.014)], (0, 0, 1), 0.20), post('potDeep', (0, 0, 0), (0, 0, 0.014), 0.108, 0.098, 24, k=2)], 9.22, 6.36, 0.0, 0, to='out')
-    s.put(S.pot_plant('leafy', 0.98, 4, 'pot'), 9.22, 6.36, 0.014, 0, to='out')
+    # Subtle bottom-left & bottom-right edge-framing alley clusters (clear of front skirt, curb & manhole!)
+    s.put(S.stool_stack(3, 'red', 0.24), -1.05, 6.18, 0.0, 18, to='out')
+    s.put(S.drink_crates(1, slots=('gold',), w=0.36, d=0.26, h=0.18), -0.46, 6.26, 0.0, -8, to='out')
+    s.put(S.stool_stack(3, 'water', 0.24), 8.65, 6.18, 0.0, -16, to='out')
+    s.put([cap('potDeep', np.c_[disc(0.105, 24)(0)[0], np.full(24, 0.014)], (0, 0, 1), 0.20), post('potDeep', (0, 0, 0), (0, 0, 0.014), 0.108, 0.098, 24, k=2)], 9.16, 6.20, 0.0, 0, to='out')
+    s.put(S.pot_plant('leafy', 0.98, 4, 'pot'), 9.16, 6.20, 0.014, 0, to='out')
 
     # Keep s.floor = [] so our seamless poured cement floor shows cleanly with ZERO divider strip!
     s.floor = []
