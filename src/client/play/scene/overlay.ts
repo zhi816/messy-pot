@@ -9,7 +9,6 @@ import {
   aroundOf,
   headOf,
   type Plan,
-  placeStockBadges,
   planBubbles,
   type Sight,
   sceneryOf,
@@ -206,12 +205,6 @@ export class Overlay {
   private readonly dishSeen = new Map<string, boolean[]>();
   /** 剛送到的菜綠勾留到哪個時間點（單號:格號 → this.t 秒數） */
   private readonly dishFlash = new Map<string, number>();
-  /** 自助餐數量牌本畫格選定的位置（問題 68：station、badgeAt、badges、stripAt 共用） */
-  private stockBoxes = new Map<string, Box>();
-  /** 自助餐數量牌上次選中的候選索引（防抖動，換關／換尺寸時清空） */
-  private readonly stockSpots = new Map<string, number>();
-  /** 上一畫格的玩家名牌框，供自助餐數量牌避讓 */
-  private lastTagBoxes: Box[] = [];
   private t = 0;
   private step = 0;
   icons: Icons = new Map();
@@ -254,9 +247,6 @@ export class Overlay {
     this.alertBoxes = [];
     this.partySigns = [];
     this.partySpots.clear();
-    this.stockBoxes.clear();
-    this.stockSpots.clear();
-    this.lastTagBoxes = [];
     this.c.setTransform(1, 0, 0, 1, 0, 0);
     this.c.clearRect(0, 0, this.canvas.width, this.canvas.height);
   }
@@ -272,7 +262,7 @@ export class Overlay {
     const cell = cellPixels(f.view);
 
     for (const s of f.map.stations) {
-      if (s.kind === 'buffet' || !inRect(s.x, s.y)) continue;
+      if (!inRect(s.x, s.y)) continue;
       const wire = f.entities.get(s.id) as StationWire | undefined;
       if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell);
     }
@@ -288,18 +278,6 @@ export class Overlay {
     const call = callView(f.entities, f.tick);
     const visible = this.visibleDishes(orders);
     this.arrange(f, orders, visible, call, rect);
-    const visiblePeople = f.people.filter((p) =>
-      inRect(p.x / TILE + (w - 1) / 2, p.z / TILE + (h - 1) / 2, 0.6),
-    );
-    const filteredFrame = { ...f, people: visiblePeople };
-    this.placeStocks(filteredFrame, rect);
-    if (!call || call.seat !== f.me) this.strip = null;
-    else this.strip ??= this.stripAt(f);
-    for (const s of f.map.stations) {
-      if (s.kind !== 'buffet' || !inRect(s.x, s.y)) continue;
-      const wire = f.entities.get(s.id) as StationWire | undefined;
-      if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell);
-    }
     this.partySigns = partySignViews(
       { level: f.level, map: f.map, view: f.localView ?? f.view, u: f.u, safe: f.safe, rect, tall: f.tall },
       f.entities,
@@ -308,8 +286,11 @@ export class Overlay {
       this.partySpots,
     );
     if (call?.seat === f.me && this.now.has(PAYER)) this.arrow(f);
+    const visiblePeople = f.people.filter((p) =>
+      inRect(p.x / TILE + (w - 1) / 2, p.z / TILE + (h - 1) / 2, 0.6),
+    );
+    const filteredFrame = { ...f, people: visiblePeople };
     const tags = this.tags(filteredFrame);
-    this.lastTagBoxes = tags;
     for (const sign of this.partySigns) {
       const { box } = sign;
       this.capsule(box.x + box.w / 2, box.y + box.h / 2, box.w, box.h, sign.clear ? HEAT : CREAM, INK);
@@ -466,41 +447,8 @@ export class Overlay {
   }
 
   // ───────── 工作站 ─────────
-  /** 計算畫面上所有自助餐數量牌的避讓位置（問題 68） */
-  private placeStocks(f: OverlayFrame, rect: ScreenRect): void {
-    const [ox, oy, rw, rh] = rect;
-    const counters = f.map.stations.filter(
-      (s) => s.kind === 'buffet' && s.x >= ox && s.x < ox + rw && s.y >= oy && s.y < oy + rh,
-    );
-    if (counters.length === 0) {
-      this.stockBoxes.clear();
-      return;
-    }
-    const { u, safe } = f;
-    const view = f.localView ?? f.view;
-    const bodies = f.people.map((p) => bodyBox(f.view, p.x, p.z, f.size ?? 1));
-    const avoid: Box[] = [
-      // 玩家身體加權 2 倍，優先讓開站在餐檯旁的玩家
-      ...bodies,
-      ...bodies,
-      ...this.lastTagBoxes,
-      ...[...this.now.values()].flatMap(({ box, head }) => [framed(box, BUBBLE.edge * u), faceOf(head, u)]),
-      ...hudBoxes(view.width, u, safe),
-      ...topNotes(f, view.width),
-      ...coachNotes(f, f.view),
-    ];
-    this.stockBoxes = placeStockBadges(
-      counters,
-      { level: f.level, map: f.map, view, u, safe, rect, tall: f.tall },
-      avoid,
-      this.stockSpots,
-    );
-  }
-
-  /** 自助餐數量牌的框：優先讀取本畫格算好的位置，沒有才退回預設廚房側（問題 45、68） */
+  /** 自助餐數量牌的框：往廚房側挪，不蓋菜盤（問題 45，model/bubble-plan.ts 算） */
   private stockBox(f: OverlayFrame, s: Station): Box {
-    const cached = this.stockBoxes.get(s.id);
-    if (cached) return cached;
     const { w, h } = f.map.grid;
     return stockBadgeBox(f.view, f.map, s, f.u, [worldX(w, s.x), worldZ(h, s.y)]);
   }
@@ -642,9 +590,6 @@ export class Overlay {
       this.strip = null;
       this.partySpots.clear();
       this.strolls.clear();
-      this.stockBoxes.clear();
-      this.stockSpots.clear();
-      this.lastTagBoxes = [];
     }
     const { plan } = this;
     this.now.clear();
@@ -672,6 +617,8 @@ export class Overlay {
     const both = taken.has(at) && place !== undefined;
     const slot = (both ? plan.spares : plan.pays).get(at);
     put(PAYER, slot, both ? shifted(place) : place, payWidth(this.callee(f, call)));
+    if (call.seat !== f.me) this.strip = null;
+    else this.strip ??= this.stripAt(f);
   }
 
   /** 離開座位的客人：泡泡跟著他走；座位上還缺飲料的話留一個小牌子 */
@@ -745,9 +692,7 @@ export class Overlay {
       // 工作檯和食材箱最不能蓋：蓋住了就看不到要拿什麼、切到哪裡
       ...scenery.tops.map((box) => ({ box, weight: 10 })),
       ...scenery.plates.map(({ box }) => ({ box, weight: 10 })),
-      ...map.stations
-        .filter((st) => st.kind === 'buffet')
-        .map((st) => ({ box: this.stockBox(f, st), weight: 4 })),
+      ...scenery.stocks.map((box) => ({ box, weight: 4 })),
       ...map.stations
         .filter((st) => st.kind === 'stove')
         .map((st) => this.badgeAt(f, st))

@@ -104,7 +104,8 @@ describe.each(SIZES)('$name 自助餐數量牌（問題 45）', ({ width, height
         for (const [id, b] of bubbles) {
           const box = framed(b, BUBBLE.edge * u);
           if (stocks.some((k) => cover(box, pulsed(k)) > 0)) wrong.push(`${id} 泡泡蓋到數量牌`);
-          if (dishPlates.some((p) => cover(box, p.box) > 0)) wrong.push(`${id} 泡泡蓋到餐檯菜盤`);
+          // 宇決定短尾巴優先，允許泡泡蓋到出餐口／菜盤（問題 69），牌子本身仍不得蓋菜盤
+          void dishPlates;
         }
         expect(wrong).toEqual([]);
       }

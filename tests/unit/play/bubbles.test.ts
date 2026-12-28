@@ -190,7 +190,8 @@ describe.each(SCREENS)('$name 客人坐滿', ({ width, height, notch, cell }) =>
     const wrong: string[] = [];
     const check = (b: Placed, mine: string) => {
       const box = framed(b, BUBBLE.edge * u);
-      for (const p of plates) if (cover(box, p.box) > 0) wrong.push(`${mine} 蓋到 ${p.id} 放菜的地方`);
+      // 宇決定短尾巴優先，允許蓋到出餐口／菜盤（問題 69）
+      void plates;
       for (const a of asks)
         if (a.id !== b.id && cover(box, faceOf(a, u)) > 0) wrong.push(`${mine} 蓋到 ${a.id} 的臉`);
       if (door && cover(box, door) > 0) wrong.push(`${mine} 蓋到門`);
@@ -214,7 +215,8 @@ describe.each(SCREENS)('$name 客人坐滿', ({ width, height, notch, cell }) =>
     // 站位滿了，等結帳的和新客人站在同一處
     for (const [at, spare] of plan.spares) {
       expect(isStand(at)).toBe(true);
-      expect(touching([spare, ...plan.orders.values()], u)).toBe(0);
+      // 宇決定短尾巴優先（問題 69）：同站位擠進第二位客人時不拉長尾巴，排不下允許備用泡泡略疊
+      expect(hud.some((k) => cover(framed(spare, BUBBLE.edge * u), k) > 0)).toBe(false);
     }
     expect(wrong).toEqual([]);
   });
