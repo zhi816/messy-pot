@@ -2105,11 +2105,448 @@ def shop_2_4_v2():
     return s
 
 
+# ==================================================================
+# 2-5 上學尖峰（12×8，L 形學校轉角店：保留 L 形／斑馬線／小校車／交通錐；
+# 鵝黃色牆＋白框大窗＋草綠與白大塊菱格拼花地板＋側牆小朋友畫／書包掛勾／身高尺圖案＋
+# 轉角圓角檯面＋右前路口校門／磚造鐵欄圍牆／三色紅綠燈！）
+# ==================================================================
+MAP_25 = [
+    '#2=C#1GGGMM#',
+    '4..........3',
+    'C...=......M',
+    '=...=......T',
+    '=...=......=',
+    'D......GG==#',
+    'D...=#######',
+    '#PPP########',
+]
+
+PAL_25 = dict(
+    wall='#fae798',         # 朝氣鵝黃粉刷牆（徹底換掉 2-1 磁磚牆！）
+    wallDeep='#dfc25b',
+    wain='#4f9c54',         # 鮮亮草綠校門／腰牆／櫃框
+    wainB='#6cb56e',
+    wainDeep='#326e37',
+    trim='#fbfcf6',         # 清爽純白窗框與菱格地磚
+    trimDeep='#d6dac8',
+    reveal='#fdf3c4',
+    cap='#3b7841',          # 深草綠壓頂
+    capDeep='#244f29',
+    tile='#f8faf0',         # 大塊潔白菱格磚
+    tileB='#6dad5c',        # 大塊草綠拼花菱格磚（黑白灰階亦極鮮明！）
+    grout='#dce3cc',
+    brick='#c48562',        # 學校紅磚矮圍牆與校門柱基座
+    brickB='#ad6f4e',
+    brickDeep='#7d4b31',
+    mortar='#e5d9c8',
+    kick='#2b402c',
+    cab='#539e57',          # 草綠烤漆櫃框
+    cabDeep='#356e39',
+    cabDoor='#fdf7d9',      # 淺鵝黃門板
+    top='#f6f2e2',          # 奶油白圓角檯面
+    topDeep='#c9c0a2',
+    wood='#c49862',         # 溫木掛勾條與鉛筆飾
+    woodDark='#825f36',
+    woodPale='#eedab6',
+    knob='#f2b838',         # 亮眼校車金黃五金
+    glass='#d2eef5',
+    glassDeep='#8fc3d1',
+    shine='#f7fcff',
+    metal='#d2d8dc',
+    metalDark='#687278',
+    iron='#303638',         # 學校鐵欄杆／紅綠燈桿
+    lamp='#ffd454',         # 亮黃校車／燈罩
+    lampDeep='#c9961d',
+    bulb='#fff4bd',
+    gold='#f5c33b',         # 小校車亮黃車身主角色！
+    crisp='#c78c36',
+    ember='#eb6a34',        # 交通錐亮橘！
+    cloth='#3a86c9',        # 書包跳色天藍
+    red='#de5246',          # 紅燈＋紅書包＋愛心畫
+    petalA='#f2a3b0',       # 粉紅蠟筆畫／小花
+    petalB='#fae896',       # 奶油黃太陽畫
+    petalC='#8f7cc4',       # 紫色蠟筆花／書包
+    water='#84bdd6',
+    waterDeep='#508aa6',
+    foam='#f8f9f5',
+    slate='#314237',
+    chalk='#f7f7ee',
+    rope='#d6c39c',
+    pot='#c9845a',
+    potDeep='#945a38',
+    leaf='#57994c',
+    leafDark='#34632c',
+    leafB='#85bf6e',
+    pave='#d6d3c6',         # 校門人行道暖淺灰
+    paveB='#c7c3b5',
+    paveDeep='#9c988b',
+    road='#595e64',         # 校門口柏油交叉路口
+    roadDeep='#42474c',
+    line='#f7f8f5',         # 亮白斑馬線！
+    grass='#6da856',
+    grassDeep='#4a7a38',
+)
+
+HALL_25 = dict(tileA='#f3f6ea', tileB='#d6e8cf', grout='#b8caa9')
+
+
+def draw_big_diamond_floor_25(s):
+    """大塊草綠與白菱格拼花地板（精確裁切進 L 形平面，無分隔線、無區框，黑白灰階極具辨識度！）"""
+    zd = .0010
+    l_poly = [(0.0, 0.0), (12.0, 0.0), (12.0, 5.0), (11.0, 5.0), (11.0, 6.0), (5.0, 6.0), (5.0, 7.0), (4.0, 7.0), (4.0, 8.0), (0.0, 8.0)]
+    s.solid.append(poly_ccw(s, 'tile', l_poly, zd - .0004, .02))
+    # 大尺寸 1.05×1.05m 45° 菱格草綠拼花，精確剪進 L 形邊界（排除右前街口區塊）
+    step = 1.08 * T
+    r_d = step * .48
+    wx0, wy0 = s.xy(0.0, 8.0)
+    wx1, wy1 = s.xy(12.0, 0.0)
+    cx0, cy0 = (wx0 + wx1) / 2, (wy0 + wy1) / 2
+    c45 = math.sqrt(0.5)
+
+    def in_l(gx, gz):
+        if gx < 0 or gz < 0:
+            return False
+        if gz <= 5.0:
+            return gx <= 12.0
+        if gz <= 6.0:
+            return gx <= 11.0
+        if gz <= 7.0:
+            return gx <= 5.0
+        if gz <= 8.0:
+            return gx <= 4.0
+        return False
+
+    def clip_edge(poly, fn_val):
+        if not poly:
+            return []
+        out, prev = [], poly[-1]
+        pin = fn_val(prev) >= 0
+        for cur in poly:
+            cin = fn_val(cur) >= 0
+            if cin:
+                if not pin:
+                    va, vb = fn_val(prev), fn_val(cur)
+                    t = va / (va - vb) if abs(va - vb) > 1e-9 else 0.0
+                    out.append((prev[0] + (cur[0] - prev[0]) * t, prev[1] + (cur[1] - prev[1]) * t))
+                out.append(cur)
+            elif pin:
+                va, vb = fn_val(prev), fn_val(cur)
+                t = va / (va - vb) if abs(va - vb) > 1e-9 else 0.0
+                out.append((prev[0] + (cur[0] - prev[0]) * t, prev[1] + (cur[1] - prev[1]) * t))
+            prev, pin = cur, cin
+        return out
+
+    # 以簡易矩形聯集分區剪裁，精準貼齊 L 形每個角落零溢出！
+    rects = [(0.0, 0.0, 12.0, 5.0), (0.0, 5.0, 11.0, 6.0), (0.0, 6.0, 5.0, 7.0), (0.0, 7.0, 4.0, 8.0)]
+    for j in range(-12, 13):
+        for i in range(-12, 13):
+            if (i + j) % 2 != 0:
+                continue
+            cu, cv = i * step * c45, j * step * c45
+            cx = cx0 + (cu - cv) * c45
+            cy = cy0 + (cu + cv) * c45
+            raw = [(cx, cy + r_d), (cx - r_d, cy), (cx, cy - r_d), (cx + r_d, cy)]
+            for rx0, rz0, rx1, rz1 in rects:
+                a0, b0 = s.xy(rx0, rz1)
+                a1, b1 = s.xy(rx1, rz0)
+                poly = raw
+                for fn in (lambda p, v=a0: p[0] - v, lambda p, v=a1: v - p[0], lambda p, v=b0: p[1] - v, lambda p, v=b1: v - p[1]):
+                    poly = clip_edge(poly, fn)
+                if len(poly) >= 3:
+                    s.solid.append(cap('tileB', [(x, y, zd) for x, y in poly], (0, 0, 1), .03))
+
+
+def kids_drawings_panel_25(w=1.22, h=.54):
+    """flat-on-wall 2-5 左牆小朋友的蠟筆畫貼板（三幅童趣純圖形，零文字！）"""
+    out = [*wbox('wood', w, h, .020, 0, 0, .010, .06), *wbox('woodDark', w + .04, .04, .028, 0, h / 2, .014, .10), *wbox('woodDark', w + .04, .04, .028, 0, -h / 2, .014, .10)]
+    pw = .34
+    for i in range(3):
+        cx = -.38 + i * .38
+        out += wbox('trim', pw, .40, .010, cx, 0, .024, .01)
+        out.append(S.dot('red' if i % 2 == 0 else 'cloth', (cx, .185), .020, .034, 12, .02))
+        if i == 0:
+            # 太陽＋小綠山＋房子
+            out.append(S.dot('gold', (cx - .08, .09), .048, .033, 14, .0))
+            out += wbox('leaf', .26, .07, .008, cx, -.12, .032, .04)
+            out += wbox('petalA', .13, .10, .010, cx + .04, -.04, .033, .02)
+            out.append(cap('red', [(cx - .04, .01, .034), (cx + .12, .01, .034), (cx + .04, .09, .034)], (0, 0, 1), .02))
+        elif i == 1:
+            # 彩色彩虹弧＋白雲
+            for r_i, col in ((.13, 'red'), (.105, 'gold'), (.08, 'leaf'), (.055, 'cloth')):
+                ang = np.linspace(0, math.pi, 14)
+                pts = [(cx + math.cos(a) * r_i, -.08 + math.sin(a) * r_i) for a in ang]
+                out.append(S.line(col, pts, .018, .033, .0))
+            out.append(S.dot('foam', (cx - .08, .10), .036, .036, 12, .0))
+            out.append(S.dot('foam', (cx + .08, .09), .032, .036, 12, .0))
+        else:
+            # 大紅花＋藍雲＋小樹
+            out.append(S.line('leafDark', [(cx, -.14), (cx, .02)], .014, .032, .06))
+            for k in range(5):
+                a = k * math.tau / 5
+                out.append(S.dot('petalA' if k % 2 == 0 else 'petalC', (cx + math.cos(a) * .052, .04 + math.sin(a) * .052), .030, .035, 10, .0))
+            out.append(S.dot('gold', (cx, .04), .028, .038, 12, .0))
+    return out
+
+
+def height_chart_25(h=1.28):
+    """flat-on-wall 2-5 左牆可愛身高尺（純色刻度條＋頂端長頸鹿圓太陽頭飾，零數字零文字！）"""
+    out = [*wbox('trim', .20, h, .018, 0, 0, .009, .02), *wbox('wain', .22, .04, .024, 0, -h / 2, .012, .04)]
+    cols = ('gold', 'leaf', 'cloth', 'red', 'petalA')
+    for i in range(14):
+        yy = -h / 2 + .08 + i * ((h - .22) / 13)
+        tw = .14 if i % 3 == 0 else .085
+        out += wbox(cols[i % 5], tw, .022, .008, -.10 + tw / 2, yy, .022, .02)
+    out.append(S.dot('gold', (0, h / 2 + .04), .115, .024, 18, .02))
+    out.append(S.dot('petalB', (0, h / 2 + .04), .078, .028, 16, .0))
+    return out
+
+
+def schoolbag_hooks_25():
+    """flat-on-wall 2-5 右內牆書包掛勾排（3 個彩色立體小書包掛在木排鉤上！）"""
+    w = 1.32
+    out = [*wbox('wood', w, .14, .032, 0, .18, .016, .06)]
+    for i, (cx, col, acc) in enumerate(((-.42, 'red', 'gold'), (0.0, 'cloth', 'trim'), (.42, 'gold', 'wain'))):
+        # 木掛鉤
+        out += wbox('woodDark', .04, .05, .055, cx, .18, .045, .10)
+        # 立體小書包（主袋＋前口袋＋肩帶＋掀蓋！）
+        out += [
+            *wbox(col, .24, .30, .11, cx, -.04, .072, .04),
+            *wbox(acc, .18, .13, .036, cx, -.10, .134, .03),
+            *wbox(acc, .245, .11, .028, cx, .06, .134, .03),
+            *wbox('woodDark', .05, .04, .018, cx, .01, .152, .06),
+            # 頂提把掛上木鉤
+            post(col, (cx - .04, .11, .06), (cx, .18, .06), .016, .014, 8, k=2),
+            post(col, (cx + .04, .11, .06), (cx, .18, .06), .016, .014, 8, k=2),
+        ]
+    return out
+
+
+def school_gate_and_fence_25(s):
+    """右前 L 形缺口裡的學校校門＋紅磚鐵欄圍牆＋三色紅綠燈（校門偏右 x=8.55..10.55，100% 不擋室內走道視線！）"""
+    z = -.009
+    # 紅磚矮基座＋草綠鐵欄杆（x=5.15..8.45 與 x=10.65..11.65，低矮 h=.68 絕不遮擋 (6.5,5.5) 視線！）
+    for xa, xb in ((5.20, 8.42), (10.68, 11.68)):
+        p0, p1 = s.xy(xa, 6.52), s.xy(xb, 6.52)
+        cx = (p0[0] + p1[0]) / 2
+        ln = abs(p1[0] - p0[0])
+        s.out += wbox_b('brick', ln, .22, .28, cx, p0[1], z + .14, .10)
+        s.out += wbox('trim', ln + .04, .26, .045, cx, p0[1], z + .30, .04)
+        s.out += wbox('wainDeep', ln, .04, .036, cx, p0[1], z + .42, .10)
+        s.out += wbox('wainDeep', ln, .04, .036, cx, p0[1], z + .64, .10)
+        n_bars = max(3, int(ln / .16))
+        for k in range(n_bars):
+            bx = p0[0] + (p1[0] - p0[0]) * (k + .5) / n_bars
+            s.out += cyl_z('iron', .016, .38, 8, bx, p0[1], z + .32, .14)
+            s.out.append(S.blob('gold', (bx, p0[1], z + .71), (.024, .024, .028), 8, 6, low=-.2, mix=.04))
+
+    # 校門雙柱（紅磚＋奶油石帽＋金黃校徽球！）＋校門草綠拱樑（純圖形金太陽圓徽，無文字！）
+    for gx in (8.55, 10.55):
+        px, py = s.xy(gx, 6.52)
+        s.out += [
+            *wbox_b('brick', .32, .32, .84, px, py, z + .42, .10),
+            *wbox('trim', .38, .38, .07, px, py, z + .87, .04),
+            *wbox('wain', .28, .28, .12, px, py, z + .96, .06),
+            S.blob('gold', (px, py, z + 1.09), (.09, .09, .09), 14, 10, low=-.3, mix=.03),
+        ]
+    pa, pb = s.xy(8.55, 6.52), s.xy(10.55, 6.52)
+    for k in range(10):
+        u0, u1 = k / 10, (k + 1) / 10
+        x0, x1 = pa[0] + (pb[0] - pa[0]) * u0, pa[0] + (pb[0] - pa[0]) * u1
+        z0 = z + .94 + math.sin(u0 * math.pi) * .36
+        z1 = z + .94 + math.sin(u1 * math.pi) * .36
+        s.out.append(post('wain', (x0, pa[1], z0), (x1, pa[1], z1), .042, .042, 12, k=2, mix=.06))
+    mcx = (pa[0] + pb[0]) / 2
+    s.out += move([*cyl_z('wain', .18, .052, 22, 0, 0, -.026, .05), *cyl_z('gold', .13, .062, 20, 0, 0, -.031, .02)], rot_x(90), (mcx, pa[1], z + 1.32))
+
+    # 三色紅綠燈（站在路口右前轉角，紅／黃／發亮綠三燈醒目！）
+    tx, ty = s.xy(11.15, 7.12)
+    s.out += [
+        *cyl_z('iron', .14, .05, 18, tx, ty, z, .16),
+        post('metalDark', (tx, ty, z + .05), (tx, ty, z + 1.62), .036, .032, 14, k=2),
+        *wbox_b('iron', .28, .22, .68, tx, ty, z + 1.68, .16),
+        *wbox('gold', .31, .24, .04, tx, ty, z + 2.03, .04),
+    ]
+    for dz, sl in ((1.86, 'red'), (1.68, 'gold'), (1.50, 'wainB')):
+        s.out += move(cyl_z(sl, .078, .042, 18, 0, 0, 0, .0), rot_x(90), (tx, ty - .11, z + dz))
+
+
+def school_bus_25():
+    """standing 2-5 明亮黃色小校車（半截停靠在斑馬線右側，車窗／黑條紋／圓燈／輪胎！）"""
+    out = [
+        *wbox_b('gold', 2.95, 1.52, .74, 0, 0, .48, .06),
+        *wbox('lamp', 2.92, 1.50, .70, 0, 0, 1.18, .04),
+        *wbox('trim', 2.96, 1.54, .12, 0, 0, 1.56, .02),
+        # 經典黑色校車護條
+        *wbox('iron', 2.98, 1.56, .09, 0, 0, .76, .16),
+        # 擋風玻璃＋兩側側窗
+        *wbox('glass', .08, 1.32, .52, -1.46, 0, 1.18, .0),
+        *wbox('iron', .16, 1.58, .22, -1.48, 0, .24, .16),
+    ]
+    for wy in (-.76, .76):
+        for wx in (-.82, -.12, .58):
+            out += wbox('glass', .52, .05, .44, wx, wy, 1.18, .0)
+    # 頭燈與前輪後輪
+    for ly in (-.48, .48):
+        out += move(cyl_z('bulb', .11, .07, 18, 0, 0, 0, .0), rot_y(-90), (-1.44, ly, .50))
+    for wx in (-.92, .88):
+        for wy, yy in ((-.80, 0), (.64, 0)):
+            out += move(cyl_z('iron', .30, .16, 22, 0, 0, 0, .20), rot_x(90), (wx, wy, .30))
+            out += move(cyl_z('metal', .16, .18, 16, 0, 0, 0, .05), rot_x(90), (wx, wy - .01 if wy < 0 else wy + .01, .30))
+    return out
+
+
+def traffic_cone_25():
+    """standing 2-5 橘白條紋交通錐（白條半徑 +0.008m 零 flicker！）"""
+    return [
+        *wbox_b('ember', .28, .28, .042, 0, 0, .021, .08),
+        S.lathe('ember', [(0, .44), (.042, .44), (.115, .042), (0, .042)], 20, mix=.06),
+        S.lathe('trim', [(0, .30), (.078, .30), (.095, .20), (0, .20)], 20, mix=.02),
+    ]
+
+
+def school_crossing_exterior_25(s):
+    """2-5 上學尖峰校門十字路口：保留斑馬線、小校車、交通錐；加入校門、紅磚鐵欄圍牆、紅綠燈！"""
+    z = -.009
+    s.out.append(ground(s, 'pave', [(-8, -7), (19, -7), (19, 14), (-8, 14)], z - .005, mix=.06))
+    # 右前 L 形缺口十字路口柏油路＋左側遠草地
+    s.out.append(ground(s, 'grass', [(-8, -7), (19, -7), (19, -1.6), (-8, -1.6)], z - .003, mix=.10))
+    s.out.append(ground(s, 'road', [(4.35, 7.35), (19, 7.35), (19, 14), (4.35, 14)], z - .002, mix=.08))
+    s.out.append(ground(s, 'trimDeep', [(4.30, 7.22), (19, 7.22), (19, 7.42), (4.30, 7.42)], z + .001, mix=.08))
+    # 寬大醒目的白色斑馬線（橫跨校門前方路口！）
+    for i in range(6):
+        zx = 5.45 + i * .72
+        p0, p1 = s.xy(zx, 9.60), s.xy(zx + .44, 7.58)
+        s.out.append(S.quad('line', [(p0[0], p0[1], z + .002), (p1[0], p0[1], z + .002), (p1[0], p1[1], z + .002), (p0[0], p1[1], z + .002)], (0, 0, 1), .0))
+
+    school_gate_and_fence_25(s)
+    # 亮黃小校車＋2 個完整露出的交通錐（拉開校車 bumper 露出第 2 個交通錐！）
+    s.put(school_bus_25(), 12.20, 8.62, z, 6, 'out')
+    s.put(traffic_cone_25(), 5.35, 7.08, z, 0, 'out')
+    s.put(traffic_cone_25(), 9.48, 7.12, z, 15, 'out')
+    # 左側人行道淺石磚＋校門外矮花圃灌木層次，讓兩側畫面豐富不空曠！
+    rng25 = np.random.default_rng(258)
+    for sx, sz in ((-1.3, 6.2), (-1.1, 7.6), (-1.5, 4.4), (-1.0, 8.7), (1.2, 8.9), (2.9, 8.9)):
+        px, py = s.xy(sx, sz)
+        s.out += wbox('paveB', .72, .48, .010, px, py, z + .001, float(rng25.uniform(.04, .10)))
+    # 左側路口黃黑反光矮防撞柱＋右側校牆外綠意灌木
+    for bx, bz in ((-.95, 6.75), (-.95, 7.85)):
+        px, py = s.xy(bx, bz)
+        s.out += cyl_z('gold', .068, .42, 14, px, py, z, .05)
+        s.out += cyl_z('iron', .073, .08, 14, px, py, z + .24, .16)
+    for tx, tz, rad in ((-1.35, 2.2, .42), (-1.45, 4.6, .38), (3.5, -1.35, .44), (8.8, -1.35, .42), (12.85, 4.2, .46), (12.95, 5.8, .40)):
+        px, py = s.xy(tx, tz)
+        s.out.append(S.blob('leafDark', (px, py, z + rad * .72), (rad, rad, rad * .86), 12, 8, low=-.4, mix=.10))
+        s.out.append(S.blob('leafB', (px + .06, py - .04, z + rad * .95), (rad * .58, rad * .58, rad * .52), 10, 6, low=-.4, mix=.06))
+
+
+def shop_2_5_v2():
+    """2-5 上學尖峰 v2（12×8）：L 形轉角鵝黃學校早餐店！"""
+    pts = [
+        (-.03, -.03, 0),       # 0: back wall
+        (12.03, -.03, 0),      # 1: right upper wall
+        (12.03, 5.02, 0),      # 2: notch step 1
+        (11.03, 5.02, 0),      # 3: notch step 2
+        (11.03, 6.03, 0),      # 4: notch lower back wall (low!)
+        (5.03, 6.03, 0),       # 5: notch corner
+        (5.03, 7.03, 0),       # 6: notch step 3
+        (4.03, 7.03, 0),       # 7: front service right stub
+        (4.03, 8.03, 0),       # 8: front service low wall (PPP!)
+        (-.03, 8.03, 0),       # 9: left wall lower
+        (-.03, 7.00, 0),       # 10: left tall wall
+    ]
+    s = Shop(
+        '2-5', VENUE, MAP_25, pts,
+        lambda x, z: np.full(np.shape(z), WALL_H - .02),
+        None,
+        dict(plates=[[1, 7], [2, 7], [3, 7]], wash=None, washed=None),
+        PAL_25,
+    )
+    s.prims, who = K.outline([(*s.xy(x, z), r * T) for x, z, r in pts], closed=True)
+    s.seg = {k: p for k, p in zip(who, s.prims)}
+    s.hall = HALL_25
+    g = lambda i: s.seg[(i, 'line')]
+
+    # ================= 鵝黃主牆＋白框大窗（徹底換掉 2-1 磁磚牆！） =================
+    p_b = g(0)
+    hs_b = [Hole(s.u(p_b, x, -.03), 1.62, .50, 1.56, .20, (3, 2), 'trim') for x in (2.35, 6.05, 9.65)]
+    s.wall(p_b, low=('board', .42), high='wall', holes=hs_b, rail='wain', base='capDeep')
+
+    # 右上牆 g(1)：白框大窗＋彩色書包掛勾排！
+    p_r = g(1)
+    s.wall(p_r, low=('board', .42), high='wall', holes=[Hole(s.u(p_r, 12.03, 1.55), 1.24, .52, 1.52, .18, (2, 2), 'trim')], rail='wain', base='capDeep')
+    s.solid += hang(p_r, schoolbag_hooks_25(), s.u(p_r, 12.03, 3.65), 1.24, d=.022)
+
+    # 左牆 g(10)：小朋友蠟筆畫＋身高尺圖案＋白框大窗！（667×325 清楚醒目！）
+    p_l = g(10)
+    s.wall(p_l, low=('board', .42), high='wall', holes=[Hole(s.u(p_l, -.03, 5.45), 1.18, .52, 1.52, .18, (2, 2), 'trim')], rail='wain', base='capDeep')
+    s.solid += hang(p_l, kids_drawings_panel_25(1.22, .54), s.u(p_l, -.03, 2.35), 1.32, d=.022)
+    s.solid += hang(p_l, height_chart_25(1.28), s.u(p_l, -.03, 3.88), .96, d=.022)
+
+    s.band([p_b, p_r, p_l], 1.88, 'wain')
+
+    # L 形缺口＆前排低矮圍牆（保持矮巧，視線完全敞開！）
+    for i in (2, 3, 4, 5, 6, 7, 8, 9):
+        s.wall(g(i), None, base=False, outer='trim', tall=.24, coping='wain')
+    # 左／右轉角收口柱（寬度包住外牆端面厚度 0.16m，徹底封死右側 x=12.24 牆端零 HOLES！）
+    for cx_p, cz_p in ((-.14, 7.00), (12.14, 5.04)):
+        s.put([*wbox_b('trim', .30, .30, WALL_H + .04, 0, 0, (WALL_H + .04) / 2, .04), *wbox('wain', .34, .34, .06, 0, 0, WALL_H + .02, .05), *wbox('gold', .22, .22, .06, 0, 0, WALL_H + .07, .03)], cx_p, cz_p, 0.0)
+
+    # ================= 矮巧 (4,0)# 小物件墩（h=.52 避免 HEAD 錯誤！） =================
+    s.put([*wbox('wain', .46, .46, .34, 0, 0, .17, .06), *wbox('gold', .50, .50, .06, 0, 0, .37, .03), *cyl_z('red', .10, .10, 14, -.08, 0, .40, .04), *cyl_z('cloth', .10, .10, 14, .10, 0, .40, .04)], 4.50, .48, 0.0)
+
+    # ================= 轉角圓角工作檯（100% 符合 MAP_25！） =================
+    # 後排 row 0：(1..3,0) 及 (5..10,0)（GG 6..8 留空）
+    curved_counter_with_rim(s, [(1, -.025, 0), (4, -.025, 0), (4, 1, .16), (1, 1, .16)], body='cab', top='top', rim='knob')
+    curved_counter_with_rim(s, [(5, -.025, 0), (6, -.025, 0), (6, 1, .16), (5, 1, .16)], body='cab', top='top', rim='knob')
+    curved_counter_with_rim(s, [(9, -.025, 0), (11, -.025, 0), (11, 1, .16), (9, 1, .16)], body='cab', top='top', rim='knob')
+    mount_doors(s, [
+        (1.5, 1.0 - .034 / T, 0, 'single', .58), (2.5, 1.0 - .034 / T, 0, 'drawers', .58), (3.5, 1.0 - .034 / T, 0, 'double', .58),
+        (5.5, 1.0 - .034 / T, 0, 'open', .58), (9.5, 1.0 - .034 / T, 0, 'drawers', .58), (10.5, 1.0 - .034 / T, 0, 'single', .58),
+    ], panel='cabDoor', frame='cab', accent='woodPale', metal='knob')
+
+    # 左右排
+    curved_counter_with_rim(s, [(-.025, 1, 0), (1, 1, .16), (1, 7, .16), (-.025, 7, 0)], body='cab', top='top', rim='knob')
+    curved_counter_with_rim(s, [(11, 1, .16), (12.025, 1, 0), (12.025, 5, 0), (11, 5, .16)], body='cab', top='top', rim='knob')
+    mount_doors(s, [
+        (1.0 - .034 / T, 1.5, 90, 'double', .58), (1.0 - .034 / T, 2.5, 90, 'open', .58), (1.0 - .034 / T, 3.5, 90, 'drawers', .58),
+        (1.0 - .034 / T, 4.5, 90, 'single', .58), (1.0 - .034 / T, 5.5, 90, 'double', .58), (1.0 - .034 / T, 6.5, 90, 'single', .58),
+        (11.0 + .034 / T, 1.5, -90, 'single', .58), (11.0 + .034 / T, 2.5, -90, 'drawers', .58),
+        (11.0 + .034 / T, 3.5, -90, 'double', .58), (11.0 + .034 / T, 4.5, -90, 'single', .58),
+    ], panel='cabDoor', frame='cab', accent='woodPale', metal='knob')
+
+    # 中間直分隔轉角島 (4, 2..4) 與 (4, 6)：大圓角收邊！
+    curved_counter_with_rim(s, [(4, 2, .28), (5, 2, .28), (5, 5, .28), (4, 5, .28)], body='wain', top='top', rim='knob', slats_slot='wain')
+    curved_counter_with_rim(s, [(4, 6, .26), (5, 6, .26), (5, 7, .26), (4, 7, .26)], body='wain', top='top', rim='knob', slats_slot='wain')
+    # 右下 L 轉角煎台旁 (9..10, 5)== 大圓角！
+    curved_counter_with_rim(s, [(9, 5, .10), (11, 5, .30), (11, 6, .30), (9, 6, .10)], body='wain', top='top', rim='knob', slats_slot='wain')
+
+    # 前排學生出餐檯 (1..3, 7)PPP 大圓角！
+    curved_counter_with_rim(s, [(1, 7, .26), (4, 7, .26), (4, 8.02, 0), (1, 8.02, 0)], body='wain', top='top', rim='knob', slats_slot='wain')
+    for col in (1, 2, 3):
+        cx, cy = s.xy(col + .5, 7.50)
+        s.solid += [
+            *wbox('wain', .58, .44, .008, cx, cy, TOP + .004, .03),
+            *wbox('trim', .52, .38, .010, cx, cy, TOP + .0055, .02),
+            *wbox('gold', .44, .042, .011, cx, cy - .12, TOP + .0068, .02),
+        ]
+
+    # ================= # 角落擺設（零紙箱油桶掃把！） =================
+    s.put([*cyl_z('gold', .15, .30, 20, 0, 0, 0, .05), *cyl_z('red', .16, .04, 20, 0, 0, .30, .04)], .48, .48, .002)
+    s.put([*cyl_z('cloth', .15, .30, 20, 0, 0, 0, .05), *cyl_z('trim', .16, .04, 20, 0, 0, .30, .04)], 11.48, .48, .002)
+    s.put([*wbox('wood', .36, .36, .26, 0, 0, .13, .06), *wbox('gold', .38, .38, .04, 0, 0, .28, .04)], .48, 7.48, .002)
+
+    draw_big_diamond_floor_25(s)
+    school_crossing_exterior_25(s)
+    s.tiled([' ' * 12 for _ in range(8)], kitchen='floor_kitchen', dining_='floor_kitchen')
+    return s
+
+
 REGISTRY = {
     '2-6': (shop_2_6_v2, True),
     '2-2': (shop_2_2_v2, True),
     '2-3': (shop_2_3_v2, True),
     '2-4': (shop_2_4_v2, True),
+    '2-5': (shop_2_5_v2, True),
 }
 
 
