@@ -106,23 +106,22 @@ export function waitingBox(width: number, u: number, safe: Insets): Box {
 const TIP = 14;
 
 /** 一個泡泡可以放的所有位置，和它比頭正上方差多少：先放頭上，再左右挪、抬高，最後放旁邊和下面 */
+/** 一個泡泡可以放的所有位置（問題 69：一律短尾巴、貼著客人、優先放頭上） */
 function options(a: Ask, u: number): [Placed, number][] {
   const out: [Placed, number][] = [];
   const add = (x: number, y: number, side: Side, cost: number) =>
-    out.push([{ id: a.id, w: a.w, h: a.h, x, y, side }, cost + (side === a.toward ? 40 : 0)]);
+    out.push([{ id: a.id, w: a.w, h: a.h, x, y, side }, cost + (side === a.toward ? 10 : 0)]);
   const slide = a.w / 2 - TIP * u;
   for (let k = -8; k <= 8; k++) {
     const x = a.x - a.w / 2 + (k / 8) * slide;
     const off = Math.abs(k / 8) * slide;
-    for (const lift of [0, 6, 14, 24, 38]) add(x, a.y - (TAIL + lift) * u - a.h, 'above', off + lift * 2);
-    // drop 48、dy ±32／±40 是備用：成本高，只有其他位置會蓋到菜盤、臉或門時才選
-    // （例如 5-1 坐在餐檯旁的客人，問題 45）
-    for (const drop of a.clear ? [] : [0, 5, 10, NAPE, 18, 28, 38, 48])
+    for (const lift of [0, 6, 14]) add(x, a.y - (TAIL + lift) * u - a.h, 'above', off + lift * 2);
+    for (const drop of a.clear ? [] : [0, 5, 10, NAPE, 18])
       add(x, a.chin + (CHIN_TAIL + drop) * u, 'below', 30 + off + Math.abs(drop - NAPE) * 2);
   }
   const mid = (a.y + a.chin) / 2 - a.h / 2;
-  for (const far of [0, 8, 16, 32, 48, 64]) {
-    for (const dy of [0, -8, 8, -16, 16, -24, 24, -32, 32, -40, 40]) {
+  for (const far of [0, 8, 16]) {
+    for (const dy of [0, -8, 8, -16, 16, -24, 24]) {
       const cost = 40 + far + Math.abs(dy);
       add(a.x + (19 + far) * u, mid + dy * u, 'right', cost);
       add(a.x - (19 + far) * u - a.w, mid + dy * u, 'left', cost);
@@ -200,6 +199,46 @@ function price(a: Ask, all: readonly Ask[], { area, keep, marks = [], tops, u, n
 export function placeOne(a: Ask, all: readonly Ask[], around: Around): Placed | null {
   const [best] = price(a, all, around);
   return best && best[2] < NEVER ? best[0] : null;
+}
+
+/**
+ * 備用結帳泡泡排不下、又不能和訂單泡泡完全錯開時：
+ * 仍只從短尾巴候選裡挑，優先不蓋別人的臉，再挑和 blockers（已放的訂單泡泡）重疊最少的。
+ * 不退回原本那顆訂單泡泡，避免整顆重疊。
+ */
+export function placeCrowded(
+  a: Ask,
+  all: readonly Ask[],
+  around: Around,
+  blockers: readonly Box[],
+): Placed | null {
+  const faces = all.filter((other) => other.id !== a.id).map((other) => faceOf(other, around.u));
+  let best: Placed | null = null;
+  let bestFace = Number.POSITIVE_INFINITY;
+  let bestOverlap = Number.POSITIVE_INFINITY;
+  let bestCost = Number.POSITIVE_INFINITY;
+  for (const [placed, base] of options(a, around.u)) {
+    const inside =
+      placed.x >= around.area.x &&
+      placed.y >= around.area.y &&
+      placed.x + placed.w <= around.area.x + around.area.w &&
+      placed.y + placed.h <= around.area.y + around.area.h;
+    if (!inside) continue;
+    const box = framed(placed, BUBBLE.edge * around.u);
+    if (around.keep.some((k) => cover(box, k) > 0)) continue;
+    const face = faces.reduce((sum, f) => sum + cover(box, f), 0);
+    const overlap = blockers.reduce((sum, k) => sum + cover(box, k), 0);
+    const better =
+      face < bestFace - 1e-6 ||
+      (Math.abs(face - bestFace) <= 1e-6 &&
+        (overlap < bestOverlap - 1e-6 || (Math.abs(overlap - bestOverlap) <= 1e-6 && base < bestCost)));
+    if (!better) continue;
+    best = placed;
+    bestFace = face;
+    bestOverlap = overlap;
+    bestCost = base;
+  }
+  return best;
 }
 
 /**

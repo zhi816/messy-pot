@@ -11,6 +11,7 @@ import {
   type Placed,
   payWidth,
   placeBubbles,
+  placeCrowded,
   placeOne,
 } from './bubbles.ts';
 import { holdKeep } from './hold.ts';
@@ -207,16 +208,10 @@ export function aroundOf(sight: Sight, more: readonly Box[] = []): Around {
   };
   return {
     area: areaOf(sight),
-    keep: [
-      ...hudBoxes(view.width, u, safe),
-      ...plates.map((p) => p.box),
-      ...(door ? [door] : []),
-      ...(stacked ? [news] : []),
-      ...more,
-    ],
-    // 「放下」只在拿東西時出現，泡泡盡量讓開；真的沒位子時寧可被它蓋住，也不蓋檯面
+    keep: [...hudBoxes(view.width, u, safe), ...(door ? [door] : []), ...(stacked ? [news] : []), ...more],
+    // 「放下」與自助餐數量牌盡量讓開；菜盤／出餐口墊子放進 tops（有空位就讓，寧可蓋到也不拉長尾巴，問題 69）
     marks: [...stocks, holdKeep(sight.level, view, u, safe)],
-    tops,
+    tops: [...tops, ...plates.map((p) => p.box)],
     u,
   };
 }
@@ -260,8 +255,9 @@ export function planBubbles(sight: Sight, more: readonly Box[] = [], only?: read
     const all = boxes.map((b) => b.box);
     const spare =
       placeOne(moved, asks, { ...around, keep: [...around.keep, ...all] }) ??
-      // 真的沒位子：寧可蓋到檯面，也不要兩個泡泡疊在一起
-      placeOne(moved, [], { ...around, keep: [...hudBoxes(view.width, u, safe), ...all] });
+      // 短尾巴又不能疊訂單時，仍不蓋別人的臉；排不下就挑重疊最少、且盡量不蓋臉的短尾巴位置
+      placeCrowded(moved, asks, { ...around, keep: [...around.keep] }, all) ??
+      placeCrowded(moved, asks, { ...around, keep: [...hudBoxes(view.width, u, safe)] }, all);
     spares.set(ask.id, spare ?? own);
   }
   return { places: new Map(places.map((p) => [p.id, p])), orders, pays, spares };
