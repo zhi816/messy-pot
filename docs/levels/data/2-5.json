@@ -32,9 +32,9 @@
     "levelSec": 240,
     "players": {
       "1": {"intervalSec": 30.1, "orders": 9, "fullScore": 470, "stars": [40, 115, 285]},
-      "2": {"intervalSec": 16.7, "orders": 17, "fullScore": 870, "stars": [150, 255, 580]},
+      "2": {"intervalSec": 16.7, "orders": 18, "fullScore": 900, "stars": [155, 265, 600]},
       "3": {"intervalSec": 12.6, "orders": 22, "fullScore": 1100, "stars": [300, 445, 900]},
-      "4": {"intervalSec": 10.8, "orders": 26, "fullScore": 1300, "stars": [365, 615, 1100]}
+      "4": {"intervalSec": 10.8, "orders": 28, "fullScore": 1400, "stars": [395, 660, 1185]}
     },
     "workSec": {"egg-pancake": 26.324, "milk-tea": 10.686, "radish-cake": 22.076},
     "patienceSec": [83.3, 49.7, 73.7, 59.2]

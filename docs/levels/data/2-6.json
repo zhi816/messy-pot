@@ -30,10 +30,10 @@
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 34.2, "orders": 8, "fullScore": 515, "stars": [25, 100, 255]},
-      "2": {"intervalSec": 19.0, "orders": 14, "fullScore": 930, "stars": [130, 235, 550]},
-      "3": {"intervalSec": 14.3, "orders": 19, "fullScore": 1260, "stars": [280, 410, 965]},
-      "4": {"intervalSec": 12.2, "orders": 23, "fullScore": 1545, "stars": [420, 600, 1260]}
+      "1": {"intervalSec": 34.2, "orders": 8, "fullScore": 545, "stars": [25, 105, 270]},
+      "2": {"intervalSec": 19.0, "orders": 15, "fullScore": 990, "stars": [140, 250, 585]},
+      "3": {"intervalSec": 14.3, "orders": 20, "fullScore": 1375, "stars": [305, 445, 1055]},
+      "4": {"intervalSec": 12.2, "orders": 25, "fullScore": 1730, "stars": [470, 670, 1410]}
     },
     "workSec": {"egg-pancake": 24.752, "milk-tea": 7.543, "radish-cake": 23.124, "pork-burger": 31.81},
     "patienceSec": [64.6, 46.2, 110.8]

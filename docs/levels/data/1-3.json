@@ -30,7 +30,7 @@
       "1": {"intervalSec": 39.3, "orders": 6, "fullScore": 225, "stars": [25, 85, 200]},
       "2": {"intervalSec": 21.9, "orders": 11, "fullScore": 420, "stars": [135, 215, 415]},
       "3": {"intervalSec": 16.4, "orders": 14, "fullScore": 525, "stars": [190, 360, 570]},
-      "4": {"intervalSec": 14.1, "orders": 17, "fullScore": 645, "stars": [250, 495, 760]}
+      "4": {"intervalSec": 14.1, "orders": 18, "fullScore": 675, "stars": [260, 520, 795]}
     },
     "workSec": {"braised-pork-rice": 35.486, "tomato-soup": 33.762},
     "patienceSec": [88.7, 84.4]

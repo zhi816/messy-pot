@@ -27,9 +27,9 @@
     "levelSec": 180,
     "players": {
       "1": {"intervalSec": 22.6, "orders": 7, "fullScore": 210, "stars": [30, 75, 175]},
-      "2": {"intervalSec": 12.5, "orders": 13, "fullScore": 390, "stars": [120, 215, 360]},
-      "3": {"intervalSec": 9.4, "orders": 17, "fullScore": 510, "stars": [150, 295, 455]},
-      "4": {"intervalSec": 8.1, "orders": 21, "fullScore": 630, "stars": [195, 380, 585]}
+      "2": {"intervalSec": 12.5, "orders": 14, "fullScore": 420, "stars": [130, 230, 390]},
+      "3": {"intervalSec": 9.4, "orders": 18, "fullScore": 540, "stars": [160, 310, 480]},
+      "4": {"intervalSec": 8.1, "orders": 23, "fullScore": 690, "stars": [215, 415, 640]}
     },
     "workSec": {"tomato-soup": 15.79},
     "patienceSec": [54.0]

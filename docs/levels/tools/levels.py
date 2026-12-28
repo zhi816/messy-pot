@@ -194,7 +194,7 @@ def plan(m, n, extra=0):
         if group: o = group.pop(0); out.append((t, o, patience(ow(o), sg) * pa)); return
         o = cyc[h][k[h] % len(cyc[h])]; k[h] += 1; he = lv.get('hurryEvery'); out.append((t, o, patience(ow(o), sg) * pa * (CT['hurry']['patienceFactor'] if he and len(out) % he == he - 1 else 1)))
     # 披薩館/自助餐照 CREW_REPORT 批次時間表 + 開店備料（問題 13），對齊 orders.ts planLevel
-    crew_tt = lv['venue'] in ('corner-pizza', 'bay-buffet')
+    crew_tt = lv['venue'] in ('corner-pizza', 'bay-buffet', 'alley-diner', 'breakfast-shop')
     prep = ([15, 12, 10, 8] if lv['index'] <= 2 and not lv.get('party') else [20, 16, 13, 10] if lv['index'] <= 4 and not lv.get('party') else [25, 20, 16, 12])[min(max(n, 1), 4) - 1] if crew_tt else 0
     later = lv['index'] >= 3
     sizes = [1] if n <= 1 else [1, 2] if n == 2 and later else [1] if n == 2 else [2] if n == 3 and later else [1, 2] if n == 3 else [2, 3] if later else [2]

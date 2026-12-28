@@ -147,6 +147,7 @@ describe('已經送到的菜一定拿得到錢', () => {
   const half = () => {
     const l: LevelDef = { ...calm('2-4'), cycle: [['egg-pancake', 'milk-tea']], rush: [] };
     const b = new Bench(l, 2);
+    b.waitGuest();
     const order = (b.game as unknown as { orders: { named?: true; held: number }[] }).orders[0]!;
     order.named = true;
     b.give(dish('milk-tea'));
@@ -319,14 +320,17 @@ describe('訂單的細節', () => {
   it('小費的邊界差一點點，算比較好的那一級', () => {
     const tipAt = (late: number) => {
       const b = new Bench({ ...calm('2-1'), cycle: [['radish-cake']] }, 1);
+      b.waitGuest();
       const o = b.orders[0]!;
+      const startTick = b.game.tick;
       const yellow = o.d! - Math.floor(o.n * RULES.tips[0]!.patienceAbove);
       // 走過去要時間：先試一次量出來
       const probe = Game.load(b.game.level, JSON.parse(JSON.stringify(b.game.save())));
       probe.chefs.get(0)!.hold = dish('radish-cake');
-      probe.interact(0, b.id('serve'), 0);
+      probe.interact(0, b.id('serve'), probe.tick);
       while (probe.score === 0) probe.step();
-      b.run(yellow + late - probe.tick);
+      const walkTicks = probe.tick - startTick;
+      b.run(yellow + late - startTick - walkTicks);
       b.give(dish('radish-cake'));
       const x = b.use(b.id('serve')).find((e) => e.e === 'serve')!.x as { mood: string };
       return x.mood;
@@ -339,6 +343,7 @@ describe('訂單的細節', () => {
     const l: LevelDef = { ...calm('2-3'), cycle: [['egg-pancake', 'milk-tea']], rush: [] };
     const leave = (replaced: boolean) => {
       const b = new Bench(l);
+      b.waitGuest();
       b.game.score = 200;
       const part = recipeOf('egg-pancake').parts[0]!;
       // 直接讓鍋子燒焦：這位客人正在等這一份
@@ -420,17 +425,19 @@ describe('隊友斷線的星線（ADR-0029）', () => {
     const b = new Bench(l, 4);
     for (const seat of [1, 2, 3]) b.game.halt(seat);
     const at: number[] = [];
-    while (at.length < 9 && !b.game.over) {
+    while (at.length < 6 && !b.game.over) {
       for (const e of b.run(1)) if (e.e === 'order') at.push(e.k);
       // 有單就清掉，只留開場的張數，才不會觸發「太空就提早來」，看到的就是時間表本身
       const game = b.game as unknown as { orders: unknown[] };
+      // 不讓太空提早拉客干擾時間表量測
+      (game as unknown as { queue: { lowSince: number | null } }).queue.lowSince = null;
       if (game.orders.length > RULES.opening(1)) game.orders = game.orders.slice(1);
     }
-    const planned = planLevel(l, 4).at[8]!;
+    const planned = planLevel(l, 4).at[5]!;
     const slower = RULES.power(4) / RULES.power(1);
     // 開頭 10 秒照原本的速度
     const want = RULES.compensateTicks + (planned - RULES.compensateTicks) * slower;
-    expect(Math.abs(at[8]! - want)).toBeLessThan(want * 0.05);
+    expect(Math.abs(at[5]! - want)).toBeLessThan(want * 0.05);
   });
 });
 

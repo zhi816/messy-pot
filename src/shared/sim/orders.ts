@@ -106,9 +106,12 @@ export function partyMenu(
 /** 名單用完後再準備這麼多張；做得再快也用不完 */
 const SPARE_ORDERS = 120;
 
-/** 披薩館與自助餐（0.1.5.1 前兩個主題）照 CREW_REPORT 的批次時間表；台灣主題先不動 */
+/** 披薩館、海灣自助餐、巷口小館（1-x）與早安早餐店（2-x）照 CREW_REPORT 批次時間表；阿嬤自助餐（3-x）先不動 */
 export const crewTimetable = (level: LevelDef): boolean =>
-  level.venue === 'corner-pizza' || level.venue === 'bay-buffet';
+  level.venue === 'corner-pizza' ||
+  level.venue === 'bay-buffet' ||
+  level.venue === 'alley-diner' ||
+  level.venue === 'breakfast-shop';
 
 /**
  * 開店備料秒數（問題 13，用戶 2026-12-26 確認照人數分開）：第一批客人在備料後才進門。

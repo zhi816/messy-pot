@@ -17,14 +17,35 @@ describe('客人時間表（問題 13、42、43；CREW_REPORT）', () => {
     expect([1, 2, 3, 4].map((crew) => prepSeconds(byId('4-3'), crew))).toEqual([20, 16, 13, 10]);
     expect([1, 2, 3, 4].map((crew) => prepSeconds(byId('4-5'), crew))).toEqual([25, 20, 16, 12]);
     expect([1, 2, 3, 4].map((crew) => prepSeconds(byId('5-6'), crew))).toEqual([25, 20, 16, 12]);
-    expect(prepSeconds(byId('1-3'), 4)).toBe(0); // 台灣先不動
-    for (const id of ['4-1', '4-6', '5-1', '5-6']) {
+    // 1-x（巷口小館）與 2-x（早安早餐店）已接上批次時間表與分難度備料
+    expect([1, 2, 3, 4].map((crew) => prepSeconds(byId('1-1'), crew))).toEqual([15, 12, 10, 8]);
+    expect([1, 2, 3, 4].map((crew) => prepSeconds(byId('2-1'), crew))).toEqual([15, 12, 10, 8]);
+    expect([1, 2, 3, 4].map((crew) => prepSeconds(byId('1-3'), crew))).toEqual([20, 16, 13, 10]);
+    expect([1, 2, 3, 4].map((crew) => prepSeconds(byId('2-4'), crew))).toEqual([20, 16, 13, 10]);
+    expect([1, 2, 3, 4].map((crew) => prepSeconds(byId('1-5'), crew))).toEqual([25, 20, 16, 12]);
+    expect([1, 2, 3, 4].map((crew) => prepSeconds(byId('1-6'), crew))).toEqual([25, 20, 16, 12]);
+    expect([1, 2, 3, 4].map((crew) => prepSeconds(byId('2-6'), crew))).toEqual([25, 20, 16, 12]);
+    // 3-x（阿嬤自助餐）維持關閉，不啟用備料
+    for (const id of ['3-1', '3-2', '3-3', '3-4', '3-5', '3-6']) {
+      for (const crew of [1, 2, 3, 4]) expect(prepSeconds(byId(id), crew), id).toBe(0);
+    }
+    for (const id of ['1-1', '1-5', '1-6', '2-1', '2-6', '4-1', '4-6', '5-1', '5-6']) {
       for (const crew of [1, 2, 3, 4]) {
         const plan = planLevel(byId(id), crew);
         expect(plan.at[0], `${id} ${crew} 人`).toBe(prepSeconds(byId(id), crew) * TICK_HZ);
         expect(plan.prepTicks).toBe(plan.at[0]);
       }
     }
+  });
+
+  it('1-x／2-x 特殊關卡機制維持正常（1-1/2-1 教學、1-5/1-6 整桌與換菜、2-6 雙尖峰與加窗）', () => {
+    expect(byId('1-1').teach).toBe(true);
+    expect(byId('2-1').teach).toBe(true);
+    expect(byId('1-5').party?.length).toBeGreaterThan(0);
+    expect(byId('1-6').party?.length).toBeGreaterThan(0);
+    expect(byId('1-6').change).toBeDefined();
+    expect(byId('2-6').rush?.length).toBe(2);
+    expect(stations('2-6', 'serve')).toBeGreaterThanOrEqual(2);
   });
 
   it('一批一批來：人數與關卡決定一批幾位，同批隔 2 秒', () => {

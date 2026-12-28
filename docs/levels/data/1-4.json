@@ -27,10 +27,10 @@
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 36.6, "orders": 6, "fullScore": 210, "stars": [15, 70, 175]},
+      "1": {"intervalSec": 36.6, "orders": 7, "fullScore": 255, "stars": [20, 85, 210]},
       "2": {"intervalSec": 20.4, "orders": 12, "fullScore": 420, "stars": [100, 170, 370]},
-      "3": {"intervalSec": 15.3, "orders": 15, "fullScore": 525, "stars": [175, 290, 525]},
-      "4": {"intervalSec": 13.1, "orders": 18, "fullScore": 630, "stars": [230, 420, 690]}
+      "3": {"intervalSec": 15.3, "orders": 16, "fullScore": 570, "stars": [190, 315, 570]},
+      "4": {"intervalSec": 13.1, "orders": 20, "fullScore": 705, "stars": [255, 470, 770]}
     },
     "workSec": {"braised-pork-rice": 32.867, "tomato-soup": 30.619, "stir-fried-greens": 33.238},
     "patienceSec": [78.1, 72.7, 78.9]

@@ -242,6 +242,7 @@ describe('W5 (1/3)：內外場地板、兩畫面與大圓桌互動', () => {
     const lv = levelById('1-5')!;
     // 整桌一起到的規則另外測（party.test.ts），這裡讓大桌照平常方式坐人
     const b = new Bench({ ...lv, teach: false, party: undefined }, 4);
+    b.waitGuest(3);
     const banquetChairs = b.game.map.stations.filter((s) => s.kind === 'chair' && s.table === 0);
     const tableCell = b.game.map.stations.find((s) => s.kind === 'table' && s.table === 0)!;
     expect(banquetChairs.length).toBe(4);

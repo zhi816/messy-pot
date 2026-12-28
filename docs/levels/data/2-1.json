@@ -27,10 +27,10 @@
     "rulesVersion": 6,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 21.9, "orders": 7, "fullScore": 190, "stars": [25, 90, 165]},
-      "2": {"intervalSec": 12.1, "orders": 14, "fullScore": 385, "stars": [125, 230, 375]},
+      "1": {"intervalSec": 21.9, "orders": 8, "fullScore": 220, "stars": [30, 105, 190]},
+      "2": {"intervalSec": 12.1, "orders": 15, "fullScore": 410, "stars": [135, 245, 400]},
       "3": {"intervalSec": 9.1, "orders": 18, "fullScore": 495, "stars": [160, 315, 485]},
-      "4": {"intervalSec": 7.8, "orders": 22, "fullScore": 605, "stars": [215, 425, 650]}
+      "4": {"intervalSec": 7.8, "orders": 23, "fullScore": 630, "stars": [225, 440, 675]}
     },
     "workSec": {"grilled-toast": 12.714, "radish-cake": 17.886},
     "patienceSec": [54.0, 54.0]

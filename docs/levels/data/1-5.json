@@ -40,10 +40,10 @@
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 32.1, "orders": 8, "fullScore": 315, "stars": [15, 70, 160]},
-      "2": {"intervalSec": 17.8, "orders": 14, "fullScore": 585, "stars": [110, 190, 380]},
-      "3": {"intervalSec": 13.4, "orders": 18, "fullScore": 720, "stars": [180, 305, 565]},
-      "4": {"intervalSec": 11.5, "orders": 22, "fullScore": 900, "stars": [255, 440, 765]}
+      "1": {"intervalSec": 32.1, "orders": 7, "fullScore": 285, "stars": [15, 65, 145]},
+      "2": {"intervalSec": 17.8, "orders": 15, "fullScore": 600, "stars": [115, 195, 390]},
+      "3": {"intervalSec": 13.4, "orders": 18, "fullScore": 750, "stars": [190, 320, 590]},
+      "4": {"intervalSec": 11.5, "orders": 23, "fullScore": 945, "stars": [265, 460, 805]}
     },
     "workSec": {"plain-noodles": 30.684, "stir-fried-greens": 31.056, "braised-pork-rice": 33.303},
     "patienceSec": [69.0, 69.9, 74.9, 69.0]

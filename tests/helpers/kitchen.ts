@@ -64,6 +64,11 @@ export class Bench {
     return (this.game.entities()[id] ?? {}) as StationWire;
   }
 
+  /** 等到場上至少有 min 位客人（有開店備料的關卡，開門前場上還沒客人） */
+  waitGuest(min = 1): void {
+    for (let i = 0; i < 2000 && this.orders.length < min; i++) this.run(1);
+  }
+
   get orders(): OrderWire[] {
     return Object.entries(this.game.entities())
       .filter(([k]) => /^o\d+$/.test(k))
