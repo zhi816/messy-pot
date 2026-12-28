@@ -1205,9 +1205,467 @@ def shop_2_2_v2():
     return s
 
 
+# ==================================================================
+# 2-3 一份套餐（10×7，轉角紅磚老店：明顯斜切左後角＋深木框大窗與小卡座木椅＋
+# 深淺變化舊紅磚牆＋深木梁＋鑄鐵吊燈＋深色人字拼木地板＋右牆三幅套餐圖含小燈＋
+# 左牆大雞蛋掛架＋厚重深木銅腳桿吧檯＋老街石板路／老書店櫥窗／鑄鐵招牌／木桶花台！）
+# ==================================================================
+MAP_23 = [
+    '#1=2=C=4=#',
+    '=........3',
+    'D..GGG...M',
+    '=..GGG...M',
+    '=........M',
+    'D........3',
+    '#==PPP=T=#',
+]
+
+PAL_23 = dict(
+    wall='#ab5238',         # 暖舊橘紅磚主色（與 2-1/2-2/2-6 完全反差！）
+    wallDeep='#7d3522',
+    wain='#634029',         # 厚重深胡桃木腰板與吧檯
+    wainB='#784f34',
+    wainDeep='#3e2617',
+    trim='#e7d6ba',         # 復古舊象牙線條與窗格
+    trimDeep='#baa482',
+    reveal='#c7795e',
+    cap='#462c1c',          # 深栗木窗框／樑柱
+    capDeep='#2d1b11',
+    tile='#805336',         # 深胡桃人字木地板（黑白灰階極具辨識度！）
+    tileB='#643d25',        # 更深焦糖胡桃交錯木條
+    grout='#3f2617',
+    brick='#b4573a',        # 老化橘紅磚塊色 1
+    brickB='#913f28',       # 老化深紅磚塊色 2
+    brickDeep='#612718',    # 燒焦暗紅磚塊色 3
+    mortar='#cab69e',       # 溫灰舊灰縫
+    kick='#2b1b12',
+    cab='#583823',          # 重實深胡桃木櫃身
+    cabDeep='#382214',
+    cabDoor='#7c5135',      # 暖褐紅木門板（零粉紅、零藍白！）
+    top='#4d301d',          # 厚重深胡桃木吧檯檯面
+    topDeep='#311d11',
+    wood='#7d5132',
+    woodDark='#472b19',
+    woodPale='#c49b6c',
+    knob='#d8a645',         # 復古亮黃銅（銅腳桿、畫燈、拉手）
+    glass='#e8dfc4',        # 老街暖黃透窗玻璃
+    glassDeep='#b59f75',
+    shine='#fff4cf',
+    metal='#b3afa8',
+    metalDark='#5e5952',
+    iron='#2d2b2a',         # 鑄鐵吊燈／老街掛招／蛋架
+    lamp='#33302e',         # 鑄鐵吊燈深鐵罩
+    lampDeep='#1e1c1b',
+    bulb='#ffda82',         # 溫暖琥珀鎢絲燈光
+    gold='#e6b74e',
+    crisp='#b87a38',
+    ember='#c95a34',
+    cloth='#8e3d2f',        # 老店暗酒紅絨布卡座墊
+    red='#b84534',
+    petalA='#df9f74',
+    petalB='#f7e4b2',       # 蛋白／蛋餅奶油黃
+    petalC='#9ea3b0',
+    water='#7f9ea8',
+    waterDeep='#506e78',
+    foam='#f5ebd8',
+    slate='#332620',        # 深木棕黑底框
+    chalk='#f5e8cf',
+    rope='#b59268',
+    pot='#8a5837',          # 老木桶花台木色
+    potDeep='#54331d',
+    leaf='#578246',
+    leafDark='#345428',
+    leafB='#7da35d',
+    pave='#8e857a',         # 老街深暖灰石板路
+    paveB='#7a7065',
+    paveDeep='#574f46',
+    road='#5c554e',
+    roadDeep='#423c37',
+    line='#cfc5b4',
+    grass='#6c8549',
+    grassDeep='#495d2f',
+)
+
+HALL_23 = dict(tileA='#754b30', tileB='#633d25', grout='#3d2415')
+
+
+def draw_dark_herringbone_23(s):
+    """深胡桃木色緊密互鎖人字拼地板（精確裁切進左後大斜切角，無分隔線、無區框！）"""
+    zd = .0010
+    # 沿左後大斜切角封閉底座多邊形，絕不露出斜切外三角！
+    s.solid.append(poly_ccw(s, 'grout', [(1.02, 0.0), (10.0, 0.0), (10.0, 7.0), (0.0, 7.0), (0.0, 1.02)], zd - .0004, .04))
+    wx0, wy0 = s.xy(0.0, 7.0)
+    wx1, wy1 = s.xy(10.0, 0.0)
+    cx0, cy0 = (wx0 + wx1) / 2, (wy0 + wy1) / 2
+    w = .25 * T
+    c45 = math.sqrt(0.5)
+    gap = .005
+    span = int((abs(wx1 - wx0) + abs(wy1 - wy0)) / w) + 4
+    rng = np.random.default_rng(231)
+
+    def clip_edge(poly, fn_val, hit):
+        if not poly:
+            return []
+        out, prev = [], poly[-1]
+        pin = fn_val(prev) >= 0
+        for cur in poly:
+            cin = fn_val(cur) >= 0
+            if cin:
+                if not pin:
+                    out.append(hit(prev, cur))
+                out.append(cur)
+            elif pin:
+                out.append(hit(prev, cur))
+            prev, pin = cur, cin
+        return out
+
+    def hit_val(fn, a, b):
+        va, vb = fn(a), fn(b)
+        t = va / (va - vb) if abs(va - vb) > 1e-9 else 0.0
+        return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+    # 左後斜切邊：cell (gx, gz) 滿足 gx + gz >= 1.02
+    def champ_val(p):
+        gx = p[0] / T + s.W / 2
+        gz = s.H / 2 - p[1] / T
+        return (gx + gz) - 1.02
+
+    def to_world(u, v):
+        return (cx0 + (u - v) * c45, cy0 + (u + v) * c45)
+
+    for j in range(-span, span):
+        for i in range(-span, span):
+            m = (i + j) % 4
+            if m == 0:
+                u0, u1 = i * w + gap, (i + 2) * w - gap
+                v0, v1 = j * w + gap, (j + 1) * w - gap
+                sl = 'tile'
+            elif m == 2:
+                u0, u1 = i * w + gap, (i + 1) * w - gap
+                v0, v1 = j * w + gap, (j + 2) * w - gap
+                sl = 'tileB'
+            else:
+                continue
+            raw = [to_world(u0, v0), to_world(u1, v0), to_world(u1, v1), to_world(u0, v1)]
+            xs = [q[0] for q in raw]; ys = [q[1] for q in raw]
+            if max(xs) < wx0 or min(xs) > wx1 or max(ys) < wy0 or min(ys) > wy1:
+                continue
+            poly = raw
+            for fn in (lambda p: p[0] - wx0, lambda p: wx1 - p[0], lambda p: p[1] - wy0, lambda p: wy1 - p[1], champ_val):
+                poly = clip_edge(poly, fn, lambda a, b, f=fn: hit_val(f, a, b))
+            if len(poly) >= 3:
+                s.solid.append(cap(sl, [(x, y, zd) for x, y in poly], (0, 0, 1), float(rng.uniform(.02, .12))))
+
+
+def iron_pendant_lamp_23(side_dir=-1, drop=.28):
+    """standing（origin 頂端）：鑄鐵吊燈＋彎曲黑鐵牆臂確實鎖在牆上＋琥珀暖燈泡！"""
+    return [
+        post('iron', (side_dir * .48, 0, drop), (0, 0, drop), .016, .014, 10, k=2, mix=.12),
+        *move(cyl_z('iron', .058, .028, 16, 0, 0, 0, .16), rot_y(90 if side_dir > 0 else -90), (side_dir * .48, 0, drop)),
+        post('iron', (0, 0, drop), (0, 0, .11), .010, .010, 10, k=2, mix=.12),
+        S.lathe('lamp', [(0, .12), (.048, .10), (.115, .04), (.175, -.02), (.162, -.028), (0, .04)], 24, mix=.10),
+        S.lathe('knob', [(0, .135), (.038, .125), (.038, .095), (0, .095)], 18, mix=.04),
+        S.blob('bulb', (0, 0, -.02), (.052, .052, .048), 12, 8, low=-.2, mix=.0),
+    ]
+
+
+def combo_art_panel_23(kind=0, w=.72, h=.54):
+    """flat-on-wall 2-3 右牆三幅大套餐圖（純圖形＋深木框＋上方黃銅畫燈，零文字！）"""
+    out = S.framed(w, h, .032, .038, slot='cap', face='trim', mix=.08)
+    z = .024
+    # 內細黃銅框飾
+    out += wbox('knob', w - .10, .010, .006, 0, h / 2 - .052, z + .004, .03)
+    out += wbox('knob', w - .10, .010, .006, 0, -h / 2 + .052, z + .004, .03)
+    # 畫作底層暖灰褐背景
+    out += wbox('slate', w - .12, h - .12, .006, 0, 0, z + .002, .04)
+    if kind == 0:
+        # 套餐 1：蛋餅＋奶茶
+        out.append(S.dot('foam', (-.10, -.01), .138, z + .010, 24, .02))
+        out += wbox('petalB', .145, .062, .016, -.10, -.035, z + .016, .04)
+        out += wbox('crisp', .022, .062, .018, -.035, -.035, z + .018, .06)
+        out += wbox('gold', .135, .054, .016, -.10, .038, z + .016, .04)
+        out += wbox('petalA', .098, .165, .016, .16, -.02, z + .015, .04)
+        out += wbox('foam', .112, .026, .018, .16, .07, z + .016, .02)
+        out.append(S.line('knob', [(.16, .085), (.195, .155)], .014, z + .018, .0))
+    elif kind == 1:
+        # 套餐 2：雙片焦香蘿蔔糕特寫盤
+        out.append(S.dot('foam', (0, -.01), .165, z + .010, 24, .02))
+        out.append(S.dot('cloth', (0, -.01), .136, z + .012, 24, .04))
+        out.append(S.dot('foam', (0, -.01), .122, z + .014, 24, .0))
+        out += wbox('petalB', .11, .085, .018, -.045, -.028, z + .018, .04)
+        out += wbox('crisp', .11, .020, .020, -.045, .012, z + .020, .06)
+        out += wbox('petalB', .105, .082, .018, .055, .025, z + .018, .04)
+        out += wbox('crisp', .105, .020, .020, .055, .062, z + .020, .06)
+        out.append(S.dot('leaf', (-.08, .08), .028, z + .018, 10, .04))
+    else:
+        # 套餐 3：蘿蔔糕＋奶茶組合
+        out.append(S.dot('foam', (-.105, -.01), .132, z + .010, 24, .02))
+        out += wbox('petalB', .115, .082, .016, -.105, -.01, z + .016, .04)
+        out += wbox('crisp', .115, .018, .018, -.105, .028, z + .018, .06)
+        out += wbox('red', .042, .042, .018, -.105, -.08, z + .018, .04)
+        out += wbox('petalA', .098, .165, .016, .16, -.02, z + .015, .04)
+        out += wbox('foam', .112, .026, .018, .16, .07, z + .016, .02)
+        out.append(S.line('knob', [(.16, .085), (.195, .155)], .014, z + .018, .0))
+    # 上方專屬黃銅小畫燈！
+    out += wbox('knob', .09, .022, .022, 0, h / 2 + .03, .018, .04)
+    out.append(post('knob', (0, h / 2 + .03, .028), (0, h / 2 + .015, .115), .010, .010, 8, k=2))
+    out += wbox('knob', .30, .040, .044, 0, h / 2 + .01, .125, .04)
+    out += wbox('bulb', .26, .024, .016, 0, h / 2 - .008, .125, .0)
+    return out
+
+
+def egg_basket_wall_rack_23(w=.96, h=.64):
+    """flat-on-wall 2-3 左牆巨型復古雞蛋掛架（裝飾雕塑！雙層鑄鐵格架＋溫潤白棕大雞蛋排！）"""
+    out = [
+        # 深木背板與上下橫樑
+        *wbox('cap', w, h, .026, 0, 0, .013, .12),
+        *wbox('knob', w - .08, h - .08, .008, 0, 0, .028, .04),
+        *wbox('capDeep', w + .04, .055, .048, 0, h / 2 - .02, .024, .16),
+        *wbox('capDeep', w + .04, .055, .048, 0, -h / 2 + .02, .024, .16),
+    ]
+    # 兩層大型鑄鐵籃框＋一排排立體大雞蛋（一看就是老店牆上巨型主題裝飾！）
+    for r_idx, ry in enumerate((.11, -.13)):
+        out += wbox('iron', w - .12, .030, .145, 0, ry - .045, .095, .18)
+        out += wbox('iron', w - .12, .020, .018, 0, ry + .025, .162, .16)
+        for sx in (-1, 1):
+            out += wbox('iron', .022, .095, .145, sx * (w / 2 - .07), ry, .095, .18)
+        # 垂直鐵線格欄
+        for xi in range(6):
+            xx = -(w / 2 - .12) + xi * ((w - .24) / 5)
+            out += wbox('iron', .012, .085, .014, xx, ry, .164, .16)
+        # 整齊暖白／淺褐大雞蛋（尺寸放大、懸於牆面，明顯非可拿食材！）
+        n_eggs = 6
+        for ei in range(n_eggs):
+            ex = -(w / 2 - .17) + ei * ((w - .34) / (n_eggs - 1))
+            col = 'foam' if (ei + r_idx) % 2 == 0 else 'petalA'
+            out.append(S.blob(col, (ex, ry + .018, .098), (.052, .064, .050), 14, 10, low=-.3, mix=.03))
+    return out
+
+
+def barrel_planter_23(seed=1):
+    """standing 2-3 老街木桶花台（替代盆栽！橡木桶＋鐵箍＋圓潤矮花灌叢）"""
+    out = [
+        S.lathe('pot', [(0, .44), (.25, .44), (.285, .24), (.23, .01), (0, .01)], 24, mix=.10),
+        S.lathe('iron', [(0, .38), (.278, .38), (.284, .34), (0, .34)], 24, mix=.18),
+        S.lathe('iron', [(0, .14), (.272, .14), (.262, .10), (0, .10)], 24, mix=.18),
+        S.dot('woodDark', (0, 0), .225, .442, 20, .20),
+    ]
+    rr = np.random.default_rng(seed + 230)
+    for i in range(6):
+        a = i * math.tau / 6 + seed * .3
+        bx, by = math.cos(a) * .11, math.sin(a) * .11
+        out.append(S.blob(('leafDark', 'leaf', 'leafB')[i % 3], (bx, by, .52 + (i % 2) * .04), (.12, .12, .095), 12, 8, low=-.4, mix=.06))
+        out.append(S.blob(('petalB', 'red', 'foam')[i % 3], (bx * 1.15, by * 1.15, .61 + (i % 2) * .04), (.046, .046, .036), 10, 8, low=-.3, mix=.02))
+    return out
+
+
+def old_bookstore_window_23():
+    """standing 2-3 左外側老街書店櫥窗牆面（暖木框展示窗＋小書本群＋鑄鐵掛招！）"""
+    out = [
+        # 老紅磚鄰街立面（高 1.8m）
+        *wbox_b('brickB', .46, 2.35, 1.82, -.23, 0, .91, .10),
+        *wbox('cap', .54, 2.42, .14, -.23, 0, 1.85, .14),
+        # 深胡桃木櫥窗框
+        *wbox('cap', .14, 1.76, .98, .03, 0, .86, .12),
+        *wbox('glass', .08, 1.56, .80, .06, 0, .86, .0),
+        # 暖色書本陳列層（純色書脊塊，無文字！）
+        *wbox('wood', .12, 1.50, .04, .05, 0, .58, .06),
+        *wbox('wood', .12, 1.50, .04, .05, 0, .92, .06),
+    ]
+    cols = ('red', 'cloth', 'gold', 'leafDark', 'petalA')
+    for row_z in (.68, 1.02):
+        for i in range(9):
+            by = -.62 + i * .155
+            bh = .16 + (i % 3) * .025
+            out += wbox(cols[(i + int(row_z * 10)) % 5], .09, .095, bh, .07, by, row_z + bh / 2 - .08, .06)
+    # 往街道伸出的鑄鐵彎臂老招牌（純圓徽＋小書本圖樣，零文字！）
+    out += [
+        post('iron', (.02, .95, 1.52), (.56, .95, 1.52), .018, .016, 10, k=2),
+        post('iron', (.02, .95, 1.32), (.38, .95, 1.52), .012, .012, 8, k=2),
+        *move(cyl_z('iron', .20, .038, 22, 0, 0, -.019, .14), rot_x(90), (.40, .95, 1.24)),
+        *move(cyl_z('knob', .16, .046, 22, 0, 0, -.023, .04), rot_x(90), (.40, .95, 1.24)),
+        *wbox('cloth', .16, .056, .12, .40, .95, 1.24, .04),
+    ]
+    return out
+
+
+def old_street_exterior_23(s):
+    """2-3 老街群組：不規則深灰石板路＋左外側老書店櫥窗與鑄鐵招牌＋左右木桶花台＋右側木百葉老宅窗＋老木箱疊放！"""
+    z = -.009
+    s.out.append(ground(s, 'paveDeep', [(-8, -7), (20, -7), (20, 14), (-8, 14)], z - .006, mix=.08))
+    # 隨機深淺石板路磚塊（無區框、無分隔線！）
+    rng = np.random.default_rng(235)
+    for row in range(18):
+        gz = -2.2 + row * .72
+        off = .44 if row % 2 else 0.0
+        for col in range(22):
+            gx = -3.8 + col * .88 + off
+            if 0.3 < gx < 9.7 and 0.3 < gz < 6.7:
+                continue
+            px, py = s.xy(gx, gz)
+            sl = ('pave', 'paveB', 'paveDeep')[int(rng.integers(0, 3))]
+            s.out += wbox(sl, float(rng.uniform(.74, .82)), float(rng.uniform(.60, .68)), .010, px, py, z + .001, float(rng.uniform(.04, .14)))
+
+    # 左外側老書店櫥窗＋鑄鐵掛招（拉前並微開巷距，招牌探出 667×325 清楚看見老街韻味！）
+    s.put(old_bookstore_window_23(), -1.52, 4.15, z, 0, 'out')
+    # 右外側老街裁縫店／木百葉窗立面（和左側完全不同造型！）
+    s.out += move([
+        *wbox_b('cap', .46, 2.50, 1.72, .23, 0, .86, .14),
+        *wbox('trim', .10, 1.48, .88, -.03, 0, .88, .06),
+        *wbox('glass', .08, 1.28, .72, -.05, 0, .88, .0),
+        *wbox('cloth', .10, .30, .92, -.06, -.86, .88, .08),
+        *wbox('cloth', .10, .30, .92, -.06, .86, .88, .08),
+    ], np.eye(3), (*s.xy(11.48, 3.85), z))
+
+    # 兩側成組木桶花台（不用 2-1/2-2/2-6 的陶盆植物！）
+    s.put(barrel_planter_23(1), -.82, 6.22, z, 15, 'out')
+    s.put(barrel_planter_23(2), 10.78, 6.18, z, -20, 'out')
+    # 老街左側一對矮鑄鐵防撞柱＋右側低矮復古運貨木箱組
+    for bx, bz in ((-.95, 1.85), (10.75, 1.75)):
+        px, py = s.xy(bx, bz)
+        s.out += cyl_z('iron', .072, .44, 16, px, py, z, .16)
+        s.out += cyl_z('knob', .084, .052, 16, px, py, z + .44, .04)
+    s.put([
+        *wbox('woodDark', .46, .46, .34, 0, 0, .17, .12),
+        *wbox('wood', .40, .40, .28, .06, -.08, .48, .08),
+        *wbox('iron', .48, .04, .04, 0, -.23, .28, .18),
+    ], 10.72, 2.25, z, 18, 'out')
+
+
+def shop_2_3_v2():
+    """2-3 一份套餐 v2（10×7）：左後大斜切紅磚老店！"""
+    pts = [
+        (1.04, -.03, 0),       # 0: back wall (starts after dramatic chamfer!)
+        (10.03, -.03, 0),      # 1: right wall
+        (10.03, 6.00, 0),      # 2: right front low corner
+        (10.03, 7.03, 0),      # 3: front wall
+        (-.03, 7.03, 0),       # 4: left front low corner
+        (-.03, 6.00, 0),       # 5: left wall straight
+        (-.03, 1.04, 0),       # 6: HUGE chamfered back-left diagonal wall!
+    ]
+    s = Shop(
+        '2-3', VENUE, MAP_23, pts,
+        lambda x, z: np.full(np.shape(z), WALL_H + .04),
+        None,
+        dict(plates=[[3, 6], [4, 6], [5, 6]], wash=None, washed=None),
+        PAL_23,
+    )
+    s.prims, who = K.outline([(*s.xy(x, z), r * T) for x, z, r in pts], closed=True)
+    s.seg = {k: p for k, p in zip(who, s.prims)}
+    s.hall = HALL_23
+    g = lambda i: s.seg[(i, 'line')]
+
+    # ================= 左後大斜切角牆 g(6)：深木框透光大窗＋下方卡座軟墊木椅！ =================
+    p_ch = g(6)
+    s.wall(p_ch, low=None, tile=('brick', .0, WALL_H + .04), high='wall', holes=[Hole(p_ch.L / 2, p_ch.L * .64, .56, 1.56, .20, (2, 2), 'cap')], rail='cap', base='capDeep')
+    # 內側卡座小木椅（緊貼斜切牆下緣，暗酒紅軟墊＋深胡桃木座框！）
+    s.solid += hang(p_ch, [
+        *wbox('cap', .92, .26, .28, 0, .13, .14, .12),
+        *wbox('cloth', .86, .08, .32, 0, .30, .16, .08),
+        *wbox('cloth', .86, .24, .08, 0, .42, .05, .10),
+        *wbox('knob', .90, .026, .026, 0, .54, .08, .04),
+    ], p_ch.L / 2, .002, d=.02)
+
+    # ================= 後牆 g(0)：舊紅磚牆＋深木橫樑＋雙格透光復古拱窗 =================
+    p_b = g(0)
+    hs_b = [Hole(s.u(p_b, x, -.03), 1.44, .52, 1.56, .34, (3, 2), 'cap') for x in (3.25, 7.25)]
+    s.wall(p_b, low=None, tile=('brick', .0, WALL_H + .04), high='wall', holes=hs_b, rail='cap', base='capDeep')
+
+    # ================= 右牆 g(1)：三幅大型套餐圖＋專屬黃銅畫燈（667×325 清晰醒目！） =================
+    p_r = g(1)
+    s.wall(p_r, low=None, tile=('brick', .0, WALL_H + .04), high='wall', holes=[], rail='cap', base='capDeep')
+    for idx, zr in enumerate((1.90, 3.55, 5.20)):
+        s.solid += hang(p_r, combo_art_panel_23(idx, .84, .58), s.u(p_r, 10.03, zr), 1.32, d=.022)
+    # 右牆深色直木樑柱分格
+    for zr in (1.05, 2.72, 4.38, 6.00):
+        s.solid += hang(p_r, wbox_b('capDeep', .12, WALL_H, .09, 0, 0, .045, .14), s.u(p_r, 10.03, zr), WALL_H / 2)
+
+    # ================= 左牆 g(5)：大型復古雞蛋掛架＋透光小拱窗！ =================
+    p_l = g(5)
+    s.wall(p_l, low=None, tile=('brick', .0, WALL_H + .04), high='wall', holes=[Hole(s.u(p_l, -.03, 4.78), 1.12, .56, 1.52, .26, (2, 2), 'cap')], rail='cap', base='capDeep')
+    s.solid += hang(p_l, egg_basket_wall_rack_23(1.04, .64), s.u(p_l, -.03, 2.65), 1.30, d=.022)
+    for zl in (1.42, 3.85):
+        s.solid += hang(p_l, wbox_b('capDeep', .12, WALL_H, .09, 0, 0, .045, .14), s.u(p_l, -.03, zl), WALL_H / 2)
+
+    # ================= 前排低矮舊紅磚矮牆 =================
+    for q in (g(2), g(3), g(4)):
+        s.wall(q, None, base=False, outer='brick', tall=.26, coping='cap')
+    s.clad([g(2), g(3), g(4)], .0, .24, 'brick', seed=23, slot='mortar')
+    # 上緣深木樑壓條
+    s.band([g(0), p_r, p_l, p_ch], 1.94, 'cap')
+    # 深木轉角柱＋黃銅帽釘
+    for cx_p, cz_p in ((-.10, 6.00), (10.10, 6.00), (1.04, -.10), (-.10, 1.04)):
+        s.put([*wbox('capDeep', .20, .20, WALL_H + .06, 0, 0, (WALL_H + .06) / 2, .14), *wbox('knob', .23, .23, .04, 0, 0, WALL_H + .02, .04)], cx_p, cz_p, 0.0)
+
+    # ================= 兩側壁內鑄鐵吊燈（確實以鐵臂鎖牆！） =================
+    for lx, lz, sd in ((.50, 1.90, -1), (.50, 5.20, -1), (9.50, 2.00, 1), (9.50, 5.10, 1)):
+        s.put(iron_pendant_lamp_23(sd, .28), lx, lz, 1.54)
+
+    # ================= 厚重深胡桃木吧檯＋銅腳桿（100% 符合 MAP_23！） =================
+    # 後排 row 0：(1..8, 0)
+    curved_counter_with_rim(s, [(1, -.025, 0), (9, -.025, 0), (9, 1, .14), (1, 1, .14)], body='cab', top='top', rim='knob')
+    mount_doors(s, [
+        (1.5, 1.0 - .034 / T, 0, 'drawers', .60), (2.5, 1.0 - .034 / T, 0, 'double', .60), (3.5, 1.0 - .034 / T, 0, 'single', .60),
+        (4.5, 1.0 - .034 / T, 0, 'open', .60), (5.5, 1.0 - .034 / T, 0, 'double', .60), (6.5, 1.0 - .034 / T, 0, 'drawers', .60),
+        (7.5, 1.0 - .034 / T, 0, 'single', .60), (8.5, 1.0 - .034 / T, 0, 'open', .60),
+    ], panel='cabDoor', frame='cab', accent='woodPale', metal='knob')
+
+    # 左右側排
+    curved_counter_with_rim(s, [(-.025, 1, 0), (1, 1, .14), (1, 6, .14), (-.025, 6, 0)], body='cab', top='top', rim='knob')
+    curved_counter_with_rim(s, [(9, 1, .14), (10.025, 1, 0), (10.025, 6, 0), (9, 6, .14)], body='cab', top='top', rim='knob')
+    mount_doors(s, [
+        (1.0 - .034 / T, 1.5, 90, 'double', .58), (1.0 - .034 / T, 2.5, 90, 'single', .58),
+        (1.0 - .034 / T, 3.5, 90, 'drawers', .58), (1.0 - .034 / T, 4.5, 90, 'open', .58), (1.0 - .034 / T, 5.5, 90, 'single', .58),
+        (9.0 + .034 / T, 1.5, -90, 'single', .58), (9.0 + .034 / T, 2.5, -90, 'drawers', .58),
+        (9.0 + .034 / T, 3.5, -90, 'double', .58), (9.0 + .034 / T, 4.5, -90, 'single', .58), (9.0 + .034 / T, 5.5, -90, 'drawers', .58),
+    ], panel='cabDoor', frame='cab', accent='woodPale', metal='knob')
+
+    # 前排厚重深木凹凸吧檯＋外側整條亮銅腳桿！
+    curved_counter_with_rim(s, [(1, 6, .20), (9, 6, .20), (9, 7.02, 0), (1, 7.02, 0)], body='wain', top='top', rim='knob', slats_slot='wain')
+    mount_doors(s, [(x + .5, 6.0 + .034 / T, 180, 'double' if x % 2 == 0 else 'drawers', .50 if x in (1, 8) else .58) for x in range(1, 9)], panel='cabDoor', frame='cab', accent='woodPale', metal='knob')
+    # 銅腳桿（裝在前紅磚吧檯外側 z=7.26, h=0.20，避開俯視壓頂遮擋，整排黃銅橫桿閃亮清楚！）
+    px0, py_r = s.xy(1.18, 7.26)
+    px1, _ = s.xy(8.82, 7.26)
+    s.out.append(post('knob', (px0, py_r, .20), (px1, py_r, .20), .028, .028, 16, k=2, mix=.03))
+    for bx_r in (1.5, 3.25, 5.0, 6.75, 8.5):
+        bpx, bpy = s.xy(bx_r, 7.26)
+        _, bpy_in = s.xy(bx_r, 7.03)
+        s.out.append(post('knob', (bpx, bpy_in, .20), (bpx, bpy, .20), .018, .018, 10, k=2, mix=.04))
+        s.out.append(post('knob', (bpx, bpy, .002), (bpx, bpy, .20), .018, .018, 10, k=2, mix=.04))
+    # 出餐口 P (3,6) (4,6) (5,6) 黃銅細框＋象牙暖托盤區
+    for col in (3, 4, 5):
+        cx, cy = s.xy(col + .5, 6.50)
+        s.solid += [
+            *wbox('knob', .58, .44, .008, cx, cy, TOP + .004, .03),
+            *wbox('trim', .52, .38, .010, cx, cy, TOP + .0055, .02),
+            *wbox('cloth', .44, .042, .011, cx, cy - .12, TOP + .0068, .04),
+        ]
+
+    # ================= # 角落擺設（老店專屬：零紙箱油桶掃把，嚴守每間 <= 1 盆植物！） =================
+    # 右後角落 (9,0)#：復古深木銅箍茶葉桶立架（非植物、非食材）
+    s.put([
+        *cyl_z('cap', .22, .30, 22, 0, 0, 0, .14),
+        *cyl_z('knob', .235, .028, 22, 0, 0, .28, .04),
+        S.lathe('cloth', [(0, .58), (.13, .58), (.155, .44), (.13, .31), (0, .31)], 22, mix=.08),
+        S.lathe('knob', [(0, .615), (.138, .615), (.138, .578), (0, .578)], 22, mix=.04),
+        S.blob('knob', (0, 0, .64), (.030, .030, .028), 10, 8, low=-.2, mix=.02),
+    ], 9.48, .52, .002, 20)
+    # 右前／左前角落：鑄鐵復古傘筒與矮木板凳
+    s.put([*cyl_z('iron', .14, .38, 20, 0, 0, 0, .18), *cyl_z('knob', .15, .022, 20, 0, 0, .36, .04), post('woodDark', (-.04, 0, .32), (-.08, .03, .56), .014, .012, 8, k=2)], .52, 6.46, .002)
+    s.put([*wbox('cap', .36, .28, .28, 0, 0, .14, .12), *wbox('wood', .42, .34, .04, 0, 0, .30, .06)], 9.46, 6.48, .002, 12)
+
+    # ================= 深色胡桃木人字拼地板（無分隔線、無區框！） =================
+    draw_dark_herringbone_23(s)
+
+    old_street_exterior_23(s)
+    s.tiled([' ' * 10 for _ in range(7)], kitchen='floor_kitchen', dining_='floor_kitchen')
+    return s
+
+
 REGISTRY = {
     '2-6': (shop_2_6_v2, True),
     '2-2': (shop_2_2_v2, True),
+    '2-3': (shop_2_3_v2, True),
 }
 
 
