@@ -318,9 +318,16 @@
    "door": null,
    "waist": [],
    "tris": {
-    "inside": 21044,
-    "walls": 12908,
-    "out": 9266,
+    "inside": 19874,
+    "walls": 13696,
+    "out": 19748,
+    "glass": 2,
+    "shade": 1040
+   },
+   "light": {
+    "inside": 7067,
+    "walls": 5327,
+    "out": 10176,
     "glass": 2,
     "shade": 1040
    }

@@ -257,18 +257,22 @@ def big_cart_wheel(R=0.45, width=0.084, spokes=8, chock=True):
 
 # ------------------------------------------------------------------ signature prop 2: hanging steaming big soup pot signboard (掛在攤車上的冒煙大湯鍋招牌)
 def steam_wisp(origin=(0, 0, 0), scale=1.0, phase=0.0):
-    """graceful rising tapered S-curve steam wisp (soft organic billows, rounded tip, NOT rabbit horns or stacked balls!)"""
+    """soft, plump, dreamy cartoon-steam cloud trail (ONE gentle swirling S-plume + 2 detached round puffs;
+    zero sharp claws, zero V-shaped crossing bunny ears!)"""
     ox, oy, oz = origin
-    t = np.linspace(0.0, 1.0, 14)
-    xs = ox + (np.sin(t * math.pi * 2.1 + phase) * 0.048 * (0.35 + 0.85 * t)) * scale
-    ys = oy + (np.cos(t * math.pi * 1.4 + phase) * 0.016 * t) * scale
-    zs = oz + (t * 0.28) * scale
-    # Smooth billowing double-swell tapering softly at top (rounded, gentle, airy!)
-    envelope = np.sin(t * math.pi) ** 0.72 * (0.78 + 0.26 * np.sin(t * math.pi * 3.0))
-    rs = (0.008 + 0.022 * envelope) * scale
-    rs[0] = 0.009 * scale
-    rs[-1] = 0.007 * scale
-    return tapered_tube('foam', np.c_[xs, ys, zs], rs, sides=12, mix=0.02, cap_ends=True)
+    t = np.linspace(0.0, 1.0, 18)
+    xs = ox + (np.sin(t * math.pi * 1.6 + phase) * 0.032) * scale
+    ys = oy + (np.cos(t * math.pi * 1.1 + phase) * 0.012) * scale
+    zs = oz + (t * 0.16) * scale
+    rs = (0.026 + 0.020 * np.sin(t * math.pi) ** 0.5) * scale
+    out = tapered_tube('foam', np.c_[xs, ys, zs], rs, sides=16, mix=0.01, cap_ends=True)
+    # Soft puffy rounded clouds at base, mid, top & two cute floating detached puffs above
+    out.append(S.blob('foam', (xs[0], ys[0], zs[0] + 0.01 * scale), (rs[0] * 1.18, rs[0] * 1.02, rs[0] * 0.96), 14, 8, low=-0.95, mix=0.01))
+    out.append(S.blob('foam', (xs[9], ys[9], zs[9]), (rs[9] * 1.25, rs[9] * 1.05, rs[9] * 1.05), 14, 8, low=-0.95, mix=0.01))
+    out.append(S.blob('foam', (xs[-1], ys[-1], zs[-1] + 0.01 * scale), (rs[-1] * 1.32, rs[-1] * 1.08, rs[-1] * 1.10), 14, 8, low=-0.95, mix=0.01))
+    out.append(S.blob('foam', (ox + 0.055 * scale, oy, oz + 0.22 * scale), (0.032 * scale, 0.026 * scale, 0.026 * scale), 14, 8, low=-0.95, mix=0.01))
+    out.append(S.blob('foam', (ox - 0.038 * scale, oy + 0.01 * scale, oz + 0.27 * scale), (0.023 * scale, 0.020 * scale, 0.020 * scale), 14, 8, low=-0.95, mix=0.01))
+    return out
 
 
 def sculpted_soup_pot(r=0.22, h=0.22, with_lid=True, with_steam=True):
@@ -328,11 +332,9 @@ def sculpted_soup_pot(r=0.22, h=0.22, with_lid=True, with_steam=True):
         Rx = np.array([[1., 0., 0.], [0., math.cos(ax), -math.sin(ax)], [0., math.sin(ax), math.cos(ax)]])
         Ry = np.array([[math.cos(ay), 0., math.sin(ay)], [0., 1., 0.], [-math.sin(ay), 0., math.cos(ay)]])
         out += move(lid_parts, Ry @ Rx, (r * 0.28, r * 0.26, h * 1.05))
-    # Graceful swirling tapered steam wisps rising straight out of the simmering soup surface!
+    # Graceful soft swirling steam plume rising cleanly from the broth (ONE plump curl + detached round puffs!)
     if with_steam:
-        out += steam_wisp((-r * 0.34, -r * 0.08, bz + 0.025), scale=(r / 0.22) * 0.95, phase=0.2)
-        out += steam_wisp((r * 0.04, -r * 0.14, bz + 0.025), scale=(r / 0.22) * 1.18, phase=2.4)
-        out += steam_wisp((r * 0.32, r * 0.10, bz + 0.025), scale=(r / 0.22) * 0.80, phase=4.6)
+        out += steam_wisp((-r * 0.06, -r * 0.05, bz + 0.035), scale=(r / 0.22) * 1.0, phase=0.25)
     return out
 
 
@@ -346,30 +348,30 @@ def hanging_soup_pot_bracket():
     for rz in (0.79, 0.93):
         out.append(smooth_rivet('gold', 0.036, -0.045, rz, r=0.010, normal=(1, 0, 0)))
         out.append(smooth_rivet('gold', 0.036, 0.045, rz, r=0.010, normal=(1, 0, 0)))
-    # Heavy horizontal cantilevered timber sign arm extending rightward at h=0.92m, slightly BEHIND (y=+0.10) pot center!
-    out += fbox('wood', 1.16, 0.092, 0.082, 0.56, 0.10, 0.92, mix=0.08)
-    out += fbox('woodDark', 0.070, 0.112, 0.100, 1.14, 0.10, 0.92, mix=0.14)
-    # Sturdy diagonal timber knee-brace tying arm back into lower post at h=0.50m
-    out.append(post('woodDark', (0.0, 0.04, 0.50), (0.66, 0.10, 0.90), 0.034, 0.034, 8, k=2, mix=0.16))
-    out += fbox('iron', 0.045, 0.130, 0.12, 0.012, 0.0, 0.50, mix=0.18)
-    # Wide twin iron suspension chains (±0.35m -> completely clear of pot body, handles & lid!)
-    pot_x, pot_y = 0.72, -0.14
+    # Heavy horizontal cantilevered timber sign arm extending rightward at h=1.04m, BEHIND (y=+0.12) pot center!
+    out += fbox('wood', 1.16, 0.092, 0.082, 0.56, 0.12, 1.04, mix=0.08)
+    out += fbox('woodDark', 0.070, 0.112, 0.100, 1.14, 0.12, 1.04, mix=0.14)
+    # Sturdy diagonal timber knee-brace tying arm back into lower post at h=0.56m
+    out.append(post('woodDark', (0.0, 0.04, 0.56), (0.66, 0.12, 1.02), 0.034, 0.034, 8, k=2, mix=0.16))
+    out += fbox('iron', 0.045, 0.130, 0.12, 0.012, 0.0, 0.56, mix=0.18)
+    # Wide twin iron suspension chains (±0.35m -> completely clear of pot body, handles & steam!)
+    pot_x, pot_y = 0.72, -0.18
     chain_y = pot_y + 0.02
     for sx in (-0.35, 0.35):
         cx = pot_x + sx
-        out += fbox('iron', 0.040, 0.28, 0.034, cx, -0.02, 0.92, mix=0.18)
-        out.append(smooth_rivet('gold', cx, chain_y, 0.938, r=0.011, normal=(0, 0, 1)))
-        # Chain rod + 5 tactile oval link collars
-        out.append(post('iron', (cx, chain_y, 0.90), (cx, chain_y, 0.48), 0.010, 0.010, 10, k=2, mix=0.18))
-        for lz in np.linspace(0.54, 0.84, 5):
+        out += fbox('iron', 0.040, 0.30, 0.034, cx, -0.02, 1.04, mix=0.18)
+        out.append(smooth_rivet('gold', cx, chain_y, 1.058, r=0.011, normal=(0, 0, 1)))
+        # Chain rod + 6 tactile oval link collars
+        out.append(post('iron', (cx, chain_y, 1.02), (cx, chain_y, 0.44), 0.010, 0.010, 10, k=2, mix=0.18))
+        for lz in np.linspace(0.50, 0.94, 6):
             out.append(S.blob('iron', (cx, chain_y, float(lz)), (0.018, 0.014, 0.024), 10, 6, low=-0.6, mix=0.20))
-        out += fbox('gold', 0.048, 0.048, 0.032, cx, chain_y, 0.89, mix=0.08)
-        out += fbox('iron', 0.052, 0.052, 0.028, cx, chain_y, 0.48, mix=0.18)
-    # Curved wood cradle beam & thick 32-sided wooden disc backing (pot sits cleanly IN FRONT of back beam!)
-    out += fbox('woodDark', 0.78, 0.24, 0.048, pot_x, pot_y, 0.44, mix=0.14)
-    out.append(post('wood', (pot_x, pot_y, 0.46), (pot_x, pot_y, 0.50), 0.34, 0.32, 32, k=2, mix=0.06))
-    out.append(post('trim', (pot_x, pot_y, 0.498), (pot_x, pot_y, 0.514), 0.29, 0.29, 32, k=2, mix=0.02))
-    out += move(sculpted_soup_pot(r=0.22, h=0.22, with_lid=True, with_steam=True), t=(pot_x, pot_y, 0.514))
+        out += fbox('gold', 0.048, 0.048, 0.032, cx, chain_y, 1.01, mix=0.08)
+        out += fbox('iron', 0.052, 0.052, 0.028, cx, chain_y, 0.44, mix=0.18)
+    # Curved wood cradle beam & thick 32-sided wooden disc backing (pot sits cleanly IN FRONT & BELOW beam!)
+    out += fbox('woodDark', 0.78, 0.24, 0.048, pot_x, pot_y, 0.40, mix=0.14)
+    out.append(post('wood', (pot_x, pot_y, 0.42), (pot_x, pot_y, 0.46), 0.34, 0.32, 32, k=2, mix=0.06))
+    out.append(post('trim', (pot_x, pot_y, 0.458), (pot_x, pot_y, 0.474), 0.29, 0.29, 32, k=2, mix=0.02))
+    out += move(sculpted_soup_pot(r=0.22, h=0.22, with_lid=True, with_steam=True), t=(pot_x, pot_y, 0.474))
     return out
 
 
@@ -628,21 +630,19 @@ def poured_cement_floor(s):
 
 
 def manhole_cover_round(r=0.29):
-    """silky 32-sided round cast-iron alley manhole cover with recessed concrete collar, subtle waffle tread & lift slots"""
+    """silky 32-sided round cast-iron alley manhole cover sitting FLUSH directly on the cement ground (NO outer grey ring!)"""
     m = 32  # >= 24!
     out = [
-        cap('paveDeep', np.c_[disc(r + 0.044, m)(0)[0], np.full(m, 0.0008)], (0, 0, 1), 0.24),
-        cap('iron', np.c_[disc(r, m)(0)[0], np.full(m, 0.0018)], (0, 0, 1), 0.28),
-        S.ring2('metalDark', (0, 0), r * 0.86, 0.015, 0.0031, n=m, mix=0.28),
-        S.ring2('metalDark', (0, 0), r * 0.52, 0.009, 0.0031, n=28, mix=0.34),
+        cap('iron', np.c_[disc(r, m)(0)[0], np.full(m, 0.0016)], (0, 0, 1), 0.26),
+        S.ring2('metalDark', (0, 0), r * 0.88, 0.015, 0.0028, n=m, mix=0.26),
+        S.ring2('metalDark', (0, 0), r * 0.52, 0.009, 0.0028, n=28, mix=0.32),
     ]
-    # Subtle low-contrast cast-iron embossed waffle grid (realistic street manhole, NOT bicycle spokes!)
     for d in (-0.11, -0.04, 0.04, 0.11):
-        span = math.sqrt(max(0.0, (r * 0.78) ** 2 - d * d))
-        out.append(S.line('slate', [(-span, d), (span, d)], 0.009, 0.0024, 0.18))
-        out.append(S.line('slate', [(d, -span), (d, span)], 0.009, 0.0024, 0.18))
+        span = math.sqrt(max(0.0, (r * 0.80) ** 2 - d * d))
+        out.append(S.line('slate', [(-span, d), (span, d)], 0.009, 0.0023, 0.18))
+        out.append(S.line('slate', [(d, -span), (d, span)], 0.009, 0.0023, 0.18))
     for sx in (-r * 0.66, r * 0.66):
-        out.append(cap('slate', np.c_[rect(0.036, 0.018, 0.004, 1, at=(sx, 0))(0)[0], np.full(8, 0.0036)], (0, 0, 1), 0.48))
+        out.append(cap('slate', np.c_[rect(0.036, 0.018, 0.004, 1, at=(sx, 0))(0)[0], np.full(8, 0.0034)], (0, 0, 1), 0.48))
     return out
 
 
@@ -786,6 +786,115 @@ def integrated_push_handles():
 
 
 # ------------------------------------------------------------------ counters with real bevels, frames, panel doors & hinges
+def wood_plank_top(s, x0, z0, x1, z1, along='x', n_strips=4, seed=11):
+    """subtle alternating butcher-block wood plank strips on counter tops (z=TOP+0.0006m, ZERO clutter, keeps P pass brightest/most distinct!)"""
+    rng = np.random.default_rng(seed)
+    gap = 0.004
+    inset = 0.025
+    xa0, ya0 = s.xy(x0, z1)
+    xa1, ya1 = s.xy(x1, z0)
+    xa, xb = min(xa0, xa1) + inset, max(xa0, xa1) - inset
+    ya, yb = min(ya0, ya1) + inset, max(ya0, ya1) - inset
+    out = []
+    if along == 'x':
+        step = (yb - ya) / n_strips
+        for i in range(n_strips):
+            sy0, sy1 = ya + i * step + gap * 0.5, ya + (i + 1) * step - gap * 0.5
+            # Split into 2–3 staggered lengths for natural butcher-block variation
+            splits = [xa] + sorted([float(rng.uniform(xa + (xb - xa) * 0.25, xa + (xb - xa) * 0.78)) for _ in range(int((xb - xa) > 1.2) + 1)]) + [xb]
+            for j in range(len(splits) - 1):
+                px0, px1 = splits[j] + gap * 0.5, splits[j + 1] - gap * 0.5
+                if px1 - px0 < 0.08:
+                    continue
+                tone = float((0.02 + 0.24 * ((i + j) % 3) * 0.5) + rng.uniform(-0.01, 0.07))
+                out.append(S.quad('top', [(px0, sy0, TOP + 0.0018), (px1, sy0, TOP + 0.0018), (px1, sy1, TOP + 0.0018), (px0, sy1, TOP + 0.0018)], (0, 0, 1), tone))
+                if j > 0:
+                    out.append(S.quad('topDeep', [(px0 - gap, sy0, TOP + 0.0010), (px0, sy0, TOP + 0.0010), (px0, sy1, TOP + 0.0010), (px0 - gap, sy1, TOP + 0.0010)], (0, 0, 1), 0.32))
+    else:
+        step = (xb - xa) / n_strips
+        for i in range(n_strips):
+            sx0, sx1 = xa + i * step + gap * 0.5, xa + (i + 1) * step - gap * 0.5
+            splits = [ya] + sorted([float(rng.uniform(ya + (yb - ya) * 0.25, ya + (yb - ya) * 0.78)) for _ in range(int((yb - ya) > 1.2) + 1)]) + [yb]
+            for j in range(len(splits) - 1):
+                py0, py1 = splits[j] + gap * 0.5, splits[j + 1] - gap * 0.5
+                if py1 - py0 < 0.08:
+                    continue
+                tone = float((0.02 + 0.24 * ((i + j) % 3) * 0.5) + rng.uniform(-0.01, 0.07))
+                out.append(S.quad('top', [(sx0, py0, TOP + 0.0018), (sx1, py0, TOP + 0.0018), (sx1, py1, TOP + 0.0018), (sx0, py1, TOP + 0.0018)], (0, 0, 1), tone))
+    return out
+
+
+def back_cabinet_mix(s):
+    """varied back-row cabinet fronts across (1,0)..(6,0):
+    (1,0) single door | (2,0) 3 drawers | (3,0) open shelf | (4,0) single door (flipped) | (5,0) 2 wide drawers | (6,0) open shelf"""
+    out = []
+    _, wy = s.xy(0.0, 1.0 - 0.034 / T)
+    fy = wy - 0.012
+    # (1,0) & (4,0): Single paneled doors with twin brass hinges & opposite-hand knobs!
+    for cx, flip in ((1.5, 1), (4.5, -1)):
+        dx = float(s.xy(cx, 0)[0])
+        out += fbox('woodDark', 0.58, 0.020, 0.34, dx, fy, 0.28, mix=0.14)
+        out += fbox('cabDoor', 0.52, 0.024, 0.28, dx, fy - 0.006, 0.28, mix=0.05)
+        out.append(smooth_rivet('gold', dx + flip * 0.18, fy - 0.020, 0.28, r=0.015, normal=(0, -1, 0)))
+        for rz in (0.20, 0.36):
+            out.append(post('gold', (dx - flip * 0.22, fy - 0.020, rz - 0.016), (dx - flip * 0.22, fy - 0.020, rz + 0.016), 0.007, 0.007, 8, k=2, mix=0.10))
+    # (2,0): 3 stacked horizontal drawers with brass cup-pulls!
+    dx = float(s.xy(2.5, 0)[0])
+    for rz, h_d in ((0.16, 0.088), (0.275, 0.088), (0.39, 0.088)):
+        out += fbox('woodDark', 0.58, 0.020, h_d + 0.012, dx, fy, rz, mix=0.15)
+        out += fbox('cabDoor', 0.53, 0.024, h_d - 0.008, dx, fy - 0.006, rz, mix=0.04 + 0.05 * ((int(rz * 10)) % 2))
+        out += fbox('gold', 0.092, 0.020, 0.020, dx, fy - 0.022, rz, mix=0.08)
+    # (5,0): 2 wide stacked drawers with twin brass pulls!
+    dx = float(s.xy(5.5, 0)[0])
+    for rz, h_d in ((0.195, 0.135), (0.365, 0.135)):
+        out += fbox('woodDark', 0.58, 0.020, h_d + 0.012, dx, fy, rz, mix=0.15)
+        out += fbox('cabDoor', 0.53, 0.024, h_d - 0.008, dx, fy - 0.006, rz, mix=0.06)
+        for sx in (-0.12, 0.12):
+            out += fbox('gold', 0.068, 0.020, 0.018, dx + sx, fy - 0.022, rz, mix=0.08)
+    # (3,0) & (6,0): Recessed open storage shelves holding folded cloth towels & small wooden tray (NO pickup food/bowls!)
+    for cx, mode in ((3.5, 0), (6.5, 1)):
+        dx = float(s.xy(cx, 0)[0])
+        # Dark recessed interior cavity illusion + middle shelf + wooden dividers
+        out += fbox('kick', 0.58, 0.016, 0.34, dx, fy + 0.002, 0.28, mix=0.35)
+        out += fbox('wood', 0.58, 0.044, 0.028, dx, fy - 0.012, 0.26, mix=0.08)  # middle shelf
+        out += fbox('woodDark', 0.58, 0.044, 0.028, dx, fy - 0.012, 0.115, mix=0.14)  # bottom shelf
+        for sx in (-0.28, 0.28):
+            out += fbox('woodDark', 0.028, 0.044, 0.34, dx + sx, fy - 0.012, 0.28, mix=0.14)
+        if mode == 0:
+            # Neatly folded linen kitchen towels + small metal tin
+            out += fbox('trim', 0.18, 0.036, 0.052, dx - 0.11, fy - 0.012, 0.30, mix=0.06)
+            out += fbox('cloth', 0.17, 0.036, 0.048, dx - 0.11, fy - 0.012, 0.348, mix=0.08)
+            out += fbox('metal', 0.10, 0.036, 0.11, dx + 0.14, fy - 0.012, 0.33, mix=0.12)
+            out += fbox('woodPale', 0.34, 0.036, 0.068, dx - 0.04, fy - 0.012, 0.165, mix=0.08)
+        else:
+            out += fbox('cloth', 0.20, 0.036, 0.056, dx + 0.08, fy - 0.012, 0.302, mix=0.08)
+            out += fbox('woodPale', 0.14, 0.036, 0.092, dx - 0.14, fy - 0.012, 0.32, mix=0.08)
+            out += fbox('trim', 0.22, 0.036, 0.062, dx - 0.06, fy - 0.012, 0.16, mix=0.06)
+            out += fbox('iron', 0.09, 0.036, 0.088, dx + 0.15, fy - 0.012, 0.175, mix=0.16)
+    return out
+
+
+def smooth_alley_bicycle(slot='water'):
+    """clean 24-sided vintage Taiwanese alley bicycle (NOT jagged low-poly wheels!)"""
+    out = []
+    r, w = 0.26, 0.026
+    for wx in (-0.36, 0.36):
+        wh = cyl_ring('iron', r, r - 0.022, w, 24, mix=0.18, center=(0, 0, r))
+        wh += [post('metal', (0, 0, r), (0, math.cos(a) * (r - 0.02), r + math.sin(a) * (r - 0.02)), 0.004, 0.004, 6, k=2) for a in np.linspace(0, math.tau, 8, endpoint=False)]
+        wh.append(post('iron', (-0.028, 0, r), (0.028, 0, r), 0.018, 0.018, 12, k=2))
+        out += move(wh, np.array([[0., -1., 0.], [1., 0., 0.], [0., 0., 1.]]), (wx, 0, 0))
+    # Frame tubes
+    for a, b in (((-0.36, 0, r), (-0.04, 0, r)), ((-0.04, 0, r), (-0.16, 0, 0.56)), ((-0.36, 0, r), (-0.16, 0, 0.56)),
+                 ((-0.04, 0, r), (0.28, 0, 0.54)), ((-0.16, 0, 0.56), (0.28, 0, 0.54)), ((0.36, 0, r), (0.26, 0, 0.68))):
+        out.append(post(slot, a, b, 0.014, 0.014, 8, k=2, mix=0.08))
+    # Handlebar, saddle, front basket (woven empty!) + rear kickstand touching cement!
+    out.append(post('metal', (0.26, -0.17, 0.70), (0.26, 0.17, 0.70), 0.012, 0.012, 8, k=2))
+    out += fbox('woodDark', 0.12, 0.10, 0.036, -0.18, 0, 0.60, mix=0.16)
+    out += move(S.basket(0.20, 0.16, 0.13, 'lamp'), t=(0.33, 0, 0.52))
+    out.append(post('iron', (-0.08, -0.02, r), (-0.12, -0.14, 0.0), 0.008, 0.007, 6, k=2, mix=0.18))
+    return out
+
+
 def cart_counter_block(s, pts, doors_spec=(), joints=(), slats_sides=False):
     """rich vinyl-toy counter: thick chamfered butcher-block top, recessed framed cabinet doors with
     brass knobs & tiny hinges, horizontal belly rails & vertical plank slats!"""
@@ -857,9 +966,10 @@ def shop_1_1():
     s.glass.append(S.quad('glass', [(bx(-0.14) - 0.04, by - 0.125, 0.54), (bx(-0.14) + 0.04, by - 0.125, 0.54), (bx(-0.14) + 0.04, by - 0.125, 0.62), (bx(-0.14) - 0.04, by - 0.125, 0.62)], (0, -1, 0), 0.1))
     s.shade.append(K.shade(np.array([(bx(-6.8), by - 0.02), (bx(14.8), by - 0.02)]), np.array([(0, -1), (0, -1)]), 0.22, 0.0024))
 
-    # Side alley neighbor building facades framing left & right viewport edges cleanly (0 empty void!)
-    s.out += move(fbox('wall', 1.4, 6.2 * T, 1.55, 0, 0, 0.775, mix=0.14), t=(bx(-5.15), float(s.xy(0, 3.0)[1]), 0.0))
-    s.out += move(fbox('brickB', 1.46, 6.26 * T, 0.48, 0, 0, 0.24, mix=0.16), t=(bx(-5.15), float(s.xy(0, 3.0)[1]), 0.0))
+    # Side alley neighbor building facades: weathered stucco with subtle stone coping & clean brick wainscot (NO mystery bare red-brown block!)
+    s.out += move(fbox('wall', 1.4, 6.2 * T, 1.55, 0, 0, 0.775, mix=0.14), t=(bx(-5.60), float(s.xy(0, 3.0)[1]), 0.0))
+    s.out += move(fbox('wain', 1.48, 6.26 * T, 0.44, 0, 0, 0.22, mix=0.16), t=(bx(-5.60), float(s.xy(0, 3.0)[1]), 0.0))
+    s.out += move(fbox('cap', 1.52, 6.30 * T, 0.06, 0, 0, 0.47, mix=0.14), t=(bx(-5.60), float(s.xy(0, 3.0)[1]), 0.0))
     s.out += move(fbox('wall', 1.8, 5.2 * T, 1.65, 0, 0, 0.825, mix=0.14), t=(bx(12.85), float(s.xy(0, 2.4)[1]), 0.0))
     s.out += move(fbox('wain', 1.86, 5.26 * T, 0.42, 0, 0, 0.21, mix=0.16), t=(bx(12.85), float(s.xy(0, 2.4)[1]), 0.0))
 
@@ -876,14 +986,16 @@ def shop_1_1():
     s.solid += move(hanging_paddle_menu(n=3), t=(bx(6.12), by - 0.036, 0.59))
 
     # 4. WOODEN STALL COUNTERS & HEAVY CART CHASSIS (原木色, 倒角厚度, 櫃框門板, 空檯面淨空!)
-    # Back row: (1,0)1 (2,0)= (3,0)C (4,0)C (5,0)= (6,0)D
+    # Back row: (1,0)1 (2,0)= (3,0)C (4,0)C (5,0)= (6,0)D — MIXED doors, drawers & open shelves!
     cart_counter_block(
         s,
         [(1.0, 0.0, 0.0), (7.0, 0.0, 0.0), (7.0, 1.0, 0.03), (1.0, 1.0, 0.03)],
-        doors_spec=[(x + 0.5, 1.0 - 0.034 / T, 0, 0.58) for x in range(1, 7)],
+        doors_spec=(),
         joints=[((x, 0.04), (x, 0.96)) for x in range(2, 7)],
         slats_sides=False,
     )
+    s.solid += back_cabinet_mix(s)
+    s.solid += wood_plank_top(s, 1.0, 0.0, 7.0, 1.0, along='x', n_strips=4, seed=11)
     # Left side (OPEN TO GUESTS!): (0,1)P (0,2)P (0,3)= (0,4)=
     cart_counter_block(
         s,
@@ -891,6 +1003,7 @@ def shop_1_1():
         joints=[((0.04, z), (0.96, z)) for z in (2, 3, 4)],
         slats_sides=True,
     )
+    s.solid += wood_plank_top(s, 0.0, 3.0, 1.0, 5.0, along='y', n_strips=4, seed=22)
     # Pass windows (0,1)P & (0,2)P: clearly distinguished from `=` via tray mats, framed outer ledge & low curb rails (0% guest occlusion!)
     for pz in (1.5, 2.5):
         px_e, py_e = s.xy(0.0, pz)
@@ -912,11 +1025,6 @@ def shop_1_1():
     px_d, py_d = s.xy(0.5, 3.0)
     s.solid += fbox('woodDark', 0.58, 0.030, 0.024, px_d, py_d, TOP + 0.012, mix=0.14)
 
-    # Add crisp twin tiny brass hinges & recessed panel inner trim on back cabinet doors (1,0..6,0)
-    for x in range(1, 7):
-        dx, dy = s.xy(x + 0.5, 1.0 - 0.034 / T)
-        for rz in (0.20, 0.36):
-            s.solid.append(post('gold', (dx - 0.20, dy - 0.024, rz - 0.018), (dx - 0.20, dy - 0.024, rz + 0.018), 0.007, 0.007, 8, k=2, mix=0.10))
     # Right side: (7,1)= [gap at (7,2)T for floor-standing trash bin on seamless concrete!] (7,3)= (7,4)1
     cart_counter_block(
         s,
@@ -924,6 +1032,7 @@ def shop_1_1():
         doors_spec=[(7.0 + 0.034 / T, 1.5, 90, 0.58)],
         slats_sides=True,
     )
+    s.solid += wood_plank_top(s, 7.0, 1.0, 8.0, 2.0, along='y', n_strips=4, seed=33)
     # Continuous seamless cement right under (7,2)T — NO hard rectangular grey floor patch!
     cart_counter_block(
         s,
@@ -932,6 +1041,7 @@ def shop_1_1():
         joints=[((7.04, 4.0), (7.96, 4.0))],
         slats_sides=True,
     )
+    s.solid += wood_plank_top(s, 7.0, 3.0, 8.0, 5.0, along='y', n_strips=4, seed=44)
 
     # Front row: (1,5)= (2,5)S (3,5)S (4,5)S (5,5)= (6,5)D
     cart_counter_block(
@@ -940,6 +1050,8 @@ def shop_1_1():
         joints=[((x, 5.04), (x, 5.96)) for x in range(2, 7)],
         slats_sides=True,
     )
+    s.solid += wood_plank_top(s, 1.0, 5.0, 2.0, 6.0, along='x', n_strips=4, seed=55)
+    s.solid += wood_plank_top(s, 5.0, 5.0, 7.0, 6.0, along='x', n_strips=4, seed=66)
 
     # 5. UNIFIED HEAVY TIMBER CART CHASSIS FRAME & BEAMS (車架 + 橫樑 + 鐵件 + 鉚釘)
     cx_f, cy_f = s.xy(4.0, 6.0)
@@ -998,21 +1110,21 @@ def shop_1_1():
     s.solid += fbox('iron', 0.032, 0.24, 0.026, gx, gy + 0.20, 0.28, mix=0.18)
     s.put(integrated_push_handles(), 7.98, 5.46, 0.0, 0)
 
-    # 7. SIGNATURE PROPS (100% attached to the cart, >= 24-sided smooth circles, 0% occlusion!)
+    # 7. SIGNATURE PROPS (100% attached to the cart, wheels TUCKED SNUG against cart body x=8.20!)
     for wz in (1.72, 4.35):
-        wx, wy = s.xy(8.50, wz)
-        ax0, ay0 = s.xy(7.90, wz)
-        s.solid.append(post('woodDark', (ax0, ay0, 0.45), (wx, wy, 0.45), 0.062, 0.062, 16, k=2, mix=0.14))
-        s.solid.append(post('woodDark', (ax0 + 0.05, ay0, 0.12), (wx - 0.12, wy, 0.44), 0.032, 0.032, 8, k=2, mix=0.16))
-        s.solid += fbox('iron', 0.055, 0.18, 0.18, ax0 + 0.09, ay0, 0.45, mix=0.18)
-        for rz in (0.39, 0.51):
-            s.solid.append(smooth_rivet('gold', ax0 + 0.12, ay0 - 0.06, rz, r=0.010, normal=(0, -1, 0)))
-        s.put(big_cart_wheel(R=0.45, width=0.084, spokes=8, chock=True), 8.50, wz, 0.0, 0)
+        wx, wy = s.xy(8.20, wz)
+        ax0, ay0 = s.xy(7.96, wz)
+        # Short chunky bolted axle hub + iron U-clamp flush against cart chassis (NO long stick axle!)
+        s.solid.append(post('woodDark', (ax0, ay0, 0.45), (wx, wy, 0.45), 0.068, 0.068, 16, k=2, mix=0.14))
+        s.solid += fbox('iron', 0.048, 0.19, 0.19, ax0 + 0.04, ay0, 0.45, mix=0.18)
+        for rz in (0.38, 0.52):
+            s.solid.append(smooth_rivet('gold', ax0 + 0.066, ay0 - 0.065, rz, r=0.010, normal=(1, 0, 0)))
+        s.put(big_cart_wheel(R=0.45, width=0.084, spokes=8, chock=True), 8.20, wz, 0.0, 0)
 
     # (B) Hero steaming big soup pot signboard HANGING DIRECTLY FROM THE CART'S (7,0)# POST!
     s.put(hanging_soup_pot_bracket(), 7.88, 0.20, 0.0, -8)
 
-    # 8. MINIMAL COHESIVE ALLEY CONTEXT (tightly grouped against the walls; ZERO stray clutter!)
+    # 8. COHESIVE GROUPED ALLEY EDGES (left wall, right wall, bottom corners — guest queue x=-1 completely OPEN!)
     # Right neighbor wall group: wall-mounted AC on iron L-brackets with conduit pipe + stacked drink crates + 1 plant on saucer!
     s.put(S.aircon(0.58, 0.38, 0.24), 10.65, 0.16, 0.08, 0, to='out')
     for bx_off in (10.42, 10.88):
@@ -1021,10 +1133,23 @@ def shop_1_1():
     s.out.append(post('trimDeep', (bx(10.22), by - 0.10, 0.26), (bx(10.22), by - 0.01, 0.26), 0.022, 0.022, 10, k=2))
     s.put(S.drink_crates(2, slots=('water', 'gold'), w=0.34, d=0.25, h=0.18), 9.92, 0.36, 0.0, -4, to='out')
     s.put([cap('potDeep', np.c_[disc(0.115, 24)(0)[0], np.full(24, 0.016)], (0, 0, 1), 0.20), post('potDeep', (0, 0, 0), (0, 0, 0.016), 0.118, 0.108, 24, k=2)], 11.25, 0.42, 0.0, 0, to='out')
-    s.put(S.pot_plant('leafy', 1.15, 1, 'pot'), 11.25, 0.42, 0.015, 0, to='out')  # ONLY 1 potted plant!
+    s.put(S.pot_plant('leafy', 1.15, 1, 'pot'), 11.25, 0.42, 0.015, 0, to='out')
 
-    # Left neighbor wall corner: 1 neat pair of drink crates tucked cleanly by the concrete pier (way clear of guest queue!)
-    s.put(S.drink_crates(2, slots=('red', 'water'), w=0.34, d=0.25, h=0.18), -3.15, 0.38, 0.0, 6, to='out')
+    # Left neighbor shutter wall group (strictly x <= -1.8, WAY clear of guest queue x = -1!)
+    # Bicycle parked snugly along the neighbor rolling shutter (with kickstand, NOT floating mid-alley!)
+    s.put(S.drink_crates(2, slots=('red', 'water'), w=0.34, d=0.25, h=0.18), -3.25, 0.38, 0.0, 6, to='out')
+    s.put(S.stool_stack(4, 'water', 0.25), -2.55, 0.38, 0.0, -14, to='out')
+    s.put(S.folded_table(0.42), -1.85, 0.12, 0.0, 0, to='out')
+    s.put(smooth_alley_bicycle('water'), -2.42, 1.66, 0.0, 14, to='out')
+    s.put([cap('potDeep', np.c_[disc(0.105, 24)(0)[0], np.full(24, 0.014)], (0, 0, 1), 0.20), post('potDeep', (0, 0, 0), (0, 0, 0.014), 0.108, 0.098, 24, k=2)], -3.72, 0.50, 0.0, 0, to='out')
+    s.put(S.pot_plant('leafy', 1.05, 2, 'pot'), -3.72, 0.50, 0.014, 0, to='out')
+
+    # Subtle bottom-left & bottom-right edge-framing alley clusters (clear of front skirt & manhole!)
+    s.put(S.stool_stack(3, 'red', 0.24), -1.05, 6.28, 0.0, 18, to='out')
+    s.put(S.drink_crates(1, slots=('gold',), w=0.36, d=0.26, h=0.18), -0.46, 6.45, 0.0, -8, to='out')
+    s.put(S.stool_stack(3, 'water', 0.24), 8.65, 6.32, 0.0, -16, to='out')
+    s.put([cap('potDeep', np.c_[disc(0.105, 24)(0)[0], np.full(24, 0.014)], (0, 0, 1), 0.20), post('potDeep', (0, 0, 0), (0, 0, 0.014), 0.108, 0.098, 24, k=2)], 9.22, 6.36, 0.0, 0, to='out')
+    s.put(S.pot_plant('leafy', 0.98, 4, 'pot'), 9.22, 6.36, 0.014, 0, to='out')
 
     # Keep s.floor = [] so our seamless poured cement floor shows cleanly with ZERO divider strip!
     s.floor = []
@@ -1042,8 +1167,11 @@ EYES_11 = [
 
 
 def build_1_1(light):
+    """Build 1-1 fine or gentle fine-derived light version (culling only hidden/back/bottom/off-screen faces,
+    keeping exact fine silhouettes, smooth 24–32-sided circles, wood planks, rivets & steam curls intact!)."""
     from mathutils.bvhtree import BVHTree
-    LIGHT[0] = light
+    # ALWAYS keep fine geometry tessellation (LIGHT[0] = False) so lite is derived directly from the fine mesh!
+    LIGHT[0] = False
     s = shop_1_1()
     g = 14.0
     plane = P_('wall', [(-g, -g, -.001), (g, -g, -.001), (g, g, -.001), (-g, g, -.001)], [(0, 1, 2), (0, 2, 3)], np.tile(V(0, 0, 1), (4, 1)))
@@ -1059,7 +1187,7 @@ def build_1_1(light):
         old_eyes = SH.EYES
         SH.EYES = EYES_11
         try:
-            drawn = SH.on_screen(np.vstack(V_), np.vstack(F_), EYES_11[:3])
+            drawn = SH.on_screen(np.vstack(V_), np.vstack(F_), EYES_11[:3], px=4.0e-4)
         finally:
             SH.EYES = old_eyes
         b = 0
@@ -1071,7 +1199,7 @@ def build_1_1(light):
         done = []
         for p in ps:
             ao = np.clip(p.ao, 0, 1)
-            ao = np.ones(len(ao)) if p.slot in SH.DRY else .42 + .58 * ao if light else .25 + .75 * ao
+            ao = np.ones(len(ao)) if p.slot in SH.DRY else .25 + .75 * ao
             slot = 'kick' if p.slot == 'shade' else p.slot
             p.color = np.stack([p.mix if name == '_shade' else ao, np.full(len(p.v), SH.SLOTS.index(slot) / 63), p.mix], 1)
             if light and name != '_shade' and len(p.f):
@@ -1081,7 +1209,7 @@ def build_1_1(light):
                     k = SH.in_sight(p.v, p.f, tree) | getattr(p, 'drawn', False)
                 finally:
                     SH.EYES = old_eyes
-                if name == '_out' and p.slot in SH.GROUND:
+                if name == '_out' and p.slot in ('pave', 'paveB', 'road', 'paveDeep'):
                     c, z = p.v[p.f].mean(1), np.ptp(p.v[p.f][:, :, 2], axis=1)
                     k |= (z < .02) & (c[:, 2] < .05) & (np.abs(c[:, 0]) < 8.5) & (np.abs(c[:, 1]) < 6.0)
                 if not k.any():
