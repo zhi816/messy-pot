@@ -151,11 +151,15 @@ const topNotes = ({ waits, u, safe }: OverlayFrame, width: number): Box[] =>
 const coachNotes = ({ waits, level, u, safe }: OverlayFrame, { width, height }: View): Box[] =>
   !waits && showsCoach(level) ? [coachSlot(level, width, height, u, safe)] : [];
 
-/** 一張單的泡泡多寬（還沒乘介面倍率） */
-const bubbleWidth = (o: OrderView): number => {
+/** 剛送到的菜保留綠勾幾秒後再從泡泡移出（問題 67） */
+const DONE_FLASH_SEC = 0.6;
+
+/** 一張單的泡泡多寬（還沒乘介面倍率）；沒有任何要畫的菜時回 0 */
+const bubbleWidth = (o: OrderView, dishes: OrderView['dishes'] = o.dishes): number => {
   if (o.asking) return BUBBLE.ask;
   if (o.waiting) return orderWidth(1);
-  return orderWidth(o.dishes.reduce((n, d) => n + (d.more === undefined ? 1 : 2), 0));
+  if (dishes.length === 0) return 0;
+  return orderWidth(dishes.reduce((n, d) => n + (d.more === undefined ? 1 : 2), 0));
 };
 
 /** 叫人結帳的泡泡在名單裡的代號，其他的是單號 */
@@ -197,6 +201,10 @@ export class Overlay {
   private drinks: { box: Box; dish: string }[] = [];
   private readonly shoutSpots = new Map<number, number>();
   private readonly heldSpots = new Map<number, number>();
+  /** 每張單上一格各道菜是否已送到（重連／中途加入已送到的不閃綠勾，問題 67） */
+  private readonly dishSeen = new Map<string, boolean[]>();
+  /** 剛送到的菜綠勾留到哪個時間點（單號:格號 → this.t 秒數） */
+  private readonly dishFlash = new Map<string, number>();
   private t = 0;
   private step = 0;
   icons: Icons = new Map();
@@ -230,6 +238,8 @@ export class Overlay {
     this.strolls.clear();
     this.drinks = [];
     this.shoutSpots.clear();
+    this.dishSeen.clear();
+    this.dishFlash.clear();
     this.now.clear();
     this.plan = NO_PLAN;
     this.key = '';
@@ -266,7 +276,8 @@ export class Overlay {
         ),
     );
     const call = callView(f.entities, f.tick);
-    this.arrange(f, orders, call, rect);
+    const visible = this.visibleDishes(orders);
+    this.arrange(f, orders, visible, call, rect);
     this.partySigns = partySignViews(
       { level: f.level, map: f.map, view: f.localView ?? f.view, u: f.u, safe: f.safe, rect, tall: f.tall },
       f.entities,
@@ -293,7 +304,13 @@ export class Overlay {
     for (const d of this.drinks) this.drinkChip(d.box, d.dish, f.u);
     const ware = warePic(f.level.container ?? 'plate');
     for (const o of [...orders].sort((a, b) => reach(b) - reach(a)))
-      this.bubble(f, o.key, o.mood, (box) => this.order(box, o, f.u, ware), o.left < 0.2);
+      this.bubble(
+        f,
+        o.key,
+        o.mood,
+        (box) => this.order(box, o, visible.get(o.key) ?? o.dishes, f.u, ware),
+        o.left < 0.2,
+      );
     if (call) this.bubble(f, PAYER, 'pay', (box) => this.pay(box, call, f), false);
     for (const id of this.ages.keys()) if (!this.now.has(id)) this.ages.delete(id);
     if (this.strip) this.called(this.strip, f);
@@ -511,10 +528,52 @@ export class Overlay {
     return call.seat === null ? '誰都可以' : (f.people.find((p) => p.seat === call.seat)?.name ?? '');
   }
 
+  /** 計算每張單這一格要顯示哪些菜：剛送到的留 0.6 秒綠勾，之後移出；首次見到就已送到的直接不顯示（問題 67） */
+  private visibleDishes(orders: readonly OrderView[]): Map<string, OrderView['dishes']> {
+    const active = new Set(orders.map((o) => o.key));
+    for (const key of this.dishSeen.keys()) {
+      if (!active.has(key)) this.dishSeen.delete(key);
+    }
+    for (const [k, until] of this.dishFlash) {
+      const orderKey = k.slice(0, k.lastIndexOf(':'));
+      if (!active.has(orderKey) || until <= this.t) this.dishFlash.delete(k);
+    }
+    const out = new Map<string, OrderView['dishes']>();
+    for (const o of orders) {
+      const prev = this.dishSeen.get(o.key);
+      if (o.asking || o.waiting) {
+        out.set(o.key, o.dishes);
+      } else {
+        const shown: OrderView['dishes'] = [];
+        for (let i = 0; i < o.dishes.length; i++) {
+          const d = o.dishes[i]!;
+          if (!d.done) {
+            shown.push(d);
+            continue;
+          }
+          const k = `${o.key}:${i}`;
+          if (prev !== undefined && prev[i] === false) {
+            this.dishFlash.set(k, this.t + DONE_FLASH_SEC);
+            shown.push(d);
+          } else if ((this.dishFlash.get(k) ?? -1) > this.t) {
+            shown.push(d);
+          }
+        }
+        out.set(o.key, shown);
+      }
+      this.dishSeen.set(
+        o.key,
+        o.dishes.map((d) => d.done),
+      );
+    }
+    return out;
+  }
+
   /** 泡泡的位置開關卡時算好，整局不動；畫面大小或區域變了才重算 */
   private arrange(
     f: OverlayFrame,
     orders: readonly OrderView[],
+    visible: ReadonlyMap<string, OrderView['dishes']>,
     call: CallView | null,
     rect: ScreenRect,
   ): void {
@@ -541,11 +600,13 @@ export class Overlay {
     };
     const taken = new Set<string>();
     for (const o of orders) {
+      const w = bubbleWidth(o, visible.get(o.key) ?? o.dishes);
+      if (w <= 0) continue;
       const at = placeId(o.table ?? undefined, o.stand);
       taken.add(at);
-      if (!f.away?.has(o.key)) put(o.key, plan.orders.get(at), plan.places.get(at), bubbleWidth(o));
+      if (!f.away?.has(o.key)) put(o.key, plan.orders.get(at), plan.places.get(at), w);
     }
-    this.follow(f, orders, rect);
+    this.follow(f, orders, visible, rect);
     if (!call) {
       // 錢收完了：那一條要跟著收掉（問題 65）
       this.strip = null;
@@ -561,7 +622,12 @@ export class Overlay {
   }
 
   /** 離開座位的客人：泡泡跟著他走；座位上還缺飲料的話留一個小牌子 */
-  private follow(f: OverlayFrame, orders: readonly OrderView[], rect: ScreenRect): void {
+  private follow(
+    f: OverlayFrame,
+    orders: readonly OrderView[],
+    visible: ReadonlyMap<string, OrderView['dishes']>,
+    rect: ScreenRect,
+  ): void {
     this.drinks = [];
     const away = f.away;
     if (!away?.size) return;
@@ -584,7 +650,9 @@ export class Overlay {
     }
     const faces = here.map(({ o, head }) => ({ id: o.key, ...head, w: 0, h: 0 }));
     for (const { o, g, head } of here) {
-      const [w, h] = [bubbleWidth(o) * u, BUBBLE.h * u];
+      const bw = bubbleWidth(o, visible.get(o.key) ?? o.dishes);
+      if (bw <= 0) continue;
+      const [w, h] = [bw * u, BUBBLE.h * u];
       const others = [...this.now.values()].map((n) => framed(n.box, BUBBLE.edge * u));
       others.push(...this.drinks.map((d) => d.box));
       const at = `${w}|${g.x.toFixed(2)},${g.y.toFixed(2)}`;
@@ -742,7 +810,7 @@ export class Overlay {
     c.fill();
   }
 
-  private order(b: Box, o: OrderView, u: number, ware: string): void {
+  private order(b: Box, o: OrderView, dishes: OrderView['dishes'], u: number, ware: string): void {
     const y = b.y + b.h / 2;
     this.patience(b.x + 16 * u, y, 10 * u, o.left, MOOD[o.mood]);
     if (o.asking) {
@@ -754,7 +822,7 @@ export class Overlay {
       this.text('…', b.x + 43 * u, y - 3 * u, 20 * u, INK);
     } else {
       let x = b.x + 43 * u;
-      for (const d of o.dishes) {
+      for (const d of dishes) {
         this.c.globalAlpha = d.done ? 0.35 : 1;
         this.picture(d.id, x, y, 31 * u, 28 * u);
         this.c.globalAlpha = 1;
