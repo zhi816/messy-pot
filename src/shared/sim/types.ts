@@ -151,12 +151,14 @@ export interface OrderWire {
   named?: 1;
   /** 「一起上」的單：第一樣送到的 tick，超過 RULES.togetherTicks 就沒有小費 */
   since?: number;
-  /** 自助餐模式狀態：s 階段、p 客人手上有盤子、to 目標工作站、at0 出發工作站、k0 出發 tick、k1 抵達（或想好）的 tick */
+  /** 自助餐模式狀態：s 階段、p 客人手上有盤子、to 目標工作站、at0 出發工作站、at 目標／佔用站位格、c0 出發站位格、k0 出發 tick、k1 抵達（或想好）的 tick */
   buf?: {
     s: BuffetStage;
     p?: 1;
     to?: string;
     at0?: string;
+    at?: number;
+    c0?: number;
     k0?: number;
     k1?: number;
   };

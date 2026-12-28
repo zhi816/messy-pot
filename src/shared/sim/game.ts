@@ -2,13 +2,15 @@ import { NET, Q, TICK_HZ, TICK_MS } from '../config.ts';
 import type { Entities, Json } from '../entities.ts';
 import { cellOf, cellX, cellY, FACING_DX, FACING_DY, inGrid, standCells } from '../grid.ts';
 import {
+  diningBeside,
   farthestFreeStand,
   GUEST_WALK_PATIENCE_TICKS,
-  guestPathBetween,
+  guestPathBetweenCells,
   guestPathToChair,
   guestPathToStand,
   guestWalkTicksForDistance,
   pathDistance,
+  pickBuffetSpot,
 } from '../levels/guest-path.ts';
 import { atStation, canReach, planToStation } from '../levels/parse.ts';
 import { Terrain } from '../levels/terrain.ts';
@@ -106,6 +108,10 @@ interface OrderState {
     plate: boolean;
     target?: string;
     from?: string;
+    /** 目標／目前佔用的餐檯站位格（walk / wait 時有效；離開或回座位時清掉） */
+    spot?: number;
+    /** 剛離開的餐檯站位格（換餐檯或回座位時記起點，確保路徑連貫） */
+    fromSpot?: number;
     fromTick?: number;
     arrive?: number;
     minLeft: number;
@@ -927,12 +933,25 @@ export class Game {
     order.buffet = { stage: 'sit', plate: order.buffet!.plate, minLeft: order.buffet!.minLeft };
   }
 
-  /** 客人走外場地板：從座位或餐檯走到另一個座位或餐檯要幾個 tick */
-  private guestWalkTicks(fromId: string, toId: string): number {
+  /** 目前已被其他去餐檯或等餐檯的客人佔用的站位格（即時從 orders 派生，防幽靈佔位） */
+  private usedBuffetSpots(excludeOrderId?: number): Set<number> {
+    const used = new Set<number>();
+    for (const o of this.orders) {
+      if (o.id === excludeOrderId) continue;
+      const bf = o.buffet;
+      if (bf && (bf.stage === 'walk' || bf.stage === 'wait') && bf.spot !== undefined) {
+        used.add(bf.spot);
+      }
+    }
+    return used;
+  }
+
+  /** 客人走外場地板：從座位或餐檯站位格走到另一個座位或餐檯站位格要幾個 tick */
+  private guestWalkTicks(fromId: string, toId: string, fromCell?: number, toCell?: number): number {
     const a = this.map.byId.get(fromId);
     const b = this.map.byId.get(toId);
     if (!a || !b) return 1;
-    return guestWalkTicksForDistance(pathDistance(guestPathBetween(this.map, a, b)));
+    return guestWalkTicksForDistance(pathDistance(guestPathBetweenCells(this.map, a, b, fromCell, toCell)));
   }
 
   /** 半場後入座：若新菜對應的餐檯還有未預定的舊菜，改點舊菜（classic.md §4） */
@@ -982,17 +1001,30 @@ export class Game {
   private advanceBuffetGuest(order: OrderState, fromId: string): void {
     const nextIdx = this.plated(order);
     const bf = order.buffet!;
+    const fromSpot = fromId !== order.at ? bf.spot : undefined;
     let target = order.at!;
+    let spot: number | undefined;
     if (nextIdx >= 0) {
       const counter = this.buffetStationFor(order.r[nextIdx]!);
       // 任何情況都不能沒夾到菜就算完成（classic.md §4）：找不到餐檯就原地等
       if (!counter) {
-        order.buffet = { stage: 'wait', plate: bf.plate, minLeft: bf.minLeft, from: fromId, target: fromId };
+        order.buffet = {
+          stage: 'wait',
+          plate: bf.plate,
+          minLeft: bf.minLeft,
+          from: fromId,
+          target: fromId,
+          ...(bf.spot !== undefined ? { spot: bf.spot } : {}),
+        };
         return;
       }
       target = counter.id;
+      const fromStation = this.map.byId.get(fromId);
+      const fromCells =
+        fromSpot !== undefined ? [fromSpot] : fromStation ? diningBeside(this.map, fromStation) : [];
+      spot = pickBuffetSpot(this.map, counter, fromCells, this.usedBuffetSpots(order.id));
     } else order.d = null;
-    const walkTicks = this.guestWalkTicks(fromId, target);
+    const walkTicks = this.guestWalkTicks(fromId, target, fromSpot, spot);
     // 問題 61：去餐檯走路變久不能偷吃耐心。耐心照舊最多扣 2.5 秒，
     // 超過的那段把截止往後延同樣長度；回座位本來就不扣（上面 d = null），
     // 進門耐心入座才起算、開門時間提早（releaseOrders），離開沒有訂單了。
@@ -1005,6 +1037,8 @@ export class Game {
       minLeft: bf.minLeft,
       from: fromId,
       target,
+      ...(spot !== undefined ? { spot } : {}),
+      ...(fromSpot !== undefined ? { fromSpot } : {}),
       fromTick: this.tick,
       arrive: this.tick + walkTicks,
     };
@@ -1074,6 +1108,7 @@ export class Game {
       const bf = order.buffet;
       if (bf?.stage !== 'walk' || this.tick < (bf.arrive ?? 0)) continue;
       bf.stage = 'wait';
+      delete bf.fromSpot;
       delete bf.fromTick;
       delete bf.arrive;
     }
@@ -1144,7 +1179,25 @@ export class Game {
         );
         if (nextIdx >= 0) {
           const counter = this.buffetStationFor(order.r[nextIdx]!);
-          if (counter) order.buffet.target = counter.id;
+          if (counter && counter.id !== order.buffet.target) {
+            if (order.buffet.stage === 'wait') {
+              this.advanceBuffetGuest(order, order.buffet.target ?? order.at!);
+            } else {
+              const fromId = order.buffet.from ?? order.at!;
+              const fromStation = this.map.byId.get(fromId);
+              const fromCells =
+                order.buffet.fromSpot !== undefined
+                  ? [order.buffet.fromSpot]
+                  : fromStation
+                    ? diningBeside(this.map, fromStation)
+                    : [];
+              const spot = pickBuffetSpot(this.map, counter, fromCells, this.usedBuffetSpots(order.id));
+              const walkTicks = this.guestWalkTicks(fromId, counter.id, order.buffet.fromSpot, spot);
+              order.buffet.target = counter.id;
+              if (spot !== undefined) order.buffet.spot = spot;
+              order.buffet.arrive = (order.buffet.fromTick ?? this.tick) + walkTicks;
+            }
+          }
         }
       }
     }
@@ -1997,6 +2050,8 @@ export class Game {
           ...(bf.plate ? { p: 1 as const } : {}),
           ...(bf.target ? { to: bf.target } : {}),
           ...(bf.from ? { at0: bf.from } : {}),
+          ...(bf.spot !== undefined ? { at: bf.spot } : {}),
+          ...(bf.fromSpot !== undefined ? { c0: bf.fromSpot } : {}),
           ...(bf.fromTick !== undefined ? { k0: bf.fromTick } : {}),
           ...(bf.arrive !== undefined ? { k1: bf.arrive } : {}),
         };
