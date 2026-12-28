@@ -31,7 +31,7 @@ import {
   wholeMap,
 } from '../model/seats.ts';
 import { PEOPLE, TILE, WALL_TALL, wallFor, worldX, worldZ } from '../model/view.ts';
-import type { Walker } from '../model/walkers.ts';
+import { buffetTableDishes, type Walker } from '../model/walkers.ts';
 import { type Act, Chef } from './chef.ts';
 import {
   dirtyShape,
@@ -876,7 +876,10 @@ export class PlayView {
       spot.dishes[2]!.hide();
       for (const foodSlot of spot.dishFood) foodSlot.hide();
     } else {
-      const on = wire.on ?? [];
+      const on =
+        this.level.service === 'buffet' && isTable
+          ? buffetTableDishes(s.id, wire.on, f.entities)
+          : (wire.on ?? []);
       const foodScale = eatFoodScale(wire.eat, f.tick);
       // 自助餐一位客人只拿一個盤子：所有非飲料的菜合在同一盤，避免疊成好幾盤
       type Entry =

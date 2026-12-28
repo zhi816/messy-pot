@@ -355,5 +355,6 @@ regression 對照表合併時把問題 10 列改成：`| 10 | 不同角色不同
 
 ## 問題 66
 **5-6 坐著等飲料的客人，盤子還拿在身體前面**（宇 2026-12-28 回報）
-應該：坐著等飲料時盤子不要拿在身體前面。
-狀態：**待修，下一版**。這次只登記不修，REGRESSION 表和編號測試等修的時候再加。
+應該：坐著等飲料時盤子不要拿在身體前面，應該放在桌上。
+原因：`src/client/play/model/walkers.ts` 的 `plateParts()` 只檢查 `order.buf?.p`、未排除 `buf.s === "sit"`，導致客人坐回座位等飲料時仍由 `guest.carry()` 把盤子舉在胸前；桌面擺盤只看 `wire.on` 也沒畫出已夾好的盤子。
+狀態：**已修好，等審查與部署**（分支 `grok/fix-66`）。純客戶端表現層修正：`plateParts()` 在 `buf.s === "sit"` 回傳 `undefined`，並新增 `buffetTableDishes()` 讓 `play-view.ts` 把坐著等飲料時已夾好的盤裝菜改擺桌上；不改 `src/shared/sim/`，`5-1`～`5-5` 行為不變。測試：`tests/unit/buffet-sit-plate-66.test.ts`（修前失敗、修後通過）、`tests/e2e/buffet-sit-plate-66.spec.ts`（667×325／844×390 前後截圖），REGRESSION 第 66 列已守。真手機未試。
