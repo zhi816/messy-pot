@@ -215,8 +215,16 @@ describe.each(SCREENS)('$name 客人坐滿', ({ width, height, notch, cell }) =>
     // 站位滿了，等結帳的和新客人站在同一處
     for (const [at, spare] of plan.spares) {
       expect(isStand(at)).toBe(true);
-      // 宇決定短尾巴優先（問題 69）：同站位擠進第二位客人時不拉長尾巴，排不下允許備用泡泡略疊
-      expect(hud.some((k) => cover(framed(spare, BUBBLE.edge * u), k) > 0)).toBe(false);
+      // 宇決定短尾巴優先（問題 69）：備用結帳泡泡不得整顆重疊訂單泡泡。
+      // 短尾巴候選全都碰得到訂單、又不能蓋別人的臉時，允許局部重疊，但重疊不得超過較小那顆的 85%。
+      const sb = framed(spare, BUBBLE.edge * u);
+      expect(hud.some((k) => cover(sb, k) > 0)).toBe(false);
+      for (const ob of plan.orders.values()) {
+        const other = framed(ob, BUBBLE.edge * u);
+        const ov = cover(sb, other);
+        const smaller = Math.min(sb.w * sb.h, other.w * other.h);
+        expect(ov / smaller, `${at} 備用泡泡整顆重疊 ${ob.id}`).toBeLessThan(0.85);
+      }
     }
     expect(wrong).toEqual([]);
   });

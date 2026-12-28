@@ -11,6 +11,7 @@ import {
   type Placed,
   payWidth,
   placeBubbles,
+  placeCrowded,
   placeOne,
 } from './bubbles.ts';
 import { holdKeep } from './hold.ts';
@@ -254,8 +255,9 @@ export function planBubbles(sight: Sight, more: readonly Box[] = [], only?: read
     const all = boxes.map((b) => b.box);
     const spare =
       placeOne(moved, asks, { ...around, keep: [...around.keep, ...all] }) ??
-      // 真的沒位子：寧可蓋到檯面，也不要兩個泡泡疊在一起
-      placeOne(moved, [], { ...around, keep: [...hudBoxes(view.width, u, safe), ...all] });
+      // 短尾巴又不能疊訂單時，仍不蓋別人的臉；排不下就挑重疊最少、且盡量不蓋臉的短尾巴位置
+      placeCrowded(moved, asks, { ...around, keep: [...around.keep] }, all) ??
+      placeCrowded(moved, asks, { ...around, keep: [...hudBoxes(view.width, u, safe)] }, all);
     spares.set(ask.id, spare ?? own);
   }
   return { places: new Map(places.map((p) => [p.id, p])), orders, pays, spares };

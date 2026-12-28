@@ -202,6 +202,46 @@ export function placeOne(a: Ask, all: readonly Ask[], around: Around): Placed | 
 }
 
 /**
+ * 備用結帳泡泡排不下、又不能和訂單泡泡完全錯開時：
+ * 仍只從短尾巴候選裡挑，優先不蓋別人的臉，再挑和 blockers（已放的訂單泡泡）重疊最少的。
+ * 不退回原本那顆訂單泡泡，避免整顆重疊。
+ */
+export function placeCrowded(
+  a: Ask,
+  all: readonly Ask[],
+  around: Around,
+  blockers: readonly Box[],
+): Placed | null {
+  const faces = all.filter((other) => other.id !== a.id).map((other) => faceOf(other, around.u));
+  let best: Placed | null = null;
+  let bestFace = Number.POSITIVE_INFINITY;
+  let bestOverlap = Number.POSITIVE_INFINITY;
+  let bestCost = Number.POSITIVE_INFINITY;
+  for (const [placed, base] of options(a, around.u)) {
+    const inside =
+      placed.x >= around.area.x &&
+      placed.y >= around.area.y &&
+      placed.x + placed.w <= around.area.x + around.area.w &&
+      placed.y + placed.h <= around.area.y + around.area.h;
+    if (!inside) continue;
+    const box = framed(placed, BUBBLE.edge * around.u);
+    if (around.keep.some((k) => cover(box, k) > 0)) continue;
+    const face = faces.reduce((sum, f) => sum + cover(box, f), 0);
+    const overlap = blockers.reduce((sum, k) => sum + cover(box, k), 0);
+    const better =
+      face < bestFace - 1e-6 ||
+      (Math.abs(face - bestFace) <= 1e-6 &&
+        (overlap < bestOverlap - 1e-6 || (Math.abs(overlap - bestOverlap) <= 1e-6 && base < bestCost)));
+    if (!better) continue;
+    best = placed;
+    bestFace = face;
+    bestOverlap = overlap;
+    bestCost = base;
+  }
+  return best;
+}
+
+/**
  * 全部客人同時有泡泡時，每個人的固定位置。整局只算一次，誰來誰走都不搬。
  * 互不重疊；真的排不下時才會蓋到別的東西，tests/unit/play/bubbles.test.ts 會抓出是哪一關哪一位
  */
