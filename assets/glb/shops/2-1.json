@@ -267,9 +267,9 @@
     "brickDeep": "#844f36",
     "mortar": "#e2d2b8",
     "kick": "#4a4e50",
-    "cab": "#ebd7a4",
-    "cabDeep": "#c0a972",
-    "cabDoor": "#faf3e2",
+    "cab": "#eddca8",
+    "cabDeep": "#bba772",
+    "cabDoor": "#f2f0e3",
     "top": "#cbd2d4",
     "topDeep": "#939ea2",
     "wood": "#b88755",
@@ -278,9 +278,9 @@
     "knob": "#c9a04c",
     "glass": "#d2e6e8",
     "glassDeep": "#aecad0",
-    "shine": "#fff7d2",
-    "metal": "#cfd8da",
-    "metalDark": "#687c84",
+    "shine": "#ffefc2",
+    "metal": "#dce3e5",
+    "metalDark": "#7b8f96",
     "iron": "#434d51",
     "lamp": "#d28e3f",
     "lampDeep": "#996022",
@@ -736,11 +736,18 @@
    "stands": true,
    "waist": [],
    "tris": {
-    "inside": 12860,
-    "walls": 13480,
-    "out": 10039,
-    "glass": 60,
-    "shade": 1074
+    "inside": 13518,
+    "walls": 14942,
+    "out": 12127,
+    "glass": 48,
+    "shade": 976
+   },
+   "light": {
+    "inside": 6210,
+    "walls": 7921,
+    "out": 3190,
+    "glass": 34,
+    "shade": 976
    }
   }
  }
