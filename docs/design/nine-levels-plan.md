@@ -1,6 +1,6 @@
 # 0.1.5.4 後三關（7–9 關）審查與具體規劃（第一版：轉角披薩館 4-7～4-9）
 
-> **文件狀態**：第一版修訂稿（主筆：遊戲企劃師；已整合 UI/UX 美術設計師第 4／6／8 節定案；第 5 節待架構師最終定案）。  
+> **文件狀態**：第一版定稿（主筆：遊戲企劃師；已整合 UI/UX 美術設計師第 4／6／8 節把關與專案架構師第 5 節程式／連線定案；待推 PR #6 交 Claude 審閱）。  
 > **範圍限制**：本次僅完整規劃第一個主題（**轉角披薩館 `4-7`、`4-8`、`4-9`**）並附上全五主題審查紅旗與「巷口小館 9」特別判斷題；推上 PR #6 待 Claude 審過後再接續撰寫其餘四個主題。  
 > **絕對原則**：只寫文件，不改遊戲程式；新玩法全為單點、不抓時機、不用長按；指名僅於結帳出現；2★ 不難、3★ 有挑戰、4 人皆有事做且 1 人玩得動；既有機制（4-4 外帶、冰淇淋櫃、飲料機、3-5 傳菜梯、3-6 輸送帶／大單、1-4/2-4/3-4 分區廚房、5-5 中島接力、1-6 整桌同上、1-5/1-6 吃完再點、2-1/2-4 煎檯翻面與燒焦）不重複當成新玩法。
 
@@ -195,21 +195,41 @@ O.....=.....C
 
 ---
 
-## 5. 程式規劃（初稿 — 請 `@專案架構師` 審核補充定案）
+## 5. 程式規劃（專案架構師定案）
 
-### 5.1 可直接沿用
+### 5.1 連線資料與協定影響評估：**零改動（100% 向下相容）**
+經逐行核對 `src/shared/sim/types.ts`、`src/shared/recipes.ts` 與 `src/shared/sim/cooking.ts`：
+- **不需改動任何 Wire 型別**（`OrderWire`、`StationWire`、`ChefWire`、`Item`、`Cooking` 全部維持原樣）：
+  - `Item = { t: 'food'; p: Part }` 與 `Cooking = { p: Part; s: number; k?: number }` 的 `Part` 本來就是規範化字串。
+  - **4-7 預烤餅底**：直接沿用 `bake(dough)`；加料後由既有 `mixParts(base, toppings)` 產生 `bake(dough)&mozzarella+&mushroom+&tomato+`；二次烘烤完成為 `bake(bake(dough)&mozzarella+&mushroom+&tomato+)`。
+  - **4-8／4-9 雙拼披薩**：`OrderWire.r` 直接沿用標準 `dishId`（例如 `half-margherita-mushroom`、`half-margherita-bacon`、`half-mushroom-bacon`）；因為 `mixParts()` 本身就會把 `toppings` 依字母排序（`[base, ...[...toppings].sort()].join('&')`），**「左菇右培」與「左培右菇」自然產出完全相同的 `Part` 字串**，無序雙拼匹配與斷線重連狀態還原（`ChefWire.h`、`StationWire.i`、`StationWire.cook`、`OrderWire.r`）零協定成本直接成立。
+  - **甩餅翻面動畫（4-7）**：純客戶端視覺演出（偵測 `ChefWire.h` 轉為 `bake(dough)` 或檯面首次對 `bake(dough)` 加料時觸發 `0.3s` 拋物線旋轉），不佔伺服器 tick、不鎖移動與 hitbox、不新增任何網路欄位。
+
+### 5.2 可直接沿用模組
 - `src/shared/sim/orders.ts`：`crewTimetable`、備料秒數、批次時間表、`party`、`rush`、`namedCheckout`。
-- `src/shared/sim/kitchen.ts`：烤箱免盯場倒數、`warnAfterDone`/`burnAfterDone`/燒焦失火、`dropHeldItemAfterSec: 10`。
-- `src/client/play/model/screens.ts`：`4-5`/`4-6` 既有雙畫面門洞切換機制（直接套用至 `4-9`）。
+- `src/shared/sim/kitchen.ts`：烤箱免盯場倒數、`warnAfterDone`／`burnAfterDone`／燒焦失火、`dropHeldItemAfterSec: 10`、`canCombine`／`isIncomplete` 互動流程。
+- `src/client/play/model/screens.ts`：`4-5`／`4-6` 既有雙畫面門洞切換與跨區提示機制（直接套用至 `4-9`）。
 
-### 5.2 需新增／擴充（待 `@專案架構師` 定案 API 與連線欄位）
-1. **兩段烘烤狀態（4-7）**：在 `catalog.json` / `recipes.ts` 支援前置加工（`dough` → `parbaked-dough`，`bake` 5s）與二烤（`topped-pizza` → `baked-pizza`，`bake` 6s）；或以 `steps: ['parbake']` 走現有 `process` 管線，需確認 `EntityWire` 是否只需沿用既有 `parts` 字串免改協定。
-2. **無序雙拼匹配（4-8）**：配方匹配允許「底料相同＋兩半主料集合相等（忽略左右順序）」，並定義 `OrderWire` / `EntityWire` 雙拼表現格式（建議沿用既有 `dishId` 如 `half-mushroom-bacon`，零改動 `OrderWire` 協定！）。
-3. **分步開發與測試切分（待 `@專案架構師` 補充）**：
-   - Step A：`parbake` 兩段烤核心邏輯＋單測（覆蓋預烤備貨、未預烤防呆、燒焦、斷線重連）。
-   - Step B：`half-half` 雙拼組裝與無序匹配＋單測（覆蓋左→右自動填入、重複放同料變全張、重連還原）。
-   - Step C：`4-7` 樣品關卡資料＋240 局 `play.ts` 星線校準。
+### 5.3 需新增／擴充項目（3 處小幅共用層改動 ＋ 2 處客戶端繪製）
+1. **`docs/levels/data/catalog.json` ＋ `src/shared/recipes.ts`**：
+   - `4-7`～`4-9` 專屬食譜的 `parts[0]` 設為 `{ "item": "dough", "steps": ["bake"] }`（既有 `toPart()` 已會轉成 `'bake(dough)'`）並設 `"cook": "bake"`，現有 `4-1`～`4-6` 食譜完全不動。
+   - `4-8`／`4-9` 雙拼食譜以規範化 `dishId` 定義（`parts` 含 `bake(dough)`、`tomato+`、`mozzarella+` 與兩種主料）；若單口味全張披薩也需與雙拼同場不鎖死，確認 `within(all, needs)` 規則：單種主料 1 份即為全張單口味、再疊第 2 種不同主料自然升級為雙拼，疊同種第 2 份則依 `catalog` 決定是否擋下防呆（零廢料）。
+2. **`src/shared/sim/cooking.ts`（`Menu` 與 `cookTicks`）**：
+   - **`Menu` 建構子**：掃描 `d.assemble.base`，若 `parsePart(base)` 為 `{ process: 'bake', item: 'dough' }`，自動註冊 `this.batches.set('bake/dough', 1)`；如此僅在有兩段烤菜單的關卡允許空麵糰進烤箱，**`4-1`～`4-6` 維持不可空烤麵糰**。
+   - **`canCombine` 與 `isIncomplete`**：將原本無條件拒絕 `parsePart(baseItem).process !== null` 改為允許 `splitMix(baseItem)[0] === d.assemble.base`（仍拒絕已二次烤熟的成品，避免成品再被疊料）。
+   - **`cookTicks(process: Process, item?: Part)`**：擴充可選參數 `item`（同步於 `heatState(process, c, tick)` 與 `src/client/play/scene/overlay.ts` 進度圈傳入 `c.p`）：`bake`＋`'dough'` 回傳 `5s`（`100` ticks）、`bake`＋`'bake(dough)&...'` 回傳 `6s`（`120` ticks），其餘 `bake` 維持原 `RULES.cookTicks`（`10s`），確保伺服器燒焦判定與客戶端進度圈單一來源一致。
+3. **客戶端渲染與雙畫面提示（`src/client/play/`）**：
+   - `overlay.ts`／`pictures.ts`：實作雙拼泡泡動態半圓裁切合成（左半＋`1.5 px` 白中線＋右半）、未鋪滿雙拼檯面迷你進度點 `[● ○]`／`[● ●]`、以及烤爐 `1/2` vs `2/2` 進度圈辨識。
+   - 3D 食物渲染層：依 `splitMix(item)` 切換 `crust_parbaked` 與左右半圓配料 mesh；`Chef` 手部加入 `0.3s` 甩餅動畫。
+   - `4-9` 跨畫面提示：當中央交接檯放有 `bake(dough)` 且無人在側時，於 `screens.ts` 邊緣提示加上待交接餅底小圖示。
 
+### 5.4 分步實作計畫與每步驗收測試
+| 步驟 | 交付範圍 | 驗收與測試項目 |
+|---|---|---|
+| **Step A（兩段烤核心）** | `cooking.ts`（`Menu`、`canCombine`、`isIncomplete`、`cookTicks(process, item)`）＋`catalog.json` 4-7 食譜＋`overlay.ts` 進度圈同步 | 單測覆蓋：`4-7` 空麵糰 `5s` 預烤→檯面加料→`6s` 二烤成菜、未預烤生麵糰加料／未加料單烤出餐皆防呆擋下、`4-1`～`4-6` 維持 `10s` 單烤零退步、兩段皆會走 `warn`→`burnt` 燒焦、斷線重連完整還原 `StationWire.cook` 與 `ChefWire.h`。 |
+| **Step B（4-7 樣品關卡）** | `4-7.json` 地圖＋`4-7-lite.glb`／縮圖＋甩餅純動畫＋雙尺寸截圖 | `npm run check` 全過；`play.ts` 跑 `1–4P × 5 pause` 確定性模擬校準星線；手機雙尺寸（`667×325`／`844×390`）驗證每格 `≥ 40 px`、給宇與朋友實玩驗收後再推進 Step C。 |
+| **Step C（4-8 無序雙拼）** | `catalog.json` 雙拼食譜＋`overlay.ts` 動態半圓雙色泡泡與 `[● ○]` 進度點＋3D 半圓配料組合＋`4-8.json` | 單測覆蓋：先菇後培＝先培後菇（`Part` 字串完全一致）、單口味與雙拼共存不鎖死、斷線重連雙拼半成品與訂單泡泡正確還原；雙尺寸實機截圖確認泡泡與檯面半成品一眼可辨。 |
+| **Step D（4-9 雙廚總部）** | `4-9.json`（`13×15` 雙畫面 `screens`＋中央 3 格交接檯＋上下 2 格通道）＋跨畫面待交接提示＋`play.ts` 星線模擬 | 路徑與可達性單測（1P 不靠隊友也能左右往返出餐、客人至少兩條路入座）；雙尺寸截圖驗證 `≥ 40 px` 與跨區提示不遮 HUD；全套 `npm run check` 與雙重簽核通過。 |
 ---
 
 ## 6. 新模型與圖示清單（UI/UX 美術設計師把關定案）
