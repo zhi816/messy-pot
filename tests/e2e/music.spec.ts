@@ -50,6 +50,8 @@ const SECONDS: Readonly<Record<string, string>> = {
   lobby: '68.571',
   'corner-pizza': '56.471',
   'bay-buffet': '54.340',
+  'alley-diner': '61.277',
+  'breakfast-shop': '46.452',
 };
 
 for (const [i, level] of LEVELS.filter((l) => !isSoon(l.id)).entries()) {
