@@ -15,29 +15,7 @@ declare const __SOON_LEVELS__: readonly string[] | undefined;
 
 export const RELEASE: Release = {
   openAll: true,
-  soon:
-    typeof __SOON_LEVELS__ === 'undefined'
-      ? [
-          '1-1',
-          '1-2',
-          '1-3',
-          '1-4',
-          '1-5',
-          '1-6',
-          '2-1',
-          '2-2',
-          '2-3',
-          '2-4',
-          '2-5',
-          '2-6',
-          '3-1',
-          '3-2',
-          '3-3',
-          '3-4',
-          '3-5',
-          '3-6',
-        ]
-      : __SOON_LEVELS__,
+  soon: typeof __SOON_LEVELS__ === 'undefined' ? ['3-1', '3-2', '3-3', '3-4', '3-5', '3-6'] : __SOON_LEVELS__,
 };
 
 export const isSoon = (id: string): boolean => RELEASE.soon.includes(id);

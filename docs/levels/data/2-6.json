@@ -25,15 +25,15 @@
   "rush": [{"fromSec": 60, "toSec": 100, "gapFactor": 0.7}, {"fromSec": 150, "toSec": 195, "gapFactor": 0.7}],
   "change": {"atSec": 120, "warnSec": 10, "orderCycle": [["pork-burger"], ["egg-pancake", "milk-tea"], ["pork-burger", "milk-tea"]], "opens": [[9, 7], [10, 7]], "text": "早午餐開賣：右邊多開一個窗口，蘿蔔糕換成豬排漢堡"},
   "teaches": "總驗收：一張單三樣。半場多開右邊窗口，主餐換成漢堡",
-  "starTune": {"1": [0.049, 0.194, 0.495], "2": [0.14, 0.253, 0.591], "3": [0.222, 0.325, 0.766], "4": [0.272, 0.388, 0.816]},
+  "starTune": {"1": [0.1009, 0.1927, 0.3119], "2": [0.1364, 0.2626, 0.4242], "3": [0.1491, 0.2909, 0.4655], "4": [0.1705, 0.3324, 0.5376]},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 34.2, "orders": 8, "fullScore": 545, "stars": [25, 105, 270]},
-      "2": {"intervalSec": 19.0, "orders": 15, "fullScore": 990, "stars": [140, 250, 585]},
-      "3": {"intervalSec": 14.3, "orders": 20, "fullScore": 1375, "stars": [305, 445, 1055]},
-      "4": {"intervalSec": 12.2, "orders": 25, "fullScore": 1730, "stars": [470, 670, 1410]}
+      "1": {"intervalSec": 34.2, "orders": 8, "fullScore": 545, "stars": [55, 105, 170]},
+      "2": {"intervalSec": 19.0, "orders": 15, "fullScore": 990, "stars": [135, 260, 420]},
+      "3": {"intervalSec": 14.3, "orders": 20, "fullScore": 1375, "stars": [205, 400, 640]},
+      "4": {"intervalSec": 12.2, "orders": 25, "fullScore": 1730, "stars": [295, 575, 930]}
     },
     "workSec": {"egg-pancake": 24.752, "milk-tea": 7.543, "radish-cake": 23.124, "pork-burger": 31.81},
     "patienceSec": [64.6, 46.2, 110.8]

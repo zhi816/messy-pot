@@ -11,7 +11,7 @@ beforeAll(async () => {
 });
 
 describe('測試版的關卡（ADR-0048）', () => {
-  it('新玩家一進房就能選 12 關，每一關都選得到', async () => {
+  it('新玩家一進房就能選 24 關，每一關都選得到（0.1.5.3）', async () => {
     const a = await Client.join(await newRoom());
     expect(a.room?.unlocked).toEqual(OPEN);
     expect(OPEN).toEqual([
@@ -27,6 +27,18 @@ describe('測試版的關卡（ADR-0048）', () => {
       '5-4',
       '5-5',
       '5-6',
+      '1-1',
+      '1-2',
+      '1-3',
+      '1-4',
+      '1-5',
+      '1-6',
+      '2-1',
+      '2-2',
+      '2-3',
+      '2-4',
+      '2-5',
+      '2-6',
     ]);
     for (const level of OPEN) {
       a.send({ t: 'pick', level });
@@ -35,7 +47,7 @@ describe('測試版的關卡（ADR-0048）', () => {
     }
   });
 
-  it('鎖住的 18 關：直接送訊息也選不到，有舊紀錄也一樣', async () => {
+  it('鎖住的 6 關（阿嬤 3-x）：直接送訊息也選不到，有舊紀錄也一樣', async () => {
     const code = await newRoom();
     const a = await Client.join(code);
     await inside(code, (room) => {
@@ -66,7 +78,7 @@ describe('測試版的關卡（ADR-0048）', () => {
     const code = await newRoom();
     const a = await Client.join(code);
     Object.assign(RELEASE, { soon: [] });
-    await play(code, [a], '1-5');
+    await play(code, [a], '3-5'); // 0.1.5.3 後仍鎖住的阿嬤關
     await finish(code, [a], 0);
     await a.phase('result');
     Object.assign(RELEASE, TEST_BUILD);

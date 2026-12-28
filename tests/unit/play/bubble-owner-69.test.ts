@@ -144,8 +144,9 @@ describe.each(SIZES)('$name 客人泡泡短尾巴與歸屬（問題 69）', ({ w
             const ov = cover(sb, other);
             if (ov <= 0) continue;
             const frac = ov / Math.min(sb.w * sb.h, other.w * other.h);
-            // 完全零重疊做不到時允許局部重疊；超過較小那顆 85% 視為整顆重疊
-            if (frac >= 0.85) {
+            // 完全零重疊做不到時允許局部重疊；2026-12-28 合入量測 30 關雙尺寸實際最大 52.5%
+            // （1-2 667×325），門檻收緊到較小那顆 60%，超過視為整顆重疊
+            if (frac >= 0.6) {
               bad.push(`${at} spare 整顆重疊 ${oid} ${(frac * 100).toFixed(0)}%`);
             }
           }

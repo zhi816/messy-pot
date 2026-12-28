@@ -27,6 +27,40 @@ describe('另一區的邊緣提示', () => {
       }
   });
 
+  it('問題 71：667×325 三枚跨區膠囊＋收錢提示同時出現，不貼右上計時卡', () => {
+    const u = 0.9;
+    const view = { width: 667, height: 325 };
+    const hud667 = hudBoxes(667, u, safe);
+    const clock = hud667[2]!;
+    const score = hud667[0]!;
+    // 5-6 實拍三枚膠囊的約略寬度（船艙客席 6 位 14／有客人／收盤子 ×2）
+    const widths = [144, 115, 137];
+    for (const strip of [null, { x: 266, y: 5 * u, w: 134 * u, h: 27 * u }]) {
+      const boxes = alertPlaces(widths, 'top', { view, u, safe }, strip);
+      expect(boxes).toHaveLength(3);
+      for (const b of boxes) {
+        expect(cover(b, clock), '不蓋計時卡').toBe(0);
+        expect(cover(b, score), '不蓋分數卡').toBe(0);
+        if (strip) expect(cover(b, strip), '不蓋收錢提示').toBe(0);
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.w).toBeLessThanOrEqual(667);
+      }
+      // 最右一枚離計時卡至少留一小段間距，不是貼著
+      const right = Math.max(...boxes.map((b) => b.x + b.w));
+      if (boxes[0]!.y < clock.y + clock.h) expect(clock.x - right).toBeGreaterThanOrEqual(4);
+    }
+    // 844×390 本來就正常，修完也不能貼
+    const u2 = Math.min(844 / 667, 390 / 375);
+    const clock2 = hudBoxes(844, u2, safe)[2]!;
+    const boxes2 = alertPlaces(
+      widths.map((w) => (w * u2) / u),
+      'top',
+      { view: { width: 844, height: 390 }, u: u2, safe },
+      null,
+    );
+    for (const b of boxes2) expect(cover(b, clock2)).toBe(0);
+  });
+
   it('上下兩邊讓開「客人叫你收錢」，也不蓋到食譜欄', () => {
     for (const edge of ['top', 'bottom'] as const) {
       const [free] = alertPlaces([130], edge, scene, null);
