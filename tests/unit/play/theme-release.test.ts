@@ -138,7 +138,7 @@ describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
     expect(theme.hasSharedCache()).toBe(true);
   });
 
-  it('4-1 → 1-1（非主題關）：釋放 4-1 但保留共用桌椅、公仔、客人；回到 4-1 只重抓店面', async () => {
+  it('4-1 → 3-1（非主題關）：釋放 4-1 但保留共用桌椅、公仔、客人；回到 4-1 只重抓店面', async () => {
     const theme = await import('../../../src/client/play/scene/theme.ts');
     const kit = await makeBaseKit();
     const lv41 = levelById('4-1')!;
@@ -147,8 +147,8 @@ describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
     expect(theme.cachedShopIds()).toEqual(['4-1']);
     expect(theme.hasSharedCache()).toBe(true);
 
-    // 切到非主題關 1-1
-    theme.releaseOtherShops('1-1');
+    // 切到非主題關 3-1
+    theme.releaseOtherShops('3-1');
     expect(theme.cachedShopIds()).toEqual([]);
     expect(theme.hasSharedCache()).toBe(true);
 
