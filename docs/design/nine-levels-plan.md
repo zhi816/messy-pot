@@ -164,7 +164,7 @@ O.....=.....C
 
 ### 5.1 連線協定與狀態同步（零改動、100% 向下相容）
 - 核對 `types.ts`、`recipes.ts`、`cooking.ts`：`OrderWire`、`StationWire`、`ChefWire` 與 `Item` 字串格式**完全不動**。
-- **預烤餅底**：直接沿用既有字串 `'bake(dough)'`；**雙拼**：直接沿用 `mixParts()` 字母排序（`'bake(dough)+chop(bacon)+chop(mozzarella)+chop(mushroom)+chop(tomato)'`），天生達成無序匹配（左菇右培＝左培右菇）與斷線重連精準還原。
+- **預烤餅底**：直接沿用既有字串 `'bake(dough)'`；**雙拼**：直接沿用 `mixParts()` 字母排序（`'bake(dough)&bacon+&mozzarella+&mushroom+&tomato+'`），天生達成無序匹配（左菇右培＝左培右菇）與斷線重連精準還原。
 - **4-7 甩餅翻面**：純客戶端 `0.3s` 視覺動畫，不進模擬 tick、不改協定。
 
 ### 5.2 共用模擬與工具層必改清單（含 Claude 審閱補齊 4 項）
