@@ -546,7 +546,11 @@ export class Overlay {
       if (!f.away?.has(o.key)) put(o.key, plan.orders.get(at), plan.places.get(at), bubbleWidth(o));
     }
     this.follow(f, orders, rect);
-    if (!call) return;
+    if (!call) {
+      // 錢收完了：那一條要跟著收掉（問題 65）
+      this.strip = null;
+      return;
+    }
     const at = placeId(call.at, call.stand);
     const place = plan.places.get(at);
     const both = taken.has(at) && place !== undefined;
