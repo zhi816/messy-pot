@@ -115,10 +115,17 @@ function options(a: Ask, u: number): [Placed, number][] {
     const x = a.x - a.w / 2 + (k / 8) * slide;
     const off = Math.abs(k / 8) * slide;
     for (const lift of [0, 6, 14, 24, 38]) add(x, a.y - (TAIL + lift) * u - a.h, 'above', off + lift * 2);
-    // drop 48、dy ±32／±40 是備用：成本高，只有其他位置會蓋到菜盤、臉或門時才選
-    // （例如 5-1 坐在餐檯旁的客人，問題 45）
-    for (const drop of a.clear ? [] : [0, 5, 10, NAPE, 18, 28, 38, 48])
+    // 頭頂正上方與微調再多一個抬高 60 的備選：讓 5-1 s59、4-4 站著客人不用被推遠，也不撐爆搜尋上限（問題 69）
+    if (a.clear && (k === -4 || k === -2 || k === 0 || k === 2 || k === 4)) {
+      add(x, a.y - (TAIL + 60) * u - a.h, 'above', off + 60 * 2);
+    }
+    // drop 42／48、dy ±4／±32／±40 是備用：成本高，只有其他位置會蓋到菜盤、臉、門或提示條時才選
+    // （例如 5-1 坐在餐檯旁的客人，問題 45；4-6 s96 閃開換菜單提示條，問題 69）
+    for (const drop of a.clear ? [] : [0, 5, 10, NAPE, 18, 28, 38, 42, 48])
       add(x, a.chin + (CHIN_TAIL + drop) * u, 'below', 30 + off + Math.abs(drop - NAPE) * 2);
+    if (!a.clear && (k === -4 || k === -2 || k === 0 || k === 2 || k === 4)) {
+      add(x, a.chin + (CHIN_TAIL + 58) * u, 'below', 30 + off + Math.abs(58 - NAPE) * 2);
+    }
   }
   const mid = (a.y + a.chin) / 2 - a.h / 2;
   for (const far of [0, 8, 16, 32, 48, 64]) {
@@ -173,7 +180,10 @@ type Priced = readonly [at: Placed, box: Box, cost: number];
 
 /** 這位客人所有放得進畫面的位置，便宜的在前 */
 function price(a: Ask, all: readonly Ask[], { area, keep, marks = [], tops, u, near }: Around): Priced[] {
-  const faces = all.filter((b) => b.id !== a.id).map((b) => faceOf(b, u));
+  const others = all.filter((b) => b.id !== a.id);
+  const faces = others.map((b) => faceOf(b, u));
+  const ownY = (a.y + a.chin) / 2;
+  const otherCenters = others.map((b) => ({ x: b.x, y: (b.y + b.chin) / 2 }));
   return options(a, u)
     .flatMap(([b, base]): Priced[] => {
       const inside =
@@ -182,6 +192,18 @@ function price(a: Ask, all: readonly Ask[], { area, keep, marks = [], tops, u, n
       const box = framed(b, BUBBLE.edge * u);
       const line = between(a, b, u);
       let cost = base;
+      // 泡泡離別的客人比離自己近時加懲罰，避免看起來像隔壁的泡泡（問題 69）
+      if (otherCenters.length > 0) {
+        const cx = b.x + b.w / 2;
+        const cy = b.y + b.h / 2;
+        const dOwn = Math.hypot(cx - a.x, cy - ownY);
+        let minOther = Number.POSITIVE_INFINITY;
+        for (const o of otherCenters) {
+          const d = Math.hypot(cx - o.x, cy - o.y);
+          if (d < minOther) minOther = d;
+        }
+        if (minOther < dOwn) cost += 200;
+      }
       for (const k of keep) {
         if (cover(box, k) > 0) cost += NEVER + cover(box, k);
         // 尖角跨過出餐口或別人的菜，看起來像是在說那個東西

@@ -4,7 +4,9 @@ import {
   type Ask,
   type Box,
   BUBBLE,
+  cover,
   framed,
+  freest,
   hudBoxes,
   orderSlots,
   orderWidth,
@@ -122,6 +124,134 @@ export function stockBadgeBox(
   const w = Math.min(46 * u, cellPixels(view) - 4);
   const h = 20 * u;
   return { x: p.x - w / 2, y: p.y - 6 * u - h / 2, w, h };
+}
+
+/** 空的時候牌子會脈衝放大 6%，過濾候選位時連放大後一起算 */
+const pulsed = (b: Box): Box => ({
+  x: b.x - b.w * 0.03,
+  y: b.y - b.h * 0.03,
+  w: b.w * 1.06,
+  h: b.h * 1.06,
+});
+
+/**
+ * 自助餐數量牌的備選位置（問題 68）：
+ * ① 原預設廚房側（與 stockBadgeBox 完全一致）
+ * ② 更往廚房側挪開一格（避開站在餐檯旁的玩家身體）
+ * ③ 廚房側沿餐檯錯開（避開相鄰玩家或名牌）
+ * ④ 菜盤後上方（僅不越過菜盤進客人側時保留）
+ * ⑤ 菜盤前臉下方（僅不越過菜盤進客人側時保留）
+ * 先濾掉超出安全區／食譜欄，以及脈衝放大後蓋到任何菜盤或越過菜盤進客人側的候選。
+ */
+export function stockBadgeSpots(
+  view: View,
+  map: LevelMap,
+  s: Station,
+  u: number,
+  at: readonly [number, number],
+  dishes: readonly Box[] = [],
+  safe: Insets = { top: 0, right: 0, bottom: 0, left: 0 },
+): Box[] {
+  const base = stockBadgeBox(view, map, s, u, at);
+  const { dx, dy } = kitchenSide(map, s);
+  const w = base.w;
+  const h = base.h;
+  const boxAt = (wx: number, wy: number, wz: number): Box => {
+    const p = project(view, wx, wy, wz);
+    return { x: p.x - w / 2, y: p.y - 6 * u - h / 2, w, h };
+  };
+  const raw: Box[] = [base];
+  if (dx !== 0) {
+    // ② 更往廚房側挪開一格
+    raw.push(boxAt(at[0] + dx * 1.48, TOP + BADGE_LIFT, at[1]));
+    raw.push(boxAt(at[0] + dx * 1.48, TOP + BADGE_LIFT, at[1] - 0.55));
+    raw.push(boxAt(at[0] + dx * 1.48, TOP + BADGE_LIFT, at[1] + 0.55));
+    // ③ 廚房側沿餐檯垂直錯開
+    raw.push(boxAt(at[0] + dx * 0.66, TOP + BADGE_LIFT + 0.55, at[1] - 0.45));
+    raw.push(boxAt(at[0] + dx * 0.66, TOP - 0.42, at[1] + 0.55));
+    // ④ 菜盤後上方、⑤ 菜盤下方（略偏廚房側）
+    raw.push(boxAt(at[0] + dx * 0.12, TOP + BADGE_LIFT + 0.35, at[1] - 0.45));
+    raw.push(boxAt(at[0] + dx * 0.12, TOP - 0.42, at[1] + 0.45));
+  } else if (dy < 0) {
+    // ② 更往廚房側（北）挪開一格避開玩家頭頂
+    raw.push(boxAt(at[0], TOP + BADGE_LIFT + 0.38, at[1] + dy * 1.25));
+    raw.push(boxAt(at[0], TOP + BADGE_LIFT + 0.58, at[1] + dy * 1.55));
+    // ③ 廚房側沿餐檯水平錯開
+    raw.push(boxAt(at[0] - 0.72, TOP + BADGE_LIFT, at[1] + dy * 0.34));
+    raw.push(boxAt(at[0] + 0.72, TOP + BADGE_LIFT, at[1] + dy * 0.34));
+    raw.push(boxAt(at[0] - 0.72, TOP + BADGE_LIFT + 0.38, at[1] + dy * 1.25));
+    raw.push(boxAt(at[0] + 0.72, TOP + BADGE_LIFT + 0.38, at[1] + dy * 1.25));
+    // ④ 菜盤後上方
+    raw.push(boxAt(at[0], TOP + BADGE_LIFT + 0.25, at[1] - 0.62));
+  } else if (dy > 0) {
+    // ② 更往廚房側（南）挪開避開站立玩家
+    raw.push(boxAt(at[0], TOP - 0.58, at[1] + dy * 1.38));
+    raw.push(boxAt(at[0], TOP - 0.68, at[1] + dy * 1.65));
+    // ③ 廚房側沿餐檯水平錯開
+    raw.push(boxAt(at[0] - 0.72, TOP - 0.34, at[1] + dy * 0.42));
+    raw.push(boxAt(at[0] + 0.72, TOP - 0.34, at[1] + dy * 0.42));
+    raw.push(boxAt(at[0] - 0.72, TOP - 0.58, at[1] + dy * 1.38));
+    raw.push(boxAt(at[0] + 0.72, TOP - 0.58, at[1] + dy * 1.38));
+    // ⑤ 菜盤前臉下方
+    raw.push(boxAt(at[0], TOP - 0.52, at[1] + dy * 0.68));
+  }
+
+  const floor = view.height - safe.bottom - railHeight(u) - 2;
+  const ownDish = buffetDishBox(view, at[0], at[1], u);
+  const dishCx = ownDish.x + ownDish.w / 2;
+  const valid = raw.filter((b) => {
+    if (
+      b.x < safe.left + 2 ||
+      b.x + b.w > view.width - safe.right - 2 ||
+      b.y < safe.top + 2 ||
+      b.y + b.h > floor
+    ) {
+      return false;
+    }
+    const pb = pulsed(b);
+    if (dishes.some((d) => cover(pb, d) > 0)) return false;
+    const cx = b.x + b.w / 2;
+    const cy = b.y + b.h / 2;
+    if (dx !== 0 && Math.sign(cx - dishCx) !== dx) return false;
+    if (dy < 0 && cy >= ownDish.y) return false;
+    if (dy > 0 && cy <= ownDish.y + ownDish.h) return false;
+    return true;
+  });
+  return valid.length > 0 ? valid : [base];
+}
+
+/**
+ * 替畫面上每個自助餐檯挑最空的數量牌位置，記住上次選的索引防抖動（問題 68）。
+ * avoid 應包含玩家身體（建議加權）、玩家名牌、客人泡泡與臉、HUD 與提示列；
+ * 本函式內部會自動把所有菜盤加權 3 倍並避開已擺放的其他牌子。
+ */
+export function placeStockBadges(
+  counters: readonly Station[],
+  sight: Sight,
+  avoid: readonly Box[],
+  spots: Map<string, number>,
+): Map<string, Box> {
+  const { map, view, u, safe, rect = wholeMap(map) } = sight;
+  const [ox, oy, rw, rh] = rect;
+  const at = (s: Station) => [worldX(rw, s.x - ox), worldZ(rh, s.y - oy)] as const;
+  const dishes = counters.map((s) => buffetDishBox(view, ...at(s), u));
+  const baseAvoid = [...avoid, ...dishes, ...dishes, ...dishes];
+  const placed: Box[] = [];
+  const out = new Map<string, Box>();
+  for (const s of counters) {
+    const candidates = stockBadgeSpots(view, map, s, u, at(s), dishes, safe);
+    const allAvoid = [...baseAvoid, ...placed];
+    const prev = spots.get(s.id) ?? -1;
+    // 若預設第 0 位已完全清空，讓牌子自然回到原位；否則保留上次索引防抖動
+    const firstBlocked = allAvoid.some((b) => cover(candidates[0]!, b) > 0);
+    const was = prev >= 0 && prev < candidates.length && (prev === 0 || firstBlocked) ? prev : -1;
+    const pick = freest(candidates, allAvoid, was);
+    spots.set(s.id, pick);
+    const box = candidates[pick] ?? candidates[0]!;
+    placed.push(framed(box, 2));
+    out.set(s.id, box);
+  }
+  return out;
 }
 
 export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight): Scenery {
