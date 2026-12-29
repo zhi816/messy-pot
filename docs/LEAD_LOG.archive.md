@@ -1,8 +1,7 @@
-# 交接已完成
+# 交接已完成（LEAD_LOG.md 的封存）
 
-> 從 [LEAD_LOG.md](../LEAD_LOG.md) 一字不改搬來的舊紀錄，最新的在上面。要查以前為什麼這樣做才需要看，接手的人不用先讀。
-> 每天整理一次：做完的、超過一天的搬到這裡最上面。還沒做完的事留在 LEAD_LOG.md 的「現在進行中」。
-> 為了保持原文，內文裡的 `RELEASES.md` 連結是以 `docs/` 為準，檔案在 [這裡](../RELEASES.md)。
+> 從 [LEAD_LOG.md](LEAD_LOG.md) 一字不改搬來的舊紀錄，最新的在上面。要查以前為什麼這樣做才需要看，接手的人不用先讀。
+> 每天整理一次：前天以前的整筆搬到這裡最上面。還沒做完的事留在 LEAD_LOG.md 的「現在進行中」。
 
 ### 2026-12-28 14:19｜Muse 代班主代理｜0.1.5.2 部署上線（含問題65）
 - 做了什麼：宇同意部署並加入問題65。從 `e0e73a2` 開 `muse/0152-pay-strip`（本地 `72a9e38`／GitHub `773cceb`），只改 `overlay.ts` arrange() 清 `this.strip`，新增 pay-strip 測試、REGRESSION 65、RELEASES 一行、ISSUES 登記65（交接分支同步）與66（只登記待修下一版）。PR #126 合併進 `mac/browser-test`，部署 commit `cc564f9`，2026-12-28 14:19 台北上線，新 Version ID `4f39b832-de96-4fda-89f6-68a6fa23e280`，退回用 `29483e3d-3a2e-4d52-9b6e-450731c33089`。收尾文件 PR #127 合併（`4af091c`）。
