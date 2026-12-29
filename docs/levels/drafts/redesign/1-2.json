@@ -110,10 +110,10 @@
   "sim": {
     "levelSec": 180,
     "arrivalIntervalSec": {
-      "1": 22,
+      "1": 24,
       "2": 13,
-      "3": 10,
-      "4": 8.5
+      "3": 7.5,
+      "4": 6
     },
     "patienceSec": 60
   },
@@ -123,45 +123,33 @@
       "thresholds": [
         60,
         105,
-        220
+        190
       ],
-      "fullScore": 240,
-      "fallback": true,
-      "violated": [
-        "熟練玩家拿 3★ 有 50%（要 60%～80%）"
-      ]
+      "fullScore": 225
     },
     "2": {
       "thresholds": [
         175,
         290,
-        475
+        445
       ],
       "fullScore": 580
     },
     "3": {
       "thresholds": [
-        310,
-        435,
-        665
+        255,
+        425,
+        670
       ],
-      "fullScore": 685,
-      "fallback": true,
-      "violated": [
-        "熟練玩家拿 3★ 有 45%（要 60%～80%）"
-      ]
+      "fullScore": 850
     },
     "4": {
       "thresholds": [
-        380,
-        530,
-        770
+        325,
+        540,
+        910
       ],
-      "fullScore": 820,
-      "fallback": true,
-      "violated": [
-        "一般玩家拿 3★ 有 30%（要 ≤25%）"
-      ]
+      "fullScore": 1085
     }
   }
 }

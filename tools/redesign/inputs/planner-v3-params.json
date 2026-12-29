@@ -1,5 +1,5 @@
 {
- "_note": "遊戲企劃師 v3 模擬輸入初值（2026-12-29）。interval=每組平均出客秒數，依玩家人數 1-4；patience 秒；模擬校正後回寫。",
+ "_note": "遊戲企劃師 v3 數值（2026-12-29，已依 b7919b6 模擬調整）。interval=每組平均出客秒數，依玩家人數 1-4；patience 秒。",
  "starRule": {
   "init": [
    0.3,
@@ -17,7 +17,16 @@
    "good_3star": [
     0.6,
     0.8
-   ]
+   ],
+   "intro": {
+    "levels": [
+     "1-1",
+     "1-2",
+     "2-1",
+     "2-2"
+    ],
+    "avg_3star_max": 0.35
+   }
   },
   "runs": 20
  },
@@ -42,8 +51,8 @@
    "interval": [
     22,
     14,
-    11,
-    9
+    7.5,
+    6
    ],
    "patience": 60,
    "party": {
@@ -63,10 +72,10 @@
     "scallion"
    ],
    "interval": [
-    22,
+    24,
     13,
-    10,
-    8.5
+    7.5,
+    6
    ],
    "patience": 60,
    "party": {
@@ -109,12 +118,12 @@
     "2": 3
    },
    "interval": [
-    32,
+    34,
     20,
-    16,
-    13
+    15,
+    12
    ],
-   "patience": 85,
+   "patience": 95,
    "party": {
     "2": 1.0
    },
@@ -163,12 +172,12 @@
     "6": 1
    },
    "interval": [
-    30,
-    20,
-    16,
+    32,
+    25,
+    17,
     13
    ],
-   "patience": 85,
+   "patience": 105,
    "party": {
     "1": 0.25,
     "2": 0.4,
@@ -205,8 +214,8 @@
     }
    },
    "maxGroups": [
+    2,
     3,
-    4,
     5,
     6
    ]
@@ -240,12 +249,12 @@
     }
    },
    "interval": [
-    30,
+    32,
+    28,
     19,
-    15,
-    12
+    14
    ],
-   "patience": 90,
+   "patience": 115,
    "party": {
     "1": 0.25,
     "2": 0.4,
@@ -287,10 +296,10 @@
     }
    },
    "maxGroups": [
+    2,
     3,
     5,
-    6,
-    7
+    6
    ]
   },
   "1-6": {
@@ -328,12 +337,12 @@
     }
    },
    "interval": [
-    32,
-    19,
-    14,
-    11
+    34,
+    30,
+    21,
+    15
    ],
-   "patience": 90,
+   "patience": 130,
    "party": {
     "1": 0.25,
     "2": 0.4,
@@ -343,30 +352,32 @@
    "queueMax": 4,
    "fitTipBonus": 0.1,
    "feast": {
-    "atSec": 80,
+    "atSec": 40,
     "size": 6,
     "table": "6",
     "courses": [
      [
       "cucumber-salad",
-      2
+      1
      ],
      [
       "wonton-soup",
-      2
+      1
      ],
      [
       "main",
-      2
+      1
      ]
     ],
     "mainBeforeChange": "dry-noodles",
     "mainAfterChange": "beef-noodles",
-    "eatSec": 12,
+    "eatSec": 6,
     "coursePatience": 70,
     "maxConcurrent": 1,
     "regularIntervalMulWhileActive": 1.4,
-    "bonusMul": 2.0
+    "bonusMul": 2.0,
+    "reserveFromSec": 0,
+    "note": "reserveFromSec: 從這秒起 6 人桌保留給辦桌，直到辦桌客離開；保留期間抽到的一般 6 人組改成 4 人組。"
    },
    "stock": {
     "1F": {
@@ -401,10 +412,10 @@
     }
    },
    "maxGroups": [
+    2,
     3,
     5,
-    6,
-    7
+    6
    ]
   },
   "2-1": {
@@ -421,8 +432,8 @@
    "interval": [
     20,
     12,
-    9.5,
-    8
+    7,
+    5.5
    ],
    "patience": 55
   },
@@ -450,8 +461,8 @@
    "interval": [
     20,
     12,
-    9.5,
-    8
+    7,
+    5
    ],
    "patience": 60,
    "party": {
@@ -496,8 +507,8 @@
    "interval": [
     24,
     14,
-    11,
-    9
+    7,
+    5.5
    ],
    "patience": 65,
    "party": {
@@ -538,8 +549,8 @@
    "interval": [
     26,
     15,
-    12,
-    9.5
+    11.5,
+    8
    ],
    "patience": 70,
    "areas": [
@@ -583,12 +594,12 @@
     "egg"
    ],
    "interval": [
-    28,
-    16,
-    12.5,
-    10
+    36,
+    26,
+    18,
+    12
    ],
-   "patience": 70,
+   "patience": 80,
    "bell": {
     "atSec": [
      110,
@@ -601,10 +612,10 @@
      "sandwich"
     ],
     "wave": [
+     3,
      5,
      7,
-     9,
-     11
+     10
     ],
     "stallCap": 6,
     "carryMax": 3
@@ -718,5 +729,9 @@
   "drinkTarget": "L",
   "note": "每格 R 一種小菜。每台 R、L 各有一格對應的 U 放在同一樓。R 拿出來的小菜已經裝盤。其餘食材箱不限量。"
  },
- "maxGroupsRule": "依玩家人數 1～4。算入座加候位的內用組數，窗口、機車和攤位學生不算。1-6 辦桌客算在上限內，滿了也照常進場。 早餐店沒有候位，上限不超過桌數。"
+ "maxGroupsRule": "依玩家人數 1～4。算入座加候位的內用組數，窗口、機車和攤位學生不算。1-6 辦桌客算在上限內，滿了也照常進場。 早餐店沒有候位，上限不超過桌數。",
+ "orderRule": {
+  "dine": 1,
+  "note": "一般內用組每人點一份。窗口每單 1～2 份（三分之二機率 1 份），機車 1～2 份。"
+ }
 }

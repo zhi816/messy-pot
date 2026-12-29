@@ -275,8 +275,8 @@
     },
     "queueMax": 3,
     "maxGroups": [
+      2,
       3,
-      4,
       5,
       6
     ],
@@ -333,47 +333,47 @@
   "sim": {
     "levelSec": 240,
     "arrivalIntervalSec": {
-      "1": 30,
-      "2": 20,
-      "3": 16,
+      "1": 32,
+      "2": 25,
+      "3": 17,
       "4": 13
     },
-    "patienceSec": 85
+    "patienceSec": 105
   },
   "service": "table",
-  "example": true,
   "stars": {
     "1": {
       "thresholds": [
-        100,
-        165,
-        255
+        105,
+        175,
+        265
       ],
-      "fullScore": 330
+      "fullScore": 350
     },
     "2": {
       "thresholds": [
-        180,
-        300,
-        470
+        190,
+        315,
+        495
       ],
-      "fullScore": 600
+      "fullScore": 630
     },
     "3": {
       "thresholds": [
-        265,
-        440,
-        745
+        275,
+        460,
+        740
       ],
-      "fullScore": 880
+      "fullScore": 920
     },
     "4": {
       "thresholds": [
-        345,
-        575,
-        950
+        365,
+        605,
+        990
       ],
-      "fullScore": 1150
+      "fullScore": 1210
     }
-  }
+  },
+  "example": true
 }

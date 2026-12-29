@@ -88,8 +88,8 @@
     "arrivalIntervalSec": {
       "1": 20,
       "2": 12,
-      "3": 9.5,
-      "4": 8
+      "3": 7,
+      "4": 5.5
     },
     "patienceSec": 55
   },
@@ -99,7 +99,7 @@
       "thresholds": [
         60,
         180,
-        295
+        290
       ],
       "fullScore": 360
     },
@@ -107,33 +107,25 @@
       "thresholds": [
         190,
         320,
-        560
+        535
       ],
       "fullScore": 640
     },
     "3": {
       "thresholds": [
-        420,
+        350,
         585,
-        880
+        940
       ],
-      "fullScore": 905,
-      "fallback": true,
-      "violated": [
-        "一般玩家拿 3★ 有 35%（要 ≤25%）"
-      ]
+      "fullScore": 1170
     },
     "4": {
       "thresholds": [
-        640,
-        825,
-        1010
+        420,
+        700,
+        1285
       ],
-      "fullScore": 1020,
-      "fallback": true,
-      "violated": [
-        "熟練玩家拿 3★ 有 50%（要 60%～80%）"
-      ]
+      "fullScore": 1405
     }
   }
 }

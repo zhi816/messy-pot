@@ -238,10 +238,10 @@
       "sandwich"
     ],
     "wave": [
+      3,
       5,
       7,
-      9,
-      11
+      10
     ],
     "stallCap": 6,
     "carryMax": 3
@@ -250,46 +250,46 @@
   "sim": {
     "levelSec": 240,
     "arrivalIntervalSec": {
-      "1": 28,
-      "2": 16,
-      "3": 12.5,
-      "4": 10
+      "1": 36,
+      "2": 26,
+      "3": 18,
+      "4": 12
     },
-    "patienceSec": 70
+    "patienceSec": 80
   },
   "service": "counter",
   "stars": {
     "1": {
       "thresholds": [
-        75,
-        175,
-        300
+        65,
+        155,
+        270
       ],
-      "fullScore": 350
+      "fullScore": 315
     },
     "2": {
       "thresholds": [
-        215,
-        355,
-        580
+        180,
+        295,
+        515
       ],
-      "fullScore": 710
+      "fullScore": 595
     },
     "3": {
       "thresholds": [
-        310,
-        510,
-        890
+        265,
+        440,
+        750
       ],
-      "fullScore": 1025
+      "fullScore": 880
     },
     "4": {
       "thresholds": [
-        405,
-        670,
-        1155
+        375,
+        620,
+        1090
       ],
-      "fullScore": 1345
+      "fullScore": 1245
     }
   }
 }

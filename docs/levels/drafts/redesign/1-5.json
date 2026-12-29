@@ -19,9 +19,9 @@
     "R,,,,,,,,,,,,,,#",
     "C,hhh,,,,,,,h,,L",
     "R,ttt,,,,,,,t,,#",
-    "C,hhh,,hh,,,h,,U",
-    "#,,,,,,tt,,,,,,U",
-    "#####,,hh,,,,,,U",
+    "C,hhh,,hh,,,h,,#",
+    "#,,,,,,tt,,,,,,#",
+    "##U#U,,hh,,,,,,U",
     "____#=###=######"
   ],
   "crates": {
@@ -243,7 +243,7 @@
       }
     ]
   },
-  "shape": "兩層樓：1F 左廚右小桌，2F 桌子錯開擺，冷藏櫃在左牆、倉庫靠右牆，樓梯在右",
+  "shape": "兩層樓：1F 左廚右小桌，2F 桌子錯開擺，冷藏櫃和倉庫都在左側，樓梯在右",
   "drinks": {
     "L": "winter-melon-tea"
   },
@@ -379,10 +379,10 @@
     },
     "queueMax": 4,
     "maxGroups": [
+      2,
       3,
       5,
-      6,
-      7
+      6
     ],
     "fitTipBonus": 0.1,
     "dirtyLocks": true
@@ -423,8 +423,8 @@
         ],
         "item": "cucumber-salad",
         "supply": [
-          15,
-          11
+          2,
+          13
         ]
       },
       {
@@ -434,8 +434,8 @@
         ],
         "item": "century-egg-tofu",
         "supply": [
-          15,
-          12
+          4,
+          13
         ]
       },
       {
@@ -455,46 +455,46 @@
   "sim": {
     "levelSec": 240,
     "arrivalIntervalSec": {
-      "1": 30,
-      "2": 19,
-      "3": 15,
-      "4": 12
+      "1": 32,
+      "2": 28,
+      "3": 19,
+      "4": 14
     },
-    "patienceSec": 90
+    "patienceSec": 115
   },
   "service": "table",
   "stars": {
     "1": {
       "thresholds": [
-        85,
-        145,
-        230
+        95,
+        155,
+        255
       ],
-      "fullScore": 290
+      "fullScore": 315
     },
     "2": {
       "thresholds": [
-        145,
-        240,
-        380
+        165,
+        270,
+        445
       ],
-      "fullScore": 485
+      "fullScore": 545
     },
     "3": {
       "thresholds": [
-        185,
-        365,
-        565
+        225,
+        375,
+        605
       ],
-      "fullScore": 730
+      "fullScore": 750
     },
     "4": {
       "thresholds": [
-        280,
-        465,
-        745
+        300,
+        500,
+        805
       ],
-      "fullScore": 930
+      "fullScore": 1000
     }
   }
 }

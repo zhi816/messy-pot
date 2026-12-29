@@ -326,6 +326,8 @@ class Sim:
 
     def compute_caps(s):
         seats = sum(t['seats'] for t in s.tables)
+        if s.group_cap is not None:
+            return {'kind': 'maxGroups', 'maxGroups': int(s.group_cap), 'tables': len(s.tables), 'queueMax': s.queue_max}
         if s.mode == 'player':
             q = s.queue_max if s.queue_max is not None else 3
             return {'kind': '桌數＋候位上限（組）', 'groups': len(s.tables) + int(q), 'tables': len(s.tables), 'queueMax': int(q)}
@@ -422,7 +424,11 @@ class Sim:
                 sizes = sorted(s.group_dist); ws = [s.group_dist[k] for k in sizes]
                 s.pending = [s.rng.choices(sizes, ws)[0], s.choose_kind(), False]
             size, kind, decided = s.pending
-            if kind == 'dine' and size >= 6 and s.tables:
+            if kind == 'dine' and size >= 6 and s.feast_reserved():
+                size = 4  # 企劃：6 人桌保留給辦桌期間，抽到的一般 6 人組改成 4 人組
+                s.six_replaced = getattr(s, 'six_replaced', 0) + 1
+                s.pending[0] = size
+            elif kind == 'dine' and size >= 6 and s.tables:
                 present6 = any(g.size >= 6 and g.state in ('queued', 'walking', 'seated') for g in s.groups)
                 six = [t for t in s.tables if t['seats'] >= 6]
                 six_busy = bool(six) and all(t['state'] != 'free' for t in six)
@@ -555,9 +561,7 @@ class Sim:
         if not c: return None
         reserved = False
         # 診斷用：辦桌前保留 6 人桌（不是預設行為）
-        feast_waiting = s.feast_group is not None and s.feast_group.state == 'queued'
-        reserving = s.reserve_feast_from is not None and s.feast and s.t >= s.reserve_feast_from and not s.feast_done_all()
-        if g.kind != 'feast' and (feast_waiting or reserving):
+        if g.kind != 'feast' and s.feast_reserved():
             # 診斷：辦桌前把 6 人桌留給辦桌；別組就算只能坐 6 人桌也先在候位區等
             c = [tb for tb in c if tb['seats'] < 6]
             reserved = True
@@ -567,6 +571,17 @@ class Sim:
             return s.rng.choice(c)
         c.sort(key=lambda tb: (tb['seats'], tb['id']))
         return c[0]
+
+    def feast_reserved(s):
+        # 企劃 reserveFromSec：從這秒起 6 人桌保留給辦桌，直到辦桌客離開（吃完或流失）
+        if not s.feast or s.feast.get('reserveFromSec') is None:
+            return False
+        if s.t < float(s.feast['reserveFromSec']):
+            return False
+        g = s.feast_group
+        if s.feast_spawned and (g is None or g.state not in ('queued', 'walking', 'seated')):
+            return False
+        return True
 
     def feast_done_all(s):
         return s.feast_spawned and (s.feast_group is None or s.feast_group.state not in ('queued', 'walking', 'seated'))
@@ -1885,7 +1900,7 @@ def flags_for(lv):
             f.append('倉庫 U：已模擬（每台 R、L 由同一樓配對的 U 補貨；玩家到 U 抱一箱，送到對應那一格補 3 份；L 的存量規則和 R 相同；1-1 與早餐關飲料機不限量）')
     if lid == '2-4':
         f.append('2-4 前後場傳遞：已模擬（2 人以上時分工：前場人數＝人數−人數//2，其餘是後場；後場負責拿原料、切、組裝，做完自己的部分就放到傳遞檯 =；前場從 = 拿，負責煎、倒飲料，做好後送給客人。單人兩邊都做）')
-    f.append('假設：一般內用組每人一份（企劃未寫明）')
+    f.append('訂單份數：依企劃 orderRule，一般內用組每人一份；窗口每單 1～2 份（三分之二機率 1 份）；機車 1～2 份')
     f.append('空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡')
     return f
 
@@ -1894,6 +1909,9 @@ MAIN_EFF = 0.7
 
 
 def cap_text(caps, n):
+    if 'maxGroups' in caps:
+        q = f'，候位上限 {caps["queueMax"]} 組' if caps.get('queueMax') is not None else ''
+        return f'maxGroups {caps["maxGroups"]} 組（入座＋候位＋走向桌子的內用組{q}）'
     if 'queueWait' in caps:
         return f'{caps["tables"]} 桌，桌滿時門外最多再等 6 組'
     if 'groups' in caps:
@@ -1986,21 +2004,9 @@ def simulate_level(lv, seeds, players=(1, 2, 3, 4), strategies=('smallest',), ef
                             'feastAllThreeRate': round(sum(1 for r in rs if r['feastFinished']) / len(rs), 2),
                             'feastCourseAvgSec': course_avg(rs),
                             'score': round(sum(r['score'] for r in rs) / len(rs), 1)})
-    diag = []
-    if feast_of(lv) and 'smallest' in strategies:
-        at = float(feast_of(lv).get('atSec', 80))
-        for lead in (40, 60, at):
-            for n in players:
-                rs = [Sim(lv, n, 1000 + i, 'smallest', efficiency, reserve_feast_lead=lead).run() for i in range(seeds)]
-                diag.append({'leadSec': lead, 'players': n,
-                             'feastSeatedRate': round(sum(1 for r in rs if r['feastSeated']) / len(rs), 2),
-                             'feastDelivered': round(sum(r['feastDelivered'] for r in rs) / len(rs), 2),
-                             'feastAllThreeRate': round(sum(1 for r in rs if r['feastFinished']) / len(rs), 2),
-                             'score': round(sum(r['score'] for r in rs) / len(rs), 1),
-                             'groupsLost': round(sum(r['groupsLost'] for r in rs) / len(rs), 2)})
     return {'id': lv.get('id'), 'example': bool(lv.get('example')), 'levelSec': Sim(lv, 1, 1).T, 'seeds': seeds,
             'efficiency': efficiency, 'rows': rows, 'flags': flags_for(lv),
-            'hasFeast': feast_of(lv) is not None, 'hasBell': bool(lv.get('bell')), 'feastReserveDiagnostic': diag, 'feastPerfect': perfect}
+            'hasFeast': feast_of(lv) is not None, 'hasBell': bool(lv.get('bell')), 'feastPerfect': perfect}
 
 
 def star_text(row):

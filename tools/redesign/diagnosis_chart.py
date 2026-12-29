@@ -21,18 +21,9 @@ def _font(size):
 
 
 def _series(sim):
-    out = []
     default = [(x['players'], x['feastSeatedRate'], x['feastAllThreeRate'])
                for x in sim['rows'] if x['strategy'] == 'smallest']
-    out.append(('預設', '#4C78A8', sorted(default)))
-    by = {}
-    for d in sim.get('feastReserveDiagnostic') or []:
-        by.setdefault(d['leadSec'], []).append((d['players'], d['feastSeatedRate'], d['feastAllThreeRate']))
-    colors = {40: '#F58518', 60: '#54A24B'}
-    for lead in sorted(by):
-        label = '從頭保留 6 人桌' if lead >= 80 else f'提前 {int(lead)} 秒保留'
-        out.append((label, colors.get(int(lead), '#E45756'), sorted(by[lead])))
-    return out
+    return [('預設（含保留 6 人桌規則）', '#4C78A8', sorted(default))]
 
 
 def _panel(dr, box, title, series, idx, font, small):
@@ -40,7 +31,7 @@ def _panel(dr, box, title, series, idx, font, small):
     dr.text((x0, y0 - 34), title, fill='black', font=font)
     dr.rectangle([x0, y0, x1, y1], outline='#bbbbbb')
     for pct in (0, 25, 50, 75, 100):
-        y = y1 - (y1 - y0) * pct / 100
+        y = y1 - (y1 - y0) * 0.88 * pct / 100
         dr.line([x0, y, x1, y], fill='#eeeeee')
         dr.text((x0 - 42, y - 10), f'{pct}%', fill='#444444', font=small)
     groups = [1, 2, 3, 4]
@@ -56,7 +47,7 @@ def _panel(dr, box, title, series, idx, font, small):
                 continue
             val = float(hit[idx])
             bx = gx + 0.4 * bw + si * bw
-            h = (y1 - y0) * val
+            h = (y1 - y0) * 0.88 * val
             dr.rectangle([bx, y1 - h, bx + bw * 0.82, y1], fill=col)
             if val >= 0.92:
                 dr.text((bx + 2, y1 - h + 4), f'{val:.0%}', fill='white', font=small)
@@ -73,7 +64,7 @@ def draw(sims, path):
     img = Image.new('RGB', (W, H), 'white')
     dr = ImageDraw.Draw(img)
     dr.text((36, 18), '辦桌診斷與四人時間分配', fill='black', font=title)
-    dr.text((36, 62), '上：1-6 辦桌，效率 0.7，預設與保留 6 人桌的診斷。下：1-5、1-6 四人時間分配。', fill='#333333', font=small)
+    dr.text((36, 62), '上：1-6 辦桌，效率 0.7。6 人桌從 reserveFromSec 起保留給辦桌。下：1-5、1-6 四人時間分配。', fill='#333333', font=small)
     series = _series(feast) if feast else []
     _panel(dr, (80, 150, 720, 520), '辦桌客入座率', series, 1, font, small)
     _panel(dr, (840, 150, 1460, 520), '三道都上齊的比例', series, 2, font, small)
@@ -100,8 +91,14 @@ def draw(sims, path):
             for key, name, col in keys:
                 w = total_w * float(tp.get(key, 0)) / 100.0
                 dr.rectangle([left, y, left + w, y + 40], fill=col, outline='white')
-                if w > 40:
-                    dr.text((left + 6, y + 8), f"{name} {tp.get(key, 0):.1f}%", fill='white', font=small)
+                label = f"{name} {tp.get(key, 0):.1f}%"
+                tw = dr.textlength(label, font=small)
+                if w >= tw + 10:
+                    dr.text((left + 5, y + 8), label, fill='white', font=small)
+                elif w >= 8:
+                    short = f"{tp.get(key, 0):.1f}"
+                    sw = dr.textlength(short, font=small)
+                    dr.text((left + w / 2 - sw / 2, y + 44), short, fill='#333333', font=small)
                 left += w
             row_i += 1
     lx, ly = 80, 680 + row_i * 110 + 8
