@@ -86,7 +86,7 @@
   "sim": {
     "levelSec": 180,
     "arrivalIntervalSec": {
-      "1": 20,
+      "1": 32,
       "2": 12,
       "3": 7,
       "4": 5.5
@@ -97,11 +97,15 @@
   "stars": {
     "1": {
       "thresholds": [
-        60,
-        180,
-        290
+        80,
+        130,
+        220
       ],
-      "fullScore": 360
+      "fullScore": 265,
+      "fallback": true,
+      "violated": [
+        "一般玩家拿 3★ 有 40%（要 ≤35%）"
+      ]
     },
     "2": {
       "thresholds": [

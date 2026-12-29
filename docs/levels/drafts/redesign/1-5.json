@@ -8,11 +8,11 @@
     15
   ],
   "grid": [
-    "#1C2S3##R#L#UE##",
+    "#1C2S3####L##E##",
     "S......=,,,,,,H#",
-    "=..SC..,,,,th,H#",
+    "4..SC..,,,,th,H#",
     "S......=,h,,,,H#",
-    "=..CS..=,t,,,,H#",
+    "5..CS..=,t,,,,H#",
     "C......,,h,th,,U",
     "T..WBD.=,,,,,,,#",
     "#VV########XXXX#",
@@ -27,7 +27,9 @@
   "crates": {
     "1": "wonton",
     "2": "scallion",
-    "3": "noodle"
+    "3": "noodle",
+    "4": "rice",
+    "5": "braised-pork"
   },
   "spawns": [
     [
@@ -261,10 +263,10 @@
       "dry-noodles"
     ],
     [
-      "century-egg-tofu"
+      "braised-pork-rice"
     ],
     [
-      "edamame"
+      "century-egg-tofu"
     ]
   ],
   "menu": {
@@ -384,7 +386,7 @@
       5,
       6
     ],
-    "fitTipBonus": 0.1,
+    "fitTipBonus": 0.3,
     "dirtyLocks": true
   },
   "stock": {
@@ -394,17 +396,6 @@
     "soloCap": 6,
     "perBox": 3,
     "pairs": [
-      {
-        "station": [
-          8,
-          0
-        ],
-        "item": "edamame",
-        "supply": [
-          12,
-          0
-        ]
-      },
       {
         "station": [
           10,
@@ -460,41 +451,42 @@
       "3": 19,
       "4": 14
     },
-    "patienceSec": 115
+    "patienceSec": 115,
+    "eatSec": 25
   },
   "service": "table",
   "stars": {
     "1": {
       "thresholds": [
-        95,
-        155,
-        255
+        110,
+        180,
+        300
       ],
-      "fullScore": 315
+      "fullScore": 360
     },
     "2": {
       "thresholds": [
-        165,
-        270,
-        445
+        190,
+        315,
+        475
       ],
-      "fullScore": 545
+      "fullScore": 630
     },
     "3": {
       "thresholds": [
-        225,
-        375,
-        605
+        255,
+        420,
+        690
       ],
-      "fullScore": 750
+      "fullScore": 845
     },
     "4": {
       "thresholds": [
-        300,
-        500,
-        805
+        330,
+        550,
+        875
       ],
-      "fullScore": 1000
+      "fullScore": 1105
     }
   }
 }

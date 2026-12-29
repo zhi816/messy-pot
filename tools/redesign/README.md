@@ -12,7 +12,7 @@ python3 tools/redesign/check_maps.py [檔案…]
 python3 tools/redesign/simulate.py [檔案…] --seeds 12
 ```
 
-報告固定寫在 `tools/redesign/reports/`：`check.txt`、`check.json`、`sim.md`、`sim.json`、`levels_py.txt`、`summary.md`、`unsimulated.md`、`diagnosis.png`、`maps/*.png`。星線報告 `stars.md` 由 `calibrate_stars.py` 另外產生。同樣輸入重跑結果完全相同。地圖檢查有錯時結束碼非 0。
+報告固定寫在 `tools/redesign/reports/`：`check.txt`、`check.json`、`sim.md`、`sim.json`、`levels_py.txt`、`summary.md`、`unsimulated.md`、`host-compare.md`、`diagnosis.png`、`maps/*.png`。星線報告 `stars.md` 由 `calibrate_stars.py` 另外產生。`tools/redesign/inputs/` 內的 JSON 為目前唯一輸入來源。同樣輸入重跑結果完全相同。地圖檢查有錯時結束碼非 0。
 
 ## 草稿欄位
 
@@ -28,13 +28,13 @@ python3 tools/redesign/simulate.py [檔案…] --seeds 12
 | `tables` | `[{"kind": "long", "at": [x, y], "size": [3, 1], "seats": 6}]`。辦桌桌另有 `feastTable: true`。沒寫時由相連的 `t` 和椅子數推定桌型 |
 | `seating` | `mode`：1-1～1-3 `auto`、1-4～1-6 `player`、早餐 `self`；`host` 候位格座標；`groups` 各人數組比例，只能出現本關坐得下的人數；`maxGroups` 依 1～4 人的內用組數上限；`queueMax` 候位上限；`dirtyLocks`；`merge: false` |
 | `feast` | 只在 1-6。目前第 40 秒出現一組 6 人辦桌客；`table` 是 `tables` 的索引 4；三道（小黃瓜、餛飩湯、主菜）各 1 份，每道吃 6 秒、耐心 70 秒（單人 90 秒）；`reserveFromSec: 0`。舊的 `banquet` 欄位仍讀得到 |
-| `curb` | 只在 2-3：`{"cells": [[x, y]], "patienceSec": 45, "items": [1, 2]}`。機車客每單 1～2 份，耐心 45 秒 |
+| `curb` | 只在 2-3：`{"cells": [[x, y]], "arcade": [x, y, w, h], "patienceSec": 45, "items": [1, 2]}`。機車客每單 1～2 份，耐心 45 秒；`arcade` 為店外 2 格寬騎樓，只能從騎樓交餐 |
 | `stock` | 只在 1-2～1-6：`{"start": 3, "cap": 3, "soloStart": 6, "soloCap": 6, "perBox": 3, "pairs": [...]}`，見下方「alleyStock 與 maxGroups」 |
-| `bell` | 只在 2-5：`{"prep": [[x, y]], "stall": [[x, y]], "atSec": [110, 225], "countdownSec": 40, "stallItems": [...], "wave": [3, 5, 7, 10], "stallCap": 6, "carryMax": 3}`；`wave` 依 1～4 人 |
+| `bell` | 只在 2-5：`{"prep": [[x, y]], "stall": [[x, y]], "gate": [x, y], "queue": [[x, y], ...], "atSec": [110, 225], "countdownSec": 40, "stallItems": [...], "wave": [3, 5, 7, 10], "stallCap": 6, "carryMax": 3}`；`wave` 依 1～4 人，`gate`/`queue` 定義校門與 10 人排隊動線 |
 | `rush` | 只在 2-6：150～190 秒學生外帶潮，出客間隔 ×0.6，每單 1 樣 |
 | `floors` | 兩層樓：`[{"name": "1F", "screen": 0}, {"name": "2F", "screen": 1}]` |
 | `stars` | 模擬用絕對分數星線，格式 `stars[人數] = {thresholds: [1★, 2★, 3★], fullScore}`；達不到全部條件時另標 `fallback: true`。沒寫時讀 `generated.players[n].stars`，都沒有就顯示「未提供」 |
-| `sim` | 選填，覆寫模擬參數：`levelSec`、`arrivalIntervalSec`（依人數）、`patienceSec`、`carry` 等 |
+| `sim` | 選填，覆寫模擬參數：`levelSec`、`arrivalIntervalSec`（依人數）、`patienceSec`、`eatSec`（1-4～1-6 為 25 秒）、`carry` 等 |
 | `example` / `partial` | 範例標記／局部草圖標記（局部草圖不套桌數門檻、不模擬） |
 
 ## 符號

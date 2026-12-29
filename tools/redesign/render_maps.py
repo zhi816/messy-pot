@@ -129,12 +129,26 @@ def render(path, out_dir, tile, dirty=False):
         if dirty and tb.get('dirty'):
             dr.rectangle((x0 * tile + 3, y0 * tile + top + 3, (x0 + w) * tile - 2, (y0 + h) * tile + top - 2), outline=PAL['dirty'], width=4)
 
+    curb = lv.get('curb')
+    if isinstance(curb, dict) and isinstance(curb.get('arcade'), list) and len(curb['arcade']) == 4:
+        ax, ay, aw, ah = curb['arcade']
+        dr.rectangle((ax * tile + 2, ay * tile + top + 2, (ax + aw) * tile, (ay + ah) * tile + top), outline='#5c6bc0', width=3)
+        dr.text(((ax + aw / 2) * tile + 1, ay * tile + top + tile * 0.25), '騎樓', fill='#3949ab', font=f_small, anchor='mm')
+
     bell = lv.get('bell')
     if isinstance(bell, dict):
         cd = bell.get('countdownSec', 40)
         for x, y in bell.get('stall') or []:
             box = cell_box(x, y)
             dr.text(((box[0] + box[2]) / 2, box[1] + tile * 0.12), f'{cd}秒', fill='#fff3e0', font=f_small, anchor='mm')
+        if isinstance(bell.get('gate'), list) and len(bell['gate']) == 2:
+            gx, gy = bell['gate']
+            box = cell_box(gx, gy)
+            dr.text(((box[0] + box[2]) / 2, box[1] + tile * 0.8), '校門', fill='#ffffff', font=f_small, anchor='mm')
+        for idx, (qx, qy) in enumerate(bell.get('queue') or [], 1):
+            box = cell_box(qx, qy)
+            dr.rectangle((box[0] + 4, box[1] + 4, box[2] - 4, box[3] - 4), outline='#ef6c00', width=2)
+            dr.text(((box[0] + box[2]) / 2, (box[1] + box[3]) / 2), str(idx), fill='#e65100', font=f_small, anchor='mm')
 
     out_dir = pathlib.Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -8,13 +8,13 @@
     15
   ],
   "grid": [
-    "__#3C1####E#R#L#",
-    "__#...=HHH,,,,,#",
-    "###...=H,,,,hh,#",
-    "2......,,h,,tt,U",
+    "__#3C1####E###L#",
+    "__5...=HHH,,,,,#",
+    "##4...=H,,,,hh,#",
+    "2......,,h,,tt,#",
     "W..SC..,,t,,hh,U",
     "S.B....,,h,,,,,=",
-    "D...T4=,,,,,,,,#",
+    "D...T6=,,,,,,,,#",
     "#VV########XXXX#",
     "#,,,,,,,,,,,,,,#",
     "#,ht,,,,,,,,,h,#",
@@ -28,7 +28,9 @@
     "1": "wonton",
     "2": "scallion",
     "3": "noodle",
-    "4": "beef"
+    "4": "rice",
+    "5": "braised-pork",
+    "6": "beef"
   },
   "spawns": [
     [
@@ -262,10 +264,10 @@
       "dry-noodles"
     ],
     [
-      "century-egg-tofu"
+      "braised-pork-rice"
     ],
     [
-      "edamame"
+      "century-egg-tofu"
     ]
   ],
   "menu": {
@@ -287,10 +289,10 @@
         "beef-noodles"
       ],
       [
-        "century-egg-tofu"
+        "braised-pork-rice"
       ],
       [
-        "edamame"
+        "century-egg-tofu"
       ]
     ]
   },
@@ -409,7 +411,7 @@
       5,
       6
     ],
-    "fitTipBonus": 0.1,
+    "fitTipBonus": 0.3,
     "dirtyLocks": true
   },
   "feast": {
@@ -436,7 +438,7 @@
     "coursePatience": 70,
     "maxConcurrent": 1,
     "regularIntervalMulWhileActive": 1.4,
-    "bonusMul": 2.0,
+    "bonusMul": 2,
     "reserveFromSec": 0,
     "note": "reserveFromSec: 從這秒起 6 人桌保留給辦桌，直到辦桌客離開；保留期間抽到的一般 6 人組改成 4 人組。"
   },
@@ -447,17 +449,6 @@
     "soloCap": 6,
     "perBox": 3,
     "pairs": [
-      {
-        "station": [
-          12,
-          0
-        ],
-        "item": "edamame",
-        "supply": [
-          15,
-          3
-        ]
-      },
       {
         "station": [
           14,
@@ -513,41 +504,46 @@
       "3": 21,
       "4": 15
     },
-    "patienceSec": 130
+    "patienceSec": 130,
+    "eatSec": 25
   },
   "service": "table",
   "stars": {
     "1": {
       "thresholds": [
         75,
-        160,
-        405
+        165,
+        410
       ],
-      "fullScore": 445
+      "fullScore": 475,
+      "fallback": true,
+      "violated": [
+        "一般玩家拿 2★ 只有 85%（要 ≥90%）"
+      ]
     },
     "2": {
       "thresholds": [
-        180,
-        355,
-        605
+        215,
+        385,
+        640
       ],
-      "fullScore": 710
+      "fullScore": 775
     },
     "3": {
       "thresholds": [
-        265,
-        450,
-        760
+        295,
+        485,
+        840
       ],
-      "fullScore": 900
+      "fullScore": 975
     },
     "4": {
       "thresholds": [
-        330,
-        565,
-        950
+        365,
+        605,
+        975
       ],
-      "fullScore": 1130
+      "fullScore": 1210
     }
   }
 }

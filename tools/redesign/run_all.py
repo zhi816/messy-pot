@@ -244,6 +244,50 @@ def one_page(results, check_results, levels_text):
     return '\n'.join(out) + '\n'
 
 
+def host_compare(files, seeds=40, efficiency=0.7):
+    import math
+    strats = ('smallest', 'random', 'largest')
+    lines = [
+        '# 帶位策略比較（1-4～1-6）', '',
+        f'每組 {seeds} 次配對模擬（seed 1000～{1000 + seeds - 1}），玩家效率 {efficiency}。',
+        '三種策略共用相同的客人到達亂數（`s.rng`），選桌用獨立亂數（`s.srng`）。',
+        '剛好坐滿小費 +30%，一般客人吃飯 25 秒（1-6 辦桌每道 6 秒）。', '',
+        '## 總表（平均分 ± 標準誤 SE）', '',
+        '| 關 | 人數 | 最小可坐桌 | 隨機坐 | 最大空桌 | 最大 vs 最小（差值 ± SE） | 最大 vs 最小差距% |',
+        '|---|---|---|---|---|---|---|',
+    ]
+    gaps = []
+    for f in files:
+        lv = json.loads(pathlib.Path(f).read_text(encoding='utf-8'))
+        if (lv.get('seating') or {}).get('mode') != 'player':
+            continue
+        lid = str(lv.get('id'))
+        for n in (1, 2, 3, 4):
+            sc = {st: [simulate.Sim(lv, n, 1000 + i, st, efficiency).run()['score'] for i in range(seeds)] for st in strats}
+            def ms(xs):
+                m = sum(xs) / len(xs)
+                var = sum((x - m) ** 2 for x in xs) / max(1, len(xs) - 1)
+                return m, math.sqrt(var / len(xs))
+            m_s, se_s = ms(sc['smallest'])
+            m_r, se_r = ms(sc['random'])
+            m_l, se_l = ms(sc['largest'])
+            diffs = [l - s for l, s in zip(sc['largest'], sc['smallest'])]
+            m_d, se_d = ms(diffs)
+            pct = (m_d / m_s * 100.0) if m_s > 0 else 0.0
+            lines.append(
+                f'| {lid} | {n} | {m_s:.1f} ± {se_s:.1f} | {m_r:.1f} ± {se_r:.1f} | {m_l:.1f} ± {se_l:.1f} | {m_d:+.1f} ± {se_d:.1f} | {pct:+.2f}% |'
+            )
+            if n >= 2:
+                gaps.append((lid, n, pct, m_s, m_l))
+    lines += ['', '## 2～4 人差距摘要（目標：最大桌比最小可坐桌少 5% 以上）', '']
+    hit = sum(1 for _, _, pct, _, _ in gaps if pct <= -5.0)
+    lines.append(f'- 9 組中有 {hit} 組達到「最大空桌比最小可坐桌少 5% 以上」。')
+    for lid, n, pct, m_s, m_l in gaps:
+        mark = '達標' if pct <= -5.0 else '未達 -5%'
+        lines.append(f'- {lid} {n} 人：{pct:+.2f}%（最小 {m_s:.1f} → 最大 {m_l:.1f}，{mark}）')
+    return '\n'.join(lines) + '\n'
+
+
 def main(argv):
     seeds = None
     use_fixtures = False
@@ -289,6 +333,8 @@ def main(argv):
     if map_files:
         render_maps.main(map_files)
     diagnosis_chart.draw([s for s in sims if 'skipped' not in s], REPORTS / 'diagnosis.png')
+    host_md = host_compare(files, seeds=40, efficiency=0.7)
+    (REPORTS / 'host-compare.md').write_text(host_md, encoding='utf-8')
     summary = one_page([s for s in sims if 'skipped' not in s], results, lp)
     import unsimulated
     unsimulated.write(REPORTS / 'unsimulated.md')

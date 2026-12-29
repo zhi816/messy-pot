@@ -8,19 +8,21 @@
     8
   ],
   "grid": [
-    "#1C2S=C#RC#RC#L#####E##",
+    "#1C2S5C#RC####L#####E##",
     "3......=,,,,,,,,,,,,,H#",
-    "S..SC..=,hhh,hh,h,ht,H#",
-    "=......=,ttt,tt,t,,,,H#",
-    "S......,,hhh,hh,h,ht,,#",
-    "S..CS..=,,,,,,,,,,,,,,#",
-    "B......,,,,,,,,,,,,,,,#",
-    "#D=TS=C##UWU#U#########"
+    "S..SC..=,,hhh,,,,ht,,H#",
+    "4......=,,ttt,,,,,,,,H#",
+    "S......,,,hhh,hh,hth,,#",
+    "S..CS..=,,,,,,tt,,,,,,#",
+    "B......,,,,,,,hh,,,ht,#",
+    "#D=TSWC##U######U######"
   ],
   "crates": {
     "1": "wonton",
     "2": "scallion",
-    "3": "noodle"
+    "3": "noodle",
+    "4": "rice",
+    "5": "braised-pork"
   },
   "spawns": [
     [
@@ -28,7 +30,7 @@
       3
     ],
     [
-      11,
+      8,
       1
     ],
     [
@@ -182,7 +184,7 @@
       "dry-noodles"
     ],
     [
-      "century-egg-tofu"
+      "braised-pork-rice"
     ]
   ],
   "menu": {
@@ -190,21 +192,9 @@
   },
   "tables": [
     {
-      "kind": "solo",
-      "at": [
-        19,
-        2
-      ],
-      "size": [
-        1,
-        1
-      ],
-      "seats": 1
-    },
-    {
       "kind": "long",
       "at": [
-        9,
+        10,
         3
       ],
       "size": [
@@ -214,22 +204,22 @@
       "seats": 6
     },
     {
-      "kind": "long",
+      "kind": "solo",
       "at": [
-        13,
-        3
+        18,
+        2
       ],
       "size": [
-        2,
+        1,
         1
       ],
-      "seats": 4
+      "seats": 1
     },
     {
       "kind": "round",
       "at": [
-        16,
-        3
+        18,
+        4
       ],
       "size": [
         1,
@@ -238,10 +228,22 @@
       "seats": 2
     },
     {
+      "kind": "long",
+      "at": [
+        14,
+        5
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4
+    },
+    {
       "kind": "solo",
       "at": [
-        19,
-        4
+        20,
+        6
       ],
       "size": [
         1,
@@ -280,11 +282,11 @@
       5,
       6
     ],
-    "fitTipBonus": 0.1,
+    "fitTipBonus": 0.3,
     "dirtyLocks": true,
     "queuePatience": {
       "1": 1.4,
-      "other": 1.0
+      "other": 1
     }
   },
   "stock": {
@@ -307,23 +309,12 @@
       },
       {
         "station": [
-          11,
-          0
-        ],
-        "item": "century-egg-tofu",
-        "supply": [
-          11,
-          7
-        ]
-      },
-      {
-        "station": [
           14,
           0
         ],
         "item": "winter-melon-tea",
         "supply": [
-          13,
+          16,
           7
         ]
       }
@@ -338,41 +329,42 @@
       "3": 17,
       "4": 13
     },
-    "patienceSec": 105
+    "patienceSec": 105,
+    "eatSec": 25
   },
   "service": "table",
   "stars": {
     "1": {
       "thresholds": [
-        105,
-        175,
+        100,
+        165,
         265
       ],
-      "fullScore": 350
+      "fullScore": 330
     },
     "2": {
       "thresholds": [
-        190,
-        315,
-        495
+        180,
+        300,
+        470
       ],
-      "fullScore": 630
+      "fullScore": 605
     },
     "3": {
       "thresholds": [
-        275,
-        460,
-        740
+        255,
+        425,
+        705
       ],
-      "fullScore": 920
+      "fullScore": 855
     },
     "4": {
       "thresholds": [
-        365,
-        605,
-        990
+        325,
+        535,
+        945
       ],
-      "fullScore": 1210
+      "fullScore": 1075
     }
   }
 }

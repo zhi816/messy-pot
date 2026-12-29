@@ -1,2978 +1,3004 @@
 {
- "_note": "第三版 12 關格子圖定稿（UI/UX 美術整合企劃與架構的功能版後修整）。A＝飯糰組裝檯，N＝備餐檯，M＝第二台飲料機（紅茶），吐司用煎台 G。",
- "newSymbols": {
-  "A": "飯糰組裝檯",
-  "N": "備餐檯（點一下端起最多 3 份）"
- },
- "levels": {
-  "1-1": {
-   "id": "1-1",
-   "venue": "alley-diner",
-   "index": 1,
-   "name": "第一碗湯",
-   "size": [
-    10,
-    6
-   ],
-   "grid": [
-    "#1C=2S#___",
-    "S.....#___",
-    "=..C..#LP#",
-    "S........P",
-    "B........P",
-    "#T=C=##E##"
-   ],
-   "screens": [
-    [
-     0,
-     0,
-     10,
-     6
-    ]
-   ],
-   "crates": {
-    "1": "wonton",
-    "2": "scallion"
-   },
-   "tables": [],
-   "menu": {
-    "max": 6,
-    "items": [
-     "winter-melon-tea",
-     "wonton-soup"
-    ]
-   },
-   "seating": {
-    "mode": "auto",
-    "merge": false
-   },
-   "service": "counter",
-   "features": {
-    "wash": false,
-    "fire": false
-   },
-   "orderCycle": [
-    [
-     "winter-melon-tea"
-    ],
-    [
-     "wonton-soup"
-    ]
-   ],
-   "teaches": "第一次用碗裝湯，冬瓜茶機自己會裝。四人：兩人煮餛飩湯、一人切蔥盛碗、一人倒茶出餐。差別：第一關，只學湯和飲料。",
-   "shape": "街角倒 L 湯攤：右上缺角，櫃檯在右邊",
-   "spawns": [
-    [
-     4,
-     1
-    ],
-    [
-     1,
-     3
-    ],
-    [
-     7,
-     3
-    ],
-    [
-     6,
-     4
-    ]
-   ],
-   "dispensers": {
-    "L": [
-     "winter-melon-tea"
-    ]
-   },
-   "drinks": {
-    "L": "winter-melon-tea"
-   }
+  "_note": "第三版 12 關格子圖定稿（UI/UX 美術整合企劃與架構的功能版後修整）。A＝飯糰組裝檯，N＝備餐檯，M＝第二台飲料機（紅茶），吐司用煎台 G。",
+  "newSymbols": {
+    "A": "飯糰組裝檯",
+    "N": "備餐檯（點一下端起最多 3 份）"
   },
-  "1-2": {
-   "id": "1-2",
-   "venue": "alley-diner",
-   "index": 2,
-   "name": "麵攤開張",
-   "size": [
-    11,
-    7
-   ],
-   "grid": [
-    "#1C2S=CB=D#",
-    "S.........C",
-    "=.........T",
-    "###RL...=##",
-    "__U.......P",
-    "__U.......P",
-    "__###EPP###"
-   ],
-   "screens": [
-    [
-     0,
-     0,
-     11,
-     7
-    ]
-   ],
-   "crates": {
-    "1": "wonton",
-    "2": "scallion"
-   },
-   "tables": [],
-   "menu": {
-    "max": 6,
-    "items": [
-     "winter-melon-tea",
-     "wonton-soup",
-     "cucumber-salad"
-    ]
-   },
-   "seating": {
-    "mode": "auto",
-    "merge": false
-   },
-   "stock": {
-    "start": 3,
-    "cap": 3,
-    "soloStart": 6,
-    "soloCap": 6,
-    "perBox": 3,
-    "pairs": [
-     {
-      "station": [
-       3,
-       3
+  "levels": {
+    "1-1": {
+      "id": "1-1",
+      "venue": "alley-diner",
+      "index": 1,
+      "name": "第一碗湯",
+      "size": [
+        10,
+        6
       ],
-      "item": "cucumber-salad",
-      "supply": [
-       2,
-       4
-      ]
-     },
-     {
-      "station": [
-       4,
-       3
+      "grid": [
+        "#1C=2S#___",
+        "S.....#___",
+        "=..C..#LP#",
+        "S........P",
+        "B........P",
+        "#T=C=##E##"
       ],
-      "item": "winter-melon-tea",
-      "supply": [
-       2,
-       5
-      ]
-     }
-    ]
-   },
-   "service": "counter",
-   "features": {
-    "wash": false,
-    "fire": false
-   },
-   "orderCycle": [
-    [
-     "winter-melon-tea"
-    ],
-    [
-     "wonton-soup"
-    ],
-    [
-     "cucumber-salad"
-    ]
-   ],
-   "teaches": "小黃瓜從冷藏櫃拿出來切一下，冷藏櫃或冬瓜茶快沒了就去倉庫搬箱補。四人：一人煮湯、一人切蔥、一人拿小黃瓜並切、一人出餐兼補貨。差別：多了冷藏櫃和補貨。",
-   "shape": "上廚下櫃：後方廚房寬，前方櫃台往右縮，左下缺角",
-   "spawns": [
-    [
-     5,
-     1
-    ],
-    [
-     5,
-     2
-    ],
-    [
-     3,
-     4
-    ],
-    [
-     5,
-     5
-    ]
-   ],
-   "dispensers": {
-    "L": [
-     "winter-melon-tea"
-    ]
-   },
-   "drinks": {
-    "L": "winter-melon-tea"
-   }
-  },
-  "1-3": {
-   "id": "1-3",
-   "venue": "alley-diner",
-   "index": 3,
-   "name": "坐滿了",
-   "size": [
-    13,
-    8
-   ],
-   "grid": [
-    "#CR#E####L#D#",
-    "#,,,,hth,,,,W",
-    "B,,,,,,,,,,,#",
-    "#,h,1S.2C,h,#",
-    "#,t,.S.S.,t,U",
-    "#,h,=C.3=,h,#",
-    "T,,,,,,,,,###",
-    "#U#=######___"
-   ],
-   "screens": [
-    [
-     0,
-     0,
-     13,
-     8
-    ]
-   ],
-   "crates": {
-    "1": "wonton",
-    "2": "scallion",
-    "3": "noodle"
-   },
-   "tables": [
-    {
-     "kind": "round",
-     "at": [
-      6,
-      1
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2
+      "screens": [
+        [
+          0,
+          0,
+          10,
+          6
+        ]
+      ],
+      "crates": {
+        "1": "wonton",
+        "2": "scallion"
+      },
+      "tables": [],
+      "menu": {
+        "max": 6,
+        "items": [
+          "winter-melon-tea",
+          "wonton-soup"
+        ]
+      },
+      "seating": {
+        "mode": "auto",
+        "merge": false
+      },
+      "service": "counter",
+      "features": {
+        "wash": false,
+        "fire": false
+      },
+      "orderCycle": [
+        [
+          "winter-melon-tea"
+        ],
+        [
+          "wonton-soup"
+        ]
+      ],
+      "teaches": "第一次用碗裝湯，冬瓜茶機自己會裝。四人：兩人煮餛飩湯、一人切蔥盛碗、一人倒茶出餐。差別：第一關，只學湯和飲料。",
+      "shape": "街角倒 L 湯攤：右上缺角，櫃檯在右邊",
+      "spawns": [
+        [
+          4,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          6,
+          4
+        ]
+      ],
+      "dispensers": {
+        "L": [
+          "winter-melon-tea"
+        ]
+      },
+      "drinks": {
+        "L": "winter-melon-tea"
+      }
     },
-    {
-     "kind": "round",
-     "at": [
-      2,
-      4
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2
+    "1-2": {
+      "id": "1-2",
+      "venue": "alley-diner",
+      "index": 2,
+      "name": "麵攤開張",
+      "size": [
+        11,
+        7
+      ],
+      "grid": [
+        "#1C2S=CB=D#",
+        "S.........C",
+        "=.........T",
+        "###RL...=##",
+        "__U.......P",
+        "__U.......P",
+        "__###EPP###"
+      ],
+      "screens": [
+        [
+          0,
+          0,
+          11,
+          7
+        ]
+      ],
+      "crates": {
+        "1": "wonton",
+        "2": "scallion"
+      },
+      "tables": [],
+      "menu": {
+        "max": 6,
+        "items": [
+          "winter-melon-tea",
+          "wonton-soup",
+          "cucumber-salad"
+        ]
+      },
+      "seating": {
+        "mode": "auto",
+        "merge": false
+      },
+      "stock": {
+        "start": 3,
+        "cap": 3,
+        "soloStart": 6,
+        "soloCap": 6,
+        "perBox": 3,
+        "pairs": [
+          {
+            "station": [
+              3,
+              3
+            ],
+            "item": "cucumber-salad",
+            "supply": [
+              2,
+              4
+            ]
+          },
+          {
+            "station": [
+              4,
+              3
+            ],
+            "item": "winter-melon-tea",
+            "supply": [
+              2,
+              5
+            ]
+          }
+        ]
+      },
+      "service": "counter",
+      "features": {
+        "wash": false,
+        "fire": false
+      },
+      "orderCycle": [
+        [
+          "winter-melon-tea"
+        ],
+        [
+          "wonton-soup"
+        ],
+        [
+          "cucumber-salad"
+        ]
+      ],
+      "teaches": "小黃瓜從冷藏櫃拿出來切一下，冷藏櫃或冬瓜茶快沒了就去倉庫搬箱補。四人：一人煮湯、一人切蔥、一人拿小黃瓜並切、一人出餐兼補貨。差別：多了冷藏櫃和補貨。",
+      "shape": "上廚下櫃：後方廚房寬，前方櫃台往右縮，左下缺角",
+      "spawns": [
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "dispensers": {
+        "L": [
+          "winter-melon-tea"
+        ]
+      },
+      "drinks": {
+        "L": "winter-melon-tea"
+      }
     },
-    {
-     "kind": "round",
-     "at": [
-      10,
-      4
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2
+    "1-3": {
+      "id": "1-3",
+      "venue": "alley-diner",
+      "index": 3,
+      "name": "坐滿了",
+      "size": [
+        13,
+        8
+      ],
+      "grid": [
+        "#CR#E####L#D#",
+        "#,,,,hth,,,,W",
+        "B,,,,,,,,,,,#",
+        "#,h,1S.2C,h,#",
+        "#,t,.S.S.,t,U",
+        "#,h,=C.3=,h,#",
+        "T,,,,,,,,,###",
+        "#U#=######___"
+      ],
+      "screens": [
+        [
+          0,
+          0,
+          13,
+          8
+        ]
+      ],
+      "crates": {
+        "1": "wonton",
+        "2": "scallion",
+        "3": "noodle"
+      },
+      "tables": [
+        {
+          "kind": "round",
+          "at": [
+            6,
+            1
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2
+        },
+        {
+          "kind": "round",
+          "at": [
+            2,
+            4
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2
+        },
+        {
+          "kind": "round",
+          "at": [
+            10,
+            4
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2
+        }
+      ],
+      "menu": {
+        "max": 6,
+        "items": [
+          "winter-melon-tea",
+          "wonton-soup",
+          "cucumber-salad",
+          "dry-noodles"
+        ]
+      },
+      "seating": {
+        "mode": "auto",
+        "merge": false,
+        "maxGroups": [
+          2,
+          3,
+          3,
+          4
+        ]
+      },
+      "stock": {
+        "start": 3,
+        "cap": 3,
+        "soloStart": 6,
+        "soloCap": 6,
+        "perBox": 3,
+        "pairs": [
+          {
+            "station": [
+              2,
+              0
+            ],
+            "item": "cucumber-salad",
+            "supply": [
+              1,
+              7
+            ]
+          },
+          {
+            "station": [
+              9,
+              0
+            ],
+            "item": "winter-melon-tea",
+            "supply": [
+              12,
+              4
+            ]
+          }
+        ]
+      },
+      "service": "table",
+      "features": {
+        "wash": true,
+        "fire": false
+      },
+      "orderCycle": [
+        [
+          "winter-melon-tea"
+        ],
+        [
+          "wonton-soup"
+        ],
+        [
+          "cucumber-salad"
+        ],
+        [
+          "dry-noodles"
+        ]
+      ],
+      "teaches": "客人自己坐、要端上桌再收碗回來洗。四人：兩人煮（湯、乾麵）、一人洗碗、一人跑桌。差別：從櫃檯變桌邊服務，多了洗碗循環。",
+      "shape": "中央廚房島，三張 2 人桌圍在上方和左右兩側，右下缺角",
+      "spawns": [
+        [
+          1,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          11,
+          3
+        ],
+        [
+          4,
+          6
+        ]
+      ],
+      "dispensers": {
+        "L": [
+          "winter-melon-tea"
+        ]
+      },
+      "drinks": {
+        "L": "winter-melon-tea"
+      }
+    },
+    "1-4": {
+      "id": "1-4",
+      "venue": "alley-diner",
+      "index": 4,
+      "name": "後巷廚房",
+      "size": [
+        23,
+        8
+      ],
+      "grid": [
+        "#1C2S5C#RC####L#####E##",
+        "3......=,,,,,,,,,,,,,H#",
+        "S..SC..=,,hhh,,,,ht,,H#",
+        "4......=,,ttt,,,,,,,,H#",
+        "S......,,,hhh,hh,hth,,#",
+        "S..CS..=,,,,,,tt,,,,,,#",
+        "B......,,,,,,,hh,,,ht,#",
+        "#D=TSWC##U######U######"
+      ],
+      "screens": [
+        [
+          0,
+          0,
+          8,
+          8
+        ],
+        [
+          7,
+          0,
+          16,
+          8
+        ]
+      ],
+      "crates": {
+        "1": "wonton",
+        "2": "scallion",
+        "3": "noodle",
+        "4": "rice",
+        "5": "braised-pork"
+      },
+      "tables": [
+        {
+          "kind": "long",
+          "at": [
+            10,
+            3
+          ],
+          "size": [
+            3,
+            1
+          ],
+          "seats": 6
+        },
+        {
+          "kind": "solo",
+          "at": [
+            18,
+            2
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 1
+        },
+        {
+          "kind": "round",
+          "at": [
+            18,
+            4
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2
+        },
+        {
+          "kind": "long",
+          "at": [
+            14,
+            5
+          ],
+          "size": [
+            2,
+            1
+          ],
+          "seats": 4
+        },
+        {
+          "kind": "solo",
+          "at": [
+            20,
+            6
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 1
+        }
+      ],
+      "menu": {
+        "max": 6,
+        "items": [
+          "winter-melon-tea",
+          "wonton-soup",
+          "cucumber-salad",
+          "dry-noodles",
+          "century-egg-tofu"
+        ]
+      },
+      "soloRelief": true,
+      "seating": {
+        "mode": "player",
+        "merge": false,
+        "host": [
+          [
+            21,
+            1
+          ],
+          [
+            21,
+            2
+          ],
+          [
+            21,
+            3
+          ]
+        ],
+        "groups": {
+          "1": 0.25,
+          "2": 0.4,
+          "4": 0.25,
+          "6": 0.1
+        },
+        "queueMax": 3,
+        "maxGroups": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "fitTipBonus": 0.1,
+        "dirtyLocks": true,
+        "queuePatience": {
+          "1": 1.4,
+          "other": 1
+        }
+      },
+      "stock": {
+        "start": 3,
+        "cap": 3,
+        "soloStart": 6,
+        "soloCap": 6,
+        "perBox": 3,
+        "pairs": [
+          {
+            "station": [
+              8,
+              0
+            ],
+            "item": "cucumber-salad",
+            "supply": [
+              9,
+              7
+            ]
+          },
+          {
+            "station": [
+              14,
+              0
+            ],
+            "item": "winter-melon-tea",
+            "supply": [
+              16,
+              7
+            ]
+          }
+        ]
+      },
+      "service": "table",
+      "features": {
+        "wash": true,
+        "fire": false
+      },
+      "orderCycle": [
+        [
+          "winter-melon-tea"
+        ],
+        [
+          "wonton-soup"
+        ],
+        [
+          "cucumber-salad"
+        ],
+        [
+          "dry-noodles"
+        ],
+        [
+          "century-egg-tofu"
+        ]
+      ],
+      "teaches": "第一次帶位，大組來時剛好沒大桌就是你的錯。四人：一人專職帶位兼收桌、一人顧冷藏櫃和補貨、兩人煮湯麵。差別：玩家決定客人坐哪，有四種桌型要取捨。",
+      "shape": "左右兩區：左邊後巷廚房，右邊內用大廳，冷盤和外場飲料都在內用區",
+      "sharedSeam": {
+        "shared": "欄 x=7",
+        "cells": [
+          {
+            "at": [
+              7,
+              0
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              7,
+              1
+            ],
+            "symbol": "=",
+            "role": "出餐檯／傳遞檯"
+          },
+          {
+            "at": [
+              7,
+              2
+            ],
+            "symbol": "=",
+            "role": "出餐檯／傳遞檯"
+          },
+          {
+            "at": [
+              7,
+              3
+            ],
+            "symbol": "=",
+            "role": "出餐檯／傳遞檯"
+          },
+          {
+            "at": [
+              7,
+              4
+            ],
+            "symbol": ",",
+            "role": "外場走道／門口"
+          },
+          {
+            "at": [
+              7,
+              5
+            ],
+            "symbol": "=",
+            "role": "出餐檯／傳遞檯"
+          },
+          {
+            "at": [
+              7,
+              6
+            ],
+            "symbol": ",",
+            "role": "外場走道／門口"
+          },
+          {
+            "at": [
+              7,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          }
+        ]
+      },
+      "doors": [
+        [
+          7,
+          4
+        ],
+        [
+          7,
+          6
+        ]
+      ],
+      "screenNames": [
+        {
+          "name": "廚房",
+          "screen": 0
+        },
+        {
+          "name": "內用",
+          "screen": 1
+        }
+      ],
+      "zones": [
+        {
+          "name": "廚房",
+          "cell": [
+            1,
+            4
+          ]
+        },
+        {
+          "name": "內用",
+          "cell": [
+            20,
+            4
+          ]
+        }
+      ],
+      "spawns": [
+        [
+          2,
+          3
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          10,
+          6
+        ]
+      ],
+      "dispensers": {
+        "L": [
+          "winter-melon-tea"
+        ]
+      },
+      "drinks": {
+        "L": "winter-melon-tea"
+      }
+    },
+    "1-5": {
+      "id": "1-5",
+      "venue": "alley-diner",
+      "index": 5,
+      "name": "樓中樓",
+      "size": [
+        16,
+        15
+      ],
+      "grid": [
+        "#1C2S3####L##E##",
+        "S......=,,,,,,H#",
+        "4..SC..,,,,th,H#",
+        "S......=,h,,,,H#",
+        "5..CS..=,t,,,,H#",
+        "C......,,h,th,,U",
+        "T..WBD.=,,,,,,,#",
+        "#VV########XXXX#",
+        "R,,,,,,,,,,,,,,#",
+        "C,hhh,,,,,,,h,,L",
+        "R,ttt,,,,,,,t,,#",
+        "C,hhh,,hh,,,h,,#",
+        "#,,,,,,tt,,,,,,#",
+        "##U#U,,hh,,,,,,U",
+        "____#=###=######"
+      ],
+      "screens": [
+        [
+          0,
+          0,
+          16,
+          8
+        ],
+        [
+          0,
+          7,
+          16,
+          8
+        ]
+      ],
+      "crates": {
+        "1": "wonton",
+        "2": "scallion",
+        "3": "noodle",
+        "4": "rice",
+        "5": "braised-pork"
+      },
+      "tables": [
+        {
+          "kind": "solo",
+          "at": [
+            11,
+            2
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 1,
+          "floor": "1F"
+        },
+        {
+          "kind": "round",
+          "at": [
+            9,
+            4
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2,
+          "floor": "1F"
+        },
+        {
+          "kind": "solo",
+          "at": [
+            11,
+            5
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 1,
+          "floor": "1F"
+        },
+        {
+          "kind": "long",
+          "at": [
+            2,
+            10
+          ],
+          "size": [
+            3,
+            1
+          ],
+          "seats": 6,
+          "floor": "2F"
+        },
+        {
+          "kind": "round",
+          "at": [
+            12,
+            10
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2,
+          "floor": "2F"
+        },
+        {
+          "kind": "long",
+          "at": [
+            7,
+            12
+          ],
+          "size": [
+            2,
+            1
+          ],
+          "seats": 4,
+          "floor": "2F"
+        }
+      ],
+      "menu": {
+        "max": 6,
+        "items": [
+          "winter-melon-tea",
+          "wonton-soup",
+          "cucumber-salad",
+          "dry-noodles",
+          "century-egg-tofu",
+          "edamame"
+        ]
+      },
+      "soloRelief": true,
+      "seating": {
+        "mode": "player",
+        "merge": false,
+        "host": [
+          [
+            14,
+            1
+          ],
+          [
+            14,
+            2
+          ],
+          [
+            14,
+            3
+          ],
+          [
+            14,
+            4
+          ]
+        ],
+        "groups": {
+          "1": 0.25,
+          "2": 0.4,
+          "4": 0.23,
+          "6": 0.12
+        },
+        "queueMax": 4,
+        "maxGroups": [
+          3,
+          5,
+          6,
+          7
+        ],
+        "fitTipBonus": 0.1,
+        "dirtyLocks": true
+      },
+      "stock": {
+        "start": 3,
+        "cap": 3,
+        "soloStart": 6,
+        "soloCap": 6,
+        "perBox": 3,
+        "pairs": [
+          {
+            "station": [
+              10,
+              0
+            ],
+            "item": "winter-melon-tea",
+            "supply": [
+              15,
+              5
+            ]
+          },
+          {
+            "station": [
+              0,
+              8
+            ],
+            "item": "cucumber-salad",
+            "supply": [
+              2,
+              13
+            ]
+          },
+          {
+            "station": [
+              0,
+              10
+            ],
+            "item": "century-egg-tofu",
+            "supply": [
+              4,
+              13
+            ]
+          },
+          {
+            "station": [
+              15,
+              9
+            ],
+            "item": "winter-melon-tea",
+            "supply": [
+              15,
+              13
+            ]
+          }
+        ]
+      },
+      "service": "table",
+      "features": {
+        "wash": true,
+        "fire": false
+      },
+      "orderCycle": [
+        [
+          "winter-melon-tea"
+        ],
+        [
+          "wonton-soup"
+        ],
+        [
+          "cucumber-salad"
+        ],
+        [
+          "dry-noodles"
+        ],
+        [
+          "century-egg-tofu"
+        ],
+        [
+          "edamame"
+        ]
+      ],
+      "teaches": "樓上樓下都有桌，帶位要決定往上還往下送。四人：一人樓下帶位、一人樓上收桌送冷盤、兩人樓下煮。差別：多了上下樓與菜梯。",
+      "shape": "兩層樓：1F 左廚右小桌，2F 桌子錯開擺，冷藏櫃和倉庫都在左側，樓梯在右",
+      "sharedSeam": {
+        "shared": "列 y=7",
+        "cells": [
+          {
+            "at": [
+              0,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              1,
+              7
+            ],
+            "symbol": "V",
+            "role": "送菜梯"
+          },
+          {
+            "at": [
+              2,
+              7
+            ],
+            "symbol": "V",
+            "role": "送菜梯"
+          },
+          {
+            "at": [
+              3,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              4,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              5,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              6,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              7,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              8,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              9,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              10,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              11,
+              7
+            ],
+            "symbol": "X",
+            "role": "樓梯"
+          },
+          {
+            "at": [
+              12,
+              7
+            ],
+            "symbol": "X",
+            "role": "樓梯"
+          },
+          {
+            "at": [
+              13,
+              7
+            ],
+            "symbol": "X",
+            "role": "樓梯"
+          },
+          {
+            "at": [
+              14,
+              7
+            ],
+            "symbol": "X",
+            "role": "樓梯"
+          },
+          {
+            "at": [
+              15,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          }
+        ]
+      },
+      "doors": [
+        [
+          11,
+          7
+        ],
+        [
+          12,
+          7
+        ],
+        [
+          13,
+          7
+        ],
+        [
+          14,
+          7
+        ]
+      ],
+      "floors": [
+        {
+          "name": "1F",
+          "screen": 0
+        },
+        {
+          "name": "2F",
+          "screen": 1
+        }
+      ],
+      "zones": [
+        {
+          "name": "1F",
+          "cell": [
+            13,
+            3
+          ]
+        },
+        {
+          "name": "2F",
+          "cell": [
+            11,
+            10
+          ]
+        }
+      ],
+      "spawns": [
+        [
+          5,
+          3
+        ],
+        [
+          11,
+          4
+        ],
+        [
+          1,
+          9
+        ],
+        [
+          6,
+          12
+        ]
+      ],
+      "dispensers": {
+        "L": [
+          "winter-melon-tea"
+        ]
+      },
+      "drinks": {
+        "L": "winter-melon-tea"
+      }
+    },
+    "1-6": {
+      "id": "1-6",
+      "venue": "alley-diner",
+      "index": 6,
+      "name": "巷口黃金夜",
+      "size": [
+        16,
+        15
+      ],
+      "grid": [
+        "__#3C1####E###L#",
+        "__5...=HHH,,,,,#",
+        "##4...=H,,,,hh,#",
+        "2......,,h,,tt,#",
+        "W..SC..,,t,,hh,U",
+        "S.B....,,h,,,,,=",
+        "D...T6=,,,,,,,,#",
+        "#VV########XXXX#",
+        "#,,,,,,,,,,,,,,#",
+        "#,ht,,,,,,,,,h,#",
+        "#,,,,,hhh,,,,t,#",
+        "#,,,,,ttt,,,,h,#",
+        "#,ht,,hhh,,,####",
+        "#,,,,,,,,,,,#___",
+        "#RCRC#L#UUU##___"
+      ],
+      "screens": [
+        [
+          0,
+          0,
+          16,
+          8
+        ],
+        [
+          0,
+          7,
+          16,
+          8
+        ]
+      ],
+      "crates": {
+        "1": "wonton",
+        "2": "scallion",
+        "3": "noodle",
+        "4": "rice",
+        "5": "braised-pork",
+        "6": "beef"
+      },
+      "tables": [
+        {
+          "kind": "long",
+          "at": [
+            12,
+            3
+          ],
+          "size": [
+            2,
+            1
+          ],
+          "seats": 4,
+          "floor": "1F"
+        },
+        {
+          "kind": "round",
+          "at": [
+            9,
+            4
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2,
+          "floor": "1F"
+        },
+        {
+          "kind": "solo",
+          "at": [
+            3,
+            9
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 1,
+          "floor": "2F"
+        },
+        {
+          "kind": "round",
+          "at": [
+            13,
+            10
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2,
+          "floor": "2F"
+        },
+        {
+          "kind": "long",
+          "at": [
+            6,
+            11
+          ],
+          "size": [
+            3,
+            1
+          ],
+          "seats": 6,
+          "floor": "2F",
+          "feastTable": true
+        },
+        {
+          "kind": "solo",
+          "at": [
+            3,
+            12
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 1,
+          "floor": "2F"
+        }
+      ],
+      "menu": {
+        "max": 6,
+        "items": [
+          "winter-melon-tea",
+          "wonton-soup",
+          "cucumber-salad",
+          "dry-noodles",
+          "century-egg-tofu",
+          "edamame"
+        ],
+        "swapAtSec": 120,
+        "swapItems": [
+          "winter-melon-tea",
+          "wonton-soup",
+          "cucumber-salad",
+          "beef-noodles",
+          "century-egg-tofu",
+          "edamame"
+        ]
+      },
+      "change": {
+        "atSec": 120,
+        "orderCycle": [
+          [
+            "winter-melon-tea"
+          ],
+          [
+            "wonton-soup"
+          ],
+          [
+            "cucumber-salad"
+          ],
+          [
+            "beef-noodles"
+          ],
+          [
+            "century-egg-tofu"
+          ],
+          [
+            "edamame"
+          ]
+        ]
+      },
+      "soloRelief": true,
+      "seating": {
+        "mode": "player",
+        "merge": false,
+        "host": [
+          [
+            7,
+            1
+          ],
+          [
+            8,
+            1
+          ],
+          [
+            9,
+            1
+          ],
+          [
+            7,
+            2
+          ]
+        ],
+        "groups": {
+          "1": 0.25,
+          "2": 0.4,
+          "4": 0.25,
+          "6": 0.1
+        },
+        "queueMax": 4,
+        "maxGroups": [
+          3,
+          5,
+          6,
+          7
+        ],
+        "fitTipBonus": 0.1,
+        "dirtyLocks": true
+      },
+      "stock": {
+        "start": 3,
+        "cap": 3,
+        "soloStart": 6,
+        "soloCap": 6,
+        "perBox": 3,
+        "pairs": [
+          {
+            "station": [
+              14,
+              0
+            ],
+            "item": "winter-melon-tea",
+            "supply": [
+              15,
+              4
+            ]
+          },
+          {
+            "station": [
+              1,
+              14
+            ],
+            "item": "cucumber-salad",
+            "supply": [
+              8,
+              14
+            ]
+          },
+          {
+            "station": [
+              3,
+              14
+            ],
+            "item": "century-egg-tofu",
+            "supply": [
+              9,
+              14
+            ]
+          },
+          {
+            "station": [
+              6,
+              14
+            ],
+            "item": "winter-melon-tea",
+            "supply": [
+              10,
+              14
+            ]
+          }
+        ]
+      },
+      "service": "table",
+      "features": {
+        "wash": true,
+        "fire": false
+      },
+      "orderCycle": [
+        [
+          "winter-melon-tea"
+        ],
+        [
+          "wonton-soup"
+        ],
+        [
+          "cucumber-salad"
+        ],
+        [
+          "dry-noodles"
+        ],
+        [
+          "century-egg-tofu"
+        ],
+        [
+          "edamame"
+        ]
+      ],
+      "teaches": "辦桌客一道接一道上，整桌吃完才出下一道，其他客人同時在等。四人：一人顧辦桌三道、一人帶位收桌、兩人煮（半場換成牛肉麵）。差別：總驗收，加辦桌和半場換菜。",
+      "shape": "兩層樓：1F 左上缺角、右下 2 人與 4 人桌，2F 右下切角，6 人辦桌桌居中；右大樓梯、左菜梯",
+      "sharedSeam": {
+        "shared": "列 y=7",
+        "cells": [
+          {
+            "at": [
+              0,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              1,
+              7
+            ],
+            "symbol": "V",
+            "role": "送菜梯"
+          },
+          {
+            "at": [
+              2,
+              7
+            ],
+            "symbol": "V",
+            "role": "送菜梯"
+          },
+          {
+            "at": [
+              3,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              4,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              5,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              6,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              7,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              8,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              9,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              10,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              11,
+              7
+            ],
+            "symbol": "X",
+            "role": "樓梯"
+          },
+          {
+            "at": [
+              12,
+              7
+            ],
+            "symbol": "X",
+            "role": "樓梯"
+          },
+          {
+            "at": [
+              13,
+              7
+            ],
+            "symbol": "X",
+            "role": "樓梯"
+          },
+          {
+            "at": [
+              14,
+              7
+            ],
+            "symbol": "X",
+            "role": "樓梯"
+          },
+          {
+            "at": [
+              15,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          }
+        ]
+      },
+      "doors": [
+        [
+          11,
+          7
+        ],
+        [
+          12,
+          7
+        ],
+        [
+          13,
+          7
+        ],
+        [
+          14,
+          7
+        ]
+      ],
+      "floors": [
+        {
+          "name": "1F",
+          "screen": 0
+        },
+        {
+          "name": "2F",
+          "screen": 1
+        }
+      ],
+      "zones": [
+        {
+          "name": "1F",
+          "cell": [
+            5,
+            4
+          ]
+        },
+        {
+          "name": "2F",
+          "cell": [
+            10,
+            10
+          ]
+        }
+      ],
+      "spawns": [
+        [
+          5,
+          4
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          5,
+          9
+        ],
+        [
+          5,
+          12
+        ]
+      ],
+      "feast": {
+        "atSec": 80,
+        "size": 6,
+        "table": 4,
+        "courses": [
+          [
+            "cucumber-salad",
+            2
+          ],
+          [
+            "wonton-soup",
+            2
+          ],
+          [
+            "main",
+            2
+          ]
+        ],
+        "mainBeforeChange": "dry-noodles",
+        "mainAfterChange": "beef-noodles",
+        "eatSec": 12,
+        "coursePatience": 70,
+        "maxConcurrent": 1,
+        "regularIntervalMulWhileActive": 1.4,
+        "bonusMul": 2
+      },
+      "dispensers": {
+        "L": [
+          "winter-melon-tea"
+        ]
+      },
+      "drinks": {
+        "L": "winter-melon-tea"
+      }
+    },
+    "2-1": {
+      "id": "2-1",
+      "venue": "breakfast-shop",
+      "index": 1,
+      "name": "鐵門拉開",
+      "size": [
+        13,
+        6
+      ],
+      "grid": [
+        "#1=2=C=D=L=T#",
+        "G...........#",
+        "=...GG..C...E",
+        "G...........#",
+        "#C..........#",
+        "##=P=P=P=####"
+      ],
+      "screens": [
+        [
+          0,
+          0,
+          13,
+          6
+        ]
+      ],
+      "crates": {
+        "1": "toast",
+        "2": "lettuce"
+      },
+      "tables": [],
+      "menu": {
+        "max": 6,
+        "items": [
+          "soy-milk",
+          "sandwich"
+        ]
+      },
+      "window": [
+        [
+          3,
+          5
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          7,
+          5
+        ]
+      ],
+      "seating": {
+        "mode": "self",
+        "merge": false
+      },
+      "service": "counter",
+      "features": {
+        "wash": false,
+        "fire": false
+      },
+      "orderCycle": [
+        [
+          "soy-milk"
+        ],
+        [
+          "sandwich"
+        ]
+      ],
+      "teaches": "吐司要烤、生菜要切，煎台放太久會焦。四人：兩人烤吐司、一人切生菜組裝、一人倒豆漿出窗口。差別：新店，新的焦掉節奏。",
+      "shape": "窄長鐵皮店：窗口排在下方，煎台在左側與中間",
+      "spawns": [
+        [
+          5,
+          1
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          7,
+          4
+        ]
+      ],
+      "dispensers": {
+        "L": [
+          "soy-milk"
+        ]
+      },
+      "drinks": {
+        "L": "soy-milk"
+      }
+    },
+    "2-2": {
+      "id": "2-2",
+      "venue": "breakfast-shop",
+      "index": 2,
+      "name": "早八的隊伍",
+      "size": [
+        13,
+        8
+      ],
+      "grid": [
+        "###E#L#####__",
+        "#,,,,,,,,,#__",
+        "#,hth,hth,#__",
+        "#,,,,,,,,,#__",
+        "#,D====,=T=##",
+        "P...........A",
+        "P...........G",
+        "#1G2C3A4=C=##"
+      ],
+      "screens": [
+        [
+          0,
+          0,
+          13,
+          8
+        ]
+      ],
+      "crates": {
+        "1": "toast",
+        "2": "lettuce",
+        "3": "rice",
+        "4": "pork-floss"
+      },
+      "tables": [
+        {
+          "kind": "round",
+          "at": [
+            3,
+            2
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2
+        },
+        {
+          "kind": "round",
+          "at": [
+            7,
+            2
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2
+        }
+      ],
+      "menu": {
+        "max": 6,
+        "items": [
+          "soy-milk",
+          "sandwich",
+          "rice-ball"
+        ]
+      },
+      "flow": {
+        "window": 0.7,
+        "dine": 0.3
+      },
+      "window": [
+        [
+          0,
+          5
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "seating": {
+        "mode": "self",
+        "merge": false,
+        "maxGroups": [
+          1,
+          2,
+          2,
+          2
+        ]
+      },
+      "service": "table",
+      "features": {
+        "wash": false,
+        "fire": false
+      },
+      "orderCycle": [
+        [
+          "soy-milk"
+        ],
+        [
+          "sandwich"
+        ],
+        [
+          "rice-ball"
+        ]
+      ],
+      "teaches": "包飯糰變成獨立的一站，第一次有內用。四人：一人包飯糰、一人烤吐司、一人切生菜、一人出餐送內用。差別：店型不同，多了組裝站與內用。",
+      "shape": "上客席、下廚房的橫向店面，右上缺一個方口",
+      "spawns": [
+        [
+          6,
+          5
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6,
+          3
+        ]
+      ],
+      "dispensers": {
+        "L": [
+          "soy-milk"
+        ]
+      },
+      "drinks": {
+        "L": "soy-milk"
+      }
+    },
+    "2-3": {
+      "id": "2-3",
+      "venue": "breakfast-shop",
+      "index": 3,
+      "name": "路邊機車",
+      "size": [
+        16,
+        8
+      ],
+      "grid": [
+        "_###P#P##E######",
+        "_,,#,,,,,,,,,,,#",
+        "k,,,,,hth,,hth,#",
+        "_,,#,,,,,,,,,,,#",
+        "k,,#,,,,L=M=...G",
+        "_,,,,,,,..GG...A",
+        "_,,##TD........4",
+        "_######1C2G3AC##"
+      ],
+      "screens": [
+        [
+          0,
+          0,
+          16,
+          8
+        ]
+      ],
+      "crates": {
+        "1": "toast",
+        "2": "lettuce",
+        "3": "rice",
+        "4": "pork-floss"
+      },
+      "tables": [
+        {
+          "kind": "round",
+          "at": [
+            7,
+            2
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2
+        },
+        {
+          "kind": "round",
+          "at": [
+            12,
+            2
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2
+        }
+      ],
+      "menu": {
+        "max": 6,
+        "items": [
+          "soy-milk",
+          "black-tea",
+          "sandwich",
+          "rice-ball"
+        ]
+      },
+      "flow": {
+        "window": 0.4,
+        "dine": 0.25,
+        "curb": 0.35
+      },
+      "window": [
+        [
+          4,
+          0
+        ],
+        [
+          6,
+          0
+        ]
+      ],
+      "seating": {
+        "mode": "self",
+        "merge": false,
+        "maxGroups": [
+          1,
+          2,
+          2,
+          2
+        ]
+      },
+      "service": "table",
+      "features": {
+        "wash": false,
+        "fire": false
+      },
+      "orderCycle": [
+        [
+          "soy-milk"
+        ],
+        [
+          "black-tea"
+        ],
+        [
+          "sandwich"
+        ],
+        [
+          "rice-ball"
+        ]
+      ],
+      "teaches": "機車停在路邊不下車，要有人拿袋子衝出去。四人：兩人做餐、一人顧窗口和內用、一人專跑路邊機車。差別：多了店外的送餐目標。",
+      "shape": "左側整排路邊街道，兩格機車停靠格；客席在上方，廚房在右下",
+      "spawns": [
+        [
+          13,
+          5
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          6,
+          4
+        ]
+      ],
+      "curb": {
+        "cells": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            4
+          ]
+        ],
+        "arcade": [
+          1,
+          1,
+          2,
+          6
+        ],
+        "patienceSec": 45,
+        "items": [
+          1,
+          2
+        ]
+      },
+      "dispensers": {
+        "L": [
+          "soy-milk"
+        ],
+        "M": [
+          "black-tea"
+        ]
+      },
+      "drinks": {
+        "L": "soy-milk",
+        "M": "black-tea"
+      }
+    },
+    "2-4": {
+      "id": "2-4",
+      "venue": "breakfast-shop",
+      "index": 4,
+      "name": "前後場",
+      "size": [
+        16,
+        8
+      ],
+      "grid": [
+        "####E####TLPPGG#",
+        "#,,,,,,,,,.....M",
+        "#,hh,hth,,..GG.6",
+        "#,tt,,,,,,.....G",
+        "#,hh,,,,,====..D",
+        "####,hth,C.....4",
+        "___#,,,,,#.....5",
+        "___#######1C2A3#"
+      ],
+      "screens": [
+        [
+          0,
+          0,
+          16,
+          8
+        ]
+      ],
+      "crates": {
+        "1": "toast",
+        "2": "lettuce",
+        "3": "rice",
+        "4": "pork-floss",
+        "5": "crepe-skin",
+        "6": "egg"
+      },
+      "tables": [
+        {
+          "kind": "round",
+          "at": [
+            6,
+            2
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2
+        },
+        {
+          "kind": "long",
+          "at": [
+            2,
+            3
+          ],
+          "size": [
+            2,
+            1
+          ],
+          "seats": 4
+        },
+        {
+          "kind": "round",
+          "at": [
+            6,
+            5
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2
+        }
+      ],
+      "menu": {
+        "max": 6,
+        "items": [
+          "soy-milk",
+          "black-tea",
+          "sandwich",
+          "rice-ball",
+          "hash-brown"
+        ]
+      },
+      "flow": {
+        "window": 0.6,
+        "dine": 0.4
+      },
+      "window": [
+        [
+          11,
+          0
+        ],
+        [
+          12,
+          0
+        ]
+      ],
+      "soloRelief": true,
+      "seating": {
+        "mode": "self",
+        "merge": false,
+        "maxGroups": [
+          2,
+          2,
+          3,
+          3
+        ]
+      },
+      "service": "table",
+      "features": {
+        "wash": false,
+        "fire": false
+      },
+      "orderCycle": [
+        [
+          "soy-milk"
+        ],
+        [
+          "black-tea"
+        ],
+        [
+          "sandwich"
+        ],
+        [
+          "rice-ball"
+        ],
+        [
+          "hash-brown"
+        ]
+      ],
+      "teaches": "後場備料、前場煎，靠出餐口傳；人手怎麼分前後是重點。四人：後場兩人（切、包），前場兩人（煎、出餐）。差別：第一次早餐分兩區分工。",
+      "shape": "左客席、右上前場、右下後場，左下缺角，前場與後場入口各兩格寬",
+      "spawns": [
+        [
+          11,
+          2
+        ],
+        [
+          12,
+          6
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "dispensers": {
+        "L": [
+          "soy-milk"
+        ],
+        "M": [
+          "black-tea"
+        ]
+      },
+      "drinks": {
+        "L": "soy-milk",
+        "M": "black-tea"
+      }
+    },
+    "2-5": {
+      "id": "2-5",
+      "venue": "breakfast-shop",
+      "index": 5,
+      "name": "校門口",
+      "size": [
+        17,
+        8
+      ],
+      "grid": [
+        "#1G2C3A4A########",
+        "5........#,,,,,,#",
+        "G.........,,,,,,#",
+        "6..GG....#,JJ,,,#",
+        "G..AN.=..#,,,,,,E",
+        "7.......=#,,,,,,#",
+        "C.........,,,,,,#",
+        "#LMD=TPPE########"
+      ],
+      "screens": [
+        [
+          0,
+          0,
+          10,
+          8
+        ],
+        [
+          9,
+          0,
+          8,
+          8
+        ]
+      ],
+      "crates": {
+        "1": "toast",
+        "2": "lettuce",
+        "3": "rice",
+        "4": "pork-floss",
+        "5": "crepe-skin",
+        "6": "egg",
+        "7": "radish-cake"
+      },
+      "tables": [],
+      "menu": {
+        "max": 6,
+        "items": [
+          "soy-milk",
+          "black-tea",
+          "sandwich",
+          "rice-ball",
+          "hash-brown",
+          "scallion-pancake"
+        ]
+      },
+      "window": [
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "soloRelief": true,
+      "seating": {
+        "mode": "self",
+        "merge": false
+      },
+      "service": "counter",
+      "features": {
+        "wash": false,
+        "fire": false
+      },
+      "orderCycle": [
+        [
+          "soy-milk"
+        ],
+        [
+          "black-tea"
+        ],
+        [
+          "sandwich"
+        ],
+        [
+          "rice-ball"
+        ],
+        [
+          "hash-brown"
+        ],
+        [
+          "scallion-pancake"
+        ]
+      ],
+      "teaches": "上課鐘倒數，學生一波衝來，要先做好一批搬到攤位。四人：兩人做餐、一人搬貨顧攤位、一人顧店面客人。差別：有時間壓力的「預先備貨」。",
+      "shape": "左店面中段放備餐檯，右校門口攤位",
+      "sharedSeam": {
+        "shared": "欄 x=9",
+        "cells": [
+          {
+            "at": [
+              9,
+              0
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              9,
+              1
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              9,
+              2
+            ],
+            "symbol": ".",
+            "role": "走道／門口"
+          },
+          {
+            "at": [
+              9,
+              3
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              9,
+              4
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              9,
+              5
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              9,
+              6
+            ],
+            "symbol": ".",
+            "role": "走道／門口"
+          },
+          {
+            "at": [
+              9,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          }
+        ]
+      },
+      "doors": [
+        [
+          9,
+          2
+        ],
+        [
+          9,
+          6
+        ]
+      ],
+      "screenNames": [
+        {
+          "name": "店面",
+          "screen": 0
+        },
+        {
+          "name": "校門口",
+          "screen": 1
+        }
+      ],
+      "zones": [
+        {
+          "name": "店面",
+          "cell": [
+            8,
+            3
+          ]
+        },
+        {
+          "name": "校門口",
+          "cell": [
+            15,
+            3
+          ]
+        }
+      ],
+      "spawns": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          15,
+          4
+        ]
+      ],
+      "bell": {
+        "prep": [
+          [
+            4,
+            4
+          ]
+        ],
+        "stall": [
+          [
+            11,
+            3
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "gate": [
+          16,
+          4
+        ],
+        "queue": [
+          [
+            13,
+            3
+          ],
+          [
+            14,
+            3
+          ],
+          [
+            15,
+            3
+          ],
+          [
+            15,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            15,
+            5
+          ],
+          [
+            14,
+            6
+          ]
+        ],
+        "atSec": [
+          110,
+          225
+        ],
+        "countdownSec": 40,
+        "stallItems": [
+          "rice-ball",
+          "soy-milk",
+          "sandwich"
+        ],
+        "wave": [
+          3,
+          5,
+          7,
+          10
+        ],
+        "stallCap": 6,
+        "carryMax": 3
+      },
+      "dispensers": {
+        "L": [
+          "soy-milk"
+        ],
+        "M": [
+          "black-tea"
+        ]
+      },
+      "drinks": {
+        "L": "soy-milk",
+        "M": "black-tea"
+      }
+    },
+    "2-6": {
+      "id": "2-6",
+      "venue": "breakfast-shop",
+      "index": 6,
+      "name": "週末早午餐",
+      "size": [
+        16,
+        15
+      ],
+      "grid": [
+        "#L=M=8G9G4A5G67#",
+        "P,,,...........A",
+        "P,,,..D=..C=A..3",
+        "#,,,=..........C",
+        "E,,,,DT,..GG=..2",
+        "#,,,,,,,,......G",
+        "#,,,,,,,,......1",
+        "####XXXX########",
+        "#,,,,,,,,,,,,,,#",
+        "#,,,,,,,,th,,,,#",
+        "#,hh,,h,,,,,ht,#",
+        "T,tt,,t,,,,,####",
+        "#,hh,,h,,hth#___",
+        "#,,,,,,,,,,,#___",
+        "#############___"
+      ],
+      "screens": [
+        [
+          0,
+          0,
+          16,
+          8
+        ],
+        [
+          0,
+          7,
+          16,
+          8
+        ]
+      ],
+      "crates": {
+        "1": "toast",
+        "2": "lettuce",
+        "3": "rice",
+        "4": "pork-floss",
+        "5": "crepe-skin",
+        "6": "egg",
+        "7": "radish-cake",
+        "8": "bun",
+        "9": "pork"
+      },
+      "tables": [
+        {
+          "kind": "solo",
+          "at": [
+            9,
+            9
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 1,
+          "floor": "2F"
+        },
+        {
+          "kind": "solo",
+          "at": [
+            13,
+            10
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 1,
+          "floor": "2F"
+        },
+        {
+          "kind": "long",
+          "at": [
+            2,
+            11
+          ],
+          "size": [
+            2,
+            1
+          ],
+          "seats": 4,
+          "floor": "2F"
+        },
+        {
+          "kind": "round",
+          "at": [
+            6,
+            11
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2,
+          "floor": "2F"
+        },
+        {
+          "kind": "round",
+          "at": [
+            10,
+            12
+          ],
+          "size": [
+            1,
+            1
+          ],
+          "seats": 2,
+          "floor": "2F"
+        }
+      ],
+      "menu": {
+        "max": 6,
+        "items": [
+          "soy-milk",
+          "black-tea",
+          "sandwich",
+          "rice-ball",
+          "hash-brown",
+          "scallion-pancake"
+        ],
+        "swapAtSec": 120,
+        "swapItems": [
+          "soy-milk",
+          "black-tea",
+          "sandwich",
+          "rice-ball",
+          "pork-burger",
+          "scallion-pancake"
+        ]
+      },
+      "change": {
+        "atSec": 120,
+        "orderCycle": [
+          [
+            "soy-milk"
+          ],
+          [
+            "black-tea"
+          ],
+          [
+            "sandwich"
+          ],
+          [
+            "rice-ball"
+          ],
+          [
+            "pork-burger"
+          ],
+          [
+            "scallion-pancake"
+          ]
+        ]
+      },
+      "flow": {
+        "window": 0.55,
+        "dine": 0.45
+      },
+      "window": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "soloRelief": true,
+      "seating": {
+        "mode": "self",
+        "merge": false,
+        "maxGroups": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "service": "table",
+      "features": {
+        "wash": false,
+        "fire": false
+      },
+      "orderCycle": [
+        [
+          "soy-milk"
+        ],
+        [
+          "black-tea"
+        ],
+        [
+          "sandwich"
+        ],
+        [
+          "rice-ball"
+        ],
+        [
+          "hash-brown"
+        ],
+        [
+          "scallion-pancake"
+        ]
+      ],
+      "teaches": "樓下做、樓上吃，加一波學生外帶潮；半場換豬排漢堡。四人：兩人煎、一人樓下外帶、一人跑樓上送餐收桌。差別：總驗收，加兩層樓送餐。",
+      "shape": "兩層：樓下廚房與左側外帶窗，樓上內用客席右下缺角，樓梯靠左",
+      "sharedSeam": {
+        "shared": "列 y=7",
+        "cells": [
+          {
+            "at": [
+              0,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              1,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              2,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              3,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              4,
+              7
+            ],
+            "symbol": "X",
+            "role": "樓梯"
+          },
+          {
+            "at": [
+              5,
+              7
+            ],
+            "symbol": "X",
+            "role": "樓梯"
+          },
+          {
+            "at": [
+              6,
+              7
+            ],
+            "symbol": "X",
+            "role": "樓梯"
+          },
+          {
+            "at": [
+              7,
+              7
+            ],
+            "symbol": "X",
+            "role": "樓梯"
+          },
+          {
+            "at": [
+              8,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              9,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              10,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              11,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              12,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              13,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              14,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          },
+          {
+            "at": [
+              15,
+              7
+            ],
+            "symbol": "#",
+            "role": "牆"
+          }
+        ]
+      },
+      "doors": [
+        [
+          4,
+          7
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "floors": [
+        {
+          "name": "1F",
+          "screen": 0
+        },
+        {
+          "name": "2F",
+          "screen": 1
+        }
+      ],
+      "zones": [
+        {
+          "name": "1F",
+          "cell": [
+            1,
+            4
+          ]
+        },
+        {
+          "name": "2F",
+          "cell": [
+            7,
+            10
+          ]
+        }
+      ],
+      "spawns": [
+        [
+          13,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          9,
+          8
+        ],
+        [
+          1,
+          12
+        ]
+      ],
+      "rush": [
+        {
+          "fromSec": 150,
+          "toSec": 190,
+          "gapFactor": 0.6,
+          "flow": "window",
+          "items": 1
+        }
+      ],
+      "dispensers": {
+        "L": [
+          "soy-milk"
+        ],
+        "M": [
+          "black-tea"
+        ]
+      },
+      "drinks": {
+        "L": "soy-milk",
+        "M": "black-tea"
+      }
     }
-   ],
-   "menu": {
-    "max": 6,
-    "items": [
-     "winter-melon-tea",
-     "wonton-soup",
-     "cucumber-salad",
-     "dry-noodles"
-    ]
-   },
-   "seating": {
-    "mode": "auto",
-    "merge": false,
-    "maxGroups": [
-     2,
-     3,
-     3,
-     4
-    ]
-   },
-   "stock": {
-    "start": 3,
-    "cap": 3,
-    "soloStart": 6,
-    "soloCap": 6,
-    "perBox": 3,
-    "pairs": [
-     {
-      "station": [
-       2,
-       0
-      ],
-      "item": "cucumber-salad",
-      "supply": [
-       1,
-       7
-      ]
-     },
-     {
-      "station": [
-       9,
-       0
-      ],
-      "item": "winter-melon-tea",
-      "supply": [
-       12,
-       4
-      ]
-     }
-    ]
-   },
-   "service": "table",
-   "features": {
-    "wash": true,
-    "fire": false
-   },
-   "orderCycle": [
-    [
-     "winter-melon-tea"
-    ],
-    [
-     "wonton-soup"
-    ],
-    [
-     "cucumber-salad"
-    ],
-    [
-     "dry-noodles"
-    ]
-   ],
-   "teaches": "客人自己坐、要端上桌再收碗回來洗。四人：兩人煮（湯、乾麵）、一人洗碗、一人跑桌。差別：從櫃檯變桌邊服務，多了洗碗循環。",
-   "shape": "中央廚房島，三張 2 人桌圍在上方和左右兩側，右下缺角",
-   "spawns": [
-    [
-     1,
-     1
-    ],
-    [
-     5,
-     2
-    ],
-    [
-     11,
-     3
-    ],
-    [
-     4,
-     6
-    ]
-   ],
-   "dispensers": {
-    "L": [
-     "winter-melon-tea"
-    ]
-   },
-   "drinks": {
-    "L": "winter-melon-tea"
-   }
-  },
-  "1-4": {
-   "id": "1-4",
-   "venue": "alley-diner",
-   "index": 4,
-   "name": "後巷廚房",
-   "size": [
-    23,
-    8
-   ],
-   "grid": [
-    "#1C2S=C#RC#RC#L#####E##",
-    "3......=,,,,,,,,,,,,,H#",
-    "S..SC..=,hhh,hh,h,ht,H#",
-    "=......=,ttt,tt,t,,,,H#",
-    "S......,,hhh,hh,h,ht,,#",
-    "S..CS..=,,,,,,,,,,,,,,#",
-    "B......,,,,,,,,,,,,,,,#",
-    "#D=TS=C##UWU#U#########"
-   ],
-   "screens": [
-    [
-     0,
-     0,
-     8,
-     8
-    ],
-    [
-     7,
-     0,
-     16,
-     8
-    ]
-   ],
-   "crates": {
-    "1": "wonton",
-    "2": "scallion",
-    "3": "noodle"
-   },
-   "tables": [
-    {
-     "kind": "solo",
-     "at": [
-      19,
-      2
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 1
-    },
-    {
-     "kind": "long",
-     "at": [
-      9,
-      3
-     ],
-     "size": [
-      3,
-      1
-     ],
-     "seats": 6
-    },
-    {
-     "kind": "long",
-     "at": [
-      13,
-      3
-     ],
-     "size": [
-      2,
-      1
-     ],
-     "seats": 4
-    },
-    {
-     "kind": "round",
-     "at": [
-      16,
-      3
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2
-    },
-    {
-     "kind": "solo",
-     "at": [
-      19,
-      4
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 1
-    }
-   ],
-   "menu": {
-    "max": 6,
-    "items": [
-     "winter-melon-tea",
-     "wonton-soup",
-     "cucumber-salad",
-     "dry-noodles",
-     "century-egg-tofu"
-    ]
-   },
-   "soloRelief": true,
-   "seating": {
-    "mode": "player",
-    "merge": false,
-    "host": [
-     [
-      21,
-      1
-     ],
-     [
-      21,
-      2
-     ],
-     [
-      21,
-      3
-     ]
-    ],
-    "groups": {
-     "1": 0.25,
-     "2": 0.4,
-     "4": 0.25,
-     "6": 0.1
-    },
-    "queueMax": 3,
-    "maxGroups": [
-     3,
-     4,
-     5,
-     6
-    ],
-    "fitTipBonus": 0.1,
-    "dirtyLocks": true,
-    "queuePatience": {
-     "1": 1.4,
-     "other": 1.0
-    }
-   },
-   "stock": {
-    "start": 3,
-    "cap": 3,
-    "soloStart": 6,
-    "soloCap": 6,
-    "perBox": 3,
-    "pairs": [
-     {
-      "station": [
-       8,
-       0
-      ],
-      "item": "cucumber-salad",
-      "supply": [
-       9,
-       7
-      ]
-     },
-     {
-      "station": [
-       11,
-       0
-      ],
-      "item": "century-egg-tofu",
-      "supply": [
-       11,
-       7
-      ]
-     },
-     {
-      "station": [
-       14,
-       0
-      ],
-      "item": "winter-melon-tea",
-      "supply": [
-       13,
-       7
-      ]
-     }
-    ]
-   },
-   "service": "table",
-   "features": {
-    "wash": true,
-    "fire": false
-   },
-   "orderCycle": [
-    [
-     "winter-melon-tea"
-    ],
-    [
-     "wonton-soup"
-    ],
-    [
-     "cucumber-salad"
-    ],
-    [
-     "dry-noodles"
-    ],
-    [
-     "century-egg-tofu"
-    ]
-   ],
-   "teaches": "第一次帶位，大組來時剛好沒大桌就是你的錯。四人：一人專職帶位兼收桌、一人顧冷藏櫃和補貨、兩人煮湯麵。差別：玩家決定客人坐哪，有四種桌型要取捨。",
-   "shape": "左右兩區：左邊後巷廚房，右邊內用大廳，冷盤和外場飲料都在內用區",
-   "sharedSeam": {
-    "shared": "欄 x=7",
-    "cells": [
-     {
-      "at": [
-       7,
-       0
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       7,
-       1
-      ],
-      "symbol": "=",
-      "role": "出餐檯／傳遞檯"
-     },
-     {
-      "at": [
-       7,
-       2
-      ],
-      "symbol": "=",
-      "role": "出餐檯／傳遞檯"
-     },
-     {
-      "at": [
-       7,
-       3
-      ],
-      "symbol": "=",
-      "role": "出餐檯／傳遞檯"
-     },
-     {
-      "at": [
-       7,
-       4
-      ],
-      "symbol": ",",
-      "role": "外場走道／門口"
-     },
-     {
-      "at": [
-       7,
-       5
-      ],
-      "symbol": "=",
-      "role": "出餐檯／傳遞檯"
-     },
-     {
-      "at": [
-       7,
-       6
-      ],
-      "symbol": ",",
-      "role": "外場走道／門口"
-     },
-     {
-      "at": [
-       7,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     }
-    ]
-   },
-   "doors": [
-    [
-     7,
-     4
-    ],
-    [
-     7,
-     6
-    ]
-   ],
-   "screenNames": [
-    {
-     "name": "廚房",
-     "screen": 0
-    },
-    {
-     "name": "內用",
-     "screen": 1
-    }
-   ],
-   "zones": [
-    {
-     "name": "廚房",
-     "cell": [
-      1,
-      4
-     ]
-    },
-    {
-     "name": "內用",
-     "cell": [
-      20,
-      4
-     ]
-    }
-   ],
-   "spawns": [
-    [
-     2,
-     3
-    ],
-    [
-     11,
-     1
-    ],
-    [
-     7,
-     4
-    ],
-    [
-     10,
-     6
-    ]
-   ],
-   "dispensers": {
-    "L": [
-     "winter-melon-tea"
-    ]
-   },
-   "drinks": {
-    "L": "winter-melon-tea"
-   }
-  },
-  "1-5": {
-   "id": "1-5",
-   "venue": "alley-diner",
-   "index": 5,
-   "name": "樓中樓",
-   "size": [
-    16,
-    15
-   ],
-   "grid": [
-    "#1C2S3##R#L#UE##",
-    "S......=,,,,,,H#",
-    "=..SC..,,,,th,H#",
-    "S......=,h,,,,H#",
-    "=..CS..=,t,,,,H#",
-    "C......,,h,th,,U",
-    "T..WBD.=,,,,,,,#",
-    "#VV########XXXX#",
-    "R,,,,,,,,,,,,,,#",
-    "C,hhh,,,,,,,h,,L",
-    "R,ttt,,,,,,,t,,#",
-    "C,hhh,,hh,,,h,,#",
-    "#,,,,,,tt,,,,,,#",
-    "##U#U,,hh,,,,,,U",
-    "____#=###=######"
-   ],
-   "screens": [
-    [
-     0,
-     0,
-     16,
-     8
-    ],
-    [
-     0,
-     7,
-     16,
-     8
-    ]
-   ],
-   "crates": {
-    "1": "wonton",
-    "2": "scallion",
-    "3": "noodle"
-   },
-   "tables": [
-    {
-     "kind": "solo",
-     "at": [
-      11,
-      2
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 1,
-     "floor": "1F"
-    },
-    {
-     "kind": "round",
-     "at": [
-      9,
-      4
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2,
-     "floor": "1F"
-    },
-    {
-     "kind": "solo",
-     "at": [
-      11,
-      5
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 1,
-     "floor": "1F"
-    },
-    {
-     "kind": "long",
-     "at": [
-      2,
-      10
-     ],
-     "size": [
-      3,
-      1
-     ],
-     "seats": 6,
-     "floor": "2F"
-    },
-    {
-     "kind": "round",
-     "at": [
-      12,
-      10
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2,
-     "floor": "2F"
-    },
-    {
-     "kind": "long",
-     "at": [
-      7,
-      12
-     ],
-     "size": [
-      2,
-      1
-     ],
-     "seats": 4,
-     "floor": "2F"
-    }
-   ],
-   "menu": {
-    "max": 6,
-    "items": [
-     "winter-melon-tea",
-     "wonton-soup",
-     "cucumber-salad",
-     "dry-noodles",
-     "century-egg-tofu",
-     "edamame"
-    ]
-   },
-   "soloRelief": true,
-   "seating": {
-    "mode": "player",
-    "merge": false,
-    "host": [
-     [
-      14,
-      1
-     ],
-     [
-      14,
-      2
-     ],
-     [
-      14,
-      3
-     ],
-     [
-      14,
-      4
-     ]
-    ],
-    "groups": {
-     "1": 0.25,
-     "2": 0.4,
-     "4": 0.23,
-     "6": 0.12
-    },
-    "queueMax": 4,
-    "maxGroups": [
-     3,
-     5,
-     6,
-     7
-    ],
-    "fitTipBonus": 0.1,
-    "dirtyLocks": true
-   },
-   "stock": {
-    "start": 3,
-    "cap": 3,
-    "soloStart": 6,
-    "soloCap": 6,
-    "perBox": 3,
-    "pairs": [
-     {
-      "station": [
-       8,
-       0
-      ],
-      "item": "edamame",
-      "supply": [
-       12,
-       0
-      ]
-     },
-     {
-      "station": [
-       10,
-       0
-      ],
-      "item": "winter-melon-tea",
-      "supply": [
-       15,
-       5
-      ]
-     },
-     {
-      "station": [
-       0,
-       8
-      ],
-      "item": "cucumber-salad",
-      "supply": [
-       2,
-       13
-      ]
-     },
-     {
-      "station": [
-       0,
-       10
-      ],
-      "item": "century-egg-tofu",
-      "supply": [
-       4,
-       13
-      ]
-     },
-     {
-      "station": [
-       15,
-       9
-      ],
-      "item": "winter-melon-tea",
-      "supply": [
-       15,
-       13
-      ]
-     }
-    ]
-   },
-   "service": "table",
-   "features": {
-    "wash": true,
-    "fire": false
-   },
-   "orderCycle": [
-    [
-     "winter-melon-tea"
-    ],
-    [
-     "wonton-soup"
-    ],
-    [
-     "cucumber-salad"
-    ],
-    [
-     "dry-noodles"
-    ],
-    [
-     "century-egg-tofu"
-    ],
-    [
-     "edamame"
-    ]
-   ],
-   "teaches": "樓上樓下都有桌，帶位要決定往上還往下送。四人：一人樓下帶位、一人樓上收桌送冷盤、兩人樓下煮。差別：多了上下樓與菜梯。",
-   "shape": "兩層樓：1F 左廚右小桌，2F 桌子錯開擺，冷藏櫃和倉庫都在左側，樓梯在右",
-   "sharedSeam": {
-    "shared": "列 y=7",
-    "cells": [
-     {
-      "at": [
-       0,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       1,
-       7
-      ],
-      "symbol": "V",
-      "role": "送菜梯"
-     },
-     {
-      "at": [
-       2,
-       7
-      ],
-      "symbol": "V",
-      "role": "送菜梯"
-     },
-     {
-      "at": [
-       3,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       4,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       5,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       6,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       7,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       8,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       9,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       10,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       11,
-       7
-      ],
-      "symbol": "X",
-      "role": "樓梯"
-     },
-     {
-      "at": [
-       12,
-       7
-      ],
-      "symbol": "X",
-      "role": "樓梯"
-     },
-     {
-      "at": [
-       13,
-       7
-      ],
-      "symbol": "X",
-      "role": "樓梯"
-     },
-     {
-      "at": [
-       14,
-       7
-      ],
-      "symbol": "X",
-      "role": "樓梯"
-     },
-     {
-      "at": [
-       15,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     }
-    ]
-   },
-   "doors": [
-    [
-     11,
-     7
-    ],
-    [
-     12,
-     7
-    ],
-    [
-     13,
-     7
-    ],
-    [
-     14,
-     7
-    ]
-   ],
-   "floors": [
-    {
-     "name": "1F",
-     "screen": 0
-    },
-    {
-     "name": "2F",
-     "screen": 1
-    }
-   ],
-   "zones": [
-    {
-     "name": "1F",
-     "cell": [
-      13,
-      3
-     ]
-    },
-    {
-     "name": "2F",
-     "cell": [
-      11,
-      10
-     ]
-    }
-   ],
-   "spawns": [
-    [
-     5,
-     3
-    ],
-    [
-     11,
-     4
-    ],
-    [
-     1,
-     9
-    ],
-    [
-     6,
-     12
-    ]
-   ],
-   "dispensers": {
-    "L": [
-     "winter-melon-tea"
-    ]
-   },
-   "drinks": {
-    "L": "winter-melon-tea"
-   }
-  },
-  "1-6": {
-   "id": "1-6",
-   "venue": "alley-diner",
-   "index": 6,
-   "name": "巷口黃金夜",
-   "size": [
-    16,
-    15
-   ],
-   "grid": [
-    "__#3C1####E#R#L#",
-    "__#...=HHH,,,,,#",
-    "###...=H,,,,hh,#",
-    "2......,,h,,tt,U",
-    "W..SC..,,t,,hh,U",
-    "S.B....,,h,,,,,=",
-    "D...T4=,,,,,,,,#",
-    "#VV########XXXX#",
-    "#,,,,,,,,,,,,,,#",
-    "#,ht,,,,,,,,,h,#",
-    "#,,,,,hhh,,,,t,#",
-    "#,,,,,ttt,,,,h,#",
-    "#,ht,,hhh,,,####",
-    "#,,,,,,,,,,,#___",
-    "#RCRC#L#UUU##___"
-   ],
-   "screens": [
-    [
-     0,
-     0,
-     16,
-     8
-    ],
-    [
-     0,
-     7,
-     16,
-     8
-    ]
-   ],
-   "crates": {
-    "1": "wonton",
-    "2": "scallion",
-    "3": "noodle",
-    "4": "beef"
-   },
-   "tables": [
-    {
-     "kind": "long",
-     "at": [
-      12,
-      3
-     ],
-     "size": [
-      2,
-      1
-     ],
-     "seats": 4,
-     "floor": "1F"
-    },
-    {
-     "kind": "round",
-     "at": [
-      9,
-      4
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2,
-     "floor": "1F"
-    },
-    {
-     "kind": "solo",
-     "at": [
-      3,
-      9
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 1,
-     "floor": "2F"
-    },
-    {
-     "kind": "round",
-     "at": [
-      13,
-      10
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2,
-     "floor": "2F"
-    },
-    {
-     "kind": "long",
-     "at": [
-      6,
-      11
-     ],
-     "size": [
-      3,
-      1
-     ],
-     "seats": 6,
-     "floor": "2F",
-     "feastTable": true
-    },
-    {
-     "kind": "solo",
-     "at": [
-      3,
-      12
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 1,
-     "floor": "2F"
-    }
-   ],
-   "menu": {
-    "max": 6,
-    "items": [
-     "winter-melon-tea",
-     "wonton-soup",
-     "cucumber-salad",
-     "dry-noodles",
-     "century-egg-tofu",
-     "edamame"
-    ],
-    "swapAtSec": 120,
-    "swapItems": [
-     "winter-melon-tea",
-     "wonton-soup",
-     "cucumber-salad",
-     "beef-noodles",
-     "century-egg-tofu",
-     "edamame"
-    ]
-   },
-   "change": {
-    "atSec": 120,
-    "orderCycle": [
-     [
-      "winter-melon-tea"
-     ],
-     [
-      "wonton-soup"
-     ],
-     [
-      "cucumber-salad"
-     ],
-     [
-      "beef-noodles"
-     ],
-     [
-      "century-egg-tofu"
-     ],
-     [
-      "edamame"
-     ]
-    ]
-   },
-   "soloRelief": true,
-   "seating": {
-    "mode": "player",
-    "merge": false,
-    "host": [
-     [
-      7,
-      1
-     ],
-     [
-      8,
-      1
-     ],
-     [
-      9,
-      1
-     ],
-     [
-      7,
-      2
-     ]
-    ],
-    "groups": {
-     "1": 0.25,
-     "2": 0.4,
-     "4": 0.25,
-     "6": 0.1
-    },
-    "queueMax": 4,
-    "maxGroups": [
-     3,
-     5,
-     6,
-     7
-    ],
-    "fitTipBonus": 0.1,
-    "dirtyLocks": true
-   },
-   "stock": {
-    "start": 3,
-    "cap": 3,
-    "soloStart": 6,
-    "soloCap": 6,
-    "perBox": 3,
-    "pairs": [
-     {
-      "station": [
-       12,
-       0
-      ],
-      "item": "edamame",
-      "supply": [
-       15,
-       3
-      ]
-     },
-     {
-      "station": [
-       14,
-       0
-      ],
-      "item": "winter-melon-tea",
-      "supply": [
-       15,
-       4
-      ]
-     },
-     {
-      "station": [
-       1,
-       14
-      ],
-      "item": "cucumber-salad",
-      "supply": [
-       8,
-       14
-      ]
-     },
-     {
-      "station": [
-       3,
-       14
-      ],
-      "item": "century-egg-tofu",
-      "supply": [
-       9,
-       14
-      ]
-     },
-     {
-      "station": [
-       6,
-       14
-      ],
-      "item": "winter-melon-tea",
-      "supply": [
-       10,
-       14
-      ]
-     }
-    ]
-   },
-   "service": "table",
-   "features": {
-    "wash": true,
-    "fire": false
-   },
-   "orderCycle": [
-    [
-     "winter-melon-tea"
-    ],
-    [
-     "wonton-soup"
-    ],
-    [
-     "cucumber-salad"
-    ],
-    [
-     "dry-noodles"
-    ],
-    [
-     "century-egg-tofu"
-    ],
-    [
-     "edamame"
-    ]
-   ],
-   "teaches": "辦桌客一道接一道上，整桌吃完才出下一道，其他客人同時在等。四人：一人顧辦桌三道、一人帶位收桌、兩人煮（半場換成牛肉麵）。差別：總驗收，加辦桌和半場換菜。",
-   "shape": "兩層樓：1F 左上缺角、右下 2 人與 4 人桌，2F 右下切角，6 人辦桌桌居中；右大樓梯、左菜梯",
-   "sharedSeam": {
-    "shared": "列 y=7",
-    "cells": [
-     {
-      "at": [
-       0,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       1,
-       7
-      ],
-      "symbol": "V",
-      "role": "送菜梯"
-     },
-     {
-      "at": [
-       2,
-       7
-      ],
-      "symbol": "V",
-      "role": "送菜梯"
-     },
-     {
-      "at": [
-       3,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       4,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       5,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       6,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       7,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       8,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       9,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       10,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       11,
-       7
-      ],
-      "symbol": "X",
-      "role": "樓梯"
-     },
-     {
-      "at": [
-       12,
-       7
-      ],
-      "symbol": "X",
-      "role": "樓梯"
-     },
-     {
-      "at": [
-       13,
-       7
-      ],
-      "symbol": "X",
-      "role": "樓梯"
-     },
-     {
-      "at": [
-       14,
-       7
-      ],
-      "symbol": "X",
-      "role": "樓梯"
-     },
-     {
-      "at": [
-       15,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     }
-    ]
-   },
-   "doors": [
-    [
-     11,
-     7
-    ],
-    [
-     12,
-     7
-    ],
-    [
-     13,
-     7
-    ],
-    [
-     14,
-     7
-    ]
-   ],
-   "floors": [
-    {
-     "name": "1F",
-     "screen": 0
-    },
-    {
-     "name": "2F",
-     "screen": 1
-    }
-   ],
-   "zones": [
-    {
-     "name": "1F",
-     "cell": [
-      5,
-      4
-     ]
-    },
-    {
-     "name": "2F",
-     "cell": [
-      10,
-      10
-     ]
-    }
-   ],
-   "spawns": [
-    [
-     5,
-     4
-    ],
-    [
-     8,
-     5
-    ],
-    [
-     5,
-     9
-    ],
-    [
-     5,
-     12
-    ]
-   ],
-   "feast": {
-    "atSec": 80,
-    "size": 6,
-    "table": 4,
-    "courses": [
-     [
-      "cucumber-salad",
-      2
-     ],
-     [
-      "wonton-soup",
-      2
-     ],
-     [
-      "main",
-      2
-     ]
-    ],
-    "mainBeforeChange": "dry-noodles",
-    "mainAfterChange": "beef-noodles",
-    "eatSec": 12,
-    "coursePatience": 70,
-    "maxConcurrent": 1,
-    "regularIntervalMulWhileActive": 1.4,
-    "bonusMul": 2.0
-   },
-   "dispensers": {
-    "L": [
-     "winter-melon-tea"
-    ]
-   },
-   "drinks": {
-    "L": "winter-melon-tea"
-   }
-  },
-  "2-1": {
-   "id": "2-1",
-   "venue": "breakfast-shop",
-   "index": 1,
-   "name": "鐵門拉開",
-   "size": [
-    13,
-    6
-   ],
-   "grid": [
-    "#1=2=C=D=L=T#",
-    "G...........#",
-    "=...GG..C...E",
-    "G...........#",
-    "#C..........#",
-    "##=P=P=P=####"
-   ],
-   "screens": [
-    [
-     0,
-     0,
-     13,
-     6
-    ]
-   ],
-   "crates": {
-    "1": "toast",
-    "2": "lettuce"
-   },
-   "tables": [],
-   "menu": {
-    "max": 6,
-    "items": [
-     "soy-milk",
-     "sandwich"
-    ]
-   },
-   "window": [
-    [
-     3,
-     5
-    ],
-    [
-     5,
-     5
-    ],
-    [
-     7,
-     5
-    ]
-   ],
-   "seating": {
-    "mode": "self",
-    "merge": false
-   },
-   "service": "counter",
-   "features": {
-    "wash": false,
-    "fire": false
-   },
-   "orderCycle": [
-    [
-     "soy-milk"
-    ],
-    [
-     "sandwich"
-    ]
-   ],
-   "teaches": "吐司要烤、生菜要切，煎台放太久會焦。四人：兩人烤吐司、一人切生菜組裝、一人倒豆漿出窗口。差別：新店，新的焦掉節奏。",
-   "shape": "窄長鐵皮店：窗口排在下方，煎台在左側與中間",
-   "spawns": [
-    [
-     5,
-     1
-    ],
-    [
-     7,
-     2
-    ],
-    [
-     6,
-     3
-    ],
-    [
-     7,
-     4
-    ]
-   ],
-   "dispensers": {
-    "L": [
-     "soy-milk"
-    ]
-   },
-   "drinks": {
-    "L": "soy-milk"
-   }
-  },
-  "2-2": {
-   "id": "2-2",
-   "venue": "breakfast-shop",
-   "index": 2,
-   "name": "早八的隊伍",
-   "size": [
-    13,
-    8
-   ],
-   "grid": [
-    "###E#L#####__",
-    "#,,,,,,,,,#__",
-    "#,hth,hth,#__",
-    "#,,,,,,,,,#__",
-    "#,D====,=T=##",
-    "P...........A",
-    "P...........G",
-    "#1G2C3A4=C=##"
-   ],
-   "screens": [
-    [
-     0,
-     0,
-     13,
-     8
-    ]
-   ],
-   "crates": {
-    "1": "toast",
-    "2": "lettuce",
-    "3": "rice",
-    "4": "pork-floss"
-   },
-   "tables": [
-    {
-     "kind": "round",
-     "at": [
-      3,
-      2
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2
-    },
-    {
-     "kind": "round",
-     "at": [
-      7,
-      2
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2
-    }
-   ],
-   "menu": {
-    "max": 6,
-    "items": [
-     "soy-milk",
-     "sandwich",
-     "rice-ball"
-    ]
-   },
-   "flow": {
-    "window": 0.7,
-    "dine": 0.3
-   },
-   "window": [
-    [
-     0,
-     5
-    ],
-    [
-     0,
-     6
-    ]
-   ],
-   "seating": {
-    "mode": "self",
-    "merge": false,
-    "maxGroups": [
-     1,
-     2,
-     2,
-     2
-    ]
-   },
-   "service": "table",
-   "features": {
-    "wash": false,
-    "fire": false
-   },
-   "orderCycle": [
-    [
-     "soy-milk"
-    ],
-    [
-     "sandwich"
-    ],
-    [
-     "rice-ball"
-    ]
-   ],
-   "teaches": "包飯糰變成獨立的一站，第一次有內用。四人：一人包飯糰、一人烤吐司、一人切生菜、一人出餐送內用。差別：店型不同，多了組裝站與內用。",
-   "shape": "上客席、下廚房的橫向店面，右上缺一個方口",
-   "spawns": [
-    [
-     6,
-     5
-    ],
-    [
-     7,
-     6
-    ],
-    [
-     6,
-     1
-    ],
-    [
-     6,
-     3
-    ]
-   ],
-   "dispensers": {
-    "L": [
-     "soy-milk"
-    ]
-   },
-   "drinks": {
-    "L": "soy-milk"
-   }
-  },
-  "2-3": {
-   "id": "2-3",
-   "venue": "breakfast-shop",
-   "index": 3,
-   "name": "路邊機車",
-   "size": [
-    16,
-    8
-   ],
-   "grid": [
-    "___#P#P##E######",
-    "__#,,,,,,,,,,,,#",
-    "__k,,hth,,,hth,#",
-    "__#,,,,,,,,,,,,#",
-    "__k,,,,,L=M=...G",
-    "__#,,,,,..GG...A",
-    "__####TD.......4",
-    "_______#1C2G3AC#"
-   ],
-   "screens": [
-    [
-     0,
-     0,
-     16,
-     8
-    ]
-   ],
-   "crates": {
-    "1": "toast",
-    "2": "lettuce",
-    "3": "rice",
-    "4": "pork-floss"
-   },
-   "tables": [
-    {
-     "kind": "round",
-     "at": [
-      6,
-      2
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2
-    },
-    {
-     "kind": "round",
-     "at": [
-      12,
-      2
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2
-    }
-   ],
-   "menu": {
-    "max": 6,
-    "items": [
-     "soy-milk",
-     "black-tea",
-     "sandwich",
-     "rice-ball"
-    ]
-   },
-   "flow": {
-    "window": 0.4,
-    "dine": 0.25,
-    "curb": 0.35
-   },
-   "window": [
-    [
-     4,
-     0
-    ],
-    [
-     6,
-     0
-    ]
-   ],
-   "seating": {
-    "mode": "self",
-    "merge": false,
-    "maxGroups": [
-     1,
-     2,
-     2,
-     2
-    ]
-   },
-   "service": "table",
-   "features": {
-    "wash": false,
-    "fire": false
-   },
-   "orderCycle": [
-    [
-     "soy-milk"
-    ],
-    [
-     "black-tea"
-    ],
-    [
-     "sandwich"
-    ],
-    [
-     "rice-ball"
-    ]
-   ],
-   "teaches": "機車停在路邊不下車，要有人拿袋子衝出去。四人：兩人做餐、一人顧窗口和內用、一人專跑路邊機車。差別：多了店外的送餐目標。",
-   "shape": "左側整排路邊街道，兩格機車停靠格；客席在上方，廚房在右下",
-   "spawns": [
-    [
-     13,
-     5
-    ],
-    [
-     8,
-     1
-    ],
-    [
-     4,
-     3
-    ],
-    [
-     6,
-     4
-    ]
-   ],
-   "curb": {
-    "cells": [
-     [
-      2,
-      2
-     ],
-     [
-      2,
-      4
-     ]
-    ],
-    "patienceSec": 45,
-    "items": [
-     1,
-     2
-    ]
-   },
-   "dispensers": {
-    "L": [
-     "soy-milk"
-    ],
-    "M": [
-     "black-tea"
-    ]
-   },
-   "drinks": {
-    "L": "soy-milk",
-    "M": "black-tea"
-   }
-  },
-  "2-4": {
-   "id": "2-4",
-   "venue": "breakfast-shop",
-   "index": 4,
-   "name": "前後場",
-   "size": [
-    16,
-    8
-   ],
-   "grid": [
-    "####E####TLPPGG#",
-    "#,,,,,,,,,.....M",
-    "#,hh,hth,,..GG.=",
-    "#,tt,,,,,,.....G",
-    "#,hh,,,,,====..D",
-    "####,hth,C.....4",
-    "___#,,,,,#.....5",
-    "___#######1C2A3#"
-   ],
-   "screens": [
-    [
-     0,
-     0,
-     16,
-     8
-    ]
-   ],
-   "crates": {
-    "1": "toast",
-    "2": "lettuce",
-    "3": "rice",
-    "4": "pork-floss",
-    "5": "hash-brown"
-   },
-   "tables": [
-    {
-     "kind": "round",
-     "at": [
-      6,
-      2
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2
-    },
-    {
-     "kind": "long",
-     "at": [
-      2,
-      3
-     ],
-     "size": [
-      2,
-      1
-     ],
-     "seats": 4
-    },
-    {
-     "kind": "round",
-     "at": [
-      6,
-      5
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2
-    }
-   ],
-   "menu": {
-    "max": 6,
-    "items": [
-     "soy-milk",
-     "black-tea",
-     "sandwich",
-     "rice-ball",
-     "hash-brown"
-    ]
-   },
-   "flow": {
-    "window": 0.6,
-    "dine": 0.4
-   },
-   "window": [
-    [
-     11,
-     0
-    ],
-    [
-     12,
-     0
-    ]
-   ],
-   "soloRelief": true,
-   "seating": {
-    "mode": "self",
-    "merge": false,
-    "maxGroups": [
-     2,
-     2,
-     3,
-     3
-    ]
-   },
-   "service": "table",
-   "features": {
-    "wash": false,
-    "fire": false
-   },
-   "orderCycle": [
-    [
-     "soy-milk"
-    ],
-    [
-     "black-tea"
-    ],
-    [
-     "sandwich"
-    ],
-    [
-     "rice-ball"
-    ],
-    [
-     "hash-brown"
-    ]
-   ],
-   "teaches": "後場備料、前場煎，靠出餐口傳；人手怎麼分前後是重點。四人：後場兩人（切、包），前場兩人（煎、出餐）。差別：第一次早餐分兩區分工。",
-   "shape": "左客席、右上前場、右下後場，左下缺角，前場與後場入口各兩格寬",
-   "spawns": [
-    [
-     11,
-     2
-    ],
-    [
-     12,
-     6
-    ],
-    [
-     4,
-     2
-    ],
-    [
-     4,
-     5
-    ]
-   ],
-   "dispensers": {
-    "L": [
-     "soy-milk"
-    ],
-    "M": [
-     "black-tea"
-    ]
-   },
-   "drinks": {
-    "L": "soy-milk",
-    "M": "black-tea"
-   }
-  },
-  "2-5": {
-   "id": "2-5",
-   "venue": "breakfast-shop",
-   "index": 5,
-   "name": "校門口",
-   "size": [
-    17,
-    8
-   ],
-   "grid": [
-    "#1G2C3A4A########",
-    "5........#,,,,,,#",
-    "G.........,,,,,,#",
-    "6..GG....#,,JJ,,#",
-    "G..AN.=..#,,,,,,#",
-    "7.......=#,,,,###",
-    "C.........,,,,#__",
-    "#LMD=TPPE######__"
-   ],
-   "screens": [
-    [
-     0,
-     0,
-     10,
-     8
-    ],
-    [
-     9,
-     0,
-     8,
-     8
-    ]
-   ],
-   "crates": {
-    "1": "toast",
-    "2": "lettuce",
-    "3": "rice",
-    "4": "pork-floss",
-    "5": "hash-brown",
-    "6": "pancake",
-    "7": "egg"
-   },
-   "tables": [],
-   "menu": {
-    "max": 6,
-    "items": [
-     "soy-milk",
-     "black-tea",
-     "sandwich",
-     "rice-ball",
-     "hash-brown",
-     "scallion-pancake"
-    ]
-   },
-   "window": [
-    [
-     6,
-     7
-    ],
-    [
-     7,
-     7
-    ]
-   ],
-   "soloRelief": true,
-   "seating": {
-    "mode": "self",
-    "merge": false
-   },
-   "service": "counter",
-   "features": {
-    "wash": false,
-    "fire": false
-   },
-   "orderCycle": [
-    [
-     "soy-milk"
-    ],
-    [
-     "black-tea"
-    ],
-    [
-     "sandwich"
-    ],
-    [
-     "rice-ball"
-    ],
-    [
-     "hash-brown"
-    ],
-    [
-     "scallion-pancake"
-    ]
-   ],
-   "teaches": "上課鐘倒數，學生一波衝來，要先做好一批搬到攤位。四人：兩人做餐、一人搬貨顧攤位、一人顧店面客人。差別：有時間壓力的「預先備貨」。",
-   "shape": "左店面中段放備餐檯，右校門口攤位",
-   "sharedSeam": {
-    "shared": "欄 x=9",
-    "cells": [
-     {
-      "at": [
-       9,
-       0
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       9,
-       1
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       9,
-       2
-      ],
-      "symbol": ".",
-      "role": "走道／門口"
-     },
-     {
-      "at": [
-       9,
-       3
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       9,
-       4
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       9,
-       5
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       9,
-       6
-      ],
-      "symbol": ".",
-      "role": "走道／門口"
-     },
-     {
-      "at": [
-       9,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     }
-    ]
-   },
-   "doors": [
-    [
-     9,
-     2
-    ],
-    [
-     9,
-     6
-    ]
-   ],
-   "screenNames": [
-    {
-     "name": "店面",
-     "screen": 0
-    },
-    {
-     "name": "校門口",
-     "screen": 1
-    }
-   ],
-   "zones": [
-    {
-     "name": "店面",
-     "cell": [
-      8,
-      3
-     ]
-    },
-    {
-     "name": "校門口",
-     "cell": [
-      15,
-      3
-     ]
-    }
-   ],
-   "spawns": [
-    [
-     1,
-     2
-    ],
-    [
-     1,
-     5
-    ],
-    [
-     11,
-     1
-    ],
-    [
-     15,
-     4
-    ]
-   ],
-   "bell": {
-    "prep": [
-     [
-      4,
-      4
-     ]
-    ],
-    "stall": [
-     [
-      12,
-      3
-     ],
-     [
-      13,
-      3
-     ]
-    ],
-    "atSec": [
-     110,
-     225
-    ],
-    "countdownSec": 40,
-    "stallItems": [
-     "rice-ball",
-     "soy-milk",
-     "sandwich"
-    ],
-    "wave": [
-     5,
-     7,
-     9,
-     11
-    ],
-    "stallCap": 6,
-    "carryMax": 3
-   },
-   "dispensers": {
-    "L": [
-     "soy-milk"
-    ],
-    "M": [
-     "black-tea"
-    ]
-   },
-   "drinks": {
-    "L": "soy-milk",
-    "M": "black-tea"
-   }
-  },
-  "2-6": {
-   "id": "2-6",
-   "venue": "breakfast-shop",
-   "index": 6,
-   "name": "週末早午餐",
-   "size": [
-    16,
-    15
-   ],
-   "grid": [
-    "#L=M=8G9G4A5G67#",
-    "P,,,...........A",
-    "P,,,..D=..C=A..3",
-    "#,,,=..........C",
-    "E,,,,DT,..GG=..2",
-    "#,,,,,,,,......G",
-    "#,,,,,,,,......1",
-    "####XXXX########",
-    "#,,,,,,,,,,,,,,#",
-    "#,,,,,,,,th,,,,#",
-    "#,hh,,h,,,,,ht,#",
-    "T,tt,,t,,,,,####",
-    "#,hh,,h,,hth#___",
-    "#,,,,,,,,,,,#___",
-    "#############___"
-   ],
-   "screens": [
-    [
-     0,
-     0,
-     16,
-     8
-    ],
-    [
-     0,
-     7,
-     16,
-     8
-    ]
-   ],
-   "crates": {
-    "1": "toast",
-    "2": "lettuce",
-    "3": "rice",
-    "4": "pork-floss",
-    "5": "hash-brown",
-    "6": "pancake",
-    "7": "egg",
-    "8": "bun",
-    "9": "pork"
-   },
-   "tables": [
-    {
-     "kind": "solo",
-     "at": [
-      9,
-      9
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 1,
-     "floor": "2F"
-    },
-    {
-     "kind": "solo",
-     "at": [
-      13,
-      10
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 1,
-     "floor": "2F"
-    },
-    {
-     "kind": "long",
-     "at": [
-      2,
-      11
-     ],
-     "size": [
-      2,
-      1
-     ],
-     "seats": 4,
-     "floor": "2F"
-    },
-    {
-     "kind": "round",
-     "at": [
-      6,
-      11
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2,
-     "floor": "2F"
-    },
-    {
-     "kind": "round",
-     "at": [
-      10,
-      12
-     ],
-     "size": [
-      1,
-      1
-     ],
-     "seats": 2,
-     "floor": "2F"
-    }
-   ],
-   "menu": {
-    "max": 6,
-    "items": [
-     "soy-milk",
-     "black-tea",
-     "sandwich",
-     "rice-ball",
-     "hash-brown",
-     "scallion-pancake"
-    ],
-    "swapAtSec": 120,
-    "swapItems": [
-     "soy-milk",
-     "black-tea",
-     "sandwich",
-     "rice-ball",
-     "pork-burger",
-     "scallion-pancake"
-    ]
-   },
-   "change": {
-    "atSec": 120,
-    "orderCycle": [
-     [
-      "soy-milk"
-     ],
-     [
-      "black-tea"
-     ],
-     [
-      "sandwich"
-     ],
-     [
-      "rice-ball"
-     ],
-     [
-      "pork-burger"
-     ],
-     [
-      "scallion-pancake"
-     ]
-    ]
-   },
-   "flow": {
-    "window": 0.55,
-    "dine": 0.45
-   },
-   "window": [
-    [
-     0,
-     1
-    ],
-    [
-     0,
-     2
-    ]
-   ],
-   "soloRelief": true,
-   "seating": {
-    "mode": "self",
-    "merge": false,
-    "maxGroups": [
-     2,
-     3,
-     4,
-     5
-    ]
-   },
-   "service": "table",
-   "features": {
-    "wash": false,
-    "fire": false
-   },
-   "orderCycle": [
-    [
-     "soy-milk"
-    ],
-    [
-     "black-tea"
-    ],
-    [
-     "sandwich"
-    ],
-    [
-     "rice-ball"
-    ],
-    [
-     "hash-brown"
-    ],
-    [
-     "scallion-pancake"
-    ]
-   ],
-   "teaches": "樓下做、樓上吃，加一波學生外帶潮；半場換豬排漢堡。四人：兩人煎、一人樓下外帶、一人跑樓上送餐收桌。差別：總驗收，加兩層樓送餐。",
-   "shape": "兩層：樓下廚房與左側外帶窗，樓上內用客席右下缺角，樓梯靠左",
-   "sharedSeam": {
-    "shared": "列 y=7",
-    "cells": [
-     {
-      "at": [
-       0,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       1,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       2,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       3,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       4,
-       7
-      ],
-      "symbol": "X",
-      "role": "樓梯"
-     },
-     {
-      "at": [
-       5,
-       7
-      ],
-      "symbol": "X",
-      "role": "樓梯"
-     },
-     {
-      "at": [
-       6,
-       7
-      ],
-      "symbol": "X",
-      "role": "樓梯"
-     },
-     {
-      "at": [
-       7,
-       7
-      ],
-      "symbol": "X",
-      "role": "樓梯"
-     },
-     {
-      "at": [
-       8,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       9,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       10,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       11,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       12,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       13,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       14,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     },
-     {
-      "at": [
-       15,
-       7
-      ],
-      "symbol": "#",
-      "role": "牆"
-     }
-    ]
-   },
-   "doors": [
-    [
-     4,
-     7
-    ],
-    [
-     5,
-     7
-    ],
-    [
-     6,
-     7
-    ],
-    [
-     7,
-     7
-    ]
-   ],
-   "floors": [
-    {
-     "name": "1F",
-     "screen": 0
-    },
-    {
-     "name": "2F",
-     "screen": 1
-    }
-   ],
-   "zones": [
-    {
-     "name": "1F",
-     "cell": [
-      1,
-      4
-     ]
-    },
-    {
-     "name": "2F",
-     "cell": [
-      7,
-      10
-     ]
-    }
-   ],
-   "spawns": [
-    [
-     13,
-     2
-    ],
-    [
-     2,
-     3
-    ],
-    [
-     9,
-     8
-    ],
-    [
-     1,
-     12
-    ]
-   ],
-   "rush": [
-    {
-     "fromSec": 150,
-     "toSec": 190,
-     "gapFactor": 0.6,
-     "flow": "window",
-     "items": 1
-    }
-   ],
-   "dispensers": {
-    "L": [
-     "soy-milk"
-    ],
-    "M": [
-     "black-tea"
-    ]
-   },
-   "drinks": {
-    "L": "soy-milk",
-    "M": "black-tea"
-   }
   }
- }
 }

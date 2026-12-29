@@ -10,7 +10,7 @@
   "grid": [
     "####E####TLPPGG#",
     "#,,,,,,,,,.....M",
-    "#,hh,hth,,..GG.=",
+    "#,hh,hth,,..GG.6",
     "#,tt,,,,,,.....G",
     "#,hh,,,,,====..D",
     "####,hth,C.....4",
@@ -22,7 +22,8 @@
     "2": "lettuce",
     "3": "rice",
     "4": "pork-floss",
-    "5": "hash-brown"
+    "5": "crepe-skin",
+    "6": "egg"
   },
   "spawns": [
     [
@@ -84,7 +85,7 @@
       "rice-ball"
     ],
     [
-      "hash-brown"
+      "egg-crepe"
     ]
   ],
   "menu": {
@@ -161,35 +162,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        110,
-        180,
-        330
+        120,
+        200,
+        340
       ],
-      "fullScore": 365
+      "fullScore": 405
     },
     "2": {
       "thresholds": [
-        225,
-        375,
-        640
+        250,
+        415,
+        690
       ],
-      "fullScore": 750
+      "fullScore": 830
     },
     "3": {
       "thresholds": [
-        305,
-        505,
-        885
+        340,
+        565,
+        945
       ],
-      "fullScore": 1015
+      "fullScore": 1130
     },
     "4": {
       "thresholds": [
-        445,
-        740,
-        1340
+        490,
+        820,
+        1365
       ],
-      "fullScore": 1480
+      "fullScore": 1640
     }
   }
 }

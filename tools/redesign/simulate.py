@@ -175,6 +175,7 @@ class Sim:
         s.lv = lv; s.n = nplayers; s.seed = seed
         s.rng = random.Random(seed * 7919 + nplayers)  # 客人到達：各效率共用同一串
         s.prng = random.Random(seed * 104729 + nplayers * 31)  # 玩家猶豫：不影響客人序列
+        s.srng = random.Random(seed * 31337 + nplayers * 17)  # 帶位選桌：獨立亂數，不影響客人序列
         s.strategy = strategy
         s.eff = efficiency
         s.lid = str(lv.get('id'))
@@ -211,6 +212,7 @@ class Sim:
         else:
             s.interval = float(iv or 12)
         s.patience = float(sim.get('patienceSec') or pl.get('patience') or 80)
+        s.eat_sec = float(sim.get('eatSec') or pl.get('eatSec') or CFG['table']['eatSec'])
         s.queue_pat = seating.get('queuePatience') or pl.get('queuePatience') or {'1': 1.4, 'other': 1.0}
         s.fit_bonus = float(seating.get('fitTipBonus', pl.get('fitTipBonus', 0)) or 0)
         s.queue_max = seating.get('queueMax', pl.get('queueMax'))
@@ -228,10 +230,13 @@ class Sim:
         s.hatches = s.grid.cells('P') or s.grid.cells('=')
         s.curb = lv.get('curb') or {}
         s.curb_cells = [tuple(c) for c in s.curb.get('cells', [])] or s.grid.cells('k')
-        s.curb_patience = float(s.curb.get('waitSec', pl.get('curbPatience', 45)))
+        arc = s.curb.get('arcade')
+        s.curb_arcade = {(x, y) for y in range(arc[1], arc[1] + arc[3]) for x in range(arc[0], arc[0] + arc[2])} if isinstance(arc, list) and len(arc) == 4 else None
+        s.curb_patience = float(s.curb.get('patienceSec', s.curb.get('waitSec', pl.get('curbPatience', 45))))
         s.bell = lv.get('bell')
         s.stall = [tuple(c) for c in (s.bell or {}).get('stall', [])] or s.grid.cells('J')
         s.prep = [tuple(c) for c in (s.bell or {}).get('prep', [])] or s.grid.cells('N')
+        s.student_walk_sec = s._student_walk_sec()
         s.rush = lv.get('rush') or pl.get('rush')
         if isinstance(s.rush, list):
             s.rush = dict(s.rush[0]) if s.rush else None
@@ -479,11 +484,13 @@ class Sim:
                 items = s.bell.get('stallItems') or s.current_menu()
                 s.waves.append({'index': i, 'arrived': n, 'served': 0, 'left': 0, 'refillsDuringWave': 0,
                                 'stallAtStart': sum(s.stall_stock.values()), 'prestaged': sum(s.prep_stock.values())})
-                for _ in range(n):
+                for idx in range(n):
                     g = Group(1, s.t, 'student')
                     g.orders = [s.pick_dish(items)]
                     g.served = [False]
                     g.patience = at - s.t; g.maxp = max(1.0, cd); g.bell_index = i
+                    # 學生從校門口走到攤位的時間（逐位錯開 0.4 秒進場）
+                    g.arrive_at = s.t + s.student_walk_sec + idx * 0.4
                     s.groups.append(g); s.queue.append(g)
                     s.total_groups += 1; s.total_customers += 1; s.group_sizes.append(1)
             if i in s.bell_started and i not in s.bell_rung and s.t >= at:
@@ -493,9 +500,9 @@ class Sim:
                         g.state = 'lost'; s.lost += 1; s.queue.remove(g)
                         s.lost_by_kind['student'] = s.lost_by_kind.get('student', 0) + 1
                         s.waves[i]['left'] += 1
-        # 學生自取
+        # 學生自取（走到攤位後才拿）
         for g in list(s.queue):
-            if g.kind == 'student' and s.stall_stock.get(g.orders[0], 0) > 0:
+            if g.kind == 'student' and s.t >= getattr(g, 'arrive_at', 0.0) and s.stall_stock.get(g.orders[0], 0) > 0:
                 s.stall_stock[g.orders[0]] -= 1
                 g.state = 'left'; s.queue.remove(g); s.done += 1; s.served_groups += 1
                 s.score += s.price(g.orders[0])
@@ -568,7 +575,10 @@ class Sim:
         if not c:
             return None
         if s.strategy == 'random':
-            return s.rng.choice(c)
+            return s.srng.choice(c)
+        if s.strategy == 'largest':
+            c.sort(key=lambda tb: (-tb['seats'], tb['id']))
+            return c[0]
         c.sort(key=lambda tb: (tb['seats'], tb['id']))
         return c[0]
 
@@ -585,6 +595,21 @@ class Sim:
 
     def feast_done_all(s):
         return s.feast_spawned and (s.feast_group is None or s.feast_group.state not in ('queued', 'walking', 'seated'))
+
+    def _student_walk_sec(s):
+        if not s.bell or not s.bell.get('gate') or not s.stall:
+            return 0.0
+        gate_adj = s.grid.stand([tuple(s.bell['gate'])])
+        stall_adj = s.grid.stand(s.stall)
+        best = None
+        for src in gate_adj:
+            d = s.grid.dist_from(src)
+            vals = [d[x] for x in stall_adj if x in d]
+            if vals:
+                m = min(vals)
+                if best is None or m < best:
+                    best = m
+        return (best + 1.0) / s.walk_speed if best is not None else 0.0
 
     def guest_walk_time(s, tb):
         hosts = {c for c, ch in s.grid.at.items() if ch == 'H'}
@@ -747,7 +772,8 @@ class Sim:
 
     def serve_targets(s, g):
         if g.kind == 'curb':
-            return s.grid.stand([g.spot]) if g.spot else set()
+            st = s.grid.stand([g.spot]) if g.spot else set()
+            return (st & s.curb_arcade) if s.curb_arcade else st
         if g.table:
             return g.table['stand']
         return s.grid.stand(s.hatches)
@@ -1394,7 +1420,7 @@ class Sim:
                 s.feast_delivered += 1
                 s.feast_course_times.append((g.course, round(s.t - g.course_start, 2)))
             if g.table:
-                g.eat_left = float(s.feast.get('eatSec', 12)) if g.kind == 'feast' else CFG['table']['eatSec']
+                g.eat_left = float(s.feast.get('eatSec', 6)) if g.kind == 'feast' else s.eat_sec
             else:
                 g.state = 'left'; s.served_groups += 1
 
@@ -1881,7 +1907,9 @@ def flags_for(lv):
     f = []
     mode = (lv.get('seating') or {}).get('mode')
     if mode == 'player':
-        f.append('帶位取捨：近似（固定策略：最小可坐桌優先 vs 隨機坐，兩者並列；真人的策略判斷無法模擬）')
+        fit = float((lv.get('seating') or {}).get('fitTipBonus', 0) or 0)
+        eat = (lv.get('sim') or {}).get('eatSec', CFG['table']['eatSec'])
+        f.append(f'帶位取捨：近似（固定策略：最小可坐桌／隨機坐／最大空桌，選桌用獨立亂數；剛好坐滿小費 +{fit:.0%}、一般客人吃 {eat} 秒；詳見 reports/host-compare.md）')
     if feast_of(lv):
         fe = feast_of(lv)
         cs = fe.get('courses') or []
@@ -1897,9 +1925,9 @@ def flags_for(lv):
             reserve = f"、從第 {fe['reserveFromSec']} 秒起保留 6 人桌直到辦桌客離開（期間一般 6 人組改成 4 人組）"
         f.append(f"辦桌：已模擬（第 {fe.get('atSec', 80)} 秒出現、{len(cs)} 道依序、{portions}上齊才吃、每道吃 {fe.get('eatSec', 12)} 秒、吃完桌上留盤碗，玩家收桌後才出下一道、每道耐心 {fe.get('coursePatience', 70)} 秒、入座期間一般客人間隔 ×{fe.get('regularIntervalMulWhileActive', 1.4)}、第三道上齊時結算整桌獎勵{reserve}）")
     if lv.get('curb') or 'k' in grid:
-        f.append('路邊機車：已模擬（機車客停在空車位 k、1～2 樣、耐心 45 秒，玩家送到車旁）')
+        f.append('路邊機車：已模擬（機車客停在騎樓外側空車位 k、1～2 樣、耐心 45 秒，玩家只能站在騎樓上交餐）')
     if lv.get('bell'):
-        f.append('上課鐘：已模擬（開局起先在備餐檯 N 備貨，再從 N 一次最多搬 3 份到攤位 J；倒數開始學生湧入、攤位有貨自取、打鐘未拿到離開、攤位上限 6）')
+        f.append('上課鐘：已模擬（開局起先在備餐檯 N 備貨，再從 N 一次最多搬 3 份到攤位 J；倒數開始學生從右側校門口走到攤位排隊、有貨自取、打鐘未拿到離開、攤位上限 6）')
     if lv.get('rush'):
         f.append('2-6 學生外帶潮：已模擬（時段內出客間隔 ×0.6、每單 1 樣）')
     if 'X' in grid:
@@ -1907,7 +1935,7 @@ def flags_for(lv):
     if 'V' in grid:
         f.append('送菜梯 V：近似（目的樓層有其他玩家時，放到來源樓層那一側，2 秒後在目的樓層那一側可取；單人自己搬）')
     if 'R' in grid:
-        f.append('冷藏櫃 R：已模擬（企劃 alleyStock：每格 R 一種小菜，開局 3、上限 3，單人開局 6、上限 6；拿出來已裝盤，小黃瓜和皮蛋豆腐再切一下，毛豆直接送；沒有預做放回冷藏櫃）')
+        f.append('冷藏櫃 R：已模擬（企劃 alleyStock：每格 R 一種小菜，開局 3、上限 3，單人開局 6、上限 6；拿出來已裝盤，小黃瓜和皮蛋豆腐再到砧板切一下；沒有預做放回冷藏櫃）')
         if 'U' in grid:
             f.append('倉庫 U：已模擬（每台 R、L 由同一樓配對的 U 補貨；玩家到 U 抱一箱，送到對應那一格補 3 份；L 的存量規則和 R 相同；1-1 與早餐關飲料機不限量）')
     if lid == '2-4':
@@ -2046,7 +2074,7 @@ def fmt(results):
         for x in r['rows']:
             idle = ' / '.join(f'{v:.1f}' for v in x['idlePct'])
             st, got = star_text(x)
-            sname = {'smallest': '最小可坐桌', 'random': '隨機坐'}.get(x['strategy'], x['strategy'])
+            sname = {'smallest': '最小可坐桌', 'random': '隨機坐', 'largest': '最大空桌'}.get(x['strategy'], x['strategy'])
             out.append(f'| {sname} | {x["players"]} | {x["totalCustomers"]} | {x["arrivalIntervalSec"]} | {x["observedIntervalSec"]} | {x["avgGroupSize"]} | {x["maxConcurrentGroups"]} | {x["maxConcurrent"]} | {cap_text(x["caps"], x["players"])} | {x["dishesCompleted"]} | {x["groupsLost"]} | {idle} | {x["score"]} | {st} | {got} |')
         out.append('')
         for x in r['rows']:
@@ -2088,7 +2116,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('files', nargs='*')
     ap.add_argument('--seeds', type=int, default=12)
-    ap.add_argument('--strategy', default='both', choices=['smallest', 'random', 'both'])
+    ap.add_argument('--strategy', default='both', choices=['smallest', 'random', 'largest', 'both', 'all'])
     ap.add_argument('--efficiency', type=float, default=MAIN_EFF)
     ap.add_argument('--json'); ap.add_argument('--md')
     a = ap.parse_args(argv)
@@ -2102,7 +2130,12 @@ def main(argv=None):
         if lv.get('partial'):
             continue
         hosting = (lv.get('seating') or {}).get('mode') == 'player'
-        strats = ('smallest', 'random') if (hosting and a.strategy == 'both') else (('smallest',) if a.strategy == 'both' else (a.strategy,))
+        if hosting and a.strategy == 'all':
+            strats = ('smallest', 'random', 'largest')
+        elif hosting and a.strategy == 'both':
+            strats = ('smallest', 'random')
+        else:
+            strats = ('smallest',) if a.strategy in ('both', 'all') else (a.strategy,)
         results.append(simulate_level(lv, a.seeds, strategies=strats, efficiency=a.efficiency))
     text = fmt(results)
     print(text, end='')

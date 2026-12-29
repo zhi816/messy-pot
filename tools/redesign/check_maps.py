@@ -588,15 +588,70 @@ def check_level(lv, rules=RULES, label=None):
         for c in lv['curb'].get('cells', []):
             if tuple(c) not in ks:
                 L.errors.append(f'curb.cells {xy(c)} 在地圖上不是 k')
+        arc = lv['curb'].get('arcade')
+        if not isinstance(arc, list) or len(arc) != 4:
+            L.errors.append('2-3 缺少 curb.arcade（[x, y, w, h]）')
+        else:
+            ax, ay, aw, ah = arc
+            if aw < 2:
+                L.errors.append(f'2-3 騎樓寬度 {aw} 格，至少要 2 格')
+            arc_cells = {(x, y) for y in range(ay, ay + ah) for x in range(ax, ax + aw)}
+            bad_arc = [p for p in sorted(arc_cells) if p not in walk]
+            if bad_arc:
+                L.errors.append(f'2-3 騎樓包含不可走格：{"、".join(xy(p) for p in bad_arc[:6])}')
+            # 店面到騎樓至少兩個出口（與騎樓相鄰的非騎樓可走格，算連通出口數）
+            exits = {n for p in arc_cells for n in near(p) if n in walk and n not in arc_cells}
+            if len(exits) < 2:
+                L.errors.append(f'2-3 店面到騎樓只有 {len(exits)} 個出口，至少要 2 個')
+            # k 只能從騎樓交餐，不能從店內相鄰格交
+            for k in sorted(ks):
+                adj_walk = {n for n in near(k) if n in walk}
+                if not (adj_walk & arc_cells):
+                    L.errors.append(f'2-3 機車格 k {xy(k)} 沒鄰接騎樓')
+                inside_adj = adj_walk - arc_cells
+                if inside_adj:
+                    L.errors.append(f'2-3 機車格 k {xy(k)} 鄰接店內可走格 {"、".join(xy(p) for p in sorted(inside_adj))}，不可從店內交餐')
     if 'bell' in lv:
-        for c in lv['bell'].get('stall', []):
+        b = lv['bell']
+        for c in b.get('stall', []):
             if L.at.get(tuple(c)) != 'J':
                 L.errors.append(f'bell.stall {xy(c)} 在地圖上不是 J')
-        for c in lv['bell'].get('prep', []):
+        for c in b.get('prep', []):
             if L.at.get(tuple(c)) != sym['prep']:
                 L.errors.append(f'bell.prep {xy(c)} 在地圖上不是 {sym["prep"]}')
-        if not lv['bell'].get('prep') and sym['prep'] not in L.at.values() and not example:
+        if not b.get('prep') and sym['prep'] not in L.at.values() and not example:
             L.warns.append('2-5 沒有備餐檯 N（bell.prep）')
+        gate = b.get('gate')
+        queue = [tuple(c) for c in (b.get('queue') or [])]
+        if not gate or len(gate) != 2:
+            L.errors.append('2-5 缺少校門口 bell.gate')
+        else:
+            gt = tuple(gate)
+            if L.at.get(gt) != sym['door']:
+                L.errors.append(f'2-5 校門口 bell.gate {xy(gt)} 在地圖上不是 E')
+            if gt[0] != L.W - 1:
+                L.errors.append(f'2-5 校門口 bell.gate {xy(gt)} 不在右側邊界')
+        wave = b.get('wave', 10)
+        need_q = max(wave) if isinstance(wave, list) else int(wave)
+        if len(set(queue)) < need_q:
+            L.errors.append(f'2-5 學生排隊格 bell.queue 只有 {len(set(queue))} 格，4 人波次需要至少 {need_q} 格')
+        bad_q = [p for p in queue if p not in walk]
+        if bad_q:
+            L.errors.append(f'2-5 學生排隊格不可走：{"、".join(xy(p) for p in bad_q[:6])}')
+        if gate and queue and not bad_q:
+            gate_adj = {n for n in near(tuple(gate)) if n in walk}
+            reach_q = flood(gate_adj, walk)
+            if not set(queue).issubset(reach_q):
+                L.errors.append('2-5 學生排隊格從校門口走不到')
+            stall_adj = {n for c in b.get('stall', []) for n in near(tuple(c)) if n in walk}
+            if not (set(queue) & stall_adj):
+                L.errors.append('2-5 學生排隊格沒有接到攤位 J')
+            # 學生排滿時不能擋住玩家從備餐檯 N 補貨到攤位 J 的路
+            prep_adj = {n for c in b.get('prep', []) for n in near(tuple(c)) if n in walk}
+            walk_free = walk - set(queue)
+            if prep_adj and stall_adj:
+                if not (flood(prep_adj & walk_free, walk_free) & (stall_adj & walk_free)):
+                    L.errors.append('2-5 學生排隊格會擋住玩家從備餐檯補貨到攤位的路')
 
     # 桌數／座位
     lr = rules['levelRules'].get(L.id, {})

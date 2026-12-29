@@ -89,19 +89,6 @@
         }
       ]
     },
-    "edamame": {
-      "name": "毛豆",
-      "container": "plate",
-      "chilled": true,
-      "parts": [
-        {
-          "item": "edamame",
-          "steps": [
-            "boil"
-          ]
-        }
-      ]
-    },
     "beef-noodles": {
       "name": "牛肉麵",
       "container": "bowl",
@@ -189,36 +176,6 @@
         }
       ]
     },
-    "hash-brown": {
-      "name": "薯餅",
-      "container": "bag",
-      "parts": [
-        {
-          "item": "hash-brown",
-          "steps": [
-            "grill"
-          ]
-        }
-      ]
-    },
-    "scallion-pancake": {
-      "name": "抓餅",
-      "container": "bag",
-      "parts": [
-        {
-          "item": "pancake",
-          "steps": [
-            "grill"
-          ]
-        },
-        {
-          "item": "egg",
-          "steps": [
-            "grill"
-          ]
-        }
-      ]
-    },
     "pork-burger": {
       "name": "豬排漢堡",
       "container": "bag",
@@ -240,6 +197,52 @@
           ]
         }
       ]
+    },
+    "braised-pork-rice": {
+      "name": "滷肉飯",
+      "container": "bowl",
+      "parts": [
+        {
+          "item": "rice",
+          "steps": []
+        },
+        {
+          "item": "braised-pork",
+          "steps": [
+            "boil"
+          ]
+        }
+      ]
+    },
+    "egg-crepe": {
+      "name": "蛋餅",
+      "container": "bag",
+      "parts": [
+        {
+          "item": "crepe-skin",
+          "steps": [
+            "grill"
+          ]
+        },
+        {
+          "item": "egg",
+          "steps": [
+            "grill"
+          ]
+        }
+      ]
+    },
+    "radish-cake": {
+      "name": "蘿蔔糕",
+      "container": "bag",
+      "parts": [
+        {
+          "item": "radish-cake",
+          "steps": [
+            "grill"
+          ]
+        }
+      ]
     }
   },
   "ingredientNames": {
@@ -249,16 +252,16 @@
     "noodle": "麵",
     "tofu": "豆腐",
     "century-egg": "皮蛋",
-    "edamame": "毛豆",
     "beef": "牛肉",
     "toast": "吐司",
     "lettuce": "生菜",
     "rice": "白飯",
     "pork-floss": "肉鬆",
-    "hash-brown": "薯餅",
-    "pancake": "抓餅皮",
     "egg": "雞蛋",
     "bun": "漢堡包",
-    "pork": "豬排"
+    "pork": "豬排",
+    "braised-pork": "滷肉",
+    "crepe-skin": "蛋餅皮",
+    "radish-cake": "蘿蔔糕"
   }
 }

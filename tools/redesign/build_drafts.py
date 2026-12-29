@@ -51,12 +51,14 @@ def keep_layout(d, old):
             d[k] = old[k]
         elif k in d and k in ('window', 'zones', 'doors'):
             pass
-    if 'curb' in old and 'cells' in old['curb'] and 'curb' in d:
-        if d['curb'].get('cells') != old['curb']['cells']:
-            changed.append('curb.cells')
-        d['curb']['cells'] = old['curb']['cells']
+    if 'curb' in old and 'curb' in d:
+        for k in ('cells', 'arcade'):
+            if k in old['curb']:
+                if d['curb'].get(k) != old['curb'][k]:
+                    changed.append('curb.' + k)
+                d['curb'][k] = old['curb'][k]
     if 'bell' in old and 'bell' in d:
-        for k in ('prep', 'stall'):
+        for k in ('prep', 'stall', 'gate', 'queue'):
             if k in old['bell']:
                 if d['bell'].get(k) != old['bell'][k]:
                     changed.append('bell.' + k)
@@ -128,8 +130,11 @@ def build(lid, layout, params):
         f['table'] = idx
         d['feast'] = f
     if lid == '2-3':
-        cells = (layout.get('curb') or {}).get('cells') or [[x, y] for y, row in enumerate(layout['grid']) for x, c in enumerate(row) if c == 'k']
+        lc = layout.get('curb') or {}
+        cells = lc.get('cells') or [[x, y] for y, row in enumerate(layout['grid']) for x, c in enumerate(row) if c == 'k']
         d['curb'] = {'cells': cells, 'patienceSec': p.get('curbPatience', 45), 'items': p.get('curbItems', [1, 2])}
+        if lc.get('arcade'):
+            d['curb']['arcade'] = lc['arcade']
     if lid == '2-5' and p.get('bell'):
         b = p['bell']
         lb = layout.get('bell') or {}
@@ -139,6 +144,10 @@ def build(lid, layout, params):
         d['bell'] = {'prep': prep, 'stall': stall, 'atSec': b['atSec'], 'countdownSec': b.get('countdownSec', 40),
                      'stallItems': b.get('stallItems', []), 'wave': b['wave'], 'stallCap': b.get('stallCap', 6),
                      'carryMax': b.get('carryMax', 3)}
+        if lb.get('gate'):
+            d['bell']['gate'] = lb['gate']
+        if lb.get('queue'):
+            d['bell']['queue'] = lb['queue']
     if p.get('rush'):
         r = p['rush']
         d['rush'] = [{'fromSec': r['fromSec'], 'toSec': r['toSec'], 'gapFactor': r.get('windowIntervalMul', 1.0),
@@ -150,6 +159,8 @@ def build(lid, layout, params):
         d['soloRelief'] = True
     d['sim'] = {'levelSec': p.get('levelSec', 180), 'arrivalIntervalSec': {str(i + 1): v for i, v in enumerate(p.get('interval', []))},
                 'patienceSec': p.get('patience', 80)}
+    if 'eatSec' in p:
+        d['sim']['eatSec'] = p['eatSec']
     d['service'] = layout.get('service', 'counter')
     return d
 

@@ -105,6 +105,21 @@ def main():
     check(not normal_res['ok'], f'一般關一般玩家 30% 拿 3★ 不應通過：{normal_res}')
     check(not hasattr(C, 'AVG3'), 'calibrate_stars 仍有全域 AVG3')
 
+    # 2-3 騎樓交餐限制、獨立選桌亂數、1-4..1-6 吃飯 25 秒與 30% 滿桌小費
+    lv23 = load('2-3')
+    sim23 = S.Sim(lv23, 2, 1000, 'smallest', 0.7)
+    check(sim23.curb_arcade is not None and len(sim23.curb_arcade) >= 10, '2-3 缺少 curb.arcade')
+    for c in sim23.curb_cells:
+        g_tmp = S.Group(1, 0.0, 'curb')
+        g_tmp.spot = c
+        st = sim23.serve_targets(g_tmp)
+        check(bool(st) and st.issubset(sim23.curb_arcade), f'2-3 機車格 {c} 可從騎樓外交餐：{st}')
+    for lid in ('1-4', '1-5', '1-6'):
+        simh = S.Sim(load(lid), 2, 1000, 'largest', 0.7)
+        check(simh.eat_sec == 25.0, f'{lid} 吃飯時間應為 25 秒，實際 {simh.eat_sec}')
+        check(abs(simh.fit_bonus - 0.3) < 1e-9, f'{lid} 滿桌小費應為 30%，實際 {simh.fit_bonus}')
+        check(hasattr(simh, 'srng') and simh.srng is not simh.rng, f'{lid} 選桌未用獨立亂數 srng')
+
     # check.json 的 file 要是相對 repo 的路徑
     import check_maps
     cs = check_maps.to_json(check_maps.run([DRAFTS / '1-1.json']))

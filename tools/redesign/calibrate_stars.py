@@ -114,8 +114,8 @@ def calibrate(args):
     cands = list(range(0, int(top) + 5, 5))
     lo, hi = CAL['good_3star']
     ones = [t for t in cands if rate(nov, t) >= CAL['novice_1star']]
-    # 1★ 下限：完美玩家平均分的 10%（scoring.v1.json starRule.oneMin）。有符合其他條件的組合才套用。
-    floor1 = 0.1 * full
+    # 1★ 下限：一般為完美玩家平均分的 10%（scoring.v1.json starRule.oneMin）；1-1 單人至少 20%。
+    floor1 = (0.2 if str(lv.get('id')) == '1-1' and n == 1 else 0.1) * full
     ones_floor = [t for t in ones if t >= floor1]
     init = RULE.get('init', [0.3, 0.5, 0.72])
     best = None
