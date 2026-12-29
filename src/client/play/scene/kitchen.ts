@@ -1,6 +1,7 @@
 import type { LevelDef, LevelMap, Station, TableDef, VenueId } from '../../../shared/levels/types.ts';
 import { BADGE_LIFT } from '../model/bubble-plan.ts';
 import { seatFacingYaw } from '../model/guests.ts';
+import { seatTableWood, stockPairColor } from '../model/seating.ts';
 import { facing, standsIn, wholeMap } from '../model/seats.ts';
 import { TILE, TOP, worldX, worldZ } from '../model/view.ts';
 import { breadingShape, foodShape, stackShape, type Ware } from './food.ts';
@@ -204,17 +205,61 @@ const doorFrame = (): Shape =>
     put(box(0.72, 0.08, 0.1, 0.02, '#6b452a'), { y: 0.95 }),
   );
 
+/** 冷藏櫃替代模型（R）：淡藍白機身＋玻璃門＋配對色頂條，一眼看出是冰小菜的地方 */
+function coolerCabinet(item: string | undefined, pairIdx = 0): Shape {
+  const pair = stockPairColor(item, pairIdx);
+  return fuse(
+    put(box(0.68, 0.94, 0.56, 0.04, '#d8ecf2'), { y: 0.47, z: -0.04 }),
+    put(box(0.68, 0.09, 0.58, 0.02, pair.fill), { y: 0.97, z: -0.03 }),
+    put(box(0.56, 0.5, 0.04, 0.02, '#9cd0e0'), { y: 0.62, z: 0.24 }),
+    put(box(0.46, 0.36, 0.02, 0.01, '#ebf8fc'), { y: 0.62, z: 0.23 }),
+    put(box(0.32, 0.07, 0.04, 0.015, pair.fill), { y: 0.58, z: 0.245 }),
+    put(box(0.035, 0.22, 0.045, 0.012, METAL), { x: 0.23, y: 0.62, z: 0.27 }),
+    put(box(0.56, 0.06, 0.48, 0.015, pair.edge), { y: 0.03, z: -0.04 }),
+  );
+}
+
+/** 倉庫補貨箱架替代模型（U）：木頭貨架上放著配對顏色的紙箱 */
+function supplyRack(item: string | undefined, pairIdx = 0): Shape {
+  const pair = stockPairColor(item, pairIdx);
+  const cargo = (x: number, y: number, z: number, s = 1) =>
+    fuse(
+      put(box(0.28 * s, 0.2 * s, 0.24 * s, 0.02, '#c79458'), { x, y, z }),
+      put(box(0.29 * s, 0.045 * s, 0.07 * s, 0.008, pair.fill), { x, y: y + 0.09 * s, z }),
+      put(box(0.06 * s, 0.205 * s, 0.25 * s, 0.008, pair.fill), { x, y, z }),
+    );
+  return fuse(
+    put(box(0.7, 0.05, 0.62, 0.015, '#9b6a42'), { y: 0.52 }),
+    put(box(0.7, 0.04, 0.62, 0.012, pair.fill), { y: 0.545 }),
+    cargo(-0.15, 0.66, -0.08, 1),
+    cargo(0.16, 0.66, 0.08, 0.92),
+    cargo(0, 0.85, -0.02, 0.85),
+  );
+}
+
+/** 候位區地墊（H，可走）：珊瑚橘歡迎地墊 */
+const hostMat = (): Shape =>
+  fuse(
+    put(box(0.68, 0.016, 0.68, 0.02, '#e3966e'), { y: 0.008 }),
+    put(box(0.56, 0.02, 0.56, 0.015, '#f5c7a2'), { y: 0.01 }),
+  );
+
 /** 多格桌子暫時造型：大圓桌／小圓桌用圓面，長桌／方桌／吧檯／沙發座用矩形桌面（頂高 0.40） */
-function multiTableShape(table: TableDef, cloth: string): Shape {
+function multiTableShape(table: TableDef, cloth: string, playerSeating = false): Shape {
   const [tw, th] = table.size;
+  const useWood = playerSeating || table.kind === 'solo';
+  const wood = useWood
+    ? seatTableWood(table.seats ?? tw * th * 2)
+    : { top: '#dba66b', edge: '#dba66b', base: '#8e5f36' };
+  const trim = useWood ? wood.top : cloth;
   const round = ['round', 'banquet', 'big-round'].includes(table.kind);
   if (round) {
     const r = Math.min(tw, th) * TILE * 0.45;
     const top = fuse(
-      disc(Math.min(0.24, r * 0.48), 0.03, '#8e5f36', 0.012, Math.min(0.2, r * 0.4)),
-      put(disc(Math.min(0.11, r * 0.22), 0.33, '#a9743f', 0.012), { y: 0.02 }),
-      put(disc(r, 0.05, '#dba66b', 0.02, r, 28), { y: 0.33 }),
-      put(disc(Math.max(0.08, r - 0.05), 0.022, cloth, 0.009, Math.max(0.07, r - 0.06), 28), { y: 0.378 }),
+      disc(Math.min(0.24, r * 0.48), 0.03, wood.base, 0.012, Math.min(0.2, r * 0.4)),
+      put(disc(Math.min(0.11, r * 0.22), 0.33, wood.edge, 0.012), { y: 0.02 }),
+      put(disc(r, 0.05, wood.edge, 0.02, r, 28), { y: 0.33 }),
+      put(disc(Math.max(0.08, r - 0.05), 0.022, trim, 0.009, Math.max(0.07, r - 0.06), 28), { y: 0.378 }),
     );
     // 長寬不一樣（3×2 的六人桌）就拉成橢圓，不然左右兩端的人離桌子太遠
     const short = Math.min(tw, th);
@@ -223,9 +268,9 @@ function multiTableShape(table: TableDef, cloth: string): Shape {
   const bw = tw * TILE - 0.08;
   const bd = th * TILE - 0.08;
   return fuse(
-    put(box(Math.max(0.24, bw - 0.22), 0.34, Math.max(0.24, bd - 0.22), 0.03, '#8e5f36'), { y: 0.17 }),
-    put(box(bw, 0.06, bd, 0.02, '#dba66b'), { y: 0.37 }),
-    put(box(Math.max(0.18, bw - 0.12), 0.018, Math.max(0.18, bd - 0.12), 0.008, cloth), { y: 0.391 }),
+    put(box(Math.max(0.24, bw - 0.22), 0.34, Math.max(0.24, bd - 0.22), 0.03, wood.base), { y: 0.17 }),
+    put(box(bw, 0.06, bd, 0.02, wood.edge), { y: 0.37 }),
+    put(box(Math.max(0.18, bw - 0.12), 0.018, Math.max(0.18, bd - 0.12), 0.008, trim), { y: 0.391 }),
   );
 }
 
@@ -296,8 +341,19 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
         ];
         return fuse(piece('counter'), machine());
       }
-      case 'dispenser':
+      case 'dispenser': {
+        if (s.stock) {
+          const pair = stockPairColor(s.stock.item, s.stock.pairIdx);
+          return fuse(piece('counter'), drinks(), put(box(0.64, 0.045, 0.62, 0.01, pair.fill), { y: 0.52 }));
+        }
         return fuse(piece('counter'), drinks());
+      }
+      case 'cooler':
+        return coolerCabinet(s.stock?.item ?? s.item, s.stock?.pairIdx ?? 0);
+      case 'supply':
+        return fuse(piece('counter'), supplyRack(s.stock?.item, s.stock?.pairIdx ?? 1));
+      case 'bowls':
+        return fuse(piece('counter'), put(box(0.56, 0.026, 0.56, 0.015, '#c9dde6'), { y: 0.525 }));
       case 'breading':
         return fuse(piece('counter'), put(breadingShape(kit), { y: TOP }));
       case 'buffet':
@@ -372,6 +428,11 @@ export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenM
     for (let x = 0; x < w; x++) {
       const idx = y * w + x;
       const odd = (x + y) % 2 !== 0;
+      const rawCh = level.map[y]?.[x];
+      if (rawCh === '_') {
+        still.push(place(paving(odd), x, y));
+        continue;
+      }
       still.push(place(map.floor[idx] === 1 ? diningFloor(odd) : floors[(x + y) % 2]!, x, y));
       const station = map.byCell.get(idx);
       if (station) {
@@ -385,10 +446,14 @@ export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenM
       }
     }
   }
+  const playerSeating = level.seating?.mode === 'player';
+  for (const hc of map.hostCells ?? []) {
+    still.push(place(hostMat(), hc % w, Math.floor(hc / w)));
+  }
   for (const t of level.tables ?? []) {
     const cx = t.at[0] + (t.size[0] - 1) / 2;
     const cy = t.at[1] + (t.size[1] - 1) / 2;
-    still.push(place(multiTableShape(t, cloth), cx, cy));
+    still.push(place(multiTableShape(t, cloth, playerSeating), cx, cy));
   }
   if (level.screens && level.screens.length >= 2 && level.doors) {
     const axis = level.screens[1]![0] !== level.screens[0]![0] ? 'x' : 'y';

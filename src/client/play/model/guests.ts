@@ -2,6 +2,7 @@ import type { Json } from '../../../shared/entities.ts';
 import { cellOf, cellX, cellY, type Grid, walkable } from '../../../shared/grid.ts';
 import {
   diningPath,
+  guestPathFromCellToChair,
   guestPathToChair,
   guestPathToStand,
   guestWalkTicksForDistance,
@@ -250,8 +251,19 @@ export class GuestTracker {
     return found ? [from, ...found] : [from, ...[...chairPath].reverse()];
   }
 
-  private pathFor(at?: string, stand?: number): readonly Point2[] {
+  private pathFor(at?: string, stand?: number, from?: number): readonly Point2[] {
     if (at) {
+      if (from !== undefined) {
+        const key = `${from}:${at}`;
+        const cached = this.chairPaths.get(key);
+        if (cached) return cached;
+        const st = this.map.byId.get(at);
+        if (st) {
+          const p = guestPathFromCellToChair(this.map, from, st);
+          this.chairPaths.set(key, p);
+          return p;
+        }
+      }
       const cached = this.chairPaths.get(at);
       if (cached) return cached;
       const st = this.map.byId.get(at);
@@ -352,7 +364,7 @@ export class GuestTracker {
           ...(w.stand !== undefined ? { stand: w.stand } : {}),
           k0: w.k0,
           k1: w.k1,
-          path: this.pathFor(w.at, w.stand),
+          path: this.pathFor(w.at, w.stand, w.from),
         });
       } else if (tag === 'o') {
         const id = Number(key.slice(1));

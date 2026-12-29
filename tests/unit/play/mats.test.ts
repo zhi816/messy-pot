@@ -157,10 +157,36 @@ describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
           const chef = game.chefs.get(s)!;
           if (chef.goal || chef.job || chef.m.w) b.ready = game.tick + 6;
           if (game.tick < b.ready) continue;
+          const v = views[screen]!;
+          const seatCmd = b.bot.thinkSeat({ level, map, tick: game.tick, entities });
+          if (seatCmd) {
+            const chair = map.stations.find((st) => st.table === seatCmd.tid);
+            const hKey = entities.get(`h${seatCmd.gid}`) as { slot: number } | undefined;
+            const hostXY = hKey ? level.seating?.host[hKey.slot] : undefined;
+            if (chair && hostXY && isStationInScreen(layout, screen, chair)) {
+              const hp = project(v, worldX(grid.w, hostXY[0]), 0.6, worldZ(grid.h, hostXY[1]));
+              const tp = project(v, worldX(grid.w, chair.x), TOP, worldZ(grid.h, chair.y));
+              const thit = pick(v, map, tp, layout.doorTapSet);
+              if (shown(hp) && shown(tp) && thit?.do === 'use' && thit.station.table === seatCmd.tid) {
+                game.seatGroup(s, seatCmd.gid, seatCmd.tid);
+              } else missed.push(`帶位 h${seatCmd.gid}->t${seatCmd.tid}`);
+              b.ready = game.tick + 6;
+              continue;
+            }
+            const from = cellOf(grid, Math.round(pos.x), Math.round(pos.y));
+            const mat = nearestDoorMat(layout, from)!;
+            const p = project(v, worldX(grid.w, cellX(grid, mat)), 0, worldZ(grid.h, cellY(grid, mat)));
+            const hit = pick(v, map, p, layout.doorTapSet);
+            const dest = hit?.do === 'move' ? resolveTapCell(layout, hit.cell, screen) : null;
+            if (!shown(p) || dest === null || dest !== crossViaNearestMat(layout, from, screen)) {
+              missed.push(`門墊 ${mat}`);
+            } else if (game.move(s, dest, game.tick)) crossed++;
+            b.ready = game.tick + 14;
+            continue;
+          }
           const id = b.bot.think({ level, map, tick: game.tick, entities });
           if (!id) continue;
           const station = map.byId.get(id)!;
-          const v = views[screen]!;
           if (isStationInScreen(layout, screen, station)) {
             const p = project(v, worldX(grid.w, station.x), TOP, worldZ(grid.h, station.y));
             const hit = pick(v, map, p, layout.doorTapSet);

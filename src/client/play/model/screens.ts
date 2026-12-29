@@ -6,6 +6,7 @@ import { heatState } from '../../../shared/sim/cooking.ts';
 import type {
   CallWire,
   GuestWalkWire,
+  HostGroupWire,
   OrderWire,
   PartyWire,
   Process,
@@ -18,7 +19,7 @@ import type {
  */
 
 export type ScreenEdge = 'top' | 'bottom' | 'left' | 'right';
-export type AlertKind = 'burn' | 'call' | 'order' | 'party' | 'ready' | 'guest' | 'clean';
+export type AlertKind = 'burn' | 'call' | 'order' | 'host' | 'party' | 'ready' | 'guest' | 'clean';
 
 export interface ScreenSplit {
   /** 切分軸：'x' 為左右兩區（共用一欄），'y' 為上下兩區（共用一列） */
@@ -67,15 +68,17 @@ const ALERT_ORDER: Readonly<Record<AlertKind, number>> = {
   burn: 0,
   call: 1,
   order: 2,
-  party: 3,
-  ready: 4,
-  guest: 5,
-  clean: 6,
+  host: 3,
+  party: 4,
+  ready: 5,
+  guest: 6,
+  clean: 7,
 };
 const ALERT_TEXT: Readonly<Record<AlertKind, string>> = {
   burn: '快燒焦',
   call: '結帳',
   order: '新點餐',
+  host: '候位',
   party: '大桌客人',
   ready: '做好了',
   guest: '有客人',
@@ -378,6 +381,7 @@ export function offScreenAlerts(
     burn: 0,
     call: 0,
     order: 0,
+    host: 0,
     party: 0,
     ready: 0,
     guest: 0,
@@ -429,6 +433,10 @@ export function offScreenAlerts(
           else if (waiting) counts.guest++;
         }
       }
+    } else if (tag === 'h') {
+      const g = value as unknown as HostGroupWire;
+      const pos = level.seating?.host[g.slot];
+      if (pos && isStrictlyOther(pos[0], pos[1])) counts.host++;
     } else if (tag === 't') {
       const p = value as unknown as PartyWire;
       if (p.in > 0) continue;
@@ -464,7 +472,7 @@ export function offScreenAlerts(
   }
 
   const out: OffScreenAlert[] = [];
-  for (const kind of ['burn', 'call', 'order', 'party', 'ready', 'guest', 'clean'] as const) {
+  for (const kind of ['burn', 'call', 'order', 'host', 'party', 'ready', 'guest', 'clean'] as const) {
     const count = counts[kind];
     if (count === 0) continue;
     if (kind === 'party') {

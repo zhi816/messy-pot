@@ -5,7 +5,6 @@ import guestsUrl from '../../../../assets/glb/guests/guests-lite.glb?url';
 import shop11Url from '../../../../assets/glb/shops/1-1-lite.glb?url';
 import shop12Url from '../../../../assets/glb/shops/1-2-lite.glb?url';
 import shop13Url from '../../../../assets/glb/shops/1-3-lite.glb?url';
-import shop14Url from '../../../../assets/glb/shops/1-4-lite.glb?url';
 import shop15Url from '../../../../assets/glb/shops/1-5-lite.glb?url';
 import shop16Url from '../../../../assets/glb/shops/1-6-lite.glb?url';
 import shop21Url from '../../../../assets/glb/shops/2-1-lite.glb?url';
@@ -65,10 +64,6 @@ const SINGLE_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
   '1-3': {
     url: shop13Url,
     loadBook: () => import('../../../../assets/glb/shops/1-3.json', { with: { type: 'json' } }),
-  },
-  '1-4': {
-    url: shop14Url,
-    loadBook: () => import('../../../../assets/glb/shops/1-4.json', { with: { type: 'json' } }),
   },
   '2-1': {
     url: shop21Url,

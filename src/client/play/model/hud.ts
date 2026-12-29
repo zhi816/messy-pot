@@ -11,6 +11,7 @@ import {
   isBreaded,
   isCut,
   parsePart,
+  recipeById,
   recipeOf,
   splitMix,
 } from '../../../shared/recipes.ts';
@@ -59,10 +60,17 @@ export function partName(part: Part): string {
 }
 
 export const itemName = (item: Item): string => {
-  if (item.t === 'food') return partName(item.p);
-  if (item.d) return '用過的盤子';
-  if (item.n) return `乾淨盤子 ×${item.n}`;
-  return item.c.length === 0 ? '空盤' : item.c.map(partName).join('＋');
+  if (item.t === 'food') {
+    if (item.p.startsWith('box:')) {
+      const dish = recipeById(item.p.slice(4))?.name;
+      return dish ? `${dish}補貨箱` : '補貨箱';
+    }
+    return partName(item.p);
+  }
+  const bowl = item.k === 'bowl' || (item.d !== undefined && item.db === item.d && item.d > 0);
+  if (item.d) return bowl ? '用過的碗' : '用過的盤子';
+  if (item.n) return bowl ? `乾淨碗 ×${item.n}` : `乾淨盤子 ×${item.n}`;
+  return item.c.length === 0 ? (bowl ? '空碗' : '空盤') : item.c.map(partName).join('＋');
 };
 
 // ───────── 做法 ─────────
@@ -431,7 +439,9 @@ export const marksOf = (entities: Entities): readonly number[] | null =>
 /** 這一關怎麼做生意，一句話。單數位置（第 2、4…段）是要加粗的動作 */
 export const howTo = (level: LevelDef): string[] => {
   let base: string[];
-  if (level.service === 'table') base = ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子'];
+  if (level.seating?.mode === 'player') {
+    base = ['點候位客', '帶位', '，', '剛好坐滿', '小費多三成，吃完', '收碗盤'];
+  } else if (level.service === 'table') base = ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子'];
   else if (level.service === 'buffet') {
     const drinks = menuOf(level).some((id) => recipeOf(id).container === null);
     const own = level.guestPlate

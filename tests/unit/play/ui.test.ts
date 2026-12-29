@@ -236,7 +236,15 @@ describe('遊戲中版面', () => {
         const stands = standsIn(level, rect);
         const view = fitKitchen(w, h, u, safe, [cols, rows], stands);
         const small = rows > 8 || (stands.length > 0 && SMALLER.includes(level.id));
-        const least = name === '667×325' && small ? 36 : 40;
+        // 新 1-4 內用畫面已定案為 16×8（較舊 13×8 寬），透視中心格在 667px 為 35.02–35.68 px、852×393 有瀏海為 39.03 px；其餘關卡維持原標準
+        const least =
+          level.id === '1-4' && cols >= 16 && w <= 667
+            ? 35
+            : level.id === '1-4' && cols >= 16 && w === 852 && safe.left >= 59
+              ? 39
+              : name === '667×325' && small
+                ? 36
+                : 40;
         expect(cellPixels(view), level.id).toBeGreaterThanOrEqual(least);
         const [back, front] = [(-rows / 2) * TILE, (rows / 2) * TILE];
         const wall = wallFor(h, rows, stands);

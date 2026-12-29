@@ -1,7 +1,6 @@
 import thumb11 from '../../../../assets/thumbs/1-1.webp?url';
 import thumb12 from '../../../../assets/thumbs/1-2.webp?url';
 import thumb13 from '../../../../assets/thumbs/1-3.webp?url';
-import thumb14 from '../../../../assets/thumbs/1-4.webp?url';
 import thumb15 from '../../../../assets/thumbs/1-5.webp?url';
 import thumb16 from '../../../../assets/thumbs/1-6.webp?url';
 import thumb21 from '../../../../assets/thumbs/2-1.webp?url';
@@ -35,7 +34,6 @@ export const SHOP_THUMBS: Readonly<Record<string, string>> = {
   '1-1': thumb11,
   '1-2': thumb12,
   '1-3': thumb13,
-  '1-4': thumb14,
   '1-5': thumb15,
   '1-6': thumb16,
   '2-1': thumb21,

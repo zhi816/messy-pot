@@ -19,6 +19,7 @@ import { stepAside } from '../model/crowd.ts';
 import { GuestTracker, nudgeGuestsFromChefs } from '../model/guests.ts';
 import { seatColor } from '../model/looks.ts';
 import { layoutTableExtras, layoutTablePlates, type PlateSpot, type TableExtras } from '../model/plates.ts';
+import { hostGroupsOf } from '../model/seating.ts';
 import {
   facing,
   isStand,
@@ -396,6 +397,8 @@ export class PlayView {
       plate: readonly Part[] | undefined;
     }
   >();
+  /** 候位區站在地墊上的客人模型（h<gid>） */
+  private readonly hostGuests = new Map<string, Guest[]>();
   /** ax、ay：和別人站在一起時，畫面上往旁邊讓了多少（格） */
   private readonly chefs = new Map<
     number,
@@ -650,6 +653,7 @@ export class PlayView {
     }
 
     this.seat(f);
+    this.drawHostQueue(f);
     for (const spot of this.spots) this.place(spot, f);
 
     const seen = new Set<number>();
@@ -771,12 +775,70 @@ export class PlayView {
     }
   }
 
-  private hold(slot: Slot, item: Item | undefined): void {
-    if (item) slot.show(this.keyOf(item), () => itemShape(this.kit, this.ware, item));
-    else slot.hide();
+  /** 候位區地墊上站著等待帶位的客組：1 人 1 位、2 人 2 位、4/6 人緊湊 3 位 */
+  private drawHostQueue(f: Frame): void {
+    const groups = hostGroupsOf(f.entities, this.level, f.tick);
+    const alive = new Set<string>();
+    const { w, h } = this.map.grid;
+    const offsets: readonly (readonly [number, number])[][] = [
+      [[0, 0]],
+      [
+        [-0.08, -0.14],
+        [0.08, 0.14],
+      ],
+      [
+        [-0.14, -0.16],
+        [0.12, 0],
+        [-0.1, 0.18],
+      ],
+    ];
+    for (const g of groups) {
+      const key = `h${g.gid}`;
+      alive.add(key);
+      const count = g.sz <= 1 ? 1 : g.sz === 2 ? 2 : 3;
+      let list = this.hostGuests.get(key);
+      if (!list) {
+        list = [];
+        this.hostGuests.set(key, list);
+      }
+      while (list.length < count) {
+        list.push(new Guest(this.shelf, this.stage, this.root, this.kit, this.theme));
+      }
+      const layout = offsets[count - 1]!;
+      list.forEach((guest, idx) => {
+        const [ox, oz] = layout[idx]!;
+        const at: Seat = { x: worldX(w, g.x) + ox, y: 0, z: worldZ(h, g.y) + oz, ry: -Math.PI / 2 };
+        guest.update(f.dt, this.time, at, true, g.gid * 17 + idx + 1, true, false, false);
+        guest.slot.mesh.scale.multiplyScalar(count >= 3 ? 0.78 : count === 2 ? 0.88 : 0.96);
+        guest.carry(f.dt, at, undefined);
+      });
+    }
+    for (const [key, list] of this.hostGuests) {
+      if (alive.has(key)) continue;
+      for (const guest of list) {
+        guest.slot.mesh.removeFromParent();
+        guest.plate.mesh.removeFromParent();
+      }
+      this.hostGuests.delete(key);
+    }
   }
-  private keyOf(item: Item): string {
-    return item.t === 'food' ? item.p : `${this.ware}${item.d ?? ''}:${item.c.join('/')}:${item.n ?? ''}`;
+
+  private hold(slot: Slot, item: Item | undefined): void {
+    if (item) {
+      const ware = this.wareOfItem(item);
+      slot.show(this.keyOf(item, ware), () => itemShape(this.kit, ware, item));
+    } else slot.hide();
+  }
+  private wareOfItem(item: Item): Ware {
+    return item.t === 'plate' &&
+      (item.k === 'bowl' || (item.d !== undefined && item.db === item.d && item.d > 0))
+      ? 'bowl'
+      : this.ware;
+  }
+  private keyOf(item: Item, ware: Ware = this.wareOfItem(item)): string {
+    return item.t === 'food'
+      ? item.p
+      : `${ware}${item.d ?? ''}:${item.db ?? 0}:${item.c.join('/')}:${item.n ?? ''}`;
   }
 
   private place(spot: Spot, f: Frame): void {
@@ -814,17 +876,24 @@ export class PlayView {
     } else spot.cook.hide();
 
     const clean = wire.n ?? 0;
-    if (clean > 0 && (s.kind === 'plates' || s.kind === 'sink')) {
-      const n = Math.min(clean, 5);
-      spot.clean.show(`stack${n}`, () => stackShape(this.kit, this.ware, n));
+    const cleanBowls = wire.nb ?? 0;
+    const cleanWare: Ware =
+      s.kind === 'bowls' || (s.kind === 'sink' && clean === 0 && cleanBowls > 0) ? 'bowl' : this.ware;
+    const cleanCount = s.kind === 'sink' && clean === 0 ? cleanBowls : clean;
+    if (cleanCount > 0 && (s.kind === 'plates' || s.kind === 'bowls' || s.kind === 'sink')) {
+      const n = Math.min(cleanCount, 5);
+      spot.clean.show(`${cleanWare}:stack${n}`, () => stackShape(this.kit, cleanWare, n));
       spot.clean.size =
-        this.ware === 'plate'
-          ? kitchenPlateScale(s, this.ware, false, this.theme)
+        cleanWare === 'plate'
+          ? kitchenPlateScale(s, cleanWare, false, this.theme)
           : s.kind === 'sink' && this.theme
             ? this.theme.stack(s, false)
-            : STACKED;
+            : cleanWare === 'bowl'
+              ? 1
+              : STACKED;
     } else spot.clean.hide();
     const dirty = wire.d ?? 0;
+    const dirtyWare: Ware = dirty > 0 && wire.db === dirty ? 'bowl' : this.ware;
     const hasTip = Boolean(wire.tip && !wire.eat);
     const single = spot.dishLayouts[1]![0] ?? { x: 0, z: 0, scale: 0.95 };
     const ex = spot.dirtyExtras[Math.min(3, Math.max(1, dirty)) as 1 | 2 | 3];
@@ -836,18 +905,20 @@ export class PlayView {
     const tipAt = isTable ? (dirty > 0 ? ex.tip : { x: single.x, z: single.z }) : { x: 0, z: 0 };
     if (dirty > 0) {
       const n = Math.min(dirty, 4);
-      spot.dirty.show(`dirty${n}`, () => dirtyShape(this.kit, this.ware, n));
+      spot.dirty.show(`${dirtyWare}:dirty${n}`, () => dirtyShape(this.kit, dirtyWare, n));
       if (dirtyAt) {
         spot.dirty.size = dirtyAt.scale;
         spot.dirty.mesh.position.x = dirtyAt.x;
         spot.dirty.mesh.position.z = dirtyAt.z;
       } else {
         spot.dirty.size =
-          this.ware === 'plate'
-            ? kitchenPlateScale(s, this.ware, true, this.theme)
+          dirtyWare === 'plate'
+            ? kitchenPlateScale(s, dirtyWare, true, this.theme)
             : s.kind === 'sink' && this.theme
               ? this.theme.stack(s, true)
-              : STACKED;
+              : dirtyWare === 'bowl'
+                ? 1
+                : STACKED;
       }
     } else spot.dirty.hide();
 
@@ -988,6 +1059,13 @@ export class PlayView {
       if ('geometry' in c) (c as Mesh).geometry.dispose();
     }
     this.doorGlow?.geometry.dispose();
+    for (const list of this.hostGuests.values()) {
+      for (const guest of list) {
+        guest.slot.mesh.removeFromParent();
+        guest.plate.mesh.removeFromParent();
+      }
+    }
+    this.hostGuests.clear();
     for (const m of this.extra) m.geometry.dispose();
   }
 }

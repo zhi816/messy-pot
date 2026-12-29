@@ -266,7 +266,59 @@ const FOOD: Readonly<Record<string, Build>> = {
   'tofu+': () => cubes(6, 0.052, [TOFU, '#fbecc9'], 13),
   'stirfry(tofu+)': () =>
     fuse(disc(0.082, 0.01, '#8a4526', 0.004), cubes(6, 0.05, ['#d78a49', '#c4733a'], 14, 0.062)),
+
+  // ── 巷口小館新菜單（1-4） ──
+  wonton: () =>
+    scatter(5, 51, 0.068, (i) =>
+      fuse(
+        put(ball(0.038, '#fff7e8', 12), { y: 0.026, s: [1.18, 0.72, 0.9] }),
+        put(ball(0.022, '#f2a89c', 8), { y: 0.024, s: [1.0, 0.55, 0.78] }),
+        put(box(0.048, 0.012, 0.018, 0.005, i % 2 ? '#fff0d6' : '#fffaf0', false), { y: 0.045, ry: 0.4 }),
+      ),
+    ),
+  'boil(wonton)': () =>
+    fuse(
+      disc(0.086, 0.012, '#f2d996', 0.004),
+      scatter(5, 52, 0.058, () =>
+        fuse(
+          put(ball(0.036, '#fff8eb', 12), { y: 0.026, s: [1.18, 0.68, 0.88] }),
+          put(ball(0.02, '#e69386', 8), { y: 0.022, s: [1, 0.5, 0.75] }),
+        ),
+      ),
+      scatter(5, 53, 0.062, () => put(ring(0.011, 0.004, '#5fa954', 8), { y: 0.02 })),
+    ),
+  'braised-pork': () =>
+    fuse(
+      slab(0.16, 0.048, 0.13, '#8f4d2d', 0.02),
+      cubes(6, 0.036, ['#9e5936', '#7a3d22', '#b97852'], 54, 0.055),
+    ),
+  'boil(braised-pork)': () =>
+    fuse(
+      disc(0.078, 0.012, '#5c2d17', 0.004),
+      cubes(10, 0.034, ['#7a3b1d', '#944d28', '#b56e3e', '#612d16'], 55, 0.062),
+    ),
+  'winter-melon-tea': () =>
+    fuse(
+      disc(0.052, 0.16, '#c87b22', 0.012, 0.066, 18),
+      put(ring(0.065, 0.007, '#fff4dc', 18), { y: 0.16 }),
+      put(disc(0.061, 0.016, '#f6be58', 0.006, 0.058, 18), { y: 0.155 }),
+      scatter(3, 56, 0.028, () => put(box(0.022, 0.016, 0.022, 0.004, '#fff8ea', false), { y: 0.166 })),
+      put(disc(0.066, 0.042, '#8a5414', 0.008, 0.067, 18), { y: 0.05 }),
+      put(pill(0.0085, 0.125, '#f4b63f', 8), { x: 0.014, y: 0.215, rz: -0.18 }),
+    ),
 };
+
+/** 倉庫搬出的補貨箱：紙箱本體＋配對顏色的膠帶條 */
+function restockBoxShape(pairItem: string): Shape {
+  const stripe = pairItem === 'winter-melon-tea' ? '#c9822c' : '#4ea662';
+  const top = pairItem === 'winter-melon-tea' ? '#f6be58' : '#7ac982';
+  return fuse(
+    put(box(0.32, 0.22, 0.26, 0.022, '#c79458'), { y: 0.11 }),
+    put(box(0.33, 0.04, 0.065, 0.008, stripe), { y: 0.215 }),
+    put(box(0.065, 0.225, 0.268, 0.008, stripe), { y: 0.112 }),
+    put(disc(0.048, 0.014, top, 0.004, 0.048, 16), { y: 0.232 }),
+  );
+}
 
 const cache = new WeakMap<Kit, Map<string, Shape>>();
 function memo(kit: Kit, key: string, make: () => Shape): Shape {
@@ -285,6 +337,7 @@ function memo(kit: Kit, key: string, make: () => Shape): Shape {
 
 export function foodShape(kit: Kit, part: Part): Shape {
   return memo(kit, part, () => {
+    if (part.startsWith('box:')) return restockBoxShape(part.slice(4));
     const own = kit.food(part);
     if (own) return own;
     const build = FOOD[part];
@@ -300,7 +353,7 @@ export type Ware = Container;
 
 /** 湯湯水水和飯麵用碗，其他用盤子 */
 const inBowl = (parts: readonly Part[]) =>
-  parts.some((p) => p === 'boil(tomato+)' || p === 'boil(noodle)' || p === 'rice');
+  parts.some((p) => p === 'boil(tomato+)' || p === 'boil(noodle)' || p === 'boil(wonton)' || p === 'rice');
 /** 鋪在最底下的料 */
 const BASE = ['boil(tomato+)', 'boil(noodle)', 'rice', 'grill(wrap)'];
 
@@ -359,30 +412,42 @@ export function eatFoodScale(
   return left <= 0 ? 0 : MIN_EAT_FOOD_SCALE + (1 - MIN_EAT_FOOD_SCALE) * left;
 }
 
-function bowlParts(kit: Kit, parts: readonly Part[]): { base: Shape; food: Shape } {
+function bowlParts(kit: Kit, parts: readonly Part[], realBowl = false): { base: Shape; food: Shape } {
   const base = parts.filter((p) => BASE.includes(p));
   const top = parts.filter((p) => !BASE.includes(p));
-  const cup = put(kit.item('ware_bowl'), { s: 1.5 });
+  const foodBowl = realBowl ? kit.item('ware_ricebowl') : EMPTY;
+  const useRiceBowl = realBowl && foodBowl !== EMPTY;
+  // 碗寬度約為盤子 (0.406m) 的 0.80 倍（0.267 × 1.22 = 0.326m，符合規格 0.75–0.85）
+  const cup = useRiceBowl ? put(foodBowl, { s: 1.22 }) : put(kit.item('ware_bowl'), { s: 1.5 });
   const beef = parts.includes('boil(beef+)');
-  const lift = parts.includes('rice') ? 0.165 : 0.14;
-  const soup = parts.includes('boil(noodle)')
-    ? put(disc(0.118, 0.01, beef ? '#a8552f' : '#f3d08f', 0.004), { y: 0.11 })
-    : EMPTY;
+  const hasSoup = parts.includes('boil(noodle)') || parts.includes('boil(wonton)');
+  const lift = useRiceBowl ? (parts.includes('rice') ? 0.115 : 0.105) : parts.includes('rice') ? 0.165 : 0.14;
+  const soupY = useRiceBowl ? 0.102 : 0.11;
+  const soupR = useRiceBowl ? 0.128 : 0.118;
+  const soup = hasSoup ? put(disc(soupR, 0.01, beef ? '#a8552f' : '#f3d08f', 0.004), { y: soupY }) : EMPTY;
   const food = fuse(
     soup,
-    ...base.map((p) => put(foodShape(kit, p), p === 'rice' ? { y: 0.05, s: 1.25 } : { y: 0.118, s: 1.35 })),
+    ...base.map((p) =>
+      put(
+        foodShape(kit, p),
+        p === 'rice'
+          ? { y: useRiceBowl ? 0.042 : 0.05, s: useRiceBowl ? 1.0 : 1.25 }
+          : { y: soupY + 0.008, s: 1.35 },
+      ),
+    ),
     ...top.map((p, k) => {
       const t = (k / Math.max(1, top.length)) * Math.PI * 2 + 0.6;
-      const far = top.length === 1 && !beef ? 0.02 : 0.05;
-      return put(foodShape(kit, p), { x: Math.cos(t) * far, y: lift, z: Math.sin(t) * far, s: 0.72 });
+      const far = top.length === 1 && !beef ? 0.015 : 0.042;
+      return put(foodShape(kit, p), { x: Math.cos(t) * far, y: lift, z: Math.sin(t) * far, s: 0.78 });
     }),
   );
   return { base: cup, food };
 }
 
 function wareParts(kit: Kit, ware: Ware, parts: readonly Part[]): { base: Shape; food: Shape } {
+  if (ware === 'bowl') return bowlParts(kit, parts, true);
   if (ware === 'plate') {
-    if (inBowl(parts)) return bowlParts(kit, parts);
+    if (inBowl(parts)) return bowlParts(kit, parts, false);
     return {
       base: put(kit.item('ware_plate'), { s: kit.plate }),
       food: parts.length > 0 ? spread(kit, parts, onPlate(kit, parts), 0.062, 0.75) : EMPTY,
@@ -426,7 +491,7 @@ function wareParts(kit: Kit, ware: Ware, parts: readonly Part[]): { base: Shape;
 /** 只有容器（盤子、碗、紙盒、餐盤），給「在吃」狀態保持容器原大小 */
 export function dishBaseShape(kit: Kit, ware: Ware | null, parts: readonly Part[]): Shape {
   if (!ware) return EMPTY;
-  const tag = ware === 'plate' && inBowl(parts) ? 'bowl' : ware;
+  const tag = ware === 'bowl' ? 'food-bowl' : ware === 'plate' && inBowl(parts) ? 'bowl' : ware;
   return memo(kit, `base:${tag}`, () => wareParts(kit, ware, parts).base);
 }
 
@@ -452,6 +517,20 @@ export function dirtyShape(kit: Kit, ware: Ware, n: number): Shape {
   }
   const y = ware === 'plate' ? PLATE : 0.034;
   return memo(kit, `${ware}:dirty${count}`, () => {
+    if (ware === 'bowl') {
+      const soiledBowl = recolor(wareShape(kit, 'bowl', []), '#8c7a66');
+      const stain = fuse(
+        put(disc(0.11, 0.012, '#693c22', 0.004, 0.11, 16), { y: 0.095 }),
+        put(ball(0.02, '#4f7e38', 8), { x: 0.04, y: 0.106, z: -0.025, s: [1.3, 0.45, 0.8] }),
+        put(ball(0.018, '#c6934d', 8), { x: -0.045, y: 0.106, z: 0.032, s: [1.1, 0.45, 1.0] }),
+      );
+      const one = fuse(soiledBowl, stain);
+      return fuse(
+        ...Array.from({ length: count }, (_, k) =>
+          put(one, { x: k * 0.018, y: k * 0.048, z: k * -0.012, ry: k * 0.8 }),
+        ),
+      );
+    }
     // 1、2 個髒盤：盤身改灰褐色、醬汁抹開蓋住約六成盤面、再加明顯碎屑，與乾淨白盤一眼分得出來
     if (ware === 'plate') {
       const soiledPlate = recolor(wareShape(kit, 'plate', []), '#8f7d68');
@@ -491,7 +570,7 @@ export function dirtyShape(kit: Kit, ware: Ware, n: number): Shape {
 export function stackShape(kit: Kit, ware: Ware, n: number): Shape {
   const count = Math.min(8, n);
   if (count <= 0) return EMPTY;
-  const step = ware === 'pan' ? 0.03 : 0.026;
+  const step = ware === 'bowl' ? 0.045 : ware === 'pan' ? 0.03 : 0.026;
   return memo(kit, `${ware}:stack${count}`, () =>
     fuse(...Array.from({ length: count }, (_, k) => put(wareShape(kit, ware, []), { y: k * step }))),
   );
@@ -499,8 +578,10 @@ export function stackShape(kit: Kit, ware: Ware, n: number): Shape {
 
 export function itemShape(kit: Kit, ware: Ware, item: Item): Shape {
   if (item.t === 'food') return foodShape(kit, item.p);
-  if (item.d) return dirtyShape(kit, ware, item.d);
-  return item.n ? stackShape(kit, ware, Math.min(item.n, 5)) : wareShape(kit, ware, item.c);
+  const actual: Ware =
+    item.k === 'bowl' || (item.d !== undefined && item.db === item.d && item.d > 0) ? 'bowl' : ware;
+  if (item.d) return dirtyShape(kit, actual, item.d);
+  return item.n ? stackShape(kit, actual, Math.min(item.n, 5)) : wareShape(kit, actual, item.c);
 }
 
 /** 完成的一道菜，給訂單圖示用 */

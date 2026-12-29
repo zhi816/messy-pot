@@ -44,6 +44,7 @@ import { seatColor } from '../model/looks.ts';
 import { type PartySignView, type PartySpotCache, partySignViews } from '../model/party.ts';
 import { COIN, facePic, warePic } from '../model/pictures.ts';
 import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
+import { hostGroupsOf, stockPairColor, tableSeatInfos, tableWorldRect } from '../model/seating.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
 import { boardTops, bodyBox, leaderOf, placeHeld, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
 import {
@@ -141,6 +142,8 @@ export interface OverlayFrame {
   hold?: Box;
   /** 自己夾菜、離開座位的客人（訂單代號 → 位置）：泡泡跟著他 */
   away?: ReadonlyMap<string, Walker>;
+  /** 自己目前選取的候位組 ID（只有自己看得到，不送給別人） */
+  selectedGroupId?: number | null;
 }
 
 /** 上緣中間那一條字：等下一關的人看到還剩多久，教學關看到下一步 */
@@ -189,6 +192,8 @@ export class Overlay {
   private strip: Box | null = null;
   /** 另一區邊緣提示的點擊熱區（最少 44×44 px） */
   private alertBoxes: Box[] = [];
+  /** 候位客人點擊熱區（最少 44×44 px） */
+  private hostBoxes: { gid: number; box: Box }[] = [];
   /** 大桌預告牌子與快取位置（跟著 arrange 的 key 重算） */
   private partySigns: readonly PartySignView[] = [];
   private readonly partySpots: PartySpotCache = new Map();
@@ -229,6 +234,14 @@ export class Overlay {
   hitAlert(at: Point): boolean {
     return this.alertBoxes.some((b) => at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h);
   }
+  /** 點在畫布上的座標是否落在候位客人（或頭上人數牌）上 */
+  hitHostGroup(at: Point): number | null {
+    for (let i = this.hostBoxes.length - 1; i >= 0; i--) {
+      const { gid, box: b } = this.hostBoxes[i]!;
+      if (at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h) return gid;
+    }
+    return null;
+  }
   clear(): void {
     this.floats = [];
     this.bubbles.clear();
@@ -245,6 +258,7 @@ export class Overlay {
     this.key = '';
     this.strip = null;
     this.alertBoxes = [];
+    this.hostBoxes = [];
     this.partySigns = [];
     this.partySpots.clear();
     this.c.setTransform(1, 0, 0, 1, 0, 0);
@@ -254,6 +268,7 @@ export class Overlay {
   draw(f: OverlayFrame): void {
     this.begin(f.view, f.dt);
     this.alertBoxes = [];
+    this.hostBoxes = [];
     const { w, h } = f.map.grid;
     const rect = f.rect ?? wholeMap(f.map);
     const [ox, oy, rw, rh] = rect;
@@ -261,10 +276,13 @@ export class Overlay {
       x >= ox - margin && x <= ox + rw - 1 + margin && y >= oy - margin && y <= oy + rh - 1 + margin;
     const cell = cellPixels(f.view);
 
+    // 帶位選桌高亮畫在桌面層、泡泡與名牌之下
+    if (f.level.seating?.mode === 'player') this.drawSeatTables(f, rect);
+
     for (const s of f.map.stations) {
       if (!inRect(s.x, s.y)) continue;
       const wire = f.entities.get(s.id) as StationWire | undefined;
-      if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell);
+      if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell, f);
     }
     // 剛開工的客人還在走進來，坐好了泡泡才出來
     const orders = orderViews(f.entities, f.tick).filter(
@@ -314,10 +332,171 @@ export class Overlay {
     if (call) this.bubble(f, PAYER, 'pay', (box) => this.pay(box, call, f), false);
     for (const id of this.ages.keys()) if (!this.now.has(id)) this.ages.delete(id);
     if (this.strip) this.called(this.strip, f);
+    if (f.level.seating?.mode === 'player') this.drawHostBadges(f, rect);
     if (f.alerts && f.alerts.length > 0) this.drawAlerts(f, f.alerts);
     const held = this.held(filteredFrame, tags);
     this.shouts(filteredFrame, [...tags, ...held]);
     this.rise(f);
+  }
+
+  /** 帶位關卡：桌子人數標示，以及選取候位客後的可坐／剛好坐滿／髒桌／不能坐高亮 */
+  private drawSeatTables(f: OverlayFrame, rect: ScreenRect): void {
+    const [ox, oy, rw, rh] = rect;
+    const hostList = hostGroupsOf(f.entities, f.level, f.tick);
+    const selected =
+      f.selectedGroupId != null ? (hostList.find((g) => g.gid === f.selectedGroupId) ?? null) : null;
+    const infos = tableSeatInfos(f.level, f.map, f.entities, selected?.sz ?? null);
+    const { c, u } = { c: this.c, u: f.u };
+    const pulse = 0.5 + 0.5 * Math.sin(this.t * 8);
+
+    for (const info of infos) {
+      const [tx, ty] = info.def.at;
+      const [tw, th] = info.def.size;
+      if (tx + tw - 1 < ox || tx > ox + rw - 1 || ty + th - 1 < oy || ty > oy + rh - 1) continue;
+      const wr = tableWorldRect(f.map, info.def);
+      const corners = [
+        project(f.view, wr.minX, 0.415, wr.minZ),
+        project(f.view, wr.maxX, 0.415, wr.minZ),
+        project(f.view, wr.maxX, 0.415, wr.maxZ),
+        project(f.view, wr.minX, 0.415, wr.maxZ),
+      ];
+      const trace = () => {
+        c.beginPath();
+        c.moveTo(corners[0]!.x, corners[0]!.y);
+        for (let i = 1; i < 4; i++) c.lineTo(corners[i]!.x, corners[i]!.y);
+        c.closePath();
+      };
+      const midX = (corners[0]!.x + corners[2]!.x) / 2;
+      const midY = (corners[0]!.y + corners[2]!.y) / 2;
+      const frontY = (corners[2]!.y + corners[3]!.y) / 2;
+
+      if (info.highlight === 'dim') {
+        c.save();
+        trace();
+        c.fillStyle = 'rgba(34, 24, 16, 0.46)';
+        c.fill();
+        c.lineWidth = 2 * u;
+        c.strokeStyle = 'rgba(34, 24, 16, 0.35)';
+        c.stroke();
+        c.restore();
+      } else if (info.highlight === 'dirty') {
+        c.save();
+        trace();
+        c.fillStyle = 'rgba(240, 140, 43, 0.24)';
+        c.fill();
+        c.lineWidth = 3.5 * u;
+        c.strokeStyle = '#f08c2b';
+        c.stroke();
+        c.restore();
+      } else if (info.highlight === 'fit') {
+        c.save();
+        trace();
+        c.fillStyle = 'rgba(73, 178, 76, 0.22)';
+        c.fill();
+        c.lineWidth = 3.5 * u;
+        c.strokeStyle = '#38a349';
+        c.stroke();
+        c.restore();
+      } else if (info.highlight === 'exact') {
+        c.save();
+        trace();
+        c.fillStyle = `rgba(116, 255, 110, ${0.26 + pulse * 0.14})`;
+        c.fill();
+        c.shadowColor = '#7eff6a';
+        c.shadowBlur = (8 + pulse * 6) * u;
+        c.lineWidth = 5 * u;
+        c.strokeStyle = '#7eff6a';
+        c.stroke();
+        c.shadowBlur = 0;
+        c.lineWidth = 2.5 * u;
+        c.strokeStyle = '#1f7a30';
+        c.stroke();
+        c.restore();
+      }
+
+      // 桌型人數小標（平常淡雅貼前緣；選取時放大清楚提示）
+      const tagColor =
+        info.highlight === 'exact'
+          ? '#1f7a30'
+          : info.highlight === 'fit'
+            ? '#38a349'
+            : info.highlight === 'dirty'
+              ? '#c76810'
+              : info.highlight === 'dim'
+                ? '#5c4b3c'
+                : INK;
+      const tagFill =
+        info.highlight === 'exact'
+          ? '#e9ffe4'
+          : info.highlight === 'dirty'
+            ? '#fff1de'
+            : info.highlight === 'dim'
+              ? '#d4cabd'
+              : CREAM;
+      const badgeLabel =
+        info.highlight === 'exact'
+          ? `${info.seats} 剛好`
+          : info.highlight === 'dirty'
+            ? `${info.seats} 髒桌`
+            : `${info.seats}`;
+      const bw = info.highlight === 'exact' || info.highlight === 'dirty' ? 44 * u : 18 * u;
+      const bh = 16 * u;
+      const by =
+        info.highlight === 'exact' || info.highlight === 'dirty'
+          ? midY
+          : Math.min(f.view.height - 54 * u, frontY - 4 * u);
+      c.save();
+      c.globalAlpha = info.highlight === 'dim' ? 0.72 : 1;
+      this.capsule(midX, by, bw, bh, tagFill, tagColor);
+      this.text(badgeLabel, midX, by + 0.5 * u, (info.highlight ? 10.5 : 11) * u, tagColor);
+      c.restore();
+    }
+  }
+
+  /** 候位區每位組長頭上的人數與耐心牌（點擊可選取／取消） */
+  private drawHostBadges(f: OverlayFrame, rect: ScreenRect): void {
+    const [ox, oy, rw, rh] = rect;
+    const { w, h } = f.map.grid;
+    const groups = hostGroupsOf(f.entities, f.level, f.tick);
+    const { c, u } = { c: this.c, u: f.u };
+    for (const g of groups) {
+      if (g.x < ox || g.x > ox + rw - 1 || g.y < oy || g.y > oy + rh - 1) continue;
+      const wx = worldX(w, g.x);
+      const wz = worldZ(h, g.y);
+      const head = project(f.view, wx, 0.96, wz);
+      const foot = project(f.view, wx, 0.0, wz);
+      const selected = f.selectedGroupId === g.gid;
+      const scale = selected ? 1.12 : 1;
+      const bw = 46 * u * scale;
+      const bh = 22 * u * scale;
+      const bx = Math.min(
+        f.view.width - f.safe.right - bw / 2 - 4,
+        Math.max(f.safe.left + bw / 2 + 4, head.x),
+      );
+      const by = Math.max(f.safe.top + bh / 2 + 4, head.y - 12 * u);
+
+      c.save();
+      if (selected) {
+        c.shadowColor = '#f4b63f';
+        c.shadowBlur = 9 * u;
+      }
+      this.capsule(bx, by, bw, bh, selected ? '#fff6d8' : CREAM, selected ? MOOD.green : MOOD[g.mood]);
+      c.shadowBlur = 0;
+      this.patience(bx - bw * 0.25, by, 7.2 * u * scale, g.left, MOOD[g.mood]);
+      this.text(`${g.sz}人`, bx + bw * 0.16, by + 0.5 * u, 11.5 * u * scale, INK);
+      c.restore();
+
+      const hitTop = Math.min(by - bh / 2, head.y);
+      const hitBottom = Math.max(by + bh / 2, foot.y);
+      const hitW = Math.max(44, bw + 8);
+      const hitH = Math.max(44, hitBottom - hitTop + 4);
+      const cx = (bx + head.x) / 2;
+      const cy = (hitTop + hitBottom) / 2;
+      this.hostBoxes.push({
+        gid: g.gid,
+        box: { x: cx - hitW / 2, y: cy - hitH / 2, w: hitW, h: hitH },
+      });
+    }
   }
 
   /** 大廳：只有名牌和表情。apart：兩個人站多開（公尺） */
@@ -462,7 +641,43 @@ export class Overlay {
     return clearOfHud(project(f.view, worldX(w, s.x), badgeHeight(s), worldZ(h, s.y)), f);
   }
 
-  private station(s: Station, wire: StationWire, tick: number, at: Point, u: number, cell: number): void {
+  /** 正在顯示存量牌的工作站（R 冷藏櫃、有存量的 L 飲料機）位置 */
+  private stockPillAt(f: OverlayFrame, s: Station): Point {
+    const { w, h } = f.map.grid;
+    const p = project(f.view, worldX(w, s.x), 0.28, worldZ(h, s.y) + TILE * 0.42);
+    return clearOfHud(p, f);
+  }
+
+  private station(
+    s: Station,
+    wire: StationWire,
+    tick: number,
+    at: Point,
+    u: number,
+    cell: number,
+    f: OverlayFrame,
+  ): void {
+    if (wire.stk) {
+      const { n, cap, idx, item } = wire.stk;
+      const empty = n === 0;
+      const pair = stockPairColor(item, idx);
+      const pos = this.stockPillAt(f, s);
+      const pulse = empty ? 1 + Math.sin(this.t * 10) * 0.08 : 1;
+      const pw = Math.min(44 * u, Math.max(32, cell + 4)) * pulse;
+      const ph = 18 * u * pulse;
+      const fill = empty ? MOOD.red : n === 1 ? HEAT : CREAM;
+      const border = empty ? CREAM : pair.edge;
+      this.capsule(pos.x, pos.y, pw, ph, fill, border);
+      this.dot({ x: pos.x - pw * 0.3, y: pos.y }, 4.2 * u, pair.fill, empty ? CREAM : pair.edge);
+      this.text(`${n}/${cap}`, pos.x + pw * 0.12, pos.y + 0.5 * u, 11 * u, empty ? CREAM : INK);
+    }
+    if (s.kind === 'supply' && wire.pair !== undefined) {
+      const pair = stockPairColor(s.stock?.item, wire.pair);
+      const pos = { x: at.x, y: at.y - 4 * u };
+      this.capsule(pos.x, pos.y, 26 * u, 16 * u, pair.light, pair.edge);
+      this.dot({ x: pos.x, y: pos.y }, 4.2 * u, pair.fill, pair.edge);
+      return;
+    }
     if (s.kind === 'buffet' && wire.buf) {
       const { stock, cap } = wire.buf;
       const empty = stock === 0;
@@ -492,9 +707,13 @@ export class Overlay {
       if (done > 0) this.pie(at, 13, done, s.kind === 'sink' ? WATER : MOOD.green);
       return;
     }
-    // 疊著幾個乾淨的：3D 的盤子很薄，看不出幾個，標數字
-    const stacked = cleanOn(s, wire);
-    if (stacked > 1) this.text(`×${stacked}`, at.x, at.y, 14 * u, CREAM, INK);
+    // 疊著幾個乾淨的：3D 的盤子／碗很薄，看不出幾個，標數字
+    if (s.kind === 'sink' && (wire.n ?? 0) > 0 && (wire.nb ?? 0) > 0) {
+      this.text(`盤${wire.n} 碗${wire.nb}`, at.x, at.y, 11.5 * u, CREAM, INK);
+    } else {
+      const stacked = s.kind === 'sink' ? (wire.n ?? 0) + (wire.nb ?? 0) : cleanOn(s, wire);
+      if (stacked > 1) this.text(`×${stacked}`, at.x, at.y, 14 * u, CREAM, INK);
+    }
     if (!wire.cook || !s.item) return;
     const process = s.item as Process;
     const state = heatState(process, wire.cook, tick);
@@ -758,8 +977,11 @@ export class Overlay {
     };
     if (side === 'above' || side === 'below') {
       const x = Math.min(b.x + b.w - k, Math.max(b.x + k, head.x));
-      // 泡泡離得遠時尖角拉長到客人旁邊，才知道是誰的
-      const long = Math.max(t, (side === 'above' ? head.y - b.y - b.h : b.y - head.chin) - 3 * u);
+      // 短尾巴、靠近自己的客人（避免尖角橫跨鄰座）
+      const long = Math.min(
+        14 * u,
+        Math.max(t, (side === 'above' ? head.y - b.y - b.h : b.y - head.chin) - 3 * u),
+      );
       const tip = Math.min(x + long, Math.max(x - long, head.x));
       const [l, r] = [x - t, x + t];
       if (side === 'above') {
@@ -770,11 +992,11 @@ export class Overlay {
       const y = b.y + b.h / 2;
       if (side === 'right') {
         const x = b.x + 4 * u;
-        const long = Math.max(t, b.x - head.x - 14 * u);
+        const long = Math.min(14 * u, Math.max(t, b.x - head.x - 14 * u));
         spike({ x, y: y + t }, { x: b.x - long, y }, { x, y: y - t });
       } else {
         const x = b.x + b.w - 4 * u;
-        const long = Math.max(t, head.x - b.x - b.w - 14 * u);
+        const long = Math.min(14 * u, Math.max(t, head.x - b.x - b.w - 14 * u));
         spike({ x, y: y - t }, { x: b.x + b.w + long, y }, { x, y: y + t });
       }
     }
@@ -1044,13 +1266,25 @@ export class Overlay {
     for (const [i, a] of alerts.entries()) drawOne(a, places[i]!);
   }
 
-  /** 正在顯示火候、進度或餐檯存量的工作站，名牌不要蓋住 */
+  /** 正在顯示火候、進度或餐檯／冷藏櫃存量的工作站，名牌不要蓋住 */
   private badges(f: OverlayFrame): Box[] {
     const { map, entities } = f;
     const out: Box[] = [];
     for (const s of map.stations) {
       const wire = entities.get(s.id) as StationWire | undefined;
-      if (!wire?.cook && !(s.kind === 'buffet' && wire?.buf) && !(wire && cleanOn(s, wire) > 1)) continue;
+      if (
+        !wire?.cook &&
+        !wire?.stk &&
+        !(s.kind === 'supply' && wire?.pair !== undefined) &&
+        !(s.kind === 'buffet' && wire?.buf) &&
+        !(wire && cleanOn(s, wire) > 1)
+      )
+        continue;
+      if (wire?.stk) {
+        const p = this.stockPillAt(f, s);
+        out.push({ x: p.x - 24 * f.u, y: p.y - 11 * f.u, w: 48 * f.u, h: 22 * f.u });
+        continue;
+      }
       if (s.kind === 'buffet') {
         out.push(framed(this.stockBox(f, s), 2));
         continue;
