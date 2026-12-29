@@ -336,33 +336,33 @@
   "stars": {
     "1": {
       "thresholds": [
-        105,
-        170,
+        100,
+        165,
         275
       ],
-      "fullScore": 350
+      "fullScore": 335
     },
     "2": {
       "thresholds": [
-        190,
-        310,
-        500
+        180,
+        300,
+        475
       ],
-      "fullScore": 625
+      "fullScore": 605
     },
     "3": {
       "thresholds": [
-        265,
-        440,
-        725
+        260,
+        435,
+        720
       ],
-      "fullScore": 880
+      "fullScore": 870
     },
     "4": {
       "thresholds": [
         325,
         540,
-        895
+        890
       ],
       "fullScore": 1080
     }

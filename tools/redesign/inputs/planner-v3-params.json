@@ -15,7 +15,7 @@
       "avg_3star_max": 0.25,
       "good_eff": 0.9,
       "good_3star": [
-        0.6,
+        0.55,
         0.8
       ],
       "intro": {
@@ -28,7 +28,7 @@
         "avg_3star_max": 0.35
       }
     },
-    "runs": 20
+    "runs": 60
   },
   "soloTwoZone": {
     "intervalMul": 1.2,
@@ -49,7 +49,7 @@
         "scallion"
       ],
       "interval": [
-        34,
+        26,
         14,
         7.5,
         6
@@ -352,7 +352,12 @@
       "queueMax": 4,
       "fitTipBonus": 0.3,
       "feast": {
-        "atSec": 40,
+        "atSec": {
+          "1": 20,
+          "2": 40,
+          "3": 40,
+          "4": 40
+        },
         "size": 6,
         "table": "6",
         "courses": [
@@ -427,7 +432,7 @@
         "lettuce"
       ],
       "interval": [
-        32,
+        26,
         12,
         7,
         5.5

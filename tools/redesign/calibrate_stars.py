@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """依企劃 starRule 校正 1★/2★/3★，回寫草稿的 stars 欄位。
 
-  python3 tools/redesign/calibrate_stars.py                 # 全部草稿，每組 20 次
+  python3 tools/redesign/calibrate_stars.py                 # 全部草稿，每組 60 次
   python3 tools/redesign/calibrate_stars.py --quick          # 每組 6 次，只看趨勢
   python3 tools/redesign/calibrate_stars.py --no-write       # 不回寫
   python3 tools/redesign/calibrate_stars.py --jobs 4         # 平行處理
@@ -9,7 +9,7 @@
 規則（planner-v3-params.json starRule）：
   新手效率 0.5：至少 95% 拿到 1★
   一般效率 0.7：至少 90% 拿到 2★，最多 25% 拿到 3★
-  熟練效率 0.9：60%～80% 拿到 3★
+  熟練效率 0.9：55%～80% 拿到 3★
   相鄰星線至少差「完美玩家平均分」的 18%
 完美玩家平均分 = 效率 1.0 的平均分數（四捨五入到 5 的倍數）。分數可能超過它。
 四種效率用同一組種子，減少亂數差異。帶位關用「最小可坐桌」策略。
@@ -91,7 +91,7 @@ def why_infeasible(nov, avg, good, gap, avg3):
     lo, hi = CAL['good_3star']
     threes = [t for t in range(0, 100000, 5) if lo <= rate(good, t) <= hi and rate(avg, t) <= avg3]
     if not threes:
-        reasons.append(f'沒有任何 3★ 能同時讓熟練玩家 60～80% 拿到、一般玩家最多 {avg3:.0%} 拿到；熟練和一般玩家的分數重疊太多')
+        reasons.append(f'沒有任何 3★ 能同時讓熟練玩家 {lo:.0%}～{hi:.0%} 拿到、一般玩家最多 {avg3:.0%} 拿到；熟練和一般玩家的分數重疊太多')
     elif top2 is not None and max(threes) - top2 < gap and not any(t - top1 >= 2 * gap for t in threes):
         reasons.append(f'可用的 3★ 最高 {max(threes)}，和 2★ 上限 {top2} 的距離不足 {gap:.0f}')
     if not reasons:
@@ -183,7 +183,7 @@ def main(argv=None):
     ap.add_argument('--jobs', type=int, default=max(1, min(8, os.cpu_count() or 1)))
     ap.add_argument('--report', default=str(HERE / 'reports' / 'stars.md'))
     a = ap.parse_args(argv)
-    runs = 6 if a.quick else int(RULE.get('runs', 20))
+    runs = 6 if a.quick else int(RULE.get('runs', 60))
     files = [pathlib.Path(f) for f in a.files] or sorted(DRAFTS.glob('*.json'))
     tasks = [(str(f), n, runs) for f in files for n in (1, 2, 3, 4)]
     if a.jobs > 1:

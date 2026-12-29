@@ -53,6 +53,16 @@ def feast_of(lv):
     return None
 
 
+def feast_at_sec(feast, nplayers, default=80):
+    """辦桌進場秒數：atSec 可以是單一數字、依人數的 dict，或 1～4 人的 list。"""
+    a = feast.get('atSec', default)
+    if isinstance(a, dict):
+        return float(a.get(str(nplayers), a.get('other', default)))
+    if isinstance(a, list):
+        return float(a[nplayers - 1]) if 0 < nplayers <= len(a) else float(default)
+    return float(a)
+
+
 class Grid:
     def __init__(s, lv, stair_extra):
         s.lv = lv
@@ -320,7 +330,7 @@ class Sim:
         s.fit_bonus_count = 0
         s.pending = None
         s.lost_by_kind = {}
-        s.reserve_feast_from = None if reserve_feast_lead is None or not s.feast else float(s.feast.get('atSec', 80)) - reserve_feast_lead
+        s.reserve_feast_from = None if reserve_feast_lead is None or not s.feast else feast_at_sec(s.feast, s.n) - reserve_feast_lead
         s.feast_log = {}
         s.feast_course_times = []
         s.pickup_owner = None
@@ -563,7 +573,7 @@ class Sim:
 
     def feast_tick(s):
         if not s.feast or s.feast_spawned: return
-        if s.t >= float(s.feast.get('atSec', 80)):
+        if s.t >= feast_at_sec(s.feast, s.n):
             s.feast_spawned = True
             g = Group(int(s.feast.get('size', 6)), s.t, 'feast')
             cp = float(s.feast.get('coursePatience', 70))
@@ -1971,10 +1981,17 @@ def flags_for(lv):
             portions = '各道依序 ' + '／'.join(str(c) for c in counts) + ' 份，該道'
         else:
             portions = '每道'
+        at = fe.get('atSec', 80)
+        if isinstance(at, dict):
+            at_text = '第 ' + '／'.join(f'{k} 人 {at.get(k, at.get("other", 80))} 秒' for k in ('1', '2', '3', '4') if str(k) in at or 'other' in at) + '出現'
+        elif isinstance(at, list):
+            at_text = '第 ' + '／'.join(f'{i + 1} 人 {v} 秒' for i, v in enumerate(at)) + '出現'
+        else:
+            at_text = f'第 {at} 秒出現'
         reserve = ''
         if fe.get('reserveFromSec') is not None:
             reserve = f"、從第 {fe['reserveFromSec']} 秒起保留 6 人桌直到辦桌客離開（期間一般 6 人組改成 4 人組）"
-        f.append(f"辦桌：已模擬（第 {fe.get('atSec', 80)} 秒出現、{len(cs)} 道依序、{portions}上齊才吃、每道吃 {fe.get('eatSec', 12)} 秒、吃完桌上留盤碗，玩家收桌後才出下一道、每道耐心 {fe.get('coursePatience', 70)} 秒、入座期間一般客人間隔 ×{fe.get('regularIntervalMulWhileActive', 1.4)}、第三道上齊時結算整桌獎勵{reserve}）")
+        f.append(f"辦桌：已模擬（{at_text}、{len(cs)} 道依序、{portions}上齊才吃、每道吃 {fe.get('eatSec', 12)} 秒、吃完桌上留盤碗，玩家收桌後才出下一道、每道耐心 {fe.get('coursePatience', 70)} 秒、入座期間一般客人間隔 ×{fe.get('regularIntervalMulWhileActive', 1.4)}、第三道上齊時結算整桌獎勵{reserve}）")
     if lv.get('curb') or 'k' in grid:
         f.append('路邊機車：已模擬（機車客停在騎樓外側空車位 k、1～2 樣、耐心 45 秒，玩家只能站在騎樓上交餐）')
     if lv.get('bell'):

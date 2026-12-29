@@ -415,7 +415,12 @@
     "dirtyLocks": true
   },
   "feast": {
-    "atSec": 40,
+    "atSec": {
+      "1": 20,
+      "2": 40,
+      "3": 40,
+      "4": 40
+    },
     "size": 6,
     "table": 4,
     "courses": [
@@ -511,40 +516,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        70,
-        160,
-        420
+        95,
+        250,
+        425
       ],
-      "fullScore": 475,
-      "fallback": true,
-      "violated": [
-        "一般玩家拿 2★ 只有 85%（要 ≥90%）",
-        "一般玩家拿 3★ 有 50%（要 ≤25%）"
-      ]
+      "fullScore": 500
     },
     "2": {
       "thresholds": [
-        210,
+        205,
         375,
-        665
+        635
       ],
-      "fullScore": 755
+      "fullScore": 750
     },
     "3": {
       "thresholds": [
         290,
-        480,
-        810
+        485,
+        805
       ],
-      "fullScore": 960
+      "fullScore": 970
     },
     "4": {
       "thresholds": [
-        360,
-        600,
-        1045
+        365,
+        605,
+        1035
       ],
-      "fullScore": 1205
+      "fullScore": 1215
     }
   }
 }

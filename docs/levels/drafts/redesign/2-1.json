@@ -86,7 +86,7 @@
   "sim": {
     "levelSec": 180,
     "arrivalIntervalSec": {
-      "1": 32,
+      "1": 26,
       "2": 12,
       "3": 7,
       "4": 5.5
@@ -97,39 +97,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        80,
-        125,
-        225
+        75,
+        135,
+        245
       ],
-      "fullScore": 235,
-      "fallback": true,
-      "violated": [
-        "熟練玩家拿 3★ 有 50%（要 60%～80%）"
-      ]
+      "fullScore": 280
     },
     "2": {
       "thresholds": [
-        210,
-        350,
-        585
+        190,
+        315,
+        565
       ],
-      "fullScore": 700
+      "fullScore": 635
     },
     "3": {
       "thresholds": [
         325,
-        545,
+        540,
         940
       ],
-      "fullScore": 1090
+      "fullScore": 1085
     },
     "4": {
       "thresholds": [
-        425,
-        710,
-        1290
+        415,
+        695,
+        1265
       ],
-      "fullScore": 1420
+      "fullScore": 1390
     }
   }
 }

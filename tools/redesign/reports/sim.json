@@ -10,34 +10,30 @@
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 1,
-        "totalCustomers": 7.3,
-        "totalGroups": 7.3,
-        "arrivalIntervalSec": 34.0,
-        "observedIntervalSec": 28.2,
+        "totalCustomers": 9.0,
+        "totalGroups": 9.0,
+        "arrivalIntervalSec": 26.0,
+        "observedIntervalSec": 20.9,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 2.5,
-        "maxConcurrentGroups": 2.5,
+        "maxConcurrent": 3.6,
+        "maxConcurrentGroups": 3.6,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6
         },
-        "dishesCompleted": 7.5,
-        "groupsLost": 0.42,
+        "dishesCompleted": 8.3,
+        "groupsLost": 1.17,
         "idlePct": [
-          17.3
+          10.8
         ],
-        "score": 205.5,
+        "score": 216.9,
         "stars": {
           "thresholds": [
-            60,
+            55,
             105,
-            190
+            225
           ],
-          "fullScore": 225,
-          "fallback": true,
-          "violated": [
-            "一般玩家拿 3★ 有 40%（要 ≤35%）"
-          ]
+          "fullScore": 275
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -52,19 +48,19 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": {
-          "score": 278.6,
+          "score": 324.0,
           "lost": 0.0
         },
         "arrivalsBlocked": 0.0,
         "timePct": {
-          "walk": 30.7,
-          "work": 39.2,
+          "walk": 34.8,
+          "work": 45.3,
           "waitStove": 0.0,
-          "hesitate": 12.8,
-          "idle": 17.3
+          "hesitate": 9.1,
+          "idle": 10.8
         },
         "lostByKind": {
-          "window": 0.42
+          "window": 1.17
         },
         "fridgeByCell": {},
         "drinkEmptyEvents": 0.0
@@ -93,11 +89,11 @@
         "score": 463.9,
         "stars": {
           "thresholds": [
-            180,
-            295,
+            160,
+            265,
             470
           ],
-          "fullScore": 595
+          "fullScore": 535
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -151,11 +147,11 @@
         "score": 736.6,
         "stars": {
           "thresholds": [
-            300,
-            495,
-            810
+            295,
+            490,
+            815
           ],
-          "fullScore": 995
+          "fullScore": 985
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -173,7 +169,7 @@
         "arrivalsBlocked": 12.8,
         "timePct": {
           "walk": 38.9,
-          "work": 45.9,
+          "work": 46.0,
           "waitStove": 0.1,
           "hesitate": 7.6,
           "idle": 7.4
@@ -210,11 +206,11 @@
         "score": 1054.6,
         "stars": {
           "thresholds": [
-            390,
-            650,
-            1135
+            375,
+            625,
+            1100
           ],
-          "fullScore": 1305
+          "fullScore": 1250
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -233,7 +229,7 @@
         "timePct": {
           "walk": 38.8,
           "work": 44.4,
-          "waitStove": 0.5,
+          "waitStove": 0.4,
           "hesitate": 8.1,
           "idle": 8.3
         },
@@ -286,7 +282,7 @@
             125,
             210
           ],
-          "fullScore": 275
+          "fullScore": 260
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -349,11 +345,11 @@
         "score": 390.3,
         "stars": {
           "thresholds": [
-            165,
-            270,
-            440
+            150,
+            250,
+            425
           ],
-          "fullScore": 545
+          "fullScore": 500
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -415,10 +411,10 @@
         "stars": {
           "thresholds": [
             260,
-            430,
+            435,
             705
           ],
-          "fullScore": 860
+          "fullScore": 870
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -474,17 +470,17 @@
         "idlePct": [
           5.0,
           6.5,
-          8.2,
+          8.3,
           10.5
         ],
         "score": 910.3,
         "stars": {
           "thresholds": [
-            340,
-            570,
-            940
+            330,
+            545,
+            920
           ],
-          "fullScore": 1140
+          "fullScore": 1095
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -501,7 +497,7 @@
         "perfectSolo": null,
         "arrivalsBlocked": 19.6,
         "timePct": {
-          "walk": 37.2,
+          "walk": 37.3,
           "work": 46.4,
           "waitStove": 0.9,
           "hesitate": 7.9,
@@ -561,11 +557,11 @@
         "score": 224.5,
         "stars": {
           "thresholds": [
-            95,
+            100,
             160,
-            245
+            235
           ],
-          "fullScore": 335
+          "fullScore": 325
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -585,7 +581,7 @@
         },
         "arrivalsBlocked": 77.6,
         "timePct": {
-          "walk": 40.8,
+          "walk": 40.7,
           "work": 55.2,
           "waitStove": 0.0,
           "hesitate": 2.5,
@@ -630,11 +626,11 @@
         "score": 443.0,
         "stars": {
           "thresholds": [
-            200,
-            330,
-            560
+            185,
+            305,
+            505
           ],
-          "fullScore": 660
+          "fullScore": 615
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -697,11 +693,11 @@
         "score": 687.8,
         "stars": {
           "thresholds": [
-            260,
-            430,
-            735
+            265,
+            440,
+            740
           ],
-          "fullScore": 865
+          "fullScore": 885
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -756,18 +752,18 @@
         "groupsLost": 0.0,
         "idlePct": [
           5.6,
-          5.9,
+          6.0,
           6.7,
           7.6
         ],
         "score": 830.9,
         "stars": {
           "thresholds": [
-            355,
-            590,
-            985
+            335,
+            555,
+            905
           ],
-          "fullScore": 1180
+          "fullScore": 1110
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -844,11 +840,11 @@
         "score": 237.9,
         "stars": {
           "thresholds": [
-            105,
-            170,
+            100,
+            165,
             275
           ],
-          "fullScore": 350
+          "fullScore": 335
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -913,11 +909,11 @@
         "score": 428.9,
         "stars": {
           "thresholds": [
-            190,
-            310,
-            500
+            180,
+            300,
+            475
           ],
-          "fullScore": 625
+          "fullScore": 605
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -980,11 +976,11 @@
         "score": 644.0,
         "stars": {
           "thresholds": [
-            265,
-            440,
-            725
+            260,
+            435,
+            720
           ],
-          "fullScore": 880
+          "fullScore": 870
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1050,7 +1046,7 @@
           "thresholds": [
             325,
             540,
-            895
+            890
           ],
           "fullScore": 1080
         },
@@ -1113,11 +1109,11 @@
         "score": 231.4,
         "stars": {
           "thresholds": [
-            105,
-            170,
+            100,
+            165,
             275
           ],
-          "fullScore": 350
+          "fullScore": 335
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1182,11 +1178,11 @@
         "score": 410.4,
         "stars": {
           "thresholds": [
-            190,
-            310,
-            500
+            180,
+            300,
+            475
           ],
-          "fullScore": 625
+          "fullScore": 605
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1249,11 +1245,11 @@
         "score": 632.4,
         "stars": {
           "thresholds": [
-            265,
-            440,
-            725
+            260,
+            435,
+            720
           ],
-          "fullScore": 880
+          "fullScore": 870
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1319,7 +1315,7 @@
           "thresholds": [
             325,
             540,
-            895
+            890
           ],
           "fullScore": 1080
         },
@@ -1401,9 +1397,9 @@
         "score": 257.9,
         "stars": {
           "thresholds": [
-            100,
+            105,
             180,
-            290
+            300
           ],
           "fullScore": 360
         },
@@ -1476,11 +1472,11 @@
         "score": 457.6,
         "stars": {
           "thresholds": [
-            180,
-            300,
-            480
+            175,
+            295,
+            470
           ],
-          "fullScore": 605
+          "fullScore": 590
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1549,11 +1545,11 @@
         "score": 623.5,
         "stars": {
           "thresholds": [
-            260,
-            435,
-            740
+            255,
+            425,
+            695
           ],
-          "fullScore": 870
+          "fullScore": 855
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1623,11 +1619,11 @@
         "score": 815.3,
         "stars": {
           "thresholds": [
-            330,
-            550,
-            860
+            335,
+            555,
+            865
           ],
-          "fullScore": 1100
+          "fullScore": 1110
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1694,9 +1690,9 @@
         "score": 227.3,
         "stars": {
           "thresholds": [
-            100,
+            105,
             180,
-            290
+            300
           ],
           "fullScore": 360
         },
@@ -1769,11 +1765,11 @@
         "score": 427.5,
         "stars": {
           "thresholds": [
-            180,
-            300,
-            480
+            175,
+            295,
+            470
           ],
-          "fullScore": 605
+          "fullScore": 590
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1842,11 +1838,11 @@
         "score": 613.2,
         "stars": {
           "thresholds": [
-            260,
-            435,
-            740
+            255,
+            425,
+            695
           ],
-          "fullScore": 870
+          "fullScore": 855
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1916,11 +1912,11 @@
         "score": 758.7,
         "stars": {
           "thresholds": [
-            330,
-            550,
-            860
+            335,
+            555,
+            865
           ],
-          "fullScore": 1100
+          "fullScore": 1110
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1987,81 +1983,76 @@
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 1,
-        "totalCustomers": 12.8,
+        "totalCustomers": 12.6,
         "totalGroups": 3.9,
         "arrivalIntervalSec": 40.8,
-        "observedIntervalSec": 109.8,
-        "avgGroupSize": 3.32,
-        "maxConcurrent": 9.8,
-        "maxConcurrentGroups": 2.6,
+        "observedIntervalSec": 107.4,
+        "avgGroupSize": 3.28,
+        "maxConcurrent": 9.2,
+        "maxConcurrentGroups": 2.2,
         "caps": {
           "kind": "maxGroups",
           "maxGroups": 2,
           "tables": 6,
           "queueMax": 4
         },
-        "dishesCompleted": 5.5,
-        "groupsLost": 0.58,
+        "dishesCompleted": 5.1,
+        "groupsLost": 1.0,
         "idlePct": [
-          0.6
+          0.2
         ],
-        "score": 312.1,
+        "score": 370.6,
         "stars": {
           "thresholds": [
-            70,
-            160,
-            420
+            95,
+            250,
+            425
           ],
-          "fullScore": 475,
-          "fallback": true,
-          "violated": [
-            "一般玩家拿 2★ 只有 85%（要 ≥90%）",
-            "一般玩家拿 3★ 有 50%（要 ≤25%）"
-          ]
+          "fullScore": 500
         },
-        "feastCourses": 2.5,
-        "feastAllThreeRate": 0.5,
+        "feastCourses": 2.83,
+        "feastAllThreeRate": 0.83,
         "feastSeatedRate": 1.0,
-        "feastDelivered": 2.5,
+        "feastDelivered": 2.83,
         "feastCourseAvgSec": {
-          "1": 31.3,
-          "2": 39.5,
-          "3": 50.8
+          "1": 27.6,
+          "2": 42.1,
+          "3": 50.6
         },
         "waves": [],
-        "fitTips": 2.67,
-        "fridgeTaken": 2.7,
+        "fitTips": 2.83,
+        "fridgeTaken": 2.3,
         "restocks": 0.0,
         "supplyWaits": 0.0,
         "handoffs": 0.0,
         "sixReplaced": 0.3,
         "perfectSolo": {
-          "score": 465.1,
-          "lost": 0.83
+          "score": 481.5,
+          "lost": 0.75
         },
-        "arrivalsBlocked": 149.3,
+        "arrivalsBlocked": 144.2,
         "timePct": {
-          "walk": 54.6,
+          "walk": 55.3,
           "work": 43.0,
           "waitStove": 0.0,
-          "hesitate": 1.7,
-          "idle": 0.6
+          "hesitate": 1.4,
+          "idle": 0.2
         },
         "lostByKind": {
-          "dine": 0.58
+          "dine": 1.0
         },
         "fridgeByCell": {
           "1,14": {
             "floor": 2,
             "item": "cucumber-salad",
-            "left": 4.33,
-            "taken": 1.67
+            "left": 4.5,
+            "taken": 1.5
           },
           "3,14": {
             "floor": 2,
             "item": "century-egg-tofu",
-            "left": 5.0,
-            "taken": 1.0
+            "left": 5.17,
+            "taken": 0.83
           }
         },
         "drinkEmptyEvents": 0.0
@@ -2092,11 +2083,11 @@
         "score": 600.2,
         "stars": {
           "thresholds": [
-            210,
+            205,
             375,
-            665
+            635
           ],
-          "fullScore": 755
+          "fullScore": 750
         },
         "feastCourses": 3.0,
         "feastAllThreeRate": 1.0,
@@ -2170,10 +2161,10 @@
         "stars": {
           "thresholds": [
             290,
-            480,
-            810
+            485,
+            805
           ],
-          "fullScore": 960
+          "fullScore": 970
         },
         "feastCourses": 3.0,
         "feastAllThreeRate": 1.0,
@@ -2247,11 +2238,11 @@
         "score": 908.8,
         "stars": {
           "thresholds": [
-            360,
-            600,
-            1045
+            365,
+            605,
+            1035
           ],
-          "fullScore": 1205
+          "fullScore": 1215
         },
         "feastCourses": 3.0,
         "feastAllThreeRate": 1.0,
@@ -2301,81 +2292,76 @@
         "strategy": "random",
         "efficiency": 0.7,
         "players": 1,
-        "totalCustomers": 12.8,
+        "totalCustomers": 12.6,
         "totalGroups": 3.9,
         "arrivalIntervalSec": 40.8,
-        "observedIntervalSec": 109.1,
-        "avgGroupSize": 3.32,
-        "maxConcurrent": 9.8,
-        "maxConcurrentGroups": 2.6,
+        "observedIntervalSec": 107.2,
+        "avgGroupSize": 3.28,
+        "maxConcurrent": 9.2,
+        "maxConcurrentGroups": 2.2,
         "caps": {
           "kind": "maxGroups",
           "maxGroups": 2,
           "tables": 6,
           "queueMax": 4
         },
-        "dishesCompleted": 5.5,
-        "groupsLost": 0.58,
+        "dishesCompleted": 5.0,
+        "groupsLost": 1.0,
         "idlePct": [
-          0.8
+          0.3
         ],
-        "score": 330.1,
+        "score": 367.1,
         "stars": {
           "thresholds": [
-            70,
-            160,
-            420
+            95,
+            250,
+            425
           ],
-          "fullScore": 475,
-          "fallback": true,
-          "violated": [
-            "一般玩家拿 2★ 只有 85%（要 ≥90%）",
-            "一般玩家拿 3★ 有 50%（要 ≤25%）"
-          ]
+          "fullScore": 500
         },
-        "feastCourses": 2.58,
-        "feastAllThreeRate": 0.58,
+        "feastCourses": 2.83,
+        "feastAllThreeRate": 0.83,
         "feastSeatedRate": 1.0,
-        "feastDelivered": 2.58,
+        "feastDelivered": 2.83,
         "feastCourseAvgSec": {
-          "1": 31.7,
-          "2": 39.9,
-          "3": 50.6
+          "1": 27.5,
+          "2": 42.2,
+          "3": 50.5
         },
         "waves": [],
-        "fitTips": 2.25,
-        "fridgeTaken": 2.7,
+        "fitTips": 2.5,
+        "fridgeTaken": 2.3,
         "restocks": 0.0,
         "supplyWaits": 0.0,
         "handoffs": 0.0,
         "sixReplaced": 0.3,
         "perfectSolo": {
-          "score": 465.3,
-          "lost": 0.67
+          "score": 477.7,
+          "lost": 0.75
         },
-        "arrivalsBlocked": 148.0,
+        "arrivalsBlocked": 143.9,
         "timePct": {
-          "walk": 54.1,
-          "work": 43.1,
+          "walk": 55.4,
+          "work": 42.7,
           "waitStove": 0.0,
-          "hesitate": 2.0,
-          "idle": 0.8
+          "hesitate": 1.5,
+          "idle": 0.3
         },
         "lostByKind": {
-          "dine": 0.58
+          "dine": 1.0
         },
         "fridgeByCell": {
           "1,14": {
             "floor": 2,
             "item": "cucumber-salad",
-            "left": 4.33,
-            "taken": 1.67
+            "left": 4.5,
+            "taken": 1.5
           },
           "3,14": {
             "floor": 2,
             "item": "century-egg-tofu",
-            "left": 5.0,
-            "taken": 1.0
+            "left": 5.17,
+            "taken": 0.83
           }
         },
         "drinkEmptyEvents": 0.0
@@ -2406,11 +2392,11 @@
         "score": 584.5,
         "stars": {
           "thresholds": [
-            210,
+            205,
             375,
-            665
+            635
           ],
-          "fullScore": 755
+          "fullScore": 750
         },
         "feastCourses": 2.92,
         "feastAllThreeRate": 1.0,
@@ -2484,10 +2470,10 @@
         "stars": {
           "thresholds": [
             290,
-            480,
-            810
+            485,
+            805
           ],
-          "fullScore": 960
+          "fullScore": 970
         },
         "feastCourses": 3.0,
         "feastAllThreeRate": 1.0,
@@ -2509,7 +2495,7 @@
         "arrivalsBlocked": 41.5,
         "timePct": {
           "walk": 51.7,
-          "work": 39.9,
+          "work": 39.8,
           "waitStove": 0.2,
           "hesitate": 4.4,
           "idle": 3.9
@@ -2561,11 +2547,11 @@
         "score": 888.7,
         "stars": {
           "thresholds": [
-            360,
-            600,
-            1045
+            365,
+            605,
+            1035
           ],
-          "fullScore": 1205
+          "fullScore": 1215
         },
         "feastCourses": 3.0,
         "feastAllThreeRate": 1.0,
@@ -2614,7 +2600,7 @@
     ],
     "flags": [
       "帶位取捨：近似（固定策略：最小可坐桌／隨機坐／最大空桌，選桌用獨立亂數；剛好坐滿小費 +30%、一般客人吃 25 秒；詳見 reports/host-compare.md）",
-      "辦桌：已模擬（第 40 秒出現、3 道依序、每道 1 份上齊才吃、每道吃 6 秒、吃完桌上留盤碗，玩家收桌後才出下一道、每道耐心 70 秒、入座期間一般客人間隔 ×1.4、第三道上齊時結算整桌獎勵、從第 0 秒起保留 6 人桌直到辦桌客離開（期間一般 6 人組改成 4 人組））",
+      "辦桌：已模擬（第 1 人 20 秒／2 人 40 秒／3 人 40 秒／4 人 40 秒出現、3 道依序、每道 1 份上齊才吃、每道吃 6 秒、吃完桌上留盤碗，玩家收桌後才出下一道、每道耐心 70 秒、入座期間一般客人間隔 ×1.4、第三道上齊時結算整桌獎勵、從第 0 秒起保留 6 人桌直到辦桌客離開（期間一般 6 人組改成 4 人組））",
       "樓梯：近似（經過樓梯格每格多 1 格的走路時間，可用 sim.stairExtraCells 調整）",
       "送菜梯 V：近似（目的樓層有其他玩家時，放到來源樓層那一側，2 秒後在目的樓層那一側可取；單人自己搬）",
       "冷藏櫃 R：已模擬（企劃 alleyStock：每格 R 一種小菜，開局 3、上限 3，單人開局 6、上限 6；拿出來已裝盤，小黃瓜和皮蛋豆腐再到砧板切一下；沒有預做放回冷藏櫃）",
@@ -2631,11 +2617,11 @@
         "feastDelivered": 3.0,
         "feastAllThreeRate": 1.0,
         "feastCourseAvgSec": {
-          "1": 20.4,
-          "2": 26.1,
-          "3": 37.5
+          "1": 19.2,
+          "2": 29.7,
+          "3": 31.8
         },
-        "score": 465.1
+        "score": 481.5
       },
       {
         "players": 2,
@@ -2686,34 +2672,30 @@
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 1,
-        "totalCustomers": 7.5,
-        "totalGroups": 7.5,
-        "arrivalIntervalSec": 32.0,
-        "observedIntervalSec": 26.6,
+        "totalCustomers": 9.0,
+        "totalGroups": 9.0,
+        "arrivalIntervalSec": 26.0,
+        "observedIntervalSec": 20.9,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 2.5,
-        "maxConcurrentGroups": 2.5,
+        "maxConcurrent": 3.2,
+        "maxConcurrentGroups": 3.2,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6
         },
-        "dishesCompleted": 8.6,
-        "groupsLost": 0.42,
+        "dishesCompleted": 9.2,
+        "groupsLost": 0.75,
         "idlePct": [
-          18.7
+          13.8
         ],
-        "score": 245.9,
+        "score": 256.5,
         "stars": {
           "thresholds": [
-            80,
-            125,
-            225
+            75,
+            135,
+            245
           ],
-          "fullScore": 235,
-          "fallback": true,
-          "violated": [
-            "熟練玩家拿 3★ 有 50%（要 60%～80%）"
-          ]
+          "fullScore": 280
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2728,19 +2710,19 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": {
-          "score": 300.8,
+          "score": 326.1,
           "lost": 0.0
         },
         "arrivalsBlocked": 0.0,
         "timePct": {
-          "walk": 29.5,
-          "work": 38.1,
+          "walk": 32.6,
+          "work": 42.2,
           "waitStove": 0.0,
-          "hesitate": 13.8,
-          "idle": 18.7
+          "hesitate": 11.3,
+          "idle": 13.8
         },
         "lostByKind": {
-          "window": 0.42
+          "window": 0.75
         },
         "fridgeByCell": {},
         "drinkEmptyEvents": 0.0
@@ -2769,11 +2751,11 @@
         "score": 542.6,
         "stars": {
           "thresholds": [
-            210,
-            350,
-            585
+            190,
+            315,
+            565
           ],
-          "fullScore": 700
+          "fullScore": 635
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2828,10 +2810,10 @@
         "stars": {
           "thresholds": [
             325,
-            545,
+            540,
             940
           ],
-          "fullScore": 1090
+          "fullScore": 1085
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2886,11 +2868,11 @@
         "score": 1217.1,
         "stars": {
           "thresholds": [
-            425,
-            710,
-            1290
+            415,
+            695,
+            1265
           ],
-          "fullScore": 1420
+          "fullScore": 1390
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2958,11 +2940,11 @@
         "score": 289.1,
         "stars": {
           "thresholds": [
-            120,
-            200,
+            115,
+            195,
             310
           ],
-          "fullScore": 400
+          "fullScore": 390
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3021,11 +3003,11 @@
         "score": 594.1,
         "stars": {
           "thresholds": [
-            215,
-            355,
-            605
+            220,
+            365,
+            620
           ],
-          "fullScore": 710
+          "fullScore": 735
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3081,11 +3063,11 @@
         "score": 915.2,
         "stars": {
           "thresholds": [
-            345,
-            575,
-            950
+            360,
+            600,
+            1010
           ],
-          "fullScore": 1155
+          "fullScore": 1205
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3143,11 +3125,11 @@
         "score": 1175.2,
         "stars": {
           "thresholds": [
-            465,
-            770,
-            1270
+            470,
+            780,
+            1320
           ],
-          "fullScore": 1545
+          "fullScore": 1565
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3215,11 +3197,11 @@
         "score": 280.1,
         "stars": {
           "thresholds": [
-            130,
-            215,
-            315
+            115,
+            200,
+            320
           ],
-          "fullScore": 430
+          "fullScore": 400
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3279,15 +3261,11 @@
         "score": 641.9,
         "stars": {
           "thresholds": [
-            325,
-            465,
-            700
+            230,
+            380,
+            695
           ],
-          "fullScore": 770,
-          "fallback": true,
-          "violated": [
-            "一般玩家拿 3★ 有 30%（要 ≤25%）"
-          ]
+          "fullScore": 765
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3344,11 +3322,11 @@
         "score": 1080.7,
         "stars": {
           "thresholds": [
-            410,
-            680,
-            1185
+            425,
+            705,
+            1215
           ],
-          "fullScore": 1365
+          "fullScore": 1415
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3407,11 +3385,11 @@
         "score": 1389.3,
         "stars": {
           "thresholds": [
-            510,
-            850,
-            1460
+            535,
+            895,
+            1535
           ],
-          "fullScore": 1700
+          "fullScore": 1790
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3482,15 +3460,11 @@
         "score": 302.2,
         "stars": {
           "thresholds": [
-            130,
-            210,
-            350
+            115,
+            195,
+            325
           ],
-          "fullScore": 425,
-          "fallback": true,
-          "violated": [
-            "一般玩家拿 3★ 有 30%（要 ≤25%）"
-          ]
+          "fullScore": 390
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3549,11 +3523,11 @@
         "score": 589.8,
         "stars": {
           "thresholds": [
-            225,
-            375,
-            635
+            230,
+            380,
+            650
           ],
-          "fullScore": 755
+          "fullScore": 760
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3610,11 +3584,11 @@
         "score": 913.0,
         "stars": {
           "thresholds": [
-            340,
-            570,
-            910
+            350,
+            585,
+            1020
           ],
-          "fullScore": 1140
+          "fullScore": 1170
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3672,11 +3646,11 @@
         "score": 1249.7,
         "stars": {
           "thresholds": [
-            460,
-            765,
-            1315
+            475,
+            795,
+            1370
           ],
-          "fullScore": 1530
+          "fullScore": 1590
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3750,9 +3724,9 @@
           "thresholds": [
             90,
             160,
-            280
+            270
           ],
-          "fullScore": 325
+          "fullScore": 320
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3823,20 +3797,16 @@
         "groupsLost": 1.75,
         "idlePct": [
           6.0,
-          6.0
+          6.1
         ],
         "score": 508.9,
         "stars": {
           "thresholds": [
-            280,
-            390,
-            515
+            175,
+            290,
+            540
           ],
-          "fullScore": 605,
-          "fallback": true,
-          "violated": [
-            "一般玩家拿 3★ 有 30%（要 ≤25%）"
-          ]
+          "fullScore": 585
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3910,15 +3880,11 @@
         "score": 726.8,
         "stars": {
           "thresholds": [
-            455,
-            610,
-            795
+            260,
+            430,
+            775
           ],
-          "fullScore": 840,
-          "fallback": true,
-          "violated": [
-            "熟練玩家拿 3★ 有 55%（要 60%～80%）"
-          ]
+          "fullScore": 860
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3993,11 +3959,11 @@
         "score": 1037.0,
         "stars": {
           "thresholds": [
-            385,
-            645,
-            1145
+            370,
+            615,
+            1115
           ],
-          "fullScore": 1290
+          "fullScore": 1230
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -4086,11 +4052,11 @@
         "score": 239.3,
         "stars": {
           "thresholds": [
-            75,
-            155,
-            260
+            90,
+            150,
+            265
           ],
-          "fullScore": 315
+          "fullScore": 305
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -4149,11 +4115,11 @@
         "score": 440.7,
         "stars": {
           "thresholds": [
-            190,
-            320,
+            200,
+            330,
             545
           ],
-          "fullScore": 640
+          "fullScore": 665
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -4210,11 +4176,11 @@
         "score": 763.8,
         "stars": {
           "thresholds": [
-            280,
-            460,
-            750
+            295,
+            495,
+            810
           ],
-          "fullScore": 925
+          "fullScore": 990
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -4272,11 +4238,11 @@
         "score": 1000.4,
         "stars": {
           "thresholds": [
-            365,
-            605,
-            1060
+            380,
+            630,
+            1095
           ],
-          "fullScore": 1215
+          "fullScore": 1265
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,

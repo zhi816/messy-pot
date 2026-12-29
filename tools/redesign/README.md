@@ -27,7 +27,7 @@ python3 tools/redesign/simulate.py [檔案…] --seeds 12
 | `recipes` | 選填。catalog.json 沒有的新菜，寫 `{"菜id": {"container": "bowl", "parts": [{"item": "tomato", "steps": ["chop", "boil"]}]}}` |
 | `tables` | `[{"kind": "long", "at": [x, y], "size": [3, 1], "seats": 6}]`。辦桌桌另有 `feastTable: true`。沒寫時由相連的 `t` 和椅子數推定桌型 |
 | `seating` | `mode`：1-1～1-3 `auto`、1-4～1-6 `player`、早餐 `self`；`host` 候位格座標；`groups` 各人數組比例，只能出現本關坐得下的人數；`maxGroups` 依 1～4 人的內用組數上限；`queueMax` 候位上限；`dirtyLocks`；`merge: false` |
-| `feast` | 只在 1-6。目前第 40 秒出現一組 6 人辦桌客；`table` 是 `tables` 的索引 4；三道（小黃瓜、餛飩湯、主菜）各 1 份，每道吃 6 秒、耐心 70 秒（單人 90 秒）；`reserveFromSec: 0`。舊的 `banquet` 欄位仍讀得到 |
+| `feast` | 只在 1-6。`atSec` 依人數設定（1 人第 20 秒、2～4 人第 40 秒）出現一組 6 人辦桌客；`table` 是 `tables` 的索引 4；三道（小黃瓜、餛飩湯、主菜）各 1 份，每道吃 6 秒、耐心 70 秒（單人 90 秒）；`reserveFromSec: 0`。舊的 `banquet` 欄位仍讀得到 |
 | `curb` | 只在 2-3：`{"cells": [[x, y]], "arcade": [x, y, w, h], "patienceSec": 45, "items": [1, 2]}`。機車客每單 1～2 份，耐心 45 秒；`arcade` 為店外 2 格寬騎樓，只能從騎樓交餐 |
 | `stock` | 只在 1-2～1-6：`{"start": 3, "cap": 3, "soloStart": 6, "soloCap": 6, "perBox": 3, "pairs": [...]}`，見下方「alleyStock 與 maxGroups」 |
 | `bell` | 只在 2-5：`{"prep": [[x, y]], "stall": [[x, y]], "gate": [x, y], "queue": [[x, y], ...], "atSec": [110, 225], "countdownSec": 40, "stallItems": [...], "wave": [3, 5, 7, 10], "stallCap": 6, "carryMax": 3}`；`wave` 依 1～4 人，`gate`/`queue` 定義校門與 10 人排隊動線 |
@@ -99,7 +99,7 @@ python3 tools/redesign/run_all.py --seeds 12
 - `R`、`U`：只用在 1-2～1-6。2-1～2-3 不可有 `R`、`U` 或 `stock`。
 - 用不到的箱子或烹飪站是錯誤；工作站兩條路是提醒，並排除工作站自己唯一的站位格；餐桌兩條路是錯誤，沒有這個排除。
 - 星線：`stars[人數] = {thresholds: [1★, 2★, 3★], fullScore}`。找不到同時滿足所有條件的組合時，寫入最接近的門檻並標 `fallback: true`，原因在 `reports/stars.md`。
-- 滿分 = 效率 1.0 的 20 次平均分數。
+- 滿分 = 效率 1.0 的 60 次平均分數。
 - 範例 fixtures 已改成由草稿複製的 1-4、1-6、2-5（`example: true`），舊的第一階段範例已移除。
 
 ## 複查修正
@@ -135,7 +135,7 @@ python3 tools/redesign/run_all.py --seeds 12
 
 ## 辦桌獎勵、耐心與每人一份
 
-- 1-6 辦桌在第 40 秒出現一組 6 人客。三道依序是小黃瓜、餛飩湯、主菜（半場前是乾麵，半場後是牛肉麵），每道 1 份，吃 6 秒。每道耐心 70 秒，單人 90 秒。
+- 1-6 辦桌在 1 人第 20 秒、2～4 人第 40 秒出現一組 6 人客。三道依序是小黃瓜、餛飩湯、主菜（半場前是乾麵，半場後是牛肉麵），每道 1 份，吃 6 秒。每道耐心 70 秒，單人 90 秒。
 
 - 一般 6 人組的典型分數 = 本關菜單（各時段聯集、同一道只算一次）的平均菜價 × 6，不含小費。1-6 菜單是冬瓜茶 15、餛飩湯 30、小黃瓜 15、乾麵 30、滷肉飯 25、皮蛋豆腐 30、牛肉麵 50，平均 195/7 ≈ 27.86，典型 6 人組 ≈ 167.14。
 - 整桌獎勵在第三道上齊時結算：獎勵 = max(0, bonusMul × 典型 6 人組 − 辦桌這幾道菜已經拿到的分數，含小費)。bonusMul 為 2，目標約 334.29。任何一道超時就沒有獎勵。不等最後一道吃完，所以關卡結束前吃不完也不會丟掉獎勵。
