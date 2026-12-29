@@ -590,7 +590,21 @@ export class PlayView {
             layoutTablePlates(this.level, this.map, station, 2),
             layoutTablePlates(this.level, this.map, station, 3),
           ]
-        : [[], [center], [center, center], [center, center, center]];
+        : station.kind === 'prep' || station.kind === 'stall'
+          ? [
+              [],
+              [{ x: 0, z: 0, scale: 1 }],
+              [
+                { x: -0.16, z: 0.02, scale: 0.9 },
+                { x: 0.16, z: 0.02, scale: 0.9 },
+              ],
+              [
+                { x: -0.17, z: 0.12, scale: 0.86 },
+                { x: 0.17, z: 0.12, scale: 0.86 },
+                { x: 0, z: -0.12, scale: 0.86 },
+              ],
+            ]
+          : [[], [center], [center, center], [center, center, center]];
       const fallbackExtras: TableExtras = { dirty: { x: 0, z: 0, scale: STACKED }, tip: { x: 0, z: 0 } };
       dirtyExtras = isSeat
         ? {
@@ -763,7 +777,7 @@ export class PlayView {
       here.add(p.key);
       const old = this.guests.get(p.key);
       const guest = old?.guest ?? new Guest(this.shelf, this.stage, this.root, this.kit, this.theme);
-      if (p.moving || p.away) {
+      if (p.moving || p.away || p.key.startsWith('stu')) {
         if (this.map.entrance && Math.hypot(p.x - this.map.entrance.x, p.y - this.map.entrance.y) < 1.1) {
           this.doorOpen = Math.max(this.doorOpen, 0.85);
         }
@@ -1017,8 +1031,8 @@ export class PlayView {
         const pos = layout[i] ?? single;
         const r = recipeOf(id);
         slot.show(`bell:${id}`, () => dishShape(this.kit, r.container, r.parts));
-        slot.mesh.position.set(pos.x, topHeight(s) + 0.04, pos.z);
-        slot.size = pos.scale * 0.85;
+        slot.mesh.position.set(pos.x, topHeight(s) + 0.055, pos.z);
+        slot.size = pos.scale * 1.15;
         foodSlot.hide();
       });
     } else if (s.kind === 'buffet') {

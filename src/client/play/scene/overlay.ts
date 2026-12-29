@@ -682,7 +682,7 @@ export class Overlay {
     // 備餐檯 N
     const [px, py] = bell.prep[0]!;
     if (inRect(px, py)) {
-      const pos = clearOfHud(project(f.view, worldX(w, px), 0.72, worldZ(h, py) + TILE * 0.35), f);
+      const pos = clearOfHud(project(f.view, worldX(w, px), 0.62, worldZ(h, py) + TILE * 0.48), f);
       this.capsule(pos.x, pos.y, 50 * u, 18 * u, b.prep.length > 0 ? HEAT : CREAM, INK);
       this.text(`備餐 ${b.prep.length}`, pos.x, pos.y + 0.5 * u, 10.5 * u, INK);
     }
@@ -715,10 +715,10 @@ export class Overlay {
       if (f.tick < s.k1) continue;
       const qxy = bell.queue[s.slot] ?? bell.queue[0]!;
       if (!inRect(qxy[0], qxy[1])) continue;
-      const head = project(f.view, worldX(w, qxy[0]), 1.02, worldZ(h, qxy[1]));
+      const head = project(f.view, worldX(w, qxy[0]), 1.08, worldZ(h, qxy[1]));
       const size = 24 * u;
-      this.capsule(head.x, head.y - 12 * u, size + 6 * u, size, CREAM, urgent ? MOOD.red : MOOD.green);
-      this.picture(s.r, head.x, head.y - 12 * u, 20 * u, 20 * u);
+      this.capsule(head.x, head.y - 16 * u, size + 6 * u, size, CREAM, urgent ? MOOD.red : MOOD.green);
+      this.picture(s.r, head.x, head.y - 16 * u, 20 * u, 20 * u);
     }
   }
 
