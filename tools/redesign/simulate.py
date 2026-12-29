@@ -214,6 +214,8 @@ class Sim:
         s.queue_pat = seating.get('queuePatience') or pl.get('queuePatience') or {'1': 1.4, 'other': 1.0}
         s.fit_bonus = float(seating.get('fitTipBonus', pl.get('fitTipBonus', 0)) or 0)
         s.queue_max = seating.get('queueMax', pl.get('queueMax'))
+        mg = seating.get('maxGroups', pl.get('maxGroups'))
+        s.group_cap = int(mg[nplayers - 1]) if isinstance(mg, list) and len(mg) >= nplayers else None
         s.solo_relief = nplayers == 1 and s.lid in TWO_ZONE
         stz = PLANNER.get('soloTwoZone', {})
         if s.solo_relief:
@@ -245,21 +247,34 @@ class Sim:
                 if n in s.grid.walk:
                     s.dumb_sides.setdefault(0 if n[1] < v[1] else 1, set()).add(n)
         s.dumb_log = []
-        # 冷藏櫃 R（企劃 alleyFridge）：只在 1-2～1-6；每台各自存量，開局 0，每種最多 3 份
-        fr = PLANNER.get('alleyFridge') or {}
-        s.fridges = s.grid.cells('R') if s.lid in fr.get('levels', ['1-2', '1-3', '1-4', '1-5', '1-6']) else []
-        s.chilled = set(fr.get('items') or lv.get('chilled') or pl.get('chilled') or [])
-        s.fridge_cap = int(fr.get('capPerItem', 3))
-        s.fridge = {c: {d: int(fr.get('start', 0)) for d in s.chilled} for c in s.fridges}
-        s.fridge_made = {c: 0 for c in s.fridges}; s.fridge_taken = {c: 0 for c in s.fridges}
-        # 倉庫 U（企劃 alleyRestock）：只補飲料機 L。每台 L 各自存量，開局 3、最多 6，去 U 搬一箱補 3。
-        # 食材箱不限量；其他關的飲料機不限量。
-        rs = PLANNER.get('alleyRestock') or {}
-        s.stock = s.grid.cells('U')
-        s.drink_on = bool(s.stock) and s.lid in rs.get('levels', ['1-2', '1-3', '1-4', '1-5', '1-6'])
-        s.drink_target = rs.get('target', 'L')
-        s.drink = {c: int(rs.get('start', 3)) for c in s.grid.cells(s.drink_target)} if s.drink_on else {}
-        s.drink_cap = int(rs.get('cap', 6)); s.drink_box = int(rs.get('perBox', 3))
+        # 存量 alleyStock（1-2～1-6）：每格 R 一種小菜，每台 R、L 由同一樓配對的 U 補貨。
+        # 開局 3、上限 3；單人開局 6、上限 6；一箱 +3。其他關的飲料機不限量。
+        st_cfg = lv.get('stock') if isinstance(lv.get('stock'), dict) else None
+        ast = PLANNER.get('alleyStock') or {}
+        s.stock_on = bool(st_cfg) and s.lid in ast.get('levels', ['1-2', '1-3', '1-4', '1-5', '1-6'])
+        s.fridge_items = dict(ast.get('fridgeItems') or {})
+        s.pairs = []
+        if s.stock_on:
+            for pr in st_cfg.get('pairs', []):
+                s.pairs.append({'station': tuple(pr['station']), 'item': pr['item'], 'supply': tuple(pr['supply'])})
+        solo = nplayers == 1
+        if s.stock_on:
+            cap = int(st_cfg.get('soloCap', 6) if solo else st_cfg.get('cap', 3))
+            start = int(st_cfg.get('soloStart', 6) if solo else st_cfg.get('start', 3))
+            s.per_box = int(st_cfg.get('perBox', 3))
+        else:
+            cap = start = 0; s.per_box = 3
+        s.station_cap = cap
+        s.station_item = {pr['station']: pr['item'] for pr in s.pairs}
+        s.supply_of = {pr['station']: pr['supply'] for pr in s.pairs}
+        s.station_stock = {pr['station']: min(cap, start) for pr in s.pairs}
+        s.fridges = [pr['station'] for pr in s.pairs if s.grid.at.get(pr['station']) == 'R']
+        s.chilled = set(s.fridge_items)
+        s.fridge_taken = {c: 0 for c in s.fridges}
+        s.stock = [pr['supply'] for pr in s.pairs]
+        s.drink_on = s.stock_on
+        s.drink = {pr['station']: s.station_stock[pr['station']] for pr in s.pairs if s.grid.at.get(pr['station']) == 'L'}
+        s.station_cap = cap; s.per_box = s.per_box
         s.restocks = 0; s.supply_waits = 0; s.drink_empty_events = 0
         # 玩家
         spawns = [tuple(x) for x in lv.get('spawns', []) if tuple(x) in s.grid.walk] or sorted(s.grid.walk)
@@ -367,8 +382,14 @@ class Sim:
     def window_present(s):
         return sum(1 for g in s.groups if g.kind == 'window' and g.state in ('queued', 'seated'))
 
+    def dine_groups_present(s):
+        # 內用組：入座、候位，以及正在走向桌子的客人。窗口、機車、攤位學生不算。
+        return sum(1 for g in s.groups if g.kind in ('dine', 'feast') and g.state in ('queued', 'walking', 'seated'))
+
     def spawn_allowed(s, size, kind='dine'):
         if kind == 'window' and s.window_present() >= 6:
+            return False
+        if kind == 'dine' and s.group_cap is not None and s.dine_groups_present() >= s.group_cap:
             return False
         if s.mode == 'player':
             q = [g for g in s.queue]
@@ -493,6 +514,15 @@ class Sim:
                     for pl in s.players:
                         if pl['task'] and pl['task'][0] == 'host' and pl['task'][1].id == rid:
                             pl['task'] = None
+            # 已經在走向 6 人桌的一般客人：請回候位，把桌子留給辦桌客
+            for g2 in s.groups:
+                if g2.state == 'walking' and g2.kind != 'feast' and g2.table is not None and g2.table['seats'] >= 6:
+                    tb = g2.table
+                    tb['reserved'] = None
+                    g2.table = None
+                    g2.state = 'queued'
+                    if g2 not in s.queue:
+                        s.queue.append(g2)
 
     def feast_course_dish(s, i):
         courses = s.feast.get('courses', [])
@@ -655,7 +685,7 @@ class Sim:
     def open_jobs(s):
         out = []
         for k, j in s.jobs.items():
-            if j.get('stock') or j.get('prechill'):
+            if j.get('stock'):
                 if j['stage'] not in ('stocked', 'stored', 'lost'):
                     out.append((k, j))
                 continue
@@ -763,7 +793,7 @@ class Sim:
         return 0.8
 
     def bg_active(s):
-        return sum(1 for j in s.jobs.values() if (j.get('stock') or j.get('prechill')) and j['stage'] not in ('stocked', 'stored', 'lost'))
+        return sum(1 for j in s.jobs.values() if (j.get('stock')) and j['stage'] not in ('stocked', 'stored', 'lost'))
 
     def stove_free_for(s, step, part):
         cells = [c for c in s.stations_for(step, part) if c in s.cookers]
@@ -772,7 +802,7 @@ class Sim:
         return any(s.cookers.get(c) is None for c in cells)
 
     def drink_cell_for(s, part, pos):
-        cells = [c for c in s.stations_for('pour', part) if c in s.drink]
+        cells = [c for c in s.stations_for('pour', part) if c in s.station_stock]
         if not cells:
             return None
         d = s.grid.dist_from(pos)
@@ -780,7 +810,7 @@ class Sim:
             st = s.grid.stand([c])
             vals = [d[x] for x in st if x in d]
             return min(vals) if vals else 999
-        stocked = [c for c in cells if s.drink[c] > 0]
+        stocked = [c for c in cells if s.station_stock[c] > 0]
         return min(stocked or cells, key=dd)
 
     def job_stove_blocked(s, j):
@@ -801,8 +831,8 @@ class Sim:
             if step not in COOK_STEPS:
                 return False
             if step == 'pour' and s.drink_on:
-                cells = [c for c in s.stations_for('pour', p) if c in s.drink]
-                if cells and not any(s.drink[c] > 0 for c in cells):
+                cells = [c for c in s.stations_for('pour', p) if c in s.station_stock]
+                if cells and not any(s.station_stock[c] > 0 for c in cells):
                     continue
             if s.stove_free_for(step, p):
                 return False
@@ -951,23 +981,21 @@ class Sim:
                     continue
                 pri = 1 + urg + (3.0 if g.kind == 'feast' else 0)
                 out.append(('cook', (key, j), pri))
-        # 冷藏櫃：空檔先做好小菜，放進同一層的 R
-        if s.fridges:
-            if s.bg_active() < s.bg_limit():
-                menu = set(s.phases[0]) | set(s.phases[-1])
-                for d in sorted(s.chilled):
-                    if d not in menu:
-                        continue
-                    stored = sum(s.fridge[c].get(d, 0) for c in s.fridges)
-                    pending = sum(1 for k, j in s.jobs.items() if j.get('prechill') and j['dish'] == d and j['stage'] not in ('stored', 'lost'))
-                    if stored + pending < s.fridge_cap * len(s.fridges):
-                        out.append(('prechill', d, 0.5))
-        # 倉庫 U：飲料機 L 剩 2 杯以下就去補（開局 3 杯，提早補，不等到 0）
-        if s.drink_on and role != 'back' and not any(pl2.get('task') and pl2['task'][0] == 'restock' for pl2 in s.players):
-            low = [c for c, n in s.drink.items() if n <= 2]
+        # 補貨：R 或 L 剩 1 份以下，就去它配對的 U 抱一箱，送到那一格補 3 份
+        if s.stock_on and role != 'back':
+            busy_targets = {tuple(pl2['task'][1]) for pl2 in s.players if pl2.get('task') and pl2['task'][0] == 'restock'}
+            low = [c for c, n in s.station_stock.items() if n <= 1 and c not in busy_targets]
             if low:
-                tgt = min(low, key=lambda c: s.drink[c])
-                out.append(('restock', tgt, 3.6 if s.drink[tgt] == 0 else 1.5))
+                tgt = min(low, key=lambda c: s.station_stock[c])
+                pri = 1.5
+                if s.station_stock[tgt] == 0:
+                    item = s.station_item.get(tgt)
+                    wanted = any(j['group'] is not None and j['group'].state == 'seated' and j['stage'] not in ('served', 'lost')
+                                 and (j['dish'] == item or (s.grid.at.get(tgt) == 'L' and item))
+                                 for j in s.jobs.values())
+                    # 空了而且有客人在等這一樣：補貨優先於開始新的菜
+                    pri = 5.2 if wanted else 3.6
+                out.append(('restock', tgt, pri))
         # 2-4 前場：從傳遞檯 = 拿後場做好或備好的東西
         if s.handoff_on and role == 'front':
             for key, cell in s.ready.items():
@@ -1036,7 +1064,7 @@ class Sim:
             if kind == 'wash':
                 return g.stand(g.cells('W'))
             if kind == 'restock':
-                return g.stand(s.stock)
+                return g.stand([s.supply_of[tuple(data)]])
             if kind == 'pickup':
                 return g.stand(s.prep)
             if kind == 'drop':
@@ -1052,7 +1080,7 @@ class Sim:
                 if kind == 'topass':
                     return g.stand(g.cells('='))
                 return s.serve_targets(j['group']) if j['group'] is not None else None
-            if kind in ('prechill', 'stock'):
+            if kind == 'stock':
                 return None
             if kind == 'cook':
                 j = data[1]
@@ -1148,13 +1176,6 @@ class Sim:
             else:
                 s.go(pl, st)
             return
-        if kind == 'prechill':
-            key = ('prechill', data, len(s.jobs))
-            s.jobs[key] = {'key': key, 'group': None, 'dish': data, 'idx': 0, 'stage': 'new', 'parts': None, 'prechill': True}
-            s.claimed.add(key)
-            pl['hold'] = ('cook', key)
-            s.cook_step(pl, key)
-            return
         if kind == 'helpcook':
             key, j = data
             if key in s.claimed or j['stage'] not in ('new', 'cook'):
@@ -1198,7 +1219,7 @@ class Sim:
             return
         if kind == 'restock':
             pl['task'] = ['restock', data, 0]
-            s.go(pl, s.grid.stand(s.stock))
+            s.go(pl, s.grid.stand([s.supply_of[tuple(data)]]))
             return
         if kind == 'deliver':
             key, j = data
@@ -1228,20 +1249,6 @@ class Sim:
             j = s.jobs[key]; g = j['group']
             if g is not None and g.state != 'seated':
                 pl['hold'] = None; s.claimed.discard(key); return
-            if j.get('prechill'):
-                fc = j.get('fridgeCell')
-                if fc is None:
-                    fc = s.choose_fridge(pl, j['dish'])
-                    j['fridgeCell'] = fc
-                st = s.grid.stand([fc])
-                if pl['pos'] in st:
-                    s.fridge[fc][j['dish']] = min(s.fridge_cap, s.fridge[fc].get(j['dish'], 0) + 1)
-                    s.fridge_made[fc] += 1
-                    j['stage'] = 'stored'; pl['hold'] = None; s.claimed.discard(key)
-                    pl['busy'] = s.act(s.action)
-                else:
-                    s.go(pl, st)
-                return
             if j.get('stock'):
                 st = s.grid.stand(s.prep)
                 if pl['pos'] in st:
@@ -1351,16 +1358,6 @@ class Sim:
             else:
                 g.state = 'left'; s.served_groups += 1
 
-    def choose_fridge(s, pl, dish):
-        here = s.grid.screen_of(pl['pos'])
-        same = [c for c in s.fridges if s.grid.screen_of(c) == here and s.fridge[c].get(dish, 0) < s.fridge_cap]
-        pool = same or [c for c in s.fridges if s.fridge[c].get(dish, 0) < s.fridge_cap] or list(s.fridges)
-        d = s.grid.dist_from(pl['pos'])
-        def fd(c):
-            vals = [d[x] for x in s.grid.stand([c]) if x in d]
-            return min(vals) if vals else 999
-        return min(pool, key=fd)
-
     def collect(s, c):
         ck = s.cookers.get(c)
         if not ck: return
@@ -1375,26 +1372,38 @@ class Sim:
         g = j['group']
         if g is not None and g.state != 'seated':
             pl['hold'] = None; s.claimed.discard(key); return
-        # 冷藏櫃：客人點的小菜，若某台 R 有現貨就去最近那台拿（預做的小菜不能從 R 拿出來再放回去）
-        if s.fridges and not j.get('prechill') and j['dish'] in s.chilled and not j.get('fromFridge') and j['stage'] == 'cook' and all(not p['got'] for p in j['parts']):
-            stocked = [c for c in s.fridges if s.fridge[c].get(j['dish'], 0) > 0]
-            if stocked:
-                d = s.grid.dist_from(pl['pos'])
-                def fd(c):
-                    vals = [d[x] for x in s.grid.stand([c]) if x in d]
-                    return min(vals) if vals else 999
-                fc = min(stocked, key=fd)
-                st = s.grid.stand([fc])
-                if pl['pos'] in st:
-                    s.fridge[fc][j['dish']] -= 1
-                    s.fridge_taken[fc] += 1
-                    for p in j['parts']:
-                        p['got'] = True; p['finished'] = True
-                    j['fromFridge'] = True
-                    pl['busy'] = s.act(s.action)
-                else:
-                    s.go(pl, st)
+        # 冷藏櫃小菜：從放這種小菜的 R 拿一份。已經裝盤。小黃瓜、皮蛋豆腐之後還要切一下；毛豆直接送。
+        # R 沒貨就不做這道，放下工作，讓玩家去補貨。
+        if s.stock_on and j['dish'] in s.fridge_items and not j.get('fromFridge'):
+            cells = [c for c in s.fridges if s.station_item.get(c) == j['dish']]
+            stocked = [c for c in cells if s.station_stock.get(c, 0) > 0]
+            if not stocked:
+                s.supply_waits += 1
+                s.claimed.discard(key); pl['hold'] = None
+                pl['wait_stove'] = True
                 return
+            d = s.grid.dist_from(pl['pos'])
+            def fd(c):
+                vals = [d[x] for x in s.grid.stand([c]) if x in d]
+                return min(vals) if vals else 999
+            fc = min(stocked, key=fd)
+            st = s.grid.stand([fc])
+            if pl['pos'] in st:
+                s.station_stock[fc] -= 1
+                s.fridge_taken[fc] += 1
+                then = (s.fridge_items.get(j['dish']) or {}).get('then')
+                for p in j['parts']:
+                    p['got'] = True
+                    if then == 'chop':
+                        p['steps'] = ['chop']; p['done'] = 0; p['finished'] = False
+                    else:
+                        p['done'] = len(p['steps']); p['finished'] = True
+                j['fromFridge'] = True
+                j['gotContainer'] = True
+                pl['busy'] = s.act(s.action)
+            else:
+                s.go(pl, st)
+            return
         parts = j['parts']
         for p in parts:
             if p.get('onStove') and s.cookers.get(p['stove']) and s.cookers[p['stove']]['done']:
@@ -1482,7 +1491,7 @@ class Sim:
                 # L 是 catalog 的 dispenser：點一下就拿到
                 lcells = [c for c in cells if s.grid.at.get(c) == 'L'] or cells
                 if s.drink_on:
-                    stocked = [c for c in lcells if s.drink.get(c, 0) > 0]
+                    stocked = [c for c in lcells if s.station_stock.get(c, 0) > 0]
                     if not stocked:
                         s.supply_waits += 1
                         s.claimed.discard(key); pl['hold'] = None
@@ -1494,8 +1503,8 @@ class Sim:
                     if s.drink_on:
                         here = [c for c in lcells if pl['pos'] in s.grid.stand([c])]
                         c = here[0] if here else lcells[0]
-                        s.drink[c] -= 1
-                        if s.drink[c] == 0:
+                        s.station_stock[c] -= 1
+                        if s.station_stock[c] == 0:
                             s.drink_empty_events += 1
                     p['done'] += 1
                     p['finished'] = p['done'] >= len(p['steps'])
@@ -1524,14 +1533,14 @@ class Sim:
             st = s.grid.stand([c])
             if pl['pos'] in st:
                 sec = CAT['process'].get(step, {}).get('sec', 10)
-                if step == 'pour' and s.drink_on and c in s.drink:
-                    if s.drink[c] <= 0:
+                if step == 'pour' and s.drink_on and c in s.station_stock and s.grid.at.get(c) == 'L':
+                    if s.station_stock[c] <= 0:
                         s.supply_waits += 1
                         s.claimed.discard(key); pl['hold'] = None
                         pl['wait_stove'] = True
                         return
-                    s.drink[c] -= 1
-                    if s.drink[c] == 0:
+                    s.station_stock[c] -= 1
+                    if s.station_stock[c] == 0:
                         s.drink_empty_events += 1
                 s.cookers[c] = {'part': p, 'key': key, 'left': sec, 'done': False, 'over': 0.0, 'burns': CAT['process'].get(step, {}).get('burns', False)}
                 p['onStove'] = True; p['stove'] = c; p['done'] += 1
@@ -1589,15 +1598,20 @@ class Sim:
             pl['task'] = None; return
         if kind == 'restock':
             cell = tuple(task[1])
+            supply = s.supply_of[cell]
             if task[2] == 0:
-                pl['busy'] = s.act(s.action)
+                if pl['pos'] not in s.grid.stand([supply]):
+                    if not s.go(pl, s.grid.stand([supply])):
+                        pl['task'] = None
+                    return
+                pl['busy'] = s.act(s.action)  # 在配對的 U 抱起一箱
                 task[2] = 1
                 return
             if task[2] == 1:
                 task[2] = 2
                 s.go(pl, s.grid.stand([cell])); return
             if pl['pos'] in s.grid.stand([cell]):
-                s.drink[cell] = min(s.drink_cap, s.drink.get(cell, 0) + s.drink_box)
+                s.station_stock[cell] = min(s.station_cap, s.station_stock.get(cell, 0) + s.per_box)
                 s.restocks += 1
                 pl['busy'] = s.act(s.action)
                 pl['task'] = None; return
@@ -1781,11 +1795,11 @@ class Sim:
             'feastSpawned': s.feast_spawned,
             'waves': [dict(w) for w in s.waves],
             'fitTips': s.fit_bonus_count,
-            'fridgeMade': sum(s.fridge_made.values()), 'fridgeTaken': sum(s.fridge_taken.values()),
-            'fridgeByCell': {f'{c[0]},{c[1]}': {'floor': s.grid.screen_of(c) + 1, 'made': s.fridge_made[c], 'taken': s.fridge_taken[c]} for c in s.fridges},
+            'fridgeTaken': sum(s.fridge_taken.values()),
+            'fridgeByCell': {f'{c[0]},{c[1]}': {'floor': s.grid.screen_of(c) + 1, 'item': s.station_item.get(c), 'taken': s.fridge_taken[c], 'left': s.station_stock.get(c, 0)} for c in s.fridges},
             'lostByKind': dict(s.lost_by_kind),
             'drinkEmptyEvents': s.drink_empty_events,
-            'drinkLeft': dict((f'{c[0]},{c[1]}', n) for c, n in s.drink.items()),
+            'drinkLeft': {f'{c[0]},{c[1]}': n for c, n in s.station_stock.items() if s.grid.at.get(c) == 'L'},
             'timePct': {k: round(100.0 * sum(pl['time'][k] for pl in s.players) / (s.T * s.n), 1) for k in ('walk', 'work', 'waitStove', 'hesitate', 'idle')},
             'feastLog': dict(s.feast_log),
             'feastCourseTimes': list(s.feast_course_times),
@@ -1827,9 +1841,9 @@ def flags_for(lv):
     if 'V' in grid:
         f.append('送菜梯 V：已模擬（另一層的菜放到本層 V，2 秒後在另一層 V 可取）')
     if 'R' in grid:
-        f.append('冷藏櫃 R：已模擬（企劃 alleyFridge：只在 1-2～1-6；每台各自存量，開局 0，每種最多 3 份；玩家空檔先做好小菜，放進做菜那一層的 R；客人點小菜時從最近一台有貨的 R 拿，沒貨就現做，做好的小菜也可以直接端給客人）')
+        f.append('冷藏櫃 R：已模擬（企劃 alleyStock：每格 R 一種小菜，開局 3、上限 3，單人開局 6、上限 6；拿出來已裝盤，小黃瓜和皮蛋豆腐再切一下，毛豆直接送；沒有預做放回冷藏櫃）')
         if 'U' in grid:
-            f.append('倉庫 U：已模擬（企劃 alleyRestock：只補飲料機 L；每台 L 各自存量，開局 3 杯、最多 6 杯，出一杯扣一杯；L 剩 2 杯以下時空檔玩家去 U 搬一箱，補到那台 L，一箱 +3 杯；食材箱不限量；1-1 與早餐關飲料機不限量）')
+            f.append('倉庫 U：已模擬（每台 R、L 由同一樓配對的 U 補貨；玩家到 U 抱一箱，送到對應那一格補 3 份；L 的存量規則和 R 相同；1-1 與早餐關飲料機不限量）')
     if lid == '2-4':
         f.append('2-4 前後場傳遞：已模擬（2 人以上時分工：前場人數＝人數−人數//2，其餘是後場；後場負責拿原料、切、組裝，做完自己的部分就放到傳遞檯 =；前場從 = 拿，負責煎、倒飲料，做好後送給客人。單人兩邊都做）')
     f.append('空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡')
@@ -1905,7 +1919,6 @@ def simulate_level(lv, seeds, players=(1, 2, 3, 4), strategies=('smallest',), ef
                 'feastCourseAvgSec': course_avg(runs),
                 'waves': waves,
                 'fitTips': round(avg('fitTips'), 2),
-                'fridgeMade': round(avg('fridgeMade'), 1),
                 'fridgeTaken': round(avg('fridgeTaken'), 1),
                 'restocks': round(avg('restocks'), 1),
                 'supplyWaits': round(avg('supplyWaits'), 1),
@@ -1916,7 +1929,8 @@ def simulate_level(lv, seeds, players=(1, 2, 3, 4), strategies=('smallest',), ef
                 'timePct': {k: round(sum(r['timePct'][k] for r in runs) / len(runs), 1) for k in ('walk', 'work', 'waitStove', 'hesitate', 'idle')},
                 'lostByKind': {k: round(sum(r['lostByKind'].get(k, 0) for r in runs) / len(runs), 2) for k in sorted(set().union(*[set(r['lostByKind']) for r in runs]))},
                 'fridgeByCell': {c: {'floor': runs[0]['fridgeByCell'][c]['floor'],
-                                     'made': round(sum(r['fridgeByCell'][c]['made'] for r in runs) / len(runs), 2),
+                                     'item': runs[0]['fridgeByCell'][c].get('item'),
+                                     'left': round(sum(r['fridgeByCell'][c]['left'] for r in runs) / len(runs), 2),
                                      'taken': round(sum(r['fridgeByCell'][c]['taken'] for r in runs) / len(runs), 2)}
                                  for c in runs[0]['fridgeByCell']},
                 'drinkEmptyEvents': round(avg('drinkEmptyEvents'), 2),

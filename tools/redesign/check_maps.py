@@ -15,6 +15,7 @@ ROOT = HERE.parent.parent
 DRAFTS = ROOT / 'docs' / 'levels' / 'drafts' / 'redesign'
 RULES = json.loads((HERE / 'rules.json').read_text(encoding='utf-8'))
 RECIPES = json.loads((HERE / 'inputs' / 'recipes-v3.json').read_text(encoding='utf-8'))['recipes']
+PARAMS = json.loads((HERE / 'inputs' / 'planner-v3-params.json').read_text(encoding='utf-8'))
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 IDS = [f'{a}-{b}' for a in (1, 2) for b in range(1, 7)]
 
@@ -209,6 +210,73 @@ def seam_info(L):
     names = {'=': '出餐檯／傳遞檯', 'X': '樓梯', '.': '走道／門口', ',': '外場走道／門口', '#': '牆', 'V': '送菜梯', '_': '店外'}
     cells = [{'at': [x, y], 'symbol': L.at[(x, y)], 'role': names.get(L.at[(x, y)], '站點 ' + L.at[(x, y)])} for x, y in sorted(both, key=lambda p: (p[1], p[0]))]
     return {'shared': axis, 'cells': cells}
+
+
+
+def check_stock(L, lv):
+    """stock.pairs 要和格子、樓層、企劃一致。"""
+    lid = str(lv.get('id'))
+    grid = lv.get('grid') or []
+    stock_levels = (PARAMS.get('alleyStock') or {}).get('levels', [])
+    def cell(p):
+        x, y = p
+        if 0 <= y < len(grid) and 0 <= x < len(grid[y]):
+            return grid[y][x]
+        return None
+    if lid in ('2-1', '2-2', '2-3'):
+        if any(c in 'RU' for row in grid for c in row) or lv.get('stock'):
+            L.errors.append(f'{lid} 不應有 R、U 或 stock')
+        return
+    if lid not in stock_levels:
+        if lv.get('stock'):
+            L.errors.append(f'{lid} 不在 alleyStock 關卡，不應有 stock')
+        return
+    stock = lv.get('stock')
+    if not isinstance(stock, dict):
+        L.errors.append(f'{lid} 缺少 stock')
+        return
+    for k, v in (('start', 3), ('cap', 3), ('soloStart', 6), ('soloCap', 6), ('perBox', 3)):
+        if stock.get(k) != v:
+            L.errors.append(f'stock.{k} 應為 {v}，現在是 {stock.get(k)!r}')
+    pairs = stock.get('pairs') or []
+    stations, supplies = [], []
+    for pr in pairs:
+        st = tuple(pr.get('station') or ())
+        su = tuple(pr.get('supply') or ())
+        if len(st) != 2 or len(su) != 2:
+            L.errors.append(f'stock.pairs 座標格式不對：{pr}')
+            continue
+        ch = cell(st)
+        if ch not in ('R', 'L'):
+            L.errors.append(f'stock 的 station {list(st)} 在格子上是 {ch!r}，應為 R 或 L')
+        if cell(su) != 'U':
+            L.errors.append(f'stock 的 supply {list(su)} 在格子上是 {cell(su)!r}，應為 U')
+        if L.screen_of(st) != L.screen_of(su):
+            L.errors.append(f'stock 的 {list(st)} 和對應的 U {list(su)} 不在同一樓')
+        stations.append(st); supplies.append(su)
+    grid_st = {(x, y) for y, row in enumerate(grid) for x, c in enumerate(row) if c in ('R', 'L')}
+    grid_u = {(x, y) for y, row in enumerate(grid) for x, c in enumerate(row) if c == 'U'}
+    for c in sorted(grid_st):
+        n = stations.count(c)
+        if n != 1:
+            L.errors.append(f'{grid[c[1]][c[0]]} {list(c)} 在 stock.pairs 出現 {n} 次，應恰好一次')
+    for c in sorted(grid_u):
+        n = supplies.count(c)
+        if n != 1:
+            L.errors.append(f'U {list(c)} 在 stock.pairs 出現 {n} 次，應恰好一次')
+    plan = ((PARAMS.get('levels') or {}).get(lid) or {}).get('stock') or {}
+    want = sorted(pr['item'] for zone in plan.values() for pr in zone.get('pairs', []))
+    got = sorted(pr.get('item') for pr in pairs)
+    if want != got:
+        L.errors.append(f'stock.pairs 的品項 {got} 和企劃 {want} 不一致')
+    crates = lv.get('crates') or {}
+    keys = sorted(crates, key=lambda k: int(k) if str(k).isdigit() else 99)
+    order = [crates[k] if isinstance(crates[k], str) else (crates[k][0] if crates[k] else None) for k in keys]
+    want_crates = list(((PARAMS.get('levels') or {}).get(lid) or {}).get('crates') or [])
+    if want_crates and order != want_crates:
+        L.errors.append(f'食材箱順序 {order} 和企劃 {want_crates} 不一致')
+    if keys != [str(i + 1) for i in range(len(keys))]:
+        L.errors.append(f'食材箱編號應從 1 連續編號，現在是 {keys}')
 
 
 def check_level(lv, rules=RULES, label=None):
@@ -424,8 +492,11 @@ def check_level(lv, rules=RULES, label=None):
 
     # 食材箱：一箱一種、都要用到
     crates = lv.get('crates', {})
+    fridge_dishes = set(((PARAMS.get('alleyStock') or {}).get('fridgeItems') or {}).keys())
     need_items = set()
     for it in all_items:
+        if it in fridge_dishes:
+            continue  # 冷藏櫃供應的小菜不再有自己的食材箱
         for part in (recipes.get(it) or {}).get('parts', []):
             if part.get('item'): need_items.add(part['item'])
     crate_items = {}
@@ -556,6 +627,7 @@ def check_level(lv, rules=RULES, label=None):
         if lr.get('tablesOnEveryScreen') and len(scr) >= 2:
             if len([k for k in per_screen if k != 'None']) < len(scr):
                 L.errors.append(f'{L.id} 樓上樓下都要有桌子（各畫面 {per_screen}）')
+    check_stock(L, lv)
     sp = [tuple(p) for p in lv.get('spawns', [])]
     if sp and (len(set(sp)) != 4 or any(p not in walk for p in sp)):
         L.warns.append('spawns 建議 4 個不同的可走地板格')

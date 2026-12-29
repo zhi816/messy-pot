@@ -8,30 +8,26 @@
     15
   ],
   "grid": [
-    "#1C2S47#L#U##E##",
+    "#1C2S3##R#L#UE##",
     "S......=,,,,,,H#",
     "=..SC..,,,,th,H#",
     "S......=,h,,,,H#",
     "=..CS..=,t,,,,H#",
-    "C......,,h,th,,#",
+    "C......,,h,th,,U",
     "T..WBD.=,,,,,,,#",
     "#VV########XXXX#",
-    "D,,,,,,,,,,,,,,R",
-    "#,hhh,,,,,,,h,,3",
-    "L,ttt,,,,,,,t,,C",
-    "U,hhh,,hh,,,h,,5",
-    "#,,,,,,tt,,,,,,C",
-    "#####,,hh,,,,,,6",
+    "R,,,,,,,,,,,,,,#",
+    "C,hhh,,,,,,,h,,L",
+    "R,ttt,,,,,,,t,,#",
+    "C,hhh,,hh,,,h,,U",
+    "#,,,,,,tt,,,,,,U",
+    "#####,,hh,,,,,,U",
     "____#=###=######"
   ],
   "crates": {
     "1": "wonton",
     "2": "scallion",
-    "3": "cucumber",
-    "4": "noodle",
-    "5": "tofu",
-    "6": "century-egg",
-    "7": "edamame"
+    "3": "noodle"
   },
   "spawns": [
     [
@@ -247,7 +243,7 @@
       }
     ]
   },
-  "shape": "兩層樓：1F 左廚右小桌，2F 桌子錯開擺，冷盤站靠右牆，樓梯在右",
+  "shape": "兩層樓：1F 左廚右小桌，2F 桌子錯開擺，冷藏櫃在左牆、倉庫靠右牆，樓梯在右",
   "drinks": {
     "L": "winter-melon-tea"
   },
@@ -382,26 +378,78 @@
       "6": 0.12
     },
     "queueMax": 4,
-    "maxGroups": 10,
+    "maxGroups": [
+      3,
+      5,
+      6,
+      7
+    ],
     "fitTipBonus": 0.1,
     "dirtyLocks": true
   },
-  "fridge": {
-    "items": [
-      "cucumber-salad",
-      "century-egg-tofu",
-      "edamame"
-    ],
-    "capPerItem": 3,
-    "start": 0,
-    "perFridge": true
-  },
-  "restock": {
-    "target": "L",
+  "stock": {
     "start": 3,
-    "cap": 6,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
     "perBox": 3,
-    "cratesUnlimited": true
+    "pairs": [
+      {
+        "station": [
+          8,
+          0
+        ],
+        "item": "edamame",
+        "supply": [
+          12,
+          0
+        ]
+      },
+      {
+        "station": [
+          10,
+          0
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          15,
+          5
+        ]
+      },
+      {
+        "station": [
+          0,
+          8
+        ],
+        "item": "cucumber-salad",
+        "supply": [
+          15,
+          11
+        ]
+      },
+      {
+        "station": [
+          0,
+          10
+        ],
+        "item": "century-egg-tofu",
+        "supply": [
+          15,
+          12
+        ]
+      },
+      {
+        "station": [
+          15,
+          9
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          15,
+          13
+        ]
+      }
+    ]
   },
   "soloRelief": true,
   "sim": {
@@ -418,39 +466,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        40,
-        105,
-        185
+        100,
+        165,
+        285
       ],
-      "fullScore": 230
+      "fullScore": 335
     },
     "2": {
       "thresholds": [
-        60,
-        205,
-        310
+        180,
+        295,
+        475
       ],
-      "fullScore": 430
+      "fullScore": 595
     },
     "3": {
       "thresholds": [
-        150,
-        245,
-        430
+        240,
+        400,
+        675
       ],
-      "fullScore": 495
+      "fullScore": 800
     },
     "4": {
       "thresholds": [
-        75,
-        205,
-        560
+        300,
+        500,
+        845
       ],
-      "fullScore": 720,
-      "fallback": true,
-      "violated": [
-        "一般玩家拿 2★ 只有 85%（要 ≥90%）"
-      ]
+      "fullScore": 1005
     }
   }
 }

@@ -98,12 +98,12 @@
     7
    ],
    "grid": [
-    "#1C2S3CB=D#",
+    "#1C2S=CB=D#",
     "S.........C",
     "=.........T",
-    "###LR...=U#",
-    "__#.......P",
-    "__#.......P",
+    "###RL...=##",
+    "__U.......P",
+    "__U.......P",
     "__###EPP###"
    ],
    "screens": [
@@ -116,8 +116,7 @@
    ],
    "crates": {
     "1": "wonton",
-    "2": "scallion",
-    "3": "cucumber"
+    "2": "scallion"
    },
    "tables": [],
    "menu": {
@@ -131,6 +130,37 @@
    "seating": {
     "mode": "auto",
     "merge": false
+   },
+   "stock": {
+    "start": 3,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
+    "perBox": 3,
+    "pairs": [
+     {
+      "station": [
+       3,
+       3
+      ],
+      "item": "cucumber-salad",
+      "supply": [
+       2,
+       4
+      ]
+     },
+     {
+      "station": [
+       4,
+       3
+      ],
+      "item": "winter-melon-tea",
+      "supply": [
+       2,
+       5
+      ]
+     }
+    ]
    },
    "service": "counter",
    "features": {
@@ -148,7 +178,7 @@
      "cucumber-salad"
     ]
    ],
-   "teaches": "小黃瓜先做好放冷藏櫃，空檔要去倉庫搬箱補貨。四人：一人煮湯、一人切蔥、一人做小菜補冷藏櫃、一人出餐兼搬貨。差別：多了「先做好備著」和補貨。",
+   "teaches": "小黃瓜從冷藏櫃拿出來切一下，冷藏櫃或冬瓜茶快沒了就去倉庫搬箱補。四人：一人煮湯、一人切蔥、一人拿小黃瓜並切、一人出餐兼補貨。差別：多了冷藏櫃和補貨。",
    "shape": "上廚下櫃：後方廚房寬，前方櫃台往右縮，左下缺角",
    "spawns": [
     [
@@ -187,14 +217,14 @@
     8
    ],
    "grid": [
-    "##R#E####LUD#",
+    "#CR#E####L#D#",
     "#,,,,hth,,,,W",
     "B,,,,,,,,,,,#",
     "#,h,1S.2C,h,#",
     "#,t,.S.S.,t,#",
-    "#,h,4C.3=,h,#",
+    "#,h,=C.3=,h,#",
     "T,,,,,,,,,###",
-    "###=######___"
+    "#U#=U#####___"
    ],
    "screens": [
     [
@@ -207,8 +237,7 @@
    "crates": {
     "1": "wonton",
     "2": "scallion",
-    "3": "cucumber",
-    "4": "noodle"
+    "3": "noodle"
    },
    "tables": [
     {
@@ -259,7 +288,44 @@
    },
    "seating": {
     "mode": "auto",
-    "merge": false
+    "merge": false,
+    "maxGroups": [
+     2,
+     3,
+     3,
+     4
+    ]
+   },
+   "stock": {
+    "start": 3,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
+    "perBox": 3,
+    "pairs": [
+     {
+      "station": [
+       2,
+       0
+      ],
+      "item": "cucumber-salad",
+      "supply": [
+       1,
+       7
+      ]
+     },
+     {
+      "station": [
+       9,
+       0
+      ],
+      "item": "winter-melon-tea",
+      "supply": [
+       4,
+       7
+      ]
+     }
+    ]
    },
    "service": "table",
    "features": {
@@ -319,14 +385,14 @@
     8
    ],
    "grid": [
-    "#1C2S=C#DRC3C5C6#L##E##",
-    "4......=,,,,,,,,,,,,,H#",
+    "#1C2S=C#RC#RC#L#####E##",
+    "3......=,,,,,,,,,,,,,H#",
     "S..SC..=,hhh,hh,h,ht,H#",
     "=......=,ttt,tt,t,,,,H#",
     "S......,,hhh,hh,h,ht,,#",
     "S..CS..=,,,,,,,,,,,,,,#",
     "B......,,,,,,,,,,,,,,,#",
-    "#D=TS=C###W#U##########"
+    "#D=TS=C##UWU#U#########"
    ],
    "screens": [
     [
@@ -345,10 +411,7 @@
    "crates": {
     "1": "wonton",
     "2": "scallion",
-    "3": "cucumber",
-    "4": "noodle",
-    "5": "tofu",
-    "6": "century-egg"
+    "3": "noodle"
    },
    "tables": [
     {
@@ -447,13 +510,60 @@
      "6": 0.1
     },
     "queueMax": 3,
-    "maxGroups": 8,
+    "maxGroups": [
+     3,
+     4,
+     5,
+     6
+    ],
     "fitTipBonus": 0.1,
     "dirtyLocks": true,
     "queuePatience": {
      "1": 1.4,
      "other": 1.0
     }
+   },
+   "stock": {
+    "start": 3,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
+    "perBox": 3,
+    "pairs": [
+     {
+      "station": [
+       8,
+       0
+      ],
+      "item": "cucumber-salad",
+      "supply": [
+       9,
+       7
+      ]
+     },
+     {
+      "station": [
+       11,
+       0
+      ],
+      "item": "century-egg-tofu",
+      "supply": [
+       11,
+       7
+      ]
+     },
+     {
+      "station": [
+       14,
+       0
+      ],
+      "item": "winter-melon-tea",
+      "supply": [
+       13,
+       7
+      ]
+     }
+    ]
    },
    "service": "table",
    "features": {
@@ -477,7 +587,7 @@
      "century-egg-tofu"
     ]
    ],
-   "teaches": "第一次帶位，大組來時剛好沒大桌就是你的錯。四人：一人專職帶位兼收桌、一人做冷盤補冷藏櫃、兩人煮湯麵。差別：玩家決定客人坐哪，有四種桌型要取捨。",
+   "teaches": "第一次帶位，大組來時剛好沒大桌就是你的錯。四人：一人專職帶位兼收桌、一人顧冷藏櫃和補貨、兩人煮湯麵。差別：玩家決定客人坐哪，有四種桌型要取捨。",
    "shape": "左右兩區：左邊後巷廚房，右邊內用大廳，冷盤和外場飲料都在內用區",
    "sharedSeam": {
     "shared": "欄 x=7",
@@ -621,20 +731,20 @@
     15
    ],
    "grid": [
-    "#1C2S47#L#U##E##",
+    "#1C2S3##R#L#UE##",
     "S......=,,,,,,H#",
     "=..SC..,,,,th,H#",
     "S......=,h,,,,H#",
     "=..CS..=,t,,,,H#",
-    "C......,,h,th,,#",
+    "C......,,h,th,,U",
     "T..WBD.=,,,,,,,#",
     "#VV########XXXX#",
-    "D,,,,,,,,,,,,,,R",
-    "#,hhh,,,,,,,h,,3",
-    "L,ttt,,,,,,,t,,C",
-    "U,hhh,,hh,,,h,,5",
-    "#,,,,,,tt,,,,,,C",
-    "#####,,hh,,,,,,6",
+    "R,,,,,,,,,,,,,,#",
+    "C,hhh,,,,,,,h,,L",
+    "R,ttt,,,,,,,t,,#",
+    "C,hhh,,hh,,,h,,U",
+    "#,,,,,,tt,,,,,,U",
+    "#####,,hh,,,,,,U",
     "____#=###=######"
    ],
    "screens": [
@@ -654,11 +764,7 @@
    "crates": {
     "1": "wonton",
     "2": "scallion",
-    "3": "cucumber",
-    "4": "noodle",
-    "5": "tofu",
-    "6": "century-egg",
-    "7": "edamame"
+    "3": "noodle"
    },
    "tables": [
     {
@@ -780,9 +886,78 @@
      "6": 0.12
     },
     "queueMax": 4,
-    "maxGroups": 10,
+    "maxGroups": [
+     3,
+     5,
+     6,
+     7
+    ],
     "fitTipBonus": 0.1,
     "dirtyLocks": true
+   },
+   "stock": {
+    "start": 3,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
+    "perBox": 3,
+    "pairs": [
+     {
+      "station": [
+       8,
+       0
+      ],
+      "item": "edamame",
+      "supply": [
+       12,
+       0
+      ]
+     },
+     {
+      "station": [
+       10,
+       0
+      ],
+      "item": "winter-melon-tea",
+      "supply": [
+       15,
+       5
+      ]
+     },
+     {
+      "station": [
+       0,
+       8
+      ],
+      "item": "cucumber-salad",
+      "supply": [
+       15,
+       11
+      ]
+     },
+     {
+      "station": [
+       0,
+       10
+      ],
+      "item": "century-egg-tofu",
+      "supply": [
+       15,
+       12
+      ]
+     },
+     {
+      "station": [
+       15,
+       9
+      ],
+      "item": "winter-melon-tea",
+      "supply": [
+       15,
+       13
+      ]
+     }
+    ]
    },
    "service": "table",
    "features": {
@@ -810,7 +985,7 @@
     ]
    ],
    "teaches": "樓上樓下都有桌，帶位要決定往上還往下送。四人：一人樓下帶位、一人樓上收桌送冷盤、兩人樓下煮。差別：多了上下樓與菜梯。",
-   "shape": "兩層樓：1F 左廚右小桌，2F 桌子錯開擺，冷盤站靠右牆，樓梯在右",
+   "shape": "兩層樓：1F 左廚右小桌，2F 桌子錯開擺，冷藏櫃在左牆、倉庫靠右牆，樓梯在右",
    "sharedSeam": {
     "shared": "列 y=7",
     "cells": [
@@ -1025,13 +1200,13 @@
     15
    ],
    "grid": [
-    "__#4C1####E##L##",
+    "__#3C1####E#R#L#",
     "__#...=HHH,,,,,#",
     "###...=H,,,,hh,#",
     "2......,,h,,tt,U",
-    "W..S8..,,t,,hh,D",
+    "W..SC..,,t,,hh,U",
     "S.B....,,h,,,,,=",
-    "D...T7=,,,,,,,,#",
+    "D...T4=,,,,,,,,#",
     "#VV########XXXX#",
     "#,,,,,,,,,,,,,,#",
     "#,ht,,,,,,,,,h,#",
@@ -1039,7 +1214,7 @@
     "#,,,,,ttt,,,,h,#",
     "#,ht,,hhh,,,####",
     "#,,,,,,,,,,,#___",
-    "#R3C5C6CULD##___"
+    "#RCRC#L#UUU##___"
    ],
    "screens": [
     [
@@ -1058,12 +1233,8 @@
    "crates": {
     "1": "wonton",
     "2": "scallion",
-    "3": "cucumber",
-    "4": "noodle",
-    "5": "tofu",
-    "6": "century-egg",
-    "7": "edamame",
-    "8": "beef"
+    "3": "noodle",
+    "4": "beef"
    },
    "tables": [
     {
@@ -1218,9 +1389,78 @@
      "6": 0.1
     },
     "queueMax": 4,
-    "maxGroups": 10,
+    "maxGroups": [
+     3,
+     5,
+     6,
+     7
+    ],
     "fitTipBonus": 0.1,
     "dirtyLocks": true
+   },
+   "stock": {
+    "start": 3,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
+    "perBox": 3,
+    "pairs": [
+     {
+      "station": [
+       12,
+       0
+      ],
+      "item": "edamame",
+      "supply": [
+       15,
+       3
+      ]
+     },
+     {
+      "station": [
+       14,
+       0
+      ],
+      "item": "winter-melon-tea",
+      "supply": [
+       15,
+       4
+      ]
+     },
+     {
+      "station": [
+       1,
+       14
+      ],
+      "item": "cucumber-salad",
+      "supply": [
+       8,
+       14
+      ]
+     },
+     {
+      "station": [
+       3,
+       14
+      ],
+      "item": "century-egg-tofu",
+      "supply": [
+       9,
+       14
+      ]
+     },
+     {
+      "station": [
+       6,
+       14
+      ],
+      "item": "winter-melon-tea",
+      "supply": [
+       10,
+       14
+      ]
+     }
+    ]
    },
    "service": "table",
    "features": {
@@ -1659,7 +1899,13 @@
    ],
    "seating": {
     "mode": "self",
-    "merge": false
+    "merge": false,
+    "maxGroups": [
+     1,
+     2,
+     2,
+     2
+    ]
    },
    "service": "table",
    "features": {
@@ -1791,7 +2037,13 @@
    ],
    "seating": {
     "mode": "self",
-    "merge": false
+    "merge": false,
+    "maxGroups": [
+     1,
+     2,
+     2,
+     2
+    ]
    },
    "service": "table",
    "features": {
@@ -1961,7 +2213,13 @@
    "soloRelief": true,
    "seating": {
     "mode": "self",
-    "merge": false
+    "merge": false,
+    "maxGroups": [
+     2,
+     2,
+     3,
+     3
+    ]
    },
    "service": "table",
    "features": {
@@ -2464,7 +2722,13 @@
    "soloRelief": true,
    "seating": {
     "mode": "self",
-    "merge": false
+    "merge": false,
+    "maxGroups": [
+     2,
+     3,
+     4,
+     5
+    ]
    },
    "service": "table",
    "features": {

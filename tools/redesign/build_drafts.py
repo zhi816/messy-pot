@@ -21,7 +21,7 @@ OUT = ROOT / 'docs' / 'levels' / 'drafts' / 'redesign'
 IDS = [f'{a}-{b}' for a in (1, 2) for b in range(1, 7)]
 SOLO_RELIEF = {'1-4', '1-5', '1-6', '2-4', '2-5', '2-6'}
 LAYOUT_KEYS = ('grid', 'size', 'screens', 'tables', 'doors', 'spawns', 'zones', 'window', 'name', 'shape',
-               'screenNames', 'floors', 'crates')
+               'screenNames', 'floors', 'crates', 'stock')
 
 
 def seam_from_grid(d):
@@ -69,8 +69,6 @@ def keep_layout(d, old):
         if d['feast'].get('table') != old['feast']['table']:
             changed.append('feast.table')
         d['feast']['table'] = old['feast']['table']
-    if d.get('seating', {}).get('mode') == 'player' and 'tables' in d:
-        d['seating']['maxGroups'] = len(d['tables']) + int(d['seating'].get('queueMax', 0))
     return changed
 
 
@@ -115,8 +113,10 @@ def build(lid, layout, params):
         seating['dirtyLocks'] = True
         if 'host' not in seating:
             seating['host'] = [[x, y] for y, row in enumerate(layout['grid']) for x, c in enumerate(row) if c == 'H']
-        ntables = len(layout.get('tables') or [])
-        seating['maxGroups'] = ntables + int(seating.get('queueMax', 0))
+    if isinstance(p.get('maxGroups'), list):
+        seating['maxGroups'] = list(p['maxGroups'])
+    else:
+        seating.pop('maxGroups', None)
     d['seating'] = seating
     if p.get('mix'):
         d['flow'] = p['mix']
@@ -143,12 +143,9 @@ def build(lid, layout, params):
         r = p['rush']
         d['rush'] = [{'fromSec': r['fromSec'], 'toSec': r['toSec'], 'gapFactor': r.get('windowIntervalMul', 1.0),
                       'flow': 'window', 'items': r.get('items', 1)}]
-    fr = params.get('alleyFridge')
-    if fr and lid in fr.get('levels', []):
-        d['fridge'] = {'items': list(fr['items']), 'capPerItem': fr['capPerItem'], 'start': fr['start'], 'perFridge': fr.get('perFridge', True)}
-    rs = params.get('alleyRestock')
-    if rs and lid in rs.get('levels', []):
-        d['restock'] = {'target': rs['target'], 'start': rs['start'], 'cap': rs['cap'], 'perBox': rs['perBox'], 'cratesUnlimited': rs.get('cratesUnlimited', True)}
+    stock = layout.get('stock')
+    if isinstance(stock, dict) and lid in (params.get('alleyStock') or {}).get('levels', []):
+        d['stock'] = json.loads(json.dumps(stock))
     if lid in SOLO_RELIEF:
         d['soloRelief'] = True
     d['sim'] = {'levelSec': p.get('levelSec', 180), 'arrivalIntervalSec': {str(i + 1): v for i, v in enumerate(p.get('interval', []))},

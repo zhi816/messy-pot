@@ -8,18 +8,17 @@
     7
   ],
   "grid": [
-    "#1C2S3CB=D#",
+    "#1C2S=CB=D#",
     "S.........C",
     "=.........T",
-    "###LR...=U#",
-    "__#.......P",
-    "__#.......P",
+    "###RL...=##",
+    "__U.......P",
+    "__U.......P",
     "__###EPP###"
   ],
   "crates": {
     "1": "wonton",
-    "2": "scallion",
-    "3": "cucumber"
+    "2": "scallion"
   },
   "spawns": [
     [
@@ -51,7 +50,7 @@
     "wash": false,
     "fire": false
   },
-  "teaches": "小黃瓜先做好放冷藏櫃，空檔要去倉庫搬箱補貨。四人：一人煮湯、一人切蔥、一人做小菜補冷藏櫃、一人出餐兼搬貨。差別：多了「先做好備著」和補貨。",
+  "teaches": "小黃瓜從冷藏櫃拿出來切一下，冷藏櫃或冬瓜茶快沒了就去倉庫搬箱補。四人：一人煮湯、一人切蔥、一人拿小黃瓜並切、一人出餐兼補貨。差別：多了冷藏櫃和補貨。",
   "shape": "上廚下櫃：後方廚房寬，前方櫃台往右縮，左下缺角",
   "drinks": {
     "L": "winter-melon-tea"
@@ -77,22 +76,36 @@
       "1": 1.0
     }
   },
-  "fridge": {
-    "items": [
-      "cucumber-salad",
-      "century-egg-tofu",
-      "edamame"
-    ],
-    "capPerItem": 3,
-    "start": 0,
-    "perFridge": true
-  },
-  "restock": {
-    "target": "L",
+  "stock": {
     "start": 3,
-    "cap": 6,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
     "perBox": 3,
-    "cratesUnlimited": true
+    "pairs": [
+      {
+        "station": [
+          3,
+          3
+        ],
+        "item": "cucumber-salad",
+        "supply": [
+          2,
+          4
+        ]
+      },
+      {
+        "station": [
+          4,
+          3
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          2,
+          5
+        ]
+      }
+    ]
   },
   "sim": {
     "levelSec": 180,
@@ -110,41 +123,41 @@
       "thresholds": [
         60,
         105,
-        185
+        220
       ],
-      "fullScore": 235,
+      "fullScore": 240,
       "fallback": true,
       "violated": [
-        "一般玩家拿 3★ 有 30%（要 ≤25%）"
+        "熟練玩家拿 3★ 有 50%（要 60%～80%）"
       ]
     },
     "2": {
       "thresholds": [
         175,
-        285,
-        435
+        290,
+        475
       ],
-      "fullScore": 575
+      "fullScore": 580
     },
     "3": {
       "thresholds": [
         310,
         435,
-        615
+        665
       ],
       "fullScore": 685,
       "fallback": true,
       "violated": [
-        "熟練玩家拿 3★ 有 55%（要 60%～80%）"
+        "熟練玩家拿 3★ 有 45%（要 60%～80%）"
       ]
     },
     "4": {
       "thresholds": [
-        375,
-        525,
+        380,
+        530,
         770
       ],
-      "fullScore": 815,
+      "fullScore": 820,
       "fallback": true,
       "violated": [
         "一般玩家拿 3★ 有 30%（要 ≤25%）"

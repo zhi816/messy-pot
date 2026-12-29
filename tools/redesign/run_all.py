@@ -194,7 +194,7 @@ def one_page(results, check_results, levels_text):
         out.append(f"| {r['id']} | {tp.get('walk')} | {tp.get('work')} | {tp.get('waitStove')} | {tp.get('hesitate')} | {tp.get('idle')} |")
     out += ['', '## 1-5、1-6 各台冷藏櫃（效率 0.7）', '',
             '最新美術圖裡 1-5、1-6 都只剩 2F 一台 R，1F 的 R 已拿掉。', '',
-            '| 關 | 人數 | 冷藏櫃位置 | 樓層 | 放入份數 | 取出份數 |', '|---|---|---|---|---|---|']
+            '| 關 | 人數 | 冷藏櫃位置 | 樓層 | 品項 | 取出份數 | 結束時剩餘 |', '|---|---|---|---|---|---|']
     for r in results:
         if r['id'] not in ('1-5', '1-6'):
             continue
@@ -202,7 +202,7 @@ def one_page(results, check_results, levels_text):
             if x['strategy'] != 'smallest':
                 continue
             for cell, v in (x.get('fridgeByCell') or {}).items():
-                out.append(f"| {r['id']} | {x['players']} | ({cell}) | {v['floor']}F | {v['made']} | {v['taken']} |")
+                out.append(f"| {r['id']} | {x['players']} | ({cell}) | {v['floor']}F | {v.get('item')} | {v['taken']} | {v.get('left')} |")
     out += ['', '## 1-6 辦桌診斷：保留 6 人桌（只是診斷，不是預設行為）', '',
             '帶位是玩家決定，所以預設不保留。診斷版從辦桌前 40 或 60 秒起，不把一般客人帶去 6 人桌，就算那組只能坐這張也先等。', '',
             '| 版本 | 人數 | 辦桌入座 | 平均上齊道數 | 三道都上齊 | 得分 | 流失組 |', '|---|---|---|---|---|---|---|']

@@ -33,11 +33,8 @@ def main():
 
                 def snap(sim=sim, peak=peak):
                     peak['window'] = max(peak['window'], sim.window_present())
-                    for c, stock in list(sim.drink.items()):
-                        if stock < 0:
-                            peak['neg'] += 1
-                    for c, items in sim.fridge.items():
-                        if any(v < 0 for v in items.values()):
+                    for c, stock in list(sim.station_stock.items()):
+                        if stock < 0 or stock > sim.station_cap:
                             peak['neg'] += 1
                     for bag in (sim.stall_stock, sim.prep_stock):
                         if any(v < 0 for v in bag.values()):
@@ -69,7 +66,8 @@ def main():
 
     # 預做的小菜不能從冷藏櫃拿：直接檢查判斷式
     src = (HERE / 'simulate.py').read_text(encoding='utf-8')
-    check("not j.get('prechill') and j['dish'] in s.chilled" in src, '預做小菜可能從冷藏櫃取出')
+    check('prechill' not in src, '舊的預做小菜邏輯還在')
+    check('alleyFridge' not in src and 'alleyRestock' not in src, '還在讀舊的 alleyFridge／alleyRestock')
 
     # 送菜梯：2 人以上，1-5、1-6 應該真的有從目的地那一側取出
     for lid in ('1-5', '1-6'):

@@ -8,20 +8,19 @@
     8
   ],
   "grid": [
-    "##R#E####LUD#",
+    "#CR#E####L#D#",
     "#,,,,hth,,,,W",
     "B,,,,,,,,,,,#",
     "#,h,1S.2C,h,#",
     "#,t,.S.S.,t,#",
-    "#,h,4C.3=,h,#",
+    "#,h,=C.3=,h,#",
     "T,,,,,,,,,###",
-    "###=######___"
+    "#U#=U#####___"
   ],
   "crates": {
     "1": "wonton",
     "2": "scallion",
-    "3": "cucumber",
-    "4": "noodle"
+    "3": "noodle"
   },
   "spawns": [
     [
@@ -116,27 +115,47 @@
   "seating": {
     "mode": "auto",
     "merge": false,
+    "maxGroups": [
+      2,
+      3,
+      3,
+      4
+    ],
     "groups": {
       "2": 1.0
     },
     "queueMax": 2
   },
-  "fridge": {
-    "items": [
-      "cucumber-salad",
-      "century-egg-tofu",
-      "edamame"
-    ],
-    "capPerItem": 3,
-    "start": 0,
-    "perFridge": true
-  },
-  "restock": {
-    "target": "L",
+  "stock": {
     "start": 3,
-    "cap": 6,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
     "perBox": 3,
-    "cratesUnlimited": true
+    "pairs": [
+      {
+        "station": [
+          2,
+          0
+        ],
+        "item": "cucumber-salad",
+        "supply": [
+          1,
+          7
+        ]
+      },
+      {
+        "station": [
+          9,
+          0
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          4,
+          7
+        ]
+      }
+    ]
   },
   "sim": {
     "levelSec": 240,
@@ -152,35 +171,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        100,
-        160,
-        250
+        110,
+        180,
+        290
       ],
-      "fullScore": 325
+      "fullScore": 365
     },
     "2": {
       "thresholds": [
-        200,
-        330,
-        530
+        205,
+        340,
+        550
       ],
-      "fullScore": 660
+      "fullScore": 685
     },
     "3": {
       "thresholds": [
-        260,
-        430,
-        740
+        275,
+        455,
+        790
       ],
-      "fullScore": 865
+      "fullScore": 910
     },
     "4": {
       "thresholds": [
-        325,
-        540,
-        965
+        350,
+        580,
+        1040
       ],
-      "fullScore": 1085
+      "fullScore": 1165
     }
   }
 }

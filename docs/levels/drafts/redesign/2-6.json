@@ -380,6 +380,12 @@
   "seating": {
     "mode": "self",
     "merge": false,
+    "maxGroups": [
+      2,
+      3,
+      4,
+      5
+    ],
     "groups": {
       "1": 0.4,
       "2": 0.4,
@@ -415,34 +421,34 @@
     "1": {
       "thresholds": [
         100,
-        165,
-        295
+        170,
+        300
       ],
-      "fullScore": 335
+      "fullScore": 340
     },
     "2": {
       "thresholds": [
-        215,
+        220,
         365,
-        590
+        615
       ],
       "fullScore": 730
     },
     "3": {
       "thresholds": [
         310,
-        515,
-        905
+        520,
+        925
       ],
-      "fullScore": 1035
+      "fullScore": 1040
     },
     "4": {
       "thresholds": [
         415,
-        695,
-        1105
+        685,
+        1135
       ],
-      "fullScore": 1390
+      "fullScore": 1375
     }
   }
 }

@@ -131,6 +131,12 @@
   "seating": {
     "mode": "self",
     "merge": false,
+    "maxGroups": [
+      2,
+      2,
+      3,
+      3
+    ],
     "groups": {
       "2": 0.7,
       "4": 0.3
@@ -155,35 +161,39 @@
   "stars": {
     "1": {
       "thresholds": [
-        115,
-        195,
+        140,
+        210,
         345
       ],
-      "fullScore": 390
+      "fullScore": 385,
+      "fallback": true,
+      "violated": [
+        "一般玩家拿 3★ 有 30%（要 ≤25%）"
+      ]
     },
     "2": {
       "thresholds": [
-        245,
-        405,
-        680
+        235,
+        385,
+        715
       ],
-      "fullScore": 815
+      "fullScore": 775
     },
     "3": {
       "thresholds": [
-        315,
-        525,
-        950
+        310,
+        515,
+        965
       ],
-      "fullScore": 1050
+      "fullScore": 1035
     },
     "4": {
       "thresholds": [
-        430,
-        715,
-        1295
+        420,
+        695,
+        1290
       ],
-      "fullScore": 1430
+      "fullScore": 1395
     }
   }
 }

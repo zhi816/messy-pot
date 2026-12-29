@@ -115,6 +115,12 @@
   "seating": {
     "mode": "self",
     "merge": false,
+    "maxGroups": [
+      1,
+      2,
+      2,
+      2
+    ],
     "groups": {
       "2": 1.0
     }
@@ -155,11 +161,11 @@
   "stars": {
     "1": {
       "thresholds": [
-        165,
-        240,
-        360
+        155,
+        230,
+        365
       ],
-      "fullScore": 405,
+      "fullScore": 395,
       "fallback": true,
       "violated": [
         "熟練玩家拿 3★ 有 55%（要 60%～80%）"
@@ -175,11 +181,11 @@
     },
     "3": {
       "thresholds": [
-        505,
+        510,
         690,
         920
       ],
-      "fullScore": 1005,
+      "fullScore": 1000,
       "fallback": true,
       "violated": [
         "一般玩家拿 3★ 有 45%（要 ≤25%）"
@@ -187,14 +193,14 @@
     },
     "4": {
       "thresholds": [
-        670,
-        895,
-        1245
+        660,
+        875,
+        1140
       ],
-      "fullScore": 1225,
+      "fullScore": 1190,
       "fallback": true,
       "violated": [
-        "熟練玩家拿 3★ 有 50%（要 60%～80%）"
+        "一般玩家拿 3★ 有 40%（要 ≤25%）"
       ]
     }
   }

@@ -8,22 +8,19 @@
     8
   ],
   "grid": [
-    "#1C2S=C#DRC3C5C6#L##E##",
-    "4......=,,,,,,,,,,,,,H#",
+    "#1C2S=C#RC#RC#L#####E##",
+    "3......=,,,,,,,,,,,,,H#",
     "S..SC..=,hhh,hh,h,ht,H#",
     "=......=,ttt,tt,t,,,,H#",
     "S......,,hhh,hh,h,ht,,#",
     "S..CS..=,,,,,,,,,,,,,,#",
     "B......,,,,,,,,,,,,,,,#",
-    "#D=TS=C###W#U##########"
+    "#D=TS=C##UWU#U#########"
   ],
   "crates": {
     "1": "wonton",
     "2": "scallion",
-    "3": "cucumber",
-    "4": "noodle",
-    "5": "tofu",
-    "6": "century-egg"
+    "3": "noodle"
   },
   "spawns": [
     [
@@ -87,7 +84,7 @@
     "wash": true,
     "fire": false
   },
-  "teaches": "第一次帶位，大組來時剛好沒大桌就是你的錯。四人：一人專職帶位兼收桌、一人做冷盤補冷藏櫃、兩人煮湯麵。差別：玩家決定客人坐哪，有四種桌型要取捨。",
+  "teaches": "第一次帶位，大組來時剛好沒大桌就是你的錯。四人：一人專職帶位兼收桌、一人顧冷藏櫃和補貨、兩人煮湯麵。差別：玩家決定客人坐哪，有四種桌型要取捨。",
   "sharedSeam": {
     "shared": "欄 x=7",
     "cells": [
@@ -277,7 +274,12 @@
       "6": 0.1
     },
     "queueMax": 3,
-    "maxGroups": 8,
+    "maxGroups": [
+      3,
+      4,
+      5,
+      6
+    ],
     "fitTipBonus": 0.1,
     "dirtyLocks": true,
     "queuePatience": {
@@ -285,22 +287,47 @@
       "other": 1.0
     }
   },
-  "fridge": {
-    "items": [
-      "cucumber-salad",
-      "century-egg-tofu",
-      "edamame"
-    ],
-    "capPerItem": 3,
-    "start": 0,
-    "perFridge": true
-  },
-  "restock": {
-    "target": "L",
+  "stock": {
     "start": 3,
-    "cap": 6,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
     "perBox": 3,
-    "cratesUnlimited": true
+    "pairs": [
+      {
+        "station": [
+          8,
+          0
+        ],
+        "item": "cucumber-salad",
+        "supply": [
+          9,
+          7
+        ]
+      },
+      {
+        "station": [
+          11,
+          0
+        ],
+        "item": "century-egg-tofu",
+        "supply": [
+          11,
+          7
+        ]
+      },
+      {
+        "station": [
+          14,
+          0
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          13,
+          7
+        ]
+      }
+    ]
   },
   "soloRelief": true,
   "sim": {
@@ -317,35 +344,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        45,
-        140,
-        220
+        115,
+        190,
+        315
       ],
-      "fullScore": 285
+      "fullScore": 380
     },
     "2": {
       "thresholds": [
-        145,
-        275,
-        400
-      ],
-      "fullScore": 555
-    },
-    "3": {
-      "thresholds": [
         205,
         340,
-        590
+        560
       ],
       "fullScore": 680
     },
+    "3": {
+      "thresholds": [
+        290,
+        480,
+        800
+      ],
+      "fullScore": 960
+    },
     "4": {
       "thresholds": [
-        150,
-        320,
-        795
+        375,
+        625,
+        1025
       ],
-      "fullScore": 940
+      "fullScore": 1250
     }
   }
 }

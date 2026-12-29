@@ -8,13 +8,13 @@
     15
   ],
   "grid": [
-    "__#4C1####E##L##",
+    "__#3C1####E#R#L#",
     "__#...=HHH,,,,,#",
     "###...=H,,,,hh,#",
     "2......,,h,,tt,U",
-    "W..S8..,,t,,hh,D",
+    "W..SC..,,t,,hh,U",
     "S.B....,,h,,,,,=",
-    "D...T7=,,,,,,,,#",
+    "D...T4=,,,,,,,,#",
     "#VV########XXXX#",
     "#,,,,,,,,,,,,,,#",
     "#,ht,,,,,,,,,h,#",
@@ -22,17 +22,13 @@
     "#,,,,,ttt,,,,h,#",
     "#,ht,,hhh,,,####",
     "#,,,,,,,,,,,#___",
-    "#R3C5C6CULD##___"
+    "#RCRC#L#UUU##___"
   ],
   "crates": {
     "1": "wonton",
     "2": "scallion",
-    "3": "cucumber",
-    "4": "noodle",
-    "5": "tofu",
-    "6": "century-egg",
-    "7": "edamame",
-    "8": "beef"
+    "3": "noodle",
+    "4": "beef"
   },
   "spawns": [
     [
@@ -407,7 +403,12 @@
       "6": 0.1
     },
     "queueMax": 4,
-    "maxGroups": 10,
+    "maxGroups": [
+      3,
+      5,
+      6,
+      7
+    ],
     "fitTipBonus": 0.1,
     "dirtyLocks": true
   },
@@ -437,22 +438,69 @@
     "regularIntervalMulWhileActive": 1.4,
     "bonusMul": 2.0
   },
-  "fridge": {
-    "items": [
-      "cucumber-salad",
-      "century-egg-tofu",
-      "edamame"
-    ],
-    "capPerItem": 3,
-    "start": 0,
-    "perFridge": true
-  },
-  "restock": {
-    "target": "L",
+  "stock": {
     "start": 3,
-    "cap": 6,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
     "perBox": 3,
-    "cratesUnlimited": true
+    "pairs": [
+      {
+        "station": [
+          12,
+          0
+        ],
+        "item": "edamame",
+        "supply": [
+          15,
+          3
+        ]
+      },
+      {
+        "station": [
+          14,
+          0
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          15,
+          4
+        ]
+      },
+      {
+        "station": [
+          1,
+          14
+        ],
+        "item": "cucumber-salad",
+        "supply": [
+          8,
+          14
+        ]
+      },
+      {
+        "station": [
+          3,
+          14
+        ],
+        "item": "century-egg-tofu",
+        "supply": [
+          9,
+          14
+        ]
+      },
+      {
+        "station": [
+          6,
+          14
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          10,
+          14
+        ]
+      }
+    ]
   },
   "soloRelief": true,
   "sim": {
@@ -469,35 +517,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        50,
-        130,
-        205
+        95,
+        160,
+        265
       ],
-      "fullScore": 260
+      "fullScore": 320
     },
     "2": {
       "thresholds": [
-        105,
-        220,
-        330
+        180,
+        315,
+        505
       ],
-      "fullScore": 455
+      "fullScore": 750
     },
     "3": {
       "thresholds": [
-        120,
-        285,
-        430
+        280,
+        465,
+        705
       ],
-      "fullScore": 575
+      "fullScore": 1010
     },
     "4": {
       "thresholds": [
-        185,
-        305,
-        570
+        375,
+        620,
+        890
       ],
-      "fullScore": 650
+      "fullScore": 1245
     }
   }
 }
