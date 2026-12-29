@@ -1883,7 +1883,19 @@ def flags_for(lv):
     if mode == 'player':
         f.append('帶位取捨：近似（固定策略：最小可坐桌優先 vs 隨機坐，兩者並列；真人的策略判斷無法模擬）')
     if feast_of(lv):
-        f.append('辦桌：已模擬（三道依序、每道 2 份上齊才吃、吃完桌上留盤碗，玩家收桌後才出下一道、每道耐心、入座期間一般客人間隔 ×1.4、第三道上齊時結算整桌獎勵）')
+        fe = feast_of(lv)
+        cs = fe.get('courses') or []
+        counts = [c[1] for c in cs if isinstance(c, (list, tuple)) and len(c) > 1]
+        if counts and len(set(counts)) == 1:
+            portions = f'每道 {counts[0]} 份'
+        elif counts:
+            portions = '各道依序 ' + '／'.join(str(c) for c in counts) + ' 份，該道'
+        else:
+            portions = '每道'
+        reserve = ''
+        if fe.get('reserveFromSec') is not None:
+            reserve = f"、從第 {fe['reserveFromSec']} 秒起保留 6 人桌直到辦桌客離開（期間一般 6 人組改成 4 人組）"
+        f.append(f"辦桌：已模擬（第 {fe.get('atSec', 80)} 秒出現、{len(cs)} 道依序、{portions}上齊才吃、每道吃 {fe.get('eatSec', 12)} 秒、吃完桌上留盤碗，玩家收桌後才出下一道、每道耐心 {fe.get('coursePatience', 70)} 秒、入座期間一般客人間隔 ×{fe.get('regularIntervalMulWhileActive', 1.4)}、第三道上齊時結算整桌獎勵{reserve}）")
     if lv.get('curb') or 'k' in grid:
         f.append('路邊機車：已模擬（機車客停在空車位 k、1～2 樣、耐心 45 秒，玩家送到車旁）')
     if lv.get('bell'):
@@ -1891,15 +1903,15 @@ def flags_for(lv):
     if lv.get('rush'):
         f.append('2-6 學生外帶潮：已模擬（時段內出客間隔 ×0.6、每單 1 樣）')
     if 'X' in grid:
-        f.append('樓梯：已模擬（經過樓梯格每格多 1 格的走路時間，可用 sim.stairExtraCells 調整）')
+        f.append('樓梯：近似（經過樓梯格每格多 1 格的走路時間，可用 sim.stairExtraCells 調整）')
     if 'V' in grid:
-        f.append('送菜梯 V：已模擬（另一層的菜放到本層 V，2 秒後在另一層 V 可取）')
+        f.append('送菜梯 V：近似（目的樓層有其他玩家時，放到來源樓層那一側，2 秒後在目的樓層那一側可取；單人自己搬）')
     if 'R' in grid:
         f.append('冷藏櫃 R：已模擬（企劃 alleyStock：每格 R 一種小菜，開局 3、上限 3，單人開局 6、上限 6；拿出來已裝盤，小黃瓜和皮蛋豆腐再切一下，毛豆直接送；沒有預做放回冷藏櫃）')
         if 'U' in grid:
             f.append('倉庫 U：已模擬（每台 R、L 由同一樓配對的 U 補貨；玩家到 U 抱一箱，送到對應那一格補 3 份；L 的存量規則和 R 相同；1-1 與早餐關飲料機不限量）')
     if lid == '2-4':
-        f.append('2-4 前後場傳遞：已模擬（2 人以上時分工：前場人數＝人數−人數//2，其餘是後場；後場負責拿原料、切、組裝，做完自己的部分就放到傳遞檯 =；前場從 = 拿，負責煎、倒飲料，做好後送給客人。單人兩邊都做）')
+        f.append('2-4 前後場傳遞：已模擬（2 人以上時分工：前場人數＝人數−人數//2，其餘是後場；後場負責拿原料、切、組裝，做完自己的部分就放到傳遞檯 =；前場從 = 拿，負責煎、倒飲料，做好後送給客人。後場沒有備料時會幫忙前場。單人兩邊都做）')
     f.append('訂單份數：依企劃 orderRule，一般內用組每人一份；窗口每單 1～2 份（三分之二機率 1 份）；機車 1～2 份')
     f.append('空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡')
     return f

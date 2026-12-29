@@ -6,7 +6,7 @@
   python3 tools/redesign/run_all.py --seeds 12 檔案…
 
 輸出固定格式，寫到 tools/redesign/reports/：
-  check.txt / check.json、sim.md / sim.json、levels_py.txt、summary.md
+  check.txt / check.json、sim.md / sim.json、levels_py.txt、summary.md、unsimulated.md、diagnosis.png、maps/*.png
 地圖檢查有錯誤時以非 0 結束。
 """
 import importlib.util, json, pathlib, sys
@@ -155,6 +155,11 @@ def one_page(results, check_results, levels_text):
     out += ['', '## 1-6 辦桌', '']
     for r in results:
         if r.get('hasFeast'):
+            for fl in r.get('flags') or []:
+                if fl.startswith('辦桌：'):
+                    out += ['- ' + fl, '']
+    for r in results:
+        if r.get('hasFeast'):
             for x in r['rows']:
                 if x['strategy'] == 'smallest':
                     out.append(f'- {x["players"]} 人：三道都上齊 {x["feastAllThreeRate"]:.0%}，辦桌客入座 {x["feastSeatedRate"]:.0%}，平均上齊 {x["feastDelivered"]} 道')
@@ -192,8 +197,21 @@ def one_page(results, check_results, levels_text):
         four = next(x for x in r['rows'] if x['strategy'] == 'smallest' and x['players'] == 4)
         tp = four.get('timePct') or {}
         out.append(f"| {r['id']} | {tp.get('walk')} | {tp.get('work')} | {tp.get('waitStove')} | {tp.get('hesitate')} | {tp.get('idle')} |")
-    out += ['', '## 1-5、1-6 各台冷藏櫃（效率 0.7）', '',
-            '最新美術圖裡 1-5、1-6 都只剩 2F 一台 R，1F 的 R 已拿掉。', '',
+    out += ['', '## 1-5、1-6 各台冷藏櫃（效率 0.7）', '']
+    for r in results:
+        if r['id'] not in ('1-5', '1-6'):
+            continue
+        row = next((x for x in r['rows'] if x['strategy'] == 'smallest'), None)
+        cells = (row.get('fridgeByCell') or {}) if row else {}
+        floors = {}
+        for cell, v in cells.items():
+            floors.setdefault(v['floor'], []).append(f"({cell}) {v.get('item')}")
+        if floors:
+            desc = '；'.join(f"{fl}F {len(items)} 台：" + '、'.join(items) for fl, items in sorted(floors.items()))
+            out.append(f"- {r['id']} 共 {len(cells)} 台冷藏櫃 R。{desc}。")
+        else:
+            out.append(f"- {r['id']} 沒有冷藏櫃 R。")
+    out += ['',
             '| 關 | 人數 | 冷藏櫃位置 | 樓層 | 品項 | 取出份數 | 結束時剩餘 |', '|---|---|---|---|---|---|']
     for r in results:
         if r['id'] not in ('1-5', '1-6'):
