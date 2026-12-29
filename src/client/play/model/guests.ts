@@ -16,6 +16,7 @@ import type {
   OrderWire,
   Part,
   PendingCallWire,
+  SeatedGroupWire,
   StationWire,
 } from '../../../shared/sim/types.ts';
 import { guestPoseOnPath } from './path-pose.ts';
@@ -350,6 +351,7 @@ export class GuestTracker {
     const seatedOrderIds = new Set<number>();
     const eatingSeats = new Set<string>();
     const againSeats = new Set<string>();
+    const seatedGroups: SeatedGroupWire[] = [];
 
     const call = entities.get('n') as unknown as CallWire | undefined;
     const pending = entities.get('p') as unknown as PendingCallWire | undefined;
@@ -376,6 +378,8 @@ export class GuestTracker {
         if (o.at && this.isSeatStation(o.at))
           tableOrders.set(o.at, { seed, explicit, coming, key, plate: plateParts(o) });
         else if (o.stand !== undefined) counterNow.set(id, { stand: o.stand, coming, seed, explicit });
+      } else if (tag === 'q') {
+        seatedGroups.push(value as unknown as SeatedGroupWire);
       } else if (tag === 's') {
         const wire = value as unknown as StationWire;
         if (wire.eat !== undefined && this.isSeatStation(key)) eatingSeats.add(key);
@@ -411,7 +415,27 @@ export class GuestTracker {
       });
     }
 
-    // 桌邊佔位集合：訂單、吃飯中、續點等待中（again === 1）、桌邊點名結帳
+    // 整桌合點模式：q<gid> 內的非錨點座位在走完路後沒有 o<id>，用 q<gid> 保留所有同桌客人與原外觀種子
+    const walkingChairs = new Set<string>();
+    for (const w of walksNow.values()) if (w.at) walkingChairs.add(w.at);
+    for (const sg of seatedGroups) {
+      sg.chairs.forEach((cid, idx) => {
+        if (!this.isSeatStation(cid) || walkingChairs.has(cid)) return;
+        const seed = sg.ids[idx] ?? sg.gid * 100 + idx;
+        seatedOrderIds.add(seed);
+        if (!tableOrders.has(cid)) {
+          tableOrders.set(cid, {
+            seed,
+            explicit: true,
+            coming: false,
+            key: `q${sg.gid}:${idx}`,
+            plate: undefined,
+          });
+        }
+      });
+    }
+
+    // 桌邊佔位集合：訂單、整桌入座、吃飯中、續點等待中（again === 1）、桌邊點名結帳
     const presentChairs = new Set<string>([...tableOrders.keys(), ...eatingSeats, ...againSeats]);
     if (call && call.stand === undefined && this.isSeatStation(call.at)) {
       presentChairs.add(call.at);

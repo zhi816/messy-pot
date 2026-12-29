@@ -17,6 +17,7 @@ import {
 import {
   type Box,
   BUBBLE,
+  bubbleTailLength,
   cover,
   faceOf,
   framed,
@@ -24,6 +25,7 @@ import {
   orderWidth,
   type Placed,
   payWidth,
+  placeBubbles,
   placeOne,
   waitingBox,
   within,
@@ -44,7 +46,15 @@ import { seatColor } from '../model/looks.ts';
 import { type PartySignView, type PartySpotCache, partySignViews } from '../model/party.ts';
 import { COIN, facePic, warePic } from '../model/pictures.ts';
 import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
-import { hostGroupsOf, stockPairColor, tableSeatInfos, tableWorldRect } from '../model/seating.ts';
+import {
+  type HostBadgeLayout,
+  hitHostGroupBox,
+  hostGroupsOf,
+  layoutHostBadges,
+  stockPairColor,
+  tableSeatInfos,
+  tableWorldRect,
+} from '../model/seating.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
 import { boardTops, bodyBox, leaderOf, placeHeld, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
 import {
@@ -192,8 +202,8 @@ export class Overlay {
   private strip: Box | null = null;
   /** 另一區邊緣提示的點擊熱區（最少 44×44 px） */
   private alertBoxes: Box[] = [];
-  /** 候位客人點擊熱區（最少 44×44 px） */
-  private hostBoxes: { gid: number; box: Box }[] = [];
+  /** 候位客人人數牌與互不重疊的點擊熱區 */
+  private hostBadges: HostBadgeLayout[] = [];
   /** 大桌預告牌子與快取位置（跟著 arrange 的 key 重算） */
   private partySigns: readonly PartySignView[] = [];
   private readonly partySpots: PartySpotCache = new Map();
@@ -236,11 +246,7 @@ export class Overlay {
   }
   /** 點在畫布上的座標是否落在候位客人（或頭上人數牌）上 */
   hitHostGroup(at: Point): number | null {
-    for (let i = this.hostBoxes.length - 1; i >= 0; i--) {
-      const { gid, box: b } = this.hostBoxes[i]!;
-      if (at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h) return gid;
-    }
-    return null;
+    return hitHostGroupBox(this.hostBadges, at);
   }
   clear(): void {
     this.floats = [];
@@ -258,7 +264,7 @@ export class Overlay {
     this.key = '';
     this.strip = null;
     this.alertBoxes = [];
-    this.hostBoxes = [];
+    this.hostBadges = [];
     this.partySigns = [];
     this.partySpots.clear();
     this.c.setTransform(1, 0, 0, 1, 0, 0);
@@ -268,7 +274,7 @@ export class Overlay {
   draw(f: OverlayFrame): void {
     this.begin(f.view, f.dt);
     this.alertBoxes = [];
-    this.hostBoxes = [];
+    this.hostBadges = [];
     const { w, h } = f.map.grid;
     const rect = f.rect ?? wholeMap(f.map);
     const [ox, oy, rw, rh] = rect;
@@ -457,31 +463,23 @@ export class Overlay {
   /** 候位區每位組長頭上的人數與耐心牌（點擊可選取／取消） */
   private drawHostBadges(f: OverlayFrame, rect: ScreenRect): void {
     const [ox, oy, rw, rh] = rect;
-    const { w, h } = f.map.grid;
-    const groups = hostGroupsOf(f.entities, f.level, f.tick);
+    const groups = hostGroupsOf(f.entities, f.level, f.tick).filter(
+      (g) => g.x >= ox && g.x <= ox + rw - 1 && g.y >= oy && g.y <= oy + rh - 1,
+    );
     const { c, u } = { c: this.c, u: f.u };
-    for (const g of groups) {
-      if (g.x < ox || g.x > ox + rw - 1 || g.y < oy || g.y > oy + rh - 1) continue;
-      const wx = worldX(w, g.x);
-      const wz = worldZ(h, g.y);
-      const head = project(f.view, wx, 0.96, wz);
-      const foot = project(f.view, wx, 0.0, wz);
-      const selected = f.selectedGroupId === g.gid;
-      const scale = selected ? 1.12 : 1;
-      const bw = 46 * u * scale;
-      const bh = 22 * u * scale;
-      const bx = Math.min(
-        f.view.width - f.safe.right - bw / 2 - 4,
-        Math.max(f.safe.left + bw / 2 + 4, head.x - 16 * u - bw / 2),
-      );
-      const by = Math.max(f.safe.top + bh / 2 + 4, (head.y + foot.y) * 0.5 - 2 * u);
-
+    const laid = layoutHostBadges(groups, f.view, f.map, u, f.safe, f.selectedGroupId ?? null);
+    this.hostBadges = laid;
+    for (const item of laid) {
+      const { badgeBox: b, selected, scale, mood, left, sz } = item;
+      const bx = b.x + b.w / 2;
+      const by = b.y + b.h / 2;
+      const bw = b.w;
       c.save();
       if (selected) {
         c.shadowColor = '#f4b63f';
         c.shadowBlur = 9 * u;
       }
-      this.capsule(bx, by, bw, bh, selected ? '#fff6d8' : CREAM, selected ? MOOD.green : MOOD[g.mood]);
+      this.capsule(bx, by, bw, b.h, selected ? '#fff6d8' : CREAM, selected ? MOOD.green : MOOD[mood]);
       c.shadowBlur = 0;
       // 小箭頭指向候位組客人
       c.beginPath();
@@ -489,24 +487,11 @@ export class Overlay {
       c.lineTo(bx + bw / 2 + 6 * u, by);
       c.lineTo(bx + bw / 2 - 1, by + 4 * u);
       c.closePath();
-      c.fillStyle = selected ? MOOD.green : MOOD[g.mood];
+      c.fillStyle = selected ? MOOD.green : MOOD[mood];
       c.fill();
-      this.patience(bx - bw * 0.25, by, 7.2 * u * scale, g.left, MOOD[g.mood]);
-      this.text(`${g.sz}人`, bx + bw * 0.16, by + 0.5 * u, 11.5 * u * scale, INK);
+      this.patience(bx - bw * 0.25, by, 7.2 * u * scale, left, MOOD[mood]);
+      this.text(`${sz}人`, bx + bw * 0.16, by + 0.5 * u, 11.5 * u * scale, INK);
       c.restore();
-
-      const hitLeft = Math.min(bx - bw / 2, head.x - 14 * u);
-      const hitRight = Math.max(bx + bw / 2, head.x + 14 * u);
-      const hitTop = Math.min(by - bh / 2, head.y);
-      const hitBottom = Math.max(by + bh / 2, foot.y);
-      const hitW = Math.max(44, hitRight - hitLeft + 4);
-      const hitH = Math.max(44, hitBottom - hitTop + 4);
-      const cx = (hitLeft + hitRight) / 2;
-      const cy = (hitTop + hitBottom) / 2;
-      this.hostBoxes.push({
-        gid: g.gid,
-        box: { x: cx - hitW / 2, y: cy - hitH / 2, w: hitW, h: hitH },
-      });
     }
   }
 
@@ -829,12 +814,40 @@ export class Overlay {
       this.now.set(id, { head, box: within(slot, w * u, head.x) });
     };
     const taken = new Set<string>();
-    for (const o of orders) {
-      const w = bubbleWidth(o, visible.get(o.key) ?? o.dishes);
-      if (w <= 0) continue;
-      const at = placeId(o.table ?? undefined, o.stand);
-      taken.add(at);
-      if (!f.away?.has(o.key)) put(o.key, plan.orders.get(at), plan.places.get(at), w);
+    if (f.level.seating?.ordersPerTable) {
+      // 整桌一起點菜：每桌一個泡泡置中在桌子上方，依未上菜數量即時避讓
+      const [ox, oy, rw, rh] = rect;
+      const sight: Sight = { level: f.level, map: f.map, view, u, safe, rect, tall: f.tall };
+      const tableAsks = orders.flatMap((o) => {
+        const w = bubbleWidth(o, visible.get(o.key) ?? o.dishes);
+        if (w <= 0 || !o.table) return [];
+        const chair = f.map.byId.get(o.table);
+        const def = chair?.table !== undefined ? f.level.tables?.[chair.table] : undefined;
+        if (!def) return [];
+        const [tw, th] = def.size;
+        const cx = worldX(rw, def.at[0] + (tw - 1) / 2 - ox);
+        const cz = worldZ(rh, def.at[1] + (th - 1) / 2 - oy);
+        const top = project(view, cx, 0.72, cz);
+        const chin = project(view, cx, 0.42, cz);
+        return [{ key: o.key, head: { x: top.x, y: top.y, chin: chin.y }, w: w * u, h: BUBBLE.h * u }];
+      });
+      const around = aroundOf(sight, topNotes(f, view.width));
+      const placed = placeBubbles(
+        tableAsks.map((a) => ({ id: a.key, x: a.head.x, y: a.head.y, chin: a.head.chin, w: a.w, h: a.h })),
+        around,
+      );
+      tableAsks.forEach((a, i) => {
+        const box = placed[i];
+        if (box) this.now.set(a.key, { head: a.head, box });
+      });
+    } else {
+      for (const o of orders) {
+        const w = bubbleWidth(o, visible.get(o.key) ?? o.dishes);
+        if (w <= 0) continue;
+        const at = placeId(o.table ?? undefined, o.stand);
+        taken.add(at);
+        if (!f.away?.has(o.key)) put(o.key, plan.orders.get(at), plan.places.get(at), w);
+      }
     }
     this.follow(f, orders, visible, rect);
     if (!call) {
@@ -963,7 +976,7 @@ export class Overlay {
     c.translate(cx + (late ? Math.sin(this.t * 24) * 1.6 : 0), cy);
     c.scale(0.7 + 0.3 * pop, 0.7 + 0.3 * pop);
     c.translate(-cx, -cy);
-    this.shell(box, box.side, head, edge, tone === 'pay' ? PAPER : CREAM, u);
+    this.shell(box, box.side, head, edge, tone === 'pay' ? PAPER : CREAM, u, f.level.id === '1-4');
     inside(box);
     c.restore();
   }
@@ -975,6 +988,7 @@ export class Overlay {
     edge: string,
     fill: string,
     u: number,
+    shortTail = false,
   ) {
     const { c } = this;
     const [t, k] = [7 * u, 14 * u];
@@ -986,13 +1000,9 @@ export class Overlay {
       c.lineTo(tip.x, tip.y);
       c.lineTo(to.x, to.y);
     };
+    const long = bubbleTailLength(side, b, head, u, shortTail);
     if (side === 'above' || side === 'below') {
       const x = Math.min(b.x + b.w - k, Math.max(b.x + k, head.x));
-      // 短尾巴、靠近自己的客人（避免尖角橫跨鄰座）
-      const long = Math.min(
-        14 * u,
-        Math.max(t, (side === 'above' ? head.y - b.y - b.h : b.y - head.chin) - 3 * u),
-      );
       const tip = Math.min(x + long, Math.max(x - long, head.x));
       const [l, r] = [x - t, x + t];
       if (side === 'above') {
@@ -1003,11 +1013,9 @@ export class Overlay {
       const y = b.y + b.h / 2;
       if (side === 'right') {
         const x = b.x + 4 * u;
-        const long = Math.min(14 * u, Math.max(t, b.x - head.x - 14 * u));
         spike({ x, y: y + t }, { x: b.x - long, y }, { x, y: y - t });
       } else {
         const x = b.x + b.w - 4 * u;
-        const long = Math.min(14 * u, Math.max(t, head.x - b.x - b.w - 14 * u));
         spike({ x, y: y - t }, { x: b.x + b.w + long, y }, { x, y: y + t });
       }
     }

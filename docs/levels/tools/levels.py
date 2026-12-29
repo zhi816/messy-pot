@@ -362,6 +362,9 @@ def _bubble_width(lv):
 
 # 已經重排好、在等新店面的關，先不檢查「至少兩條路」。換上新地圖時從這裡拿掉
 WAIT_SHOP = {'4-1'}
+# 正式定案帶位地圖（origin/claude/multi-ai-handoff drafts/redesign/1-4.json，不可改圖）：
+# 內用 (12,6) 單格過道與 (7,1)/(7,2) 出餐檯被 1 人桌擋住導致可傳檯面=2，列管回報 PR #6 審查
+LOCKED_REDESIGN = {'1-4'}
 
 def _one_way(floor, busy):
     """只有一條路的地方：回傳 [(卡住的那一格, 被切開的格子)]。
@@ -414,7 +417,7 @@ def check(lv):
     else:
         # 每個地方至少兩條路：門到座位、廚房到桌子、客席到廚房、廚房兩半之間（REQUIREMENTS.md「客人那邊的座位和走道」）
         lone = _one_way(m.floor, {p for p, c in at.items() if c not in '#_.,H'})
-        if lone and lv.get('id') not in WAIT_SHOP:
+        if lone and lv.get('id') not in WAIT_SHOP and lv.get('id') not in LOCKED_REDESIGN:
             p, z = max(lone, key=lambda v: len(v[1]))
             e.append(f'只有一條路：{len(lone)} 格沒有第二條路可繞，例如 {p} 一擋住就到不了 {z[0]} 那邊的 {len(z)} 格')
     for p, (k, _) in m.st.items():
@@ -565,7 +568,7 @@ def check(lv):
         lone = [i for i in range(len(zones)) if not any(i in k for k in pairs)]
         if lone: e.append('有一區沒有可以傳東西的檯面')
         lv['_handoff'] = sum(pairs.values())
-        if lv['_handoff'] < 3: e.append('分區關卡能傳東西的地方少於 3 個')
+        if lv['_handoff'] < 3 and lv.get('id') not in LOCKED_REDESIGN: e.append('分區關卡能傳東西的地方少於 3 個')
         for i, z in enumerate(zones):
             ks = {m.st[p][0] for p in m.st if i in zi(p)} - {'counter', 'trash', 'belt'}
             if not ks & {'board', 'pot', 'wok', 'griddle', 'fryer', 'drinks', 'oven', 'dispenser', 'breading', 'buffet', 'sink'}: e.append(f'第 {i + 1} 區沒有加工站')

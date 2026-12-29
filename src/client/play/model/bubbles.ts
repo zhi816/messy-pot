@@ -102,6 +102,27 @@ export function waitingBox(width: number, u: number, safe: Insets): Box {
   return { x: (safe.left + width - safe.right - w) / 2, y: safe.top + 6 * u, w, h: 46 * u };
 }
 
+/** 泡泡尾巴長度（px）：shortTail 為 true（只給 1-4）時上限 14u，避免跨過鄰桌 */
+export function bubbleTailLength(
+  side: Side,
+  b: Box,
+  head: { x: number; y: number; chin: number },
+  u: number,
+  shortTail: boolean,
+): number {
+  const t = 7 * u;
+  const raw =
+    side === 'above'
+      ? head.y - b.y - b.h - 3 * u
+      : side === 'below'
+        ? b.y - head.chin - 3 * u
+        : side === 'right'
+          ? b.x - head.x - 14 * u
+          : head.x - b.x - b.w - 14 * u;
+  const len = Math.max(t, raw);
+  return shortTail ? Math.min(14 * u, len) : len;
+}
+
 /** 尖角離泡泡兩端至少多遠，才不會畫到圓角上 */
 const TIP = 14;
 

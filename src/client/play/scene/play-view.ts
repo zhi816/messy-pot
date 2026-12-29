@@ -525,23 +525,81 @@ export class PlayView {
     (station.mover ? this.movers.get(station.mover)! : this.root).add(group);
     const slot = () => new Slot(this.shelf, this.stage, group, this.paint);
     const isSeat = station.kind === 'chair' || station.kind === 'table';
+    const wholeTable =
+      Boolean(this.level.seating?.ordersPerTable) &&
+      station.kind === 'chair' &&
+      station.table !== undefined &&
+      this.level.tables?.[station.table] !== undefined;
     const center: PlateSpot = { x: 0, z: 0, scale: 0.95 };
-    const dishLayouts: readonly (readonly PlateSpot[])[] = isSeat
-      ? [
-          [],
-          layoutTablePlates(this.level, this.map, station, 1),
-          layoutTablePlates(this.level, this.map, station, 2),
-          layoutTablePlates(this.level, this.map, station, 3),
-        ]
-      : [[], [center], [center, center], [center, center, center]];
-    const fallbackExtras: TableExtras = { dirty: { x: 0, z: 0, scale: STACKED }, tip: { x: 0, z: 0 } };
-    const dirtyExtras: Record<1 | 2 | 3, TableExtras> = isSeat
-      ? {
-          1: layoutTableExtras(this.level, this.map, station, 1),
-          2: layoutTableExtras(this.level, this.map, station, 2),
-          3: layoutTableExtras(this.level, this.map, station, 3),
-        }
-      : { 1: fallbackExtras, 2: fallbackExtras, 3: fallbackExtras };
+    let dishLayouts: readonly (readonly PlateSpot[])[];
+    let dirtyExtras: Record<1 | 2 | 3, TableExtras>;
+    if (wholeTable) {
+      const def = this.level.tables![station.table!]!;
+      const [tw, th] = def.size;
+      const cx = (def.at[0] + (tw - 1) / 2 - station.x) * TILE;
+      const cz = (def.at[1] + (th - 1) / 2 - station.y) * TILE;
+      const wide = tw >= 3;
+      const mid = tw >= 2;
+      dishLayouts = [
+        [],
+        [{ x: cx, z: cz, scale: 0.92 }],
+        [
+          { x: cx - (mid ? 0.28 : 0.17), z: cz, scale: mid ? 0.82 : 0.72 },
+          { x: cx + (mid ? 0.28 : 0.17), z: cz, scale: mid ? 0.82 : 0.72 },
+        ],
+        mid
+          ? [
+              { x: cx - (wide ? 0.48 : 0.34), z: cz, scale: wide ? 0.76 : 0.68 },
+              { x: cx, z: cz, scale: wide ? 0.76 : 0.68 },
+              { x: cx + (wide ? 0.48 : 0.34), z: cz, scale: wide ? 0.76 : 0.68 },
+            ]
+          : [
+              { x: cx - 0.16, z: cz - 0.11, scale: 0.66 },
+              { x: cx + 0.16, z: cz - 0.11, scale: 0.66 },
+              { x: cx, z: cz + 0.13, scale: 0.66 },
+            ],
+        wide
+          ? [
+              { x: cx - 0.56, z: cz, scale: 0.72 },
+              { x: cx - 0.19, z: cz, scale: 0.72 },
+              { x: cx + 0.19, z: cz, scale: 0.72 },
+              { x: cx + 0.56, z: cz, scale: 0.72 },
+            ]
+          : [
+              { x: cx - 0.22, z: cz - 0.15, scale: 0.66 },
+              { x: cx + 0.22, z: cz - 0.15, scale: 0.66 },
+              { x: cx - 0.22, z: cz + 0.15, scale: 0.66 },
+              { x: cx + 0.22, z: cz + 0.15, scale: 0.66 },
+            ],
+      ];
+      const off = (dScale: number) => dirtyTipOffsets({ x: cx, z: cz }, true, true, { baseScale: dScale });
+      const e1 = off(0.85);
+      const e2 = off(0.8);
+      const e3 = off(0.76);
+      dirtyExtras = {
+        1: { dirty: { x: e1.dirty.x, z: e1.dirty.z, scale: e1.dirtyScale }, tip: e1.tip },
+        2: { dirty: { x: e2.dirty.x, z: e2.dirty.z, scale: e2.dirtyScale }, tip: e2.tip },
+        3: { dirty: { x: e3.dirty.x, z: e3.dirty.z, scale: e3.dirtyScale }, tip: e3.tip },
+      };
+    } else {
+      dishLayouts = isSeat
+        ? [
+            [],
+            layoutTablePlates(this.level, this.map, station, 1),
+            layoutTablePlates(this.level, this.map, station, 2),
+            layoutTablePlates(this.level, this.map, station, 3),
+          ]
+        : [[], [center], [center, center], [center, center, center]];
+      const fallbackExtras: TableExtras = { dirty: { x: 0, z: 0, scale: STACKED }, tip: { x: 0, z: 0 } };
+      dirtyExtras = isSeat
+        ? {
+            1: layoutTableExtras(this.level, this.map, station, 1),
+            2: layoutTableExtras(this.level, this.map, station, 2),
+            3: layoutTableExtras(this.level, this.map, station, 3),
+          }
+        : { 1: fallbackExtras, 2: fallbackExtras, 3: fallbackExtras };
+    }
+    const maxDishSlots = wholeTable ? 4 : 3;
     const spot: Spot = {
       station,
       group,
@@ -550,8 +608,8 @@ export class PlayView {
       clean: slot(),
       dirty: slot(),
       extra: slot(),
-      dishes: [slot(), slot(), slot()],
-      dishFood: [slot(), slot(), slot()],
+      dishes: Array.from({ length: maxDishSlots }, () => slot()),
+      dishFood: Array.from({ length: maxDishSlots }, () => slot()),
       dishLayouts,
       dirtyExtras,
     };
@@ -982,7 +1040,7 @@ export class PlayView {
           entries.push({ kind: 'dish', id, container: r.container, parts: r.parts });
         }
       }
-      const layout = spot.dishLayouts[Math.min(3, entries.length)]!;
+      const layout = spot.dishLayouts[Math.min(spot.dishes.length, entries.length)]!;
       spot.dishes.forEach((slot, i) => {
         const foodSlot = spot.dishFood[i]!;
         const entry = entries[i];

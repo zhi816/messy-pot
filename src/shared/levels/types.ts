@@ -74,6 +74,8 @@ export interface SeatingDef {
   fitTipBonus: number;
   dirtyLocks: boolean;
   queuePatience: Readonly<Record<string, number>>;
+  /** 整桌一起點菜：客組人數 → 隨機抽選的菜數清單（沒寫則維持一人一份） */
+  ordersPerTable?: Readonly<Record<string, readonly number[]>>;
 }
 
 /** 冷藏櫃／飲料機存量與倉庫補貨配對 */

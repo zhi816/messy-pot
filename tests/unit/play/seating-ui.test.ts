@@ -1,19 +1,27 @@
 import { describe, expect, it } from 'vitest';
+import { bubbleTailLength, cover } from '../../../src/client/play/model/bubbles.ts';
 import { GuestTracker } from '../../../src/client/play/model/guests.ts';
 import { howTo, itemName } from '../../../src/client/play/model/hud.ts';
 import { heldPic, levelPics, rawPic } from '../../../src/client/play/model/pictures.ts';
 import { createScreenLayout, offScreenAlerts } from '../../../src/client/play/model/screens.ts';
-import { hostGroupsOf, stockPairColor, tableSeatInfos } from '../../../src/client/play/model/seating.ts';
+import {
+  hitHostGroupBox,
+  hostGroupsOf,
+  layoutHostBadges,
+  stockPairColor,
+  tableSeatInfos,
+} from '../../../src/client/play/model/seating.ts';
+import { fitScreen, project, type View } from '../../../src/client/play/model/view.ts';
 import type { Json } from '../../../src/shared/entities.ts';
 import { cellOf } from '../../../src/shared/grid.ts';
 import { levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
 import { Game } from '../../../src/shared/sim/game.ts';
-import type { HostGroupWire } from '../../../src/shared/sim/types.ts';
+import type { HostGroupWire, SeatedGroupWire } from '../../../src/shared/sim/types.ts';
 
 const level14 = levelById('1-4')!;
 
-describe('新 1-4 畫面模型（候位、選桌高亮、跨區提示、碗與補貨箱）', () => {
+describe('新 1-4 畫面模型（候位、選桌高亮、跨區提示、整桌客人、hitbox、短尾巴）', () => {
   it('候位有人時，廚房畫面會收到候位提示', () => {
     const map = parseLevel(level14);
     const layout = createScreenLayout(level14, map);
@@ -22,42 +30,45 @@ describe('新 1-4 畫面模型（候位、選桌高亮、跨區提示、碗與�
     entities.set('h1', group as unknown as Json);
     const alerts = offScreenAlerts(layout, entities, 100, 0, 0);
     expect(alerts.some((a) => a.kind === 'host' && a.label.includes('候位'))).toBe(true);
-    // 已在內用區（畫面 1）就不再顯示候位跨區提示
     const diningAlerts = offScreenAlerts(layout, entities, 100, 0, 1);
     expect(diningAlerts.some((a) => a.kind === 'host')).toBe(false);
   });
 
-  it('選取候位客後：剛好坐滿 exact、大桌可坐 fit、髒桌 dirty、坐不下或有人坐 dim', () => {
-    const game = new Game(level14, 2);
+  it('選取候位客後（8 桌）：剛好坐滿 exact、大桌可坐 fit、髒桌 dirty、坐不下或有人坐 dim', () => {
+    const game = new Game(level14, 2, 42);
     game.addChef(0);
     const map = game.map;
     const entities = new Map<string, Json>(Object.entries(game.entities()));
-    // 1-4 tables: 0=6P, 1=1P, 2=2P, 3=4P, 4=1P
-    // 把 2 人桌 (tid=2) 設成髒桌、6 人桌 (tid=0) 設成有人坐
-    const chair2 = map.stations.find((s) => s.kind === 'chair' && s.table === 2)!;
-    const chair6 = map.stations.find((s) => s.kind === 'chair' && s.table === 0)!;
+    // 1-4 tables: 0=6P, 1=4P, 2=4P, 3=2P, 4=2P, 5=2P, 6=1P, 7=1P
+    // 把 tid=3 (2P) 設成髒桌、tid=0 (6P) 用 q<gid> 設成已入座（尚無訂單）
+    const chair2 = map.stations.find((s) => s.kind === 'chair' && s.table === 3)!;
+    const chairs6 = map.stations.filter((s) => s.kind === 'chair' && s.table === 0);
     entities.set(chair2.id, { d: 1, db: 0 } as unknown as Json);
-    entities.set('o99', {
-      r: ['dry-noodles'],
-      got: 0,
-      b: 0,
-      d: 1000,
-      n: 1000,
-      at: chair6.id,
-    } as unknown as Json);
+    const sg: SeatedGroupWire = {
+      gid: 99,
+      tid: 0,
+      sz: 6,
+      chairs: chairs6.map((c) => c.id),
+      ids: [1, 2, 3, 4, 5, 6],
+    };
+    entities.set('q99', sg as unknown as Json);
 
-    // 選 2 人組：2P 髒桌 → dirty；4P 空桌 → fit；6P 有人 → dim；1P 坐不下 → dim
+    // 選 2 人組：tid=0 有人 dim、tid=1/2 大桌 fit、tid=3 髒桌 dirty、tid=4/5 剛好 exact、tid=6/7 小桌 dim
     const for2 = tableSeatInfos(level14, map, entities, 2);
     expect(for2[0]!.highlight).toBe('dim');
-    expect(for2[1]!.highlight).toBe('dim');
-    expect(for2[2]!.highlight).toBe('dirty');
-    expect(for2[3]!.highlight).toBe('fit');
-    expect(for2[4]!.highlight).toBe('dim');
+    expect(for2[1]!.highlight).toBe('fit');
+    expect(for2[2]!.highlight).toBe('fit');
+    expect(for2[3]!.highlight).toBe('dirty');
+    expect(for2[4]!.highlight).toBe('exact');
+    expect(for2[5]!.highlight).toBe('exact');
+    expect(for2[6]!.highlight).toBe('dim');
+    expect(for2[7]!.highlight).toBe('dim');
 
-    // 選 4 人組：4P 空桌 → exact（更亮）；2P 髒桌但坐不下 → dim
+    // 選 4 人組：tid=1/2 剛好 exact、tid=3 坐不下 dim
     const for4 = tableSeatInfos(level14, map, entities, 4);
-    expect(for4[2]!.highlight).toBe('dim');
-    expect(for4[3]!.highlight).toBe('exact');
+    expect(for4[1]!.highlight).toBe('exact');
+    expect(for4[2]!.highlight).toBe('exact');
+    expect(for4[3]!.highlight).toBe('dim');
     expect(for4[0]!.highlight).toBe('dim');
 
     // 未選取時沒有高亮
@@ -65,12 +76,112 @@ describe('新 1-4 畫面模型（候位、選桌高亮、跨區提示、碗與�
     expect(none.every((t) => t.highlight === null)).toBe(true);
   });
 
+  it('整桌只有一張訂單時，同桌所有客人都保持坐著不消失', () => {
+    const map = parseLevel(level14);
+    const tracker = new GuestTracker(level14, map);
+    const chairs4 = map.stations
+      .filter((s) => s.kind === 'chair' && s.table === 1)
+      .sort((a, b) => a.cell - b.cell);
+    const entities = new Map<string, Json>();
+    const sg: SeatedGroupWire = {
+      gid: 5,
+      tid: 1,
+      sz: 4,
+      chairs: chairs4.map((c) => c.id),
+      ids: [10, 11, 12, 13],
+    };
+    entities.set('q5', sg as unknown as Json);
+    entities.set('o10', {
+      r: ['wonton-soup', 'dry-noodles'],
+      got: 0,
+      b: 100,
+      d: 2000,
+      n: 2000,
+      at: chairs4[0]!.id,
+      gid: 5,
+    } as unknown as Json);
+    const poses = tracker.update(entities, 120);
+    expect(poses.filter((p) => p.phase === 'seated')).toHaveLength(4);
+    expect(new Set(poses.map((p) => p.at))).toEqual(new Set(chairs4.map((c) => c.id)));
+  });
+
+  it('4 組候位客人的點擊區互不重疊：點頭、身體、腳、牌子都選到自己那組', () => {
+    const map = parseLevel(level14);
+    const rect = level14.screens![1]!;
+    for (const [w, h, u] of [
+      [667, 325, 0.87],
+      [844, 390, 1.04],
+    ] as const) {
+      const safe = { top: 0, right: 0, bottom: 0, left: 0 };
+      const { world } = fitScreen(w, h, u, safe, [map.grid.w, map.grid.h], rect, [], false);
+      const view: View = world;
+      const entities = new Map<string, Json>();
+      for (let slot = 0; slot < 4; slot++) {
+        entities.set(`h${slot + 1}`, {
+          gid: slot + 1,
+          sz: slot === 3 ? 6 : slot + 1,
+          slot,
+          b: 0,
+          d: 2000,
+          n: 2000,
+        } as unknown as Json);
+      }
+      const groups = hostGroupsOf(entities, level14, 100);
+      const laid = layoutHostBadges(groups, view, map, u, safe, null);
+      expect(laid).toHaveLength(4);
+
+      // 兩兩點擊區和人數牌都不可重疊
+      for (let i = 0; i < laid.length; i++) {
+        for (let j = i + 1; j < laid.length; j++) {
+          expect(cover(laid[i]!.hitBox, laid[j]!.hitBox), `${w}x${h} hit ${i} vs ${j}`).toBe(0);
+          expect(cover(laid[i]!.badgeBox, laid[j]!.badgeBox), `${w}x${h} badge ${i} vs ${j}`).toBe(0);
+        }
+      }
+
+      // 點每組的人數牌中心、身體中心都選到自己那組
+      for (const item of laid) {
+        const bc = {
+          x: item.badgeBox.x + item.badgeBox.w / 2,
+          y: item.badgeBox.y + item.badgeBox.h / 2,
+        };
+        expect(hitHostGroupBox(laid, bc), `${w}x${h} badge slot ${item.slot}`).toBe(item.gid);
+        expect(hitHostGroupBox(laid, item.bodyCenter), `${w}x${h} body slot ${item.slot}`).toBe(item.gid);
+        expect(hitHostGroupBox(laid, item.head), `${w}x${h} head slot ${item.slot}`).toBe(item.gid);
+      }
+      // 2.5D 遮擋：4 組同時排隊時，前排 slot 1 的頭蓋在 slot 0 的腳上，點該交疊點應選到前面看得到的 slot 1
+      expect(
+        hitHostGroupBox(laid, project(view, laid[0]!.worldX, 0.08, laid[0]!.worldZ)),
+        `${w}x${h} occluded feet of slot 0 selects front slot 1`,
+      ).toBe(laid[1]!.gid);
+      expect(
+        hitHostGroupBox(laid, project(view, laid[3]!.worldX, 0.08, laid[3]!.worldZ)),
+        `${w}x${h} feet slot 3`,
+      ).toBe(laid[3]!.gid);
+      // 只有 slot 0 一組排隊（前面沒人遮擋）時，點腳也選得到 slot 0
+      const alone = layoutHostBadges([groups[0]!], view, map, u, safe, null);
+      expect(
+        hitHostGroupBox(alone, project(view, alone[0]!.worldX, 0.08, alone[0]!.worldZ)),
+        `${w}x${h} solo feet slot 0`,
+      ).toBe(alone[0]!.gid);
+    }
+  });
+
+  it('泡泡尾巴 14u 上限只套用在 1-4，不影響其他關', () => {
+    const b = { x: 100, y: 100, w: 80, h: 32 };
+    const farAbove = { x: 140, y: 180, chin: 200 };
+    expect(bubbleTailLength('above', b, farAbove, 1, true)).toBeLessThanOrEqual(14);
+    expect(bubbleTailLength('above', b, farAbove, 1, false)).toBeGreaterThan(14);
+    const farRight = { x: 40, y: 110, chin: 130 };
+    expect(bubbleTailLength('right', b, farRight, 1, true)).toBeLessThanOrEqual(14);
+    expect(bubbleTailLength('right', b, farRight, 1, false)).toBeGreaterThan(14);
+  });
+
   it('帶位走入動畫從候位格 H 出發，不瞬移到大門 E', () => {
     const map = parseLevel(level14);
     const tracker = new GuestTracker(level14, map);
     const hostPos = level14.seating!.host[1]!;
     const fromCell = cellOf(map.grid, hostPos[0], hostPos[1]);
-    const chair = map.stations.find((s) => s.kind === 'chair' && s.table === 3)!;
+    const chair = map.stations.find((s) => s.kind === 'chair' && s.table === 1)!;
     const entities = new Map<string, Json>();
     entities.set('w7', { id: 7, at: chair.id, k0: 100, k1: 200, from: fromCell } as unknown as Json);
     const poses = tracker.update(entities, 100);

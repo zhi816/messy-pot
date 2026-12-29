@@ -69,12 +69,18 @@ export class Bot {
     const walks = [...view.entities.entries()]
       .filter(([k]) => /^w\d+$/.test(k))
       .map(([, v]) => v as unknown as { at?: string });
+    const seatedTables = new Set(
+      [...view.entities.entries()]
+        .filter(([k]) => /^q\d+$/.test(k))
+        .map(([, v]) => (v as unknown as { tid: number }).tid),
+    );
     const freeTables = tables
       .map((t, tid) => {
         const chairs = view.map.stations.filter((s) => s.table === tid);
         const seats = t.seats ?? chairs.length;
         const ok =
           chairs.length > 0 &&
+          !seatedTables.has(tid) &&
           chairs.every((c) => {
             const st = (view.entities.get(c.id) as unknown as StationWire | undefined) ?? {};
             return (

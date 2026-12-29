@@ -8,7 +8,8 @@ import type { ChefStats } from '../protocol.ts';
  *   c<座位>     ChefWire      角色
  *   s<格子>     StationWire   有動態內容的工作站（沒有內容時不出現）
  *   o<編號>     OrderWire     訂單
- *   h<組號>     HostGroupWire 門口候位區的客組（只有帶位關卡才有）
+ *   h<組號>     HostGroupWire   門口候位區的客組（只有帶位關卡才有）
+ *   q<組號>     SeatedGroupWire 已入座的客組與其佔用的椅子（整桌一起點菜時用來保留全員畫面與狀態）
  *   w<編號>     GuestWalkWire   正在走進門的客人
  *   t<第幾次>   PartyWire       預告中、還沒全部進門的整桌客人（只有用到的關卡才有）
  *   p           PendingCallWire 櫃檯客人拿到餐後、還沒開始指名結帳前的 2 秒仍在站位
@@ -187,6 +188,17 @@ export interface HostGroupWire {
   d: number;
   /** 耐心總長（tick） */
   n: number;
+}
+
+/** 帶位模式：已入座（含正在走去座位）的一組客人 */
+export interface SeatedGroupWire {
+  gid: number;
+  tid: number;
+  sz: number;
+  /** 這組佔用的所有椅子 station id（索引 0 為訂單錨點） */
+  chairs: string[];
+  /** 與 chairs 對應的客人編號（外觀種子用） */
+  ids: number[];
 }
 
 /** 正在從門走進來的客人（保留座位，尚未入座與開始算耐心） */

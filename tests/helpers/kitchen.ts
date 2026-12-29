@@ -8,8 +8,8 @@ export class Bench {
   readonly game: Game;
   readonly events: GameEvent[] = [];
 
-  constructor(level: LevelDef, crew = 1) {
-    this.game = new Game(level, crew);
+  constructor(level: LevelDef, crew = 1, seed?: number) {
+    this.game = new Game(level, crew, seed);
     for (let seat = 0; seat < crew; seat++) this.game.addChef(seat);
   }
 

@@ -155,7 +155,7 @@ describe('餐桌盤子擺放 model/plates.ts（真實尺寸 × kit.plate 1.2）'
       }
     }
 
-    expect(checkedTables).toBe(46);
+    expect(checkedTables).toBe(49);
     expect(failures, failures.join('\n')).toEqual([]);
   });
 
