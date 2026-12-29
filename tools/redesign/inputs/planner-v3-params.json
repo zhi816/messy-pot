@@ -60,8 +60,7 @@
    ],
    "crates": [
     "wonton",
-    "scallion",
-    "cucumber"
+    "scallion"
    ],
    "interval": [
     22,
@@ -75,7 +74,22 @@
    },
    "chilled": [
     "cucumber-salad"
-   ]
+   ],
+   "stock": {
+    "shop": {
+     "pairs": [
+      {
+       "station": "R",
+       "item": "cucumber-salad"
+      },
+      {
+       "station": "L",
+       "item": "winter-melon-tea"
+      }
+     ],
+     "fohBoards": 0
+    }
+   }
   },
   "1-3": {
    "levelSec": 240,
@@ -89,7 +103,6 @@
    "crates": [
     "wonton",
     "scallion",
-    "cucumber",
     "noodle"
    ],
    "tables": {
@@ -105,7 +118,28 @@
    "party": {
     "2": 1.0
    },
-   "queueMax": 2
+   "queueMax": 2,
+   "stock": {
+    "shop": {
+     "pairs": [
+      {
+       "station": "R",
+       "item": "cucumber-salad"
+      },
+      {
+       "station": "L",
+       "item": "winter-melon-tea"
+      }
+     ],
+     "fohBoards": 1
+    }
+   },
+   "maxGroups": [
+    2,
+    3,
+    3,
+    4
+   ]
   },
   "1-4": {
    "levelSec": 240,
@@ -120,10 +154,7 @@
    "crates": [
     "wonton",
     "scallion",
-    "cucumber",
-    "noodle",
-    "tofu",
-    "century-egg"
+    "noodle"
    ],
    "tables": {
     "1": 2,
@@ -153,6 +184,31 @@
    "zones": [
     "kitchen",
     "dining"
+   ],
+   "stock": {
+    "內用": {
+     "pairs": [
+      {
+       "station": "R",
+       "item": "cucumber-salad"
+      },
+      {
+       "station": "R",
+       "item": "century-egg-tofu"
+      },
+      {
+       "station": "L",
+       "item": "winter-melon-tea"
+      }
+     ],
+     "fohBoards": 2
+    }
+   },
+   "maxGroups": [
+    3,
+    4,
+    5,
+    6
    ]
   },
   "1-5": {
@@ -170,11 +226,7 @@
    "crates": [
     "wonton",
     "scallion",
-    "cucumber",
-    "noodle",
-    "tofu",
-    "century-egg",
-    "edamame"
+    "noodle"
    ],
    "tables": {
     "1F": {
@@ -201,7 +253,45 @@
     "6": 0.12
    },
    "queueMax": 4,
-   "fitTipBonus": 0.1
+   "fitTipBonus": 0.1,
+   "stock": {
+    "1F": {
+     "pairs": [
+      {
+       "station": "R",
+       "item": "edamame"
+      },
+      {
+       "station": "L",
+       "item": "winter-melon-tea"
+      }
+     ],
+     "fohBoards": 0
+    },
+    "2F": {
+     "pairs": [
+      {
+       "station": "R",
+       "item": "cucumber-salad"
+      },
+      {
+       "station": "R",
+       "item": "century-egg-tofu"
+      },
+      {
+       "station": "L",
+       "item": "winter-melon-tea"
+      }
+     ],
+     "fohBoards": 2
+    }
+   },
+   "maxGroups": [
+    3,
+    5,
+    6,
+    7
+   ]
   },
   "1-6": {
    "levelSec": 240,
@@ -223,11 +313,7 @@
    "crates": [
     "wonton",
     "scallion",
-    "cucumber",
     "noodle",
-    "tofu",
-    "century-egg",
-    "edamame",
     "beef"
    ],
    "tables": {
@@ -281,7 +367,45 @@
     "maxConcurrent": 1,
     "regularIntervalMulWhileActive": 1.4,
     "bonusMul": 2.0
-   }
+   },
+   "stock": {
+    "1F": {
+     "pairs": [
+      {
+       "station": "R",
+       "item": "edamame"
+      },
+      {
+       "station": "L",
+       "item": "winter-melon-tea"
+      }
+     ],
+     "fohBoards": 0
+    },
+    "2F": {
+     "pairs": [
+      {
+       "station": "R",
+       "item": "cucumber-salad"
+      },
+      {
+       "station": "R",
+       "item": "century-egg-tofu"
+      },
+      {
+       "station": "L",
+       "item": "winter-melon-tea"
+      }
+     ],
+     "fohBoards": 2
+    }
+   },
+   "maxGroups": [
+    3,
+    5,
+    6,
+    7
+   ]
   },
   "2-1": {
    "levelSec": 180,
@@ -332,7 +456,13 @@
    "patience": 60,
    "party": {
     "2": 1.0
-   }
+   },
+   "maxGroups": [
+    1,
+    2,
+    2,
+    2
+   ]
   },
   "2-3": {
    "levelSec": 240,
@@ -372,7 +502,13 @@
    "patience": 65,
    "party": {
     "2": 1.0
-   }
+   },
+   "maxGroups": [
+    2,
+    2,
+    2,
+    3
+   ]
   },
   "2-4": {
    "levelSec": 240,
@@ -414,7 +550,13 @@
    "party": {
     "2": 0.7,
     "4": 0.3
-   }
+   },
+   "maxGroups": [
+    2,
+    3,
+    3,
+    4
+   ]
   },
   "2-5": {
    "levelSec": 240,
@@ -524,7 +666,13 @@
     "1": 0.4,
     "2": 0.4,
     "4": 0.2
-   }
+   },
+   "maxGroups": [
+    2,
+    3,
+    4,
+    5
+   ]
   }
  },
  "tableKinds": {
@@ -541,7 +689,7 @@
   "J": "攤位架（2-5 右區）",
   "N": "備餐檯（新，2-5 左區）"
  },
- "alleyFridge": {
+ "alleyStock": {
   "levels": [
    "1-2",
    "1-3",
@@ -549,27 +697,26 @@
    "1-5",
    "1-6"
   ],
-  "items": [
-   "cucumber-salad",
-   "century-egg-tofu",
-   "edamame"
-  ],
-  "capPerItem": 3,
-  "start": 0,
-  "perFridge": true
- },
- "alleyRestock": {
-  "levels": [
-   "1-2",
-   "1-3",
-   "1-4",
-   "1-5",
-   "1-6"
-  ],
-  "target": "L",
+  "cap": 3,
   "start": 3,
-  "cap": 6,
+  "solo": {
+   "cap": 6,
+   "start": 6
+  },
   "perBox": 3,
-  "cratesUnlimited": true
- }
+  "fridgeItems": {
+   "cucumber-salad": {
+    "then": "chop"
+   },
+   "century-egg-tofu": {
+    "then": "chop"
+   },
+   "edamame": {
+    "then": null
+   }
+  },
+  "drinkTarget": "L",
+  "note": "每格 R 一種小菜。每台 R、L 各有一格對應的 U 放在同一樓。R 拿出來的小菜已經裝盤。其餘食材箱不限量。"
+ },
+ "maxGroupsRule": "依玩家人數 1～4。算入座加候位的內用組數，窗口、機車和攤位學生不算。1-6 辦桌客算在上限內，滿了也照常進場。"
 }

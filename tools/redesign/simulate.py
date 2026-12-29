@@ -344,11 +344,11 @@ class Sim:
 
     # ---------- 到達 ----------
     def present_groups(s):
-        return [g for g in s.groups if g.state in ('queued', 'seated')]
+        return [g for g in s.groups if g.state in ('queued', 'walking', 'seated')]
 
     def arrival_interval(s):
         gap = s.interval
-        if s.feast_group is not None and s.feast_group.state in ('queued', 'seated'):
+        if s.feast_group is not None and s.feast_group.state in ('queued', 'walking', 'seated'):
             gap *= float(s.feast.get('regularIntervalMulWhileActive', 1.4))
         if s.rush and s.rush.get('fromSec', 0) <= s.t < s.rush.get('toSec', 0):
             gap *= float(s.rush.get('windowIntervalMul', 1.0))
@@ -400,7 +400,7 @@ class Sim:
                 s.pending = [s.rng.choices(sizes, ws)[0], s.choose_kind(), False]
             size, kind, decided = s.pending
             if kind == 'dine' and size >= 6 and s.tables:
-                present6 = any(g.size >= 6 and g.state in ('queued', 'seated') for g in s.groups)
+                present6 = any(g.size >= 6 and g.state in ('queued', 'walking', 'seated') for g in s.groups)
                 six = [t for t in s.tables if t['seats'] >= 6]
                 six_busy = bool(six) and all(t['state'] != 'free' for t in six)
                 if present6 or six_busy:
@@ -533,7 +533,27 @@ class Sim:
         return c[0]
 
     def feast_done_all(s):
-        return s.feast_spawned and (s.feast_group is None or s.feast_group.state not in ('queued', 'seated'))
+        return s.feast_spawned and (s.feast_group is None or s.feast_group.state not in ('queued', 'walking', 'seated'))
+
+    def guest_walk_time(s, tb):
+        hosts = {c for c, ch in s.grid.at.items() if ch == 'H'}
+        starts = (hosts & s.grid.walk) | s.grid.stand(hosts)
+        best = None
+        for h in starts:
+            d = s.grid.dist_from(h)
+            vals = [d[x] for x in tb['stand'] if x in d]
+            if vals:
+                best = min(vals) if best is None else min(best, min(vals))
+        return (best or 0) / s.walk_speed  # 客人走路不受玩家效率影響
+
+    def guest_walk_tick(s, dt):
+        for g in s.groups:
+            if g.state == 'walking':
+                g.walk_left -= dt
+                if g.walk_left <= 0:
+                    tb = g.table
+                    g.table = None
+                    s.seat(g, tb)
 
     def seat(s, g, tb):
         tb['state'] = 'occupied'; tb['group'] = g; tb['reserved'] = None
@@ -627,7 +647,7 @@ class Sim:
                             if j['group'] is g and j['stage'] != 'served':
                                 j['stage'] = 'lost'
                         s.score = max(0.0, s.score - CFG['penalty']['customerLeft'])
-        present = [g for g in s.groups if g.state in ('queued', 'seated')]
+        present = [g for g in s.groups if g.state in ('queued', 'walking', 'seated')]
         s.max_concurrent = max(s.max_concurrent, sum(g.size for g in present))
         s.max_groups = max(s.max_groups, len(present))
 
@@ -904,8 +924,10 @@ class Sim:
                     if pl not in on_dst:
                         continue
                 else:
+                    # 目的樓層沒有空閒玩家：只在空閒玩家之間比，誰離目的側最近誰去拿
+                    free = [p for p in s.players if p is pl or (p['hold'] is None and not p['task'])]
                     d = s.grid.dist(pl['pos'], s.dumb_sides.get(dst, set()))
-                    best = min((s.grid.dist(p['pos'], s.dumb_sides.get(dst, set())) or 0) for p in s.players)
+                    best = min((s.grid.dist(p['pos'], s.dumb_sides.get(dst, set())) or 0) for p in free)
                     if d is None or d > best + 1e-9:
                         continue
                 out.append(('dumbpick', (key, j), 6.2 + urg))
@@ -1008,8 +1030,7 @@ class Sim:
         g = s.grid
         try:
             if kind == 'host':
-                hosts = {p for p, ch in g.at.items() if ch == 'H'}
-                return (hosts & g.walk) | g.stand(hosts)
+                return None  # 帶位是原地兩下點擊，不用走路
             if kind == 'bus':
                 return data['stand']
             if kind == 'wash':
@@ -1164,8 +1185,6 @@ class Sim:
             tb['reserved'] = g.id
             s.claimed.add(('host', g.id))
             pl['task'] = ['host', g, tb, 0]
-            hosts = {p for p, ch in s.grid.at.items() if ch == 'H'}
-            s.go(pl, (hosts & s.grid.walk) | s.grid.stand(hosts))
             return
         if kind == 'bus':
             tb = data
@@ -1236,7 +1255,8 @@ class Sim:
             if s.dumb and s.n >= 2 and g is not None and g.table and s.grid.floors and not j.get('viaDumb'):
                 src = s.grid.screen_of(pl['pos'])
                 dst = g.table['screen']
-                if src != dst and s.dumb_sides.get(src) and s.dumb_sides.get(dst):
+                others_on_dst = any(p is not pl and s.grid.screen_of(p['pos']) == dst for p in s.players)
+                if src != dst and others_on_dst and s.dumb_sides.get(src) and s.dumb_sides.get(dst):
                     st = s.dumb_sides[src]
                     if pl['pos'] in st:
                         j['viaDumb'] = True
@@ -1539,14 +1559,17 @@ class Sim:
             g, tb, phase = task[1], task[2], task[3]
             if g.state != 'queued' or tb['state'] != 'free' or (tb['dirty'] and s.dirty_locks):
                 tb['reserved'] = None; pl['task'] = None; s.claimed.discard(('host', g.id)); return
+            # 企劃 §2.4：點候位組、再點桌子，原地兩下，約 2 × actionSec（依效率縮放）
             if phase == 0:
-                pl['busy'] = s.act(1.0)
+                pl['busy'] = s.act(2.0 * s.action)
                 task[3] = 1
                 return
-            if phase == 1:
-                task[3] = 2
-                s.go(pl, tb['stand']); return
-            s.seat(g, tb)
+            # 客人自己從門口 H 走到桌子；桌子先保留，客人走到才算入座
+            if g in s.queue:
+                s.queue.remove(g)
+            g.state = 'walking'
+            g.table = tb
+            g.walk_left = s.guest_walk_time(tb)
             pl['task'] = None; s.claimed.discard(('host', g.id)); return
         if kind == 'bus':
             tb = task[1]
@@ -1712,6 +1735,7 @@ class Sim:
             s.eating(DT)
             s.cookers_tick(DT)
             s.dumb_tick()
+            s.guest_walk_tick(DT)
             s.release_lost_stoves()
             for pl in s.players:
                 if pl['busy'] > 0:
