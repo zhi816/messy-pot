@@ -489,8 +489,8 @@ export class Overlay {
       c.closePath();
       c.fillStyle = selected ? MOOD.green : MOOD[mood];
       c.fill();
-      this.patience(bx - bw * 0.25, by, 7.2 * u * scale, left, MOOD[mood]);
-      this.text(`${sz}人`, bx + bw * 0.16, by + 0.5 * u, 11.5 * u * scale, INK);
+      this.patience(bx - bw * 0.26, by, 6.6 * u * scale, left, MOOD[mood]);
+      this.text(`${sz}人`, bx + bw * 0.16, by + 0.5 * u, 11 * u * scale, INK);
       c.restore();
     }
   }
@@ -815,9 +815,15 @@ export class Overlay {
     };
     const taken = new Set<string>();
     if (f.level.seating?.ordersPerTable) {
-      // 整桌一起點菜：每桌一個泡泡置中在桌子上方，依未上菜數量即時避讓
+      // 整桌一起點菜：每桌一個泡泡置中在桌子上方，避開候位人數牌並依 b.id 對回各桌（placeBubbles 會依空間排序）
       const [ox, oy, rw, rh] = rect;
       const sight: Sight = { level: f.level, map: f.map, view, u, safe, rect, tall: f.tall };
+      const hostNow = hostGroupsOf(f.entities, f.level, f.tick).filter(
+        (g) => g.x >= ox && g.x <= ox + rw - 1 && g.y >= oy && g.y <= oy + rh - 1,
+      );
+      const badgeAvoid = layoutHostBadges(hostNow, f.view, f.map, u, safe, f.selectedGroupId ?? null).map(
+        (b) => b.badgeBox,
+      );
       const tableAsks = orders.flatMap((o) => {
         const w = bubbleWidth(o, visible.get(o.key) ?? o.dishes);
         if (w <= 0 || !o.table) return [];
@@ -831,15 +837,17 @@ export class Overlay {
         const chin = project(view, cx, 0.42, cz);
         return [{ key: o.key, head: { x: top.x, y: top.y, chin: chin.y }, w: w * u, h: BUBBLE.h * u }];
       });
-      const around = aroundOf(sight, topNotes(f, view.width));
-      const placed = placeBubbles(
-        tableAsks.map((a) => ({ id: a.key, x: a.head.x, y: a.head.y, chin: a.head.chin, w: a.w, h: a.h })),
-        around,
+      const around = aroundOf(sight, [...topNotes(f, view.width), ...badgeAvoid]);
+      const placedById = new Map(
+        placeBubbles(
+          tableAsks.map((a) => ({ id: a.key, x: a.head.x, y: a.head.y, chin: a.head.chin, w: a.w, h: a.h })),
+          around,
+        ).map((b) => [b.id, b]),
       );
-      tableAsks.forEach((a, i) => {
-        const box = placed[i];
+      for (const a of tableAsks) {
+        const box = placedById.get(a.key);
         if (box) this.now.set(a.key, { head: a.head, box });
-      });
+      }
     } else {
       for (const o of orders) {
         const w = bubbleWidth(o, visible.get(o.key) ?? o.dishes);

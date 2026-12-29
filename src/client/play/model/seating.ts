@@ -217,11 +217,11 @@ export function layoutHostBadges(
     const foot = project(view, wx, 0.0, wz);
     const selected = selectedGroupId === g.gid;
     const scale = selected ? 1.12 : 1;
-    const bw = 46 * u * scale;
-    const bh = 22 * u * scale;
+    const bw = 42 * u * scale;
+    const bh = 20 * u * scale;
     const bx = Math.min(
       view.width - safe.right - bw / 2 - 4,
-      Math.max(safe.left + bw / 2 + 4, head.x - 16 * u - bw / 2),
+      Math.max(safe.left + bw / 2 + 4, head.x - 10 * u - bw / 2),
     );
     let by = Math.max(safe.top + bh / 2 + 4, bodyCenter.y - 2 * u);
     // 若水平重疊到右上角時間或暫停鈕，將牌子下移到按鈕底部之下
