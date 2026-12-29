@@ -1,5 +1,5 @@
 {
-  "round": "all12_v3_final",
+  "round": "all12_v4_final",
   "target_day": {
     "mean": [
       165,
@@ -34,20 +34,20 @@
       "gt_225_pct": 4.61
     },
     "1-2_empty_667x325.png": {
-      "mean": 169.31,
-      "gt_225_pct": 7.05
+      "mean": 168.88,
+      "gt_225_pct": 7.25
     },
     "1-2_empty_844x390.png": {
-      "mean": 168.72,
-      "gt_225_pct": 6.77
+      "mean": 168.33,
+      "gt_225_pct": 7.07
     },
     "1-2_pop_667x325.png": {
-      "mean": 169.57,
-      "gt_225_pct": 7.37
+      "mean": 169.09,
+      "gt_225_pct": 7.55
     },
     "1-2_pop_844x390.png": {
-      "mean": 168.96,
-      "gt_225_pct": 7.14
+      "mean": 168.52,
+      "gt_225_pct": 7.41
     },
     "1-3_empty_667x325.png": {
       "mean": 169.86,
@@ -66,36 +66,36 @@
       "gt_225_pct": 2.55
     },
     "1-4_D_empty_667x325.png": {
-      "mean": 174.67,
-      "gt_225_pct": 1.73
+      "mean": 173.02,
+      "gt_225_pct": 1.62
     },
     "1-4_D_empty_844x390.png": {
-      "mean": 174.78,
-      "gt_225_pct": 1.98
+      "mean": 173.15,
+      "gt_225_pct": 1.8
     },
     "1-4_D_pop_667x325.png": {
-      "mean": 171.87,
-      "gt_225_pct": 3.28
+      "mean": 169.65,
+      "gt_225_pct": 3.17
     },
     "1-4_D_pop_844x390.png": {
-      "mean": 171.86,
-      "gt_225_pct": 3.68
+      "mean": 169.66,
+      "gt_225_pct": 3.49
     },
     "1-4_K_empty_667x325.png": {
-      "mean": 177.78,
-      "gt_225_pct": 2.87
+      "mean": 172.04,
+      "gt_225_pct": 2.61
     },
     "1-4_K_empty_844x390.png": {
-      "mean": 177.63,
-      "gt_225_pct": 2.92
+      "mean": 172.28,
+      "gt_225_pct": 2.7
     },
     "1-4_K_pop_667x325.png": {
-      "mean": 173.09,
-      "gt_225_pct": 4.87
+      "mean": 167.88,
+      "gt_225_pct": 4.6
     },
     "1-4_K_pop_844x390.png": {
-      "mean": 173.02,
-      "gt_225_pct": 5.08
+      "mean": 168.18,
+      "gt_225_pct": 4.83
     },
     "1-5_1F_empty_667x325.png": {
       "mean": 178.95,
@@ -178,20 +178,20 @@
       "gt_225_pct": 2.69
     },
     "2-2_empty_667x325.png": {
-      "mean": 170.45,
-      "gt_225_pct": 0.55
+      "mean": 169.75,
+      "gt_225_pct": 1.0
     },
     "2-2_empty_844x390.png": {
-      "mean": 169.4,
-      "gt_225_pct": 0.59
+      "mean": 168.48,
+      "gt_225_pct": 1.11
     },
     "2-2_pop_667x325.png": {
-      "mean": 168.57,
-      "gt_225_pct": 1.73
+      "mean": 167.95,
+      "gt_225_pct": 2.18
     },
     "2-2_pop_844x390.png": {
-      "mean": 167.53,
-      "gt_225_pct": 1.83
+      "mean": 166.68,
+      "gt_225_pct": 2.35
     },
     "2-3_empty_667x325.png": {
       "mean": 179.49,
@@ -210,68 +210,68 @@
       "gt_225_pct": 3.23
     },
     "2-4_empty_667x325.png": {
-      "mean": 178.26,
-      "gt_225_pct": 3.61
+      "mean": 177.14,
+      "gt_225_pct": 4.01
     },
     "2-4_empty_844x390.png": {
-      "mean": 179.98,
-      "gt_225_pct": 4.04
+      "mean": 179.07,
+      "gt_225_pct": 4.55
     },
     "2-4_pop_667x325.png": {
-      "mean": 175.83,
-      "gt_225_pct": 4.58
+      "mean": 174.71,
+      "gt_225_pct": 4.98
     },
     "2-4_pop_844x390.png": {
-      "mean": 177.46,
-      "gt_225_pct": 5.07
+      "mean": 176.54,
+      "gt_225_pct": 5.58
     },
     "2-5_G_empty_667x325.png": {
-      "mean": 172.92,
-      "gt_225_pct": 5.34
+      "mean": 171.58,
+      "gt_225_pct": 6.57
     },
     "2-5_G_empty_844x390.png": {
-      "mean": 172.97,
-      "gt_225_pct": 5.09
+      "mean": 171.22,
+      "gt_225_pct": 6.29
     },
     "2-5_G_pop_667x325.png": {
-      "mean": 172.27,
-      "gt_225_pct": 6.21
+      "mean": 170.82,
+      "gt_225_pct": 7.16
     },
     "2-5_G_pop_844x390.png": {
-      "mean": 172.14,
-      "gt_225_pct": 6.14
+      "mean": 170.3,
+      "gt_225_pct": 7.08
     },
     "2-5_S_empty_667x325.png": {
-      "mean": 175.69,
-      "gt_225_pct": 4.72
+      "mean": 176.4,
+      "gt_225_pct": 5.51
     },
     "2-5_S_empty_844x390.png": {
-      "mean": 175.22,
-      "gt_225_pct": 4.72
+      "mean": 175.6,
+      "gt_225_pct": 5.65
     },
     "2-5_S_pop_667x325.png": {
-      "mean": 172.7,
-      "gt_225_pct": 7.03
+      "mean": 173.34,
+      "gt_225_pct": 7.63
     },
     "2-5_S_pop_844x390.png": {
-      "mean": 172.29,
-      "gt_225_pct": 6.74
+      "mean": 172.6,
+      "gt_225_pct": 7.49
     },
     "2-6_1F_empty_667x325.png": {
-      "mean": 173.13,
-      "gt_225_pct": 0.6
+      "mean": 173.6,
+      "gt_225_pct": 0.87
     },
     "2-6_1F_empty_844x390.png": {
-      "mean": 175.95,
-      "gt_225_pct": 0.68
+      "mean": 176.29,
+      "gt_225_pct": 0.97
     },
     "2-6_1F_pop_667x325.png": {
-      "mean": 171.1,
-      "gt_225_pct": 1.67
+      "mean": 171.58,
+      "gt_225_pct": 1.94
     },
     "2-6_1F_pop_844x390.png": {
-      "mean": 173.89,
-      "gt_225_pct": 2.0
+      "mean": 174.23,
+      "gt_225_pct": 2.28
     },
     "2-6_2F_empty_667x325.png": {
       "mean": 175.52,
@@ -290,7 +290,7 @@
       "gt_225_pct": 2.75
     },
     "zoom_1-2_noodles.png": {
-      "mean": 171.0,
+      "mean": 170.32,
       "gt_225_pct": 10.16
     },
     "zoom_1-5_2F_mural_screen_facade.png": {
@@ -306,11 +306,11 @@
       "gt_225_pct": 14.79
     },
     "zoom_2-2_onigiri.png": {
-      "mean": 163.83,
+      "mean": 160.19,
       "gt_225_pct": 3.8
     },
     "zoom_2-2_steamers.png": {
-      "mean": 160.68,
+      "mean": 159.24,
       "gt_225_pct": 0.73
     },
     "zoom_2-3_back_wall_cup_gap.png": {
@@ -318,20 +318,20 @@
       "gt_225_pct": 3.29
     },
     "zoom_2-4_partition.png": {
-      "mean": 175.76,
-      "gt_225_pct": 1.96
+      "mean": 171.3,
+      "gt_225_pct": 2.12
     },
     "zoom_2-4_window_pop.png": {
-      "mean": 178.45,
-      "gt_225_pct": 2.38
+      "mean": 175.04,
+      "gt_225_pct": 2.47
     },
     "zoom_2-5_gate_clock.png": {
-      "mean": 153.71,
-      "gt_225_pct": 3.36
+      "mean": 152.39,
+      "gt_225_pct": 4.38
     },
     "zoom_2-6_1F_left_window.png": {
-      "mean": 159.14,
-      "gt_225_pct": 2.56
+      "mean": 159.13,
+      "gt_225_pct": 2.64
     },
     "zoom_2-6_2F_terrace.png": {
       "mean": 178.81,

@@ -307,8 +307,8 @@
    "hall": {},
    "tris": {
     "inside": 17382,
-    "walls": 10096,
-    "out": 5601,
+    "walls": 11275,
+    "out": 12013,
     "glass": 32,
     "shade": 664
    }

@@ -87,6 +87,34 @@ def floor_terrazzo_clean(s, x0, z0, x1, z1, base_slot="tile", chips=("wain", "go
         s.solid.append(S.dot(chips[int(rng.integers(0, len(chips)))], (px, py), r, z + 0.004, 5, float(rng.uniform(0.0, 0.14))))
 
 
+def floor_retro_cream_sage_tile(s, x0, z0, x1, z1, base_slot="pave", alt_slot="paveB", accent_slot="line", grout_slot="paveDeep"):
+    """1-4_D NEW UNIQUE: Airy, fresh Taiwanese retro cream & soft sage-teal micro-blossom square tiles!
+    Replaces chunky brown hex mosaic. 5mm separation, zero Z-fighting, zero diamond repeat.
+    """
+    p0, p1 = s.xy(x0, z1), s.xy(x1, z0)
+    s.solid.append(S.quad(grout_slot, [(p0[0], p0[1], 0.000), (p1[0], p0[1], 0.000), (p1[0], p1[1], 0.000), (p0[0], p1[1], 0.000)], (0, 0, 1), 0.08))
+    sz = 0.58
+    y = p0[1]
+    ri = 0
+    while y < p1[1] - 0.01:
+        y2 = min(y + sz, p1[1])
+        x = p0[0]
+        ci = 0
+        while x < p1[0] - 0.01:
+            x2 = min(x + sz, p1[0])
+            sl = base_slot if (ri + ci) % 2 == 0 else alt_slot
+            s.solid.append(S.quad(sl, [(x + 0.006, y + 0.006, 0.005), (x2 - 0.006, y + 0.006, 0.005), (x2 - 0.006, y2 - 0.006, 0.005), (x + 0.006, y2 - 0.006, 0.005)], (0, 0, 1), 0.04 if (ri + ci) % 2 else 0.10))
+            # Delicate 4-dot sage-teal + gold center blossom tucked at every alternating corner!
+            if (ri + ci) % 2 == 0 and x > p0[0] + 0.15 and y > p0[1] + 0.15:
+                for ox, oy in ((-0.036, 0), (0.036, 0), (0, -0.036), (0, 0.036)):
+                    s.solid.append(S.dot(accent_slot, (x + ox, y + oy), 0.025, 0.009, 6, 0.04))
+                s.solid.append(S.dot("gold", (x, y), 0.022, 0.010, 6, 0.02))
+            x = x2
+            ci += 1
+        y = y2
+        ri += 1
+
+
 def floor_hex_mosaic(s, x0, z0, x1, z1, base_slot="pave", alt_slot="paveB", dot_slot="line", grout_slot="paveDeep"):
     """1-4_D UNIQUE: Vintage Taiwanese octagon/hex dot mosaic floor (NO diamond repeat!)."""
     p0, p1 = s.xy(x0, z1), s.xy(x1, z0)
@@ -390,11 +418,138 @@ def campus_bulletin_board(w=1.42, h=0.72):
 
 
 def campus_tree(h=1.85, r=0.68):
+    """Lush multi-cluster storybook campus tree with root curb + 9 varied-green leaf puffs (NO 3-ball primitive!)."""
+    out = [
+        # Grounded square brick tree-grate border curb around trunk
+        *B2.wbox_b("brick", 0.92, 0.92, 0.07, 0, 0, 0.035, 0.06),
+        *B2.wbox_b("paveDeep", 0.70, 0.70, 0.08, 0, 0, 0.04, 0.12),
+        post("woodDark", (0, 0, 0.0), (0, 0, h * 0.62), 0.145, 0.09, 12, k=2, mix=0.10),
+        post("wood", (-0.04, 0.02, h * 0.42), (-0.24, 0.16, h * 0.66), 0.055, 0.035, 8, k=2, mix=0.08),
+        post("wood", (0.04, -0.02, h * 0.45), (0.24, -0.14, h * 0.66), 0.052, 0.032, 8, k=2, mix=0.08),
+    ]
+    puffs = [
+        ("grassDeep", (0.0, 0.0, h * 0.72), (r * 0.92, r * 0.86, r * 0.56)),
+        ("grass", (-r * 0.42, r * 0.24, h * 0.82), (r * 0.56, r * 0.52, r * 0.44)),
+        ("grass", (r * 0.40, r * 0.20, h * 0.80), (r * 0.54, r * 0.48, r * 0.42)),
+        ("grassDeep", (r * 0.36, -r * 0.30, h * 0.70), (r * 0.52, r * 0.48, r * 0.40)),
+        ("grassDeep", (-r * 0.38, -r * 0.28, h * 0.70), (r * 0.50, r * 0.46, r * 0.38)),
+        ("leafB", (0.0, r * 0.06, h * 0.96), (r * 0.58, r * 0.52, r * 0.40)),
+        ("leafB", (-r * 0.26, -r * 0.08, h * 0.90), (r * 0.38, r * 0.36, r * 0.30)),
+        ("leaf", (r * 0.22, r * 0.14, h * 0.92), (r * 0.36, r * 0.34, r * 0.28)),
+        ("leafB", (0.04, -r * 0.36, h * 0.78), (r * 0.40, r * 0.34, r * 0.28)),
+    ]
+    for sl, ctr, rad in puffs:
+        out.append(S.blob(sl, ctr, rad, 12, 9, mix=0.05))
+    return out
+
+
+def layered_shrub_planter(w=1.18, flower_slot="red"):
+    """Charming carved terracotta trough planter packed with layered foliage tufts & tiny blossoms!"""
+    out = [
+        *B2.wbox_b("pot", w, 0.32, 0.24, 0, 0, 0.12, 0.08),
+        *B2.wbox_b("pot", w + 0.08, 0.38, 0.055, 0, 0, 0.255, 0.04),
+        *B2.wbox_b("woodDark", w - 0.08, 0.24, 0.04, 0, 0, 0.255, 0.10),
+    ]
+    rng = np.random.default_rng(int(w * 100) + 7)
+    n = max(5, int(w / 0.20))
+    for k in range(n):
+        ox = -w * 0.38 + k * (w * 0.76 / max(1, n - 1))
+        oy = float(rng.uniform(-0.04, 0.04))
+        sl = ("grass", "leafB", "leaf")[k % 3]
+        out.append(S.blob(sl, (ox, oy, 0.34 + float(rng.uniform(0.0, 0.08))), (0.14, 0.12, 0.11), 10, 8, mix=0.05))
+        if k % 2 == 0:
+            out.append(S.blob(flower_slot if k % 4 == 0 else "gold", (ox + 0.03, oy - 0.06, 0.41 + float(rng.uniform(0.0, 0.05))), (0.048, 0.042, 0.040), 8, 6, mix=0.02))
+    return out
+
+
+def jar_bottle_shelf_rich(w=1.08):
+    """4-4 style thick wooden bracketed wall shelf packed with varied jars, bottles, bowls & trailing ivy!
+    In K.hang() frame: x=along wall, y=UP, z=OUTWARD from wall!
+    """
+    out = [
+        *B2.wbox_b("wood", w, 0.045, 0.20, 0, 0.0, 0.10, 0.06),
+        *B2.wbox_b("woodDark", 0.045, 0.13, 0.16, -w * 0.36, -0.085, 0.08, 0.06),
+        *B2.wbox_b("woodDark", 0.045, 0.13, 0.16, w * 0.36, -0.085, 0.08, 0.06),
+    ]
+    # Place varied kitchen goods resting flush on top shelf surface (y=+0.022, z=+0.10 outward!)
+    items = [
+        (-w * 0.34, S.lathe("red", [(0, 0), (0.052, 0), (0.058, 0.09), (0.040, 0.14), (0.044, 0.17), (0, 0.17)], 12, (0, 0, 0))),
+        (-w * 0.18, S.lathe("gold", [(0, 0), (0.046, 0), (0.046, 0.14), (0.032, 0.18), (0, 0.18)], 12, (0, 0, 0))),
+        (-w * 0.03, S.lathe("trim", [(0, 0), (0.062, 0), (0.068, 0.07), (0, 0.07)], 14, (0, 0, 0))),
+        (-w * 0.03, S.lathe("trim", [(0, 0.065), (0.062, 0.065), (0.068, 0.135), (0, 0.135)], 14, (0, 0, 0))),
+        (w * 0.15, S.lathe("wain", [(0, 0), (0.055, 0), (0.062, 0.08), (0.042, 0.13), (0.042, 0.16), (0, 0.16)], 12, (0, 0, 0))),
+        (w * 0.32, S.blob("leaf", (0, 0, 0.10), (0.08, 0.07, 0.07), 10, 8, mix=0.05)),
+        (w * 0.32, S.lathe("pot", [(0, 0), (0.05, 0), (0.06, 0.07), (0, 0.07)], 10, (0, 0, 0))),
+    ]
+    for ox, part in items:
+        out += move([part], B2.rot_x(-90), (ox, 0.022, 0.10))
+    return out
+
+
+def wall_chalkboard_icon(w=0.86, h=0.56, kind="breakfast"):
+    """Wooden-framed chalkboard with pure colorful picture icons (ZERO text!)."""
+    out = [
+        *B2.wbox_b("woodDark", w + 0.08, h + 0.08, 0.040, 0, 0, 0.0, 0.06),
+        *B2.wbox_b("iron", w, h, 0.046, 0, 0, 0.010, 0.06),
+        *B2.wbox("wood", w + 0.04, 0.048, 0.085, 0, -h * 0.52, 0.04, 0.06),  # chalk ledge
+    ]
+    z = 0.036
+    if kind == "breakfast":
+        # Left icon: soy-milk cup w/ straw; Right icon: golden egg crepe roll!
+        out += B2.wbox("trim", 0.16, 0.22, 0.02, -w * 0.22, -0.02, z, 0.02)
+        out += B2.wbox("water", 0.17, 0.08, 0.024, -w * 0.22, -0.01, z + 0.004, 0.02)
+        out += B2.wbox("red", 0.028, 0.16, 0.024, -w * 0.20, 0.14, z + 0.006, 0.02)
+        out += B2.wbox("gold", 0.24, 0.14, 0.022, w * 0.18, 0.02, z, 0.02)
+        out += B2.wbox("trim", 0.19, 0.09, 0.026, w * 0.18, 0.02, z + 0.004, 0.02)
+        out.append(S.dot("leaf", (w * 0.16, 0.02), 0.028, z + 0.022, 8, 0.0))
+        out.append(S.dot("red", (w * 0.22, 0.03), 0.024, z + 0.022, 8, 0.0))
+    else:
+        # Steaming noodle bowl icon!
+        out.append(S.dot("trim", (0, -0.05), 0.18, z, 16, 0.02))
+        out.append(S.dot("gold", (0, -0.01), 0.14, z + 0.012, 14, 0.02))
+        out.append(S.dot("red", (-0.05, 0.01), 0.042, z + 0.022, 8, 0.0))
+        out.append(S.dot("leaf", (0.05, 0.01), 0.038, z + 0.022, 8, 0.0))
+        out.append(S.line("foam", [(-0.08, 0.11), (-0.05, 0.18), (-0.08, 0.23)], 0.018, z + 0.014))
+        out.append(S.line("foam", [(0.05, 0.11), (0.08, 0.18), (0.05, 0.23)], 0.018, z + 0.014))
+    return out
+
+
+def vintage_wall_sconce_goose(slot="gold"):
+    """Curved brass gooseneck wall sconce in K.hang() frame (y=UP, z=OUTWARD!)."""
     return [
-        post("woodDark", (0, 0, 0.0), (0, 0, h * 0.65), 0.12, 0.085, 10, k=2, mix=0.10),
-        S.blob("grass", (0, 0, h * 0.78), (r, r * 0.94, r * 0.76), 14, 10, mix=0.06),
-        S.blob("leafB", (-r * 0.42, r * 0.28, h * 0.90), (r * 0.56, r * 0.52, r * 0.46), 12, 8, mix=0.05),
-        S.blob("grassDeep", (r * 0.40, -r * 0.24, h * 0.68), (r * 0.52, r * 0.48, r * 0.42), 12, 8, mix=0.10),
+        S.dot("iron", (0, 0), 0.065, 0.016, 12, 0.04),
+        post("iron", (0, 0, 0.02), (0, 0.08, 0.15), 0.014, 0.014, 8, k=2),
+        *move([S.lathe(slot, [(0.02, 0.10), (0.10, 0.02), (0.11, 0.0)], 14, (0, 0, 0.0)), S.blob("bulb", (0, 0, -0.01), (0.045, 0.045, 0.05), 10, 8, mix=0.0)], B2.rot_x(-90), (0, 0.01, 0.16)),
+    ]
+
+
+def bunting_garland_wall(s, x0, z0, x1, z1, h=1.68, cols=("red", "gold", "trim", "grass")):
+    """Wall-hugging festive triangular bunting pennant flags (ZERO ceiling wires!)."""
+    p0, p1 = np.array([*s.xy(x0, z0), h]), np.array([*s.xy(x1, z1), h])
+    n = max(4, int(np.linalg.norm(p1 - p0) / 0.34))
+    pts = [p0 * (1 - t) + p1 * t - np.array([0, 0, 0.09 * math.sin(math.pi * t)]) for t in np.linspace(0, 1, n)]
+    s.solid.append(rope("woodDark", np.array(pts), np.repeat(np.array([0.0, 0.0, 1.0])[None], len(pts), 0), 0.008, 6, False))
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        m = (a + b) * 0.5 - np.array([0, 0, 0.16])
+        s.solid.append(cap(cols[i % len(cols)], [tuple(a), tuple(b), tuple(m)], (0, 0, 1), 0.02))
+
+
+def campus_aframe_easel():
+    """Cute wooden A-frame breakfast stall menu easel (true A-shape apex, single front icon, ZERO text!)."""
+    front = [
+        *B2.wbox_b("woodDark", 0.44, 0.042, 0.64, 0, 0, 0.34, 0.05),
+        *B2.wbox("iron", 0.36, 0.048, 0.48, 0, 0, 0.37, 0.04),
+        *move([
+            S.dot("gold", (0, 0), 0.11, 0.004, 14, 0.015),
+            S.dot("red", (0.04, 0.02), 0.038, 0.008, 8, 0.0),
+        ], B2.rot_x(90), (0, -0.024, 0.41)),
+    ]
+    back = B2.wbox_b("woodDark", 0.38, 0.036, 0.60, 0, 0, 0.32, 0.04)
+    return [
+        *move(front, B2.rot_x(-12), (0, -0.14, 0.0)),
+        *move(back, B2.rot_x(12), (0, 0.14, 0.0)),
+        *B2.wbox_b("wood", 0.44, 0.06, 0.05, 0, 0.0, 0.64, 0.04),
     ]
 
 
@@ -422,6 +577,68 @@ def herb_planter_trough(w=1.15):
 
 
 # ------------------------------------------------------------------ 5) Rich Live-2-1-level Neighbor Street Kit!
+def _neighbor_house(col_w, col_r, aw_cols, sign_col, hb, side="L", seed=1):
+    """Handcrafted neighbor shopfront (varied roof gable, wood-framed window w/ sheen + flower box, awning, round sign!)."""
+    out = [
+        *B2.wbox_b(col_w, 0.76, 2.15, hb, -0.38, 0, hb * 0.5, 0.06),
+        # Pitched/stepped terracotta-style fascia roof overhang!
+        *B2.wbox_b(col_r, 0.94, 2.26, 0.14, -0.32, 0, hb + 0.07, 0.06),
+        *B2.wbox_b(col_r, 0.68, 2.18, 0.16, -0.44, 0, hb + 0.21, 0.08),
+        # Recessed wooden-framed double window + glass glint + sill + little flower trough!
+        *B2.wbox_b("trim", 0.06, 1.18, 0.58, 0.01, 0, 0.56, 0.04),
+        *B2.wbox_b("glass", 0.07, 1.06, 0.46, 0.02, 0, 0.56, 0.0),
+        *B2.wbox_b("trim", 0.08, 0.05, 0.48, 0.025, 0, 0.56, 0.02),
+        *B2.wbox_b("trim", 0.14, 1.24, 0.06, 0.04, 0, 0.26, 0.04),
+        # Cute little sidewalk planter box + blossoms under window!
+        *B2.wbox_b("pot", 0.16, 0.88, 0.13, 0.12, 0, 0.065, 0.06),
+        S.blob("leaf" if seed % 2 else "leafB", (0.12, -0.22, 0.16), (0.09, 0.12, 0.09), 8, 6, mix=0.05),
+        S.blob("leafB" if seed % 2 else "leaf", (0.12, 0.0, 0.18), (0.09, 0.13, 0.10), 8, 6, mix=0.05),
+        S.blob("leaf" if seed % 2 else "leafB", (0.12, 0.22, 0.16), (0.09, 0.12, 0.09), 8, 6, mix=0.05),
+        # Striped canvas awning + projecting cute round shop sign!
+        *move(S.awning(1.56, 0.34, 0.12, 6, aw_cols), turn(math.radians(90)), (0.03, 0, hb - 0.10)),
+        *B2.wbox_b("iron", 0.28, 0.03, 0.03, 0.14, 0.86 if seed % 2 else -0.86, hb - 0.16, 0.04),
+        *move([S.dot(sign_col, (0, 0), 0.16, 0.02, 12, 0.04), S.dot("trim", (0, 0), 0.10, 0.032, 12, 0.0)], B2.rot_x(90), (0.28, 0.86 if seed % 2 else -0.86, hb - 0.16)),
+    ]
+    if side == "R":
+        out = move(out, turn(math.radians(180)), (0, 0, 0))
+    return out
+
+
+def rich_street_block_v2(s, W, H, z=-0.009, sides=("L", "R", "B", "F"), night=False, margin=10):
+    """Upgraded streetscape: varied-height pitched-roof neighbor shopfronts, wood-framed windows w/ flower boxes,
+    striped awnings, round hanging signs, sidewalks & road markings — zero copy-paste blue-glass boxes!
+    """
+    road_sl = "roadDeep" if night else "road"
+    s.out.append(ground(s, road_sl, [(-margin, -margin), (W + margin, -margin), (W + margin, H + margin), (-margin, H + margin)], z - 0.005, mix=0.06))
+    if "F" in sides:
+        s.out += slabs(s, [(-margin * 0.5, H + 0.9), (W + margin * 0.5, H + 0.9)], 0.95, z + 0.002, 0.62, slots=("paveB", "trimDeep"), seed=31)
+        for xk in np.arange(-2.0, W + 3.0, 1.8):
+            mx, my = s.xy(xk, H + 2.35)
+            s.out.append(S.quad("trim", [(mx - 0.38, my - 0.06, z + 0.003), (mx + 0.38, my - 0.06, z + 0.003), (mx + 0.38, my + 0.06, z + 0.003), (mx - 0.38, my + 0.06, z + 0.003)], (0, 0, 1), 0.02))
+    pal_w = ("wainB", "trimDeep", "brick", "paveB")
+    pal_r = ("brick", "water", "gold", "wain")
+    pal_s = ("red", "gold", "wain", "water")
+    if "L" in sides:
+        s.out += slabs(s, [(-1.3, H + 1.8), (-1.3, -1.8)], 0.90, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=32, off=-0.90)
+        for i, zz in enumerate(np.arange(0.6, H + 1.0, 2.35)):
+            px, py = s.xy(-2.65, zz)
+            aw = ("red" if i % 2 else "wain", "trim", "gold" if i % 3 else "water", "trim")
+            s.out += move(_neighbor_house(pal_w[i % 4], pal_r[i % 4], aw, pal_s[i % 4], 1.00 + (i % 3) * 0.14, "L", i + 1), np.eye(3), (px, py, z))
+    if "R" in sides:
+        s.out += slabs(s, [(W + 1.3, H + 1.8), (W + 1.3, -1.8)], 0.90, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=33)
+        for i, zz in enumerate(np.arange(0.6, H + 1.0, 2.35)):
+            px, py = s.xy(W + 2.65, zz)
+            aw = ("water" if i % 2 else "red", "trim", "gold", "trim")
+            s.out += move(_neighbor_house(pal_w[(i + 1) % 4], pal_r[(i + 2) % 4], aw, pal_s[(i + 1) % 4], 1.02 + ((i + 1) % 3) * 0.14, "R", i + 7), np.eye(3), (px, py, z))
+    if "B" in sides:
+        s.out += slabs(s, [(-1.8, -0.9), (W + 1.8, -0.9)], 0.90, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=34)
+        for i, xx in enumerate(np.arange(-0.8, W + 2.0, 2.8)):
+            px, py = s.xy(xx, -2.05)
+            aw = ("gold" if i % 2 else "brick", "trim", "wain", "trim")
+            # Rotate neighbor front 90° so it faces +Z toward our camera behind r0!
+            s.out += move(_neighbor_house(pal_w[(i + 2) % 4], pal_r[(i + 1) % 4], aw, pal_s[(i + 2) % 4], 1.00 + (i % 3) * 0.12, "L", i + 13), turn(math.radians(-90)), (px, py, z))
+
+
 def rich_street_block(s, W, H, z=-0.009, sides=("L", "R", "B", "F"), night=False, margin=8):
     """Add rich asphalt road with lane dashes, sidewalks, continuous neighbor shopfronts,
     planters, mopeds/bikes & street lamps around any shop matching live 2-1 richness!

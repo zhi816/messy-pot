@@ -9,8 +9,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-FINE = Path("/tmp/all12-renders/all12_v3_final")
-LITE = Path("/tmp/all12-renders/all12_v3_lite")
+FINE = Path("/tmp/all12-renders/all12_v4_final")
+LITE = Path("/tmp/all12-renders/all12_v4_lite")
 OUT = ROOT / "docs" / "art" / "redesign-shops" / "all-12"
 STATS = {r["id"]: r for r in json.loads((OUT / "lite_stats.json").read_text(encoding="utf-8"))}
 

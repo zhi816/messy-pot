@@ -83,17 +83,17 @@ PAL_13 = dict(
     cap="#566b46", capDeep="#3c4d30",
     red="#c6583e", gold="#d4a440", lamp="#cc6e46", lampDeep="#9c5132",
 )
-# 1-4 UNIFIED continuous shop palette (EXACT same floor, counters & cabinets from BOTH kitchen & dining cameras!)
+# 1-4 UNIFIED continuous shop palette (fresh creamy-oat + celadon-teal retro diner floor, NO ugly brown hex!)
 PAL_14_UNIFIED = dict(
     R.PAL_15_1F,
-    wall="#a7b6b4", wallDeep="#82918f",                 # calm back-alley sage-grey plaster
+    wall="#99a8a6", wallDeep="#758482",                 # calm back-alley sage-grey plaster
     wain="#4c827f", wainB="#5e9692", wainDeep="#36625f",# deep teal-green dado & trim!
-    tile="#8b9a9d", tileB="#7c8b8e", grout="#5c686a",   # cool slate kitchen floor
-    pave="#b39f86", paveB="#c3b19a", line="#8b6f58", paveDeep="#86735d", # warm beige hex-mosaic dining floor
-    cab="#487875", cabDeep="#325754", cabDoor="#a8b8b4",# ONE teal cabinet tone everywhere!
-    top="#9ca8ae", topDeep="#6f7b81",                   # ONE brushed stainless counter top everywhere!
+    tile="#7d8c8f", tileB="#6f7e81", grout="#525d60",   # cool slate kitchen floor
+    pave="#a99e8b", paveB="#9d927f", line="#588a83", paveDeep="#786f5f", # fresh airy cream + celadon blossom tiles!
+    cab="#487875", cabDeep="#325754", cabDoor="#9eaea9",# ONE teal cabinet tone everywhere!
+    top="#8f9ba1", topDeep="#657177",                   # ONE brushed stainless counter top everywhere!
     cap="#406967", capDeep="#2c4a48",
-    metal="#b0bcc0", metalDark="#728086", iron="#3e494d",
+    metal="#a6b2b6", metalDark="#6c7a80", iron="#3e494d",
     wood="#a67c52", woodDark="#725235", woodPale="#c0966c",
     red="#c05c44", gold="#cfa240",
 )
@@ -411,13 +411,18 @@ def shop_1_2_redesign():
 
     p_l2 = g(3)
     s.wall(p_l2, **wall_m)
-    s.solid += hang(p_l2, S.shelf(0.68, [(-0.20, S.jar(0.04, 0.08, fill="red")), (0.0, S.jar(0.04, 0.09, fill="gold")), (0.20, S.bowls(4, 0.05, "trim"))]), s.u(p_l2, 2.0, 5.5), 0.94)
+    s.solid += hang(p_l2, V2.jar_bottle_shelf_rich(0.92), s.u(p_l2, 2.0, 5.5), 1.04)
     p_s = g(4)
     s.wall(p_s, **wall_m)
+    s.solid += hang(p_s, V2.wall_chalkboard_icon(0.76, 0.50, "noodle"), s.u(p_s, 1.0, 4.0), 1.18, d=0.022)
     p_l = g(5)
     h_lw = Hole(s.u(p_l, 0, 1.85), 1.14, 0.66, 1.48, 0.0, glass=True)
     s.wall(p_l, holes=[h_lw], **wall_m)
     s.solid += hang(p_l, V2.win_sliding_louver(1.10, 0.80, "wood", "woodPale"), h_lw.u, 1.07, 0.02)
+    s.solid += hang(p_l, V2.vintage_wall_sconce_goose("gold"), s.u(p_l, 0, 3.35), 1.38, d=0.020)
+    s.solid += hang(p_r, V2.jar_bottle_shelf_rich(0.96), s.u(p_r, 11.03, 1.2), 1.10, d=0.020)
+    V2.bunting_garland_wall(s, 0.6, 0.20, 3.8, 0.20, h=1.74, cols=("red", "gold", "trim", "wain"))
+    V2.bunting_garland_wall(s, 7.3, 0.20, 10.6, 0.20, h=1.74, cols=("wain", "trim", "gold", "red"))
     s.band([p_b, p_r, p_l2, p_s, p_l], 1.88, "woodDark")
     ends(s, ((-0.08, 4.05), (2.0, 7.08), (11.08, 7.08)))
 
@@ -457,7 +462,7 @@ def shop_1_2_redesign():
     s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0, 0), (11, 0), (11, 7), (2, 7), (2, 4), (0, 4))]), -0.0075))
 
     z = -0.009
-    V2.rich_street_block(s, 11, 7, z=z, sides=("L", "R", "B", "F"))
+    V2.rich_street_block_v2(s, 11, 7, z=z, sides=("L", "R", "B", "F"))
     s.put(S.moped("gold"), 0.85, 5.5, z, 18, "out")
     s.put(S.drink_crates(2, ("red", "gold")), 1.25, 6.45, z, -8, "out")
     s.put(S.street_lamp(1.52), 11.7, 7.2, z, 0, "out")
@@ -586,13 +591,17 @@ def shop_1_4_unified():
     s.solid += hang(p_b, S.gateway(h_ent, "wain"), h_ent.u)
     s.solid += hang(p_b, S.noren(0.94, 0.24, 3, "red"), h_ent.u, 1.38, 0.02)
     s.solid += hang(p_b, S.menu_strips(4, 4, 0.42), s.u(p_b, 21.8, 0), 1.24, d=0.022)
+    s.solid += hang(p_b, V2.jar_bottle_shelf_rich(1.06), s.u(p_b, 16.0, 0), 1.12, d=0.020)
+    s.solid += hang(p_b, V2.wall_chalkboard_icon(0.84, 0.56, "noodle"), s.u(p_b, 19.0, 0), 1.20, d=0.022)
+    V2.bunting_garland_wall(s, 15.6, 0.22, 22.4, 0.22, h=1.74, cols=("wain", "gold", "red", "trim"))
 
     # Right dining wall
     p_r = g(1)
     h_rw = Hole(s.u(p_r, 23.03, 3.8), 1.38, 0.60, 1.54, 0.0, glass=True)
     s.wall(p_r, holes=[h_rw], **wall_m)
     s.solid += hang(p_r, V2.win_steel_panoramic_3(1.34, 0.90, "metalDark"), h_rw.u, 1.07, 0.02)
-    s.solid += hang(p_r, S.picture(0.36, 0.26, 2), s.u(p_r, 23.03, 1.8), 1.26, d=0.022)
+    s.solid += hang(p_r, V2.jar_bottle_shelf_rich(0.96), s.u(p_r, 23.03, 1.65), 1.12, d=0.020)
+    s.solid += hang(p_r, V2.vintage_wall_sconce_goose("gold"), s.u(p_r, 23.03, 2.75), 1.38, d=0.020)
     s.solid += hang(p_r, S.wall_fan(0.17), s.u(p_r, 23.03, 5.8), 1.24, d=0.022)
 
     # Continuous front low wall (x=0..23)
@@ -648,14 +657,14 @@ def shop_1_4_unified():
     s.put(S.umbrella_stand(), 19.35, 0.48, 0.0)
     s.put(S.aircon(), -0.22, 2.2, 1.32, -90, "out")
 
-    # ONE unified floor split seamlessly at x=7.5 (exact same colors in BOTH cameras!)
+    # ONE unified floor: cool slate kitchen + FRESH airy cream & celadon-teal blossom tiles (NO ugly brown hex!)
     V2.floor_soft_slabs_clean(s, 0, 0, 7.5, 8, "tile", "tileB", "grout", sz=0.58, seed=141)
-    V2.floor_hex_mosaic(s, 7.5, 0, 23, 8, "pave", "paveB", "line", "paveDeep")
+    V2.floor_retro_cream_sage_tile(s, 7.5, 0, 23, 8, "pave", "paveB", "line", "paveDeep")
     s.solid.append(lid("grout", np.array([s.xy(*q) for q in ((0, 0), (23, 0), (23, 8), (0, 8))]), -0.0075))
 
-    # WIDE seamless streetscape around all 4 sides (ZERO void corners from either camera!)
+    # WIDE seamless streetscape around all 4 sides (upgraded pitched-roof neighbors, ZERO copy-paste boxes!)
     z = -0.009
-    V2.rich_street_block(s, 23, 8, z=z, sides=("L", "R", "B", "F"), margin=14)
+    V2.rich_street_block_v2(s, 23, 8, z=z, sides=("L", "R", "B", "F"), margin=14)
     s.put(S.moped("water"), -1.25, 6.2, z, 88, "out")
     s.put(S.pot_row(1.6, 5), 14.0, 8.65, z, 0, "out")
     s.put(S.street_lamp(1.52), 23.8, 8.4, z, 0, "out")

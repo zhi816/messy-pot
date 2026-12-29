@@ -10,12 +10,12 @@
   },
   {
     "id": "1-2",
-    "fine_tris": 32600,
-    "lite_tris": 32600,
-    "fine_raw": 1112468,
-    "fine_gz": 317714,
-    "lite_raw": 207844,
-    "lite_gz": 89995
+    "fine_tris": 37846,
+    "lite_tris": 37846,
+    "fine_raw": 1321308,
+    "fine_gz": 369132,
+    "lite_raw": 245972,
+    "lite_gz": 104774
   },
   {
     "id": "1-3",
@@ -28,12 +28,12 @@
   },
   {
     "id": "1-4",
-    "fine_tris": 50607,
-    "lite_tris": 50607,
-    "fine_raw": 1886064,
-    "fine_gz": 469001,
-    "lite_raw": 334820,
-    "lite_gz": 104492
+    "fine_tris": 59216,
+    "lite_tris": 59216,
+    "fine_raw": 2224800,
+    "fine_gz": 543757,
+    "lite_raw": 395536,
+    "lite_gz": 124857
   },
   {
     "id": "1-5",
@@ -64,12 +64,12 @@
   },
   {
     "id": "2-2",
-    "fine_tris": 28220,
-    "lite_tris": 28220,
-    "fine_raw": 1001496,
-    "fine_gz": 288929,
-    "lite_raw": 184416,
-    "lite_gz": 84942
+    "fine_tris": 34876,
+    "lite_tris": 34876,
+    "fine_raw": 1260224,
+    "fine_gz": 353800,
+    "lite_raw": 233312,
+    "lite_gz": 105133
   },
   {
     "id": "2-3",
@@ -82,29 +82,29 @@
   },
   {
     "id": "2-4",
-    "fine_tris": 33775,
-    "lite_tris": 33775,
-    "fine_raw": 1274712,
-    "fine_gz": 326902,
-    "lite_raw": 243300,
-    "lite_gz": 83164
+    "fine_tris": 41366,
+    "lite_tris": 41366,
+    "fine_raw": 1552572,
+    "fine_gz": 396751,
+    "lite_raw": 294380,
+    "lite_gz": 104125
   },
   {
     "id": "2-5",
-    "fine_tris": 39377,
-    "lite_tris": 39377,
-    "fine_raw": 1432496,
-    "fine_gz": 367509,
-    "lite_raw": 263120,
-    "lite_gz": 80204
+    "fine_tris": 60395,
+    "lite_tris": 60395,
+    "fine_raw": 2088760,
+    "fine_gz": 575690,
+    "lite_raw": 382816,
+    "lite_gz": 134612
   },
   {
     "id": "2-6",
-    "fine_tris": 53166,
-    "lite_tris": 53166,
-    "fine_raw": 1854684,
-    "fine_gz": 512522,
-    "lite_raw": 346884,
-    "lite_gz": 140129
+    "fine_tris": 60383,
+    "lite_tris": 60383,
+    "fine_raw": 2105808,
+    "fine_gz": 576875,
+    "lite_raw": 393976,
+    "lite_gz": 160329
   }
 ]

@@ -395,9 +395,9 @@
       "grassDeep": "#4d703f"
      },
      "tris": {
-      "inside": 11778,
-      "walls": 7285,
-      "out": 5868,
+      "inside": 11782,
+      "walls": 9016,
+      "out": 11350,
       "glass": 22,
       "shade": 864
      }

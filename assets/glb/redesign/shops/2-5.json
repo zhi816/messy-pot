@@ -248,10 +248,10 @@
     "tile": "#948b7c",
     "tileB": "#857c6e",
     "grout": "#686054",
-    "pave": "#8c987c",
-    "paveB": "#9aa48a",
+    "pave": "#c09d84",
+    "paveB": "#cca990",
     "line": "#58874e",
-    "paveDeep": "#6f7a62",
+    "paveDeep": "#8d6e58",
     "cab": "#5e8f53",
     "cabDeep": "#416938",
     "cabDoor": "#c4baa6",
@@ -306,9 +306,9 @@
    },
    "hall": {},
    "tris": {
-    "inside": 22596,
-    "walls": 7375,
-    "out": 8602,
+    "inside": 29806,
+    "walls": 9497,
+    "out": 20288,
     "glass": 12,
     "shade": 792
    }

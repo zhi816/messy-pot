@@ -92,7 +92,8 @@ PAL_25 = dict(
     wall="#b79886", wallDeep="#917362",
     wain="#b25b49", wainB="#c46e5c", wainDeep="#823f31",
     tile="#948b7c", tileB="#857c6e", grout="#686054",
-    pave="#8c987c", paveB="#9aa48a", line="#58874e", paveDeep="#6f7a62",
+    # Warm inviting milky-terracotta courtyard bricks (replaces pale dull green-tan!)
+    pave="#c09d84", paveB="#cca990", line="#58874e", paveDeep="#8d6e58",
     cab="#5e8f53", cabDeep="#416938", cabDoor="#c4baa6",
     top="#a69b8a", topDeep="#7c7263",
     cap="#9c4b3b", capDeep="#703226",
@@ -150,24 +151,32 @@ def rolling_shutter_big_sunlit(w=3.85, h=1.52, open_frac=0.50):
 
 
 def hero_3d_onigiri_sign_22():
-    """2-2 HERO: Thick 3D SCULPTED rice-ball sign protruding from back wall (with dark nori band + golden filling!)."""
+    """2-2 HERO: Sculpted rounded-triangle Taiwanese rice-ball plaque protruding boldly from wall!
+    Features wood-tray frame, plump 3-lobe white rice w/ sesame seeds, dark nori wrap & overflowing egg/floss/scallion filling!
+    """
     out = [
-        *B2.wbox_b("woodDark", 1.72, 1.12, 0.04, 0, 0.02, 0.0, 0.08),
-        *B2.wbox_b("wain", 1.58, 0.98, 0.048, 0, 0.02, 0.012, 0.06),
+        *B2.wbox_b("woodDark", 1.82, 1.18, 0.045, 0, 0.02, 0.0, 0.08),
+        *B2.wbox_b("wain", 1.66, 1.04, 0.052, 0, 0.02, 0.012, 0.06),
+        *B2.wbox_b("woodPale", 1.54, 0.92, 0.056, 0, 0.02, 0.018, 0.06),
     ]
-    # Thick 3D triangular/oval plump white rice-ball protruding 0.24m OUT toward mobile camera!
     rice = [
-        S.blob("trim", (0, 0.02, 0.18), (0.48, 0.36, 0.24), 22, 14, mix=0.03),
-        S.blob("trim", (-0.18, -0.08, 0.18), (0.28, 0.24, 0.20), 16, 10, mix=0.03),
-        S.blob("trim", (0.18, -0.08, 0.18), (0.28, 0.24, 0.20), 16, 10, mix=0.03),
-        # Bold dark slate/black nori wrap across bottom front!
-        *B2.wbox("iron", 0.58, 0.30, 0.36, 0.0, -0.22, 0.18, 0.08),
-        # Generous exposed golden pork-floss, egg yolk & green scallion pocket on front upper belly!
-        S.blob("red", (0.04, 0.08, 0.37), (0.17, 0.14, 0.08), 14, 10, mix=0.04),
-        S.blob("gold", (-0.03, 0.05, 0.41), (0.11, 0.09, 0.06), 12, 8, mix=0.02),
-        S.blob("leaf", (0.10, 0.12, 0.42), (0.055, 0.045, 0.045), 10, 8, mix=0.02),
+        # Soft plump rounded triangle formed by 3 overlapping smooth white lobes!
+        S.blob("trim", (0.0, 0.14, 0.18), (0.38, 0.34, 0.24), 20, 14, mix=0.03),
+        S.blob("trim", (-0.24, -0.10, 0.18), (0.28, 0.24, 0.195), 18, 12, mix=0.03),
+        S.blob("trim", (0.24, -0.10, 0.18), (0.28, 0.24, 0.195), 18, 12, mix=0.03),
+        S.blob("trim", (0.0, -0.12, 0.20), (0.42, 0.22, 0.19), 18, 12, mix=0.03),
+        # Subtle toasted sesame specks across upper rice shoulder
+        *[S.dot("woodDark", (ox, oy), 0.016, 0.39, 6, 0.0) for ox, oy in ((-0.16, 0.26), (0.14, 0.28), (-0.06, 0.34), (0.20, 0.18), (-0.22, 0.14))],
+        # Crisp curved dark-nori collar wrapping bottom belly (seamless flush over rice puffs!)
+        *B2.wbox("iron", 0.72, 0.28, 0.40, 0.0, -0.22, 0.195, 0.09),
+        *B2.wbox("iron", 0.64, 0.06, 0.41, 0.0, -0.07, 0.195, 0.06),
+        # Lush overflowing filling window: amber pork floss + bright golden egg + fresh green scallions!
+        S.blob("red", (0.05, 0.08, 0.37), (0.18, 0.14, 0.08), 14, 10, mix=0.04),
+        S.blob("gold", (-0.05, 0.06, 0.41), (0.12, 0.095, 0.065), 12, 8, mix=0.02),
+        S.blob("leaf", (0.12, 0.12, 0.42), (0.058, 0.048, 0.048), 10, 8, mix=0.02),
+        S.blob("leafB", (0.03, 0.15, 0.42), (0.046, 0.040, 0.040), 10, 8, mix=0.02),
     ]
-    return out + move(rice, np.eye(3), (0.0, 0.02, 0.04))
+    return out + move(rice, np.eye(3), (0.0, 0.0, 0.04))
 
 
 def steaming_giant_steamers(n=7, r=0.22):
@@ -342,9 +351,11 @@ def shop_2_2_redesign():
     s.solid += hang(p_rc, V2.win_vertical_bakery_slats(1.18, 0.90, "woodDark"), h_rw.u, 1.10, 0.02)
     p_st = g(2)
     s.wall(p_st, **wall_m)
+    s.solid += hang(p_st, V2.wall_chalkboard_icon(0.76, 0.50, "breakfast"), s.u(p_st, 12.0, 4.0), 1.18, d=0.022)
     p_r = g(3)
     s.wall(p_r, **wall_m)
-    s.solid += hang(p_r, S.wall_fan(0.17), s.u(p_r, 13.03, 5.2), 1.26, d=0.022)
+    s.solid += hang(p_r, V2.jar_bottle_shelf_rich(0.98), s.u(p_r, 13.03, 5.1), 1.14, d=0.020)
+    s.solid += hang(p_r, S.wall_fan(0.17), s.u(p_r, 13.03, 6.7), 1.26, d=0.022)
 
     p_f = g(4)
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="woodDark")
@@ -352,7 +363,12 @@ def shop_2_2_redesign():
     h_lw = Hole(s.u(p_l, 0, 2.5), 1.26, 0.64, 1.56, 0.0, glass=True)
     s.wall(p_l, holes=[h_lw], **wall_m)
     s.solid += hang(p_l, V2.win_vertical_bakery_slats(1.22, 0.90, "woodDark"), h_lw.u, 1.10, 0.02)
-    s.solid += hang(p_l, S.shelf(0.84, [(-0.26, S.jar(0.04, 0.09, fill="red")), (0.0, S.jar(0.04, 0.09, fill="gold")), (0.26, S.bowls(4, 0.05, "trim"))]), s.u(p_l, 0, 5.4), 1.12)
+    s.solid += hang(p_l, V2.jar_bottle_shelf_rich(1.06), s.u(p_l, 0, 5.3), 1.12, d=0.020)
+    s.solid += hang(p_l, V2.vintage_wall_sconce_goose("gold"), s.u(p_l, 0, 4.1), 1.38, d=0.020)
+    V2.bunting_garland_wall(s, 0.6, 0.22, 2.8, 0.22, h=1.76, cols=("red", "gold", "trim", "wain"))
+    V2.bunting_garland_wall(s, 9.25, 0.22, 10.65, 0.22, h=1.78, cols=("gold", "wain", "red", "trim"))
+    s.solid += hang(p_b, V2.wall_chalkboard_icon(0.84, 0.56, "breakfast"), s.u(p_b, 5.6, 0), 1.22, d=0.022)
+    s.solid += hang(p_b, V2.vintage_wall_sconce_goose("gold"), s.u(p_b, 2.68, 0), 1.32, d=0.020)
     s.band([p_b, p_rc, p_st, p_r, p_l], 1.88, "woodDark")
     ends(s, ((-0.08, 8.08), (13.08, 8.08)))
 
@@ -379,7 +395,7 @@ def shop_2_2_redesign():
     V2.floor_terrazzo_clean(s, 0, 0, 11, 4, "tile", ("wain", "gold", "red", "metalDark"), 280, 221)
     V2.floor_terrazzo_clean(s, 0, 4, 13, 8, "pave", ("wain", "gold", "red", "trim"), 320, 222)
     s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0, 0), (11, 0), (11, 4), (13, 4), (13, 8), (0, 8))]), -0.0075))
-    V2.rich_street_block(s, 13, 8, z=-0.009, sides=("L", "R", "B", "F"))
+    V2.rich_street_block_v2(s, 13, 8, z=-0.009, sides=("L", "R", "B", "F"))
     s.put(B2.bicycle_24("red"), 11.8, 2.2, -0.009, 18, "out")
     s.put(S.pot_row(1.4, 2), 6.2, 8.65, -0.009, 0, "out")
     s.put(S.street_lamp(1.52), 13.7, 8.4, -0.009, 0, "out")
@@ -405,6 +421,10 @@ def shop_2_4_redesign():
     s.solid += hang(p_b, S.noren(0.96, 0.24, 3, "wain"), h_ent.u, 1.38, 0.02)
     s.solid += hang(p_b, hero_hanging_pans_rack_24(2.65), s.u(p_b, 12.6, 0), 1.28, d=0.024)
     s.solid += hang(p_b, S.menu_strips(4, 3, 0.42), s.u(p_b, 6.8, 0), 1.24, d=0.022)
+    s.solid += hang(p_b, V2.jar_bottle_shelf_rich(1.06), s.u(p_b, 5.65, 0), 1.02, d=0.020)
+    s.solid += hang(p_b, V2.wall_chalkboard_icon(0.84, 0.56, "breakfast"), s.u(p_b, 7.95, 0), 1.24, d=0.022)
+    s.solid += hang(p_b, V2.vintage_wall_sconce_goose("gold"), s.u(p_b, 0.72, 0), 1.38, d=0.020)
+    V2.bunting_garland_wall(s, 0.4, 0.20, 8.7, 0.20, h=1.74, cols=("wain", "trim", "gold", "red"))
 
     p_r = g(1)
     h_rw = Hole(s.u(p_r, 16.03, 3.8), 1.28, 0.64, 1.54, 0.0, glass=True)
@@ -424,6 +444,7 @@ def shop_2_4_redesign():
     s.solid += hang(p_s1_out, S.awning(1.48, 0.36, 0.15, 7, ("wain", "trim", "gold", "trim")), u_fw_out, 1.56, d=TH + 0.015)
     s.solid += hang(p_s1_out, S.picture(0.38, 0.28, 1), s.u(p_s1_out, 0.48, 6.03), 1.12, d=TH + 0.018)
     s.solid += hang(p_s1_out, S.menu_strips(3, 2, 0.36), s.u(p_s1_out, 2.52, 6.03), 1.12, d=TH + 0.018)
+    s.put(V2.layered_shrub_planter(1.18, "red"), 1.5, 6.45, -0.009, 0, "out")
     p_s2 = g(4)
     s.wall(p_s2, **wall_m)
     p_l = g(5)
@@ -490,7 +511,7 @@ def shop_2_4_redesign():
     V2.floor_terrazzo_clean(s, 3, 6, 9, 8, "pave", ("wain", "gold", "red", "trim"), 120, 242)
     V2.floor_soft_slabs_clean(s, 9, 0, 16, 8, "tile", "tileB", "grout", sz=0.58, seed=243)
     s.solid.append(lid("grout", np.array([s.xy(*q) for q in ((0, 0), (16, 0), (16, 8), (3, 8), (3, 6), (0, 6))]), -0.0075))
-    V2.rich_street_block(s, 16, 8, z=-0.009, sides=("L", "R", "B", "F"))
+    V2.rich_street_block_v2(s, 16, 8, z=-0.009, sides=("L", "R", "B", "F"))
     s.put(B2.tw_mailbox_24(), 16.55, 5.8, -0.009, -90, "out")
     s.put(B2.bicycle_24("water"), 17.0, 3.6, -0.009, 96, "out")
     s.put(S.street_lamp(1.52), 16.6, 8.4, -0.009, 0, "out")
@@ -509,18 +530,24 @@ def shop_2_5_unified():
     g = lambda i: s.seg[(i, "line")]
     wall_m = dict(low=("brick", 0.60), rail="trim", base="woodDark")
 
-    # Continuous back wall x=0..17: shop sash window + bulletin board + menu + schoolbag hooks + ONE big school clock!
+    # Continuous back wall x=0..17: shop sash window + bulletin board + menu + rich shelf + chalkboard + bunting + sconces + ONE big school clock!
     p_b = g(0)
     h_bw = Hole(s.u(p_b, 2.2, 0), 1.18, 0.64, 1.56, 0.0, glass=True)
     s.wall(p_b, holes=[h_bw], **wall_m)
     s.solid += hang(p_b, V2.win_campus_double_hung(1.14, 0.90, "trim", "brick"), h_bw.u, 1.10, 0.02)
     s.solid += hang(p_b, V2.campus_bulletin_board(1.42, 0.72), s.u(p_b, 5.8, 0), 1.24, d=0.024)
     s.solid += hang(p_b, S.menu_strips(4, 1, 0.42), s.u(p_b, 8.2, 0), 1.22, d=0.022)
-    s.solid += hang(p_b, B2.schoolbag_hooks_25(), s.u(p_b, 12.0, 0), 1.06, d=0.024)
-    # ONLY big campus clock on the whole level!
-    s.solid += hang(p_b, hero_school_clock_25(0.52), s.u(p_b, 15.0, 0), 1.32, d=0.026)
+    # Rich campus morning-market back wall behind JJ stall!
+    s.solid += hang(p_b, V2.jar_bottle_shelf_rich(1.06), s.u(p_b, 10.6, 0), 1.04, d=0.020)
+    s.solid += hang(p_b, B2.schoolbag_hooks_25(), s.u(p_b, 12.1, 0), 1.06, d=0.024)
+    s.solid += hang(p_b, V2.wall_chalkboard_icon(0.84, 0.56, "breakfast"), s.u(p_b, 13.55, 0), 1.22, d=0.022)
+    # ONLY big campus clock on the whole level, flanked by brass gooseneck sconces!
+    s.solid += hang(p_b, hero_school_clock_25(0.52), s.u(p_b, 15.2, 0), 1.32, d=0.026)
+    s.solid += hang(p_b, V2.vintage_wall_sconce_goose("gold"), s.u(p_b, 14.42, 0), 1.44, d=0.020)
+    s.solid += hang(p_b, V2.vintage_wall_sconce_goose("gold"), s.u(p_b, 16.02, 0), 1.44, d=0.020)
+    V2.bunting_garland_wall(s, 9.8, 0.22, 16.7, 0.22, h=1.74, cols=("red", "gold", "trim", "grass"))
 
-    # Right school gate wall: brick + green iron fence, chunky brick pillars (grounded cz!), open double wrought-iron gates!
+    # Right school gate wall: brick + green iron fence, richly dressed brick pillars, open double wrought-iron gates!
     p_r = g(1)
     h_gate = Hole(s.u(p_r, 17.03, 4.5), 1.56, -0.012, 1.72, 0.0, glass=False)
     s.wall(p_r, holes=[h_gate], low=("brick", 0.88), rail="trim", base="woodDark", tall=1.22, coping="trim")
@@ -533,10 +560,16 @@ def shop_2_5_unified():
         s.solid.append(post("grass", (fx0, fy0, 1.66), (fx0, fy1, 1.66), 0.022, 0.022, 6, k=2))
     for gz in (3.42, 5.58):
         s.put([
-            *B2.wbox_b("brick", 0.56, 0.56, 1.92, 0, 0, 0.96, 0.08),
-            *B2.wbox_b("trim", 0.66, 0.66, 0.14, 0, 0, 1.99, 0.06),
+            *B2.wbox_b("trim", 0.62, 0.62, 0.14, 0, 0, 0.07, 0.04),   # carved stone base plinth!
+            *B2.wbox_b("brick", 0.56, 0.56, 1.78, 0, 0, 1.03, 0.08),
+            *B2.wbox_b("trim", 0.59, 0.59, 0.08, 0, 0, 1.12, 0.04),   # mid brick belt trim!
+            *B2.wbox_b("trim", 0.68, 0.68, 0.14, 0, 0, 1.99, 0.06),
             *B2.wbox_b("grass", 0.44, 0.44, 0.16, 0, 0, 2.14, 0.04),
             S.blob("gold", (0, 0, 2.30), (0.10, 0.10, 0.10), 12, 8, mix=0.0),
+            # Side wrought-iron glowing pillar lantern sconce!
+            post("iron", (-0.28, 0, 1.56), (-0.42, 0, 1.56), 0.015, 0.015, 6, k=2),
+            S.blob("bulb", (-0.42, 0, 1.48), (0.068, 0.068, 0.082), 10, 8, mix=0.0),
+            S.lathe("grass", [(0.02, 0.08), (0.09, 0.0)], 10, (-0.42, 0, 1.54)),
         ], 16.92, gz, 0.0)
     for gz, yaw in ((3.72, -55), (5.28, 55)):
         leaf = [
@@ -560,15 +593,19 @@ def shop_2_5_unified():
     s.band([p_b, p_l], 1.88, "cap")
     ends(s, ((-0.08, 8.08), (17.08, 8.08)))
 
-    # Neat brick dividing column right on #(9,1) between shop & courtyard (walkway x=9,z=2..6 open!)
+    # Richly dressed brick dividing column on #(9,1) w/ plinth, chalkboard menu & brass wall sconce!
     px_d, py_d = s.xy(9.5, 1.5)
-    s.solid += B2.wbox_b("brick", 0.56, 0.56, 1.18, px_d, py_d, 0.59, 0.08)
-    s.solid += B2.wbox_b("trim", 0.64, 0.64, 0.08, px_d, py_d, 1.22, 0.04)
+    s.solid += B2.wbox_b("trim", 0.62, 0.62, 0.14, px_d, py_d, 0.07, 0.04)
+    s.solid += B2.wbox_b("brick", 0.56, 0.56, 1.04, px_d, py_d, 0.66, 0.08)
+    s.solid += B2.wbox_b("trim", 0.66, 0.66, 0.09, px_d, py_d, 1.22, 0.04)
+    s.solid += B2.wbox_b("grass", 0.44, 0.44, 0.10, px_d, py_d, 1.31, 0.04)
+    s.solid += move(V2.wall_chalkboard_icon(0.46, 0.34, "breakfast"), B2.rot_x(90), (px_d, py_d - 0.30, 0.86))
+    s.solid += move([post("iron", (0.28, 0, 0), (0.40, 0, 0.06), 0.014, 0.014, 6, k=2), S.blob("bulb", (0.40, 0, 0.0), (0.06, 0.06, 0.07), 10, 8, mix=0.0)], np.eye(3), (px_d, py_d, 1.12))
 
     for lx, lz in ((3.2, 0.42), (7.6, 0.42)):
         s.put([S.lathe("grass", [(0.02, 0.14), (0.14, 0.02)], 12, (0, 0, 1.50)), S.blob("bulb", (0, 0, 1.44), (0.075, 0.075, 0.075), 12, 8, mix=0.0), post("iron", (0, 0, 1.64), (0, 0.28, 1.72), 0.012, 0.012, 6, k=2)], lx, lz, 0.0)
 
-    # Counters: 1G2C3A4A(1..9,0), 5G6G7C(0,1..7), island(3..5,3..5), =(6,4),(8,5), LMD=(1..5,7) — T(5,7) & E(8,7) CLEAR!, PP(6..8,7), JJ(11..12,3)
+    # Counters + RICH walnut-trimmed JJ morning-market stall base pad (exact footprint 11..13, 3..4!)
     B2.curved_counter_with_rim(s, [(1, 0, 0.06), (9, 0, 0.06), (9, 1, 0.06), (1, 1, 0.06)], body="cab", top="top", rim="cap")
     B2.mount_doors(s, [(x + 0.5, 1 - 0.034 / T, 0, "drawers" if x % 2 else "double", 0.56) for x in range(1, 9)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
     B2.curved_counter_with_rim(s, [(0, 1, 0.06), (1, 1, 0.06), (1, 7, 0.06), (0, 7, 0.06)], body="cab", top="top", rim="cap")
@@ -577,51 +614,62 @@ def shop_2_5_unified():
     B2.curved_counter_with_rim(s, [(8, 5, 0.06), (9, 5, 0.06), (9, 6, 0.06), (8, 6, 0.06)], body="cab", top="top", rim="cap")
     B2.curved_counter_with_rim(s, [(1, 7, 0.06), (5, 7, 0.06), (5, 8.02, 0), (1, 8.02, 0)], body="cab", top="top", rim="cap")
     B2.curved_counter_with_rim(s, [(6, 7, 0.06), (8, 7, 0.06), (8, 8.02, 0), (6, 8.02, 0)], body="cab", top="top", rim="cap")
-    s.step([(11, 3, 0), (13, 3, 0), (13, 4, 0), (11, 4, 0)], 0.06, "grass", "wood", 0.08)
+    s.step([(11, 3, 0), (13, 3, 0), (13, 4, 0), (11, 4, 0)], 0.06, "woodDark", "wood", 0.08)
+    for cx_b, cz_b in ((11.08, 3.08), (12.92, 3.08), (11.08, 3.92), (12.92, 3.92)):
+        bx, by = s.xy(cx_b, cz_b)
+        s.solid.append(S.blob("gold", (bx, by, 0.068), (0.045, 0.045, 0.025), 10, 6, mix=0.0))
 
+    # Grouped lively breakfast-stall plaza props strictly in NON-WALKABLE # wall rims/corners!
     s.put(V2.milk_crate_stack("grass", "gold"), 0.48, 0.48, 0.0)
     s.put(V2.mop_bucket_prop("grass"), 0.48, 7.46, 0.0, 20)
-    s.put(V2.milk_crate_stack("grass", "trim"), 16.35, 7.42, 0.0, -14)
-    s.put(V2.campus_bulletin_board(0.86, 0.56), 10.2, 7.45, 0.0, 90)
-    s.put(V2.herb_planter_trough(0.95), 16.15, 0.55, 0.0, -90)
+    # Front wall # rim (r07: x=9..16): varied clusters of layered flower planters, A-frame easel, wooden bench & milk crates!
+    s.put(V2.layered_shrub_planter(1.16, "red"), 11.4, 7.52, 0.0)
+    s.put(V2.layered_shrub_planter(0.92, "petalA"), 14.5, 7.52, 0.0)
+    s.put(V2.campus_aframe_easel(), 13.0, 7.34, 0.0, 12)
+    s.put(S.umbrella_stand(), 9.48, 7.46, 0.0)
+    s.put(V2.milk_crate_stack("grass", "trim"), 16.38, 7.44, 0.0, -14)
+    # Back wall # rim (r00: x=10..16): wooden stool stack + lush blossom planter!
+    s.put(V2.layered_shrub_planter(1.06, "gold"), 16.12, 0.56, 0.0, -90)
+    s.put(S.stool_stack(4, "red", 0.23), 15.80, 7.42, 0.0, 12)
+    s.put(V2.layered_shrub_planter(0.96, "red"), 16.38, 1.85, 0.0, -90)
+    s.put(V2.layered_shrub_planter(0.96, "petalA"), 16.38, 6.42, 0.0, -90)
+    # Cute subtle cream stepping stones embedded flat guiding gate -> stall -> shop (even spacing, zero dark border!)
+    for sx_p, sz_p in ((15.6, 4.5), (14.4, 4.5), (10.3, 4.5), (12.0, 2.25), (12.0, 5.25)):
+        mx, my = s.xy(sx_p, sz_p)
+        s.solid.append(S.quad("trim", [(mx - 0.30, my - 0.22, 0.0065), (mx + 0.30, my - 0.22, 0.0065), (mx + 0.30, my + 0.22, 0.0065), (mx - 0.30, my + 0.22, 0.0065)], (0, 0, 1), 0.04))
 
-    # ONE unified floor: terrazzo shop (0..9.5) + brick campus courtyard (9.5..17)
+    # ONE unified floor: terrazzo shop (0..9.5) + WARM terracotta-brick campus plaza (9.5..17)!
     V2.floor_terrazzo_clean(s, 0, 0, 9.5, 8, "tile", ("grass", "brick", "gold", "trim"), 340, 251)
     V2.floor_brick_clean(s, 9.5, 0, 17, 8, "pave", "paveB", "paveDeep", seed=255)
     s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0, 0), (17, 0), (17, 8), (0, 8))]), -0.0075))
 
-    # WIDE seamless campus exterior around ALL 4 sides (ZERO brown/grey/pure-green empty corners!)
+    # WIDE seamless campus exterior w/ UPGRADED varied pitched-roof neighbors + fluffy 9-puff trees!
     z = -0.009
     s.out.append(ground(s, "road", [(-12, -10), (32, -10), (32, 18), (-12, 18)], z - 0.005, mix=0.06))
-    # Continuous sidewalks wrapping left, back, front, and right gate apron!
     s.out += slabs(s, [(-4.0, 9.1), (22.0, 9.1)], 1.25, z + 0.002, 0.62, slots=("paveB", "trimDeep"), seed=256)
     s.out += slabs(s, [(-1.3, 9.2), (-1.3, -1.8)], 0.95, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=257, off=-0.95)
     s.out += slabs(s, [(17.7, 11.8), (17.7, -3.0)], 1.25, z + 0.002, 0.62, slots=("paveB", "trimDeep"), seed=258)
     s.out += slabs(s, [(-3.0, -1.1), (19.0, -1.1)], 0.95, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=259)
-    # Continuous neighbor shopfronts left & behind shop + campus buildings/trees behind courtyard!
-    for i, zz in enumerate(np.arange(0.6, 8.8, 2.3)):
+    pal_w, pal_r, pal_s = ("brick", "trimDeep", "wainB"), ("grass", "gold", "brick"), ("red", "gold", "grass")
+    for i, zz in enumerate(np.arange(0.6, 8.8, 2.35)):
         px, py = s.xy(-2.65, zz)
-        col_w = ("brick", "trimDeep", "wainB")[i % 3]
-        col_r = ("grass", "gold", "brick")[i % 3]
-        hb = 1.08 + (i % 2) * 0.14
-        s.out += move([
-            *B2.wbox_b(col_w, 0.62, 2.1, hb, -0.31, 0, hb * 0.5, 0.06),
-            *B2.wbox(col_r, 0.72, 2.16, 0.08, -0.26, 0, hb + 0.04, 0.06),
-            *B2.wbox("glass", 0.06, 1.32, 0.56, 0.02, 0, 0.52, 0.0),
-        ], np.eye(3), (px, py, z))
-    for i, xx in enumerate(np.arange(0.5, 19.5, 3.2)):
-        col_w = ("trimDeep", "brick", "wainB")[i % 3]
-        col_r = ("grass", "gold", "brick")[i % 3]
-        s.put(S.shed(3.0, 1.5, 1.06 + (i % 2) * 0.14, col_w, col_r, seed=50 + i), xx, -2.25, z, 0, "out")
-    # Campus lawn strip + trees + yellow crossing on right outside gate (x=19..27)!
-    s.out.append(ground(s, "pave", [(21.2, -5.0), (29.0, -5.0), (29.0, 13.0), (21.2, 13.0)], z + 0.001, mix=0.06))
+        aw = ("grass" if i % 2 else "red", "trim", "gold", "trim")
+        s.out += move(V2._neighbor_house(pal_w[i % 3], pal_r[i % 3], aw, pal_s[i % 3], 1.02 + (i % 3) * 0.14, "L", i + 1), np.eye(3), (px, py, z))
+    for i, xx in enumerate(np.arange(0.5, 19.5, 2.9)):
+        px, py = s.xy(xx, -2.15)
+        aw = ("gold" if i % 2 else "grass", "trim", "brick", "trim")
+        s.out += move(V2._neighbor_house(pal_w[(i + 1) % 3], pal_r[(i + 2) % 3], aw, pal_s[(i + 1) % 3], 1.04 + (i % 3) * 0.14, "L", i + 11), turn(math.radians(-90)), (px, py, z))
+    # Campus park lawn + lush 9-puff trees + street shrubs + yellow crossing!
+    s.out.append(ground(s, "grass", [(21.2, -5.0), (29.0, -5.0), (29.0, 13.0), (21.2, 13.0)], z + 0.001, mix=0.14))
     for k in range(4):
         mx, my = s.xy(19.9, 3.1 + k * 0.85)
         s.out.append(S.quad("gold", [(mx - 0.62, my - 0.16, z + 0.003), (mx + 0.62, my - 0.16, z + 0.003), (mx + 0.62, my + 0.16, z + 0.003), (mx - 0.62, my + 0.16, z + 0.003)], (0, 0, 1), 0.02))
-    s.put(V2.campus_tree(1.85, 0.72), 18.6, 0.8, z, 0, "out")
-    s.put(V2.campus_tree(1.75, 0.66), 18.6, 7.6, z, 20, "out")
-    s.put(V2.campus_tree(1.90, 0.76), 22.8, 2.2, z, 35, "out")
-    s.put(V2.campus_tree(1.80, 0.70), 22.8, 6.4, z, 15, "out")
+    s.put(V2.campus_tree(1.88, 0.72), 18.6, 0.8, z, 0, "out")
+    s.put(V2.campus_tree(1.78, 0.66), 18.6, 7.6, z, 20, "out")
+    s.put(V2.campus_tree(1.94, 0.76), 22.8, 2.2, z, 35, "out")
+    s.put(V2.campus_tree(1.82, 0.70), 22.8, 6.4, z, 15, "out")
+    s.put(V2.layered_shrub_planter(1.30, "red"), 19.6, 8.8, z, 0, "out")
+    s.put(V2.layered_shrub_planter(1.10, "gold"), 12.2, 8.8, z, 0, "out")
     s.put(B2.traffic_cone_25(), 18.1, 3.05, z, 0, "out")
     s.put(B2.traffic_cone_25(), 18.1, 5.95, z, 0, "out")
     s.put(B2.bicycle_24("red"), 18.2, 2.0, z, 96, "out")
@@ -647,6 +695,9 @@ def shop_2_6_a():
     s.solid += hang(p_b, S.gateway(h_st, "woodDark"), h_st.u)
     s.solid += hang(p_b, hero_egg_crepe_griddle_sign_26(), s.u(p_b, 11.4, 6.97), 1.24, d=0.028)
     s.solid += hang(p_b, S.menu_strips(4, 5, 0.42), s.u(p_b, 14.3, 6.97), 1.22, d=0.022)
+    s.solid += hang(p_b, V2.jar_bottle_shelf_rich(1.00), s.u(p_b, 9.15, 6.97), 1.12, d=0.020)
+    s.solid += hang(p_b, V2.vintage_wall_sconce_goose("gold"), s.u(p_b, 13.05, 6.97), 1.38, d=0.020)
+    V2.bunting_garland_wall(s, 8.2, 7.20, 15.6, 7.20, h=1.74, cols=("wain", "trim", "gold", "red"))
 
     p_r = g(1)
     h_rw = Hole(s.u(p_r, 16.03, 11.2), 1.28, 0.58, 1.62, 0.0, glass=True)
@@ -656,11 +707,16 @@ def shop_2_6_a():
 
     p_f = g(2)
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="wood")
-    # 2-6 1F left wall: crisp framed doorway + framed French pickup window w/ glass reflection, wood dado & outside awning!
+    # 2-6 1F left wall: FIX doorway rail crossing h_ex! (rail=False, manual segmented rails on both sides of doorway!)
     p_l = g(3)
     h_ex = Hole(s.u(p_l, -0.03, 10.5), 1.02, -0.012, 1.44, 0.16, glass=False)
     h_pk = Hole(s.u(p_l, -0.03, 13.0), 1.46, 0.56, 1.42, 0.0, glass=True)
-    s.wall(p_l, holes=[h_ex, h_pk], **wall_m)
+    s.wall(p_l, holes=[h_ex, h_pk], low=("board", 0.58), rail=False, base="woodDark")
+    # Clean segmented wood dado rails strictly OUTSIDE the doorway opening (z=7.0..9.96 and z=11.04..15.0)!
+    for za, zb in ((7.02, 9.96), (11.04, 15.0)):
+        px_r, ya_r = s.xy(-0.01, za)
+        _, yb_r = s.xy(-0.01, zb)
+        s.solid += B2.wbox_b("wood", 0.048, abs(ya_r - yb_r), 0.038, px_r, (ya_r + yb_r) * 0.5, 0.585, 0.04)
     s.solid += hang(p_l, S.gateway(h_ex, "woodDark"), h_ex.u)
     s.solid += hang(p_l, S.noren(0.96, 0.24, 3, "wain"), h_ex.u, 1.38, 0.02)
     # Chunky wood + cream pickup window frame + upper glass reflection transom + exterior striped awning + sill!
@@ -673,16 +729,14 @@ def shop_2_6_a():
         *B2.wbox_b("trim", 0.05, 0.30, 0.09, 0.24, 0.28, 0.03, 0.04),
         *B2.wbox_b("trim", 1.48, 0.055, 0.10, 0, 0.14, 0.03, 0.04),     # transom horizontal rail
     ], h_pk.u, 0.99, 0.02)
-    # Bright crisp diagonal glass reflection glint across upper transom panes!
     px_gl, py_gl = s.xy(-0.04, 13.0)
     s.glass.append(S.quad("shine", [(px_gl, py_gl + 0.56, 1.15), (px_gl, py_gl + 0.44, 1.15), (px_gl, py_gl + 0.24, 1.40), (px_gl, py_gl + 0.36, 1.40)], (-1, 0, 0), 0.0))
     s.glass.append(S.quad("shine", [(px_gl, py_gl - 0.12, 1.15), (px_gl, py_gl - 0.24, 1.15), (px_gl, py_gl - 0.44, 1.40), (px_gl, py_gl - 0.32, 1.40)], (-1, 0, 0), 0.0))
-    # Exterior coral/cream striped awning & wood wall wainscot accents framing doorway/window!
     s.solid += hang(p_l, S.awning(1.72, 0.38, 0.15, 7, ("wain", "trim", "gold", "trim")), h_pk.u, 1.54, 0.02)
-    s.solid += hang(p_l, S.picture(0.36, 0.26, 2), s.u(p_l, -0.03, 8.65), 1.24, d=0.022)
+    s.solid += hang(p_l, V2.jar_bottle_shelf_rich(0.92), s.u(p_l, -0.03, 8.65), 1.14, d=0.020)
+    s.solid += hang(p_l, V2.vintage_wall_sconce_goose("gold"), s.u(p_l, -0.03, 11.75), 1.40, d=0.020)
     s.solid += hang(p_l, S.menu_strips(3, 1, 0.36), s.u(p_l, -0.03, 14.35), 1.22, d=0.022)
-    # Cute textured exterior wood planter box right under the pickup window outside!
-    s.put(V2.herb_planter_trough(1.18), -0.62, 13.0, -0.009, 90, "out")
+    s.put(V2.layered_shrub_planter(1.18, "petalA"), -0.62, 13.0, -0.009, 90, "out")
     s.band([p_b, p_r, p_l], 1.88, "woodDark")
     ends(s, ((-0.08, 15.08), (16.08, 15.08)))
 
@@ -708,7 +762,7 @@ def shop_2_6_a():
     R.stairs_1f_up(s, 4.06, 7.94, 7.72, 5.50, n=10, h_top=1.54)
     V2.floor_wood_planks_clean(s, 0, 7, 16, 15, "pave", "paveB", plank_w=0.28, seed=261)
     s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0, 7), (16, 7), (16, 15), (0, 15))]), -0.0075))
-    V2.rich_street_block(s, 16, 15, z=-0.009, sides=("L", "R", "F"))
+    V2.rich_street_block_v2(s, 16, 15, z=-0.009, sides=("L", "R", "F"))
     s.put(S.street_lamp(1.52), 16.6, 15.8, -0.009, 0, "out")
     s.put(S.pot_row(1.6, 5), 8.2, 15.65, -0.009, 0, "out")
     s.floor = []
