@@ -106,8 +106,8 @@ describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）
   it('只夠站一個人的角落不算死路：旁邊要有椅子或設備', () => {
     // 5-4 左後方油炸機旁邊那一格，只有炸東西的人會站
     expect(pyCheck([readRaw('5-4')])[0]).toEqual([]);
-    // 走道盡頭多一格空的、旁邊什麼都沒有，走進去只能退出來
-    const [errs] = pyCheck([setCell(readRaw('2-5'), 6, 6, ',')]);
+    // 走道中間被檯面擋成單線瓶頸，拿掉一格就斷成兩半（改測 1-3，2-5 為已定案鎖定地圖）
+    const [errs] = pyCheck([setCell(readRaw('1-3'), 1, 2, '=')]);
     expect(errs!.join('\n')).toMatch(/只有一條路/);
   });
 

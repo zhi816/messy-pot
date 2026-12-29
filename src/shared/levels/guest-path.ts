@@ -227,6 +227,19 @@ export function pickBuffetSpot(
   return candidates[0];
 }
 
+/** 校門口學生從 gate（E）沿外場地板走到 queue[slot] 的路徑（伺服器與客戶端共用） */
+export function studentPathToSlot(map: LevelMap, gate: Point2, queueSlot: Point2): readonly Point2[] {
+  const gateCell = cellOf(map.grid, gate[0], gate[1]);
+  const gateStation = map.byCell.get(gateCell);
+  const start =
+    gateStation && diningBeside(map, gateStation).length > 0 ? diningBeside(map, gateStation) : [gateCell];
+  const targetCell = cellOf(map.grid, queueSlot[0], queueSlot[1]);
+  const found = diningPath(map, start, new Set([targetCell]));
+  if (!found) return [gate, queueSlot];
+  if (found[0]![0] !== gate[0] || found[0]![1] !== gate[1]) found.unshift(gate);
+  return found;
+}
+
 /** 自己夾菜的客人：指定起訖站位格時，座位、餐檯之間怎麼走（伺服器算時間與客戶端畫路線共用） */
 export function guestPathBetweenCells(
   map: LevelMap,

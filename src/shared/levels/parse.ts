@@ -19,6 +19,9 @@ const TILES: Readonly<Record<string, StationDef>> = {
   R: { kind: 'cooler' },
   U: { kind: 'supply' },
   B: { kind: 'bowls' },
+  A: { kind: 'assemble' },
+  N: { kind: 'prep' },
+  J: { kind: 'stall' },
   Y: { kind: 'breading' },
   W: { kind: 'sink' },
   D: { kind: 'plates' },
@@ -48,7 +51,7 @@ function stationAt(def: LevelDef, ch: string): StationDef | null {
   if (ch === 'P' && (def.service === 'table' || def.service === 'buffet')) return { kind: 'counter' };
   const tile = TILES[ch];
   if (!tile) throw new Error(`關卡 ${def.id}：地圖字元「${ch}」沒有定義`);
-  if (tile.kind === 'dispenser') {
+  if (tile.kind === 'dispenser' || (ch === 'M' && def.dispensers?.[ch])) {
     const explicit = def.dispensers?.[ch];
     const menuIds = [...new Set([...def.cycle, ...(def.change?.orderCycle ?? [])].flat())];
     const items = explicit ? [...explicit] : menuIds.filter((id) => recipeById(id)?.dispense?.tile === ch);

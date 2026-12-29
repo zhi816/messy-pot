@@ -14,6 +14,7 @@ import type { ChefStats } from '../protocol.ts';
  *   t<第幾次>   PartyWire       預告中、還沒全部進門的整桌客人（只有用到的關卡才有）
  *   p           PendingCallWire 櫃檯客人拿到餐後、還沒開始指名結帳前的 2 秒仍在站位
  *   n           CallWire        正在指名結帳的客人（一次最多一位）
+ *   b           BellWire        校門口上課鐘倒數、備餐檯、攤位架與排隊學生（2-5）
  *   g           BoardWire     分數與計時
  *   m           TerrainWire   會動的地形（只有用到的關卡才有）
  */
@@ -39,7 +40,9 @@ export const BURNT: Part = 'burnt';
 export type Item =
   | { t: 'food'; p: Part }
   /** 容器（盤子、碗、紙袋、鐵盤或披薩盒）。裝了哪些料見 c；d = 用過的總數（db = 其中幾個是碗）；n = 幾個乾淨空的疊在一起；k = 'bowl' 表示碗 */
-  | { t: 'plate'; c: Part[]; d?: number; db?: number; n?: number; k?: 'bowl' };
+  | { t: 'plate'; c: Part[]; d?: number; db?: number; n?: number; k?: 'bowl' }
+  /** 從備餐檯 N 一次端起的攤位餐點（最多 carryMax=3 份） */
+  | { t: 'bundle'; r: string[] };
 
 /** 設備裡正在煮的東西。進度 = tick − k，再用 cooking.ts 換算狀態 */
 export interface Cooking {
@@ -262,6 +265,33 @@ export interface PendingCallWire {
   stand: number;
 }
 
+/** 校門口排隊或正在走過來的學生（2-5） */
+export interface BellStudentWire {
+  id: number;
+  r: string;
+  slot: number;
+  k0: number;
+  k1: number;
+  wave: number;
+}
+
+/** 校門口上課鐘、備餐檯 N、攤位架 J 與排隊學生狀態（2-5） */
+export interface BellWire {
+  wave: number;
+  warn: number;
+  at: number;
+  active: boolean;
+  total: number;
+  got: number;
+  lost: number;
+  /** 最近一次打鐘的 tick（畫面短暫顯示「打鐘！」） */
+  ring?: number;
+  prep: string[];
+  stall: string[];
+  cap: number;
+  students: BellStudentWire[];
+}
+
 export interface BoardWire {
   score: number;
   /** 關卡結束的 tick */
@@ -310,6 +340,8 @@ export interface EventMap {
   pick: { r: string };
   /** 玩家把候位組帶到某張桌子 */
   seat: { gid: number; tid: number; fit: boolean };
+  /** 上課鐘倒數開始或打鐘（2-5） */
+  bell: { wave: number; kind: 'warn' | 'ring'; lost?: number };
   /** 到桌邊點好餐 */
   ask: { r: string[] };
   /** 收到桌上的小費 */

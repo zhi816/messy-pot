@@ -32,6 +32,7 @@ import catalog from '../../../docs/levels/data/catalog.json' with { type: 'json'
 import { type Container, recipeOf } from '../recipes.ts';
 import { RULES } from '../sim/rules.ts';
 import type {
+  BellDef,
   BuffetSlotDef,
   ChangeDef,
   LevelDef,
@@ -71,6 +72,7 @@ export interface RawLevel {
   stock?: StockDef;
   soloRelief?: boolean;
   sim?: SimConfigDef;
+  bell?: BellDef;
   screens?: ScreenRect[];
   doors?: number[][];
   lane?: number[][];
@@ -174,6 +176,7 @@ export function toLevel(raw: RawLevel): LevelDef {
     ...(raw.stock ? { stock: raw.stock } : {}),
     ...(raw.soloRelief ? { soloRelief: true } : {}),
     ...(raw.sim ? { sim: raw.sim } : {}),
+    ...(raw.bell ? { bell: raw.bell } : {}),
     cycle: raw.orderCycle,
     work: generated.workSec,
     stars: Object.fromEntries(Object.entries(generated.players).map(([n, p]) => [n, p.stars])),

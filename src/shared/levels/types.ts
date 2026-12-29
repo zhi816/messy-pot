@@ -14,6 +14,9 @@ export type StationKind =
   | 'cooler' // 冷藏櫃：一格一種小菜，拿出來已裝盤，有存量
   | 'supply' // 倉庫箱架：搬一箱補對應的冷藏櫃或飲料機
   | 'bowls' // 乾淨碗架：湯和飯用碗裝
+  | 'assemble' // 組裝檯：包飯糰
+  | 'prep' // 備餐檯：點一下一次端最多 3 份（2-5）
+  | 'stall' // 攤位架：放上去讓學生自己拿（2-5，容量 6）
   | 'breading' // 沾粉碗：點一下就沾好，不用等
   | 'buffet' // 自助餐檯：存量／上限，廚師補菜、客人自己夾
   | 'plates' // 容器架：盤子、紙袋或鐵盤
@@ -100,6 +103,20 @@ export interface SimConfigDef {
   arrivalIntervalSec: Readonly<Record<string, number>>;
   patienceSec: number;
   eatSec?: number;
+}
+
+/** 校門口上課鐘與攤位設定（2-5） */
+export interface BellDef {
+  prep: readonly (readonly [number, number])[];
+  stall: readonly (readonly [number, number])[];
+  atSec: readonly number[];
+  countdownSec: number;
+  stallItems: readonly string[];
+  wave: readonly number[];
+  stallCap: number;
+  carryMax: number;
+  gate: readonly [number, number];
+  queue: readonly (readonly [number, number])[];
 }
 
 /** 一個畫面範圍：[左上欄, 左上列, 寬, 高] */
@@ -222,6 +239,8 @@ export interface LevelDef {
   soloRelief?: boolean;
   /** 關卡自訂節奏（秒數、出客間隔、耐心、吃飯時間） */
   sim?: SimConfigDef;
+  /** 校門口上課鐘與攤位（2-5） */
+  bell?: BellDef;
   /** 大場地分兩個畫面 */
   screens?: readonly ScreenRect[];
   /** 分區小門／雙畫面門墊座標 */

@@ -45,7 +45,7 @@ describe('出單排程（BENCHMARK §6）', () => {
         const want = RAW_LEVELS[i]!.generated.players[String(crew)]!;
         const plan = planLevel(level, crew);
         const name = `${level.id}／${crew} 人`;
-        if (level.seating?.mode === 'player') {
+        if (level.seating?.mode === 'player' || level.bell) {
           expect(marksFor(level, crew, want.fullScore), name).toEqual(want.stars);
           continue;
         }

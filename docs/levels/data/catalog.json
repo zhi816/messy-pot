@@ -16,6 +16,9 @@
     "R": { "kind": "cooler", "name": "冷藏櫃，一格一種小菜，拿出來已裝盤" },
     "U": { "kind": "supply", "name": "倉庫箱架，搬一箱補對應的冷藏櫃或飲料機" },
     "B": { "kind": "bowls", "name": "乾淨碗架，湯和飯用碗裝" },
+    "A": { "kind": "assemble", "name": "組裝檯，包飯糰" },
+    "N": { "kind": "prep", "name": "備餐檯，一次端起最多 3 份" },
+    "J": { "kind": "stall", "name": "攤位架，學生自己拿（容量 6）" },
     "H": { "kind": "host", "name": "門口候位區的地墊格" },
     "_": { "kind": "outside", "name": "店外街道／庭院，不能走" },
     "Y": { "kind": "breading", "name": "沾粉碗，點一下就沾好，不用等" },
@@ -42,7 +45,8 @@
     "fry": { "name": "炸", "station": "fryer", "sec": 10, "attended": false, "burns": true },
     "pour": { "name": "裝飲料", "station": "drinks", "sec": 4, "attended": false, "burns": false },
     "bake": { "name": "烤", "station": "oven", "sec": 10, "attended": false, "burns": true },
-    "bread": { "name": "沾粉", "station": "breading", "sec": 0, "attended": true, "burns": false }
+    "bread": { "name": "沾粉", "station": "breading", "sec": 0, "attended": true, "burns": false },
+    "assemble": { "name": "包飯糰", "station": "assemble", "sec": 3, "attended": true, "burns": false }
   },
   "containers": {
     "plate": { "name": "盤子", "reusable": true },
@@ -57,7 +61,8 @@
     "pork": "豬肉", "greens": "青菜", "beef": "牛肉",
     "wonton": "餛飩", "braised-pork": "滷肉", "winter-melon-tea": "冬瓜茶",
     "toast": "吐司", "radish-cake": "蘿蔔糕", "wrap": "蛋餅皮", "egg": "雞蛋", "cup": "空杯",
-    "bun": "漢堡麵包", "lettuce": "生菜",
+    "bun": "漢堡麵包", "lettuce": "生菜", "pork-floss": "肉鬆", "crepe-skin": "蛋餅皮",
+    "soy-milk": "豆漿", "black-tea": "紅茶",
     "cabbage": "高麗菜", "braised-egg": "滷味用的蛋", "fish": "魚", "chop-pork": "排骨", "tofu": "豆腐",
     "dough": "麵團", "mozzarella": "莫札瑞拉", "bacon": "培根", "mushroom": "蘑菇", "cola": "可樂",
     "potato": "馬鈴薯", "drumstick": "雞腿", "shrimp": "蝦子", "meatball": "肉丸", "edamame": "毛豆", "ice-cream": "冰淇淋"
@@ -79,6 +84,11 @@
     "egg-pancake": { "name": "蛋餅", "container": "bag", "parts": [ { "item": "wrap", "steps": ["grill"] }, { "item": "egg", "steps": ["grill"] } ] },
     "milk-tea": { "name": "奶茶", "container": "none", "parts": [ { "item": "cup", "steps": ["pour"] } ] },
     "pork-burger": { "name": "豬排漢堡", "container": "bag", "parts": [ { "item": "bun", "steps": [] }, { "item": "pork", "steps": ["grill"] }, { "item": "lettuce", "steps": ["chop"] } ] },
+    "soy-milk": { "name": "豆漿", "container": "none", "dispense": { "tile": "L", "item": "soy-milk" }, "parts": [ { "item": "soy-milk", "steps": [] } ] },
+    "black-tea": { "name": "紅茶", "container": "none", "dispense": { "tile": "M", "item": "black-tea" }, "parts": [ { "item": "black-tea", "steps": [] } ] },
+    "sandwich": { "name": "三明治", "container": "bag", "parts": [ { "item": "toast", "steps": ["grill"] }, { "item": "lettuce", "steps": ["chop"] } ] },
+    "rice-ball": { "name": "飯糰", "container": "bag", "parts": [ { "item": "rice", "steps": ["assemble"] }, { "item": "pork-floss", "steps": [] } ] },
+    "egg-crepe": { "name": "蛋餅", "container": "bag", "parts": [ { "item": "crepe-skin", "steps": ["grill"] }, { "item": "egg", "steps": ["grill"] } ] },
 
     "tray-cabbage": { "name": "炒高麗菜", "container": "pan", "batch": 2, "parts": [ { "item": "cabbage", "steps": ["chop", "stirfry"] } ] },
     "tray-egg": { "name": "滷蛋", "container": "pan", "batch": 2, "parts": [ { "item": "braised-egg", "steps": ["boil"] } ] },
@@ -128,7 +138,7 @@
     "2-2": "煎台上下各一條，左右兩邊是 2 格寬，可以繞",
     "2-3": "煎台上面那條；下面那條是 2 格寬",
     "2-4": "店裡和騎樓之間的兩個口",
-    "2-5": "轉角窗口前的凹角，不是通道",
+    "2-5": "左店面與右校門口交界兩個門洞（x=9）",
     "2-6": "後場和前場之間的三個口",
     "3-2": "中間的島上下各一條，左右兩邊是 2 格寬，可以繞",
     "3-3": "中間的島上面那條；下面那條是 2 格寬",

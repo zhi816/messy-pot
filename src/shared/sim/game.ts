@@ -12,6 +12,7 @@ import {
   guestWalkTicksForDistance,
   pathDistance,
   pickBuffetSpot,
+  studentPathToSlot,
 } from '../levels/guest-path.ts';
 import { atStation, canReach, planToStation } from '../levels/parse.ts';
 import { Terrain } from '../levels/terrain.ts';
@@ -38,6 +39,8 @@ import {
 } from './orders.ts';
 import { RULES } from './rules.ts';
 import {
+  type BellStudentWire,
+  type BellWire,
   type BoardWire,
   type BuffetStage,
   type CallWire,
@@ -212,8 +215,28 @@ interface PartyGoneState {
   until: number;
 }
 
+/** 校門口排隊或正在走過來的學生（2-5） */
+interface StudentState {
+  id: number;
+  r: string;
+  slot: number;
+  k0: number;
+  k1: number;
+  wave: number;
+}
+
+/** 進行中的上課鐘波次（2-5） */
+interface BellActiveState {
+  wave: number;
+  warn: number;
+  at: number;
+  total: number;
+  got: number;
+  lost: number;
+}
+
 /** 存檔欄位有變就加一；舊格式的局會放棄，不會載入到一半才壞 */
-const SAVE_VERSION = 11;
+const SAVE_VERSION = 12;
 
 export interface GameSave {
   v: typeof SAVE_VERSION;
@@ -238,6 +261,14 @@ export interface GameSave {
   nextArrivalTick?: number;
   seed?: number;
   rng?: number;
+  /** 校門口上課鐘與攤位（2-5） */
+  prepItems?: string[];
+  stallItems?: string[];
+  bellWaveNext?: number;
+  bellActive?: BellActiveState | null;
+  bellLastRing?: number | null;
+  students?: StudentState[];
+  nextStudentId?: number;
   score: number;
   lines: ScoreLines;
   served: number;
@@ -319,6 +350,13 @@ export class Game {
   private nextArrivalTick = 0;
   private seed = 0x51a7beef;
   private rng = 0x51a7beef;
+  private prepItems: string[] = [];
+  private stallItems: string[] = [];
+  private bellWaveNext = 0;
+  private bellActive: BellActiveState | null = null;
+  private bellLastRing: number | null = null;
+  private students: StudentState[] = [];
+  private nextStudentId = 1;
   private queue: OrderQueue = { next: 0, shift: 0, lowSince: null, taken: [0, 0] };
   private party: GameSave['party'] = { next: 0, now: null };
   private credits: BurntCredit[] = [];
@@ -448,7 +486,11 @@ export class Game {
     if (!plan) return false;
     this.leaveJob(chef);
     chef.m = plan.m;
-    chef.goal = { id: stationId, at: plan.arrive, had: this.kitchen.offers(station) };
+    chef.goal = {
+      id: stationId,
+      at: plan.arrive,
+      had: station.kind === 'prep' ? this.prepItems.length > 0 : this.kitchen.offers(station),
+    };
     chef.fence = k;
     return true;
   }
@@ -674,7 +716,150 @@ export class Game {
     this.stepShorthanded();
     this.stepCall();
     this.stepOrders();
+    this.stepBell();
     this.stepClock();
+  }
+
+  // ───────── 校門口上課鐘、備餐檯 N、攤位架 J（2-5） ─────────
+
+  private isStallDish(dish: string | null): dish is string {
+    return dish !== null && Boolean(this.level.bell?.stallItems.includes(dish));
+  }
+
+  /** 走到備餐檯 N：空手一次端最多 carryMax 份；拿單份或 bundle 則放上去（只收攤位三樣） */
+  private visitPrep(chef: ChefState, station: Station, had: boolean): void {
+    const bell = this.level.bell;
+    const at = { seat: chef.seat, id: station.id };
+    if (!bell) {
+      this.emit('nope', { why: 'wrong' }, at);
+      return;
+    }
+    if (!chef.hold) {
+      if (this.prepItems.length === 0) {
+        this.emit('nope', { why: had ? 'taken' : 'wrong' }, at);
+        return;
+      }
+      const take = this.prepItems.splice(0, bell.carryMax);
+      chef.hold = { t: 'bundle', r: take };
+      this.emit('take', {}, at);
+      return;
+    }
+    if (chef.hold.t === 'bundle') {
+      this.prepItems.push(...chef.hold.r);
+      chef.hold = null;
+      this.emit('put', {}, at);
+      return;
+    }
+    const dish = this.kitchen.dishIn(chef.hold);
+    if (!this.isStallDish(dish)) {
+      this.emit('nope', { why: 'wrong' }, at);
+      return;
+    }
+    const plated = chef.hold.t === 'plate';
+    this.prepItems.push(dish);
+    chef.hold = null;
+    if (plated && !(this.level.wash && REUSABLE[this.level.container])) this.kitchen.clean++;
+    this.emit('put', { p: dish }, at);
+  }
+
+  /** 走到攤位架 J：把 bundle 或單份放上共用架（上限 stallCap=6），放不下就留在手上 */
+  private visitStall(chef: ChefState, station: Station): void {
+    const bell = this.level.bell;
+    const at = { seat: chef.seat, id: station.id };
+    if (!bell || !chef.hold) {
+      this.emit('nope', { why: 'wrong' }, at);
+      return;
+    }
+    const space = bell.stallCap - this.stallItems.length;
+    if (chef.hold.t === 'bundle') {
+      if (space <= 0) {
+        this.emit('nope', { why: 'full' }, at);
+        return;
+      }
+      const count = Math.min(chef.hold.r.length, space);
+      const putItems = chef.hold.r.slice(0, count);
+      const remain = chef.hold.r.slice(count);
+      this.stallItems.push(...putItems);
+      chef.hold = remain.length > 0 ? { t: 'bundle', r: remain } : null;
+      this.emit('stock', { r: putItems[0]!, n: this.stallItems.length, cap: bell.stallCap }, at);
+      return;
+    }
+    const dish = this.kitchen.dishIn(chef.hold);
+    if (!this.isStallDish(dish)) {
+      this.emit('nope', { why: 'wrong' }, at);
+      return;
+    }
+    if (space <= 0) {
+      this.emit('nope', { why: 'full' }, at);
+      return;
+    }
+    const plated = chef.hold.t === 'plate';
+    this.stallItems.push(dish);
+    chef.hold = null;
+    if (plated && !(this.level.wash && REUSABLE[this.level.container])) this.kitchen.clean++;
+    this.emit('stock', { r: dish, n: this.stallItems.length, cap: bell.stallCap }, at);
+  }
+
+  private studentWalkTicksToSlot(slot: number): number {
+    const bell = this.level.bell!;
+    const qxy = bell.queue[slot] ?? bell.queue[0]!;
+    const dist = pathDistance(studentPathToSlot(this.map, bell.gate, qxy));
+    return guestWalkTicksForDistance(Math.max(1, dist));
+  }
+
+  /**
+   * 2-5 上課鐘：
+   * 1. 倒數開始（bellAt - countdownSec）一次派出該波學生從校門走進排隊格；
+   * 2. 先結算「已走到位且攤位架有貨」的學生自取（含打鐘當刻剛好放上的情況）；
+   * 3. 再檢查打鐘（tick >= bellAt），還沒拿到的學生全部離開算流失。
+   */
+  private stepBell(): void {
+    const bell = this.level.bell;
+    if (!bell) return;
+    const stallStation = this.map.stations.find((s) => s.kind === 'stall');
+    const stallId = stallStation?.id;
+    const nextSec = bell.atSec[this.bellWaveNext];
+    if (!this.bellActive && nextSec !== undefined) {
+      const bellAt = this.start + Math.round(nextSec * TICK_HZ);
+      const warnAt = bellAt - Math.round(bell.countdownSec * TICK_HZ);
+      if (this.tick >= warnAt) {
+        const wave = this.bellWaveNext++;
+        const n = bell.wave[Math.min(Math.max(this.crew, 1), bell.wave.length) - 1] ?? bell.wave[0]!;
+        this.bellActive = { wave, warn: warnAt, at: bellAt, total: n, got: 0, lost: 0 };
+        for (let i = 0; i < n; i++) {
+          const slot = i % bell.queue.length;
+          const r = bell.stallItems[Math.floor(this.nextRand() * bell.stallItems.length)]!;
+          const k0 = this.tick + i * 8;
+          const k1 = k0 + this.studentWalkTicksToSlot(slot);
+          this.students.push({ id: this.nextStudentId++, r, slot, k0, k1, wave });
+        }
+        this.emit('bell', { wave, kind: 'warn' }, stallId ? { id: stallId } : {});
+      }
+    }
+    // 先自取，確保打鐘同一 tick 剛好放到攤位架上的餐點算學生拿到
+    for (const s of [...this.students]) {
+      if (this.tick < s.k1) continue;
+      const idx = this.stallItems.indexOf(s.r);
+      if (idx < 0) continue;
+      this.stallItems.splice(idx, 1);
+      this.students = this.students.filter((x) => x !== s);
+      if (this.bellActive && this.bellActive.wave === s.wave) this.bellActive.got++;
+      this.served++;
+      this.portions++;
+      this.earn(priceOf(recipeOf(s.r)), 0);
+      this.emit('pick', { r: s.r }, stallId ? { id: stallId } : {});
+    }
+    if (this.bellActive && this.tick >= this.bellActive.at) {
+      const wave = this.bellActive.wave;
+      const left = this.students.filter((s) => s.wave === wave);
+      this.students = this.students.filter((s) => s.wave !== wave);
+      this.bellActive.lost += left.length;
+      this.missed += left.length;
+      const lost = this.bellActive.lost;
+      this.bellLastRing = this.tick;
+      this.bellActive = null;
+      this.emit('bell', { wave, kind: 'ring', lost }, stallId ? { id: stallId } : {});
+    }
   }
 
   private arrive(chef: ChefState, station: Station, had: boolean): void {
@@ -692,6 +877,14 @@ export class Game {
         return;
       }
       this.visitTable(chef, seat, had);
+      return;
+    }
+    if (station.kind === 'prep') {
+      this.visitPrep(chef, station, had);
+      return;
+    }
+    if (station.kind === 'stall') {
+      this.visitStall(chef, station);
       return;
     }
     // 這個窗口的客人還沒結帳：先收錢，手上還有菜就接著出
@@ -1080,7 +1273,8 @@ export class Game {
       }
     }
     const dirtyHeld = chef.hold?.t === 'plate' && chef.hold.d;
-    if (order && chef.hold && !dirtyHeld && this.serveBuffet(chef, table, order)) return;
+    if (order && chef.hold && chef.hold.t !== 'bundle' && !dirtyHeld && this.serveBuffet(chef, table, order))
+      return;
     if (!chef.hold && st.dirty > 0) {
       chef.hold = { t: 'plate', c: [], d: st.dirty };
       st.dirty = 0;
@@ -1142,7 +1336,7 @@ export class Game {
 
   /** 手上的東西是不是這位客人要自己去夾的菜 */
   private selfServed(order: OrderState, held: Item): boolean {
-    const parts = held.t === 'food' ? [held.p] : held.c;
+    const parts = held.t === 'food' ? [held.p] : held.t === 'plate' ? held.c : held.r;
     return order.r.some((r) => {
       const rec = recipeOf(r);
       return rec.container !== null && parts.some((p) => rec.parts.includes(p));
@@ -1581,11 +1775,14 @@ export class Game {
         for (const c of workers) c.stats.fires++;
         this.emit('out', null, { seat, id });
       } else if (st.i?.t === 'food') {
-        st.i = { t: 'food', p: `${st.i.p}+` };
+        const station = this.map.byId.get(id);
+        const nextP = station?.kind === 'assemble' ? `${st.i.p}~` : `${st.i.p}+`;
+        st.i = { t: 'food', p: nextP };
         if (workers[0]) workers[0].stats.cut++;
         this.emit('cut', { p: st.i.p }, { seat, id });
       } else if (st.i?.t === 'plate' && !st.i.d && st.i.c.length === 1) {
-        const cut = `${st.i.c[0]!}+`;
+        const station = this.map.byId.get(id);
+        const cut = station?.kind === 'assemble' ? `${st.i.c[0]!}~` : `${st.i.c[0]!}+`;
         st.i = { ...st.i, c: [cut] };
         if (workers[0]) workers[0].stats.cut++;
         this.emit('cut', { p: cut }, { seat, id });
@@ -2383,6 +2580,8 @@ export class Game {
       this.orders.length === 0 &&
       this.arrivals.length === 0 &&
       this.hostQueue.length === 0 &&
+      this.students.length === 0 &&
+      this.bellWaveNext >= (this.level.bell?.atSec.length ?? 0) &&
       this.party.now === null &&
       this.call === null &&
       this.tooLate(now);
@@ -2423,6 +2622,13 @@ export class Game {
 
   private dropNow(chef: ChefState): void {
     if (!chef.hold) return;
+    if (chef.hold.t === 'bundle') {
+      this.prepItems.push(...chef.hold.r);
+      chef.hold = null;
+      const prepSt = this.map.stations.find((s) => s.kind === 'prep');
+      this.emit('put', {}, { seat: chef.seat, ...(prepSt ? { id: prepSt.id } : {}) });
+      return;
+    }
     const spot = this.freeCounter(chef);
     if (!spot) return;
     this.kitchen.at(spot.id).i = chef.hold;
@@ -2473,6 +2679,7 @@ export class Game {
       | PartyWire
       | PendingCallWire
       | CallWire
+      | BellWire
       | BoardWire
       | TerrainWire
     > = {};
@@ -2583,6 +2790,36 @@ export class Game {
     } else if (this.call && this.call.stand !== undefined) {
       out.p = { id: this.call.id ?? 0, stand: this.call.stand };
     }
+    if (this.level.bell) {
+      const bell = this.level.bell;
+      const nextSec = bell.atSec[this.bellWaveNext];
+      const active = this.bellActive;
+      const wave = active ? active.wave : this.bellWaveNext;
+      const at = active
+        ? active.at
+        : nextSec !== undefined
+          ? this.start + Math.round(nextSec * TICK_HZ)
+          : this.start + this.length;
+      const warn = active ? active.warn : at - Math.round(bell.countdownSec * TICK_HZ);
+      const students: BellStudentWire[] = this.students.map((s) => ({ ...s }));
+      const wire: BellWire = {
+        wave,
+        warn,
+        at,
+        active: active !== null,
+        total: active?.total ?? 0,
+        got: active?.got ?? 0,
+        lost: active?.lost ?? 0,
+        ...(this.bellLastRing !== null && this.tick - this.bellLastRing < 3 * TICK_HZ
+          ? { ring: this.bellLastRing }
+          : {}),
+        prep: [...this.prepItems],
+        stall: [...this.stallItems],
+        cap: bell.stallCap,
+        students,
+      };
+      out.b = wire;
+    }
     const board: BoardWire = {
       score: this.score,
       end: this.start + this.length,
@@ -2627,7 +2864,7 @@ export class Game {
       ...(this.kitchen.coolerPlates > 0 ? { coolerPlates: this.kitchen.coolerPlates } : {}),
       orders: this.orders,
       arrivals: this.arrivals,
-      ...(this.isPlayerSeating
+      ...(this.isPlayerSeating || this.level.bell
         ? {
             hostQueue: this.hostQueue,
             seatedGroups: this.seatedGroups,
@@ -2635,6 +2872,17 @@ export class Game {
             nextArrivalTick: this.nextArrivalTick,
             seed: this.seed,
             rng: this.rng,
+          }
+        : {}),
+      ...(this.level.bell
+        ? {
+            prepItems: this.prepItems,
+            stallItems: this.stallItems,
+            bellWaveNext: this.bellWaveNext,
+            bellActive: this.bellActive,
+            bellLastRing: this.bellLastRing,
+            students: this.students,
+            nextStudentId: this.nextStudentId,
           }
         : {}),
       score: this.score,
@@ -2690,6 +2938,13 @@ export class Game {
     game.nextGroupId = d.nextGroupId ?? 1;
     game.nextArrivalTick = d.nextArrivalTick ?? 0;
     if (d.rng !== undefined) game.rng = d.rng;
+    game.prepItems = d.prepItems ?? [];
+    game.stallItems = d.stallItems ?? [];
+    game.bellWaveNext = d.bellWaveNext ?? 0;
+    game.bellActive = d.bellActive ?? null;
+    game.bellLastRing = d.bellLastRing ?? null;
+    game.students = d.students ?? [];
+    game.nextStudentId = d.nextStudentId ?? 1;
     game.call = d.call;
     game.lastCall = d.lastCall;
     game.ground = d.terrain;

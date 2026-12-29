@@ -182,6 +182,13 @@ export class Kitchen {
     if (st.fire) return { do: 'work' };
     const { hold } = hands;
     if (!hold) return this.withEmptyHands(hands, station, st, tick, expected);
+    if (hold.t === 'bundle') {
+      if (station.kind === 'trash') {
+        hands.hold = null;
+        return { do: 'trash' };
+      }
+      return nope();
+    }
     if (hold.t === 'food') return this.withFood(hands, hold.p, station, st, tick);
     return hold.d
       ? this.withDirty(hands, hold.d, hold.db ?? 0, station, st)
@@ -271,6 +278,7 @@ export class Kitchen {
         return { do: 'take' };
       }
       case 'board':
+      case 'assemble':
         return st.w ? { do: 'work' } : pickUp();
       case 'stove': {
         if (!st.cook) return gone;
@@ -398,6 +406,15 @@ export class Kitchen {
             st.i = null;
             return { do: 'take', p: inHand };
           }
+        }
+        return nope();
+      }
+      case 'assemble': {
+        if (!st.i) {
+          if (!this.menu.canAssemble(p)) return nope('wrong');
+          put();
+          st.w = { d: 0, n: RULES.assembleTicks };
+          return { do: 'work', put: p };
         }
         return nope();
       }
@@ -568,13 +585,19 @@ export class Kitchen {
       case 'belt':
       case 'plates':
       case 'bowls':
-      case 'board': {
+      case 'board':
+      case 'assemble': {
         const item = st.i;
         if (!item) {
-          if (station.kind === 'board') {
-            if (held.c.length !== 1 || !this.menu.canCut(held.c[0]!)) return nope();
+          if (station.kind === 'board' || station.kind === 'assemble') {
+            const isAsm = station.kind === 'assemble';
+            if (
+              held.c.length !== 1 ||
+              !(isAsm ? this.menu.canAssemble(held.c[0]!) : this.menu.canCut(held.c[0]!))
+            )
+              return nope();
             st.i = held;
-            st.w = { d: 0, n: RULES.cutTicks };
+            st.w = { d: 0, n: isAsm ? RULES.assembleTicks : RULES.cutTicks };
             hands.hold = null;
             return { do: 'work', put: held.c[0]! };
           }
@@ -590,7 +613,7 @@ export class Kitchen {
           return { do: 'plate' };
         }
         // 兩個容器各裝一半：併到手上這個
-        if (item.d || !add(item.c)) return nope();
+        if (item.t !== 'plate' || item.d || !add(item.c)) return nope();
         st.i = plate([], item.k);
         return { do: 'plate' };
       }
@@ -678,7 +701,7 @@ export class Kitchen {
 
   /** 手上這樣東西是哪一道菜 */
   dishIn(item: Item | null): string | null {
-    if (!item) return null;
+    if (!item || item.t === 'bundle') return null;
     if (item.t === 'food') return isBoxPart(item.p) ? null : this.menu.directDish(item.p);
     return item.d ? null : this.menu.dishOf(item.c, this.hasBowls ? kindOf(item) : undefined);
   }

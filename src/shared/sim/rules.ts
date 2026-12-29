@@ -29,6 +29,7 @@ export const RULES = {
   autoWork: true,
 
   cutTicks: sec(station.chop),
+  assembleTicks: sec(3),
   washTicks: sec(station.wash),
   douseTicks: sec(station.extinguish),
   cookTicks: sec(station.cook),

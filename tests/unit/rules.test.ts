@@ -262,7 +262,7 @@ describe('最後一張單', () => {
 
 describe('訂單的細節', () => {
   it('趕時間的客人耐心比較短', () => {
-    const l = level('2-5');
+    const l = level('2-6');
     expect(l.hurryEvery).toBeGreaterThan(0);
     const b = new Bench({ ...l, teach: false }, 4);
     const seen = new Map<string, OrderWire>();

@@ -50,13 +50,25 @@ export function averageWork(level: LevelDef, half: 0 | 1, crew: number): number 
   return cycle.reduce((sum, o) => sum + orderWork(level, o), 0) / cycle.length;
 }
 
-/** 出單間隔秒數 = W平均 ÷ (人數效率 × 負載) */
-export const orderInterval = (level: LevelDef, crew: number, half: 0 | 1 = 0): number =>
-  averageWork(level, half, crew) /
-  (RULES.power(crew) * RULES.stage(level.index).load * (level.loadAdjust?.[String(crew)] ?? 1));
+/** 出單間隔秒數 = W平均 ÷ (人數效率 × 負載)；關卡有 sim.arrivalIntervalSec 時優先使用（單人減壓再 ×1.2） */
+export const orderInterval = (level: LevelDef, crew: number, half: 0 | 1 = 0): number => {
+  const simMap = level.sim?.arrivalIntervalSec;
+  if (simMap) {
+    const base = simMap[String(crew)] ?? simMap['2'] ?? 20;
+    return base * (level.soloRelief && crew === 1 ? 1.2 : 1);
+  }
+  return (
+    averageWork(level, half, crew) /
+    (RULES.power(crew) * RULES.stage(level.index).load * (level.loadAdjust?.[String(crew)] ?? 1))
+  );
+};
 
-/** 耐心秒數 = clamp(2.5 × W, 45, 150) × 這一關的耐心係數（趕時間的客人再乘一次；這關有寫 patienceAdjust 就再乘那個人數的倍數） */
+/** 耐心秒數 = clamp(2.5 × W, 45, 150) × 這一關的耐心係數（關卡有 sim.patienceSec 時優先使用，單人減壓再 ×1.3） */
 export function patienceSeconds(work: number, level: LevelDef, hurry = false, crew = 0): number {
+  if (level.sim) {
+    const solo = level.soloRelief && crew === 1 ? 1.3 : 1;
+    return level.sim.patienceSec * solo * (hurry ? RULES.hurryFactor : 1);
+  }
   const { timesWork, minSec, maxSec } = RULES.patience;
   const base = Math.min(Math.max(timesWork * work, minSec), maxSec);
   const adjust = level.patienceAdjust?.[String(crew)] ?? 1;
@@ -167,17 +179,18 @@ export function planLevel(level: LevelDef, crew: number): LevelPlan {
     max += price + tipFor(price, 1).tip;
     at.push(t);
   };
-  const prep = prepSeconds(level, crew);
-  const sizes = crewTimetable(level) ? batchSizes(level, crew) : [1];
-  for (let i = 0; i < RULES.opening(crew); i++) put(prep + i * (prep ? DOOR_GAP_SEC : 0));
-  let last = prep;
-  for (let t = prep, batch = 0; ; batch++) {
+  const prep = level.bell ? 0 : prepSeconds(level, crew);
+  const sizes = level.bell ? [1] : crewTimetable(level) ? batchSizes(level, crew) : [1];
+  for (let i = 0; i < (level.bell ? 1 : RULES.opening(crew)); i++)
+    put(level.bell ? 2 : prep + i * (prep ? DOOR_GAP_SEC : 0));
+  let last = level.bell ? 2 : prep;
+  for (let t = last, batch = 0; ; batch++) {
     const n = sizes[batch % sizes.length]!;
     const rush = level.rush?.find((r) => t >= r.fromSec && t < r.toSec)?.gapFactor ?? 1;
     // 前慢後湧（問題 13）：批次間隔前半段乘 0.95（只比原間隔密 5%，相對慢慢來）、
     // 後半段乘 0.75（密 25%，一波波湧進）；備料吃掉開頭的時間，靠後半加密補回，
     // 總人數大致不變。沒有備料的關卡（台灣主題）乘 1，原樣不動。
-    const pace = prep && t < level.seconds / 2 ? 0.95 : prep ? 0.75 : 1;
+    const pace = level.bell ? 1 : prep && t < level.seconds / 2 ? 0.95 : prep ? 0.75 : 1;
     t += gap[halfAt(t)] * n * rush * pace;
     if (t > level.seconds - Math.max(RULES.lastOrderSec, averageWork(level, halfAt(t), crew))) break;
     for (let k = 0; k < n; k++) put(t + k * (prep ? DOOR_GAP_SEC : 0));

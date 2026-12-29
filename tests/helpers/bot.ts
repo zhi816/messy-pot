@@ -3,6 +3,7 @@ import { cellOf, standCells } from '../../src/shared/grid.ts';
 import type { LevelDef, LevelMap, Station } from '../../src/shared/levels/types.ts';
 import {
   cookedPart,
+  isAssembled,
   isBreaded,
   isCut,
   parsePart,
@@ -13,6 +14,7 @@ import {
 import { heatState, isReady, Menu } from '../../src/shared/sim/cooking.ts';
 import { BOX_PREFIX, isBoxPart } from '../../src/shared/sim/kitchen.ts';
 import {
+  type BellWire,
   BURNT,
   type CallWire,
   type ChefWire,
@@ -137,6 +139,7 @@ class Turn {
   private readonly seats = new Map<ChefWire, number>();
   private readonly orders: OrderWire[] = [];
   private readonly call: CallWire | undefined;
+  private readonly bell: BellWire | undefined;
   private readonly hasBowls: boolean;
   /** 別人正要去或正在用的工作站 */
   private readonly busy = new Set<string>();
@@ -165,6 +168,7 @@ class Turn {
     }
     this.orders.sort((a, b) => (a.d ?? a.b + a.n) - (b.d ?? b.b + b.n) || a.b - b.b);
     this.call = view.entities.get('n') as unknown as CallWire | undefined;
+    this.bell = view.entities.get('b') as unknown as BellWire | undefined;
     this.hasBowls = menu.dishes.some((d) => d.container === 'bowl');
     this.dishes = this.allocate();
   }
@@ -220,6 +224,8 @@ class Turn {
       if (!i) return;
       if (i.t === 'food') {
         if (!isBoxPart(i.p)) foods.push({ x: i.p, at });
+      } else if (i.t === 'bundle') {
+        return;
       } else if (!i.d && (i.c.length > 0 || at === null))
         plates.push({ x: i.c, at, k: i.k === 'bowl' ? 'bowl' : 'plate' });
       else if (!i.d && i.c.length === 0 && at)
@@ -397,12 +403,14 @@ class Turn {
                 asm: { base: asmDef.base, process: asmDef.process, built, todo },
               };
             }
-            if (!process && !isCut(item) && !isBreaded(item)) return { ...none, ready: 'box' as const };
+            if (!process && !isCut(item) && !isBreaded(item) && !isAssembled(item))
+              return { ...none, ready: 'box' as const };
             const pre = isBreaded(item) ? item.slice(0, -1) : item;
-            const raw = pre.replace(/\+$/, '');
+            const raw = pre.replace(/[~+]$/, '');
             const stage =
               (process && take(foods, (f) => f.x === item)) ||
               (isBreaded(item) && take(foods, (f) => f.x === pre)) ||
+              (isAssembled(item) && take(foods, (f) => f.x === pre)) ||
               take(foods, (f) => f.x === raw);
             if (stage) return { ...none, stage: stage.at };
             return { ...none, missing: true };
@@ -479,6 +487,12 @@ class Turn {
     if (this.call && (this.call.seat === this.seat || this.call.seat === null)) return this.call.at;
     if (!h) return this.emptyHanded();
     if (h.t === 'food') return this.withFood(h.p);
+    if (h.t === 'bundle')
+      return (
+        (this.bell && this.bell.stall.length < this.bell.cap
+          ? this.nearest((s) => s.kind === 'stall', true)
+          : null) ?? this.nearest((s) => s.kind === 'prep', true)
+      );
     if (h.d) return this.nearest((s) => s.kind === 'sink', true) ?? this.counter();
     // 端著一疊洗好的：放回碗架或盤架，沒有就找空檯面
     if (h.n) {
@@ -615,7 +629,33 @@ class Turn {
       );
     }
     const direct = this.menu.directDish(p);
-    if (direct) return this.deliverTo(direct) ?? this.putAway();
+    if (direct) {
+      const wanted = this.deliverTo(direct);
+      if (wanted) return wanted;
+      if (this.bell && this.view.level.bell?.stallItems.includes(direct)) {
+        const space = this.bell.stall.length < this.bell.cap;
+        const onStall = this.bell.stall.filter((x) => x === direct).length;
+        const onPrep = this.bell.prep.filter((x) => x === direct).length;
+        const maxWant = this.bell.active
+          ? this.bell.students.filter((st) => st.r === direct).length
+          : Math.max(1, Math.floor(this.bell.cap / this.view.level.bell.stallItems.length));
+        if (onStall + onPrep < maxWant) {
+          if (this.bell.active && space && onStall < maxWant) {
+            const stall = this.nearest((s) => s.kind === 'stall', true);
+            if (stall) return stall;
+          }
+          if (this.bell.prep.length < 6) {
+            const prep = this.nearest((s) => s.kind === 'prep', true);
+            if (prep) return prep;
+          }
+          if (space && onStall < maxWant) {
+            const stall = this.nearest((s) => s.kind === 'stall', true);
+            if (stall) return stall;
+          }
+        }
+      }
+      return this.putAway();
+    }
     if (this.view.level.service === 'buffet') {
       const slot = this.nearest((s, st) => {
         if (s.kind !== 'buffet' || !st.buf || st.buf.next || st.buf.stock >= st.buf.cap) return false;
@@ -626,6 +666,10 @@ class Turn {
     if (this.menu.canBread(p)) {
       const bowl = this.nearest((s) => s.kind === 'breading');
       if (bowl) return bowl;
+    }
+    if (this.menu.canAssemble(p)) {
+      const asm = this.nearest((s, st) => s.kind === 'assemble' && !st.i);
+      if (asm) return asm;
     }
     const needed = this.dishes.filter((d) => d.recipe.parts.includes(p));
     const plate = needed.find((d) => d.plate?.at && d.recipe.container && !d.plate.x.includes(p));
@@ -670,6 +714,9 @@ class Turn {
         } else if (item === `${p}+` || (isBreaded(item) && item.slice(0, -1) === `${p}+`)) {
           const board = this.nearest((s, st) => s.kind === 'board' && !st.i);
           if (board) return board;
+        } else if (item === `${p}~`) {
+          const asm = this.nearest((s, st) => s.kind === 'assemble' && !st.i);
+          if (asm) return asm;
         }
       }
       void recipe;
@@ -696,6 +743,11 @@ class Turn {
     if (c.length === 1 && this.menu.canCut(c[0]!)) {
       const board = this.nearest((s, st) => s.kind === 'board' && !st.i);
       if (board) return board;
+      return this.counter();
+    }
+    if (c.length === 1 && this.menu.canAssemble(c[0]!)) {
+      const asm = this.nearest((s, st) => s.kind === 'assemble' && !st.i);
+      if (asm) return asm;
       return this.counter();
     }
     const dish = c.length > 0 ? this.menu.dishOf(c, this.hasBowls ? kind : undefined) : null;
@@ -793,7 +845,9 @@ class Turn {
     // 快燒焦了：先盛起來
     const hot = this.nearest((s, st) => heat(s, st) === 'warn');
     if (hot) return hot;
-    const half = this.nearest((s, st) => s.kind === 'board' && st.w !== undefined && st.w.k === undefined);
+    const half = this.nearest(
+      (s, st) => (s.kind === 'board' || s.kind === 'assemble') && st.w !== undefined && st.w.k === undefined,
+    );
     if (half) return half;
     // 做到一半的料拿去下一站
     for (const { rest } of this.dishes) {
@@ -833,6 +887,8 @@ class Turn {
           if (process && this.freeStove(process, item)) return stage.id;
         } else if (this.menu.canBread(p)) {
           return stage.id;
+        } else if (this.menu.canAssemble(p)) {
+          if (this.stations.some((s) => s.kind === 'assemble' && !this.at(s).i)) return stage.id;
         } else if (this.freeBoard()) return stage.id;
       }
     }
@@ -855,12 +911,21 @@ class Turn {
         }
         const { process, item } = parsePart(part);
         const pre = isBreaded(item) ? item.slice(0, -1) : item;
+        const needAsm = item.endsWith('~');
         const needBoard = isCut(item) || isCut(pre);
-        if (needBoard ? !this.freeBoard() : isBreaded(item) ? false : !this.freeStove(process!, item)) {
+        if (
+          needAsm
+            ? !this.stations.some((s) => s.kind === 'assemble' && !this.at(s).i)
+            : needBoard
+              ? !this.freeBoard()
+              : isBreaded(item)
+                ? false
+                : !this.freeStove(process!, item)
+        ) {
           blocked = true;
           continue;
         }
-        const raw = pre.replace(/\+$/, '');
+        const raw = pre.replace(/[~+]$/, '');
         const box = this.nearest((s) => s.kind === 'box' && s.item === raw, true);
         if (box) return box;
       }
@@ -888,6 +953,45 @@ class Turn {
     if (lowStock) {
       const sup = this.nearest((s) => s.kind === 'supply' && s.stock?.item === lowStock.stock?.item, true);
       if (sup) return sup;
+    }
+    // 上課鐘關卡（2-5）：備餐搬上攤位或提前準備豆漿
+    if (this.bell && this.view.level.bell) {
+      const space = this.bell.cap - this.bell.stall.length;
+      const waveSoon =
+        this.bell.active ||
+        (this.bell.wave < this.view.level.bell.atSec.length && this.bell.warn - tick <= 35 * 20);
+      if (waveSoon && space > 0 && this.bell.prep.length > 0) {
+        const prep = this.nearest((s) => s.kind === 'prep');
+        if (prep) return prep;
+      }
+      if (this.bell.active && space > 0) {
+        const wantDrink = this.bell.students.find((st) => {
+          if (
+            this.bell!.stall.filter((x) => x === st.r).length >=
+            this.bell!.students.filter((z) => z.r === st.r).length
+          )
+            return false;
+          const r = recipeOf(st.r);
+          return r.dispense && this.view.level.bell!.stallItems.includes(st.r);
+        });
+        if (wantDrink) {
+          const disp = this.nearest(
+            (s) =>
+              s.kind === 'dispenser' && ((s.items?.includes(wantDrink.r) ?? false) || s.item === wantDrink.r),
+            true,
+          );
+          if (disp) return disp;
+        }
+      }
+      if (waveSoon && this.bell.stall.length + this.bell.prep.length < Math.min(2, this.bell.cap)) {
+        const disp = this.nearest(
+          (s) =>
+            s.kind === 'dispenser' &&
+            this.view.level.bell!.stallItems.some((d) => s.item === d || (s.items?.includes(d) ?? false)),
+          true,
+        );
+        if (disp) return disp;
+      }
     }
     return null;
   }

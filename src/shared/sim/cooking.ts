@@ -3,6 +3,7 @@ import {
   type Container,
   INGREDIENTS,
   ingredientOf,
+  isAssembled,
   isBreaded,
   isCut,
   mixParts,
@@ -55,6 +56,7 @@ export class Menu {
   private readonly batches = new Map<string, number>();
   private readonly cuts = new Set<Part>();
   private readonly breads = new Set<Part>();
+  private readonly assembles = new Set<Part>();
 
   constructor(level: LevelDef) {
     const ids = new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat());
@@ -67,6 +69,8 @@ export class Menu {
             const pre = piece.slice(0, -1);
             this.breads.add(pre);
             if (isCut(pre)) this.cuts.add(ingredientOf(pre));
+          } else if (isAssembled(piece)) {
+            this.assembles.add(ingredientOf(piece));
           } else if (isCut(piece)) {
             this.cuts.add(ingredientOf(piece));
           }
@@ -81,6 +85,11 @@ export class Menu {
   /** 生的、而且菜單裡有切過的寫法 */
   canCut(p: Part): boolean {
     return p in INGREDIENTS && this.cuts.has(p);
+  }
+
+  /** 生的、而且菜單裡要在組裝檯 A 包的食材（例如飯糰白飯） */
+  canAssemble(p: Part): boolean {
+    return p in INGREDIENTS && this.assembles.has(p);
   }
 
   /** 這份料在菜單裡下一步是不是沾粉 */
