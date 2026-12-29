@@ -1,0 +1,124 @@
+{
+  "id": "1-1",
+  "venue": "alley-diner",
+  "index": 1,
+  "name": "第一碗湯",
+  "size": [
+    10,
+    6
+  ],
+  "grid": [
+    "#1C=2S#___",
+    "S.....#___",
+    "=..C..#LP#",
+    "S........P",
+    "B........P",
+    "#T=C=##E##"
+  ],
+  "crates": {
+    "1": "wonton",
+    "2": "scallion"
+  },
+  "spawns": [
+    [
+      4,
+      1
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      7,
+      3
+    ],
+    [
+      6,
+      4
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      10,
+      6
+    ]
+  ],
+  "features": {
+    "wash": false,
+    "fire": false
+  },
+  "teaches": "第一次用碗裝湯，冬瓜茶機自己會裝。四人：兩人煮餛飩湯、一人切蔥盛碗、一人倒茶出餐。差別：第一關，只學湯和飲料。",
+  "shape": "街角倒 L 湯攤：右上缺角，櫃檯在右邊",
+  "drinks": {
+    "L": "winter-melon-tea"
+  },
+  "orderCycle": [
+    [
+      "winter-melon-tea"
+    ],
+    [
+      "wonton-soup"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "seating": {
+    "mode": "auto",
+    "merge": false,
+    "groups": {
+      "1": 1
+    }
+  },
+  "sim": {
+    "levelSec": 180,
+    "arrivalIntervalSec": {
+      "1": 34,
+      "2": 14,
+      "3": 7.5,
+      "4": 6
+    },
+    "patienceSec": 60
+  },
+  "service": "counter",
+  "stars": {
+    "1": {
+      "thresholds": [
+        60,
+        105,
+        190
+      ],
+      "fullScore": 225,
+      "fallback": true,
+      "violated": [
+        "一般玩家拿 3★ 有 40%（要 ≤35%）"
+      ]
+    },
+    "2": {
+      "thresholds": [
+        180,
+        295,
+        470
+      ],
+      "fullScore": 595
+    },
+    "3": {
+      "thresholds": [
+        300,
+        495,
+        810
+      ],
+      "fullScore": 995
+    },
+    "4": {
+      "thresholds": [
+        390,
+        650,
+        1135
+      ],
+      "fullScore": 1305
+    }
+  }
+}

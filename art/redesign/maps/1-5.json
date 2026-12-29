@@ -1,0 +1,492 @@
+{
+  "id": "1-5",
+  "venue": "alley-diner",
+  "index": 5,
+  "name": "樓中樓",
+  "size": [
+    16,
+    15
+  ],
+  "grid": [
+    "#1C2S3####L##E##",
+    "S......=,,,,,,H#",
+    "4..SC..,,,,th,H#",
+    "S......=,h,,,,H#",
+    "5..CS..=,t,,,,H#",
+    "C......,,h,th,,U",
+    "T..WBD.=,,,,,,,#",
+    "#VV########XXXX#",
+    "R,,,,,,,,,,,,,,#",
+    "C,hhh,,,,,,,h,,L",
+    "R,ttt,,,,,,,t,,#",
+    "C,hhh,,hh,,,h,,#",
+    "#,,,,,,tt,,,,,,#",
+    "##U#U,,hh,,,,,,U",
+    "____#=###=######"
+  ],
+  "crates": {
+    "1": "wonton",
+    "2": "scallion",
+    "3": "noodle",
+    "4": "rice",
+    "5": "braised-pork"
+  },
+  "spawns": [
+    [
+      5,
+      3
+    ],
+    [
+      11,
+      4
+    ],
+    [
+      1,
+      9
+    ],
+    [
+      6,
+      12
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      16,
+      8
+    ],
+    [
+      0,
+      7,
+      16,
+      8
+    ]
+  ],
+  "doors": [
+    [
+      11,
+      7
+    ],
+    [
+      12,
+      7
+    ],
+    [
+      13,
+      7
+    ],
+    [
+      14,
+      7
+    ]
+  ],
+  "zones": [
+    {
+      "name": "1F",
+      "cell": [
+        13,
+        3
+      ]
+    },
+    {
+      "name": "2F",
+      "cell": [
+        11,
+        10
+      ]
+    }
+  ],
+  "features": {
+    "wash": true,
+    "fire": false
+  },
+  "teaches": "樓上樓下都有桌，帶位要決定往上還往下送。四人：一人樓下帶位、一人樓上收桌送冷盤、兩人樓下煮。差別：多了上下樓與菜梯。",
+  "floors": [
+    {
+      "name": "1F",
+      "screen": 0
+    },
+    {
+      "name": "2F",
+      "screen": 1
+    }
+  ],
+  "sharedSeam": {
+    "shared": "列 y=7",
+    "cells": [
+      {
+        "at": [
+          0,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          1,
+          7
+        ],
+        "symbol": "V",
+        "role": "送菜梯"
+      },
+      {
+        "at": [
+          2,
+          7
+        ],
+        "symbol": "V",
+        "role": "送菜梯"
+      },
+      {
+        "at": [
+          3,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          4,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          5,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          6,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          7,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          8,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          9,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          10,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          11,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          12,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          13,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          14,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          15,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      }
+    ]
+  },
+  "shape": "兩層樓：1F 左廚右小桌，2F 桌子錯開擺，冷藏櫃和倉庫都在左側，樓梯在右",
+  "drinks": {
+    "L": "winter-melon-tea"
+  },
+  "orderCycle": [
+    [
+      "winter-melon-tea"
+    ],
+    [
+      "wonton-soup"
+    ],
+    [
+      "cucumber-salad"
+    ],
+    [
+      "dry-noodles"
+    ],
+    [
+      "braised-pork-rice"
+    ],
+    [
+      "century-egg-tofu"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "tables": [
+    {
+      "kind": "solo",
+      "at": [
+        11,
+        2
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1,
+      "floor": "1F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        9,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "1F"
+    },
+    {
+      "kind": "solo",
+      "at": [
+        11,
+        5
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1,
+      "floor": "1F"
+    },
+    {
+      "kind": "long",
+      "at": [
+        2,
+        10
+      ],
+      "size": [
+        3,
+        1
+      ],
+      "seats": 6,
+      "floor": "2F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        12,
+        10
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "2F"
+    },
+    {
+      "kind": "long",
+      "at": [
+        7,
+        12
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4,
+      "floor": "2F"
+    }
+  ],
+  "seating": {
+    "mode": "player",
+    "merge": false,
+    "host": [
+      [
+        14,
+        1
+      ],
+      [
+        14,
+        2
+      ],
+      [
+        14,
+        3
+      ],
+      [
+        14,
+        4
+      ]
+    ],
+    "groups": {
+      "1": 0.25,
+      "2": 0.4,
+      "4": 0.23,
+      "6": 0.12
+    },
+    "queueMax": 4,
+    "maxGroups": [
+      2,
+      3,
+      5,
+      6
+    ],
+    "fitTipBonus": 0.3,
+    "dirtyLocks": true
+  },
+  "stock": {
+    "start": 3,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
+    "perBox": 3,
+    "pairs": [
+      {
+        "station": [
+          10,
+          0
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          15,
+          5
+        ]
+      },
+      {
+        "station": [
+          0,
+          8
+        ],
+        "item": "cucumber-salad",
+        "supply": [
+          2,
+          13
+        ]
+      },
+      {
+        "station": [
+          0,
+          10
+        ],
+        "item": "century-egg-tofu",
+        "supply": [
+          4,
+          13
+        ]
+      },
+      {
+        "station": [
+          15,
+          9
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          15,
+          13
+        ]
+      }
+    ]
+  },
+  "soloRelief": true,
+  "sim": {
+    "levelSec": 240,
+    "arrivalIntervalSec": {
+      "1": 32,
+      "2": 28,
+      "3": 19,
+      "4": 14
+    },
+    "patienceSec": 115,
+    "eatSec": 25
+  },
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        100,
+        180,
+        290
+      ],
+      "fullScore": 360
+    },
+    "2": {
+      "thresholds": [
+        180,
+        300,
+        480
+      ],
+      "fullScore": 605
+    },
+    "3": {
+      "thresholds": [
+        260,
+        435,
+        740
+      ],
+      "fullScore": 870
+    },
+    "4": {
+      "thresholds": [
+        330,
+        550,
+        860
+      ],
+      "fullScore": 1100
+    }
+  }
+}

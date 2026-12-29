@@ -55,6 +55,12 @@
 | `assets/thumbs/*.webp`（十二張） | 關卡縮圖（新店面照片） | 本專案製作：用 `tools/thumbs/make-thumbs.mjs` 在遊戲裡逐關拍新店面模型 | 本專案所有 | 是：Muse 撰寫拍攝腳本 | 450×300，每張 13–19 KB；店面改版要重跑腳本（ADR-0061） |
 | `src/client/play/fonts/*.woff2` | 介面字型 | 昭源環方 Chiron GoRound TC，The Chiron GoRound TC Project Authors | SIL OFL 1.1（可商用，不能單獨賣字型） | 否 | 只留用得到的字；`ui-*` 是介面的字，`name-*` 是玩家名字的常用字，用到才下載 |
 | `public/apple-touch-icon.png`、`public/icon-192.png`、`public/icon-512.png`、`public/manifest.webmanifest` | 正式 App 主畫面圖示（問題 6） | 基於本專案原創第四版角色（香菇、番茄、荷包蛋、冰淇淋）生成，宇 2026-12-25 親選核准 | 本專案所有 | 是：依本專案角色圖 AI 生成 | 180×180／192×192／512×512 PNG；未包含任何第三方 IP |
+| `assets/glb/redesign/tables.glb`、`tables.json` | 3D 模型（重設計 1／2／4／6 人桌椅與 1-6 辦桌紅桌巾桌椅，細緻版） | Antigravity（AI）用 `art/redesign/build_shared.py` 純程式原創生成（依據 `grok/issue-72-redesign-spec` `418cae0`） | 本專案所有 | 是：Antigravity 建模 | 分支 `antigravity/redesign-shops`，待 Claude 審查後再做輕量版，未接進遊戲 |
+| `assets/glb/redesign/wares.glb`、`wares.json` | 3D 模型（重設計湯碗 0.76～0.85×、碗疊、髒碗、辦桌大盤／大湯碗、托盤／紙袋／外帶盒 ≥0.9×，細緻版） | Antigravity（AI）用 `art/redesign/build_shared.py` 純程式原創生成 | 本專案所有 | 是：Antigravity 建模 | 同上；問題 72/73 共用容器細緻版 |
+| `assets/glb/redesign/equipment.glb`、`equipment.json` | 3D 模型（候位地墊立牌 `H`、冷藏櫃 `R`、倉庫架與補貨箱 `U`、碗架 `B`、4 格樓梯 `X`、菜梯 `V`、飯糰檯 `A`、備餐檯 `N`、攤位架 `J`、飲料機 `L`/`M`、機車與騎士 `k`，細緻版） | Antigravity（AI）用 `art/redesign/build_shared.py` 純程式原創生成 | 本專案所有 | 是：Antigravity 建模 | 同上；22 件共用設備 |
+| `assets/glb/redesign/foods.glb`、`foods.json` | 3D 模型（重設計企劃 §2.1 全品項與食材 38 件，細緻版） | Antigravity（AI）用 `art/redesign/build_foods.py` 純程式原創生成 | 本專案所有 | 是：Antigravity 建模 | 同上；巷口＋早餐全部品項與生切熟中間態 |
+| `assets/glb/redesign/shops/1-1.glb`～`1-6.glb`、`2-1.glb`～`2-6.glb`（含 `.json`） | 3D 模型（重設計 12 間店面建築外殼與裝飾，細緻版） | Antigravity（AI）用 `art/redesign/build_shops.py` 純程式原創生成；沿用 `antigravity/shop-1-all`、`shop-2-all` 色票與風格方向 | 本專案所有 | 是：Antigravity 建模 | 同上；純建築與裝飾、不烤工作台／桌椅／食物；2-5 採虛構「梧桐國小」，待 Claude 審查後再做輕量版 |
+| `docs/art/redesign-shops/**` | 審查總覽圖、灰階對照圖、667×325 手機視角圖、兩輪放大 QA 圖 | `art/redesign/render_review.mjs`＋`compose_sheets.py` 從上述 GLB 即時算圖產生 | 本專案所有 | 是：Antigravity 產生 | 僅供審查文件使用，不進遊戲建置 |
 
 ## 待解決的授權問題
 | 項目 | 問題 | 狀態 |

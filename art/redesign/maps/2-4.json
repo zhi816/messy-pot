@@ -1,0 +1,200 @@
+{
+  "id": "2-4",
+  "venue": "breakfast-shop",
+  "index": 4,
+  "name": "前後場",
+  "size": [
+    16,
+    8
+  ],
+  "grid": [
+    "####E####TLPPGG#",
+    "#,,,,,,,,,.....M",
+    "#,hh,hth,,..GG.6",
+    "#,tt,,,,,,.....G",
+    "#,hh,,,,,====..D",
+    "####,hth,C.....4",
+    "___#,,,,,#.....5",
+    "___#######1C2A3#"
+  ],
+  "crates": {
+    "1": "toast",
+    "2": "lettuce",
+    "3": "rice",
+    "4": "pork-floss",
+    "5": "crepe-skin",
+    "6": "egg"
+  },
+  "spawns": [
+    [
+      11,
+      2
+    ],
+    [
+      12,
+      6
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      4,
+      5
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      16,
+      8
+    ]
+  ],
+  "features": {
+    "wash": false,
+    "fire": false
+  },
+  "teaches": "後場備料、前場煎，靠出餐口傳；人手怎麼分前後是重點。四人：後場兩人（切、包），前場兩人（煎、出餐）。差別：第一次早餐分兩區分工。",
+  "shape": "左客席、右上前場、右下後場，左下缺角，前場與後場入口各兩格寬",
+  "window": [
+    [
+      11,
+      0
+    ],
+    [
+      12,
+      0
+    ]
+  ],
+  "drinks": {
+    "L": "soy-milk",
+    "M": "black-tea"
+  },
+  "orderCycle": [
+    [
+      "soy-milk"
+    ],
+    [
+      "black-tea"
+    ],
+    [
+      "sandwich"
+    ],
+    [
+      "rice-ball"
+    ],
+    [
+      "egg-crepe"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "tables": [
+    {
+      "kind": "round",
+      "at": [
+        6,
+        2
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    },
+    {
+      "kind": "long",
+      "at": [
+        2,
+        3
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4
+    },
+    {
+      "kind": "round",
+      "at": [
+        6,
+        5
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    }
+  ],
+  "seating": {
+    "mode": "self",
+    "merge": false,
+    "maxGroups": [
+      2,
+      2,
+      3,
+      3
+    ],
+    "groups": {
+      "2": 0.7,
+      "4": 0.3
+    }
+  },
+  "flow": {
+    "window": 0.6,
+    "dine": 0.4
+  },
+  "soloRelief": true,
+  "sim": {
+    "levelSec": 240,
+    "arrivalIntervalSec": {
+      "1": 26,
+      "2": 15,
+      "3": 11.5,
+      "4": 8
+    },
+    "patienceSec": 70
+  },
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        130,
+        210,
+        350
+      ],
+      "fullScore": 425,
+      "fallback": true,
+      "violated": [
+        "一般玩家拿 3★ 有 30%（要 ≤25%）"
+      ]
+    },
+    "2": {
+      "thresholds": [
+        225,
+        375,
+        635
+      ],
+      "fullScore": 755
+    },
+    "3": {
+      "thresholds": [
+        340,
+        570,
+        910
+      ],
+      "fullScore": 1140
+    },
+    "4": {
+      "thresholds": [
+        460,
+        765,
+        1315
+      ],
+      "fullScore": 1530
+    }
+  }
+}

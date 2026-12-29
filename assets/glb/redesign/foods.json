@@ -1,0 +1,1231 @@
+{
+ "slots": [
+  "glaze",
+  "glazeWarm",
+  "glazeOut",
+  "clay",
+  "indigo",
+  "indigoDeep",
+  "sage",
+  "sageDark",
+  "soiled",
+  "soiledDark",
+  "crimson",
+  "crimsonDeep",
+  "gold",
+  "goldDeep",
+  "woodPale",
+  "woodLight",
+  "woodMid",
+  "woodDark",
+  "metal",
+  "metalDark",
+  "iron",
+  "glass",
+  "glassIce",
+  "coolLight",
+  "kraft",
+  "kraftDark",
+  "paper",
+  "coral",
+  "coralDeep",
+  "teal",
+  "tealDeep",
+  "amber",
+  "amberDeep",
+  "mint",
+  "cream",
+  "rice",
+  "riceWarm",
+  "dough",
+  "crust",
+  "crustDark",
+  "toast",
+  "noodle",
+  "noodleCook",
+  "broth",
+  "brothBeef",
+  "sauce",
+  "sauceThin",
+  "porkRaw",
+  "porkCook",
+  "beefRaw",
+  "beefCook",
+  "eggWhite",
+  "yolk",
+  "green",
+  "greenPale",
+  "greenDeep",
+  "nori",
+  "tomato",
+  "centuryEgg",
+  "centuryYolk",
+  "teaBlack",
+  "winterMelon",
+  "soyMilk",
+  "radish"
+ ],
+ "palette": {
+  "glaze": "#fbf3e6",
+  "glazeWarm": "#ead3b2",
+  "glazeOut": "#f4e7d2",
+  "clay": "#b58660",
+  "indigo": "#3d5e82",
+  "indigoDeep": "#28405a",
+  "sage": "#9db497",
+  "sageDark": "#6c866b",
+  "soiled": "#9b8c79",
+  "soiledDark": "#756554",
+  "crimson": "#c8322c",
+  "crimsonDeep": "#8f1f1b",
+  "gold": "#e8b94d",
+  "goldDeep": "#bd892c",
+  "woodPale": "#e8cda3",
+  "woodLight": "#cc9d6a",
+  "woodMid": "#9e6b40",
+  "woodDark": "#55341c",
+  "metal": "#d4dadb",
+  "metalDark": "#8b989e",
+  "iron": "#474a4d",
+  "glass": "#cfe7ee",
+  "glassIce": "#a8d3e2",
+  "coolLight": "#e4f7fc",
+  "kraft": "#d7ad73",
+  "kraftDark": "#b0844a",
+  "paper": "#fff8ea",
+  "coral": "#de644f",
+  "coralDeep": "#b34332",
+  "teal": "#538fa1",
+  "tealDeep": "#376574",
+  "amber": "#df9638",
+  "amberDeep": "#b56a1c",
+  "mint": "#a5d4bd",
+  "cream": "#f6ecd6",
+  "rice": "#fffaf0",
+  "riceWarm": "#eedac0",
+  "dough": "#f0d39d",
+  "crust": "#d9933c",
+  "crustDark": "#9e5c21",
+  "toast": "#e7b977",
+  "noodle": "#f2da9c",
+  "noodleCook": "#e3bb69",
+  "broth": "#e4be6c",
+  "brothBeef": "#7e3218",
+  "sauce": "#4a2010",
+  "sauceThin": "#87431f",
+  "porkRaw": "#ea948d",
+  "porkCook": "#a85c2d",
+  "beefRaw": "#b93d3b",
+  "beefCook": "#632b18",
+  "eggWhite": "#fff7e8",
+  "yolk": "#ffb829",
+  "green": "#4f9a45",
+  "greenPale": "#c8e59d",
+  "greenDeep": "#2b6731",
+  "nori": "#2a3b2c",
+  "tomato": "#e3422e",
+  "centuryEgg": "#3b3a2e",
+  "centuryYolk": "#5e6a47",
+  "teaBlack": "#9c3b1e",
+  "winterMelon": "#cf862a",
+  "soyMilk": "#faf0d7",
+  "radish": "#fbcf4a"
+ },
+ "blend": {
+  "glaze": "glazeWarm",
+  "glazeOut": "glazeWarm",
+  "indigo": "indigoDeep",
+  "sage": "sageDark",
+  "soiled": "soiledDark",
+  "crimson": "crimsonDeep",
+  "gold": "goldDeep",
+  "woodPale": "woodLight",
+  "woodLight": "woodMid",
+  "woodMid": "woodDark",
+  "woodDark": "iron",
+  "metal": "metalDark",
+  "glass": "glassIce",
+  "kraft": "kraftDark",
+  "coral": "coralDeep",
+  "teal": "tealDeep",
+  "amber": "amberDeep",
+  "rice": "riceWarm",
+  "dough": "crust",
+  "crust": "crustDark",
+  "toast": "crust",
+  "noodle": "noodleCook",
+  "broth": "amber",
+  "brothBeef": "sauce",
+  "sauce": "sauceThin",
+  "porkRaw": "paper",
+  "porkCook": "sauce",
+  "beefRaw": "crimsonDeep",
+  "beefCook": "sauce",
+  "yolk": "amber",
+  "green": "greenDeep",
+  "greenPale": "green",
+  "tomato": "crimsonDeep",
+  "centuryEgg": "centuryYolk",
+  "teaBlack": "sauce",
+  "winterMelon": "amberDeep",
+  "soyMilk": "glazeWarm",
+  "mint": "sage",
+  "cream": "glazeWarm"
+ },
+ "gloss": {
+  "glaze": 0.78,
+  "glazeWarm": 0.72,
+  "glazeOut": 0.7,
+  "clay": 0.12,
+  "indigo": 0.72,
+  "indigoDeep": 0.65,
+  "sage": 0.58,
+  "sageDark": 0.52,
+  "soiled": 0.42,
+  "soiledDark": 0.35,
+  "crimson": 0.42,
+  "crimsonDeep": 0.32,
+  "gold": 0.85,
+  "goldDeep": 0.75,
+  "woodPale": 0.36,
+  "woodLight": 0.36,
+  "woodMid": 0.34,
+  "woodDark": 0.32,
+  "metal": 0.82,
+  "metalDark": 0.72,
+  "iron": 0.46,
+  "glass": 0.94,
+  "glassIce": 0.92,
+  "coolLight": 0.75,
+  "kraft": 0.14,
+  "kraftDark": 0.12,
+  "paper": 0.16,
+  "coral": 0.56,
+  "coralDeep": 0.48,
+  "teal": 0.58,
+  "tealDeep": 0.52,
+  "amber": 0.88,
+  "amberDeep": 0.82,
+  "mint": 0.45,
+  "cream": 0.3,
+  "rice": 0.44,
+  "riceWarm": 0.38,
+  "dough": 0.2,
+  "crust": 0.32,
+  "crustDark": 0.25,
+  "toast": 0.22,
+  "noodle": 0.48,
+  "noodleCook": 0.62,
+  "broth": 0.98,
+  "brothBeef": 0.98,
+  "sauce": 1.0,
+  "sauceThin": 0.95,
+  "porkRaw": 0.62,
+  "porkCook": 0.92,
+  "beefRaw": 0.68,
+  "beefCook": 0.9,
+  "eggWhite": 0.52,
+  "yolk": 1.0,
+  "green": 0.42,
+  "greenPale": 0.38,
+  "greenDeep": 0.34,
+  "nori": 0.16,
+  "tomato": 0.88,
+  "centuryEgg": 0.96,
+  "centuryYolk": 0.68,
+  "teaBlack": 0.96,
+  "winterMelon": 0.96,
+  "soyMilk": 0.62,
+  "radish": 0.64
+ },
+ "items": {
+  "dish_winter_melon_tea": {
+   "tris": 2500,
+   "size": [
+    0.182,
+    0.182,
+    0.345
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.091,
+     0.0,
+     -0.091
+    ],
+    "max": [
+     0.091,
+     0.345,
+     0.091
+    ],
+    "size": [
+     0.182,
+     0.345,
+     0.182
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_wonton_raw": {
+   "tris": 5016,
+   "size": [
+    0.2496,
+    0.2107,
+    0.0974
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.1225,
+     0.0,
+     -0.0882
+    ],
+    "max": [
+     0.1271,
+     0.0974,
+     0.1225
+    ],
+    "size": [
+     0.2496,
+     0.0974,
+     0.2107
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_wonton_soup": {
+   "tris": 11968,
+   "size": [
+    0.3277,
+    0.3277,
+    0.1558
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.1639,
+     0.0,
+     -0.1639
+    ],
+    "max": [
+     0.1639,
+     0.1558,
+     0.1639
+    ],
+    "size": [
+     0.3277,
+     0.1558,
+     0.3277
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_scallion_raw": {
+   "tris": 580,
+   "size": [
+    0.1096,
+    0.2327,
+    0.0392
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.0507,
+     0.0,
+     -0.1118
+    ],
+    "max": [
+     0.0589,
+     0.0392,
+     0.1209
+    ],
+    "size": [
+     0.1096,
+     0.0392,
+     0.2327
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_scallion_cut": {
+   "tris": 2352,
+   "size": [
+    0.1963,
+    0.1985,
+    0.0316
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.0931,
+     0.0,
+     -0.0966
+    ],
+    "max": [
+     0.1032,
+     0.0316,
+     0.102
+    ],
+    "size": [
+     0.1963,
+     0.0316,
+     0.1985
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_cucumber_raw": {
+   "tris": 1088,
+   "size": [
+    0.2675,
+    0.1608,
+    0.085
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.1389,
+     0.0,
+     -0.0804
+    ],
+    "max": [
+     0.1286,
+     0.085,
+     0.0804
+    ],
+    "size": [
+     0.2675,
+     0.085,
+     0.1608
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_cold_cucumber": {
+   "tris": 6496,
+   "size": [
+    0.4056,
+    0.4056,
+    0.0658
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.2028,
+     0.0,
+     -0.2028
+    ],
+    "max": [
+     0.2028,
+     0.0658,
+     0.2028
+    ],
+    "size": [
+     0.4056,
+     0.0658,
+     0.4056
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_noodle_raw": {
+   "tris": 2268,
+   "size": [
+    0.2012,
+    0.2042,
+    0.0816
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.1005,
+     0.0,
+     -0.103
+    ],
+    "max": [
+     0.1007,
+     0.0816,
+     0.1013
+    ],
+    "size": [
+     0.2012,
+     0.0816,
+     0.2042
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_noodle_cooked": {
+   "tris": 2492,
+   "size": [
+    0.2096,
+    0.2132,
+    0.0866
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.1051,
+     0.0,
+     -0.107
+    ],
+    "max": [
+     0.1045,
+     0.0866,
+     0.1062
+    ],
+    "size": [
+     0.2096,
+     0.0866,
+     0.2132
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_dry_noodles": {
+   "tris": 6676,
+   "size": [
+    0.4056,
+    0.4056,
+    0.1273
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.2028,
+     0.0,
+     -0.2028
+    ],
+    "max": [
+     0.2028,
+     0.1273,
+     0.2028
+    ],
+    "size": [
+     0.4056,
+     0.1273,
+     0.4056
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_rice_raw": {
+   "tris": 1968,
+   "size": [
+    0.23,
+    0.23,
+    0.156
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.115,
+     0.0,
+     -0.115
+    ],
+    "max": [
+     0.115,
+     0.156,
+     0.115
+    ],
+    "size": [
+     0.23,
+     0.156,
+     0.23
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_braised_pork_raw": {
+   "tris": 1920,
+   "size": [
+    0.214,
+    0.148,
+    0.072
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.107,
+     0.0,
+     -0.074
+    ],
+    "max": [
+     0.107,
+     0.072,
+     0.074
+    ],
+    "size": [
+     0.214,
+     0.072,
+     0.148
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_braised_pork_cooked": {
+   "tris": 3104,
+   "size": [
+    0.21,
+    0.21,
+    0.064
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.105,
+     0.0,
+     -0.105
+    ],
+    "max": [
+     0.105,
+     0.064,
+     0.105
+    ],
+    "size": [
+     0.21,
+     0.064,
+     0.21
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_braised_pork_rice": {
+   "tris": 9920,
+   "size": [
+    0.3277,
+    0.3277,
+    0.2236
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.1639,
+     0.0,
+     -0.1639
+    ],
+    "max": [
+     0.1639,
+     0.2236,
+     0.1639
+    ],
+    "size": [
+     0.3277,
+     0.2236,
+     0.3277
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_century_egg_tofu_raw": {
+   "tris": 1056,
+   "size": [
+    0.237,
+    0.13,
+    0.084
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.11,
+     0.0,
+     -0.065
+    ],
+    "max": [
+     0.127,
+     0.084,
+     0.065
+    ],
+    "size": [
+     0.237,
+     0.084,
+     0.13
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_century_egg_tofu": {
+   "tris": 5496,
+   "size": [
+    0.4056,
+    0.4056,
+    0.1132
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.2028,
+     0.0,
+     -0.2028
+    ],
+    "max": [
+     0.2028,
+     0.1132,
+     0.2028
+    ],
+    "size": [
+     0.4056,
+     0.1132,
+     0.4056
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_beef_raw": {
+   "tris": 1164,
+   "size": [
+    0.21,
+    0.15,
+    0.073
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.105,
+     0.0,
+     -0.075
+    ],
+    "max": [
+     0.105,
+     0.073,
+     0.075
+    ],
+    "size": [
+     0.21,
+     0.073,
+     0.15
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_beef_cut": {
+   "tris": 1296,
+   "size": [
+    0.1864,
+    0.1693,
+    0.054
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.0916,
+     0.0,
+     -0.0622
+    ],
+    "max": [
+     0.0949,
+     0.054,
+     0.1071
+    ],
+    "size": [
+     0.1864,
+     0.054,
+     0.1693
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_beef_noodles": {
+   "tris": 11508,
+   "size": [
+    0.3277,
+    0.3277,
+    0.1616
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.1639,
+     0.0,
+     -0.1639
+    ],
+    "max": [
+     0.1639,
+     0.1616,
+     0.1639
+    ],
+    "size": [
+     0.3277,
+     0.1616,
+     0.3277
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_soy_milk": {
+   "tris": 1600,
+   "size": [
+    0.182,
+    0.182,
+    0.345
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.091,
+     0.0,
+     -0.091
+    ],
+    "max": [
+     0.091,
+     0.345,
+     0.091
+    ],
+    "size": [
+     0.182,
+     0.345,
+     0.182
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_black_tea": {
+   "tris": 2500,
+   "size": [
+    0.182,
+    0.182,
+    0.345
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.091,
+     0.0,
+     -0.091
+    ],
+    "max": [
+     0.091,
+     0.345,
+     0.091
+    ],
+    "size": [
+     0.182,
+     0.345,
+     0.182
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_toast_raw": {
+   "tris": 1088,
+   "size": [
+    0.18,
+    0.18,
+    0.049
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.09,
+     0.0,
+     -0.09
+    ],
+    "max": [
+     0.09,
+     0.049,
+     0.09
+    ],
+    "size": [
+     0.18,
+     0.049,
+     0.18
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_toast_cooked": {
+   "tris": 1472,
+   "size": [
+    0.18,
+    0.18,
+    0.065
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.09,
+     0.0,
+     -0.09
+    ],
+    "max": [
+     0.09,
+     0.065,
+     0.09
+    ],
+    "size": [
+     0.18,
+     0.065,
+     0.18
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_lettuce_raw": {
+   "tris": 1340,
+   "size": [
+    0.1903,
+    0.1913,
+    0.176
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.0951,
+     0.0,
+     -0.0963
+    ],
+    "max": [
+     0.0951,
+     0.176,
+     0.095
+    ],
+    "size": [
+     0.1903,
+     0.176,
+     0.1913
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_lettuce_cut": {
+   "tris": 1152,
+   "size": [
+    0.1722,
+    0.1535,
+    0.04
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.09,
+     0.0,
+     -0.0733
+    ],
+    "max": [
+     0.0822,
+     0.04,
+     0.0802
+    ],
+    "size": [
+     0.1722,
+     0.04,
+     0.1535
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_sandwich": {
+   "tris": 2752,
+   "size": [
+    0.4175,
+    0.3385,
+    0.2009
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.2087,
+     0.0,
+     -0.1725
+    ],
+    "max": [
+     0.2087,
+     0.2009,
+     0.1661
+    ],
+    "size": [
+     0.4175,
+     0.2009,
+     0.3385
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_pork_floss": {
+   "tris": 1332,
+   "size": [
+    0.1972,
+    0.2135,
+    0.1058
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.101,
+     0.0,
+     -0.105
+    ],
+    "max": [
+     0.0963,
+     0.1058,
+     0.1085
+    ],
+    "size": [
+     0.1972,
+     0.1058,
+     0.2135
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_rice_ball": {
+   "tris": 4988,
+   "size": [
+    0.4175,
+    0.3385,
+    0.19
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.2087,
+     0.0,
+     -0.1725
+    ],
+    "max": [
+     0.2087,
+     0.19,
+     0.1661
+    ],
+    "size": [
+     0.4175,
+     0.19,
+     0.3385
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_crepe_skin_raw": {
+   "tris": 1520,
+   "size": [
+    0.27,
+    0.27,
+    0.0398
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.135,
+     0.0,
+     -0.135
+    ],
+    "max": [
+     0.135,
+     0.0398,
+     0.135
+    ],
+    "size": [
+     0.27,
+     0.0398,
+     0.27
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_egg_raw": {
+   "tris": 624,
+   "size": [
+    0.132,
+    0.132,
+    0.172
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.066,
+     0.0,
+     -0.066
+    ],
+    "max": [
+     0.066,
+     0.172,
+     0.066
+    ],
+    "size": [
+     0.132,
+     0.172,
+     0.132
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_egg_cooked": {
+   "tris": 808,
+   "size": [
+    0.21,
+    0.21,
+    0.056
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.105,
+     0.0,
+     -0.105
+    ],
+    "max": [
+     0.105,
+     0.056,
+     0.105
+    ],
+    "size": [
+     0.21,
+     0.056,
+     0.21
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_egg_crepe": {
+   "tris": 6464,
+   "size": [
+    0.4175,
+    0.3385,
+    0.1356
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.2087,
+     0.0,
+     -0.1725
+    ],
+    "max": [
+     0.2087,
+     0.1356,
+     0.1661
+    ],
+    "size": [
+     0.4175,
+     0.1356,
+     0.3385
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_radish_cake_raw": {
+   "tris": 768,
+   "size": [
+    0.21,
+    0.145,
+    0.095
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.105,
+     0.0,
+     -0.0725
+    ],
+    "max": [
+     0.105,
+     0.095,
+     0.0725
+    ],
+    "size": [
+     0.21,
+     0.095,
+     0.145
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_radish_cake": {
+   "tris": 6368,
+   "size": [
+    0.4175,
+    0.3385,
+    0.082
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.2087,
+     0.0,
+     -0.1725
+    ],
+    "max": [
+     0.2087,
+     0.082,
+     0.1661
+    ],
+    "size": [
+     0.4175,
+     0.082,
+     0.3385
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_bun_raw": {
+   "tris": 1352,
+   "size": [
+    0.216,
+    0.216,
+    0.14
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.108,
+     0.0,
+     -0.108
+    ],
+    "max": [
+     0.108,
+     0.14,
+     0.108
+    ],
+    "size": [
+     0.216,
+     0.14,
+     0.216
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_pork_chop_raw": {
+   "tris": 704,
+   "size": [
+    0.21,
+    0.16,
+    0.042
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.105,
+     0.0,
+     -0.08
+    ],
+    "max": [
+     0.105,
+     0.042,
+     0.08
+    ],
+    "size": [
+     0.21,
+     0.042,
+     0.16
+    ]
+   },
+   "floor": 0.0
+  },
+  "item_pork_chop_cooked": {
+   "tris": 1100,
+   "size": [
+    0.2,
+    0.155,
+    0.046
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.1,
+     0.0,
+     -0.0775
+    ],
+    "max": [
+     0.1,
+     0.046,
+     0.0775
+    ],
+    "size": [
+     0.2,
+     0.046,
+     0.155
+    ]
+   },
+   "floor": 0.0
+  },
+  "dish_pork_burger": {
+   "tris": 5844,
+   "size": [
+    0.4175,
+    0.3385,
+    0.212
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.2087,
+     0.0,
+     -0.1725
+    ],
+    "max": [
+     0.2087,
+     0.212,
+     0.1661
+    ],
+    "size": [
+     0.4175,
+     0.212,
+     0.3385
+    ]
+   },
+   "floor": 0.0
+  }
+ }
+}

@@ -1,0 +1,815 @@
+{
+ "slots": [
+  "glaze",
+  "glazeWarm",
+  "glazeOut",
+  "clay",
+  "indigo",
+  "indigoDeep",
+  "sage",
+  "sageDark",
+  "soiled",
+  "soiledDark",
+  "crimson",
+  "crimsonDeep",
+  "gold",
+  "goldDeep",
+  "woodPale",
+  "woodLight",
+  "woodMid",
+  "woodDark",
+  "metal",
+  "metalDark",
+  "iron",
+  "glass",
+  "glassIce",
+  "coolLight",
+  "kraft",
+  "kraftDark",
+  "paper",
+  "coral",
+  "coralDeep",
+  "teal",
+  "tealDeep",
+  "amber",
+  "amberDeep",
+  "mint",
+  "cream",
+  "rice",
+  "riceWarm",
+  "dough",
+  "crust",
+  "crustDark",
+  "toast",
+  "noodle",
+  "noodleCook",
+  "broth",
+  "brothBeef",
+  "sauce",
+  "sauceThin",
+  "porkRaw",
+  "porkCook",
+  "beefRaw",
+  "beefCook",
+  "eggWhite",
+  "yolk",
+  "green",
+  "greenPale",
+  "greenDeep",
+  "nori",
+  "tomato",
+  "centuryEgg",
+  "centuryYolk",
+  "teaBlack",
+  "winterMelon",
+  "soyMilk",
+  "radish"
+ ],
+ "palette": {
+  "glaze": "#fbf3e6",
+  "glazeWarm": "#ead3b2",
+  "glazeOut": "#f4e7d2",
+  "clay": "#b58660",
+  "indigo": "#3d5e82",
+  "indigoDeep": "#28405a",
+  "sage": "#9db497",
+  "sageDark": "#6c866b",
+  "soiled": "#9b8c79",
+  "soiledDark": "#756554",
+  "crimson": "#c8322c",
+  "crimsonDeep": "#8f1f1b",
+  "gold": "#e8b94d",
+  "goldDeep": "#bd892c",
+  "woodPale": "#e8cda3",
+  "woodLight": "#cc9d6a",
+  "woodMid": "#9e6b40",
+  "woodDark": "#55341c",
+  "metal": "#d4dadb",
+  "metalDark": "#8b989e",
+  "iron": "#474a4d",
+  "glass": "#cfe7ee",
+  "glassIce": "#a8d3e2",
+  "coolLight": "#e4f7fc",
+  "kraft": "#d7ad73",
+  "kraftDark": "#b0844a",
+  "paper": "#fff8ea",
+  "coral": "#de644f",
+  "coralDeep": "#b34332",
+  "teal": "#538fa1",
+  "tealDeep": "#376574",
+  "amber": "#df9638",
+  "amberDeep": "#b56a1c",
+  "mint": "#a5d4bd",
+  "cream": "#f6ecd6",
+  "rice": "#fffaf0",
+  "riceWarm": "#eedac0",
+  "dough": "#f0d39d",
+  "crust": "#d9933c",
+  "crustDark": "#9e5c21",
+  "toast": "#e7b977",
+  "noodle": "#f2da9c",
+  "noodleCook": "#e3bb69",
+  "broth": "#e4be6c",
+  "brothBeef": "#7e3218",
+  "sauce": "#4a2010",
+  "sauceThin": "#87431f",
+  "porkRaw": "#ea948d",
+  "porkCook": "#a85c2d",
+  "beefRaw": "#b93d3b",
+  "beefCook": "#632b18",
+  "eggWhite": "#fff7e8",
+  "yolk": "#ffb829",
+  "green": "#4f9a45",
+  "greenPale": "#c8e59d",
+  "greenDeep": "#2b6731",
+  "nori": "#2a3b2c",
+  "tomato": "#e3422e",
+  "centuryEgg": "#3b3a2e",
+  "centuryYolk": "#5e6a47",
+  "teaBlack": "#9c3b1e",
+  "winterMelon": "#cf862a",
+  "soyMilk": "#faf0d7",
+  "radish": "#fbcf4a"
+ },
+ "blend": {
+  "glaze": "glazeWarm",
+  "glazeOut": "glazeWarm",
+  "indigo": "indigoDeep",
+  "sage": "sageDark",
+  "soiled": "soiledDark",
+  "crimson": "crimsonDeep",
+  "gold": "goldDeep",
+  "woodPale": "woodLight",
+  "woodLight": "woodMid",
+  "woodMid": "woodDark",
+  "woodDark": "iron",
+  "metal": "metalDark",
+  "glass": "glassIce",
+  "kraft": "kraftDark",
+  "coral": "coralDeep",
+  "teal": "tealDeep",
+  "amber": "amberDeep",
+  "rice": "riceWarm",
+  "dough": "crust",
+  "crust": "crustDark",
+  "toast": "crust",
+  "noodle": "noodleCook",
+  "broth": "amber",
+  "brothBeef": "sauce",
+  "sauce": "sauceThin",
+  "porkRaw": "paper",
+  "porkCook": "sauce",
+  "beefRaw": "crimsonDeep",
+  "beefCook": "sauce",
+  "yolk": "amber",
+  "green": "greenDeep",
+  "greenPale": "green",
+  "tomato": "crimsonDeep",
+  "centuryEgg": "centuryYolk",
+  "teaBlack": "sauce",
+  "winterMelon": "amberDeep",
+  "soyMilk": "glazeWarm",
+  "mint": "sage",
+  "cream": "glazeWarm"
+ },
+ "gloss": {
+  "glaze": 0.78,
+  "glazeWarm": 0.72,
+  "glazeOut": 0.7,
+  "clay": 0.12,
+  "indigo": 0.72,
+  "indigoDeep": 0.65,
+  "sage": 0.58,
+  "sageDark": 0.52,
+  "soiled": 0.42,
+  "soiledDark": 0.35,
+  "crimson": 0.42,
+  "crimsonDeep": 0.32,
+  "gold": 0.85,
+  "goldDeep": 0.75,
+  "woodPale": 0.36,
+  "woodLight": 0.36,
+  "woodMid": 0.34,
+  "woodDark": 0.32,
+  "metal": 0.82,
+  "metalDark": 0.72,
+  "iron": 0.46,
+  "glass": 0.94,
+  "glassIce": 0.92,
+  "coolLight": 0.75,
+  "kraft": 0.14,
+  "kraftDark": 0.12,
+  "paper": 0.16,
+  "coral": 0.56,
+  "coralDeep": 0.48,
+  "teal": 0.58,
+  "tealDeep": 0.52,
+  "amber": 0.88,
+  "amberDeep": 0.82,
+  "mint": 0.45,
+  "cream": 0.3,
+  "rice": 0.44,
+  "riceWarm": 0.38,
+  "dough": 0.2,
+  "crust": 0.32,
+  "crustDark": 0.25,
+  "toast": 0.22,
+  "noodle": 0.48,
+  "noodleCook": 0.62,
+  "broth": 0.98,
+  "brothBeef": 0.98,
+  "sauce": 1.0,
+  "sauceThin": 0.95,
+  "porkRaw": 0.62,
+  "porkCook": 0.92,
+  "beefRaw": 0.68,
+  "beefCook": 0.9,
+  "eggWhite": 0.52,
+  "yolk": 1.0,
+  "green": 0.42,
+  "greenPale": 0.38,
+  "greenDeep": 0.34,
+  "nori": 0.16,
+  "tomato": 0.88,
+  "centuryEgg": 0.96,
+  "centuryYolk": 0.68,
+  "teaBlack": 0.96,
+  "winterMelon": 0.96,
+  "soyMilk": 0.62,
+  "radish": 0.64
+ },
+ "items": {
+  "eq_host_mat": {
+   "tris": 1864,
+   "size": [
+    0.68,
+    0.68,
+    0.039
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.34,
+     0.0,
+     -0.34
+    ],
+    "max": [
+     0.34,
+     0.039,
+     0.34
+    ],
+    "size": [
+     0.68,
+     0.039,
+     0.68
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_host_sign": {
+   "tris": 2920,
+   "size": [
+    0.42,
+    0.32,
+    0.95
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.21,
+     0.0,
+     -0.16
+    ],
+    "max": [
+     0.21,
+     0.95,
+     0.16
+    ],
+    "size": [
+     0.42,
+     0.95,
+     0.32
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_cooler": {
+   "tris": 17164,
+   "size": [
+    0.72,
+    0.679,
+    0.918
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.36,
+     0.0,
+     -0.33
+    ],
+    "max": [
+     0.36,
+     0.918,
+     0.349
+    ],
+    "size": [
+     0.72,
+     0.918,
+     0.679
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_cooler_cucumber": {
+   "tris": 21524,
+   "size": [
+    0.72,
+    0.679,
+    0.918
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.36,
+     0.0,
+     -0.33
+    ],
+    "max": [
+     0.36,
+     0.918,
+     0.349
+    ],
+    "size": [
+     0.72,
+     0.918,
+     0.679
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_cooler_tofu": {
+   "tris": 13724,
+   "size": [
+    0.72,
+    0.679,
+    0.918
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.36,
+     0.0,
+     -0.33
+    ],
+    "max": [
+     0.36,
+     0.918,
+     0.349
+    ],
+    "size": [
+     0.72,
+     0.918,
+     0.679
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_storage_rack": {
+   "tris": 3328,
+   "size": [
+    0.68,
+    0.61,
+    0.92
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.34,
+     0.0,
+     -0.3
+    ],
+    "max": [
+     0.34,
+     0.92,
+     0.31
+    ],
+    "size": [
+     0.68,
+     0.92,
+     0.61
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_restock_box_cucumber": {
+   "tris": 3352,
+   "size": [
+    0.448,
+    0.352,
+    0.292
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.224,
+     0.0,
+     -0.176
+    ],
+    "max": [
+     0.224,
+     0.292,
+     0.176
+    ],
+    "size": [
+     0.448,
+     0.292,
+     0.352
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_restock_box_tofu": {
+   "tris": 2948,
+   "size": [
+    0.448,
+    0.352,
+    0.322
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.224,
+     0.0,
+     -0.176
+    ],
+    "max": [
+     0.224,
+     0.322,
+     0.176
+    ],
+    "size": [
+     0.448,
+     0.322,
+     0.352
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_restock_box_drink": {
+   "tris": 3352,
+   "size": [
+    0.448,
+    0.352,
+    0.425
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.224,
+     0.0,
+     -0.176
+    ],
+    "max": [
+     0.224,
+     0.425,
+     0.176
+    ],
+    "size": [
+     0.448,
+     0.425,
+     0.352
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_bowl_rack": {
+   "tris": 18200,
+   "size": [
+    0.74,
+    0.7,
+    0.8491
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.37,
+     0.0,
+     -0.35
+    ],
+    "max": [
+     0.37,
+     0.8491,
+     0.35
+    ],
+    "size": [
+     0.74,
+     0.8491,
+     0.7
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_stairs_4": {
+   "tris": 5860,
+   "size": [
+    2.98,
+    0.75,
+    0.796
+   ],
+   "bboxYUp": {
+    "min": [
+     -1.49,
+     0.0,
+     -0.375
+    ],
+    "max": [
+     1.49,
+     0.796,
+     0.375
+    ],
+    "size": [
+     2.98,
+     0.796,
+     0.75
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_stairs_4_breakfast": {
+   "tris": 5860,
+   "size": [
+    2.98,
+    0.75,
+    0.796
+   ],
+   "bboxYUp": {
+    "min": [
+     -1.49,
+     0.0,
+     -0.375
+    ],
+    "max": [
+     1.49,
+     0.796,
+     0.375
+    ],
+    "size": [
+     2.98,
+     0.796,
+     0.75
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_dumbwaiter": {
+   "tris": 3328,
+   "size": [
+    1.5,
+    0.78,
+    1.094
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.75,
+     0.0,
+     -0.36
+    ],
+    "max": [
+     0.75,
+     1.094,
+     0.42
+    ],
+    "size": [
+     1.5,
+     1.094,
+     0.78
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_onigiri_station": {
+   "tris": 5380,
+   "size": [
+    0.74,
+    0.7,
+    0.68
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.37,
+     0.0,
+     -0.35
+    ],
+    "max": [
+     0.37,
+     0.68,
+     0.35
+    ],
+    "size": [
+     0.74,
+     0.68,
+     0.7
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_prep_counter": {
+   "tris": 4328,
+   "size": [
+    0.74,
+    0.724,
+    0.552
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.37,
+     0.0,
+     -0.35
+    ],
+    "max": [
+     0.37,
+     0.552,
+     0.374
+    ],
+    "size": [
+     0.74,
+     0.552,
+     0.724
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_stall_rack": {
+   "tris": 5200,
+   "size": [
+    0.725,
+    0.6264,
+    1.0504
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.3625,
+     0.0,
+     -0.3114
+    ],
+    "max": [
+     0.3625,
+     1.0504,
+     0.315
+    ],
+    "size": [
+     0.725,
+     1.0504,
+     0.6264
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_winter_melon_machine": {
+   "tris": 6616,
+   "size": [
+    0.74,
+    0.7,
+    1.188
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.37,
+     0.0,
+     -0.35
+    ],
+    "max": [
+     0.37,
+     1.188,
+     0.35
+    ],
+    "size": [
+     0.74,
+     1.188,
+     0.7
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_soy_milk_machine": {
+   "tris": 6616,
+   "size": [
+    0.74,
+    0.7,
+    1.188
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.37,
+     0.0,
+     -0.35
+    ],
+    "max": [
+     0.37,
+     1.188,
+     0.35
+    ],
+    "size": [
+     0.74,
+     1.188,
+     0.7
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_black_tea_machine": {
+   "tris": 8384,
+   "size": [
+    0.74,
+    0.7,
+    1.2025
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.37,
+     0.0,
+     -0.35
+    ],
+    "max": [
+     0.37,
+     1.2025,
+     0.35
+    ],
+    "size": [
+     0.74,
+     1.2025,
+     0.7
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_scooter_parked": {
+   "tris": 7800,
+   "size": [
+    0.5307,
+    1.0738,
+    0.959
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.2653,
+     0.0,
+     -0.5328
+    ],
+    "max": [
+     0.2653,
+     0.959,
+     0.541
+    ],
+    "size": [
+     0.5307,
+     0.959,
+     1.0738
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_scooter_rider": {
+   "tris": 10612,
+   "size": [
+    0.5465,
+    1.0738,
+    1.2001
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.2732,
+     0.0,
+     -0.5328
+    ],
+    "max": [
+     0.2732,
+     1.2001,
+     0.541
+    ],
+    "size": [
+     0.5465,
+     1.2001,
+     1.0738
+    ]
+   },
+   "floor": 0.0
+  },
+  "eq_scooter_alt": {
+   "tris": 7800,
+   "size": [
+    0.5307,
+    1.0738,
+    0.959
+   ],
+   "bboxYUp": {
+    "min": [
+     -0.2653,
+     0.0,
+     -0.5328
+    ],
+    "max": [
+     0.2653,
+     0.959,
+     0.541
+    ],
+    "size": [
+     0.5307,
+     0.959,
+     1.0738
+    ]
+   },
+   "floor": 0.0
+  }
+ }
+}

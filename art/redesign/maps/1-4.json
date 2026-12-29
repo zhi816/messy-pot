@@ -1,0 +1,370 @@
+{
+  "id": "1-4",
+  "venue": "alley-diner",
+  "index": 4,
+  "name": "後巷廚房",
+  "size": [
+    23,
+    8
+  ],
+  "grid": [
+    "#1C2S5C#RC####L#####E##",
+    "3......=,,,,,,,,,,,,,H#",
+    "S..SC..=,,hhh,,,,ht,,H#",
+    "4......=,,ttt,,,,,,,,H#",
+    "S......,,,hhh,hh,hth,,#",
+    "S..CS..=,,,,,,tt,,,,,,#",
+    "B......,,,,,,,hh,,,ht,#",
+    "#D=TSWC##U######U######"
+  ],
+  "crates": {
+    "1": "wonton",
+    "2": "scallion",
+    "3": "noodle",
+    "4": "rice",
+    "5": "braised-pork"
+  },
+  "spawns": [
+    [
+      2,
+      3
+    ],
+    [
+      8,
+      1
+    ],
+    [
+      7,
+      4
+    ],
+    [
+      10,
+      6
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      8,
+      8
+    ],
+    [
+      7,
+      0,
+      16,
+      8
+    ]
+  ],
+  "doors": [
+    [
+      7,
+      4
+    ],
+    [
+      7,
+      6
+    ]
+  ],
+  "zones": [
+    {
+      "name": "廚房",
+      "cell": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "內用",
+      "cell": [
+        20,
+        4
+      ]
+    }
+  ],
+  "features": {
+    "wash": true,
+    "fire": false
+  },
+  "teaches": "第一次帶位，大組來時剛好沒大桌就是你的錯。四人：一人專職帶位兼收桌、一人顧冷藏櫃和補貨、兩人煮湯麵。差別：玩家決定客人坐哪，有四種桌型要取捨。",
+  "sharedSeam": {
+    "shared": "欄 x=7",
+    "cells": [
+      {
+        "at": [
+          7,
+          0
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          7,
+          1
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          7,
+          2
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          7,
+          3
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          7,
+          4
+        ],
+        "symbol": ",",
+        "role": "外場走道／門口"
+      },
+      {
+        "at": [
+          7,
+          5
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          7,
+          6
+        ],
+        "symbol": ",",
+        "role": "外場走道／門口"
+      },
+      {
+        "at": [
+          7,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      }
+    ]
+  },
+  "screenNames": [
+    {
+      "name": "廚房",
+      "screen": 0
+    },
+    {
+      "name": "內用",
+      "screen": 1
+    }
+  ],
+  "shape": "左右兩區：左邊後巷廚房，右邊內用大廳，冷盤和外場飲料都在內用區",
+  "drinks": {
+    "L": "winter-melon-tea"
+  },
+  "orderCycle": [
+    [
+      "winter-melon-tea"
+    ],
+    [
+      "wonton-soup"
+    ],
+    [
+      "cucumber-salad"
+    ],
+    [
+      "dry-noodles"
+    ],
+    [
+      "braised-pork-rice"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "tables": [
+    {
+      "kind": "long",
+      "at": [
+        10,
+        3
+      ],
+      "size": [
+        3,
+        1
+      ],
+      "seats": 6
+    },
+    {
+      "kind": "solo",
+      "at": [
+        18,
+        2
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1
+    },
+    {
+      "kind": "round",
+      "at": [
+        18,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    },
+    {
+      "kind": "long",
+      "at": [
+        14,
+        5
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4
+    },
+    {
+      "kind": "solo",
+      "at": [
+        20,
+        6
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1
+    }
+  ],
+  "seating": {
+    "mode": "player",
+    "merge": false,
+    "host": [
+      [
+        21,
+        1
+      ],
+      [
+        21,
+        2
+      ],
+      [
+        21,
+        3
+      ]
+    ],
+    "groups": {
+      "1": 0.25,
+      "2": 0.4,
+      "4": 0.25,
+      "6": 0.1
+    },
+    "queueMax": 3,
+    "maxGroups": [
+      2,
+      3,
+      5,
+      6
+    ],
+    "fitTipBonus": 0.3,
+    "dirtyLocks": true,
+    "queuePatience": {
+      "1": 1.4,
+      "other": 1
+    }
+  },
+  "stock": {
+    "start": 3,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
+    "perBox": 3,
+    "pairs": [
+      {
+        "station": [
+          8,
+          0
+        ],
+        "item": "cucumber-salad",
+        "supply": [
+          9,
+          7
+        ]
+      },
+      {
+        "station": [
+          14,
+          0
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          16,
+          7
+        ]
+      }
+    ]
+  },
+  "soloRelief": true,
+  "sim": {
+    "levelSec": 240,
+    "arrivalIntervalSec": {
+      "1": 32,
+      "2": 25,
+      "3": 17,
+      "4": 13
+    },
+    "patienceSec": 105,
+    "eatSec": 25
+  },
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        105,
+        170,
+        275
+      ],
+      "fullScore": 350
+    },
+    "2": {
+      "thresholds": [
+        190,
+        310,
+        500
+      ],
+      "fullScore": 625
+    },
+    "3": {
+      "thresholds": [
+        265,
+        440,
+        725
+      ],
+      "fullScore": 880
+    },
+    "4": {
+      "thresholds": [
+        325,
+        540,
+        895
+      ],
+      "fullScore": 1080
+    }
+  }
+}

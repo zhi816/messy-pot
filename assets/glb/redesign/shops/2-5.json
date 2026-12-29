@@ -1,0 +1,411 @@
+{
+ "venue": "breakfast-shop",
+ "slots": [
+  "wall",
+  "wallDeep",
+  "wain",
+  "wainDeep",
+  "wainB",
+  "trim",
+  "trimDeep",
+  "reveal",
+  "cap",
+  "capDeep",
+  "tile",
+  "tileB",
+  "grout",
+  "brick",
+  "brickB",
+  "brickDeep",
+  "mortar",
+  "kick",
+  "cab",
+  "cabDeep",
+  "cabDoor",
+  "top",
+  "topDeep",
+  "knob",
+  "glass",
+  "glassDeep",
+  "shine",
+  "wood",
+  "woodDark",
+  "woodPale",
+  "metal",
+  "metalDark",
+  "iron",
+  "leaf",
+  "leafDark",
+  "leafB",
+  "petalA",
+  "petalB",
+  "petalC",
+  "pot",
+  "potDeep",
+  "slate",
+  "chalk",
+  "rope",
+  "lamp",
+  "lampDeep",
+  "bulb",
+  "pave",
+  "paveB",
+  "paveDeep",
+  "road",
+  "roadDeep",
+  "line",
+  "grass",
+  "grassDeep",
+  "water",
+  "waterDeep",
+  "foam",
+  "red",
+  "gold",
+  "crisp",
+  "ember",
+  "cloth"
+ ],
+ "palette": {
+  "wall": "#f7e7b4",
+  "wallDeep": "#dac27e",
+  "wain": "#d96a4e",
+  "wainDeep": "#a64530",
+  "wainB": "#e5856a",
+  "trim": "#faf3e3",
+  "trimDeep": "#cfc4ad",
+  "reveal": "#efe5d0",
+  "cap": "#619374",
+  "capDeep": "#3f6a50",
+  "tile": "#f2ede2",
+  "tileB": "#e6dfd0",
+  "grout": "#c7bea9",
+  "brick": "#c48466",
+  "brickB": "#a86c51",
+  "brickDeep": "#7a4a35",
+  "mortar": "#d9c6ac",
+  "kick": "#5f5147",
+  "cab": "#a3b39c",
+  "cabDeep": "#80917a",
+  "cabDoor": "#afbea8",
+  "top": "#99704f",
+  "topDeep": "#6f4d35",
+  "knob": "#d2ac62",
+  "glass": "#cfe3e6",
+  "glassDeep": "#9dc2ca",
+  "shine": "#f7fbfc",
+  "wood": "#c4945e",
+  "woodDark": "#7b5530",
+  "woodPale": "#ebd1a7",
+  "metal": "#c9d0d2",
+  "metalDark": "#8f989c",
+  "iron": "#4e4d4b",
+  "leaf": "#7ba065",
+  "leafDark": "#4f7142",
+  "leafB": "#97b57d",
+  "petalA": "#efb48e",
+  "petalB": "#f8ebcb",
+  "petalC": "#d9705a",
+  "pot": "#b87451",
+  "potDeep": "#834c31",
+  "slate": "#4c5156",
+  "chalk": "#dce4dc",
+  "rope": "#c4a673",
+  "lamp": "#d29148",
+  "lampDeep": "#925e29",
+  "bulb": "#fff2c4",
+  "pave": "#d2cbc0",
+  "paveB": "#c2bab0",
+  "paveDeep": "#9a9287",
+  "road": "#50555c",
+  "roadDeep": "#373c42",
+  "line": "#edece0",
+  "grass": "#7da85c",
+  "grassDeep": "#53783b",
+  "water": "#619374",
+  "waterDeep": "#3f6a50",
+  "foam": "#f5f1e8",
+  "red": "#d84c3c",
+  "gold": "#f0c14b",
+  "crisp": "#c7823d",
+  "ember": "#f08538",
+  "cloth": "#d96a4e"
+ },
+ "blend": {
+  "wall": "wallDeep",
+  "wallDeep": "paveDeep",
+  "wain": "wainDeep",
+  "wainB": "wainDeep",
+  "trim": "trimDeep",
+  "reveal": "wallDeep",
+  "cap": "capDeep",
+  "tile": "tileB",
+  "tileB": "grout",
+  "brick": "brickDeep",
+  "brickB": "brickDeep",
+  "mortar": "brickDeep",
+  "cab": "cabDeep",
+  "cabDoor": "cabDeep",
+  "cabDeep": "kick",
+  "top": "topDeep",
+  "glass": "glassDeep",
+  "wood": "woodDark",
+  "woodPale": "wood",
+  "metal": "metalDark",
+  "leaf": "leafDark",
+  "leafB": "leafDark",
+  "petalA": "petalC",
+  "petalB": "gold",
+  "petalC": "red",
+  "pot": "potDeep",
+  "rope": "wood",
+  "lamp": "lampDeep",
+  "bulb": "gold",
+  "pave": "paveDeep",
+  "paveB": "paveDeep",
+  "road": "roadDeep",
+  "grass": "grassDeep",
+  "water": "waterDeep",
+  "red": "brickDeep",
+  "gold": "crisp",
+  "ember": "gold",
+  "cloth": "trimDeep",
+  "chalk": "slate",
+  "slate": "kick",
+  "foam": "water"
+ },
+ "gloss": {
+  "wall": 0.12,
+  "wain": 0.36,
+  "wainB": 0.34,
+  "wainDeep": 0.28,
+  "trim": 0.4,
+  "trimDeep": 0.32,
+  "reveal": 0.18,
+  "cap": 0.34,
+  "capDeep": 0.26,
+  "tile": 0.62,
+  "tileB": 0.56,
+  "brick": 0.1,
+  "brickB": 0.1,
+  "mortar": 0.08,
+  "cab": 0.4,
+  "cabDoor": 0.44,
+  "cabDeep": 0.32,
+  "top": 0.4,
+  "topDeep": 0.32,
+  "knob": 0.85,
+  "glass": 0.9,
+  "glassDeep": 0.9,
+  "shine": 0.92,
+  "wood": 0.32,
+  "woodDark": 0.26,
+  "woodPale": 0.34,
+  "metal": 0.82,
+  "metalDark": 0.7,
+  "iron": 0.46,
+  "leaf": 0.24,
+  "leafB": 0.22,
+  "petalA": 0.14,
+  "petalB": 0.14,
+  "petalC": 0.14,
+  "pot": 0.2,
+  "slate": 0.12,
+  "lamp": 0.56,
+  "lampDeep": 0.48,
+  "bulb": 0.55,
+  "pave": 0.14,
+  "paveB": 0.12,
+  "road": 0.1,
+  "roadDeep": 0.1,
+  "water": 0.62,
+  "waterDeep": 0.6,
+  "red": 0.45,
+  "gold": 0.7,
+  "cloth": 0.08,
+  "foam": 0.3,
+  "line": 0.12
+ },
+ "items": {
+  "shop_2-5_z0": {
+   "tris": 24478,
+   "size": [
+    17.55,
+    8.8,
+    1.814
+   ],
+   "bboxYUp": {
+    "min": [
+     -8.775,
+     -0.195,
+     -4.4
+    ],
+    "max": [
+     8.775,
+     1.619,
+     4.4
+    ],
+    "size": [
+     17.55,
+     1.814,
+     8.8
+    ]
+   },
+   "floor": -0.195
+  },
+  "shop_2-5_z1": {
+   "tris": 53784,
+   "size": [
+    17.55,
+    8.8,
+    2.265
+   ],
+   "bboxYUp": {
+    "min": [
+     -8.775,
+     -0.195,
+     -4.4
+    ],
+    "max": [
+     8.775,
+     2.07,
+     4.4
+    ],
+    "size": [
+     17.55,
+     2.265,
+     8.8
+    ]
+   },
+   "floor": -0.195
+  }
+ },
+ "id": "2-5",
+ "name": "校門口",
+ "size": [
+  17,
+  8
+ ],
+ "grid": [
+  "#1G2C3A4A########",
+  "5........#,,,,,,#",
+  "G.........,,,,,,#",
+  "6..GG....#,JJ,,,#",
+  "G..AN.=..#,,,,,,E",
+  "7.......=#,,,,,,#",
+  "C.........,,,,,,#",
+  "#LMD=TPPE########"
+ ],
+ "screens": [
+  [
+   0,
+   0,
+   10,
+   8
+  ],
+  [
+   9,
+   0,
+   8,
+   8
+  ]
+ ],
+ "detail": "high-detail-pre-review",
+ "zones": [
+  {
+   "name": "店面",
+   "cell": [
+    8,
+    3
+   ]
+  },
+  {
+   "name": "校門口",
+   "cell": [
+    15,
+    3
+   ]
+  }
+ ],
+ "bell": {
+  "prep": [
+   [
+    4,
+    4
+   ]
+  ],
+  "stall": [
+   [
+    11,
+    3
+   ],
+   [
+    12,
+    3
+   ]
+  ],
+  "atSec": [
+   110,
+   225
+  ],
+  "countdownSec": 40,
+  "stallItems": [
+   "rice-ball",
+   "soy-milk",
+   "sandwich"
+  ],
+  "wave": [
+   3,
+   5,
+   7,
+   10
+  ],
+  "stallCap": 6,
+  "carryMax": 3,
+  "gate": [
+   16,
+   4
+  ],
+  "queue": [
+   [
+    13,
+    3
+   ],
+   [
+    14,
+    3
+   ],
+   [
+    15,
+    3
+   ],
+   [
+    15,
+    4
+   ],
+   [
+    14,
+    4
+   ],
+   [
+    13,
+    4
+   ],
+   [
+    13,
+    5
+   ],
+   [
+    14,
+    5
+   ],
+   [
+    15,
+    5
+   ],
+   [
+    14,
+    6
+   ]
+  ]
+ }
+}

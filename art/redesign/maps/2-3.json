@@ -1,0 +1,205 @@
+{
+  "id": "2-3",
+  "venue": "breakfast-shop",
+  "index": 3,
+  "name": "路邊機車",
+  "size": [
+    16,
+    8
+  ],
+  "grid": [
+    "_###P#P##E######",
+    "_,,#,,,,,,,,,,,#",
+    "k,,,,,hth,,hth,#",
+    "_,,#,,,,,,,,,,,#",
+    "k,,#,,,,L=M=...G",
+    "_,,,,,,,..GG...A",
+    "_,,##TD........4",
+    "_######1C2G3AC##"
+  ],
+  "crates": {
+    "1": "toast",
+    "2": "lettuce",
+    "3": "rice",
+    "4": "pork-floss"
+  },
+  "spawns": [
+    [
+      13,
+      5
+    ],
+    [
+      8,
+      1
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      6,
+      4
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      16,
+      8
+    ]
+  ],
+  "features": {
+    "wash": false,
+    "fire": false
+  },
+  "teaches": "機車停在路邊不下車，要有人拿袋子衝出去。四人：兩人做餐、一人顧窗口和內用、一人專跑路邊機車。差別：多了店外的送餐目標。",
+  "shape": "左側整排路邊街道，兩格機車停靠格；客席在上方，廚房在右下",
+  "window": [
+    [
+      4,
+      0
+    ],
+    [
+      6,
+      0
+    ]
+  ],
+  "drinks": {
+    "L": "soy-milk",
+    "M": "black-tea"
+  },
+  "orderCycle": [
+    [
+      "soy-milk"
+    ],
+    [
+      "black-tea"
+    ],
+    [
+      "sandwich"
+    ],
+    [
+      "rice-ball"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "tables": [
+    {
+      "kind": "round",
+      "at": [
+        7,
+        2
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    },
+    {
+      "kind": "round",
+      "at": [
+        12,
+        2
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    }
+  ],
+  "seating": {
+    "mode": "self",
+    "merge": false,
+    "maxGroups": [
+      1,
+      2,
+      2,
+      2
+    ],
+    "groups": {
+      "2": 1
+    }
+  },
+  "flow": {
+    "window": 0.4,
+    "dine": 0.25,
+    "curb": 0.35
+  },
+  "curb": {
+    "cells": [
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        4
+      ]
+    ],
+    "patienceSec": 45,
+    "items": [
+      1,
+      2
+    ],
+    "arcade": [
+      1,
+      1,
+      2,
+      6
+    ]
+  },
+  "sim": {
+    "levelSec": 240,
+    "arrivalIntervalSec": {
+      "1": 24,
+      "2": 14,
+      "3": 7,
+      "4": 5.5
+    },
+    "patienceSec": 65
+  },
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        130,
+        215,
+        315
+      ],
+      "fullScore": 430
+    },
+    "2": {
+      "thresholds": [
+        325,
+        465,
+        700
+      ],
+      "fullScore": 770,
+      "fallback": true,
+      "violated": [
+        "一般玩家拿 3★ 有 30%（要 ≤25%）"
+      ]
+    },
+    "3": {
+      "thresholds": [
+        410,
+        680,
+        1185
+      ],
+      "fullScore": 1365
+    },
+    "4": {
+      "thresholds": [
+        510,
+        850,
+        1460
+      ],
+      "fullScore": 1700
+    }
+  }
+}
