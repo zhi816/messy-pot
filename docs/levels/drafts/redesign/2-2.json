@@ -141,36 +141,36 @@
       "thresholds": [
         115,
         190,
-        350
+        340
       ],
-      "fullScore": 385
+      "fullScore": 380
     },
     "2": {
       "thresholds": [
         220,
         370,
-        625
+        620
       ],
       "fullScore": 740
     },
     "3": {
       "thresholds": [
-        280,
+        285,
         470,
         875
       ],
-      "fullScore": 940
+      "fullScore": 945
     },
     "4": {
       "thresholds": [
-        645,
-        865,
-        1145
+        640,
+        860,
+        1165
       ],
-      "fullScore": 1205,
+      "fullScore": 1195,
       "fallback": true,
       "violated": [
-        "熟練玩家拿 3★ 有 50%（要 60%～80%）"
+        "熟練玩家拿 3★ 有 45%（要 60%～80%）"
       ]
     }
   }

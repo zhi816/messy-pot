@@ -341,5 +341,39 @@
     "patienceSec": 85
   },
   "service": "table",
-  "example": true
+  "example": true,
+  "stars": {
+    "1": {
+      "thresholds": [
+        100,
+        165,
+        255
+      ],
+      "fullScore": 330
+    },
+    "2": {
+      "thresholds": [
+        180,
+        300,
+        470
+      ],
+      "fullScore": 600
+    },
+    "3": {
+      "thresholds": [
+        265,
+        440,
+        745
+      ],
+      "fullScore": 880
+    },
+    "4": {
+      "thresholds": [
+        345,
+        575,
+        950
+      ],
+      "fullScore": 1150
+    }
+  }
 }

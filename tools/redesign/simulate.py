@@ -305,6 +305,7 @@ class Sim:
         s.feast_group = None; s.feast_done = False; s.feast_spawned = False
         s.feast_courses_served = 0
         s.feast_delivered = 0; s.feast_seated = False
+        s.occupy = {}  # 一般內用組依人數：入座到離桌的秒數
         s.arrivals_blocked = 0
         s.arrival_times = []
         s.waves = []
@@ -363,7 +364,8 @@ class Sim:
 
     def arrival_interval(s):
         gap = s.interval
-        if s.feast_group is not None and s.feast_group.state in ('queued', 'walking', 'seated'):
+        # 企劃：辦桌進行中（已入座、還沒離開）一般客人出客間隔 ×1.4
+        if s.feast_group is not None and s.feast_group.state == 'seated':
             gap *= float(s.feast.get('regularIntervalMulWhileActive', 1.4))
         if s.rush and s.rush.get('fromSec', 0) <= s.t < s.rush.get('toSec', 0):
             gap *= float(s.rush.get('windowIntervalMul', 1.0))
@@ -504,6 +506,7 @@ class Sim:
             if s.solo_relief: cp = float(PLANNER['soloTwoZone'].get('banquetCoursePatience', 90))
             g.patience = cp; g.maxp = cp; g.course = 0
             s.groups.append(g); s.queue.append(g)
+            s.feast_group = g
             s.total_groups += 1; s.total_customers += g.size; s.group_sizes.append(g.size)
             # 辦桌客到的時候，若 6 人桌還空著、只是被一般客人的帶位預約，取消那個預約，先帶辦桌客
             for tb in s.tables:
@@ -514,15 +517,16 @@ class Sim:
                     for pl in s.players:
                         if pl['task'] and pl['task'][0] == 'host' and pl['task'][1].id == rid:
                             pl['task'] = None
-            # 已經在走向 6 人桌的一般客人：請回候位，把桌子留給辦桌客
-            for g2 in s.groups:
-                if g2.state == 'walking' and g2.kind != 'feast' and g2.table is not None and g2.table['seats'] >= 6:
-                    tb = g2.table
-                    tb['reserved'] = None
-                    g2.table = None
-                    g2.state = 'queued'
-                    if g2 not in s.queue:
-                        s.queue.append(g2)
+
+    def typical_six_group(s):
+        # 一般 6 人組的典型分數：本關菜單（各時段聯集、不重複）的平均菜價 × 6，不含小費
+        items = []
+        for ph in s.phases:
+            for d in ph:
+                if d not in items:
+                    items.append(d)
+        avg = sum(s.price(d) for d in items) / max(1, len(items))
+        return avg * 6
 
     def feast_course_dish(s, i):
         courses = s.feast.get('courses', [])
@@ -551,7 +555,9 @@ class Sim:
         if not c: return None
         reserved = False
         # 診斷用：辦桌前保留 6 人桌（不是預設行為）
-        if s.reserve_feast_from is not None and s.feast and g.kind != 'feast' and s.t >= s.reserve_feast_from and not s.feast_done_all():
+        feast_waiting = s.feast_group is not None and s.feast_group.state == 'queued'
+        reserving = s.reserve_feast_from is not None and s.feast and s.t >= s.reserve_feast_from and not s.feast_done_all()
+        if g.kind != 'feast' and (feast_waiting or reserving):
             # 診斷：辦桌前把 6 人桌留給辦桌；別組就算只能坐 6 人桌也先在候位區等
             c = [tb for tb in c if tb['seats'] < 6]
             reserved = True
@@ -588,6 +594,7 @@ class Sim:
     def seat(s, g, tb):
         tb['state'] = 'occupied'; tb['group'] = g; tb['reserved'] = None
         g.table = tb; g.state = 'seated'
+        g.seated_at = s.t
         if g in s.queue: s.queue.remove(g)
         if g.kind == 'feast':
             s.feast_group = g
@@ -666,11 +673,12 @@ class Sim:
                             g.patience = g.maxp  # 這一道超時：失去整桌獎勵，但仍繼續
                     continue
                 if g.orders and not all(g.served) and g.eat_left is None:
-                    g.patience -= dt * (1.0 if g.kind in ('window', 'curb') else 0.5)
+                    g.patience -= dt  # 企劃與 scoring.v1 都沒有內用耐心減半的規定，一律照正常速度扣
                     if g.patience <= 0:
                         g.state = 'lost'; s.lost += 1
                         s.lost_by_kind[g.kind] = s.lost_by_kind.get(g.kind, 0) + 1
                         if g.table:
+                            s.note_occupy(g)
                             tb = g.table; tb['state'] = 'free'; tb['group'] = None
                             tb['dirty'] = sum(1 for x in g.served if x) if s.wash else 0
                         for k, j in s.jobs.items():
@@ -730,7 +738,15 @@ class Sim:
         return s.grid.stand(s.hatches)
 
     def dirty_tables(s):
-        return [t for t in s.tables if t['dirty'] and t['state'] == 'free' and 'bus' not in t]
+        out = []
+        for t in s.tables:
+            if not t['dirty'] or 'bus' in t:
+                continue
+            if t['state'] == 'free':
+                out.append(t)
+            elif t['state'] == 'occupied' and t.get('group') is not None and getattr(t['group'], 'await_clear', False):
+                out.append(t)  # 辦桌兩道之間，客人還坐著，也要先收盤碗
+        return out
 
     def role(s, pl):
         if not s.handoff_on:
@@ -1346,10 +1362,19 @@ class Sim:
         if getattr(g, 'fit', False):
             tip += pr * s.fit_bonus
         s.score += pr + tip
+        if g.kind == 'feast':
+            g.feast_paid = getattr(g, 'feast_paid', 0.0) + pr + tip
         pl['hold'] = None
         s.claimed.discard(key)
         pl['busy'] = s.act(s.action)
         if all(g.served):
+            if g.kind == 'feast' and g.course + 1 >= len(s.feast['courses']) and not getattr(g, 'feast_bonus_done', False):
+                # 第三道上齊就結算整桌獎勵，不等最後吃完，免得關卡結束前吃不完而拿不到
+                g.feast_bonus_done = True
+                if g.bonus_ok:
+                    target = float(s.feast.get('bonusMul', 2.0)) * s.typical_six_group()
+                    s.feast_bonus_paid = max(0.0, target - getattr(g, 'feast_paid', 0.0))
+                    s.score += s.feast_bonus_paid
             if g.kind == 'feast':
                 s.feast_delivered += 1
                 s.feast_course_times.append((g.course, round(s.t - g.course_start, 2)))
@@ -1585,6 +1610,9 @@ class Sim:
             tb.pop('bus', None)
             if tb['dirty']:
                 n = tb['dirty']; tb['dirty'] = 0
+                g = tb.get('group')
+                if g is not None and getattr(g, 'await_clear', False) and g.state == 'seated':
+                    s.advance_feast_course(g)
                 pl['hold'] = ('dirty', n)
                 pl['task'] = None
                 s.continue_hold(pl); return
@@ -1684,6 +1712,23 @@ class Sim:
             pl['task'] = None; return
         pl['task'] = None
 
+    def note_occupy(s, g):
+        if g.kind != 'dine' or getattr(g, 'seated_at', None) is None:
+            return
+        s.occupy.setdefault(g.size, []).append(s.t - g.seated_at)
+
+    def advance_feast_course(s, g):
+        courses = s.feast['courses']
+        g.await_clear = False
+        g.course += 1
+        g.course_start = s.t
+        g.orders = [s.feast_course_dish(g.course)] * courses[g.course][1]
+        g.served = [False] * len(g.orders)
+        cp = float(s.feast.get('coursePatience', 70))
+        if s.solo_relief: cp = float(PLANNER['soloTwoZone'].get('banquetCoursePatience', 90))
+        g.patience = cp; g.maxp = cp
+        s.jobs_for(g)
+
     def eating(s, dt):
         for g in s.groups:
             if g.state == 'seated' and g.eat_left is not None:
@@ -1694,29 +1739,22 @@ class Sim:
                     if g.kind == 'feast':
                         courses = s.feast['courses']
                         s.feast_courses_served += 1
-                        # 收盤碗後才出下一道
-                        if tb: tb['dirty'] = 0 if not s.wash else 0
-                        s.sink_dirty += sum(1 for _ in g.orders) if s.wash else 0
+                        # 企劃：收盤碗後才出下一道。桌上留下盤碗，玩家收桌後才上下一道。
                         if g.course + 1 < len(courses):
-                            g.course += 1
-                            g.course_start = s.t
-                            g.orders = [s.feast_course_dish(g.course)] * courses[g.course][1]
-                            g.served = [False] * len(g.orders)
-                            cp = float(s.feast.get('coursePatience', 70))
-                            if s.solo_relief: cp = float(PLANNER['soloTwoZone'].get('banquetCoursePatience', 90))
-                            g.patience = cp; g.maxp = cp
-                            s.jobs_for(g)
+                            if tb and s.wash:
+                                tb['dirty'] = len(g.orders)
+                                g.await_clear = True
+                                continue
+                            s.advance_feast_course(g)
                             continue
                         g.state = 'left'; s.served_groups += 1
-                        base = sum(s.price(d) for d in g.orders) * g.size
-                        if g.bonus_ok:
-                            s.score += base * (float(s.feast.get('bonusMul', 2.0)) - 1)
                         s.feast_group = None
                         if tb:
                             tb['state'] = 'free'; tb['group'] = None
                             tb['dirty'] = g.size if s.wash else 0
                         continue
                     g.state = 'left'; s.served_groups += 1
+                    s.note_occupy(g)
                     if tb:
                         tb['state'] = 'free'; tb['group'] = None
                         tb['dirty'] = len(g.orders) if s.wash else 0
@@ -1791,6 +1829,7 @@ class Sim:
             'feastCourses': s.feast_courses_served,
             'feastDelivered': s.feast_delivered,
             'feastSeated': s.feast_seated,
+            'occupySec': {str(k): round(sum(v) / len(v), 1) for k, v in sorted(s.occupy.items()) if v},
             'feastFinished': bool(s.feast_delivered >= 3),
             'feastSpawned': s.feast_spawned,
             'waves': [dict(w) for w in s.waves],
@@ -1829,7 +1868,7 @@ def flags_for(lv):
     if mode == 'player':
         f.append('帶位取捨：近似（固定策略：最小可坐桌優先 vs 隨機坐，兩者並列；真人的策略判斷無法模擬）')
     if feast_of(lv):
-        f.append('辦桌：已模擬（三道依序、每道 2 份上齊才吃、吃 12 秒、收盤碗後出下一道、每道耐心、期間一般客人間隔 ×1.4、整桌獎勵）')
+        f.append('辦桌：已模擬（三道依序、每道 2 份上齊才吃、吃完桌上留盤碗，玩家收桌後才出下一道、每道耐心、入座期間一般客人間隔 ×1.4、第三道上齊時結算整桌獎勵）')
     if lv.get('curb') or 'k' in grid:
         f.append('路邊機車：已模擬（機車客停在空車位 k、1～2 樣、耐心 45 秒，玩家送到車旁）')
     if lv.get('bell'):
@@ -1846,6 +1885,7 @@ def flags_for(lv):
             f.append('倉庫 U：已模擬（每台 R、L 由同一樓配對的 U 補貨；玩家到 U 抱一箱，送到對應那一格補 3 份；L 的存量規則和 R 相同；1-1 與早餐關飲料機不限量）')
     if lid == '2-4':
         f.append('2-4 前後場傳遞：已模擬（2 人以上時分工：前場人數＝人數−人數//2，其餘是後場；後場負責拿原料、切、組裝，做完自己的部分就放到傳遞檯 =；前場從 = 拿，負責煎、倒飲料，做好後送給客人。單人兩邊都做）')
+    f.append('假設：一般內用組每人一份（企劃未寫明）')
     f.append('空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡')
     return f
 
@@ -1948,7 +1988,8 @@ def simulate_level(lv, seeds, players=(1, 2, 3, 4), strategies=('smallest',), ef
                             'score': round(sum(r['score'] for r in rs) / len(rs), 1)})
     diag = []
     if feast_of(lv) and 'smallest' in strategies:
-        for lead in (40, 60):
+        at = float(feast_of(lv).get('atSec', 80))
+        for lead in (40, 60, at):
             for n in players:
                 rs = [Sim(lv, n, 1000 + i, 'smallest', efficiency, reserve_feast_lead=lead).run() for i in range(seeds)]
                 diag.append({'leadSec': lead, 'players': n,

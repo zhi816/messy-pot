@@ -466,35 +466,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        100,
-        165,
-        285
+        85,
+        145,
+        230
       ],
-      "fullScore": 335
+      "fullScore": 290
     },
     "2": {
       "thresholds": [
-        180,
-        295,
-        475
+        145,
+        240,
+        380
       ],
-      "fullScore": 595
+      "fullScore": 485
     },
     "3": {
       "thresholds": [
-        240,
-        400,
-        675
+        185,
+        365,
+        565
       ],
-      "fullScore": 800
+      "fullScore": 730
     },
     "4": {
       "thresholds": [
-        300,
-        500,
-        845
+        280,
+        465,
+        745
       ],
-      "fullScore": 1005
+      "fullScore": 930
     }
   }
 }

@@ -277,6 +277,12 @@ def main(argv):
     lp = run_levels_py(files)
     (REPORTS / 'levels_py.txt').write_text(lp, encoding='utf-8')
     (REPORTS / 'full.md').write_text('來源：' + source + '\n\n' + text + '\n' + md + '\n' + lp, encoding='utf-8')
+    import render_maps
+    import diagnosis_chart
+    map_files = [str(f) for f in files if not json.loads(pathlib.Path(f).read_text(encoding='utf-8')).get('partial')]
+    if map_files:
+        render_maps.main(map_files)
+    diagnosis_chart.draw([s for s in sims if 'skipped' not in s], REPORTS / 'diagnosis.png')
     summary = one_page([s for s in sims if 'skipped' not in s], results, lp)
     (REPORTS / 'summary.md').write_text(summary, encoding='utf-8')
     print(summary)

@@ -344,35 +344,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        115,
-        190,
-        315
+        100,
+        165,
+        255
       ],
-      "fullScore": 380
+      "fullScore": 330
     },
     "2": {
       "thresholds": [
-        205,
-        340,
-        560
+        180,
+        300,
+        470
       ],
-      "fullScore": 680
+      "fullScore": 600
     },
     "3": {
       "thresholds": [
-        290,
-        480,
-        800
+        265,
+        440,
+        745
       ],
-      "fullScore": 960
+      "fullScore": 880
     },
     "4": {
       "thresholds": [
-        375,
-        625,
-        1025
+        345,
+        575,
+        950
       ],
-      "fullScore": 1250
+      "fullScore": 1150
     }
   }
 }

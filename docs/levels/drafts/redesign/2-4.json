@@ -161,39 +161,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        140,
-        210,
-        345
+        110,
+        180,
+        330
       ],
-      "fullScore": 385,
-      "fallback": true,
-      "violated": [
-        "一般玩家拿 3★ 有 30%（要 ≤25%）"
-      ]
+      "fullScore": 365
     },
     "2": {
       "thresholds": [
-        235,
-        385,
-        715
+        225,
+        375,
+        640
       ],
-      "fullScore": 775
+      "fullScore": 750
     },
     "3": {
       "thresholds": [
-        310,
-        515,
-        965
+        300,
+        500,
+        855
       ],
-      "fullScore": 1035
+      "fullScore": 1005
     },
     "4": {
       "thresholds": [
-        420,
-        695,
-        1290
+        405,
+        670,
+        1195
       ],
-      "fullScore": 1395
+      "fullScore": 1345
     }
   }
 }
