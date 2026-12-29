@@ -10,10 +10,10 @@
   "grid": [
     "__#4C1####E##L##",
     "__#...=HHH,,,,,#",
-    "###...=H,,,,hh,R",
+    "###...=H,,,,hh,#",
     "2......,,h,,tt,U",
     "W..S8..,,t,,hh,D",
-    "S.B....,,h,,,,,C",
+    "S.B....,,h,,,,,=",
     "D...T7=,,,,,,,,#",
     "#VV########XXXX#",
     "#,,,,,,,,,,,,,,#",
@@ -437,6 +437,23 @@
     "regularIntervalMulWhileActive": 1.4,
     "bonusMul": 2.0
   },
+  "fridge": {
+    "items": [
+      "cucumber-salad",
+      "century-egg-tofu",
+      "edamame"
+    ],
+    "capPerItem": 3,
+    "start": 0,
+    "perFridge": true
+  },
+  "restock": {
+    "target": "L",
+    "start": 3,
+    "cap": 6,
+    "perBox": 3,
+    "cratesUnlimited": true
+  },
   "soloRelief": true,
   "sim": {
     "levelSec": 240,
@@ -452,35 +469,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        65,
-        110,
-        190
+        70,
+        115,
+        200
       ],
-      "fullScore": 230
+      "fullScore": 225
     },
     "2": {
       "thresholds": [
-        75,
-        155,
-        325
+        95,
+        180,
+        320
       ],
-      "fullScore": 440
+      "fullScore": 450
     },
     "3": {
       "thresholds": [
         160,
-        255,
-        435
+        270,
+        460
       ],
-      "fullScore": 515
+      "fullScore": 585
     },
     "4": {
       "thresholds": [
-        190,
-        310,
-        515
+        260,
+        405,
+        640
       ],
-      "fullScore": 665
+      "fullScore": 795
     }
   }
 }

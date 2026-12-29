@@ -540,5 +540,36 @@
   "G": "煎台，吐司也在這裡煎",
   "J": "攤位架（2-5 右區）",
   "N": "備餐檯（新，2-5 左區）"
+ },
+ "alleyFridge": {
+  "levels": [
+   "1-2",
+   "1-3",
+   "1-4",
+   "1-5",
+   "1-6"
+  ],
+  "items": [
+   "cucumber-salad",
+   "century-egg-tofu",
+   "edamame"
+  ],
+  "capPerItem": 3,
+  "start": 0,
+  "perFridge": true
+ },
+ "alleyRestock": {
+  "levels": [
+   "1-2",
+   "1-3",
+   "1-4",
+   "1-5",
+   "1-6"
+  ],
+  "target": "L",
+  "start": 3,
+  "cap": 6,
+  "perBox": 3,
+  "cratesUnlimited": true
  }
 }

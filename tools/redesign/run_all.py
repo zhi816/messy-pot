@@ -82,8 +82,29 @@ def levels_summary(files):
                     ids.append(m.group(0))
                 continue
             other.append(e)
+        cat = json.loads((ROOT / 'docs' / 'levels' / 'data' / 'catalog.json').read_text(encoding='utf-8'))
+        known_menu = set(cat.get('recipes') or {})
+        known_ing = set(cat.get('items') or {})
+        menu_ids = []
+        for cyc in [lv.get('orderCycle') or [], (lv.get('change') or {}).get('orderCycle') or []]:
+            for o in cyc:
+                for rid in (o if isinstance(o, list) else [o]):
+                    if isinstance(rid, dict):
+                        rid = rid.get('id')
+                    if rid not in menu_ids:
+                        menu_ids.append(rid)
+        drink_ids = [v for v in (lv.get('drinks') or {}).values()]
+        crate_ids = list((lv.get('crates') or {}).values())
+        unknown_menu = list(dict.fromkeys(x for x in menu_ids + drink_ids if x not in known_menu))
+        unknown_ing = [x for x in crate_ids if x not in known_ing]
+        ids = []
+        for x in unknown_menu:
+            ids.append(x + '（菜單）')
+        for x in unknown_ing:
+            ids.append(x + '（食材）')
         if crashed:
             out.append(f'- {lid}：levels.py 中斷（{crashed}），中斷之後的檢查沒有跑到，所以這一關的清單不完整。')
+            out.append('    對照 catalog.json：不認識的菜單／食材 id：' + ('、'.join(ids) if ids else '無'))
             m = re.search(r"KeyError: '([^']+)'", crashed)
             if m:
                 out.append(f'    不認識的菜單／食材 id：{m.group(1)}')
@@ -156,20 +177,55 @@ def one_page(results, check_results, levels_text):
         out += ['  ' + l for l in fb]
     out += ['', '## levels.py', '']
     for l in levels_text.splitlines():
-        if l.startswith('- ') and '：' in l:
-            out.append(l)
+        if (l.startswith('- ') or l.startswith('    ')) and '：' in l:
+            out.append(l if l.startswith('- ') else '-' + l)
+    out += ['', '## 4 人時間分配（%）', '', '走路、做事、等灶台、猶豫（不完美玩家）、沒事做。空閒% 只算沒事做。', '',
+            '| 關 | 走路 | 做事 | 等灶台 | 猶豫 | 沒事做 |', '|---|---|---|---|---|---|']
+    for r in results:
+        four = next(x for x in r['rows'] if x['strategy'] == 'smallest' and x['players'] == 4)
+        tp = four.get('timePct') or {}
+        out.append(f"| {r['id']} | {tp.get('walk')} | {tp.get('work')} | {tp.get('waitStove')} | {tp.get('hesitate')} | {tp.get('idle')} |")
+    out += ['', '## 1-5、1-6 各台冷藏櫃（效率 0.7）', '',
+            '最新美術圖裡 1-5、1-6 都只剩 2F 一台 R，1F 的 R 已拿掉。', '',
+            '| 關 | 人數 | 冷藏櫃位置 | 樓層 | 放入份數 | 取出份數 |', '|---|---|---|---|---|---|']
+    for r in results:
+        if r['id'] not in ('1-5', '1-6'):
+            continue
+        for x in r['rows']:
+            if x['strategy'] != 'smallest':
+                continue
+            for cell, v in (x.get('fridgeByCell') or {}).items():
+                out.append(f"| {r['id']} | {x['players']} | ({cell}) | {v['floor']}F | {v['made']} | {v['taken']} |")
+    out += ['', '## 1-6 辦桌診斷：保留 6 人桌（只是診斷，不是預設行為）', '',
+            '帶位是玩家決定，所以預設不保留。診斷版從辦桌前 40 或 60 秒起，不把一般客人帶去 6 人桌，就算那組只能坐這張也先等。', '',
+            '| 版本 | 人數 | 辦桌入座 | 平均上齊道數 | 三道都上齊 | 得分 | 流失組 |', '|---|---|---|---|---|---|---|']
+    for r in results:
+        if not r.get('hasFeast'):
+            continue
+        for x in r['rows']:
+            if x['strategy'] == 'smallest':
+                out.append(f"| 預設 | {x['players']} | {x['feastSeatedRate']:.0%} | {x['feastDelivered']} | {x['feastAllThreeRate']:.0%} | {x['score']} | {x['groupsLost']} |")
+        for d in r.get('feastReserveDiagnostic') or []:
+            out.append(f"| 保留，提前 {d['leadSec']} 秒 | {d['players']} | {d['feastSeatedRate']:.0%} | {d['feastDelivered']} | {d['feastAllThreeRate']:.0%} | {d['score']} | {d['groupsLost']} |")
+    out += ['', '## 2-5 流失：學生與店面客人分開', '', '| 人數 | 學生流失 | 店面客人流失 |', '|---|---|---|']
+    for r in results:
+        if r.get('hasBell'):
+            for x in r['rows']:
+                if x['strategy'] == 'smallest':
+                    lk = x.get('lostByKind') or {}
+                    out.append(f"| {x['players']} | {lk.get('student', 0)} | {lk.get('window', 0)} |")
     out += ['', '## 仍待處理', '']
     issues = []
     for r in results:
         if r.get('hasFeast'):
             if all(x['feastAllThreeRate'] == 0 for x in r['rows'] if x['strategy'] == 'smallest'):
-                issues.append('1-6 辦桌：各種人數都幾乎沒有把三道都上齊；辦桌客常因為 6 人桌還被前一組 6 人客坐著而在候位區等不到位子。')
+                issues.append('1-6 辦桌：預設幾乎沒有三道都上齊。原因有兩個：辦桌客到的時候 6 人桌常已被坐著，或被排在前面的一般客人先坐走，辦桌客在候位區等超過 70 秒就離開；就算坐上，一道菜加上吃 12 秒大約要 40～70 秒，三道做不完就到 240 秒結束。保留 6 人桌的診斷版入座率提高，但三道都上齊仍接近 0。')
         if r.get('hasBell'):
             w1 = [x for x in r['rows'] if x['strategy'] == 'smallest' and x['players'] == 1]
             if w1 and w1[0]['waves'] and w1[0]['waves'][0]['stallAtStart'] < 1:
                 issues.append('2-5 第一波倒數開始前，攤位上常常還沒有貨，學生要等倒數期間補貨。')
-    issues.append('倉庫 U 的用途是近似解讀（食材箱存量），企劃沒有指定補什麼。')
-    issues.append('2-4 前後場：後場做好的菜放到 = 由前場送；前場在 = 沒有菜時也會自己做菜，所以不是完全分工。')
+    issues.append('倉庫 U 已依企劃 alleyRestock 改成只補飲料機 L（每台開局 3、上限 6、一箱 +3）。')
+    issues.append('2-4 前後場：後場只做切與組裝，前場煎、倒飲料、出餐。4 人時後場兩人空閒偏高，因為後場工作量比前場少。')
     issues.append('levels.py 仍不認識新符號與新菜單 id，接進遊戲前要改 levels.py；草稿本身沒有為此改設計。')
     out += ['- ' + i for i in issues]
     return '\n'.join(out) + '\n'

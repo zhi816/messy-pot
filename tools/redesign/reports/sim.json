@@ -10,30 +10,30 @@
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 1,
-        "totalCustomers": 11.0,
-        "totalGroups": 11.0,
+        "totalCustomers": 10.7,
+        "totalGroups": 10.7,
         "arrivalIntervalSec": 22.0,
-        "observedIntervalSec": 18.2,
+        "observedIntervalSec": 18.4,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 5.1,
-        "maxConcurrentGroups": 5.1,
+        "maxConcurrent": 4.8,
+        "maxConcurrentGroups": 4.8,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6
         },
-        "dishesCompleted": 6.6,
-        "groupsLost": 3.75,
+        "dishesCompleted": 6.2,
+        "groupsLost": 3.92,
         "idlePct": [
-          11.2
+          7.4
         ],
-        "score": 147.6,
+        "score": 153.2,
         "stars": {
           "thresholds": [
-            35,
-            85,
-            210
+            10,
+            65,
+            220
           ],
-          "fullScore": 275
+          "fullScore": 285
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -48,40 +48,52 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": {
-          "score": 270.7,
-          "lost": 1.42
+          "score": 276.1,
+          "lost": 1.58
         },
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 2.9,
+        "timePct": {
+          "walk": 35.0,
+          "work": 36.5,
+          "waitStove": 0.2,
+          "hesitate": 4.9,
+          "idle": 7.4
+        },
+        "lostByKind": {
+          "window": 3.92
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 2,
-        "totalCustomers": 13.8,
-        "totalGroups": 13.8,
+        "totalCustomers": 13.7,
+        "totalGroups": 13.7,
         "arrivalIntervalSec": 14.0,
         "observedIntervalSec": 13.7,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 4.9,
-        "maxConcurrentGroups": 4.9,
+        "maxConcurrent": 4.5,
+        "maxConcurrentGroups": 4.5,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6
         },
         "dishesCompleted": 14.8,
-        "groupsLost": 0.75,
+        "groupsLost": 0.42,
         "idlePct": [
-          18.4,
-          22.9
+          13.4,
+          13.5
         ],
-        "score": 410.0,
+        "score": 419.2,
         "stars": {
           "thresholds": [
-            170,
+            165,
             260,
-            450
+            430
           ],
-          "fullScore": 490
+          "fullScore": 510
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -96,85 +108,50 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 3.4,
+        "timePct": {
+          "walk": 30.2,
+          "work": 32.2,
+          "waitStove": 0.3,
+          "hesitate": 7.8,
+          "idle": 13.5
+        },
+        "lostByKind": {
+          "window": 0.42
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 3,
-        "totalCustomers": 17.5,
-        "totalGroups": 17.5,
+        "totalCustomers": 17.0,
+        "totalGroups": 17.0,
         "arrivalIntervalSec": 11.0,
-        "observedIntervalSec": 11.4,
+        "observedIntervalSec": 11.6,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 5.1,
-        "maxConcurrentGroups": 5.1,
+        "maxConcurrent": 4.8,
+        "maxConcurrentGroups": 4.8,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6
         },
-        "dishesCompleted": 18.8,
-        "groupsLost": 0.0,
+        "dishesCompleted": 18.2,
+        "groupsLost": 0.08,
         "idlePct": [
-          25.2,
-          24.1,
-          31.9
+          16.7,
+          15.1,
+          19.2
         ],
-        "score": 564.1,
+        "score": 545.5,
         "stars": {
           "thresholds": [
-            350,
-            480,
-            710
+            320,
+            455,
+            665
           ],
-          "fullScore": 715
-        },
-        "feastCourses": 0.0,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.0,
-        "feastDelivered": 0.0,
-        "waves": [],
-        "fitTips": 0.0,
-        "fridgeMade": 0.0,
-        "fridgeTaken": 0.0,
-        "restocks": 0.0,
-        "supplyWaits": 0.0,
-        "handoffs": 0.0,
-        "sixReplaced": 0.0,
-        "perfectSolo": null,
-        "arrivalsBlocked": 0.0
-      },
-      {
-        "strategy": "smallest",
-        "efficiency": 0.7,
-        "players": 4,
-        "totalCustomers": 20.9,
-        "totalGroups": 20.9,
-        "arrivalIntervalSec": 9.0,
-        "observedIntervalSec": 9.1,
-        "avgGroupSize": 1.0,
-        "maxConcurrent": 5.7,
-        "maxConcurrentGroups": 5.7,
-        "caps": {
-          "kind": "窗口／內用／路邊",
-          "windowQueue": 6
-        },
-        "dishesCompleted": 23.2,
-        "groupsLost": 0.0,
-        "idlePct": [
-          33.1,
-          30.7,
-          32.9,
-          36.2
-        ],
-        "score": 665.3,
-        "stars": {
-          "thresholds": [
-            500,
-            650,
-            800
-          ],
-          "fullScore": 830,
+          "fullScore": 750,
           "fallback": true,
           "violated": [
             "一般玩家拿 3★ 有 30%（要 ≤25%）"
@@ -193,12 +170,84 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 3.2,
+        "timePct": {
+          "walk": 29.0,
+          "work": 28.4,
+          "waitStove": 0.1,
+          "hesitate": 9.7,
+          "idle": 17.0
+        },
+        "lostByKind": {
+          "window": 0.08
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
+      },
+      {
+        "strategy": "smallest",
+        "efficiency": 0.7,
+        "players": 4,
+        "totalCustomers": 20.6,
+        "totalGroups": 20.6,
+        "arrivalIntervalSec": 9.0,
+        "observedIntervalSec": 9.3,
+        "avgGroupSize": 1.0,
+        "maxConcurrent": 5.2,
+        "maxConcurrentGroups": 5.2,
+        "caps": {
+          "kind": "窗口／內用／路邊",
+          "windowQueue": 6
+        },
+        "dishesCompleted": 22.7,
+        "groupsLost": 0.0,
+        "idlePct": [
+          22.2,
+          21.1,
+          25.2,
+          24.5
+        ],
+        "score": 650.3,
+        "stars": {
+          "thresholds": [
+            465,
+            625,
+            785
+          ],
+          "fullScore": 875
+        },
+        "feastCourses": 0.0,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.0,
+        "feastDelivered": 0.0,
+        "waves": [],
+        "fitTips": 0.0,
+        "fridgeMade": 0.0,
+        "fridgeTaken": 0.0,
+        "restocks": 0.0,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.0,
+        "perfectSolo": null,
+        "arrivalsBlocked": 3.1,
+        "timePct": {
+          "walk": 23.8,
+          "work": 24.2,
+          "waitStove": 0.4,
+          "hesitate": 12.7,
+          "idle": 23.2
+        },
+        "lostByKind": {},
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       }
     ],
-    "flags": [],
+    "flags": [
+      "空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡"
+    ],
     "hasFeast": false,
-    "hasBell": false
+    "hasBell": false,
+    "feastReserveDiagnostic": []
   },
   {
     "id": "1-2",
@@ -211,30 +260,30 @@
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 1,
-        "totalCustomers": 9.0,
-        "totalGroups": 9.0,
+        "totalCustomers": 8.9,
+        "totalGroups": 8.9,
         "arrivalIntervalSec": 22.0,
-        "observedIntervalSec": 22.7,
+        "observedIntervalSec": 23.0,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 4.2,
-        "maxConcurrentGroups": 4.2,
+        "maxConcurrent": 4.0,
+        "maxConcurrentGroups": 4.0,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6
         },
         "dishesCompleted": 6.5,
-        "groupsLost": 1.5,
+        "groupsLost": 1.58,
         "idlePct": [
-          1.1
+          2.8
         ],
-        "score": 142.2,
+        "score": 143.0,
         "stars": {
           "thresholds": [
-            40,
-            80,
+            50,
+            95,
             170
           ],
-          "fullScore": 210
+          "fullScore": 225
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -242,71 +291,44 @@
         "feastDelivered": 0.0,
         "waves": [],
         "fitTips": 0.0,
-        "fridgeMade": 3.2,
-        "fridgeTaken": 2.8,
-        "restocks": 0.4,
+        "fridgeMade": 1.8,
+        "fridgeTaken": 0.9,
+        "restocks": 1.2,
         "supplyWaits": 0.0,
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": {
-          "score": 239.3,
-          "lost": 0.0
+          "score": 250.1,
+          "lost": 0.08
         },
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 2.8,
+        "timePct": {
+          "walk": 38.0,
+          "work": 41.7,
+          "waitStove": 0.1,
+          "hesitate": 2.0,
+          "idle": 2.8
+        },
+        "lostByKind": {
+          "window": 1.58
+        },
+        "fridgeByCell": {
+          "4,3": {
+            "floor": 1,
+            "made": 1.83,
+            "taken": 0.92
+          }
+        },
+        "drinkEmptyEvents": 0.08
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 2,
-        "totalCustomers": 15.3,
-        "totalGroups": 15.3,
+        "totalCustomers": 14.9,
+        "totalGroups": 14.9,
         "arrivalIntervalSec": 13.0,
-        "observedIntervalSec": 12.2,
-        "avgGroupSize": 1.0,
-        "maxConcurrent": 6.0,
-        "maxConcurrentGroups": 6.0,
-        "caps": {
-          "kind": "窗口／內用／路邊",
-          "windowQueue": 6
-        },
-        "dishesCompleted": 13.7,
-        "groupsLost": 2.08,
-        "idlePct": [
-          1.5,
-          1.1
-        ],
-        "score": 321.1,
-        "stars": {
-          "thresholds": [
-            115,
-            205,
-            415
-          ],
-          "fullScore": 500
-        },
-        "feastCourses": 0.0,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.0,
-        "feastDelivered": 0.0,
-        "waves": [],
-        "fitTips": 0.0,
-        "fridgeMade": 5.2,
-        "fridgeTaken": 4.8,
-        "restocks": 2.2,
-        "supplyWaits": 0.5,
-        "handoffs": 0.0,
-        "sixReplaced": 0.0,
-        "perfectSolo": null,
-        "arrivalsBlocked": 0.0
-      },
-      {
-        "strategy": "smallest",
-        "efficiency": 0.7,
-        "players": 3,
-        "totalCustomers": 17.2,
-        "totalGroups": 17.2,
-        "arrivalIntervalSec": 10.0,
-        "observedIntervalSec": 10.9,
+        "observedIntervalSec": 12.5,
         "avgGroupSize": 1.0,
         "maxConcurrent": 5.2,
         "maxConcurrentGroups": 5.2,
@@ -314,21 +336,20 @@
           "kind": "窗口／內用／路邊",
           "windowQueue": 6
         },
-        "dishesCompleted": 18.3,
-        "groupsLost": 0.25,
+        "dishesCompleted": 13.7,
+        "groupsLost": 1.42,
         "idlePct": [
-          4.1,
-          3.7,
-          4.3
+          1.9,
+          2.3
         ],
-        "score": 475.3,
+        "score": 322.0,
         "stars": {
           "thresholds": [
-            145,
-            260,
-            525
+            135,
+            230,
+            400
           ],
-          "fullScore": 630
+          "fullScore": 525
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -336,46 +357,126 @@
         "feastDelivered": 0.0,
         "waves": [],
         "fitTips": 0.0,
-        "fridgeMade": 10.6,
-        "fridgeTaken": 9.8,
-        "restocks": 4.3,
-        "supplyWaits": 0.3,
+        "fridgeMade": 3.8,
+        "fridgeTaken": 2.4,
+        "restocks": 2.4,
+        "supplyWaits": 0.0,
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 6.2,
+        "timePct": {
+          "walk": 39.4,
+          "work": 40.8,
+          "waitStove": 0.1,
+          "hesitate": 2.1,
+          "idle": 2.1
+        },
+        "lostByKind": {
+          "window": 1.42
+        },
+        "fridgeByCell": {
+          "4,3": {
+            "floor": 1,
+            "made": 3.75,
+            "taken": 2.42
+          }
+        },
+        "drinkEmptyEvents": 0.08
+      },
+      {
+        "strategy": "smallest",
+        "efficiency": 0.7,
+        "players": 3,
+        "totalCustomers": 16.8,
+        "totalGroups": 16.8,
+        "arrivalIntervalSec": 10.0,
+        "observedIntervalSec": 11.0,
+        "avgGroupSize": 1.0,
+        "maxConcurrent": 4.8,
+        "maxConcurrentGroups": 4.8,
+        "caps": {
+          "kind": "窗口／內用／路邊",
+          "windowQueue": 6
+        },
+        "dishesCompleted": 18.9,
+        "groupsLost": 0.0,
+        "idlePct": [
+          6.7,
+          6.2,
+          6.9
+        ],
+        "score": 491.6,
+        "stars": {
+          "thresholds": [
+            255,
+            375,
+            550
+          ],
+          "fullScore": 660
+        },
+        "feastCourses": 0.0,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.0,
+        "feastDelivered": 0.0,
+        "waves": [],
+        "fitTips": 0.0,
+        "fridgeMade": 7.1,
+        "fridgeTaken": 5.4,
+        "restocks": 2.4,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.0,
+        "perfectSolo": null,
+        "arrivalsBlocked": 1.4,
+        "timePct": {
+          "walk": 36.0,
+          "work": 37.2,
+          "waitStove": 0.1,
+          "hesitate": 4.6,
+          "idle": 6.6
+        },
+        "lostByKind": {},
+        "fridgeByCell": {
+          "4,3": {
+            "floor": 1,
+            "made": 7.08,
+            "taken": 5.42
+          }
+        },
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 4,
-        "totalCustomers": 21.8,
-        "totalGroups": 21.8,
+        "totalCustomers": 21.1,
+        "totalGroups": 21.1,
         "arrivalIntervalSec": 8.5,
-        "observedIntervalSec": 8.6,
+        "observedIntervalSec": 8.9,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 6.8,
-        "maxConcurrentGroups": 6.8,
+        "maxConcurrent": 5.7,
+        "maxConcurrentGroups": 5.7,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6
         },
-        "dishesCompleted": 25.2,
-        "groupsLost": 0.25,
+        "dishesCompleted": 25.5,
+        "groupsLost": 0.0,
         "idlePct": [
-          6.0,
-          5.8,
-          5.6,
-          4.9
+          8.1,
+          7.9,
+          8.6,
+          9.2
         ],
-        "score": 655.0,
+        "score": 671.9,
         "stars": {
           "thresholds": [
-            355,
+            350,
             495,
-            720
+            740
           ],
-          "fullScore": 770
+          "fullScore": 805
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -383,22 +484,40 @@
         "feastDelivered": 0.0,
         "waves": [],
         "fitTips": 0.0,
-        "fridgeMade": 11.5,
-        "fridgeTaken": 11.0,
-        "restocks": 6.7,
-        "supplyWaits": 3.9,
+        "fridgeMade": 7.9,
+        "fridgeTaken": 6.7,
+        "restocks": 3.3,
+        "supplyWaits": 0.0,
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 5.1,
+        "timePct": {
+          "walk": 34.8,
+          "work": 35.6,
+          "waitStove": 0.4,
+          "hesitate": 5.3,
+          "idle": 8.5
+        },
+        "lostByKind": {},
+        "fridgeByCell": {
+          "4,3": {
+            "floor": 1,
+            "made": 7.92,
+            "taken": 6.67
+          }
+        },
+        "drinkEmptyEvents": 0.0
       }
     ],
     "flags": [
-      "冷藏櫃 R：已模擬（開局是空的；玩家空檔先做好冷盤放進 R，每種最多 3 份；點到冷盤時 R 有貨才直接拿，沒貨就現做）",
-      "倉庫 U：近似（解讀為食材箱存量：每箱開局 6 份，拿一次原料扣 1；剩 2 份以下時空檔玩家去 U 搬箱補 +3，上限 9；箱子空了就不能拿原料。企劃只說「去倉庫搬箱補貨」，沒有指定補什麼）"
+      "冷藏櫃 R：已模擬（企劃 alleyFridge：只在 1-2～1-6；每台各自存量，開局 0，每種最多 3 份；玩家空檔先做好小菜，放進做菜那一層的 R；客人點小菜時從最近一台有貨的 R 拿，沒貨就現做，做好的小菜也可以直接端給客人）",
+      "倉庫 U：已模擬（企劃 alleyRestock：只補飲料機 L；每台 L 各自存量，開局 3 杯、最多 6 杯，出一杯扣一杯；L 剩 2 杯以下時空檔玩家去 U 搬一箱，補到那台 L，一箱 +3 杯；食材箱不限量；1-1 與早餐關飲料機不限量）",
+      "空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡"
     ],
     "hasFeast": false,
-    "hasBell": false
+    "hasBell": false,
+    "feastReserveDiagnostic": []
   },
   {
     "id": "1-3",
@@ -411,35 +530,32 @@
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 1,
-        "totalCustomers": 17.2,
-        "totalGroups": 8.6,
+        "totalCustomers": 15.0,
+        "totalGroups": 7.5,
         "arrivalIntervalSec": 32.0,
-        "observedIntervalSec": 30.1,
+        "observedIntervalSec": 32.6,
         "avgGroupSize": 2.0,
-        "maxConcurrent": 10.8,
-        "maxConcurrentGroups": 5.4,
+        "maxConcurrent": 8.8,
+        "maxConcurrentGroups": 4.4,
         "caps": {
-          "kind": "自助入座",
+          "kind": "桌數＋候位上限（組）",
+          "groups": 5,
           "tables": 3,
-          "queueWait": 6
+          "queueMax": 2
         },
-        "dishesCompleted": 7.2,
-        "groupsLost": 1.67,
+        "dishesCompleted": 7.4,
+        "groupsLost": 1.5,
         "idlePct": [
-          1.0
+          0.3
         ],
-        "score": 197.9,
+        "score": 210.9,
         "stars": {
           "thresholds": [
-            100,
-            155,
-            235
+            120,
+            175,
+            250
           ],
-          "fullScore": 280,
-          "fallback": true,
-          "violated": [
-            "熟練玩家拿 3★ 有 55%（要 60%～80%）"
-          ]
+          "fullScore": 295
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -447,48 +563,67 @@
         "feastDelivered": 0.0,
         "waves": [],
         "fitTips": 0.0,
-        "fridgeMade": 1.0,
-        "fridgeTaken": 0.9,
-        "restocks": 0.2,
+        "fridgeMade": 0.7,
+        "fridgeTaken": 0.3,
+        "restocks": 1.0,
         "supplyWaits": 0.0,
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": {
-          "score": 274.6,
-          "lost": 1.08
+          "score": 299.7,
+          "lost": 0.75
         },
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 22.5,
+        "timePct": {
+          "walk": 38.8,
+          "work": 45.7,
+          "waitStove": 0.0,
+          "hesitate": 1.2,
+          "idle": 0.3
+        },
+        "lostByKind": {
+          "dine": 1.5
+        },
+        "fridgeByCell": {
+          "2,0": {
+            "floor": 1,
+            "made": 0.67,
+            "taken": 0.33
+          }
+        },
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 2,
-        "totalCustomers": 25.3,
-        "totalGroups": 12.7,
+        "totalCustomers": 22.3,
+        "totalGroups": 11.2,
         "arrivalIntervalSec": 20.0,
-        "observedIntervalSec": 20.4,
+        "observedIntervalSec": 22.1,
         "avgGroupSize": 2.0,
-        "maxConcurrent": 12.8,
-        "maxConcurrentGroups": 6.4,
+        "maxConcurrent": 9.3,
+        "maxConcurrentGroups": 4.7,
         "caps": {
-          "kind": "自助入座",
+          "kind": "桌數＋候位上限（組）",
+          "groups": 5,
           "tables": 3,
-          "queueWait": 6
+          "queueMax": 2
         },
-        "dishesCompleted": 14.4,
-        "groupsLost": 1.08,
+        "dishesCompleted": 14.8,
+        "groupsLost": 0.67,
         "idlePct": [
-          1.2,
-          0.9
+          0.6,
+          0.7
         ],
-        "score": 410.7,
+        "score": 422.0,
         "stars": {
           "thresholds": [
-            220,
-            325,
-            455
+            245,
+            355,
+            505
           ],
-          "fullScore": 560
+          "fullScore": 610
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -496,46 +631,65 @@
         "feastDelivered": 0.0,
         "waves": [],
         "fitTips": 0.0,
-        "fridgeMade": 1.9,
-        "fridgeTaken": 1.8,
-        "restocks": 2.2,
-        "supplyWaits": 0.1,
+        "fridgeMade": 1.8,
+        "fridgeTaken": 1.3,
+        "restocks": 1.5,
+        "supplyWaits": 0.0,
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 2.2
+        "arrivalsBlocked": 30.5,
+        "timePct": {
+          "walk": 40.4,
+          "work": 43.9,
+          "waitStove": 0.1,
+          "hesitate": 1.4,
+          "idle": 0.7
+        },
+        "lostByKind": {
+          "dine": 0.67
+        },
+        "fridgeByCell": {
+          "2,0": {
+            "floor": 1,
+            "made": 1.83,
+            "taken": 1.33
+          }
+        },
+        "drinkEmptyEvents": 0.08
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 3,
-        "totalCustomers": 31.8,
-        "totalGroups": 15.9,
+        "totalCustomers": 26.0,
+        "totalGroups": 13.0,
         "arrivalIntervalSec": 16.0,
-        "observedIntervalSec": 15.7,
+        "observedIntervalSec": 18.4,
         "avgGroupSize": 2.0,
-        "maxConcurrent": 14.5,
-        "maxConcurrentGroups": 7.2,
+        "maxConcurrent": 9.7,
+        "maxConcurrentGroups": 4.8,
         "caps": {
-          "kind": "自助入座",
+          "kind": "桌數＋候位上限（組）",
+          "groups": 5,
           "tables": 3,
-          "queueWait": 6
+          "queueMax": 2
         },
-        "dishesCompleted": 18.6,
-        "groupsLost": 1.25,
+        "dishesCompleted": 19.8,
+        "groupsLost": 0.0,
         "idlePct": [
-          1.8,
-          1.4,
-          1.2
+          1.7,
+          1.5,
+          1.5
         ],
-        "score": 555.0,
+        "score": 594.7,
         "stars": {
           "thresholds": [
-            295,
-            435,
-            675
+            390,
+            545,
+            725
           ],
-          "fullScore": 765
+          "fullScore": 845
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -543,47 +697,64 @@
         "feastDelivered": 0.0,
         "waves": [],
         "fitTips": 0.0,
-        "fridgeMade": 5.5,
-        "fridgeTaken": 5.2,
-        "restocks": 4.6,
-        "supplyWaits": 2.0,
+        "fridgeMade": 4.9,
+        "fridgeTaken": 3.4,
+        "restocks": 1.9,
+        "supplyWaits": 0.0,
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 6.2
+        "arrivalsBlocked": 46.1,
+        "timePct": {
+          "walk": 41.6,
+          "work": 41.4,
+          "waitStove": 0.0,
+          "hesitate": 1.8,
+          "idle": 1.6
+        },
+        "lostByKind": {},
+        "fridgeByCell": {
+          "2,0": {
+            "floor": 1,
+            "made": 4.92,
+            "taken": 3.42
+          }
+        },
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 4,
-        "totalCustomers": 37.0,
-        "totalGroups": 18.5,
+        "totalCustomers": 32.2,
+        "totalGroups": 16.1,
         "arrivalIntervalSec": 13.0,
-        "observedIntervalSec": 13.2,
+        "observedIntervalSec": 15.4,
         "avgGroupSize": 2.0,
-        "maxConcurrent": 15.7,
-        "maxConcurrentGroups": 7.8,
+        "maxConcurrent": 10.0,
+        "maxConcurrentGroups": 5.0,
         "caps": {
-          "kind": "自助入座",
+          "kind": "桌數＋候位上限（組）",
+          "groups": 5,
           "tables": 3,
-          "queueWait": 6
+          "queueMax": 2
         },
-        "dishesCompleted": 22.9,
-        "groupsLost": 1.08,
+        "dishesCompleted": 24.6,
+        "groupsLost": 0.0,
         "idlePct": [
-          4.0,
-          3.6,
-          4.1,
-          3.3
+          2.8,
+          2.8,
+          3.7,
+          3.7
         ],
-        "score": 697.8,
+        "score": 751.9,
         "stars": {
           "thresholds": [
-            330,
-            495,
-            755
+            490,
+            680,
+            910
           ],
-          "fullScore": 890
+          "fullScore": 1045
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -591,22 +762,40 @@
         "feastDelivered": 0.0,
         "waves": [],
         "fitTips": 0.0,
-        "fridgeMade": 6.8,
-        "fridgeTaken": 6.2,
-        "restocks": 7.4,
-        "supplyWaits": 6.0,
+        "fridgeMade": 7.1,
+        "fridgeTaken": 5.5,
+        "restocks": 2.6,
+        "supplyWaits": 0.0,
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 10.3
+        "arrivalsBlocked": 55.9,
+        "timePct": {
+          "walk": 41.1,
+          "work": 39.5,
+          "waitStove": 0.1,
+          "hesitate": 2.7,
+          "idle": 3.3
+        },
+        "lostByKind": {},
+        "fridgeByCell": {
+          "2,0": {
+            "floor": 1,
+            "made": 7.08,
+            "taken": 5.5
+          }
+        },
+        "drinkEmptyEvents": 0.0
       }
     ],
     "flags": [
-      "冷藏櫃 R：已模擬（開局是空的；玩家空檔先做好冷盤放進 R，每種最多 3 份；點到冷盤時 R 有貨才直接拿，沒貨就現做）",
-      "倉庫 U：近似（解讀為食材箱存量：每箱開局 6 份，拿一次原料扣 1；剩 2 份以下時空檔玩家去 U 搬箱補 +3，上限 9；箱子空了就不能拿原料。企劃只說「去倉庫搬箱補貨」，沒有指定補什麼）"
+      "冷藏櫃 R：已模擬（企劃 alleyFridge：只在 1-2～1-6；每台各自存量，開局 0，每種最多 3 份；玩家空檔先做好小菜，放進做菜那一層的 R；客人點小菜時從最近一台有貨的 R 拿，沒貨就現做，做好的小菜也可以直接端給客人）",
+      "倉庫 U：已模擬（企劃 alleyRestock：只補飲料機 L；每台 L 各自存量，開局 3 杯、最多 6 杯，出一杯扣一杯；L 剩 2 杯以下時空檔玩家去 U 搬一箱，補到那台 L，一箱 +3 杯；食材箱不限量；1-1 與早餐關飲料機不限量）",
+      "空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡"
     ],
     "hasFeast": false,
-    "hasBell": false
+    "hasBell": false,
+    "feastReserveDiagnostic": []
   },
   {
     "id": "1-4",
@@ -619,61 +808,79 @@
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 1,
-        "totalCustomers": 17.3,
-        "totalGroups": 7.1,
+        "totalCustomers": 15.9,
+        "totalGroups": 6.4,
         "arrivalIntervalSec": 36.0,
-        "observedIntervalSec": 41.5,
-        "avgGroupSize": 2.5,
+        "observedIntervalSec": 42.0,
+        "avgGroupSize": 2.58,
         "maxConcurrent": 12.8,
-        "maxConcurrentGroups": 5.0,
+        "maxConcurrentGroups": 4.8,
         "caps": {
           "kind": "桌數＋候位上限（組）",
           "groups": 8,
           "tables": 5,
           "queueMax": 3
         },
-        "dishesCompleted": 6.3,
-        "groupsLost": 0.67,
+        "dishesCompleted": 6.6,
+        "groupsLost": 0.75,
         "idlePct": [
-          0.9
+          0.4
         ],
-        "score": 179.6,
+        "score": 188.8,
         "stars": {
           "thresholds": [
-            75,
-            120,
+            80,
+            130,
             220
           ],
-          "fullScore": 250
+          "fullScore": 270
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
         "feastSeatedRate": 0.0,
         "feastDelivered": 0.0,
         "waves": [],
-        "fitTips": 4.33,
-        "fridgeMade": 0.8,
-        "fridgeTaken": 0.8,
-        "restocks": 0.0,
+        "fitTips": 4.0,
+        "fridgeMade": 0.3,
+        "fridgeTaken": 0.2,
+        "restocks": 0.7,
         "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 1.4,
+        "sixReplaced": 0.0,
         "perfectSolo": {
-          "score": 275.2,
-          "lost": 0.17
+          "score": 280.9,
+          "lost": 0.33
         },
-        "arrivalsBlocked": 32.2
+        "arrivalsBlocked": 27.0,
+        "timePct": {
+          "walk": 49.5,
+          "work": 37.1,
+          "waitStove": 0.0,
+          "hesitate": 0.8,
+          "idle": 0.4
+        },
+        "lostByKind": {
+          "dine": 0.75
+        },
+        "fridgeByCell": {
+          "9,0": {
+            "floor": 2,
+            "made": 0.33,
+            "taken": 0.17
+          }
+        },
+        "drinkEmptyEvents": 0.08
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 2,
-        "totalCustomers": 25.4,
-        "totalGroups": 9.7,
+        "totalCustomers": 26.4,
+        "totalGroups": 10.0,
         "arrivalIntervalSec": 20.0,
-        "observedIntervalSec": 24.4,
-        "avgGroupSize": 2.64,
-        "maxConcurrent": 14.6,
+        "observedIntervalSec": 24.5,
+        "avgGroupSize": 2.66,
+        "maxConcurrent": 15.2,
         "maxConcurrentGroups": 5.5,
         "caps": {
           "kind": "桌數＋候位上限（組）",
@@ -681,20 +888,20 @@
           "tables": 5,
           "queueMax": 3
         },
-        "dishesCompleted": 11.2,
-        "groupsLost": 1.83,
+        "dishesCompleted": 9.9,
+        "groupsLost": 2.33,
         "idlePct": [
-          0.9,
-          1.0
+          0.6,
+          0.5
         ],
-        "score": 330.2,
+        "score": 300.5,
         "stars": {
           "thresholds": [
-            150,
+            140,
             240,
-            380
+            435
           ],
-          "fullScore": 480
+          "fullScore": 540
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -702,111 +909,165 @@
         "feastDelivered": 0.0,
         "waves": [],
         "fitTips": 5.67,
-        "fridgeMade": 1.2,
-        "fridgeTaken": 1.2,
-        "restocks": 0.4,
+        "fridgeMade": 1.3,
+        "fridgeTaken": 1.3,
+        "restocks": 1.0,
         "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 6.7,
+        "sixReplaced": 0.8,
         "perfectSolo": null,
-        "arrivalsBlocked": 61.0
+        "arrivalsBlocked": 47.9,
+        "timePct": {
+          "walk": 48.9,
+          "work": 37.9,
+          "waitStove": 0.0,
+          "hesitate": 1.0,
+          "idle": 0.6
+        },
+        "lostByKind": {
+          "dine": 2.33
+        },
+        "fridgeByCell": {
+          "9,0": {
+            "floor": 2,
+            "made": 1.33,
+            "taken": 1.33
+          }
+        },
+        "drinkEmptyEvents": 0.08
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 3,
-        "totalCustomers": 28.2,
-        "totalGroups": 11.2,
+        "totalCustomers": 29.1,
+        "totalGroups": 11.8,
         "arrivalIntervalSec": 16.0,
-        "observedIntervalSec": 21.8,
-        "avgGroupSize": 2.51,
-        "maxConcurrent": 14.1,
-        "maxConcurrentGroups": 5.4,
+        "observedIntervalSec": 21.4,
+        "avgGroupSize": 2.49,
+        "maxConcurrent": 14.5,
+        "maxConcurrentGroups": 5.3,
         "caps": {
           "kind": "桌數＋候位上限（組）",
           "groups": 8,
           "tables": 5,
           "queueMax": 3
         },
-        "dishesCompleted": 14.2,
-        "groupsLost": 1.83,
+        "dishesCompleted": 15.2,
+        "groupsLost": 2.0,
         "idlePct": [
           1.1,
-          0.7,
+          0.8,
           1.0
         ],
-        "score": 434.4,
+        "score": 474.7,
         "stars": {
           "thresholds": [
-            230,
-            325,
-            550
+            270,
+            395,
+            555
           ],
-          "fullScore": 515
+          "fullScore": 680
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
         "feastSeatedRate": 0.0,
         "feastDelivered": 0.0,
         "waves": [],
-        "fitTips": 6.25,
-        "fridgeMade": 4.6,
-        "fridgeTaken": 4.4,
-        "restocks": 2.0,
-        "supplyWaits": 0.6,
+        "fitTips": 7.08,
+        "fridgeMade": 4.4,
+        "fridgeTaken": 3.0,
+        "restocks": 1.3,
+        "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 5.3,
+        "sixReplaced": 0.6,
         "perfectSolo": null,
-        "arrivalsBlocked": 65.7
+        "arrivalsBlocked": 66.2,
+        "timePct": {
+          "walk": 44.6,
+          "work": 39.8,
+          "waitStove": 0.0,
+          "hesitate": 1.3,
+          "idle": 1.0
+        },
+        "lostByKind": {
+          "dine": 2.0
+        },
+        "fridgeByCell": {
+          "9,0": {
+            "floor": 2,
+            "made": 4.42,
+            "taken": 3.0
+          }
+        },
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 4,
-        "totalCustomers": 32.6,
+        "totalCustomers": 31.2,
         "totalGroups": 12.5,
         "arrivalIntervalSec": 13.0,
-        "observedIntervalSec": 20.0,
-        "avgGroupSize": 2.63,
-        "maxConcurrent": 15.8,
-        "maxConcurrentGroups": 6.1,
+        "observedIntervalSec": 19.1,
+        "avgGroupSize": 2.5,
+        "maxConcurrent": 16.0,
+        "maxConcurrentGroups": 5.8,
         "caps": {
           "kind": "桌數＋候位上限（組）",
           "groups": 8,
           "tables": 5,
           "queueMax": 3
         },
-        "dishesCompleted": 16.2,
-        "groupsLost": 2.33,
+        "dishesCompleted": 20.8,
+        "groupsLost": 0.83,
         "idlePct": [
-          1.3,
-          1.0,
-          0.8,
-          1.2
+          1.2,
+          0.9,
+          0.9,
+          2.5
         ],
-        "score": 491.1,
+        "score": 693.0,
         "stars": {
           "thresholds": [
-            345,
+            305,
             475,
-            695
+            790
           ],
-          "fullScore": 700
+          "fullScore": 920
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
         "feastSeatedRate": 0.0,
         "feastDelivered": 0.0,
         "waves": [],
-        "fitTips": 6.67,
-        "fridgeMade": 6.1,
-        "fridgeTaken": 5.7,
-        "restocks": 3.2,
-        "supplyWaits": 3.1,
+        "fitTips": 7.08,
+        "fridgeMade": 5.4,
+        "fridgeTaken": 4.1,
+        "restocks": 1.4,
+        "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 6.8,
+        "sixReplaced": 0.3,
         "perfectSolo": null,
-        "arrivalsBlocked": 78.2
+        "arrivalsBlocked": 64.2,
+        "timePct": {
+          "walk": 47.0,
+          "work": 38.0,
+          "waitStove": 0.0,
+          "hesitate": 1.5,
+          "idle": 1.4
+        },
+        "lostByKind": {
+          "dine": 0.83
+        },
+        "fridgeByCell": {
+          "9,0": {
+            "floor": 2,
+            "made": 5.42,
+            "taken": 4.08
+          }
+        },
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "random",
@@ -815,127 +1076,97 @@
         "totalCustomers": 18.7,
         "totalGroups": 7.5,
         "arrivalIntervalSec": 36.0,
-        "observedIntervalSec": 32.0,
-        "avgGroupSize": 2.52,
-        "maxConcurrent": 13.6,
-        "maxConcurrentGroups": 5.3,
+        "observedIntervalSec": 33.0,
+        "avgGroupSize": 2.51,
+        "maxConcurrent": 13.4,
+        "maxConcurrentGroups": 5.2,
         "caps": {
           "kind": "桌數＋候位上限（組）",
           "groups": 8,
           "tables": 5,
           "queueMax": 3
         },
-        "dishesCompleted": 5.9,
-        "groupsLost": 1.08,
+        "dishesCompleted": 6.0,
+        "groupsLost": 1.25,
         "idlePct": [
-          0.8
+          0.5
         ],
-        "score": 176.5,
+        "score": 177.6,
         "stars": {
           "thresholds": [
-            75,
-            120,
+            80,
+            130,
             220
           ],
-          "fullScore": 250
+          "fullScore": 270
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
         "feastSeatedRate": 0.0,
         "feastDelivered": 0.0,
         "waves": [],
-        "fitTips": 4.42,
+        "fitTips": 4.0,
         "fridgeMade": 0.1,
         "fridgeTaken": 0.0,
-        "restocks": 0.0,
+        "restocks": 0.8,
         "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 2.1,
+        "sixReplaced": 0.2,
         "perfectSolo": {
-          "score": 280.4,
-          "lost": 0.33
+          "score": 296.0,
+          "lost": 0.08
         },
-        "arrivalsBlocked": 30.9
+        "arrivalsBlocked": 39.5,
+        "timePct": {
+          "walk": 48.2,
+          "work": 38.3,
+          "waitStove": 0.0,
+          "hesitate": 0.8,
+          "idle": 0.5
+        },
+        "lostByKind": {
+          "dine": 1.25
+        },
+        "fridgeByCell": {
+          "9,0": {
+            "floor": 2,
+            "made": 0.08,
+            "taken": 0.0
+          }
+        },
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "random",
         "efficiency": 0.7,
         "players": 2,
-        "totalCustomers": 27.6,
-        "totalGroups": 11.0,
+        "totalCustomers": 26.9,
+        "totalGroups": 9.9,
         "arrivalIntervalSec": 20.0,
-        "observedIntervalSec": 22.5,
-        "avgGroupSize": 2.52,
-        "maxConcurrent": 15.1,
-        "maxConcurrentGroups": 6.0,
+        "observedIntervalSec": 23.9,
+        "avgGroupSize": 2.75,
+        "maxConcurrent": 15.0,
+        "maxConcurrentGroups": 5.4,
         "caps": {
           "kind": "桌數＋候位上限（組）",
           "groups": 8,
           "tables": 5,
           "queueMax": 3
         },
-        "dishesCompleted": 10.8,
-        "groupsLost": 2.0,
+        "dishesCompleted": 11.2,
+        "groupsLost": 1.58,
         "idlePct": [
-          1.1,
-          0.9
+          0.5,
+          0.5
         ],
-        "score": 301.3,
+        "score": 318.9,
         "stars": {
           "thresholds": [
-            150,
+            140,
             240,
-            380
+            435
           ],
-          "fullScore": 480
-        },
-        "feastCourses": 0.0,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.0,
-        "feastDelivered": 0.0,
-        "waves": [],
-        "fitTips": 5.75,
-        "fridgeMade": 1.4,
-        "fridgeTaken": 1.2,
-        "restocks": 0.2,
-        "supplyWaits": 0.0,
-        "handoffs": 0.0,
-        "sixReplaced": 7.7,
-        "perfectSolo": null,
-        "arrivalsBlocked": 68.3
-      },
-      {
-        "strategy": "random",
-        "efficiency": 0.7,
-        "players": 3,
-        "totalCustomers": 27.0,
-        "totalGroups": 10.3,
-        "arrivalIntervalSec": 16.0,
-        "observedIntervalSec": 20.9,
-        "avgGroupSize": 2.61,
-        "maxConcurrent": 15.1,
-        "maxConcurrentGroups": 5.5,
-        "caps": {
-          "kind": "桌數＋候位上限（組）",
-          "groups": 8,
-          "tables": 5,
-          "queueMax": 3
-        },
-        "dishesCompleted": 12.8,
-        "groupsLost": 1.67,
-        "idlePct": [
-          0.8,
-          1.0,
-          0.9
-        ],
-        "score": 394.5,
-        "stars": {
-          "thresholds": [
-            230,
-            325,
-            550
-          ],
-          "fullScore": 515
+          "fullScore": 540
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -943,72 +1174,176 @@
         "feastDelivered": 0.0,
         "waves": [],
         "fitTips": 5.33,
-        "fridgeMade": 5.2,
-        "fridgeTaken": 4.6,
-        "restocks": 1.9,
-        "supplyWaits": 2.8,
+        "fridgeMade": 1.2,
+        "fridgeTaken": 1.1,
+        "restocks": 1.0,
+        "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 6.7,
+        "sixReplaced": 0.8,
         "perfectSolo": null,
-        "arrivalsBlocked": 68.9
+        "arrivalsBlocked": 63.8,
+        "timePct": {
+          "walk": 49.6,
+          "work": 37.1,
+          "waitStove": 0.1,
+          "hesitate": 1.0,
+          "idle": 0.5
+        },
+        "lostByKind": {
+          "dine": 1.58
+        },
+        "fridgeByCell": {
+          "9,0": {
+            "floor": 2,
+            "made": 1.25,
+            "taken": 1.08
+          }
+        },
+        "drinkEmptyEvents": 0.08
       },
       {
         "strategy": "random",
         "efficiency": 0.7,
-        "players": 4,
-        "totalCustomers": 32.6,
-        "totalGroups": 12.4,
-        "arrivalIntervalSec": 13.0,
-        "observedIntervalSec": 19.1,
-        "avgGroupSize": 2.62,
-        "maxConcurrent": 16.2,
-        "maxConcurrentGroups": 5.8,
+        "players": 3,
+        "totalCustomers": 28.8,
+        "totalGroups": 11.1,
+        "arrivalIntervalSec": 16.0,
+        "observedIntervalSec": 22.7,
+        "avgGroupSize": 2.63,
+        "maxConcurrent": 14.8,
+        "maxConcurrentGroups": 5.1,
         "caps": {
           "kind": "桌數＋候位上限（組）",
           "groups": 8,
           "tables": 5,
           "queueMax": 3
         },
-        "dishesCompleted": 17.8,
-        "groupsLost": 1.67,
+        "dishesCompleted": 16.4,
+        "groupsLost": 1.42,
         "idlePct": [
-          1.8,
-          2.3,
-          2.4,
-          2.5
+          1.5,
+          1.0,
+          1.0
         ],
-        "score": 536.1,
+        "score": 506.3,
         "stars": {
           "thresholds": [
-            345,
-            475,
-            695
+            270,
+            395,
+            555
           ],
-          "fullScore": 700
+          "fullScore": 680
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
         "feastSeatedRate": 0.0,
         "feastDelivered": 0.0,
         "waves": [],
-        "fitTips": 6.75,
-        "fridgeMade": 7.2,
-        "fridgeTaken": 6.5,
-        "restocks": 4.1,
-        "supplyWaits": 2.6,
+        "fitTips": 5.83,
+        "fridgeMade": 4.2,
+        "fridgeTaken": 3.0,
+        "restocks": 1.4,
+        "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 9.0,
+        "sixReplaced": 0.6,
         "perfectSolo": null,
-        "arrivalsBlocked": 84.8
+        "arrivalsBlocked": 54.4,
+        "timePct": {
+          "walk": 46.4,
+          "work": 38.7,
+          "waitStove": 0.0,
+          "hesitate": 1.3,
+          "idle": 1.2
+        },
+        "lostByKind": {
+          "dine": 1.42
+        },
+        "fridgeByCell": {
+          "9,0": {
+            "floor": 2,
+            "made": 4.17,
+            "taken": 3.0
+          }
+        },
+        "drinkEmptyEvents": 0.0
+      },
+      {
+        "strategy": "random",
+        "efficiency": 0.7,
+        "players": 4,
+        "totalCustomers": 34.2,
+        "totalGroups": 13.6,
+        "arrivalIntervalSec": 13.0,
+        "observedIntervalSec": 18.2,
+        "avgGroupSize": 2.53,
+        "maxConcurrent": 16.8,
+        "maxConcurrentGroups": 5.9,
+        "caps": {
+          "kind": "桌數＋候位上限（組）",
+          "groups": 8,
+          "tables": 5,
+          "queueMax": 3
+        },
+        "dishesCompleted": 20.3,
+        "groupsLost": 1.25,
+        "idlePct": [
+          1.8,
+          1.6,
+          2.2,
+          3.0
+        ],
+        "score": 649.9,
+        "stars": {
+          "thresholds": [
+            305,
+            475,
+            790
+          ],
+          "fullScore": 920
+        },
+        "feastCourses": 0.0,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.0,
+        "feastDelivered": 0.0,
+        "waves": [],
+        "fitTips": 7.25,
+        "fridgeMade": 4.5,
+        "fridgeTaken": 3.8,
+        "restocks": 1.5,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.6,
+        "perfectSolo": null,
+        "arrivalsBlocked": 65.5,
+        "timePct": {
+          "walk": 46.5,
+          "work": 37.0,
+          "waitStove": 0.0,
+          "hesitate": 1.8,
+          "idle": 2.2
+        },
+        "lostByKind": {
+          "dine": 1.25
+        },
+        "fridgeByCell": {
+          "9,0": {
+            "floor": 2,
+            "made": 4.5,
+            "taken": 3.83
+          }
+        },
+        "drinkEmptyEvents": 0.0
       }
     ],
     "flags": [
       "帶位取捨：近似（固定策略：最小可坐桌優先 vs 隨機坐，兩者並列；真人的策略判斷無法模擬）",
-      "冷藏櫃 R：已模擬（開局是空的；玩家空檔先做好冷盤放進 R，每種最多 3 份；點到冷盤時 R 有貨才直接拿，沒貨就現做）",
-      "倉庫 U：近似（解讀為食材箱存量：每箱開局 6 份，拿一次原料扣 1；剩 2 份以下時空檔玩家去 U 搬箱補 +3，上限 9；箱子空了就不能拿原料。企劃只說「去倉庫搬箱補貨」，沒有指定補什麼）"
+      "冷藏櫃 R：已模擬（企劃 alleyFridge：只在 1-2～1-6；每台各自存量，開局 0，每種最多 3 份；玩家空檔先做好小菜，放進做菜那一層的 R；客人點小菜時從最近一台有貨的 R 拿，沒貨就現做，做好的小菜也可以直接端給客人）",
+      "倉庫 U：已模擬（企劃 alleyRestock：只補飲料機 L；每台 L 各自存量，開局 3 杯、最多 6 杯，出一杯扣一杯；L 剩 2 杯以下時空檔玩家去 U 搬一箱，補到那台 L，一箱 +3 杯；食材箱不限量；1-1 與早餐關飲料機不限量）",
+      "空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡"
     ],
     "hasFeast": false,
-    "hasBell": false
+    "hasBell": false,
+    "feastReserveDiagnostic": []
   },
   {
     "id": "1-5",
@@ -1021,12 +1356,277 @@
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 1,
-        "totalCustomers": 18.3,
-        "totalGroups": 7.2,
+        "totalCustomers": 17.0,
+        "totalGroups": 6.5,
         "arrivalIntervalSec": 36.0,
-        "observedIntervalSec": 40.8,
-        "avgGroupSize": 2.54,
-        "maxConcurrent": 14.7,
+        "observedIntervalSec": 41.9,
+        "avgGroupSize": 2.61,
+        "maxConcurrent": 13.8,
+        "maxConcurrentGroups": 5.0,
+        "caps": {
+          "kind": "桌數＋候位上限（組）",
+          "groups": 10,
+          "tables": 6,
+          "queueMax": 4
+        },
+        "dishesCompleted": 4.8,
+        "groupsLost": 0.5,
+        "idlePct": [
+          0.4
+        ],
+        "score": 135.2,
+        "stars": {
+          "thresholds": [
+            30,
+            70,
+            155
+          ],
+          "fullScore": 200
+        },
+        "feastCourses": 0.0,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.0,
+        "feastDelivered": 0.0,
+        "waves": [],
+        "fitTips": 4.58,
+        "fridgeMade": 0.4,
+        "fridgeTaken": 0.0,
+        "restocks": 0.5,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.2,
+        "perfectSolo": {
+          "score": 200.2,
+          "lost": 0.17
+        },
+        "arrivalsBlocked": 30.2,
+        "timePct": {
+          "walk": 57.0,
+          "work": 30.3,
+          "waitStove": 0.0,
+          "hesitate": 0.9,
+          "idle": 0.4
+        },
+        "lostByKind": {
+          "dine": 0.5
+        },
+        "fridgeByCell": {
+          "15,8": {
+            "floor": 2,
+            "made": 0.42,
+            "taken": 0.0
+          }
+        },
+        "drinkEmptyEvents": 0.0
+      },
+      {
+        "strategy": "smallest",
+        "efficiency": 0.7,
+        "players": 2,
+        "totalCustomers": 27.6,
+        "totalGroups": 10.9,
+        "arrivalIntervalSec": 19.0,
+        "observedIntervalSec": 20.7,
+        "avgGroupSize": 2.52,
+        "maxConcurrent": 17.6,
+        "maxConcurrentGroups": 7.2,
+        "caps": {
+          "kind": "桌數＋候位上限（組）",
+          "groups": 10,
+          "tables": 6,
+          "queueMax": 4
+        },
+        "dishesCompleted": 7.9,
+        "groupsLost": 2.0,
+        "idlePct": [
+          0.4,
+          0.6
+        ],
+        "score": 233.2,
+        "stars": {
+          "thresholds": [
+            40,
+            110,
+            280
+          ],
+          "fullScore": 365
+        },
+        "feastCourses": 0.0,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.0,
+        "feastDelivered": 0.0,
+        "waves": [],
+        "fitTips": 6.75,
+        "fridgeMade": 0.9,
+        "fridgeTaken": 0.8,
+        "restocks": 0.7,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.8,
+        "perfectSolo": null,
+        "arrivalsBlocked": 59.4,
+        "timePct": {
+          "walk": 57.6,
+          "work": 30.3,
+          "waitStove": 0.0,
+          "hesitate": 0.9,
+          "idle": 0.5
+        },
+        "lostByKind": {
+          "dine": 2.0
+        },
+        "fridgeByCell": {
+          "15,8": {
+            "floor": 2,
+            "made": 0.92,
+            "taken": 0.83
+          }
+        },
+        "drinkEmptyEvents": 0.08
+      },
+      {
+        "strategy": "smallest",
+        "efficiency": 0.7,
+        "players": 3,
+        "totalCustomers": 31.8,
+        "totalGroups": 12.0,
+        "arrivalIntervalSec": 15.0,
+        "observedIntervalSec": 19.2,
+        "avgGroupSize": 2.72,
+        "maxConcurrent": 19.1,
+        "maxConcurrentGroups": 7.2,
+        "caps": {
+          "kind": "桌數＋候位上限（組）",
+          "groups": 10,
+          "tables": 6,
+          "queueMax": 4
+        },
+        "dishesCompleted": 12.8,
+        "groupsLost": 1.75,
+        "idlePct": [
+          0.7,
+          0.5,
+          0.4
+        ],
+        "score": 342.0,
+        "stars": {
+          "thresholds": [
+            105,
+            205,
+            420
+          ],
+          "fullScore": 545
+        },
+        "feastCourses": 0.0,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.0,
+        "feastDelivered": 0.0,
+        "waves": [],
+        "fitTips": 7.33,
+        "fridgeMade": 2.7,
+        "fridgeTaken": 2.1,
+        "restocks": 1.6,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.9,
+        "perfectSolo": null,
+        "arrivalsBlocked": 75.9,
+        "timePct": {
+          "walk": 57.6,
+          "work": 30.0,
+          "waitStove": 0.0,
+          "hesitate": 1.1,
+          "idle": 0.6
+        },
+        "lostByKind": {
+          "dine": 1.75
+        },
+        "fridgeByCell": {
+          "15,8": {
+            "floor": 2,
+            "made": 2.67,
+            "taken": 2.08
+          }
+        },
+        "drinkEmptyEvents": 0.0
+      },
+      {
+        "strategy": "smallest",
+        "efficiency": 0.7,
+        "players": 4,
+        "totalCustomers": 34.2,
+        "totalGroups": 14.1,
+        "arrivalIntervalSec": 12.0,
+        "observedIntervalSec": 17.1,
+        "avgGroupSize": 2.47,
+        "maxConcurrent": 20.2,
+        "maxConcurrentGroups": 8.1,
+        "caps": {
+          "kind": "桌數＋候位上限（組）",
+          "groups": 10,
+          "tables": 6,
+          "queueMax": 4
+        },
+        "dishesCompleted": 15.8,
+        "groupsLost": 1.92,
+        "idlePct": [
+          1.2,
+          0.6,
+          0.9,
+          1.6
+        ],
+        "score": 480.0,
+        "stars": {
+          "thresholds": [
+            230,
+            360,
+            570
+          ],
+          "fullScore": 700
+        },
+        "feastCourses": 0.0,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.0,
+        "feastDelivered": 0.0,
+        "waves": [],
+        "fitTips": 8.33,
+        "fridgeMade": 3.1,
+        "fridgeTaken": 2.1,
+        "restocks": 1.5,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 1.2,
+        "perfectSolo": null,
+        "arrivalsBlocked": 69.9,
+        "timePct": {
+          "walk": 53.8,
+          "work": 32.1,
+          "waitStove": 0.0,
+          "hesitate": 1.2,
+          "idle": 1.1
+        },
+        "lostByKind": {
+          "dine": 1.92
+        },
+        "fridgeByCell": {
+          "15,8": {
+            "floor": 2,
+            "made": 3.08,
+            "taken": 2.08
+          }
+        },
+        "drinkEmptyEvents": 0.0
+      },
+      {
+        "strategy": "random",
+        "efficiency": 0.7,
+        "players": 1,
+        "totalCustomers": 17.1,
+        "totalGroups": 7.1,
+        "arrivalIntervalSec": 36.0,
+        "observedIntervalSec": 37.5,
+        "avgGroupSize": 2.53,
+        "maxConcurrent": 14.3,
         "maxConcurrentGroups": 5.8,
         "caps": {
           "kind": "桌數＋候位上限（組）",
@@ -1035,240 +1635,65 @@
           "queueMax": 4
         },
         "dishesCompleted": 4.4,
-        "groupsLost": 0.83,
+        "groupsLost": 1.0,
         "idlePct": [
-          0.8
+          0.5
         ],
-        "score": 120.5,
+        "score": 114.5,
         "stars": {
           "thresholds": [
-            25,
-            60,
-            150
+            30,
+            70,
+            155
           ],
-          "fullScore": 185
+          "fullScore": 200
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
         "feastSeatedRate": 0.0,
         "feastDelivered": 0.0,
         "waves": [],
-        "fitTips": 4.92,
-        "fridgeMade": 0.5,
-        "fridgeTaken": 0.3,
-        "restocks": 0.0,
+        "fitTips": 4.33,
+        "fridgeMade": 0.2,
+        "fridgeTaken": 0.0,
+        "restocks": 0.3,
         "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 2.3,
+        "sixReplaced": 0.0,
         "perfectSolo": {
-          "score": 188.4,
-          "lost": 0.25
+          "score": 188.6,
+          "lost": 0.75
         },
-        "arrivalsBlocked": 34.5
+        "arrivalsBlocked": 18.8,
+        "timePct": {
+          "walk": 60.6,
+          "work": 27.5,
+          "waitStove": 0.0,
+          "hesitate": 0.8,
+          "idle": 0.5
+        },
+        "lostByKind": {
+          "dine": 1.0
+        },
+        "fridgeByCell": {
+          "15,8": {
+            "floor": 2,
+            "made": 0.25,
+            "taken": 0.0
+          }
+        },
+        "drinkEmptyEvents": 0.0
       },
       {
-        "strategy": "smallest",
+        "strategy": "random",
         "efficiency": 0.7,
         "players": 2,
-        "totalCustomers": 26.2,
+        "totalCustomers": 28.9,
         "totalGroups": 10.2,
         "arrivalIntervalSec": 19.0,
         "observedIntervalSec": 24.2,
-        "avgGroupSize": 2.59,
-        "maxConcurrent": 16.8,
-        "maxConcurrentGroups": 6.5,
-        "caps": {
-          "kind": "桌數＋候位上限（組）",
-          "groups": 10,
-          "tables": 6,
-          "queueMax": 4
-        },
-        "dishesCompleted": 8.0,
-        "groupsLost": 2.08,
-        "idlePct": [
-          0.9,
-          0.8
-        ],
-        "score": 224.1,
-        "stars": {
-          "thresholds": [
-            55,
-            125,
-            300
-          ],
-          "fullScore": 370
-        },
-        "feastCourses": 0.0,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.0,
-        "feastDelivered": 0.0,
-        "waves": [],
-        "fitTips": 6.75,
-        "fridgeMade": 1.0,
-        "fridgeTaken": 0.8,
-        "restocks": 0.0,
-        "supplyWaits": 0.0,
-        "handoffs": 0.0,
-        "sixReplaced": 7.1,
-        "perfectSolo": null,
-        "arrivalsBlocked": 54.2
-      },
-      {
-        "strategy": "smallest",
-        "efficiency": 0.7,
-        "players": 3,
-        "totalCustomers": 30.7,
-        "totalGroups": 12.1,
-        "arrivalIntervalSec": 15.0,
-        "observedIntervalSec": 20.5,
-        "avgGroupSize": 2.56,
-        "maxConcurrent": 18.6,
-        "maxConcurrentGroups": 7.3,
-        "caps": {
-          "kind": "桌數＋候位上限（組）",
-          "groups": 10,
-          "tables": 6,
-          "queueMax": 4
-        },
-        "dishesCompleted": 11.6,
-        "groupsLost": 1.92,
-        "idlePct": [
-          1.0,
-          1.0,
-          0.9
-        ],
-        "score": 304.2,
-        "stars": {
-          "thresholds": [
-            150,
-            240,
-            395
-          ],
-          "fullScore": 490
-        },
-        "feastCourses": 0.0,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.0,
-        "feastDelivered": 0.0,
-        "waves": [],
-        "fitTips": 7.75,
-        "fridgeMade": 3.5,
-        "fridgeTaken": 3.1,
-        "restocks": 0.2,
-        "supplyWaits": 0.0,
-        "handoffs": 0.0,
-        "sixReplaced": 7.1,
-        "perfectSolo": null,
-        "arrivalsBlocked": 66.2
-      },
-      {
-        "strategy": "smallest",
-        "efficiency": 0.7,
-        "players": 4,
-        "totalCustomers": 36.4,
-        "totalGroups": 14.5,
-        "arrivalIntervalSec": 12.0,
-        "observedIntervalSec": 16.7,
-        "avgGroupSize": 2.53,
-        "maxConcurrent": 20.2,
-        "maxConcurrentGroups": 8.0,
-        "caps": {
-          "kind": "桌數＋候位上限（組）",
-          "groups": 10,
-          "tables": 6,
-          "queueMax": 4
-        },
-        "dishesCompleted": 14.9,
-        "groupsLost": 2.25,
-        "idlePct": [
-          0.8,
-          0.8,
-          0.8,
-          0.8
-        ],
-        "score": 424.8,
-        "stars": {
-          "thresholds": [
-            175,
-            285,
-            480
-          ],
-          "fullScore": 590
-        },
-        "feastCourses": 0.0,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.0,
-        "feastDelivered": 0.0,
-        "waves": [],
-        "fitTips": 8.75,
-        "fridgeMade": 4.2,
-        "fridgeTaken": 2.8,
-        "restocks": 1.8,
-        "supplyWaits": 0.7,
-        "handoffs": 0.0,
-        "sixReplaced": 11.4,
-        "perfectSolo": null,
-        "arrivalsBlocked": 96.5
-      },
-      {
-        "strategy": "random",
-        "efficiency": 0.7,
-        "players": 1,
-        "totalCustomers": 16.8,
-        "totalGroups": 6.8,
-        "arrivalIntervalSec": 36.0,
-        "observedIntervalSec": 41.8,
-        "avgGroupSize": 2.56,
-        "maxConcurrent": 13.7,
-        "maxConcurrentGroups": 5.5,
-        "caps": {
-          "kind": "桌數＋候位上限（組）",
-          "groups": 10,
-          "tables": 6,
-          "queueMax": 4
-        },
-        "dishesCompleted": 4.3,
-        "groupsLost": 1.25,
-        "idlePct": [
-          0.8
-        ],
-        "score": 113.3,
-        "stars": {
-          "thresholds": [
-            25,
-            60,
-            150
-          ],
-          "fullScore": 185
-        },
-        "feastCourses": 0.0,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.0,
-        "feastDelivered": 0.0,
-        "waves": [],
-        "fitTips": 4.42,
-        "fridgeMade": 0.2,
-        "fridgeTaken": 0.0,
-        "restocks": 0.0,
-        "supplyWaits": 0.0,
-        "handoffs": 0.0,
-        "sixReplaced": 1.2,
-        "perfectSolo": {
-          "score": 177.3,
-          "lost": 0.58
-        },
-        "arrivalsBlocked": 25.8
-      },
-      {
-        "strategy": "random",
-        "efficiency": 0.7,
-        "players": 2,
-        "totalCustomers": 28.2,
-        "totalGroups": 10.3,
-        "arrivalIntervalSec": 19.0,
-        "observedIntervalSec": 23.7,
-        "avgGroupSize": 2.78,
-        "maxConcurrent": 18.1,
+        "avgGroupSize": 2.89,
+        "maxConcurrent": 17.5,
         "maxConcurrentGroups": 6.2,
         "caps": {
           "kind": "桌數＋候位上限（組）",
@@ -1276,143 +1701,199 @@
           "tables": 6,
           "queueMax": 4
         },
-        "dishesCompleted": 7.8,
-        "groupsLost": 2.83,
+        "dishesCompleted": 7.9,
+        "groupsLost": 2.17,
         "idlePct": [
-          0.9,
-          0.9
+          0.4,
+          0.4
         ],
-        "score": 186.4,
+        "score": 200.0,
         "stars": {
           "thresholds": [
-            55,
-            125,
-            300
+            40,
+            110,
+            280
           ],
-          "fullScore": 370
+          "fullScore": 365
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
         "feastSeatedRate": 0.0,
         "feastDelivered": 0.0,
         "waves": [],
-        "fitTips": 6.08,
-        "fridgeMade": 1.0,
-        "fridgeTaken": 0.8,
-        "restocks": 0.0,
+        "fitTips": 5.42,
+        "fridgeMade": 1.1,
+        "fridgeTaken": 0.5,
+        "restocks": 0.7,
         "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 7.3,
+        "sixReplaced": 1.1,
         "perfectSolo": null,
-        "arrivalsBlocked": 55.2
+        "arrivalsBlocked": 79.1,
+        "timePct": {
+          "walk": 58.3,
+          "work": 29.4,
+          "waitStove": 0.0,
+          "hesitate": 1.0,
+          "idle": 0.4
+        },
+        "lostByKind": {
+          "dine": 2.17
+        },
+        "fridgeByCell": {
+          "15,8": {
+            "floor": 2,
+            "made": 1.08,
+            "taken": 0.5
+          }
+        },
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "random",
         "efficiency": 0.7,
         "players": 3,
-        "totalCustomers": 27.8,
-        "totalGroups": 11.2,
+        "totalCustomers": 29.4,
+        "totalGroups": 12.0,
         "arrivalIntervalSec": 15.0,
-        "observedIntervalSec": 20.9,
-        "avgGroupSize": 2.51,
-        "maxConcurrent": 17.2,
-        "maxConcurrentGroups": 6.7,
+        "observedIntervalSec": 19.0,
+        "avgGroupSize": 2.47,
+        "maxConcurrent": 17.8,
+        "maxConcurrentGroups": 7.0,
         "caps": {
           "kind": "桌數＋候位上限（組）",
           "groups": 10,
           "tables": 6,
           "queueMax": 4
         },
-        "dishesCompleted": 11.6,
-        "groupsLost": 1.33,
+        "dishesCompleted": 12.0,
+        "groupsLost": 1.25,
         "idlePct": [
-          1.0,
           0.8,
-          0.9
+          0.5,
+          0.4
         ],
-        "score": 329.2,
+        "score": 346.1,
         "stars": {
           "thresholds": [
-            150,
-            240,
-            395
+            105,
+            205,
+            420
           ],
-          "fullScore": 490
+          "fullScore": 545
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
         "feastSeatedRate": 0.0,
         "feastDelivered": 0.0,
         "waves": [],
-        "fitTips": 6.17,
-        "fridgeMade": 3.6,
-        "fridgeTaken": 3.0,
-        "restocks": 0.8,
+        "fitTips": 6.67,
+        "fridgeMade": 2.8,
+        "fridgeTaken": 1.9,
+        "restocks": 1.2,
         "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 7.3,
+        "sixReplaced": 0.8,
         "perfectSolo": null,
-        "arrivalsBlocked": 63.1
+        "arrivalsBlocked": 54.2,
+        "timePct": {
+          "walk": 57.5,
+          "work": 30.2,
+          "waitStove": 0.0,
+          "hesitate": 1.1,
+          "idle": 0.6
+        },
+        "lostByKind": {
+          "dine": 1.25
+        },
+        "fridgeByCell": {
+          "15,8": {
+            "floor": 2,
+            "made": 2.75,
+            "taken": 1.92
+          }
+        },
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "random",
         "efficiency": 0.7,
         "players": 4,
-        "totalCustomers": 35.1,
-        "totalGroups": 13.9,
+        "totalCustomers": 36.8,
+        "totalGroups": 14.2,
         "arrivalIntervalSec": 12.0,
-        "observedIntervalSec": 18.0,
-        "avgGroupSize": 2.51,
-        "maxConcurrent": 19.6,
-        "maxConcurrentGroups": 7.6,
+        "observedIntervalSec": 16.1,
+        "avgGroupSize": 2.6,
+        "maxConcurrent": 20.7,
+        "maxConcurrentGroups": 8.1,
         "caps": {
           "kind": "桌數＋候位上限（組）",
           "groups": 10,
           "tables": 6,
           "queueMax": 4
         },
-        "dishesCompleted": 13.4,
-        "groupsLost": 2.08,
+        "dishesCompleted": 14.6,
+        "groupsLost": 2.0,
         "idlePct": [
-          0.8,
-          0.7,
-          1.1,
-          0.7
+          1.3,
+          0.9,
+          1.5,
+          2.1
         ],
-        "score": 358.8,
+        "score": 412.0,
         "stars": {
           "thresholds": [
-            175,
-            285,
-            480
+            230,
+            360,
+            570
           ],
-          "fullScore": 590
+          "fullScore": 700
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
         "feastSeatedRate": 0.0,
         "feastDelivered": 0.0,
         "waves": [],
-        "fitTips": 7.58,
-        "fridgeMade": 5.6,
-        "fridgeTaken": 3.7,
-        "restocks": 2.0,
-        "supplyWaits": 0.2,
+        "fitTips": 7.92,
+        "fridgeMade": 3.7,
+        "fridgeTaken": 2.4,
+        "restocks": 1.5,
+        "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 10.9,
+        "sixReplaced": 1.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 78.4
+        "arrivalsBlocked": 76.2,
+        "timePct": {
+          "walk": 55.2,
+          "work": 30.3,
+          "waitStove": 0.0,
+          "hesitate": 1.5,
+          "idle": 1.5
+        },
+        "lostByKind": {
+          "dine": 2.0
+        },
+        "fridgeByCell": {
+          "15,8": {
+            "floor": 2,
+            "made": 3.67,
+            "taken": 2.42
+          }
+        },
+        "drinkEmptyEvents": 0.0
       }
     ],
     "flags": [
       "帶位取捨：近似（固定策略：最小可坐桌優先 vs 隨機坐，兩者並列；真人的策略判斷無法模擬）",
       "樓梯：已模擬（經過樓梯格每格多 1 格的走路時間，可用 sim.stairExtraCells 調整）",
       "送菜梯 V：已模擬（另一層的菜放到本層 V，2 秒後在另一層 V 可取）",
-      "冷藏櫃 R：已模擬（開局是空的；玩家空檔先做好冷盤放進 R，每種最多 3 份；點到冷盤時 R 有貨才直接拿，沒貨就現做）",
-      "倉庫 U：近似（解讀為食材箱存量：每箱開局 6 份，拿一次原料扣 1；剩 2 份以下時空檔玩家去 U 搬箱補 +3，上限 9；箱子空了就不能拿原料。企劃只說「去倉庫搬箱補貨」，沒有指定補什麼）"
+      "冷藏櫃 R：已模擬（企劃 alleyFridge：只在 1-2～1-6；每台各自存量，開局 0，每種最多 3 份；玩家空檔先做好小菜，放進做菜那一層的 R；客人點小菜時從最近一台有貨的 R 拿，沒貨就現做，做好的小菜也可以直接端給客人）",
+      "倉庫 U：已模擬（企劃 alleyRestock：只補飲料機 L；每台 L 各自存量，開局 3 杯、最多 6 杯，出一杯扣一杯；L 剩 2 杯以下時空檔玩家去 U 搬一箱，補到那台 L，一箱 +3 杯；食材箱不限量；1-1 與早餐關飲料機不限量）",
+      "空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡"
     ],
     "hasFeast": false,
-    "hasBell": false
+    "hasBell": false,
+    "feastReserveDiagnostic": []
   },
   {
     "id": "1-6",
@@ -1425,12 +1906,12 @@
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 1,
-        "totalCustomers": 20.6,
-        "totalGroups": 6.9,
+        "totalCustomers": 20.5,
+        "totalGroups": 6.8,
         "arrivalIntervalSec": 38.4,
-        "observedIntervalSec": 41.8,
-        "avgGroupSize": 3.06,
-        "maxConcurrent": 15.9,
+        "observedIntervalSec": 51.1,
+        "avgGroupSize": 3.19,
+        "maxConcurrent": 16.4,
         "maxConcurrentGroups": 5.2,
         "caps": {
           "kind": "桌數＋候位上限（組）",
@@ -1438,242 +1919,68 @@
           "tables": 6,
           "queueMax": 4
         },
-        "dishesCompleted": 5.8,
-        "groupsLost": 1.33,
+        "dishesCompleted": 5.9,
+        "groupsLost": 1.17,
         "idlePct": [
-          0.8
+          0.4
         ],
-        "score": 160.9,
+        "score": 167.8,
         "stars": {
           "thresholds": [
-            65,
-            110,
-            190
+            70,
+            115,
+            200
           ],
-          "fullScore": 230
+          "fullScore": 225
         },
-        "feastCourses": 0.67,
+        "feastCourses": 0.75,
         "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.58,
-        "feastDelivered": 0.75,
-        "waves": [],
-        "fitTips": 4.25,
-        "fridgeMade": 0.2,
-        "fridgeTaken": 0.0,
-        "restocks": 0.0,
-        "supplyWaits": 0.0,
-        "handoffs": 0.0,
-        "sixReplaced": 3.2,
-        "perfectSolo": {
-          "score": 224.7,
-          "lost": 0.75
-        },
-        "arrivalsBlocked": 51.9
-      },
-      {
-        "strategy": "smallest",
-        "efficiency": 0.7,
-        "players": 2,
-        "totalCustomers": 28.5,
-        "totalGroups": 9.9,
-        "arrivalIntervalSec": 19.0,
-        "observedIntervalSec": 28.8,
-        "avgGroupSize": 2.88,
-        "maxConcurrent": 19.9,
-        "maxConcurrentGroups": 6.3,
-        "caps": {
-          "kind": "桌數＋候位上限（組）",
-          "groups": 10,
-          "tables": 6,
-          "queueMax": 4
-        },
-        "dishesCompleted": 9.1,
-        "groupsLost": 2.92,
-        "idlePct": [
-          0.9,
-          0.8
-        ],
-        "score": 251.9,
-        "stars": {
-          "thresholds": [
-            75,
-            155,
-            325
-          ],
-          "fullScore": 440
-        },
-        "feastCourses": 0.67,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.33,
-        "feastDelivered": 0.67,
-        "waves": [],
-        "fitTips": 6.75,
-        "fridgeMade": 1.0,
-        "fridgeTaken": 0.8,
-        "restocks": 0.1,
-        "supplyWaits": 0.0,
-        "handoffs": 0.0,
-        "sixReplaced": 8.0,
-        "perfectSolo": null,
-        "arrivalsBlocked": 70.2
-      },
-      {
-        "strategy": "smallest",
-        "efficiency": 0.7,
-        "players": 3,
-        "totalCustomers": 33.3,
-        "totalGroups": 12.2,
-        "arrivalIntervalSec": 14.0,
-        "observedIntervalSec": 22.4,
-        "avgGroupSize": 2.72,
-        "maxConcurrent": 21.2,
-        "maxConcurrentGroups": 7.0,
-        "caps": {
-          "kind": "桌數＋候位上限（組）",
-          "groups": 10,
-          "tables": 6,
-          "queueMax": 4
-        },
-        "dishesCompleted": 13.0,
-        "groupsLost": 2.08,
-        "idlePct": [
-          0.9,
-          1.0,
-          0.9
-        ],
-        "score": 366.5,
-        "stars": {
-          "thresholds": [
-            160,
-            255,
-            435
-          ],
-          "fullScore": 515
-        },
-        "feastCourses": 0.67,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.5,
+        "feastSeatedRate": 0.67,
         "feastDelivered": 0.83,
         "waves": [],
-        "fitTips": 7.67,
-        "fridgeMade": 3.8,
-        "fridgeTaken": 3.5,
-        "restocks": 0.3,
+        "fitTips": 3.67,
+        "fridgeMade": 0.2,
+        "fridgeTaken": 0.0,
+        "restocks": 0.4,
         "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 8.7,
-        "perfectSolo": null,
-        "arrivalsBlocked": 84.2
+        "sixReplaced": 0.2,
+        "perfectSolo": {
+          "score": 229.1,
+          "lost": 0.67
+        },
+        "arrivalsBlocked": 42.1,
+        "timePct": {
+          "walk": 54.4,
+          "work": 32.4,
+          "waitStove": 0.0,
+          "hesitate": 0.8,
+          "idle": 0.4
+        },
+        "lostByKind": {
+          "dine": 0.83,
+          "feast": 0.33
+        },
+        "fridgeByCell": {
+          "1,14": {
+            "floor": 2,
+            "made": 0.25,
+            "taken": 0.0
+          }
+        },
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
-        "players": 4,
-        "totalCustomers": 38.1,
-        "totalGroups": 13.2,
-        "arrivalIntervalSec": 11.0,
-        "observedIntervalSec": 19.3,
-        "avgGroupSize": 2.91,
-        "maxConcurrent": 22.8,
-        "maxConcurrentGroups": 7.3,
-        "caps": {
-          "kind": "桌數＋候位上限（組）",
-          "groups": 10,
-          "tables": 6,
-          "queueMax": 4
-        },
-        "dishesCompleted": 15.2,
-        "groupsLost": 2.67,
-        "idlePct": [
-          1.2,
-          1.0,
-          0.8,
-          1.2
-        ],
-        "score": 439.3,
-        "stars": {
-          "thresholds": [
-            190,
-            310,
-            515
-          ],
-          "fullScore": 665
-        },
-        "feastCourses": 0.42,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.33,
-        "feastDelivered": 0.42,
-        "waves": [],
-        "fitTips": 8.08,
-        "fridgeMade": 4.6,
-        "fridgeTaken": 3.1,
-        "restocks": 2.1,
-        "supplyWaits": 17.2,
-        "handoffs": 0.0,
-        "sixReplaced": 11.2,
-        "perfectSolo": null,
-        "arrivalsBlocked": 115.2
-      },
-      {
-        "strategy": "random",
-        "efficiency": 0.7,
-        "players": 1,
-        "totalCustomers": 22.3,
-        "totalGroups": 7.2,
-        "arrivalIntervalSec": 38.4,
-        "observedIntervalSec": 39.0,
-        "avgGroupSize": 3.16,
-        "maxConcurrent": 17.1,
-        "maxConcurrentGroups": 5.3,
-        "caps": {
-          "kind": "桌數＋候位上限（組）",
-          "groups": 10,
-          "tables": 6,
-          "queueMax": 4
-        },
-        "dishesCompleted": 5.2,
-        "groupsLost": 1.42,
-        "idlePct": [
-          0.8
-        ],
-        "score": 139.5,
-        "stars": {
-          "thresholds": [
-            65,
-            110,
-            190
-          ],
-          "fullScore": 230
-        },
-        "feastCourses": 0.42,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.42,
-        "feastDelivered": 0.42,
-        "waves": [],
-        "fitTips": 3.25,
-        "fridgeMade": 0.3,
-        "fridgeTaken": 0.1,
-        "restocks": 0.0,
-        "supplyWaits": 0.0,
-        "handoffs": 0.0,
-        "sixReplaced": 3.0,
-        "perfectSolo": {
-          "score": 213.5,
-          "lost": 0.83
-        },
-        "arrivalsBlocked": 51.8
-      },
-      {
-        "strategy": "random",
-        "efficiency": 0.7,
         "players": 2,
-        "totalCustomers": 28.5,
-        "totalGroups": 10.3,
+        "totalCustomers": 30.0,
+        "totalGroups": 10.8,
         "arrivalIntervalSec": 19.0,
-        "observedIntervalSec": 25.9,
-        "avgGroupSize": 2.77,
-        "maxConcurrent": 18.9,
-        "maxConcurrentGroups": 6.3,
+        "observedIntervalSec": 25.5,
+        "avgGroupSize": 2.82,
+        "maxConcurrent": 19.8,
+        "maxConcurrentGroups": 6.6,
         "caps": {
           "kind": "桌數＋候位上限（組）",
           "groups": 10,
@@ -1681,131 +1988,457 @@
           "queueMax": 4
         },
         "dishesCompleted": 9.2,
-        "groupsLost": 2.75,
+        "groupsLost": 2.92,
         "idlePct": [
-          1.0,
-          0.8
+          0.5,
+          0.4
         ],
-        "score": 240.3,
+        "score": 262.0,
         "stars": {
           "thresholds": [
-            75,
-            155,
-            325
+            95,
+            180,
+            320
           ],
-          "fullScore": 440
+          "fullScore": 450
         },
         "feastCourses": 0.67,
         "feastAllThreeRate": 0.0,
         "feastSeatedRate": 0.33,
         "feastDelivered": 0.67,
         "waves": [],
-        "fitTips": 5.83,
+        "fitTips": 6.25,
         "fridgeMade": 1.1,
         "fridgeTaken": 0.8,
-        "restocks": 0.1,
+        "restocks": 0.7,
         "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 8.7,
+        "sixReplaced": 0.4,
         "perfectSolo": null,
-        "arrivalsBlocked": 79.7
+        "arrivalsBlocked": 76.2,
+        "timePct": {
+          "walk": 54.1,
+          "work": 33.4,
+          "waitStove": 0.1,
+          "hesitate": 0.9,
+          "idle": 0.5
+        },
+        "lostByKind": {
+          "dine": 2.25,
+          "feast": 0.67
+        },
+        "fridgeByCell": {
+          "1,14": {
+            "floor": 2,
+            "made": 1.08,
+            "taken": 0.83
+          }
+        },
+        "drinkEmptyEvents": 0.0
+      },
+      {
+        "strategy": "smallest",
+        "efficiency": 0.7,
+        "players": 3,
+        "totalCustomers": 35.2,
+        "totalGroups": 12.4,
+        "arrivalIntervalSec": 14.0,
+        "observedIntervalSec": 22.2,
+        "avgGroupSize": 2.88,
+        "maxConcurrent": 21.2,
+        "maxConcurrentGroups": 7.2,
+        "caps": {
+          "kind": "桌數＋候位上限（組）",
+          "groups": 10,
+          "tables": 6,
+          "queueMax": 4
+        },
+        "dishesCompleted": 12.6,
+        "groupsLost": 2.5,
+        "idlePct": [
+          0.5,
+          0.5,
+          0.4
+        ],
+        "score": 359.7,
+        "stars": {
+          "thresholds": [
+            160,
+            270,
+            460
+          ],
+          "fullScore": 585
+        },
+        "feastCourses": 0.75,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.42,
+        "feastDelivered": 0.75,
+        "waves": [],
+        "fitTips": 6.83,
+        "fridgeMade": 3.4,
+        "fridgeTaken": 2.2,
+        "restocks": 1.3,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.7,
+        "perfectSolo": null,
+        "arrivalsBlocked": 95.8,
+        "timePct": {
+          "walk": 53.3,
+          "work": 33.4,
+          "waitStove": 0.1,
+          "hesitate": 1.1,
+          "idle": 0.5
+        },
+        "lostByKind": {
+          "dine": 1.92,
+          "feast": 0.58
+        },
+        "fridgeByCell": {
+          "1,14": {
+            "floor": 2,
+            "made": 3.42,
+            "taken": 2.25
+          }
+        },
+        "drinkEmptyEvents": 0.0
+      },
+      {
+        "strategy": "smallest",
+        "efficiency": 0.7,
+        "players": 4,
+        "totalCustomers": 37.1,
+        "totalGroups": 13.6,
+        "arrivalIntervalSec": 11.0,
+        "observedIntervalSec": 18.3,
+        "avgGroupSize": 2.77,
+        "maxConcurrent": 22.0,
+        "maxConcurrentGroups": 7.2,
+        "caps": {
+          "kind": "桌數＋候位上限（組）",
+          "groups": 10,
+          "tables": 6,
+          "queueMax": 4
+        },
+        "dishesCompleted": 17.2,
+        "groupsLost": 1.92,
+        "idlePct": [
+          0.7,
+          0.5,
+          0.6,
+          1.7
+        ],
+        "score": 526.9,
+        "stars": {
+          "thresholds": [
+            260,
+            405,
+            640
+          ],
+          "fullScore": 795
+        },
+        "feastCourses": 0.67,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.33,
+        "feastDelivered": 0.67,
+        "waves": [],
+        "fitTips": 7.83,
+        "fridgeMade": 3.4,
+        "fridgeTaken": 2.2,
+        "restocks": 1.6,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.6,
+        "perfectSolo": null,
+        "arrivalsBlocked": 100.8,
+        "timePct": {
+          "walk": 54.7,
+          "work": 32.0,
+          "waitStove": 0.1,
+          "hesitate": 1.2,
+          "idle": 0.9
+        },
+        "lostByKind": {
+          "dine": 1.25,
+          "feast": 0.67
+        },
+        "fridgeByCell": {
+          "1,14": {
+            "floor": 2,
+            "made": 3.42,
+            "taken": 2.25
+          }
+        },
+        "drinkEmptyEvents": 0.0
+      },
+      {
+        "strategy": "random",
+        "efficiency": 0.7,
+        "players": 1,
+        "totalCustomers": 21.8,
+        "totalGroups": 7.4,
+        "arrivalIntervalSec": 38.4,
+        "observedIntervalSec": 42.9,
+        "avgGroupSize": 3.1,
+        "maxConcurrent": 16.3,
+        "maxConcurrentGroups": 5.3,
+        "caps": {
+          "kind": "桌數＋候位上限（組）",
+          "groups": 10,
+          "tables": 6,
+          "queueMax": 4
+        },
+        "dishesCompleted": 5.8,
+        "groupsLost": 1.75,
+        "idlePct": [
+          0.4
+        ],
+        "score": 156.4,
+        "stars": {
+          "thresholds": [
+            70,
+            115,
+            200
+          ],
+          "fullScore": 225
+        },
+        "feastCourses": 0.42,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.42,
+        "feastDelivered": 0.42,
+        "waves": [],
+        "fitTips": 3.5,
+        "fridgeMade": 0.2,
+        "fridgeTaken": 0.1,
+        "restocks": 0.4,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.0,
+        "perfectSolo": {
+          "score": 216.3,
+          "lost": 0.83
+        },
+        "arrivalsBlocked": 56.8,
+        "timePct": {
+          "walk": 52.6,
+          "work": 34.2,
+          "waitStove": 0.0,
+          "hesitate": 0.8,
+          "idle": 0.4
+        },
+        "lostByKind": {
+          "dine": 1.17,
+          "feast": 0.58
+        },
+        "fridgeByCell": {
+          "1,14": {
+            "floor": 2,
+            "made": 0.25,
+            "taken": 0.08
+          }
+        },
+        "drinkEmptyEvents": 0.0
+      },
+      {
+        "strategy": "random",
+        "efficiency": 0.7,
+        "players": 2,
+        "totalCustomers": 31.2,
+        "totalGroups": 11.4,
+        "arrivalIntervalSec": 19.0,
+        "observedIntervalSec": 24.8,
+        "avgGroupSize": 2.8,
+        "maxConcurrent": 19.9,
+        "maxConcurrentGroups": 6.8,
+        "caps": {
+          "kind": "桌數＋候位上限（組）",
+          "groups": 10,
+          "tables": 6,
+          "queueMax": 4
+        },
+        "dishesCompleted": 10.0,
+        "groupsLost": 2.75,
+        "idlePct": [
+          0.5,
+          0.4
+        ],
+        "score": 262.8,
+        "stars": {
+          "thresholds": [
+            95,
+            180,
+            320
+          ],
+          "fullScore": 450
+        },
+        "feastCourses": 0.67,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.42,
+        "feastDelivered": 0.75,
+        "waves": [],
+        "fitTips": 6.0,
+        "fridgeMade": 0.9,
+        "fridgeTaken": 0.8,
+        "restocks": 0.7,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.4,
+        "perfectSolo": null,
+        "arrivalsBlocked": 75.7,
+        "timePct": {
+          "walk": 55.5,
+          "work": 31.8,
+          "waitStove": 0.2,
+          "hesitate": 1.0,
+          "idle": 0.5
+        },
+        "lostByKind": {
+          "dine": 2.17,
+          "feast": 0.58
+        },
+        "fridgeByCell": {
+          "1,14": {
+            "floor": 2,
+            "made": 0.92,
+            "taken": 0.83
+          }
+        },
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "random",
         "efficiency": 0.7,
         "players": 3,
-        "totalCustomers": 32.3,
-        "totalGroups": 11.2,
+        "totalCustomers": 33.4,
+        "totalGroups": 11.1,
         "arrivalIntervalSec": 14.0,
-        "observedIntervalSec": 23.2,
-        "avgGroupSize": 2.92,
-        "maxConcurrent": 19.0,
-        "maxConcurrentGroups": 6.3,
+        "observedIntervalSec": 23.4,
+        "avgGroupSize": 3.03,
+        "maxConcurrent": 20.3,
+        "maxConcurrentGroups": 6.2,
         "caps": {
           "kind": "桌數＋候位上限（組）",
           "groups": 10,
           "tables": 6,
           "queueMax": 4
         },
-        "dishesCompleted": 11.7,
-        "groupsLost": 2.08,
+        "dishesCompleted": 13.7,
+        "groupsLost": 2.42,
         "idlePct": [
-          0.8,
-          0.8,
-          1.0
+          0.6,
+          0.6,
+          0.4
         ],
-        "score": 341.1,
+        "score": 391.8,
         "stars": {
           "thresholds": [
             160,
-            255,
-            435
+            270,
+            460
           ],
-          "fullScore": 515
+          "fullScore": 585
         },
-        "feastCourses": 0.42,
+        "feastCourses": 1.08,
         "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.25,
-        "feastDelivered": 0.5,
+        "feastSeatedRate": 0.67,
+        "feastDelivered": 1.25,
         "waves": [],
-        "fitTips": 5.67,
-        "fridgeMade": 4.0,
-        "fridgeTaken": 3.8,
-        "restocks": 1.1,
-        "supplyWaits": 0.1,
+        "fitTips": 6.0,
+        "fridgeMade": 3.2,
+        "fridgeTaken": 2.1,
+        "restocks": 1.0,
+        "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 7.7,
+        "sixReplaced": 0.4,
         "perfectSolo": null,
-        "arrivalsBlocked": 99.2
+        "arrivalsBlocked": 81.1,
+        "timePct": {
+          "walk": 54.1,
+          "work": 33.2,
+          "waitStove": 0.2,
+          "hesitate": 1.1,
+          "idle": 0.5
+        },
+        "lostByKind": {
+          "dine": 2.08,
+          "feast": 0.33
+        },
+        "fridgeByCell": {
+          "1,14": {
+            "floor": 2,
+            "made": 3.25,
+            "taken": 2.08
+          }
+        },
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "random",
         "efficiency": 0.7,
         "players": 4,
-        "totalCustomers": 33.3,
-        "totalGroups": 12.8,
+        "totalCustomers": 34.4,
+        "totalGroups": 13.4,
         "arrivalIntervalSec": 11.0,
-        "observedIntervalSec": 20.5,
-        "avgGroupSize": 2.63,
-        "maxConcurrent": 21.4,
-        "maxConcurrentGroups": 7.3,
+        "observedIntervalSec": 18.8,
+        "avgGroupSize": 2.57,
+        "maxConcurrent": 21.8,
+        "maxConcurrentGroups": 7.8,
         "caps": {
           "kind": "桌數＋候位上限（組）",
           "groups": 10,
           "tables": 6,
           "queueMax": 4
         },
-        "dishesCompleted": 15.5,
-        "groupsLost": 2.17,
+        "dishesCompleted": 16.8,
+        "groupsLost": 1.92,
         "idlePct": [
           0.9,
-          1.2,
-          1.1,
-          0.9
+          1.0,
+          0.9,
+          2.3
         ],
-        "score": 434.4,
+        "score": 499.5,
         "stars": {
           "thresholds": [
-            190,
-            310,
-            515
+            260,
+            405,
+            640
           ],
-          "fullScore": 665
+          "fullScore": 795
         },
-        "feastCourses": 1.08,
+        "feastCourses": 1.75,
         "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.75,
-        "feastDelivered": 1.17,
+        "feastSeatedRate": 0.92,
+        "feastDelivered": 1.83,
         "waves": [],
-        "fitTips": 7.83,
-        "fridgeMade": 5.2,
-        "fridgeTaken": 3.2,
-        "restocks": 2.2,
-        "supplyWaits": 5.2,
+        "fitTips": 6.92,
+        "fridgeMade": 4.3,
+        "fridgeTaken": 2.4,
+        "restocks": 1.4,
+        "supplyWaits": 0.0,
         "handoffs": 0.0,
-        "sixReplaced": 9.9,
+        "sixReplaced": 0.6,
         "perfectSolo": null,
-        "arrivalsBlocked": 90.6
+        "arrivalsBlocked": 99.0,
+        "timePct": {
+          "walk": 52.5,
+          "work": 32.8,
+          "waitStove": 0.6,
+          "hesitate": 1.7,
+          "idle": 1.3
+        },
+        "lostByKind": {
+          "dine": 1.83,
+          "feast": 0.08
+        },
+        "fridgeByCell": {
+          "1,14": {
+            "floor": 2,
+            "made": 4.33,
+            "taken": 2.42
+          }
+        },
+        "drinkEmptyEvents": 0.0
       }
     ],
     "flags": [
@@ -1813,11 +2446,86 @@
       "辦桌：已模擬（三道依序、每道 2 份上齊才吃、吃 12 秒、收盤碗後出下一道、每道耐心、期間一般客人間隔 ×1.4、整桌獎勵）",
       "樓梯：已模擬（經過樓梯格每格多 1 格的走路時間，可用 sim.stairExtraCells 調整）",
       "送菜梯 V：已模擬（另一層的菜放到本層 V，2 秒後在另一層 V 可取）",
-      "冷藏櫃 R：已模擬（開局是空的；玩家空檔先做好冷盤放進 R，每種最多 3 份；點到冷盤時 R 有貨才直接拿，沒貨就現做）",
-      "倉庫 U：近似（解讀為食材箱存量：每箱開局 6 份，拿一次原料扣 1；剩 2 份以下時空檔玩家去 U 搬箱補 +3，上限 9；箱子空了就不能拿原料。企劃只說「去倉庫搬箱補貨」，沒有指定補什麼）"
+      "冷藏櫃 R：已模擬（企劃 alleyFridge：只在 1-2～1-6；每台各自存量，開局 0，每種最多 3 份；玩家空檔先做好小菜，放進做菜那一層的 R；客人點小菜時從最近一台有貨的 R 拿，沒貨就現做，做好的小菜也可以直接端給客人）",
+      "倉庫 U：已模擬（企劃 alleyRestock：只補飲料機 L；每台 L 各自存量，開局 3 杯、最多 6 杯，出一杯扣一杯；L 剩 2 杯以下時空檔玩家去 U 搬一箱，補到那台 L，一箱 +3 杯；食材箱不限量；1-1 與早餐關飲料機不限量）",
+      "空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡"
     ],
     "hasFeast": true,
-    "hasBell": false
+    "hasBell": false,
+    "feastReserveDiagnostic": [
+      {
+        "leadSec": 40,
+        "players": 1,
+        "feastSeatedRate": 0.75,
+        "feastDelivered": 0.92,
+        "feastAllThreeRate": 0.0,
+        "score": 168.8,
+        "groupsLost": 1.17
+      },
+      {
+        "leadSec": 40,
+        "players": 2,
+        "feastSeatedRate": 0.67,
+        "feastDelivered": 1.33,
+        "feastAllThreeRate": 0.0,
+        "score": 272.0,
+        "groupsLost": 3.42
+      },
+      {
+        "leadSec": 40,
+        "players": 3,
+        "feastSeatedRate": 0.92,
+        "feastDelivered": 1.75,
+        "feastAllThreeRate": 0.0,
+        "score": 364.7,
+        "groupsLost": 2.42
+      },
+      {
+        "leadSec": 40,
+        "players": 4,
+        "feastSeatedRate": 0.75,
+        "feastDelivered": 1.58,
+        "feastAllThreeRate": 0.08,
+        "score": 521.8,
+        "groupsLost": 2.33
+      },
+      {
+        "leadSec": 60,
+        "players": 1,
+        "feastSeatedRate": 0.75,
+        "feastDelivered": 0.92,
+        "feastAllThreeRate": 0.0,
+        "score": 168.8,
+        "groupsLost": 1.17
+      },
+      {
+        "leadSec": 60,
+        "players": 2,
+        "feastSeatedRate": 0.83,
+        "feastDelivered": 1.67,
+        "feastAllThreeRate": 0.0,
+        "score": 272.5,
+        "groupsLost": 3.42
+      },
+      {
+        "leadSec": 60,
+        "players": 3,
+        "feastSeatedRate": 0.92,
+        "feastDelivered": 1.75,
+        "feastAllThreeRate": 0.0,
+        "score": 365.0,
+        "groupsLost": 2.33
+      },
+      {
+        "leadSec": 60,
+        "players": 4,
+        "feastSeatedRate": 0.92,
+        "feastDelivered": 1.92,
+        "feastAllThreeRate": 0.08,
+        "score": 526.4,
+        "groupsLost": 2.42
+      }
+    ]
   },
   {
     "id": "2-1",
@@ -1830,30 +2538,30 @@
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 1,
-        "totalCustomers": 11.8,
-        "totalGroups": 11.8,
+        "totalCustomers": 11.6,
+        "totalGroups": 11.6,
         "arrivalIntervalSec": 20.0,
-        "observedIntervalSec": 17.4,
+        "observedIntervalSec": 17.5,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 5.0,
-        "maxConcurrentGroups": 5.0,
+        "maxConcurrent": 4.8,
+        "maxConcurrentGroups": 4.8,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6
         },
-        "dishesCompleted": 7.1,
-        "groupsLost": 4.67,
+        "dishesCompleted": 6.7,
+        "groupsLost": 5.0,
         "idlePct": [
-          10.7
+          7.7
         ],
-        "score": 158.4,
+        "score": 171.6,
         "stars": {
           "thresholds": [
-            45,
-            100,
-            235
+            55,
+            115,
+            245
           ],
-          "fullScore": 300
+          "fullScore": 315
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1868,19 +2576,31 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": {
-          "score": 282.4,
-          "lost": 1.92
+          "score": 293.1,
+          "lost": 2.25
         },
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 2.7,
+        "timePct": {
+          "walk": 35.4,
+          "work": 36.5,
+          "waitStove": 0.2,
+          "hesitate": 5.1,
+          "idle": 7.7
+        },
+        "lostByKind": {
+          "window": 5.0
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 2,
-        "totalCustomers": 15.5,
-        "totalGroups": 15.5,
+        "totalCustomers": 15.1,
+        "totalGroups": 15.1,
         "arrivalIntervalSec": 12.0,
-        "observedIntervalSec": 12.0,
+        "observedIntervalSec": 12.3,
         "avgGroupSize": 1.0,
         "maxConcurrent": 5.2,
         "maxConcurrentGroups": 5.2,
@@ -1888,20 +2608,20 @@
           "kind": "窗口／內用／路邊",
           "windowQueue": 6
         },
-        "dishesCompleted": 16.5,
-        "groupsLost": 0.83,
+        "dishesCompleted": 15.3,
+        "groupsLost": 1.33,
         "idlePct": [
-          17.5,
-          16.8
+          12.1,
+          11.4
         ],
-        "score": 448.5,
+        "score": 437.0,
         "stars": {
           "thresholds": [
-            145,
-            245,
-            475
+            165,
+            270,
+            520
           ],
-          "fullScore": 545
+          "fullScore": 575
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1916,38 +2636,50 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 3.2,
+        "timePct": {
+          "walk": 33.2,
+          "work": 32.3,
+          "waitStove": 0.4,
+          "hesitate": 7.1,
+          "idle": 11.8
+        },
+        "lostByKind": {
+          "window": 1.33
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 3,
-        "totalCustomers": 19.1,
-        "totalGroups": 19.1,
+        "totalCustomers": 18.5,
+        "totalGroups": 18.5,
         "arrivalIntervalSec": 9.5,
-        "observedIntervalSec": 10.0,
+        "observedIntervalSec": 10.3,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 5.3,
-        "maxConcurrentGroups": 5.3,
+        "maxConcurrent": 5.0,
+        "maxConcurrentGroups": 5.0,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6
         },
-        "dishesCompleted": 21.5,
-        "groupsLost": 0.17,
+        "dishesCompleted": 20.6,
+        "groupsLost": 0.42,
         "idlePct": [
-          21.9,
-          22.6,
-          27.7
+          14.7,
+          14.6,
+          17.1
         ],
-        "score": 641.9,
+        "score": 624.4,
         "stars": {
           "thresholds": [
-            205,
-            355,
-            740
+            275,
+            435,
+            725
           ],
-          "fullScore": 810
+          "fullScore": 865
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -1962,39 +2694,51 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 5.5,
+        "timePct": {
+          "walk": 31.5,
+          "work": 28.8,
+          "waitStove": 0.2,
+          "hesitate": 8.9,
+          "idle": 15.5
+        },
+        "lostByKind": {
+          "window": 0.42
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 4,
-        "totalCustomers": 23.3,
-        "totalGroups": 23.3,
+        "totalCustomers": 22.4,
+        "totalGroups": 22.4,
         "arrivalIntervalSec": 8.0,
-        "observedIntervalSec": 8.0,
+        "observedIntervalSec": 8.4,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 6.3,
-        "maxConcurrentGroups": 6.3,
+        "maxConcurrent": 5.5,
+        "maxConcurrentGroups": 5.5,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6
         },
-        "dishesCompleted": 26.4,
+        "dishesCompleted": 25.4,
         "groupsLost": 0.0,
         "idlePct": [
-          26.1,
-          24.6,
-          30.3,
-          31.4
+          20.2,
+          21.7,
+          21.4,
+          20.5
         ],
-        "score": 771.9,
+        "score": 760.6,
         "stars": {
           "thresholds": [
-            495,
-            665,
-            875
+            475,
+            655,
+            905
           ],
-          "fullScore": 925
+          "fullScore": 985
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2009,12 +2753,25 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 6.2,
+        "timePct": {
+          "walk": 26.8,
+          "work": 25.0,
+          "waitStove": 0.5,
+          "hesitate": 11.7,
+          "idle": 21.0
+        },
+        "lostByKind": {},
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       }
     ],
-    "flags": [],
+    "flags": [
+      "空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡"
+    ],
     "hasFeast": false,
-    "hasBell": false
+    "hasBell": false,
+    "feastReserveDiagnostic": []
   },
   {
     "id": "2-2",
@@ -2032,26 +2789,26 @@
         "arrivalIntervalSec": 20.0,
         "observedIntervalSec": 20.0,
         "avgGroupSize": 1.31,
-        "maxConcurrent": 6.9,
+        "maxConcurrent": 6.8,
         "maxConcurrentGroups": 4.8,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 4
         },
-        "dishesCompleted": 8.4,
-        "groupsLost": 1.92,
+        "dishesCompleted": 8.5,
+        "groupsLost": 2.17,
         "idlePct": [
-          12.7
+          9.2
         ],
-        "score": 245.5,
+        "score": 257.7,
         "stars": {
           "thresholds": [
             110,
-            175,
-            300
+            180,
+            310
           ],
-          "fullScore": 350
+          "fullScore": 365
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2066,41 +2823,54 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": {
-          "score": 340.4,
+          "score": 360.1,
           "lost": 0.75
         },
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 0.0,
+        "timePct": {
+          "walk": 32.0,
+          "work": 37.3,
+          "waitStove": 0.1,
+          "hesitate": 4.9,
+          "idle": 9.2
+        },
+        "lostByKind": {
+          "dine": 0.75,
+          "window": 1.42
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 2,
-        "totalCustomers": 20.5,
-        "totalGroups": 15.5,
+        "totalCustomers": 21.0,
+        "totalGroups": 15.6,
         "arrivalIntervalSec": 12.0,
         "observedIntervalSec": 12.4,
-        "avgGroupSize": 1.32,
-        "maxConcurrent": 8.7,
-        "maxConcurrentGroups": 5.9,
+        "avgGroupSize": 1.34,
+        "maxConcurrent": 9.0,
+        "maxConcurrentGroups": 6.1,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 4
         },
-        "dishesCompleted": 16.4,
-        "groupsLost": 0.83,
+        "dishesCompleted": 16.2,
+        "groupsLost": 1.17,
         "idlePct": [
-          12.4,
-          16.0
+          8.0,
+          10.3
         ],
-        "score": 490.7,
+        "score": 493.1,
         "stars": {
           "thresholds": [
-            225,
-            345,
-            540
+            195,
+            320,
+            535
           ],
-          "fullScore": 665
+          "fullScore": 670
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2115,39 +2885,52 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 1.4,
+        "timePct": {
+          "walk": 35.2,
+          "work": 34.7,
+          "waitStove": 0.1,
+          "hesitate": 5.3,
+          "idle": 9.2
+        },
+        "lostByKind": {
+          "dine": 0.17,
+          "window": 1.0
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 3,
-        "totalCustomers": 25.9,
+        "totalCustomers": 25.8,
         "totalGroups": 19.9,
         "arrivalIntervalSec": 9.5,
         "observedIntervalSec": 9.3,
         "avgGroupSize": 1.3,
-        "maxConcurrent": 9.3,
-        "maxConcurrentGroups": 6.2,
+        "maxConcurrent": 9.4,
+        "maxConcurrentGroups": 6.8,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 4
         },
-        "dishesCompleted": 23.3,
-        "groupsLost": 0.0,
+        "dishesCompleted": 21.9,
+        "groupsLost": 0.67,
         "idlePct": [
-          16.3,
-          19.6,
-          19.8
+          10.2,
+          11.9,
+          12.6
         ],
-        "score": 752.1,
+        "score": 719.5,
         "stars": {
           "thresholds": [
-            340,
-            505,
-            800
+            355,
+            525,
+            795
           ],
-          "fullScore": 915
+          "fullScore": 925
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2162,43 +2945,258 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 1.2,
+        "timePct": {
+          "walk": 35.3,
+          "work": 30.8,
+          "waitStove": 0.2,
+          "hesitate": 6.9,
+          "idle": 11.6
+        },
+        "lostByKind": {
+          "window": 0.67
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 4,
-        "totalCustomers": 31.4,
-        "totalGroups": 23.8,
+        "totalCustomers": 30.8,
+        "totalGroups": 23.2,
         "arrivalIntervalSec": 8.0,
-        "observedIntervalSec": 8.0,
+        "observedIntervalSec": 8.1,
         "avgGroupSize": 1.32,
-        "maxConcurrent": 10.4,
-        "maxConcurrentGroups": 7.2,
+        "maxConcurrent": 10.2,
+        "maxConcurrentGroups": 6.9,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 4
         },
         "dishesCompleted": 28.1,
-        "groupsLost": 0.17,
+        "groupsLost": 0.25,
         "idlePct": [
-          22.1,
-          23.0,
-          27.2,
-          29.5
+          14.2,
+          15.1,
+          16.6,
+          19.4
         ],
-        "score": 922.9,
+        "score": 931.0,
         "stars": {
           "thresholds": [
-            535,
-            750,
-            1095
+            555,
+            775,
+            1065
           ],
-          "fullScore": 1175,
+          "fullScore": 1200
+        },
+        "feastCourses": 0.0,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.0,
+        "feastDelivered": 0.0,
+        "waves": [],
+        "fitTips": 0.0,
+        "fridgeMade": 0.0,
+        "fridgeTaken": 0.0,
+        "restocks": 0.0,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.0,
+        "perfectSolo": null,
+        "arrivalsBlocked": 1.8,
+        "timePct": {
+          "walk": 30.3,
+          "work": 28.5,
+          "waitStove": 0.3,
+          "hesitate": 9.1,
+          "idle": 16.3
+        },
+        "lostByKind": {
+          "dine": 0.25
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
+      }
+    ],
+    "flags": [
+      "空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡"
+    ],
+    "hasFeast": false,
+    "hasBell": false,
+    "feastReserveDiagnostic": []
+  },
+  {
+    "id": "2-3",
+    "example": false,
+    "levelSec": 240.0,
+    "seeds": 12,
+    "efficiency": 0.7,
+    "rows": [
+      {
+        "strategy": "smallest",
+        "efficiency": 0.7,
+        "players": 1,
+        "totalCustomers": 12.8,
+        "totalGroups": 9.7,
+        "arrivalIntervalSec": 24.0,
+        "observedIntervalSec": 27.2,
+        "avgGroupSize": 1.32,
+        "maxConcurrent": 5.7,
+        "maxConcurrentGroups": 3.8,
+        "caps": {
+          "kind": "窗口／內用／路邊",
+          "windowQueue": 6,
+          "seats": 4,
+          "curbSpots": 2
+        },
+        "dishesCompleted": 10.8,
+        "groupsLost": 1.42,
+        "idlePct": [
+          15.9
+        ],
+        "score": 289.6,
+        "stars": {
+          "thresholds": [
+            115,
+            185,
+            300
+          ],
+          "fullScore": 380,
           "fallback": true,
           "violated": [
-            "熟練玩家拿 3★ 有 55%（要 60%～80%）"
+            "一般玩家拿 3★ 有 35%（要 ≤25%）"
+          ]
+        },
+        "feastCourses": 0.0,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.0,
+        "feastDelivered": 0.0,
+        "waves": [],
+        "fitTips": 0.0,
+        "fridgeMade": 0.0,
+        "fridgeTaken": 0.0,
+        "restocks": 0.0,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.0,
+        "perfectSolo": {
+          "score": 392.2,
+          "lost": 0.33
+        },
+        "arrivalsBlocked": 1.5,
+        "timePct": {
+          "walk": 30.2,
+          "work": 30.2,
+          "waitStove": 0.1,
+          "hesitate": 7.9,
+          "idle": 15.9
+        },
+        "lostByKind": {
+          "curb": 0.92,
+          "dine": 0.17,
+          "window": 0.33
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
+      },
+      {
+        "strategy": "smallest",
+        "efficiency": 0.7,
+        "players": 2,
+        "totalCustomers": 23.2,
+        "totalGroups": 18.1,
+        "arrivalIntervalSec": 14.0,
+        "observedIntervalSec": 14.2,
+        "avgGroupSize": 1.3,
+        "maxConcurrent": 7.5,
+        "maxConcurrentGroups": 5.1,
+        "caps": {
+          "kind": "窗口／內用／路邊",
+          "windowQueue": 6,
+          "seats": 4,
+          "curbSpots": 2
+        },
+        "dishesCompleted": 22.7,
+        "groupsLost": 1.25,
+        "idlePct": [
+          11.1,
+          12.2
+        ],
+        "score": 646.1,
+        "stars": {
+          "thresholds": [
+            340,
+            490,
+            735
+          ],
+          "fullScore": 815
+        },
+        "feastCourses": 0.0,
+        "feastAllThreeRate": 0.0,
+        "feastSeatedRate": 0.0,
+        "feastDelivered": 0.0,
+        "waves": [],
+        "fitTips": 0.0,
+        "fridgeMade": 0.0,
+        "fridgeTaken": 0.0,
+        "restocks": 0.0,
+        "supplyWaits": 0.0,
+        "handoffs": 0.0,
+        "sixReplaced": 0.0,
+        "perfectSolo": null,
+        "arrivalsBlocked": 13.6,
+        "timePct": {
+          "walk": 33.6,
+          "work": 32.2,
+          "waitStove": 0.2,
+          "hesitate": 6.7,
+          "idle": 11.6
+        },
+        "lostByKind": {
+          "curb": 0.92,
+          "dine": 0.08,
+          "window": 0.25
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
+      },
+      {
+        "strategy": "smallest",
+        "efficiency": 0.7,
+        "players": 3,
+        "totalCustomers": 29.7,
+        "totalGroups": 22.7,
+        "arrivalIntervalSec": 11.0,
+        "observedIntervalSec": 10.9,
+        "avgGroupSize": 1.31,
+        "maxConcurrent": 8.2,
+        "maxConcurrentGroups": 5.4,
+        "caps": {
+          "kind": "窗口／內用／路邊",
+          "windowQueue": 6,
+          "seats": 4,
+          "curbSpots": 2
+        },
+        "dishesCompleted": 32.2,
+        "groupsLost": 0.0,
+        "idlePct": [
+          15.9,
+          14.5,
+          18.3
+        ],
+        "score": 938.8,
+        "stars": {
+          "thresholds": [
+            485,
+            665,
+            895
+          ],
+          "fullScore": 980,
+          "fallback": true,
+          "violated": [
+            "一般玩家拿 3★ 有 40%（要 ≤25%）"
           ]
         },
         "feastCourses": 0.0,
@@ -2214,50 +3212,51 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
-      }
-    ],
-    "flags": [],
-    "hasFeast": false,
-    "hasBell": false
-  },
-  {
-    "id": "2-3",
-    "example": false,
-    "levelSec": 240.0,
-    "seeds": 12,
-    "efficiency": 0.7,
-    "rows": [
+        "arrivalsBlocked": 7.8,
+        "timePct": {
+          "walk": 30.3,
+          "work": 28.2,
+          "waitStove": 0.2,
+          "hesitate": 9.4,
+          "idle": 16.2
+        },
+        "lostByKind": {},
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
+      },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
-        "players": 1,
-        "totalCustomers": 12.8,
-        "totalGroups": 9.6,
-        "arrivalIntervalSec": 24.0,
-        "observedIntervalSec": 27.6,
-        "avgGroupSize": 1.33,
-        "maxConcurrent": 5.7,
-        "maxConcurrentGroups": 3.7,
+        "players": 4,
+        "totalCustomers": 34.8,
+        "totalGroups": 28.2,
+        "arrivalIntervalSec": 9.0,
+        "observedIntervalSec": 8.6,
+        "avgGroupSize": 1.23,
+        "maxConcurrent": 8.2,
+        "maxConcurrentGroups": 5.9,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 4,
           "curbSpots": 2
         },
-        "dishesCompleted": 10.9,
-        "groupsLost": 1.33,
+        "dishesCompleted": 40.5,
+        "groupsLost": 0.08,
         "idlePct": [
-          22.2
+          16.6,
+          16.1,
+          17.7,
+          19.8
         ],
-        "score": 282.3,
+        "score": 1197.0,
         "stars": {
           "thresholds": [
-            120,
-            190,
-            295
+            645,
+            870,
+            1145
           ],
-          "fullScore": 370,
+          "fullScore": 1230,
           "fallback": true,
           "violated": [
             "一般玩家拿 3★ 有 30%（要 ≤25%）"
@@ -2275,170 +3274,29 @@
         "supplyWaits": 0.0,
         "handoffs": 0.0,
         "sixReplaced": 0.0,
-        "perfectSolo": {
-          "score": 382.7,
-          "lost": 0.33
-        },
-        "arrivalsBlocked": 0.1
-      },
-      {
-        "strategy": "smallest",
-        "efficiency": 0.7,
-        "players": 2,
-        "totalCustomers": 24.2,
-        "totalGroups": 19.0,
-        "arrivalIntervalSec": 14.0,
-        "observedIntervalSec": 13.8,
-        "avgGroupSize": 1.29,
-        "maxConcurrent": 8.2,
-        "maxConcurrentGroups": 5.7,
-        "caps": {
-          "kind": "窗口／內用／路邊",
-          "windowQueue": 6,
-          "seats": 4,
-          "curbSpots": 2
-        },
-        "dishesCompleted": 22.9,
-        "groupsLost": 0.92,
-        "idlePct": [
-          16.6,
-          19.0
-        ],
-        "score": 632.1,
-        "stars": {
-          "thresholds": [
-            280,
-            425,
-            730
-          ],
-          "fullScore": 790
-        },
-        "feastCourses": 0.0,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.0,
-        "feastDelivered": 0.0,
-        "waves": [],
-        "fitTips": 0.0,
-        "fridgeMade": 0.0,
-        "fridgeTaken": 0.0,
-        "restocks": 0.0,
-        "supplyWaits": 0.0,
-        "handoffs": 0.0,
-        "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 1.4
-      },
-      {
-        "strategy": "smallest",
-        "efficiency": 0.7,
-        "players": 3,
-        "totalCustomers": 30.1,
-        "totalGroups": 22.6,
-        "arrivalIntervalSec": 11.0,
-        "observedIntervalSec": 10.7,
-        "avgGroupSize": 1.33,
-        "maxConcurrent": 8.8,
-        "maxConcurrentGroups": 5.6,
-        "caps": {
-          "kind": "窗口／內用／路邊",
-          "windowQueue": 6,
-          "seats": 4,
-          "curbSpots": 2
+        "arrivalsBlocked": 15.4,
+        "timePct": {
+          "walk": 30.4,
+          "work": 26.8,
+          "waitStove": 0.2,
+          "hesitate": 9.6,
+          "idle": 17.6
         },
-        "dishesCompleted": 32.7,
-        "groupsLost": 0.08,
-        "idlePct": [
-          20.8,
-          23.8,
-          26.8
-        ],
-        "score": 935.6,
-        "stars": {
-          "thresholds": [
-            460,
-            635,
-            1005
-          ],
-          "fullScore": 950,
-          "fallback": true,
-          "violated": [
-            "熟練玩家拿 3★ 有 45%（要 60%～80%）"
-          ]
+        "lostByKind": {
+          "curb": 0.08
         },
-        "feastCourses": 0.0,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.0,
-        "feastDelivered": 0.0,
-        "waves": [],
-        "fitTips": 0.0,
-        "fridgeMade": 0.0,
-        "fridgeTaken": 0.0,
-        "restocks": 0.0,
-        "supplyWaits": 0.0,
-        "handoffs": 0.0,
-        "sixReplaced": 0.0,
-        "perfectSolo": null,
-        "arrivalsBlocked": 1.2
-      },
-      {
-        "strategy": "smallest",
-        "efficiency": 0.7,
-        "players": 4,
-        "totalCustomers": 38.4,
-        "totalGroups": 29.8,
-        "arrivalIntervalSec": 9.0,
-        "observedIntervalSec": 8.1,
-        "avgGroupSize": 1.29,
-        "maxConcurrent": 9.9,
-        "maxConcurrentGroups": 7.2,
-        "caps": {
-          "kind": "窗口／內用／路邊",
-          "windowQueue": 6,
-          "seats": 4,
-          "curbSpots": 2
-        },
-        "dishesCompleted": 42.2,
-        "groupsLost": 0.08,
-        "idlePct": [
-          20.0,
-          21.6,
-          22.0,
-          27.6
-        ],
-        "score": 1221.2,
-        "stars": {
-          "thresholds": [
-            650,
-            865,
-            1245
-          ],
-          "fullScore": 1175,
-          "fallback": true,
-          "violated": [
-            "熟練玩家拿 3★ 有 45%（要 60%～80%）"
-          ]
-        },
-        "feastCourses": 0.0,
-        "feastAllThreeRate": 0.0,
-        "feastSeatedRate": 0.0,
-        "feastDelivered": 0.0,
-        "waves": [],
-        "fitTips": 0.0,
-        "fridgeMade": 0.0,
-        "fridgeTaken": 0.0,
-        "restocks": 0.0,
-        "supplyWaits": 0.0,
-        "handoffs": 0.0,
-        "sixReplaced": 0.0,
-        "perfectSolo": null,
-        "arrivalsBlocked": 1.9
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       }
     ],
     "flags": [
-      "路邊機車：已模擬（機車客停在空車位 k、1～2 樣、耐心 45 秒，玩家送到車旁）"
+      "路邊機車：已模擬（機車客停在空車位 k、1～2 樣、耐心 45 秒，玩家送到車旁）",
+      "空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡"
     ],
     "hasFeast": false,
-    "hasBell": false
+    "hasBell": false,
+    "feastReserveDiagnostic": []
   },
   {
     "id": "2-4",
@@ -2454,26 +3312,26 @@
         "totalCustomers": 12.4,
         "totalGroups": 8.2,
         "arrivalIntervalSec": 31.2,
-        "observedIntervalSec": 33.0,
+        "observedIntervalSec": 32.4,
         "avgGroupSize": 1.51,
-        "maxConcurrent": 6.9,
-        "maxConcurrentGroups": 4.1,
+        "maxConcurrent": 7.0,
+        "maxConcurrentGroups": 4.0,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 8
         },
-        "dishesCompleted": 9.9,
+        "dishesCompleted": 10.1,
         "groupsLost": 0.67,
         "idlePct": [
-          23.1
+          15.8
         ],
-        "score": 272.0,
+        "score": 276.7,
         "stars": {
           "thresholds": [
             140,
             210,
-            340
+            345
           ],
           "fullScore": 375
         },
@@ -2490,41 +3348,54 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": {
-          "score": 328.0,
+          "score": 335.1,
           "lost": 0.08
         },
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 0.0,
+        "timePct": {
+          "walk": 33.4,
+          "work": 27.3,
+          "waitStove": 0.1,
+          "hesitate": 8.4,
+          "idle": 15.8
+        },
+        "lostByKind": {
+          "dine": 0.08,
+          "window": 0.58
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 2,
-        "totalCustomers": 29.6,
-        "totalGroups": 17.4,
+        "totalCustomers": 28.0,
+        "totalGroups": 16.8,
         "arrivalIntervalSec": 15.0,
-        "observedIntervalSec": 14.8,
-        "avgGroupSize": 1.7,
-        "maxConcurrent": 14.7,
+        "observedIntervalSec": 15.5,
+        "avgGroupSize": 1.68,
+        "maxConcurrent": 14.8,
         "maxConcurrentGroups": 7.2,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 8
         },
-        "dishesCompleted": 19.9,
-        "groupsLost": 2.83,
+        "dishesCompleted": 16.6,
+        "groupsLost": 4.83,
         "idlePct": [
-          8.9,
-          11.5
+          2.3,
+          28.4
         ],
-        "score": 517.5,
+        "score": 447.1,
         "stars": {
           "thresholds": [
-            220,
-            355,
-            640
+            225,
+            335,
+            490
           ],
-          "fullScore": 740
+          "fullScore": 605
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2536,42 +3407,55 @@
         "fridgeTaken": 0.0,
         "restocks": 0.0,
         "supplyWaits": 0.0,
-        "handoffs": 10.5,
+        "handoffs": 11.2,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 2.2,
+        "timePct": {
+          "walk": 30.5,
+          "work": 29.4,
+          "waitStove": 0.1,
+          "hesitate": 8.6,
+          "idle": 15.3
+        },
+        "lostByKind": {
+          "dine": 2.33,
+          "window": 2.5
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 3,
-        "totalCustomers": 33.3,
-        "totalGroups": 20.9,
+        "totalCustomers": 34.2,
+        "totalGroups": 20.8,
         "arrivalIntervalSec": 12.0,
-        "observedIntervalSec": 11.8,
-        "avgGroupSize": 1.59,
-        "maxConcurrent": 14.7,
-        "maxConcurrentGroups": 7.8,
+        "observedIntervalSec": 11.9,
+        "avgGroupSize": 1.64,
+        "maxConcurrent": 14.2,
+        "maxConcurrentGroups": 7.1,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 8
         },
-        "dishesCompleted": 28.0,
-        "groupsLost": 1.75,
+        "dishesCompleted": 28.3,
+        "groupsLost": 1.67,
         "idlePct": [
-          14.7,
-          19.3,
-          18.7
+          11.5,
+          12.3,
+          18.4
         ],
-        "score": 767.3,
+        "score": 789.5,
         "stars": {
           "thresholds": [
-            430,
-            615,
-            865
+            460,
+            645,
+            885
           ],
-          "fullScore": 1015
+          "fullScore": 1010
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2583,43 +3467,56 @@
         "fridgeTaken": 0.0,
         "restocks": 0.0,
         "supplyWaits": 0.0,
-        "handoffs": 18.9,
+        "handoffs": 14.5,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 0.0,
+        "timePct": {
+          "walk": 32.9,
+          "work": 28.3,
+          "waitStove": 0.1,
+          "hesitate": 8.5,
+          "idle": 14.1
+        },
+        "lostByKind": {
+          "dine": 1.17,
+          "window": 0.5
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 4,
-        "totalCustomers": 44.9,
-        "totalGroups": 26.2,
+        "totalCustomers": 42.1,
+        "totalGroups": 25.6,
         "arrivalIntervalSec": 9.5,
-        "observedIntervalSec": 9.4,
-        "avgGroupSize": 1.72,
-        "maxConcurrent": 16.2,
-        "maxConcurrentGroups": 8.2,
+        "observedIntervalSec": 9.5,
+        "avgGroupSize": 1.66,
+        "maxConcurrent": 17.9,
+        "maxConcurrentGroups": 9.6,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 8
         },
-        "dishesCompleted": 38.3,
-        "groupsLost": 0.58,
+        "dishesCompleted": 30.9,
+        "groupsLost": 3.17,
         "idlePct": [
-          13.5,
-          17.3,
-          19.0,
-          22.4
+          5.8,
+          7.2,
+          33.6,
+          37.7
         ],
-        "score": 1047.9,
+        "score": 856.5,
         "stars": {
           "thresholds": [
-            600,
-            845,
-            1160
+            485,
+            700,
+            995
           ],
-          "fullScore": 1350
+          "fullScore": 1190
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2631,17 +3528,32 @@
         "fridgeTaken": 0.0,
         "restocks": 0.0,
         "supplyWaits": 0.0,
-        "handoffs": 29.8,
+        "handoffs": 16.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 3.0,
+        "timePct": {
+          "walk": 28.1,
+          "work": 23.8,
+          "waitStove": 0.1,
+          "hesitate": 11.4,
+          "idle": 21.1
+        },
+        "lostByKind": {
+          "dine": 1.33,
+          "window": 1.83
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       }
     ],
     "flags": [
-      "2-4 前後場傳遞：已模擬（2 人以上時，1 號玩家是前場，其餘是後場；後場做好的菜放到傳遞檯 = 上，前場過去拿再送給客人；前場在 = 上沒有菜可拿時也會自己做菜）"
+      "2-4 前後場傳遞：已模擬（2 人以上時分工：前場人數＝人數−人數//2，其餘是後場；後場負責拿原料、切、組裝，做完自己的部分就放到傳遞檯 =；前場從 = 拿，負責煎、倒飲料，做好後送給客人。單人兩邊都做）",
+      "空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡"
     ],
     "hasFeast": false,
-    "hasBell": false
+    "hasBell": false,
+    "feastReserveDiagnostic": []
   },
   {
     "id": "2-5",
@@ -2654,32 +3566,32 @@
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 1,
-        "totalCustomers": 17.9,
-        "totalGroups": 17.9,
+        "totalCustomers": 17.8,
+        "totalGroups": 17.8,
         "arrivalIntervalSec": 33.6,
-        "observedIntervalSec": 33.6,
+        "observedIntervalSec": 33.7,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 7.3,
-        "maxConcurrentGroups": 7.3,
+        "maxConcurrent": 6.8,
+        "maxConcurrentGroups": 6.8,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "stallWave": 5,
           "stallCap": 6
         },
-        "dishesCompleted": 8.3,
-        "groupsLost": 7.0,
+        "dishesCompleted": 10.4,
+        "groupsLost": 5.67,
         "idlePct": [
-          2.2
+          0.8
         ],
-        "score": 166.4,
+        "score": 268.3,
         "stars": {
           "thresholds": [
-            65,
-            115,
-            205
+            105,
+            175,
+            315
           ],
-          "fullScore": 255
+          "fullScore": 365
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2690,17 +3602,17 @@
             "arrived": 5.0,
             "served": 2.0,
             "left": 3.0,
-            "refillsDuringWave": 1.08,
-            "stallAtStart": 2.0,
-            "prestaged": 0.08
+            "refillsDuringWave": 1.58,
+            "stallAtStart": 0.92,
+            "prestaged": 0.33
           },
           {
             "arrived": 5.0,
-            "served": 3.25,
-            "left": 1.75,
-            "refillsDuringWave": 1.33,
-            "stallAtStart": 3.0,
-            "prestaged": 0.08
+            "served": 2.92,
+            "left": 2.08,
+            "refillsDuringWave": 2.25,
+            "stallAtStart": 1.42,
+            "prestaged": 1.08
           }
         ],
         "fitTips": 0.0,
@@ -2711,42 +3623,55 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": {
-          "score": 257.4,
-          "lost": 4.0
+          "score": 359.0,
+          "lost": 2.92
         },
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 3.6,
+        "timePct": {
+          "walk": 42.5,
+          "work": 38.7,
+          "waitStove": 0.1,
+          "hesitate": 1.7,
+          "idle": 0.8
+        },
+        "lostByKind": {
+          "student": 5.08,
+          "window": 0.58
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 2,
-        "totalCustomers": 30.8,
-        "totalGroups": 30.8,
+        "totalCustomers": 30.5,
+        "totalGroups": 30.5,
         "arrivalIntervalSec": 16.0,
-        "observedIntervalSec": 14.6,
+        "observedIntervalSec": 15.0,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 10.8,
-        "maxConcurrentGroups": 10.8,
+        "maxConcurrent": 9.7,
+        "maxConcurrentGroups": 9.7,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "stallWave": 7,
           "stallCap": 6
         },
-        "dishesCompleted": 16.5,
-        "groupsLost": 13.67,
+        "dishesCompleted": 20.6,
+        "groupsLost": 9.92,
         "idlePct": [
-          1.4,
-          1.5
+          0.3,
+          0.7
         ],
-        "score": 305.3,
+        "score": 500.8,
         "stars": {
           "thresholds": [
-            115,
-            210,
-            400
+            255,
+            390,
+            610
           ],
-          "fullScore": 510
+          "fullScore": 725
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2755,19 +3680,19 @@
         "waves": [
           {
             "arrived": 7.0,
-            "served": 3.33,
-            "left": 3.67,
-            "refillsDuringWave": 3.0,
-            "stallAtStart": 3.08,
-            "prestaged": 0.0
+            "served": 3.5,
+            "left": 3.5,
+            "refillsDuringWave": 2.25,
+            "stallAtStart": 1.92,
+            "prestaged": 0.75
           },
           {
             "arrived": 7.0,
-            "served": 4.5,
-            "left": 2.5,
-            "refillsDuringWave": 2.83,
-            "stallAtStart": 4.42,
-            "prestaged": 0.5
+            "served": 4.67,
+            "left": 2.33,
+            "refillsDuringWave": 2.67,
+            "stallAtStart": 2.58,
+            "prestaged": 1.25
           }
         ],
         "fitTips": 0.0,
@@ -2778,40 +3703,53 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 17.3,
+        "timePct": {
+          "walk": 43.3,
+          "work": 38.1,
+          "waitStove": 0.1,
+          "hesitate": 1.7,
+          "idle": 0.5
+        },
+        "lostByKind": {
+          "student": 5.83,
+          "window": 4.08
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 3,
-        "totalCustomers": 37.9,
-        "totalGroups": 37.9,
+        "totalCustomers": 36.6,
+        "totalGroups": 36.6,
         "arrivalIntervalSec": 12.5,
-        "observedIntervalSec": 12.7,
+        "observedIntervalSec": 13.2,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 11.2,
-        "maxConcurrentGroups": 11.2,
+        "maxConcurrent": 9.6,
+        "maxConcurrentGroups": 9.6,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "stallWave": 9,
           "stallCap": 6
         },
-        "dishesCompleted": 26.3,
-        "groupsLost": 8.92,
+        "dishesCompleted": 31.2,
+        "groupsLost": 5.17,
         "idlePct": [
-          2.7,
-          2.2,
-          2.8
+          2.0,
+          1.6,
+          1.2
         ],
-        "score": 559.4,
+        "score": 808.1,
         "stars": {
           "thresholds": [
-            160,
-            305,
-            675
+            410,
+            600,
+            885
           ],
-          "fullScore": 795
+          "fullScore": 1055
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2820,19 +3758,19 @@
         "waves": [
           {
             "arrived": 9.0,
-            "served": 5.33,
-            "left": 3.67,
-            "refillsDuringWave": 4.0,
-            "stallAtStart": 4.58,
-            "prestaged": 0.17
+            "served": 5.75,
+            "left": 3.25,
+            "refillsDuringWave": 4.08,
+            "stallAtStart": 2.5,
+            "prestaged": 1.0
           },
           {
             "arrived": 9.0,
-            "served": 7.67,
-            "left": 1.33,
-            "refillsDuringWave": 5.67,
-            "stallAtStart": 5.75,
-            "prestaged": 3.08
+            "served": 7.5,
+            "left": 1.5,
+            "refillsDuringWave": 3.83,
+            "stallAtStart": 5.42,
+            "prestaged": 1.58
           }
         ],
         "fitTips": 0.0,
@@ -2843,41 +3781,54 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 9.6,
+        "timePct": {
+          "walk": 42.3,
+          "work": 37.3,
+          "waitStove": 0.1,
+          "hesitate": 2.4,
+          "idle": 1.6
+        },
+        "lostByKind": {
+          "student": 4.75,
+          "window": 0.42
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 4,
-        "totalCustomers": 46.1,
-        "totalGroups": 46.1,
+        "totalCustomers": 44.7,
+        "totalGroups": 44.7,
         "arrivalIntervalSec": 10.0,
-        "observedIntervalSec": 10.1,
+        "observedIntervalSec": 10.8,
         "avgGroupSize": 1.0,
-        "maxConcurrent": 12.3,
-        "maxConcurrentGroups": 12.3,
+        "maxConcurrent": 11.6,
+        "maxConcurrentGroups": 11.6,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "stallWave": 11,
           "stallCap": 6
         },
-        "dishesCompleted": 35.1,
-        "groupsLost": 9.58,
+        "dishesCompleted": 40.1,
+        "groupsLost": 5.58,
         "idlePct": [
-          3.3,
-          3.7,
-          3.7,
-          3.4
+          2.6,
+          2.5,
+          2.9,
+          3.3
         ],
-        "score": 782.4,
+        "score": 1038.6,
         "stars": {
           "thresholds": [
-            350,
-            550,
-            975
+            670,
+            915,
+            1215
           ],
-          "fullScore": 1095
+          "fullScore": 1350
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2886,19 +3837,19 @@
         "waves": [
           {
             "arrived": 11.0,
-            "served": 7.67,
-            "left": 3.33,
-            "refillsDuringWave": 5.42,
-            "stallAtStart": 5.5,
-            "prestaged": 1.08
+            "served": 7.58,
+            "left": 3.42,
+            "refillsDuringWave": 4.67,
+            "stallAtStart": 3.58,
+            "prestaged": 0.92
           },
           {
             "arrived": 11.0,
-            "served": 9.5,
-            "left": 1.5,
-            "refillsDuringWave": 6.83,
-            "stallAtStart": 6.0,
-            "prestaged": 3.17
+            "served": 9.92,
+            "left": 1.08,
+            "refillsDuringWave": 6.08,
+            "stallAtStart": 5.67,
+            "prestaged": 2.0
           }
         ],
         "fitTips": 0.0,
@@ -2909,14 +3860,29 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 16.6,
+        "timePct": {
+          "walk": 42.1,
+          "work": 36.0,
+          "waitStove": 0.1,
+          "hesitate": 2.8,
+          "idle": 2.8
+        },
+        "lostByKind": {
+          "student": 4.5,
+          "window": 1.08
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       }
     ],
     "flags": [
-      "上課鐘：已模擬（開局起先在備餐檯 N 備貨，再從 N 一次最多搬 3 份到攤位 J；倒數開始學生湧入、攤位有貨自取、打鐘未拿到離開、攤位上限 6）"
+      "上課鐘：已模擬（開局起先在備餐檯 N 備貨，再從 N 一次最多搬 3 份到攤位 J；倒數開始學生湧入、攤位有貨自取、打鐘未拿到離開、攤位上限 6）",
+      "空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡"
     ],
     "hasFeast": false,
-    "hasBell": true
+    "hasBell": true,
+    "feastReserveDiagnostic": []
   },
   {
     "id": "2-6",
@@ -2934,26 +3900,26 @@
         "arrivalIntervalSec": 33.6,
         "observedIntervalSec": 31.4,
         "avgGroupSize": 1.42,
-        "maxConcurrent": 7.9,
-        "maxConcurrentGroups": 4.5,
+        "maxConcurrent": 7.8,
+        "maxConcurrentGroups": 4.4,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 10
         },
-        "dishesCompleted": 8.2,
-        "groupsLost": 0.5,
+        "dishesCompleted": 8.4,
+        "groupsLost": 0.67,
         "idlePct": [
-          20.9
+          13.9
         ],
-        "score": 234.2,
+        "score": 248.2,
         "stars": {
           "thresholds": [
-            135,
-            195,
+            130,
+            190,
             280
           ],
-          "fullScore": 315
+          "fullScore": 325
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -2968,41 +3934,54 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": {
-          "score": 313.9,
-          "lost": 0.08
+          "score": 314.7,
+          "lost": 0.25
         },
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 0.0,
+        "timePct": {
+          "walk": 40.6,
+          "work": 24.6,
+          "waitStove": 0.0,
+          "hesitate": 7.3,
+          "idle": 13.9
+        },
+        "lostByKind": {
+          "dine": 0.17,
+          "window": 0.5
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 2,
-        "totalCustomers": 23.9,
-        "totalGroups": 16.2,
+        "totalCustomers": 22.8,
+        "totalGroups": 15.7,
         "arrivalIntervalSec": 16.0,
-        "observedIntervalSec": 15.7,
-        "avgGroupSize": 1.47,
-        "maxConcurrent": 12.3,
-        "maxConcurrentGroups": 7.4,
+        "observedIntervalSec": 15.9,
+        "avgGroupSize": 1.45,
+        "maxConcurrent": 11.2,
+        "maxConcurrentGroups": 6.9,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 10
         },
         "dishesCompleted": 17.2,
-        "groupsLost": 0.58,
+        "groupsLost": 0.67,
         "idlePct": [
-          13.8,
-          15.3
+          8.5,
+          9.0
         ],
-        "score": 487.3,
+        "score": 500.7,
         "stars": {
           "thresholds": [
-            210,
-            335,
-            555
+            200,
+            320,
+            570
           ],
-          "fullScore": 675
+          "fullScore": 665
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3017,39 +3996,52 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 0.8,
+        "timePct": {
+          "walk": 48.3,
+          "work": 25.0,
+          "waitStove": 0.1,
+          "hesitate": 5.1,
+          "idle": 8.8
+        },
+        "lostByKind": {
+          "dine": 0.25,
+          "window": 0.42
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 3,
-        "totalCustomers": 33.5,
-        "totalGroups": 23.9,
+        "totalCustomers": 32.7,
+        "totalGroups": 22.9,
         "arrivalIntervalSec": 12.0,
-        "observedIntervalSec": 10.4,
-        "avgGroupSize": 1.41,
-        "maxConcurrent": 14.0,
-        "maxConcurrentGroups": 8.8,
+        "observedIntervalSec": 10.8,
+        "avgGroupSize": 1.43,
+        "maxConcurrent": 13.8,
+        "maxConcurrentGroups": 8.3,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 10
         },
-        "dishesCompleted": 25.8,
-        "groupsLost": 0.67,
+        "dishesCompleted": 25.2,
+        "groupsLost": 0.75,
         "idlePct": [
-          13.1,
-          14.4,
-          14.3
+          7.4,
+          8.5,
+          9.2
         ],
-        "score": 775.2,
+        "score": 758.9,
         "stars": {
           "thresholds": [
-            340,
-            520,
-            865
+            370,
+            555,
+            880
           ],
-          "fullScore": 975
+          "fullScore": 1010
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3064,40 +4056,53 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 4.3,
+        "timePct": {
+          "walk": 48.2,
+          "work": 25.1,
+          "waitStove": 0.1,
+          "hesitate": 5.3,
+          "idle": 8.3
+        },
+        "lostByKind": {
+          "dine": 0.08,
+          "window": 0.67
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       },
       {
         "strategy": "smallest",
         "efficiency": 0.7,
         "players": 4,
-        "totalCustomers": 42.6,
-        "totalGroups": 30.1,
+        "totalCustomers": 39.5,
+        "totalGroups": 28.1,
         "arrivalIntervalSec": 10.0,
-        "observedIntervalSec": 8.2,
-        "avgGroupSize": 1.42,
-        "maxConcurrent": 17.3,
-        "maxConcurrentGroups": 10.7,
+        "observedIntervalSec": 8.8,
+        "avgGroupSize": 1.4,
+        "maxConcurrent": 15.8,
+        "maxConcurrentGroups": 9.3,
         "caps": {
           "kind": "窗口／內用／路邊",
           "windowQueue": 6,
           "seats": 10
         },
-        "dishesCompleted": 33.8,
-        "groupsLost": 0.5,
+        "dishesCompleted": 32.5,
+        "groupsLost": 0.67,
         "idlePct": [
-          13.6,
-          14.2,
-          14.2,
-          16.9
+          8.0,
+          9.2,
+          8.5,
+          10.1
         ],
-        "score": 1055.4,
+        "score": 1028.3,
         "stars": {
           "thresholds": [
-            545,
-            785,
-            1145
+            460,
+            700,
+            1090
           ],
-          "fullScore": 1320
+          "fullScore": 1315
         },
         "feastCourses": 0.0,
         "feastAllThreeRate": 0.0,
@@ -3112,14 +4117,29 @@
         "handoffs": 0.0,
         "sixReplaced": 0.0,
         "perfectSolo": null,
-        "arrivalsBlocked": 0.0
+        "arrivalsBlocked": 2.8,
+        "timePct": {
+          "walk": 48.4,
+          "work": 24.2,
+          "waitStove": 0.1,
+          "hesitate": 5.5,
+          "idle": 8.9
+        },
+        "lostByKind": {
+          "dine": 0.42,
+          "window": 0.25
+        },
+        "fridgeByCell": {},
+        "drinkEmptyEvents": 0.0
       }
     ],
     "flags": [
       "2-6 學生外帶潮：已模擬（時段內出客間隔 ×0.6、每單 1 樣）",
-      "樓梯：已模擬（經過樓梯格每格多 1 格的走路時間，可用 sim.stairExtraCells 調整）"
+      "樓梯：已模擬（經過樓梯格每格多 1 格的走路時間，可用 sim.stairExtraCells 調整）",
+      "空閒% 只算沒事做的時間；不完美玩家的猶豫、等灶台另外列在時間分配裡"
     ],
     "hasFeast": false,
-    "hasBell": false
+    "hasBell": false,
+    "feastReserveDiagnostic": []
   }
 ]

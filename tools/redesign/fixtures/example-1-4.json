@@ -285,6 +285,23 @@
       "other": 1.0
     }
   },
+  "fridge": {
+    "items": [
+      "cucumber-salad",
+      "century-egg-tofu",
+      "edamame"
+    ],
+    "capPerItem": 3,
+    "start": 0,
+    "perFridge": true
+  },
+  "restock": {
+    "target": "L",
+    "start": 3,
+    "cap": 6,
+    "perBox": 3,
+    "cratesUnlimited": true
+  },
   "soloRelief": true,
   "sim": {
     "levelSec": 240,
@@ -300,35 +317,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        75,
-        120,
+        80,
+        130,
         220
       ],
-      "fullScore": 250
+      "fullScore": 270
     },
     "2": {
       "thresholds": [
-        150,
+        140,
         240,
-        380
+        435
       ],
-      "fullScore": 480
+      "fullScore": 540
     },
     "3": {
       "thresholds": [
-        230,
-        325,
-        550
+        270,
+        395,
+        555
       ],
-      "fullScore": 515
+      "fullScore": 680
     },
     "4": {
       "thresholds": [
-        345,
+        305,
         475,
-        695
+        790
       ],
-      "fullScore": 700
+      "fullScore": 920
     }
   },
   "example": true

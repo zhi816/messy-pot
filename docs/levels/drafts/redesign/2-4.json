@@ -157,33 +157,33 @@
       "thresholds": [
         140,
         210,
-        340
+        345
       ],
       "fullScore": 375
     },
     "2": {
       "thresholds": [
-        220,
-        355,
-        640
+        225,
+        335,
+        490
       ],
-      "fullScore": 740
+      "fullScore": 605
     },
     "3": {
       "thresholds": [
-        430,
-        615,
-        865
+        460,
+        645,
+        885
       ],
-      "fullScore": 1015
+      "fullScore": 1010
     },
     "4": {
       "thresholds": [
-        600,
-        845,
-        1160
+        485,
+        700,
+        995
       ],
-      "fullScore": 1350
+      "fullScore": 1190
     }
   }
 }

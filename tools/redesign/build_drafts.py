@@ -143,6 +143,12 @@ def build(lid, layout, params):
         r = p['rush']
         d['rush'] = [{'fromSec': r['fromSec'], 'toSec': r['toSec'], 'gapFactor': r.get('windowIntervalMul', 1.0),
                       'flow': 'window', 'items': r.get('items', 1)}]
+    fr = params.get('alleyFridge')
+    if fr and lid in fr.get('levels', []):
+        d['fridge'] = {'items': list(fr['items']), 'capPerItem': fr['capPerItem'], 'start': fr['start'], 'perFridge': fr.get('perFridge', True)}
+    rs = params.get('alleyRestock')
+    if rs and lid in rs.get('levels', []):
+        d['restock'] = {'target': rs['target'], 'start': rs['start'], 'cap': rs['cap'], 'perBox': rs['perBox'], 'cratesUnlimited': rs.get('cratesUnlimited', True)}
     if lid in SOLO_RELIEF:
         d['soloRelief'] = True
     d['sim'] = {'levelSec': p.get('levelSec', 180), 'arrivalIntervalSec': {str(i + 1): v for i, v in enumerate(p.get('interval', []))},

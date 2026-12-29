@@ -261,35 +261,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        65,
-        115,
-        205
+        105,
+        175,
+        315
       ],
-      "fullScore": 255
+      "fullScore": 365
     },
     "2": {
       "thresholds": [
-        115,
-        210,
-        400
+        255,
+        390,
+        610
       ],
-      "fullScore": 510
+      "fullScore": 725
     },
     "3": {
       "thresholds": [
-        160,
-        305,
-        675
+        410,
+        600,
+        885
       ],
-      "fullScore": 795
+      "fullScore": 1055
     },
     "4": {
       "thresholds": [
-        350,
-        550,
-        975
+        670,
+        915,
+        1215
       ],
-      "fullScore": 1095
+      "fullScore": 1350
     }
   },
   "example": true

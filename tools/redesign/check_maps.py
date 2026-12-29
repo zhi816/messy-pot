@@ -325,16 +325,32 @@ def check_level(lv, rules=RULES, label=None):
                 bad.append(v)
         return bad
 
+    # 大門→桌子的兩條路只算外場走道 , 和樓梯 X，不算廚房 . 和候位區 H
+    foh_walk = aisle | L.of(sym['stairs'])
+    foh_door = {n for d in doors for n in near(d) if n in foh_walk}
+    if not foh_door:
+        # 門內第一格是候位區 H 時，從 H 旁邊的外場 , 開始
+        waiting_in = {n for d in doors for n in near(d) if L.at.get(n) == 'H'}
+        foh_door = {n for wq in waiting_in for n in near(wq) if n in foh_walk}
     for t in tables:
-        acc = access(t['cells'] + t['chairs'])
-        if not acc:
+        acc_all = access(t['cells'] + t['chairs'])
+        if not acc_all:
             L.errors.append(f'桌子 {xy(t["cells"][0])} 旁邊沒有可走地板'); continue
         if not door_adj: continue
-        if not (reach_all & acc):
+        if not (reach_all & acc_all):
             L.errors.append(f'大門走不到桌子 {xy(t["cells"][0])}'); continue
-        bad = chokes(acc, door_adj)
+        acc = acc_all & foh_walk
+        if not foh_door or not acc or not (flood(foh_door, foh_walk) & acc):
+            L.report('twoRoutesToTables', f'大門→{t["seats"]} 人桌 {xy(t["cells"][0])} 只走外場 , 和樓梯 X 到不了')
+            continue
+        bad = []
+        threshold = foh_door if len(foh_door) == 1 else set()
+        for v in sorted(foh_walk - threshold):
+            src = foh_door - {v}; tgt = acc - {v}
+            if not src or not tgt or not (flood(src, foh_walk, {v}) & tgt):
+                bad.append(v)
         if bad:
-            L.report('twoRoutesToTables', f'大門→{t["seats"]} 人桌 {xy(t["cells"][0])} 只有一條路：擋住 {"、".join(xy(b) for b in bad[:4])} 其中任一格就到不了')
+            L.report('twoRoutesToTables', f'大門→{t["seats"]} 人桌 {xy(t["cells"][0])} 只走外場 , 和樓梯 X 只有一條路：擋住 {"、".join(xy(b) for b in bad[:4])} 其中任一格就到不了')
     for p in sorted(stations):
         acc = access([p])
         if not acc or not door_adj or not (reach_all & acc) or L.at[p] == '=':
