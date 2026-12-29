@@ -1,0 +1,102 @@
+[
+  {
+    "file": "/workspace/messy-pot-issue72/tools/redesign/fixtures/architect-1-4-dining-sketch.json",
+    "id": "1-4",
+    "errors": [],
+    "warnings": [],
+    "notes": [
+      "桌子 (2,3) 未寫 tables[]，依 3×2＋6 椅推定為 big-round",
+      "桌子 (6,3) 未寫 tables[]，依 2×2＋4 椅推定為 banquet",
+      "桌子 (9,3) 未寫 tables[]，依 1×1＋2 椅推定為 round",
+      "桌子 (12,2) 未寫 tables[]，依 1×1＋1 椅推定為 solo",
+      "桌子 (12,4) 未寫 tables[]，依 1×1＋1 椅推定為 solo"
+    ],
+    "tables": {
+      "tables": 5,
+      "seats": 14,
+      "kinds": {
+        "big-round": 1,
+        "banquet": 1,
+        "round": 1,
+        "solo": 2
+      },
+      "chairTiles": 14,
+      "perScreen": {
+        "0": 5
+      }
+    },
+    "menuCounts": [
+      0
+    ],
+    "unknownForLevelsPy": [
+      "H"
+    ]
+  },
+  {
+    "file": "/workspace/messy-pot-issue72/tools/redesign/fixtures/example-alley.json",
+    "id": "example-alley",
+    "errors": [],
+    "warnings": [
+      "大門→工作站 2 (1,7) 只有一條路：擋住 (1,6) 其中任一格就到不了",
+      "大門→工作站 S (3,7) 只有一條路：擋住 (3,6) 其中任一格就到不了",
+      "大門→工作站 3 (5,7) 只有一條路：擋住 (5,6) 其中任一格就到不了",
+      "大門→工作站 D (7,7) 只有一條路：擋住 (7,6) 其中任一格就到不了",
+      "大門→工作站 W (8,7) 只有一條路：擋住 (8,6) 其中任一格就到不了",
+      "大門→工作站 B (9,7) 只有一條路：擋住 (9,6) 其中任一格就到不了",
+      "大門→工作站 W (10,7) 只有一條路：擋住 (10,6) 其中任一格就到不了",
+      "大門→工作站 T (11,7) 只有一條路：擋住 (11,6) 其中任一格就到不了",
+      "大門→工作站 1 (13,1) 只有一條路：擋住 (12,1) 其中任一格就到不了"
+    ],
+    "notes": [],
+    "tables": {
+      "tables": 4,
+      "seats": 9,
+      "kinds": {
+        "round": 2,
+        "banquet": 1,
+        "solo": 1
+      },
+      "chairTiles": 9,
+      "perScreen": {
+        "0": 4
+      }
+    },
+    "menuCounts": [
+      2
+    ],
+    "unknownForLevelsPy": [
+      "B",
+      "H"
+    ]
+  },
+  {
+    "file": "/workspace/messy-pot-issue72/tools/redesign/fixtures/example-breakfast.json",
+    "id": "example-breakfast",
+    "errors": [],
+    "warnings": [
+      "大門→工作站 1 (1,1) 只有一條路：擋住 (1,2) 其中任一格就到不了",
+      "大門→工作站 G (2,1) 只有一條路：擋住 (2,2) 其中任一格就到不了",
+      "大門→工作站 2 (3,1) 只有一條路：擋住 (3,2) 其中任一格就到不了",
+      "大門→工作站 P (3,5) 只有一條路：擋住 (3,4) 其中任一格就到不了",
+      "大門→工作站 G (4,1) 只有一條路：擋住 (4,2) 其中任一格就到不了",
+      "大門→工作站 P (4,5) 只有一條路：擋住 (4,4) 其中任一格就到不了",
+      "大門→工作站 3 (5,1) 只有一條路：擋住 (5,2) 其中任一格就到不了",
+      "大門→工作站 L (6,1) 只有一條路：擋住 (6,2) 其中任一格就到不了",
+      "大門→工作站 4 (7,1) 只有一條路：擋住 (7,2) 其中任一格就到不了",
+      "大門→工作站 T (9,1) 只有一條路：擋住 (9,2) 其中任一格就到不了",
+      "spawns 建議 4 個不同的可走地板格"
+    ],
+    "notes": [],
+    "tables": {
+      "tables": 0,
+      "seats": 0,
+      "kinds": {},
+      "chairTiles": 0,
+      "perScreen": {}
+    },
+    "menuCounts": [
+      3
+    ],
+    "unknownForLevelsPy": []
+  }
+]

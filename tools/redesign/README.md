@@ -1,0 +1,73 @@
+# 第三版重設計工具（地圖檢查＋1～4 人模擬）
+
+> 只檢查與模擬 `docs/levels/drafts/redesign/*.json` 草稿，不改 `src/`、不接進遊戲。
+> 草稿格式對齊架構師 part3-architecture.md 第 3～5 節。
+
+## 一鍵重跑
+
+```
+python3 tools/redesign/run_all.py              # 有草稿跑草稿，沒有就跑 fixtures 範例
+python3 tools/redesign/run_all.py --fixtures --seeds 12
+python3 tools/redesign/check_maps.py [檔案…]
+python3 tools/redesign/simulate.py [檔案…] --seeds 12
+```
+
+報告固定寫在 `tools/redesign/reports/`：`check.txt`、`check.json`、`sim.md`、`sim.json`、`levels_py.txt`、`summary.md`。同樣輸入重跑結果完全相同。地圖檢查有錯時結束碼非 0。
+
+## 草稿欄位
+
+沿用現有關卡欄位：`id`、`venue`、`index`、`name`、`size`、`grid`、`crates`、`tables`、`spawns`、`screens`、`doors`、`zones`、`features`、`orderCycle`、`teaches`。
+
+新增（架構師定義）：
+
+| 欄位 | 內容 |
+|---|---|
+| `crates` | 一個數字只對應一種食材，例如 `{"1": "rice", "2": "pork"}` |
+| `menu` | `{"max": 6, "items": [...], "swapAtSec": 150, "swapItems": [...]}`；同時在賣（含飲料）≤ 6。`swapItems` 是半場後的品項清單（選填） |
+| `recipes` | 選填。catalog.json 沒有的新菜，寫 `{"菜id": {"container": "bowl", "parts": [{"item": "tomato", "steps": ["chop", "boil"]}]}}` |
+| `tables` | `[{"kind": "big-round", "at": [x, y], "size": [3, 2], "seats": 6}]`。沒寫時由相連的 `t` 和椅子數推定桌型 |
+| `seating` | `mode`：1-1～1-3 `auto`、1-4～1-6 `player`、早餐 `self`；`host` 候位格座標；`groups` 各人數組比例，只能出現本關坐得下的人數；`maxGuests`；`dirtyLocks`；`merge: false` |
+| `banquet` | 只在 1-6：`{"table": 0, "courses": ["cold", "soup", "main"], "maxActive": 1, "atSec": [90], "othersGapFactor": 1.3}`。可加 `dishes` 指定各道菜 id |
+| `curb` | 只在 2-3：`{"cells": [[x, y]], "waitSec": 45}` |
+| `bell` | 只在 2-5、2-6：`{"stall": [[x, y]], "atSec": [120, 210], "warnSec": 25, "wave": 6, "carry": 3}` |
+| `floors` | 兩層樓：`[{"name": "1F", "screen": 0}, {"name": "2F", "screen": 1}]` |
+| `stars` | 模擬用絕對分數星線 `{"1": [1★, 2★, 3★], …}`；沒寫時讀 `generated.players[n].stars`，都沒有就顯示「未提供」 |
+| `sim` | 選填，覆寫模擬參數：`levelSec`、`arrivalIntervalSec`（依人數）、`patienceSec`、`carry` 等 |
+| `example` / `partial` | 範例標記／局部草圖標記（局部草圖不套桌數門檻、不模擬） |
+
+## 符號
+
+| 符號 | 意思 |
+|---|---|
+| `#` `_` | 牆；店外街道／庭院（不可走） |
+| `.` `,` | 內場地板；外場走道 |
+| `E` | 客人入口 |
+| `t` `h` | 桌面（桌型看 `tables[].kind`）；椅子 |
+| `H` | 門口候位格（1-4～1-6） |
+| `X` | 樓梯，可走（1-5、1-6、2-6） |
+| `V` | 雙向送菜梯（只限 1-5、1-6） |
+| `R` `U` | 冷藏櫃、倉庫箱架（只限巷口） |
+| `B` | 乾淨碗架 |
+| `k` | 路邊機車停靠格（2-3） |
+| `J` | 校門口攤位檯（2-5、2-6） |
+| `Q` | 禁用 |
+| `1`～`9` | 食材箱 |
+| `=` `C` `S` `K` `G` `F` `M` `O` `L` `W` `D` `P` `T` | 沿用 catalog.json |
+
+桌型：`solo` 1 人（1×1、1 椅）、`round` 2 人（1×1、2 椅）、`banquet` 4 人（2×2、4 椅）、`big-round` 6 人（3×2、6 椅）。
+
+**命名注意**：`tables[].kind = "banquet"` 是 4 人桌；關卡裡的 `banquet` 區塊才是 1-6 的「辦桌」事件。程式分開處理。
+
+美術要的狀態圖示不佔地圖符號：候位組人數、髒桌狀態由模擬／遊戲狀態決定；前後場出餐口沿用 `=`；上課鐘倒數是 HUD，不放在格子上。
+
+## 檢查項目
+
+矩形、每個畫面 ≤ 16×8、全圖與每個畫面可走地板連通、工作站站得到且從大門走得到、外場椅子只走 `,`（可先經 `H`）從大門抵達、大門到每張桌子至少兩條不共用格子的路（大門只有一格寬時，門內第一格不算）、候位區 `H` 不佔主要走道、實際椅子數符合桌型、一箱一食材、同時在賣 ≤ 6、禁用 `Q`、符號只能出現在指定關卡、`seating.mode`、不併桌、方案 B 不存在、「辦桌」只在 1-6、1-4／1-5／1-6 桌數座位門檻。嚴重度在 `rules.json` 調整。
+
+## 模擬範圍
+
+有模擬：格子 BFS 走路與時間、玩家貪婪接工作（做菜步驟鏈、送餐、收桌、洗碗、帶位）、成組到達、耐心、候位、帶位選最小合適乾淨桌、髒桌鎖定、爐具煮好會燒焦重做、碗盤回收。
+
+簡化：帶位取捨、辦桌、路邊機車、上課鐘（學生逐份現做現送，未模擬先做好放攤位一次搬 `carry` 份）、樓梯（不加時間）。
+
+未模擬：送菜梯 `V`、冷藏櫃 `R`／倉庫 `U` 補貨。輸出會逐關標示。

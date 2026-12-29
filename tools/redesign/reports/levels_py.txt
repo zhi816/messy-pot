@@ -1,0 +1,20 @@
+# levels.py check() 對照
+
+levels.py 的用法是 python3 -I docs/levels/tools/levels.py check，只讀 docs/levels/data/*.json，不能指定路徑。
+以下用 import 直接呼叫 levels.check(草稿)，所以草稿不必放進 data。
+
+## 1-4（architect-1-4-dining-sketch.json）
+    邊緣不能是 , (0, 5)
+    不認識的符號 H
+    不認識的符號 H
+    不認識的符號 H
+
+## example-alley（example-alley.json）
+    不認識的符號 H
+    不認識的符號 H
+    不認識的符號 H
+    不認識的符號 B
+
+## example-breakfast（example-breakfast.json）
+    levels.py 執行中斷：KeyError: 'orderCycle'
+

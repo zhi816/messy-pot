@@ -1,0 +1,86 @@
+{
+  "example": true,
+  "id": "example-breakfast",
+  "venue": "breakfast-shop",
+  "index": 2,
+  "name": "範例：早餐店櫃檯（非正式關卡，只測工具）",
+  "size": [
+    12,
+    7
+  ],
+  "grid": [
+    "############",
+    "#1G2G3L4=T##",
+    "#..........#",
+    "E..C....D..#",
+    "#..........#",
+    "#==PP==....#",
+    "############"
+  ],
+  "crates": {
+    "1": "wrap",
+    "2": "egg",
+    "3": "cup",
+    "4": "toast"
+  },
+  "spawns": [
+    [
+      2,
+      3
+    ],
+    [
+      5,
+      3
+    ],
+    [
+      8,
+      3
+    ],
+    [
+      3,
+      4
+    ]
+  ],
+  "service": "counter",
+  "features": {
+    "wash": false
+  },
+  "menu": {
+    "max": 6,
+    "items": [
+      "egg-pancake",
+      "milk-tea",
+      "grilled-toast"
+    ]
+  },
+  "seating": {
+    "mode": "self",
+    "merge": false
+  },
+  "stars": {
+    "1": [
+      200,
+      400,
+      600
+    ],
+    "2": [
+      300,
+      600,
+      900
+    ],
+    "3": [
+      400,
+      800,
+      1100
+    ],
+    "4": [
+      450,
+      900,
+      1300
+    ]
+  },
+  "sim": {
+    "levelSec": 180,
+    "patienceSec": 70
+  }
+}

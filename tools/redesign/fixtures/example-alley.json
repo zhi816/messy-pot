@@ -1,0 +1,171 @@
+{
+  "example": true,
+  "id": "example-alley",
+  "venue": "alley-diner",
+  "index": 4,
+  "name": "範例：巷口帶位小店（非正式關卡，只測工具）",
+  "size": [
+    14,
+    8
+  ],
+  "grid": [
+    "####E#########",
+    "#,,HHH,,,,,,,1",
+    "#,,,,,,,,,,,,#",
+    "#,hth,,,,,,h,#",
+    "#,,,,,htth,t,#",
+    "#,hth,htth,,,#",
+    "#,,,,,,,,,,,C#",
+    "#2=S=3=DWBWT##"
+  ],
+  "crates": {
+    "1": "tomato",
+    "2": "rice",
+    "3": "pork"
+  },
+  "tables": [
+    {
+      "kind": "round",
+      "at": [
+        3,
+        3
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    },
+    {
+      "kind": "banquet",
+      "at": [
+        7,
+        4
+      ],
+      "size": [
+        2,
+        2
+      ],
+      "seats": 4
+    },
+    {
+      "kind": "solo",
+      "at": [
+        11,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1
+    },
+    {
+      "kind": "round",
+      "at": [
+        3,
+        5
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    }
+  ],
+  "spawns": [
+    [
+      2,
+      2
+    ],
+    [
+      6,
+      2
+    ],
+    [
+      10,
+      2
+    ],
+    [
+      12,
+      5
+    ]
+  ],
+  "service": "table",
+  "features": {
+    "wash": true
+  },
+  "menu": {
+    "max": 6,
+    "items": [
+      "tomato-soup",
+      "braised-pork-rice"
+    ]
+  },
+  "recipes": {
+    "tomato-soup": {
+      "name": "番茄湯",
+      "container": "bowl",
+      "parts": [
+        {
+          "item": "tomato",
+          "steps": [
+            "chop",
+            "boil"
+          ]
+        }
+      ]
+    }
+  },
+  "seating": {
+    "mode": "player",
+    "host": [
+      [
+        3,
+        1
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        5,
+        1
+      ]
+    ],
+    "groups": {
+      "1": 0.3,
+      "2": 0.45,
+      "4": 0.25
+    },
+    "maxGuests": 10,
+    "dirtyLocks": true,
+    "merge": false
+  },
+  "stars": {
+    "1": [
+      150,
+      300,
+      450
+    ],
+    "2": [
+      250,
+      500,
+      750
+    ],
+    "3": [
+      300,
+      600,
+      900
+    ],
+    "4": [
+      350,
+      700,
+      1000
+    ]
+  },
+  "sim": {
+    "levelSec": 180,
+    "patienceSec": 80
+  }
+}
