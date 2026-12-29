@@ -30,7 +30,7 @@ import type {
 const setEnt = <T>(m: Map<string, Json>, key: string, value: T) => m.set(key, value as unknown as Json);
 
 describe('雙畫面模型（model/screens.ts）', () => {
-  it('30 關全部可初始化：雙畫面關卡（共 7 關）的門墊與 doors 一致，其餘 23 關為單畫面', () => {
+  it('30 關全部可初始化：雙畫面關卡（共 9 關）的門墊與 doors 一致，其餘 21 關為單畫面', () => {
     let twoCount = 0;
     for (const lv of LEVELS) {
       const map = parseLevel(lv);
@@ -51,7 +51,7 @@ describe('雙畫面模型（model/screens.ts）', () => {
         expect(resolveScreen(layout, { x: 2, y: 2 }, 0)).toBe(0);
       }
     }
-    expect(twoCount).toBe(8);
+    expect(twoCount).toBe(9);
   });
 
   it('1-5 與 1-6（上下兩區）：走過門墊自己的畫面切換、隊友跨區不影響自己、站共用排不閃動', () => {

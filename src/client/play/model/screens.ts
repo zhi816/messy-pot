@@ -4,6 +4,7 @@ import { cellOf, cellX, cellY } from '../../../shared/grid.ts';
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import { heatState } from '../../../shared/sim/cooking.ts';
 import type {
+  BellWire,
   CallWire,
   GuestWalkWire,
   HostGroupWire,
@@ -500,5 +501,33 @@ export function offScreenAlerts(
     });
   }
 
+  const b = entities.get('b') as unknown as BellWire | undefined;
+  if (b && level.bell) {
+    const [px, py] = level.bell.prep[0]!;
+    const [sx, sy] = level.bell.stall[0]!;
+    if (b.students.length > 0 && isStrictlyOther(sx, sy)) {
+      const urgent = b.active && b.at - tick <= 10 * TICK_HZ;
+      out.push({
+        screen: otherScreen,
+        zone,
+        edge,
+        kind: 'guest',
+        count: b.students.length,
+        urgent,
+        label: `${zone}　學生來了 ×${b.students.length}`,
+      });
+    }
+    if (b.prep.length > 0 && isStrictlyOther(px, py)) {
+      out.push({
+        screen: otherScreen,
+        zone,
+        edge,
+        kind: 'ready',
+        count: b.prep.length,
+        urgent: false,
+        label: `${zone}　備餐 ×${b.prep.length}`,
+      });
+    }
+  }
   return out.sort((a, b) => Number(b.urgent) - Number(a.urgent) || ALERT_ORDER[a.kind] - ALERT_ORDER[b.kind]);
 }

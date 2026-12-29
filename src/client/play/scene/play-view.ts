@@ -6,6 +6,7 @@ import { cookedPart, RECIPES, recipeOf } from '../../../shared/recipes.ts';
 import { heatState } from '../../../shared/sim/cooking.ts';
 import { RULES } from '../../../shared/sim/rules.ts';
 import {
+  type BellWire,
   BURNT,
   type ChefWire,
   type Item,
@@ -894,9 +895,9 @@ export class PlayView {
       : this.ware;
   }
   private keyOf(item: Item, ware: Ware = this.wareOfItem(item)): string {
-    return item.t === 'food'
-      ? item.p
-      : `${ware}${item.d ?? ''}:${item.db ?? 0}:${item.c.join('/')}:${item.n ?? ''}`;
+    if (item.t === 'food') return item.p;
+    if (item.t === 'bundle') return `bundle:${item.r.join(',')}`;
+    return `${ware}${item.d ?? ''}:${item.db ?? 0}:${item.c.join('/')}:${item.n ?? ''}`;
   }
 
   private place(spot: Spot, f: Frame): void {
@@ -991,7 +992,36 @@ export class PlayView {
     spot.extra.mesh.position.x = tip ? tipAt.x : 0;
     spot.extra.mesh.position.z = tip ? tipAt.z : 0;
 
-    if (s.kind === 'buffet') {
+    if (s.kind === 'prep' || s.kind === 'stall') {
+      const bellWire = f.entities.get('b') as unknown as BellWire | undefined;
+      const list =
+        s.kind === 'prep'
+          ? (bellWire?.prep ?? [])
+          : this.level.bell
+            ? (() => {
+                const idx = this.level.bell.stall.findIndex(([sx, sy]) => sx === s.x && sy === s.y);
+                const all = bellWire?.stall ?? [];
+                return idx === 0 ? all.slice(0, 3) : idx === 1 ? all.slice(3, 6) : all.slice(0, 3);
+              })()
+            : [];
+      const shown = list.slice(0, 3);
+      const layout = spot.dishLayouts[Math.min(spot.dishes.length, shown.length)]!;
+      spot.dishes.forEach((slot, i) => {
+        const foodSlot = spot.dishFood[i]!;
+        const id = shown[i];
+        if (!id) {
+          slot.hide();
+          foodSlot.hide();
+          return;
+        }
+        const pos = layout[i] ?? single;
+        const r = recipeOf(id);
+        slot.show(`bell:${id}`, () => dishShape(this.kit, r.container, r.parts));
+        slot.mesh.position.set(pos.x, topHeight(s) + 0.04, pos.z);
+        slot.size = pos.scale * 0.85;
+        foodSlot.hide();
+      });
+    } else if (s.kind === 'buffet') {
       const buf = wire.buf;
       if (buf && buf.stock > 0) {
         const r = recipeOf(buf.dish);

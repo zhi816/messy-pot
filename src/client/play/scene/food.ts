@@ -306,6 +306,33 @@ const FOOD: Readonly<Record<string, Build>> = {
       put(disc(0.066, 0.042, '#8a5414', 0.008, 0.067, 18), { y: 0.05 }),
       put(pill(0.0085, 0.125, '#f4b63f', 8), { x: 0.014, y: 0.215, rz: -0.18 }),
     ),
+  // ── 早安早餐店新菜單（2-5） ──
+  'pork-floss': () => mound(['#c88438', '#dfa24f', '#ad6b28'], 61, 14),
+  'crepe-skin': () => put(disc(0.095, 0.014, '#f6eac5', 0.006, 0.095, 18), { y: 0.008 }),
+  'grill(crepe-skin)': () =>
+    fuse(
+      put(disc(0.096, 0.016, '#e6be6c', 0.006, 0.096, 18), { y: 0.008 }),
+      scatter(4, 62, 0.05, () => put(ball(0.018, '#b57b33', 8), { y: 0.016, s: [1.3, 0.25, 0.9] })),
+    ),
+  'rice~': () =>
+    fuse(
+      put(ball(0.088, '#fffdf5', 14), { y: 0.052, s: [1.05, 0.72, 0.92] }),
+      put(box(0.11, 0.085, 0.082, 0.014, '#2d4531'), { y: 0.046, z: 0.015 }),
+    ),
+  'soy-milk': () =>
+    fuse(
+      disc(0.052, 0.155, '#f7f0dc', 0.012, 0.064, 18),
+      put(ring(0.064, 0.008, '#d4c39e', 18), { y: 0.155 }),
+      put(disc(0.058, 0.012, '#fffaf0', 0.004, 0.058, 18), { y: 0.152 }),
+      put(pill(0.008, 0.11, '#5ca87a', 8), { x: 0.013, y: 0.2, rz: -0.18 }),
+    ),
+  'black-tea': () =>
+    fuse(
+      disc(0.052, 0.155, '#a84222', 0.012, 0.064, 18),
+      put(ring(0.064, 0.008, '#fff1dc', 18), { y: 0.155 }),
+      put(disc(0.058, 0.014, '#702711', 0.005, 0.058, 18), { y: 0.152 }),
+      put(pill(0.008, 0.11, '#f4b63f', 8), { x: 0.013, y: 0.2, rz: -0.18 }),
+    ),
 };
 
 /** 倉庫搬出的補貨箱：紙箱本體＋配對顏色的膠帶條 */
@@ -582,8 +609,38 @@ export function stackShape(kit: Kit, ware: Ware, n: number): Shape {
   );
 }
 
+/** 一次搬運的托盤餐點（2-5 備餐檯 N → 攤位架 J，最多 3 份） */
+function bundleShape(kit: Kit, items: readonly string[]): Shape {
+  const tray = put(box(0.42, 0.035, 0.34, 0.02, '#b97b3f'), { y: 0.018 });
+  const rim = put(box(0.38, 0.015, 0.3, 0.01, '#f3d49b'), { y: 0.032 });
+  const shown = items.slice(0, 3);
+  const pos: readonly [number, number][] =
+    shown.length === 1
+      ? [[0, 0]]
+      : shown.length === 2
+        ? [
+            [-0.1, 0],
+            [0.1, 0],
+          ]
+        : [
+            [-0.11, -0.04],
+            [0.11, -0.04],
+            [0, 0.07],
+          ];
+  const mini = shown.map((id, i) => {
+    const [x, z] = pos[i]!;
+    const shape =
+      id === 'soy-milk'
+        ? foodShape(kit, 'soy-milk')
+        : put(box(0.14, 0.13, 0.11, 0.018, id === 'rice-ball' ? '#f6e7c8' : '#e3c08f'), { y: 0.065 });
+    return put(shape, { x, y: 0.04, z, s: 0.85 });
+  });
+  return fuse(tray, rim, ...mini);
+}
+
 export function itemShape(kit: Kit, ware: Ware, item: Item): Shape {
   if (item.t === 'food') return foodShape(kit, item.p);
+  if (item.t === 'bundle') return bundleShape(kit, item.r);
   const actual: Ware =
     item.k === 'bowl' || (item.d !== undefined && item.db === item.d && item.d > 0) ? 'bowl' : ware;
   if (item.d) return dirtyShape(kit, actual, item.d);

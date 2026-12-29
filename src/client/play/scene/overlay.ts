@@ -3,7 +3,7 @@ import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/le
 import type { Look } from '../../../shared/look.ts';
 import { recipeOf } from '../../../shared/recipes.ts';
 import { cookTicks, heatState, workDone } from '../../../shared/sim/cooking.ts';
-import type { Process, StationWire } from '../../../shared/sim/types.ts';
+import type { BellWire, Process, StationWire } from '../../../shared/sim/types.ts';
 import {
   areaOf,
   aroundOf,
@@ -343,6 +343,7 @@ export class Overlay {
     const held = this.held(filteredFrame, tags);
     this.shouts(filteredFrame, [...tags, ...held]);
     this.drawStockPills(f, rect);
+    this.drawBellOverlays(f, rect);
     this.rise(f);
   }
 
@@ -666,6 +667,58 @@ export class Overlay {
       this.capsule(pos.x, pos.y, pw, ph, fill, border);
       this.dot({ x: pos.x - pw * 0.3, y: pos.y }, 4.2 * u, pair.fill, empty ? CREAM : pair.edge);
       this.text(`${n}/${cap}`, pos.x + pw * 0.12, pos.y + 0.5 * u, 11 * u, empty ? CREAM : INK);
+    }
+  }
+
+  /** 2-5 校門口：備餐檯 N／攤位架 J 份數牌，以及排隊學生頭上想要的餐點泡泡（永遠畫在廚師之上） */
+  private drawBellOverlays(f: OverlayFrame, rect: ScreenRect): void {
+    const bell = f.level.bell;
+    const b = f.entities.get('b') as unknown as BellWire | undefined;
+    if (!bell || !b) return;
+    const [ox, oy, rw, rh] = rect;
+    const { w, h } = f.map.grid;
+    const { u } = f;
+    const inRect = (x: number, y: number) => x >= ox && x <= ox + rw - 1 && y >= oy && y <= oy + rh - 1;
+    // 備餐檯 N
+    const [px, py] = bell.prep[0]!;
+    if (inRect(px, py)) {
+      const pos = clearOfHud(project(f.view, worldX(w, px), 0.72, worldZ(h, py) + TILE * 0.35), f);
+      this.capsule(pos.x, pos.y, 50 * u, 18 * u, b.prep.length > 0 ? HEAT : CREAM, INK);
+      this.text(`備餐 ${b.prep.length}`, pos.x, pos.y + 0.5 * u, 10.5 * u, INK);
+    }
+    // 攤位架 J（共用兩格，畫在正中央）
+    const sx = bell.stall.reduce((sum, p) => sum + p[0], 0) / bell.stall.length;
+    const sy = bell.stall.reduce((sum, p) => sum + p[1], 0) / bell.stall.length;
+    if (bell.stall.some(([x, y]) => inRect(x, y))) {
+      const pos = clearOfHud(project(f.view, worldX(w, sx), 0.85, worldZ(h, sy) - TILE * 0.25), f);
+      const empty = b.stall.length === 0 && b.active;
+      const full = b.stall.length >= b.cap;
+      this.capsule(
+        pos.x,
+        pos.y,
+        58 * u,
+        19 * u,
+        empty ? MOOD.red : full ? '#e9ffe4' : CREAM,
+        empty ? CREAM : full ? '#1f7a30' : INK,
+      );
+      this.text(
+        `攤位 ${b.stall.length}/${b.cap}`,
+        pos.x,
+        pos.y + 0.5 * u,
+        10.5 * u,
+        empty ? CREAM : full ? '#1f7a30' : INK,
+      );
+    }
+    // 排隊／走進來的學生頭上小泡泡（只畫餐點圖示，精簡不擋人）
+    const urgent = b.active && b.at - f.tick <= 10 * 20;
+    for (const s of b.students) {
+      if (f.tick < s.k1) continue;
+      const qxy = bell.queue[s.slot] ?? bell.queue[0]!;
+      if (!inRect(qxy[0], qxy[1])) continue;
+      const head = project(f.view, worldX(w, qxy[0]), 1.02, worldZ(h, qxy[1]));
+      const size = 24 * u;
+      this.capsule(head.x, head.y - 12 * u, size + 6 * u, size, CREAM, urgent ? MOOD.red : MOOD.green);
+      this.picture(s.r, head.x, head.y - 12 * u, 20 * u, 20 * u);
     }
   }
 

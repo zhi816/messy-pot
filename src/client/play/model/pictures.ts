@@ -51,6 +51,7 @@ export function heldPic(item: Item, level: LevelDef): string {
     // 先組合再烤的（餅皮＋料）用底料的圖
     return rawPic(ingredientOf(splitMix(inner)[0]!));
   }
+  if (item.t === 'bundle') return item.r[0] ?? warePic('bag');
   const ware =
     item.k === 'bowl' || (item.d !== undefined && item.db === item.d && item.d > 0)
       ? 'bowl'

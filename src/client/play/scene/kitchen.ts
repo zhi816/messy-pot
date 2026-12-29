@@ -144,6 +144,7 @@ const MACHINES: Readonly<Record<string, () => Shape>> = {
 export const machineShape = (kit: Kit, step: string, venue: VenueId): Shape => {
   if (step === '煮') return kit.piece('stove_pot', venue);
   if (step === '沾粉') return fuse(kit.piece('counter', venue), put(breadingShape(kit), { y: TOP }));
+  if (step === '包') return fuse(kit.piece('counter', venue), assembleMat());
   const machine = MACHINES[step];
   return machine ? fuse(kit.piece('counter', venue), machine()) : kit.piece('board', venue);
 };
@@ -152,6 +153,7 @@ export const machineShape = (kit: Kit, step: string, venue: VenueId): Shape => {
 export const toolShape = (kit: Kit, step: string): Shape => {
   if (step === '煮') return above(kit.piece('stove_pot', 'alley-diner'), 0.53);
   if (step === '沾粉') return breadingShape(kit);
+  if (step === '包') return put(assembleMat(), { y: -TOP });
   const machine = MACHINES[step];
   return machine ? above(machine(), 0.5) : boardAndKnife();
 };
@@ -243,6 +245,32 @@ const hostMat = (): Shape =>
   fuse(
     put(box(0.68, 0.016, 0.68, 0.02, '#e3966e'), { y: 0.008 }),
     put(box(0.56, 0.02, 0.56, 0.015, '#f5c7a2'), { y: 0.01 }),
+  );
+
+/** 組裝檯（A，2-5）：竹捲簾墊＋白飯海苔提示 */
+const assembleMat = (): Shape =>
+  fuse(
+    put(box(0.62, 0.024, 0.56, 0.014, '#d9b574'), { y: TOP + 0.012 }),
+    put(box(0.46, 0.026, 0.1, 0.01, '#8c6632'), { y: TOP + 0.014, z: -0.18 }),
+    put(box(0.46, 0.026, 0.1, 0.01, '#8c6632'), { y: TOP + 0.014, z: 0.18 }),
+    put(box(0.24, 0.02, 0.2, 0.008, '#365038'), { y: TOP + 0.026 }),
+  );
+
+/** 備餐檯（N，2-5）：橘金大托盤底，標示這裡可以暫存與一次端 3 份 */
+const prepTray = (): Shape =>
+  fuse(
+    put(box(0.68, 0.04, 0.62, 0.02, '#c87f2d'), { y: TOP + 0.02 }),
+    put(box(0.6, 0.025, 0.54, 0.012, '#f9d89c'), { y: TOP + 0.036 }),
+  );
+
+/** 攤位架（J，2-5）：校門口紅白遮條＋層架，容量 6 份 */
+const stallRack = (): Shape =>
+  fuse(
+    put(box(0.7, 0.04, 0.62, 0.018, '#ef6a52'), { y: TOP + 0.02 }),
+    put(box(0.62, 0.025, 0.52, 0.012, '#fffaf1'), { y: TOP + 0.038 }),
+    put(box(0.68, 0.08, 0.06, 0.015, '#ef6a52'), { y: TOP + 0.18, z: -0.26 }),
+    put(box(0.04, 0.16, 0.04, 0.01, '#b9763f'), { x: -0.3, y: TOP + 0.1, z: -0.26 }),
+    put(box(0.04, 0.16, 0.04, 0.01, '#b9763f'), { x: 0.3, y: TOP + 0.1, z: -0.26 }),
   );
 
 /** 多格桌子暫時造型：大圓桌／小圓桌用圓面，長桌／方桌／吧檯／沙發座用矩形桌面（頂高 0.40） */
@@ -355,6 +383,12 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
         return fuse(piece('counter'), supplyRack(s.stock?.item, s.stock?.pairIdx ?? 1));
       case 'bowls':
         return fuse(piece('counter'), put(box(0.56, 0.026, 0.56, 0.015, '#c9dde6'), { y: 0.525 }));
+      case 'assemble':
+        return fuse(piece('counter'), assembleMat());
+      case 'prep':
+        return fuse(piece('counter'), prepTray());
+      case 'stall':
+        return fuse(piece('counter'), stallRack());
       case 'breading':
         return fuse(piece('counter'), put(breadingShape(kit), { y: TOP }));
       case 'buffet':

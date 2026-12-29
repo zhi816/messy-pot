@@ -8,6 +8,7 @@ import {
   type Container,
   INGREDIENTS,
   ingredientOf,
+  isAssembled,
   isBreaded,
   isCut,
   parsePart,
@@ -18,6 +19,7 @@ import {
 import { type Mood, RULES } from '../../../shared/sim/rules.ts';
 import type { Process } from '../../../shared/sim/types.ts';
 import {
+  type BellWire,
   type BoardWire,
   BURNT,
   type CallWire,
@@ -43,6 +45,7 @@ const COOKED = { boil: '煮好的', stirfry: '炒好的', grill: '煎好的', fr
 const pieceName = (p: Part): string => {
   const name = INGREDIENTS[ingredientOf(p)] ?? p;
   if (isBreaded(p)) return `裹粉的${isCut(p) ? '切好的' : ''}${name}`;
+  if (isAssembled(p)) return `包好的${name}`;
   return isCut(p) ? `切好的${name}` : name;
 };
 
@@ -56,7 +59,7 @@ export function partName(part: Part): string {
   const name = INGREDIENTS[ingredientOf(item)] ?? item;
   if (process === 'pour') return '奶茶';
   if (process) return COOKED[process] + name;
-  return isBreaded(item) || isCut(item) ? pieceName(item) : name;
+  return isBreaded(item) || isAssembled(item) || isCut(item) ? pieceName(item) : name;
 }
 
 export const itemName = (item: Item): string => {
@@ -66,6 +69,9 @@ export const itemName = (item: Item): string => {
       return dish ? `${dish}補貨箱` : '補貨箱';
     }
     return partName(item.p);
+  }
+  if (item.t === 'bundle') {
+    return item.r.length === 1 ? (recipeById(item.r[0]!)?.name ?? item.r[0]!) : `備餐 ×${item.r.length}`;
   }
   const bowl = item.k === 'bowl' || (item.d !== undefined && item.db === item.d && item.d > 0);
   if (item.d) return bowl ? '用過的碗' : '用過的盤子';
@@ -109,8 +115,9 @@ export const partSteps = (recipe: string): PartStep[] => {
       };
     });
   }
-  // 汽水機點一下就拿到：畫機器才知道去哪裡拿，杯子在成品圖上已經有了（問題 36）
-  const tap = def.dispense?.tile === 'L' ? { tap: '飲料機' } : {};
+  // 汽水機／紅茶機點一下就拿到：畫機器才知道去哪裡拿，杯子在成品圖上已經有了（問題 36）
+  const tap =
+    def.dispense?.tile === 'L' ? { tap: '飲料機' } : def.dispense?.tile === 'M' ? { tap: '飲料機' } : {};
   return def.parts.map((part) => {
     const { process, item } = parsePart(part);
     const raw = ingredientOf(item);
@@ -119,6 +126,7 @@ export const partSteps = (recipe: string): PartStep[] => {
       name: INGREDIENTS[raw] ?? raw,
       steps: [
         ...(isCut(item) ? ['切'] : []),
+        ...(isAssembled(item) ? ['包'] : []),
         ...(isBreaded(item) ? ['沾粉'] : []),
         ...(process ? [STEPS[process]] : []),
       ],
@@ -436,10 +444,56 @@ export function boardView(entities: Entities, tick: number, level?: LevelDef): B
 export const marksOf = (entities: Entities): readonly number[] | null =>
   read<BoardWire>(entities, 'g')?.marks ?? null;
 
+/** 校門口上課鐘狀態（2-5：店面與校門口兩個畫面都顯示） */
+export interface BellView {
+  wave: number;
+  active: boolean;
+  ringing: boolean;
+  urgent: boolean;
+  /** 倒數中＝距離打鐘剩幾秒；等待中＝距離下次倒數剩幾秒 */
+  seconds: number;
+  /** 倒數進度 0–1 */
+  progress: number;
+  total: number;
+  got: number;
+  lost: number;
+  students: number;
+  prep: number;
+  stall: number;
+  cap: number;
+}
+
+export function bellView(entities: Entities, tick: number): BellView | null {
+  const b = read<BellWire>(entities, 'b');
+  if (!b) return null;
+  const ringing = b.ring !== undefined && tick - b.ring < 3 * TICK_HZ;
+  const leftSec = Math.max(0, Math.ceil((b.at - tick) / TICK_HZ));
+  const nextWarnSec = Math.max(0, Math.ceil((b.warn - tick) / TICK_HZ));
+  const span = Math.max(1, b.at - b.warn);
+  const progress = b.active ? Math.min(1, Math.max(0, (tick - b.warn) / span)) : 0;
+  return {
+    wave: b.wave,
+    active: b.active,
+    ringing,
+    urgent: b.active && leftSec <= 10,
+    seconds: b.active ? leftSec : nextWarnSec,
+    progress,
+    total: b.total,
+    got: b.got,
+    lost: b.lost,
+    students: b.students.length,
+    prep: b.prep.length,
+    stall: b.stall.length,
+    cap: b.cap,
+  };
+}
+
 /** 這一關怎麼做生意，一句話。單數位置（第 2、4…段）是要加粗的動作 */
 export const howTo = (level: LevelDef): string[] => {
   let base: string[];
-  if (level.seating?.mode === 'player') {
+  if (level.bell) {
+    base = ['做好飯糰、豆漿、三明治放', '備餐檯', '，一次端', '3份', '搬到', '攤位', '給學生自取'];
+  } else if (level.seating?.mode === 'player') {
     base = ['點候位客', '帶位', '，', '剛好坐滿', '小費多三成，吃完', '收碗盤'];
   } else if (level.service === 'table') base = ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子'];
   else if (level.service === 'buffet') {
@@ -538,6 +592,10 @@ export function toastOf(e: GameEvent, me: number, nameOf: (seat: number) => stri
     }
     case 'call':
       return !mine && e.seat !== undefined ? `客人叫 ${nameOf(e.seat)} 去結帳` : null;
+    case 'bell':
+      return x.kind === 'warn'
+        ? '上課鐘快響了！快把備餐搬到攤位'
+        : `打鐘了！沒拿到的學生離開（${Number(x.lost ?? 0)} 位）`;
     default:
       return null;
   }

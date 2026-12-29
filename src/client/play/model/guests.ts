@@ -8,9 +8,11 @@ import {
   guestWalkTicksForDistance,
   type Point2,
   pathDistance,
+  studentPathToSlot,
 } from '../../../shared/levels/guest-path.ts';
 import type { LevelDef, LevelMap, Station } from '../../../shared/levels/types.ts';
 import type {
+  BellWire,
   CallWire,
   GuestWalkWire,
   OrderWire,
@@ -621,6 +623,38 @@ export class GuestTracker {
         ...(ex.at !== undefined ? { at: ex.at } : {}),
         ...(ex.stand !== undefined ? { stand: ex.stand } : {}),
       });
+    }
+
+    // 6. 校門口學生（2-5）：從 bell.gate 走進排隊格，面朝攤位等待自取
+    const bellWire = entities.get('b') as unknown as BellWire | undefined;
+    if (bellWire && this.level.bell) {
+      for (const s of bellWire.students) {
+        const qxy = this.level.bell.queue[s.slot] ?? this.level.bell.queue[0]!;
+        const path = studentPathToSlot(this.map, this.level.bell.gate, qxy);
+        const seed = 7000 + s.id;
+        if (tick < s.k1) {
+          const pose = guestPoseOnPath(path, s.k0, s.k1, tick);
+          out.push({
+            key: `stu${s.id}`,
+            seed,
+            x: pose.x,
+            y: pose.y,
+            yaw: pose.yaw,
+            phase: 'entering',
+            moving: true,
+          });
+        } else {
+          out.push({
+            key: `stu${s.id}`,
+            seed,
+            x: qxy[0],
+            y: qxy[1],
+            yaw: -Math.PI / 2,
+            phase: 'seated',
+            moving: false,
+          });
+        }
+      }
     }
 
     this.activeWalks.clear();
