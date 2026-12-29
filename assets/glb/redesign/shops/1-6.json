@@ -313,11 +313,11 @@
    },
    "hall": {},
    "tris": {
-    "inside": 8807,
-    "walls": 10494,
+    "inside": 9007,
+    "walls": 10467,
     "out": 625,
     "glass": 160,
-    "shade": 404
+    "shade": 504
    },
    "zones": [
     {
@@ -395,11 +395,11 @@
       "grassDeep": "#4e703f"
      },
      "tris": {
-      "inside": 12990,
-      "walls": 10259,
-      "out": 3952,
+      "inside": 12996,
+      "walls": 10438,
+      "out": 4010,
       "glass": 80,
-      "shade": 856
+      "shade": 956
      }
     },
     {
@@ -477,11 +477,11 @@
       "grassDeep": "#4e703f"
      },
      "tris": {
-      "inside": 8807,
-      "walls": 10494,
+      "inside": 9007,
+      "walls": 10467,
       "out": 625,
       "glass": 160,
-      "shade": 404
+      "shade": 504
      }
     }
    ]

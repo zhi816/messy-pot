@@ -247,18 +247,18 @@
     15
    ],
    "palette": {
-    "wall": "#b89e98",
-    "wallDeep": "#947c76",
-    "wain": "#99734c",
-    "wainB": "#ab845c",
-    "wainDeep": "#6e5032",
+    "wall": "#ac918b",
+    "wallDeep": "#896f69",
+    "wain": "#946e48",
+    "wainB": "#a67f58",
+    "wainDeep": "#694b2f",
     "tile": "#b59468",
     "tileB": "#a38258",
     "grout": "#7d623f",
-    "pave": "#ae908d",
-    "paveB": "#bda4a0",
-    "line": "#966c6e",
-    "paveDeep": "#876c69",
+    "pave": "#ad8b88",
+    "paveB": "#baa99f",
+    "line": "#8f6567",
+    "paveDeep": "#7d6260",
     "cab": "#b88486",
     "cabDeep": "#8c5e60",
     "cabDoor": "#cfc2b0",
@@ -313,10 +313,10 @@
    },
    "hall": {},
    "tris": {
-    "inside": 9347,
-    "walls": 6327,
-    "out": 6306,
-    "glass": 160,
+    "inside": 7303,
+    "walls": 11920,
+    "out": 7982,
+    "glass": 24,
     "shade": 120
    },
    "zones": [
@@ -395,11 +395,11 @@
       "grassDeep": "#4d703f"
      },
      "tris": {
-      "inside": 13308,
-      "walls": 6477,
-      "out": 4070,
-      "glass": 80,
-      "shade": 764
+      "inside": 11654,
+      "walls": 6382,
+      "out": 5242,
+      "glass": 12,
+      "shade": 864
      }
     },
     {
@@ -412,18 +412,18 @@
       8
      ],
      "palette": {
-      "wall": "#b89e98",
-      "wallDeep": "#947c76",
-      "wain": "#99734c",
-      "wainB": "#ab845c",
-      "wainDeep": "#6e5032",
+      "wall": "#ac918b",
+      "wallDeep": "#896f69",
+      "wain": "#946e48",
+      "wainB": "#a67f58",
+      "wainDeep": "#694b2f",
       "tile": "#b59468",
       "tileB": "#a38258",
       "grout": "#7d623f",
-      "pave": "#ae908d",
-      "paveB": "#bda4a0",
-      "line": "#966c6e",
-      "paveDeep": "#876c69",
+      "pave": "#ad8b88",
+      "paveB": "#baa99f",
+      "line": "#8f6567",
+      "paveDeep": "#7d6260",
       "cab": "#b88486",
       "cabDeep": "#8c5e60",
       "cabDoor": "#cfc2b0",
@@ -477,10 +477,10 @@
       "grassDeep": "#4d703f"
      },
      "tris": {
-      "inside": 9347,
-      "walls": 6327,
-      "out": 6306,
-      "glass": 160,
+      "inside": 7303,
+      "walls": 11920,
+      "out": 7982,
+      "glass": 24,
       "shade": 120
      }
     }

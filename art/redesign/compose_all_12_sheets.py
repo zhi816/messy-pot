@@ -130,14 +130,23 @@ def main():
         cw=667, ch=325, out_name="master_breakfast_2-1_to_2-6_667x325.jpg", stats=stats,
     )
 
-    # 2) Closeups verifying the 5 fixes on 1-5 and 2-3!
+    # 2) Closeups verifying frozen 1-5/2-3 + ALL 7 revised heroes!
     grid_sheet(
-        "1-5 與 2-3 五項小修特寫確認",
-        "1-5：2F 下方連續 1F 外牆招牌遮雨棚、後牆山景壁畫＋左後屏風｜2-3：後牆正面大豆漿杯＋遮雨棚與燈箱間距 ≥0.15m",
+        "1-5 與 2-3 保留確認（凍結未動，僅補 1-5 2F 後牆出餐檯）",
+        "1-5 2F：山景壁畫＋屏風＋1F 外牆｜2-3：後牆正面大豆漿杯＋燈箱間距",
         [
-            [("zoom_1-5_2F_mural_screen_facade.png", "1-5 2F（山景花鳥壁畫＋屏風＋下方 1F 外牆）"), ("zoom_2-3_back_wall_cup_gap.png", "2-3 後牆正面豆漿杯＋燈箱間距")],
+            [("zoom_1-5_2F_mural_screen_facade.png", "1-5 2F（山景壁畫＋屏風＋1F外牆）"), ("zoom_2-3_back_wall_cup_gap.png", "2-3 後牆正面豆漿杯＋燈箱間距")],
         ],
         cw=720, ch=540, out_name="fixes_1-5_2-3_closeups.jpg", stats=stats,
+    )
+    grid_sheet(
+        "本輪升級 7 大主角特寫驗收（1-2／2-1／2-2／2-4／2-5／2-6／1-6）",
+        "1-2 立體掛麵｜2-1 大鐵捲門透光｜2-2 立體飯糰＋冒煙蒸籠｜2-4 白鐵隔間窗｜2-5 校門樹單時鐘｜2-6 露台花台｜1-6 正確囍字不被擋",
+        [
+            [("zoom_1-2_noodles.png", "1-2 立體掛麵架＋左右竹撈勺"), ("zoom_2-1_shutter.png", "2-1 放大半開鐵捲門＋透光"), ("zoom_2-2_onigiri.png", "2-2 立體大飯糰（海苔＋肉鬆）"), ("zoom_2-2_steamers.png", "2-2 七層冒煙大蒸籠")],
+            [("zoom_2-4_partition.png", "2-4 白鐵框透明隔間矮窗"), ("zoom_2-5_gate_clock.png", "2-5 校門柱開門樹公布欄單時鐘"), ("zoom_2-6_2F_terrace.png", "2-6 2F 露台花台盆栽遮陽傘"), ("zoom_1-6_2F_double_xi.png", "1-6 2F 正確「囍」字高置無遮擋")],
+        ],
+        cw=540, ch=405, out_name="heroes_v2_closeups.jpg", stats=stats,
     )
 
     # 3) Batch sheets: Empty & Pop at 844x390 and 667x325 for ALL 17 views!

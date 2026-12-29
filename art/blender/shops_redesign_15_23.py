@@ -813,7 +813,9 @@ def shop_1_5_b():
     dumbwaiter_new(s, 1.02, 2.98, 7.03, direction="down", full_height=False)
     stairs_2f_down(s, 11.02, 14.98, 6.86, 8.54, n=9, h_drop=-1.14)
 
-    # Counters (EMPTY wood tops matching 包廂!)
+    # Counters (EMPTY wood tops matching 包廂! Including back-wall pass counters =(5,0) & =(9,0)!)
+    B2.curved_counter_with_rim(s, [(5, -0.02, 0), (6, -0.02, 0), (6, 1, 0.08), (5, 1, 0.08)], body="cab", top="top", rim="woodDark")
+    B2.curved_counter_with_rim(s, [(9, -0.02, 0), (10, -0.02, 0), (10, 1, 0.08), (9, 1, 0.08)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(-0.02, 3, 0), (1, 3, 0.08), (1, 4, 0.08), (-0.02, 4, 0)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(-0.02, 5, 0), (1, 5, 0.08), (1, 6, 0.08), (-0.02, 6, 0)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(15, 5, 0.08), (16.02, 5, 0), (16.02, 6, 0), (15, 6, 0.08)], body="cab", top="top", rim="woodDark")

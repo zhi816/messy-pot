@@ -332,13 +332,13 @@ function makeScene(bgHex, isNight = false) {
   const sky = new THREE.HemisphereLight(isNight ? '#ffdcb0' : '#ffebd1', isNight ? '#705848' : '#9e7c5f', c.HEMI);
   scene.add(sky);
   const sun = new THREE.DirectionalLight(isNight ? '#ffd29e' : '#ffdfb8', c.SUN);
-  sun.position.set(8.0, 14.5, 9.5);
+  sun.position.set(6.0, 19.5, 8.0);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.near = 1; sun.shadow.camera.far = 48;
-  const sd = 18;
+  sun.shadow.camera.near = 1; sun.shadow.camera.far = 52;
+  const sd = 22;
   sun.shadow.camera.left = -sd; sun.shadow.camera.right = sd; sun.shadow.camera.top = sd; sun.shadow.camera.bottom = -sd;
-  sun.shadow.bias = -0.0005;
+  sun.shadow.bias = -0.0008;
   scene.add(sun);
   return scene;
 }
@@ -532,9 +532,9 @@ const VIEWS = [
   { key: '1-1', shop: '1-1', prefix: 'shop_1-1', rect: [0,0,10,6], cols: 11.2, rows: 7.2, cx: 0.1, cz: 0, bg: '#c6bcab' },
   { key: '1-2', shop: '1-2', prefix: 'shop_1-2', rect: [0,0,11,7], cols: 12.2, rows: 8.2, cx: 0, cz: 0, bg: '#c6bcab' },
   { key: '1-3', shop: '1-3', prefix: 'shop_1-3', rect: [0,0,13,8], cols: 14.2, rows: 9.0, cx: 0, cz: 0, bg: '#c0bba8' },
-  // 1-4 dual horizontal (23x8)
-  { key: '1-4_K', shop: '1-4', prefix: 'shop_1-4_a', rect: [0,0,8,8], cols: 9.2, rows: 8.9, cx: -7.5 * TILE, cz: 0, bg: '#b2bcc0' },
-  { key: '1-4_D', shop: '1-4', prefix: 'shop_1-4_b', rect: [7,0,16,8], cols: 16.6, rows: 8.9, cx: 4.0 * TILE, cz: 0, bg: '#b5b2a4' },
+  // 1-4 dual horizontal (23x8, extended 3-cell seam visible on both sides!)
+  { key: '1-4_K', shop: '1-4', prefix: 'shop_1-4_a', rect: [0,0,8,8], cols: 10.6, rows: 8.9, cx: -6.75 * TILE, cz: 0, bg: '#b2bcc0' },
+  { key: '1-4_D', shop: '1-4', prefix: 'shop_1-4_b', rect: [7,0,16,8], cols: 17.6, rows: 8.9, cx: 3.4 * TILE, cz: 0, bg: '#b5b2a4' },
   // 1-5 dual vertical (16x15)
   { key: '1-5_1F', shop: '1-5', prefix: 'shop_1-5_a', rect: [0,7,16,8], cols: 16.6, rows: 9.2, cx: 0, cz: 3.55 * TILE, bg: '#b6ac9a' },
   { key: '1-5_2F', shop: '1-5', prefix: 'shop_1-5_b', rect: [0,0,16,8], cols: 16.6, rows: 8.9, cx: 0, cz: -3.55 * TILE, bg: '#98bcd2' },
@@ -546,9 +546,9 @@ const VIEWS = [
   { key: '2-2', shop: '2-2', prefix: 'shop_2-2', rect: [0,0,13,8], cols: 14.2, rows: 9.0, cx: 0, cz: 0, bg: '#ccc2aa' },
   { key: '2-3', shop: '2-3', prefix: 'shop_2-3', rect: [0,0,16,8], cols: 17.6, rows: 8.9, cx: -0.95, cz: 0, bg: '#a2bfd0' },
   { key: '2-4', shop: '2-4', prefix: 'shop_2-4', rect: [0,0,16,8], cols: 17.2, rows: 9.0, cx: 0, cz: 0, bg: '#93aba3' },
-  // 2-5 dual horizontal (17x8)
-  { key: '2-5_S', shop: '2-5', prefix: 'shop_2-5_a', rect: [0,0,10,8], cols: 11.2, rows: 8.9, cx: -3.7 * TILE, cz: 0, bg: '#beb0a2' },
-  { key: '2-5_G', shop: '2-5', prefix: 'shop_2-5_b', rect: [9,0,8,8], cols: 9.6, rows: 8.9, cx: 4.8 * TILE, cz: 0, bg: '#a4ba9a' },
+  // 2-5 dual horizontal (17x8, extended 3-cell seam visible on both sides!)
+  { key: '2-5_S', shop: '2-5', prefix: 'shop_2-5_a', rect: [0,0,10,8], cols: 12.2, rows: 8.9, cx: -3.0 * TILE, cz: 0, bg: '#beb0a2' },
+  { key: '2-5_G', shop: '2-5', prefix: 'shop_2-5_b', rect: [9,0,8,8], cols: 11.4, rows: 8.9, cx: 4.3 * TILE, cz: 0, bg: '#a4ba9a' },
   // 2-6 dual vertical (16x15)
   { key: '2-6_1F', shop: '2-6', prefix: 'shop_2-6_a', rect: [0,7,16,8], cols: 16.6, rows: 9.2, cx: 0, cz: 3.55 * TILE, bg: '#c4b8ac' },
   { key: '2-6_2F', shop: '2-6', prefix: 'shop_2-6_b', rect: [0,0,16,8], cols: 16.6, rows: 8.9, cx: 0, cz: -3.55 * TILE, bg: '#94b5ca' },
@@ -567,7 +567,7 @@ for (const v of VIEWS) {
   }
 }
 
-// Targeted polish closeups for the 5 fixes on 1-5 and 2-3!
+// Targeted hero closeups (1-5/2-3 frozen checks + ALL 7 revised heroes!)
 {
   const sc = makeScene('#98bcd2', false);
   mountPrefix(sc, loadedShops['1-5'].nodes, 'shop_1-5_b');
@@ -583,6 +583,73 @@ for (const v of VIEWS) {
   c.position.set(0.6, 2.3, 1.8);
   c.lookAt(0.6, 1.05, -2.85);
   await renderShot(sc, c, 720, 540, 'zoom_2-3_back_wall_cup_gap.png');
+}
+{
+  const sc = makeScene('#c6bcab', false);
+  mountPrefix(sc, loadedShops['1-2'].nodes, 'shop_1-2');
+  const c = new THREE.PerspectiveCamera(36, 4 / 3, 0.1, 40);
+  c.position.set(0.04, 1.9, 1.5);
+  c.lookAt(0.04, 1.22, -2.55);
+  await renderShot(sc, c, 720, 540, 'zoom_1-2_noodles.png');
+}
+{
+  const sc = makeScene('#a8b8c6', false);
+  mountPrefix(sc, loadedShops['2-1'].nodes, 'shop_2-1');
+  const c = new THREE.PerspectiveCamera(38, 4 / 3, 0.1, 40);
+  c.position.set(0.0, 1.85, 2.1);
+  c.lookAt(0.0, 1.12, -2.2);
+  await renderShot(sc, c, 720, 540, 'zoom_2-1_shutter.png');
+}
+{
+  const sc = makeScene('#ccc2aa', false);
+  mountPrefix(sc, loadedShops['2-2'].nodes, 'shop_2-2');
+  const c = new THREE.PerspectiveCamera(36, 4 / 3, 0.1, 40);
+  c.position.set(1.12, 1.85, 0.9);
+  c.lookAt(1.12, 1.20, -2.95);
+  await renderShot(sc, c, 720, 540, 'zoom_2-2_onigiri.png');
+}
+{
+  const sc = makeScene('#ccc2aa', false);
+  mountPrefix(sc, loadedShops['2-2'].nodes, 'shop_2-2');
+  const c = new THREE.PerspectiveCamera(38, 4 / 3, 0.1, 40);
+  c.position.set(-2.6, 1.85, 0.5);
+  c.lookAt(-4.46, 0.95, -2.59);
+  await renderShot(sc, c, 720, 540, 'zoom_2-2_steamers.png');
+}
+{
+  const sc = makeScene('#93aba3', false);
+  mountPrefix(sc, loadedShops['2-4'].nodes, 'shop_2-4');
+  const c = new THREE.PerspectiveCamera(38, 4 / 3, 0.1, 40);
+  c.position.set(-2.0, 2.05, 2.35);
+  c.lookAt(1.15, 0.85, -1.55);
+  await renderShot(sc, c, 720, 540, 'zoom_2-4_partition.png');
+}
+{
+  const sc = makeScene('#a4ba9a', false);
+  mountPrefix(sc, loadedShops['2-5'].nodes, 'shop_2-5_b');
+  populateFromMap(sc, '2-5', loadedShops['2-5'].mapData, [9,0,8,8], false);
+  const c = new THREE.PerspectiveCamera(40, 4 / 3, 0.1, 40);
+  c.position.set(1.4, 2.8, 4.1);
+  c.lookAt(5.5, 0.9, -0.6);
+  await renderShot(sc, c, 720, 540, 'zoom_2-5_gate_clock.png');
+}
+{
+  const sc = makeScene('#94b5ca', false);
+  mountPrefix(sc, loadedShops['2-6'].nodes, 'shop_2-6_b');
+  populateFromMap(sc, '2-6', loadedShops['2-6'].mapData, [0,0,16,8], false);
+  const c = new THREE.PerspectiveCamera(42, 4 / 3, 0.1, 40);
+  c.position.set(0.6, 3.6, 3.4);
+  c.lookAt(1.8, 0.65, -2.5);
+  await renderShot(sc, c, 720, 540, 'zoom_2-6_2F_terrace.png');
+}
+{
+  const sc = makeScene('#5c6980', true);
+  mountPrefix(sc, loadedShops['1-6'].nodes, 'shop_1-6_b');
+  populateFromMap(sc, '1-6', loadedShops['1-6'].mapData, [0,0,16,8], true);
+  const c = new THREE.PerspectiveCamera(40, 4 / 3, 0.1, 40);
+  c.position.set(-0.90, 2.45, -0.45);
+  c.lookAt(-0.90, 1.85, -5.55);
+  await renderShot(sc, c, 720, 540, 'zoom_1-6_2F_double_xi.png');
 }
 
 window.__DONE = true;

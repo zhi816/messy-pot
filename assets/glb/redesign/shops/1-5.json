@@ -317,11 +317,11 @@
     "grout": "#846b54"
    },
    "tris": {
-    "inside": 12473,
+    "inside": 13313,
     "walls": 11086,
     "out": 6437,
     "glass": 160,
-    "shade": 392
+    "shade": 520
    },
    "zones": [
     {
@@ -481,11 +481,11 @@
       "grassDeep": "#4e703f"
      },
      "tris": {
-      "inside": 12473,
+      "inside": 13313,
       "walls": 11086,
       "out": 6437,
       "glass": 160,
-      "shade": 392
+      "shade": 520
      }
     }
    ]

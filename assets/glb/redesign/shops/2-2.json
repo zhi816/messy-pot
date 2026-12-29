@@ -240,18 +240,18 @@
     8
    ],
    "palette": {
-    "wall": "#e6c66e",
-    "wallDeep": "#c0a048",
+    "wall": "#d9bc62",
+    "wallDeep": "#b39642",
     "wain": "#806147",
     "wainB": "#967457",
     "wainDeep": "#614733",
-    "tile": "#ccc2b0",
-    "tileB": "#bdb3a1",
-    "grout": "#968d7e",
-    "pave": "#d6bd95",
-    "paveB": "#dcc6a0",
-    "line": "#a8865c",
-    "paveDeep": "#a88e6a",
+    "tile": "#bcb19e",
+    "tileB": "#ada28f",
+    "grout": "#8c8374",
+    "pave": "#c4ab83",
+    "paveB": "#ccb58d",
+    "line": "#9e7d54",
+    "paveDeep": "#9a825f",
     "cab": "#86664a",
     "cabDeep": "#644a34",
     "cabDoor": "#d8c69b",
@@ -306,11 +306,11 @@
    },
    "hall": {},
    "tris": {
-    "inside": 12032,
-    "walls": 9832,
-    "out": 4067,
-    "glass": 80,
-    "shade": 648
+    "inside": 11634,
+    "walls": 10883,
+    "out": 4943,
+    "glass": 12,
+    "shade": 748
    }
   }
  }

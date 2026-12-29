@@ -21,6 +21,7 @@ import no_bpy_shim
 no_bpy_shim.install()
 
 import numpy as np
+import redesign_kit_v2 as V2
 import shop_parts_5 as S
 import shopkit as K
 import shops as SH
@@ -178,30 +179,41 @@ def hero_steaming_soup_pot_sign():
     return out
 
 
-def hero_noodles_and_bamboo_scoops(w=2.45, h=1.08):
-    """1-2 HERO: Row of hung golden noodle skeins + giant crossed bamboo strainer scoops (竹撈勺)!"""
+def hero_noodles_and_bamboo_scoops(w=2.72, h=1.18):
+    """1-2 HERO: Bold 3D projecting wooden noodle-drying rack with 8 rounded golden noodle bundles
+    hanging in real relief + two large bamboo strainer scoops (竹撈勺) cleanly flanking left & right!
+    """
     out = [
-        *B2.wbox_b("woodDark", w, h, 0.035, 0, 0.02, 0.0, 0.08),
-        *B2.wbox_b("wain", w - 0.10, h - 0.10, 0.042, 0, 0.02, 0.010, 0.06),
-        *B2.wbox("wood", w - 0.16, 0.07, 0.09, 0, 0.36, 0.055, 0.06),  # top drying beam
+        # Deep shadow-box backing frame so bright golden noodles POP unmistakably at 667x325!
+        *B2.wbox_b("woodDark", w, h, 0.045, 0, 0.02, 0.0, 0.06),
+        *B2.wbox_b("wain", w - 0.14, h - 0.14, 0.052, 0, 0.02, 0.012, 0.05),
+        # Projecting side arms & thick round bamboo top drying bar (sticks out 0.24m from wall!)
+        *B2.wbox_b("woodDark", 0.09, 0.09, 0.26, -0.98, 0.36, 0.04, 0.08),
+        *B2.wbox_b("woodDark", 0.09, 0.09, 0.26, 0.98, 0.36, 0.04, 0.08),
+        post("woodPale", (-1.04, 0.36, 0.23), (1.04, 0.36, 0.23), 0.042, 0.042, 12, k=2),
+        # Bottom spacer peg bar keeping noodles projecting cleanly off the back panel
+        post("wood", (-0.98, -0.28, 0.14), (0.98, -0.28, 0.14), 0.026, 0.026, 10, k=2),
     ]
-    z = 0.072
-    # 7 lush golden noodle bundles draped over drying rack!
-    for i in range(7):
-        nx = -0.88 + i * 0.293
-        out += B2.wbox("gold", 0.11, 0.56, 0.048, nx, 0.06, z, 0.08)
-        out += B2.wbox("woodPale", 0.06, 0.52, 0.054, nx, 0.06, z + 0.008, 0.06)
-        out += B2.wbox("red", 0.13, 0.048, 0.058, nx, 0.12, z + 0.010, 0.02)  # paper ribbon tie!
-    # Two oversized crossed bamboo noodle strainer scoops (竹撈勺) prominently in center foreground!
-    for ang, sgn in ((28, -1), (-28, 1)):
+    # 8 chunky 3D cylindrical draped golden noodle skeins hanging forward at z=0.20..0.24m!
+    for i in range(8):
+        nx = -0.78 + i * (1.56 / 7.0)
+        # Double rounded noodle strands looped over the top bamboo bar
+        out.append(post("gold", (nx - 0.026, -0.32, 0.22), (nx - 0.026, 0.37, 0.23), 0.036, 0.036, 10, k=2))
+        out.append(post("gold", (nx + 0.026, -0.32, 0.22), (nx + 0.026, 0.37, 0.23), 0.036, 0.036, 10, k=2))
+        out.append(S.blob("gold", (nx, -0.32, 0.21), (0.062, 0.055, 0.048), 10, 8, mix=0.04))
+        out.append(S.blob("woodPale", (nx, 0.37, 0.23), (0.060, 0.046, 0.050), 10, 8, mix=0.04))
+        # Crisp crimson paper belly-band tie wrapping each bundle!
+        out += B2.wbox("red", 0.135, 0.08, 0.095, nx, -0.04, 0.22, 0.04)
+    # Two clear oversized bamboo strainer scoops flanking LEFT & RIGHT (ZERO overlap over noodles!)
+    for sx, ang in ((-1.18, -14), (1.18, 14)):
         scoop = [
-            *B2.wbox("wood", 0.065, 0.88, 0.04, 0, -0.04, 0.02, 0.06),       # long bamboo handle
-            S.ring2("woodPale", (0, 0.34), 0.19, 0.034, 0.045, n=18),         # deep basket rim
-            S.dot("wood", (0, 0.34), 0.17, 0.032, 16, 0.12),                  # woven mesh disk
-            S.line("woodDark", [(-0.14, 0.34), (0.14, 0.34)], 0.016, 0.052),
-            S.line("woodDark", [(0, 0.20), (0, 0.48)], 0.016, 0.052),
+            *B2.wbox("wood", 0.06, 0.72, 0.042, 0, -0.08, 0.02, 0.06),
+            S.ring2("woodPale", (0, 0.28), 0.18, 0.032, 0.078, n=18),
+            S.dot("wood", (0, 0.28), 0.16, 0.040, 16, 0.12),
+            S.line("woodDark", [(-0.13, 0.28), (0.13, 0.28)], 0.015, 0.068),
+            S.line("woodDark", [(0, 0.15), (0, 0.41)], 0.015, 0.068),
         ]
-        out += move(scoop, turn(math.radians(ang)), (sgn * 0.08, -0.08, z + 0.04))
+        out += move(scoop, turn(math.radians(ang)), (sx, -0.02, 0.12))
     return out
 
 
@@ -277,25 +289,9 @@ def alley_pipes_and_aprons_14():
     return out
 
 
-def hero_banquet_round_emblem_16(r=0.92):
-    """1-6 2F HERO: GIANT round crimson-and-gold festive geometric rosette hanging (囍慶裝飾 — zero text!)."""
-    out = [
-        S.dot("gold", (0, 0), r, 0.024, 30, 0.04),
-        S.dot("red", (0, 0), r * 0.90, 0.034, 30, 0.04),
-        S.ring2("gold", (0, 0), r * 0.78, 0.036, 0.048, n=28),
-    ]
-    # Symmetric geometric knot bars echoing festive double-joy motif (abstract ornament, zero Chinese characters!)
-    for sx in (-0.28, 0.28):
-        out += B2.wbox("gold", 0.08, 0.72, 0.028, sx, 0.02, 0.056, 0.02)
-        out += B2.wbox("gold", 0.34, 0.08, 0.028, sx, 0.22, 0.056, 0.02)
-        out += B2.wbox("gold", 0.34, 0.08, 0.028, sx, -0.18, 0.056, 0.02)
-        out += B2.wbox("red", 0.18, 0.16, 0.032, sx, -0.02, 0.060, 0.02)
-        out += B2.wbox("gold", 0.24, 0.06, 0.028, sx, -0.02, 0.062, 0.02)
-    out += B2.wbox("gold", 0.62, 0.06, 0.028, 0, 0.02, 0.056, 0.02)
-    # Bottom hanging gold tassel
-    out += B2.wbox("gold", 0.08, 0.32, 0.04, 0, -r - 0.12, 0.032, 0.02)
-    out.append(S.dot("gold", (0, -r - 0.28), 0.075, 0.040, 12, 0.0))
-    return out
+def hero_banquet_round_emblem_16(r=0.88):
+    """1-6 HERO: EXACT traditional Chinese '囍' gleaming gold-on-crimson festive medallion!"""
+    return V2.hero_true_double_xi(r)
 
 
 # ------------------------------------------------------------------ 1-1 第一碗湯 (10x6 街角湯攤)
@@ -396,14 +392,16 @@ def shop_1_2_redesign():
     g = lambda i: s.seg[(i, "line")]
     wall_m = dict(low=("board", 0.58), rail="wood", base="trim")
 
-    # Back wall r0: HERO hanging noodle skeins + crossed bamboo strainer scoops!
+    # Back wall r0: Style A UNIQUE sliding louver windows + 3D projecting hung noodle rack & bamboo scoops!
     p_b = g(0)
-    h_w1 = Hole(s.u(p_b, 1.5, 0), 1.04, 0.68, 1.52, 0.06, (3, 1), "trim")
-    h_w2 = Hole(s.u(p_b, 9.4, 0), 1.04, 0.68, 1.52, 0.06, (3, 1), "trim")
+    h_w1 = Hole(s.u(p_b, 1.5, 0), 1.12, 0.68, 1.50, 0.0, glass=True)
+    h_w2 = Hole(s.u(p_b, 9.4, 0), 1.12, 0.68, 1.50, 0.0, glass=True)
     s.wall(p_b, holes=[h_w1, h_w2], **wall_m)
-    s.solid += hang(p_b, hero_noodles_and_bamboo_scoops(2.55, 1.06), s.u(p_b, 5.55, 0), 1.24, d=0.028)
-    s.solid += hang(p_b, S.menu_strips(4, 2, 0.42), s.u(p_b, 3.25, 0), 1.22, d=0.022)
-    s.solid += hang(p_b, S.calendar(0.24, 0.34), s.u(p_b, 7.85, 0), 1.20, d=0.022)
+    s.solid += hang(p_b, V2.win_sliding_louver(1.08, 0.80, "wood", "woodPale"), h_w1.u, 1.09, 0.02)
+    s.solid += hang(p_b, V2.win_sliding_louver(1.08, 0.80, "wood", "woodPale"), h_w2.u, 1.09, 0.02)
+    s.solid += hang(p_b, hero_noodles_and_bamboo_scoops(2.76, 1.16), s.u(p_b, 5.55, 0), 1.24, d=0.028)
+    s.solid += hang(p_b, S.menu_strips(4, 2, 0.42), s.u(p_b, 3.15, 0), 1.22, d=0.022)
+    s.solid += hang(p_b, S.rail(0.76, [(-0.26, S.tool("ladle")), (0.0, S.tool("turner", 0.24)), (0.26, S.tool("whisk", 0.22))]), s.u(p_b, 7.85, 0), 1.16, d=0.022)
 
     p_r = g(1)
     h_pr = Hole(s.u(p_r, 11.03, 4.6), 1.28, 0.58, 1.44, 0.08, glass=False)
@@ -422,13 +420,14 @@ def shop_1_2_redesign():
     p_s = g(4)
     s.wall(p_s, **wall_m)
     p_l = g(5)
-    h_lw = Hole(s.u(p_l, 0, 1.85), 1.10, 0.66, 1.50, 0.06, (3, 1), "trim")
+    h_lw = Hole(s.u(p_l, 0, 1.85), 1.14, 0.66, 1.48, 0.0, glass=True)
     s.wall(p_l, holes=[h_lw], **wall_m)
+    s.solid += hang(p_l, V2.win_sliding_louver(1.10, 0.80, "wood", "woodPale"), h_lw.u, 1.07, 0.02)
     s.band([p_b, p_r, p_l2, p_s, p_l], 1.88, "woodDark")
     ends(s, ((-0.08, 4.05), (2.0, 7.08), (11.08, 7.08)))
 
-    # Keep wall-bracket bamboo lamps neatly along the back wall (NO floating cord in mid-room!)
-    for lx, lz in ((2.6, 0.42), (5.55, 0.42), (8.5, 0.42)):
+    # Keep wall-bracket bamboo lamps flanking the 3D noodle rack (NEVER blocking center noodles!)
+    for lx, lz in ((2.6, 0.42), (8.5, 0.42)):
         s.put([
             S.lathe("woodPale", [(0.03, 0.16), (0.12, 0.09), (0.17, 0.0), (0.155, -0.01)], 14, (0, 0, 1.50), mix=0.08),
             S.lathe("woodDark", [(0.172, 0.015), (0.172, -0.008)], 14, (0, 0, 1.50)),
@@ -436,34 +435,34 @@ def shop_1_2_redesign():
             post("woodDark", (0.0, 0.0, 1.66), (0.0, 0.28, 1.74), 0.012, 0.012, 6, k=2),
         ], lx, lz, 0.0)
 
-    # Counters: 1C2S=CB=D(1..10,0), S=(0,1..2), C(10,1), RL=(3..4,3 and 8,3), EPP(6..7,6)
+    # Counters: 1C2S=CB=D(1..10,0), S=(0,1..2), C(10,1), L(4,3) — R(3,3) OPEN!, =(8,3), PP(10,4..5), EPP(6..7,6)
     B2.curved_counter_with_rim(s, [(1, 0, 0.08), (10, 0, 0.08), (10, 1, 0.08), (1, 1, 0.08)], body="cab", top="top", rim="woodDark")
     B2.mount_doors(s, [(x + 0.5, 1 - 0.034 / T, 0, "drawers" if x % 2 else "double", 0.56) for x in range(1, 10)], panel="cabDoor", frame="cab", accent="wood", metal="knob")
     B2.curved_counter_with_rim(s, [(0, 1, 0.08), (1, 1, 0.08), (1, 3, 0.08), (0, 3, 0.08)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(10, 1, 0.08), (11.02, 1, 0), (11.02, 2, 0), (10, 2, 0.08)], body="cab", top="top", rim="woodDark")
-    B2.curved_counter_with_rim(s, [(0, 3, 0.08), (3, 3, 0.08), (3, 4, 0.08), (0, 4, 0.08)], body="cab", top="top", rim="woodDark")
+    # Missing counter fix: L(4,3) under drink machine! Keep R(3,3) clear on floor!
+    B2.curved_counter_with_rim(s, [(4, 3, 0.08), (5, 3, 0.08), (5, 4, 0.08), (4, 4, 0.08)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(8, 3, 0.08), (9, 3, 0.08), (9, 4, 0.08), (8, 4, 0.08)], body="cab", top="top", rim="woodDark")
+    # Missing pickup counters: PP(10,4..5)!
+    B2.curved_counter_with_rim(s, [(10, 4, 0.08), (11.02, 4, 0), (11.02, 6, 0), (10, 6, 0.08)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(6, 6, 0.08), (8, 6, 0.08), (8, 7.02, 0), (6, 7.02, 0)], body="cab", top="top", rim="woodDark")
     # U supply platforms U(2,4), U(2,5)
     for uz in (4, 5):
         s.step([(2.0, uz, 0), (3.0, uz, 0), (3.0, uz + 1, 0), (2.0, uz + 1, 0)], 0.06, "woodDark", "wood", 0.08)
 
-    # Small-shop props
+    # Shop-authentic noodle-stall props (swapped repeated calendar & red stools!)
     s.put(S.steamers(4, 0.16), 0.48, 0.48, 0.0)
-    s.put(S.stool_stack(4, "red", 0.24), 10.48, 0.48, 0.0, -14)
-    s.put(R.plastic_baskets("red", "gold"), 10.48, 6.48, 0.0, 16)
-    s.put(R.newspaper_rack_prop(), 2.48, 6.48, 0.0, 90)
+    s.put(V2.wooden_rice_barrel(), 10.48, 0.48, 0.0)
+    s.put(V2.flour_sacks_pair(), 10.46, 6.46, 0.0, -18)
+    s.put(V2.wine_jar_urn("red"), 2.48, 6.48, 0.0)
     s.put([*B2.wbox_b("wain", 0.48, 0.36, 0.40, 0, 0, 0.20, 0.06), *move(R.chopstick_caddy(), np.eye(3), (0, 0, 0.40))], 9.48, 3.50, 0.0)
 
-    R.draw_brick_floor(s, 0, 0, 11, 4, "pave", "paveB", "paveDeep", seed=121)
-    R.draw_brick_floor(s, 2, 4, 11, 7, "pave", "paveB", "paveDeep", seed=122)
+    V2.floor_brick_clean(s, 0, 0, 11, 4, "pave", "paveB", "paveDeep", seed=121)
+    V2.floor_brick_clean(s, 2, 4, 11, 7, "pave", "paveB", "paveDeep", seed=122)
     s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0, 0), (11, 0), (11, 7), (2, 7), (2, 4), (0, 4))]), -0.0075))
 
     z = -0.009
-    s.out.append(ground(s, "road", [(-6, -4), (17, -4), (17, 12), (-6, 12)], z - 0.004, mix=0.06))
-    s.out += slabs(s, [(-2.0, 7.9), (13.8, 7.9)], 0.9, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=123)
-    s.put(S.shed(3.2, 1.5, 1.08, "brick", "gold", seed=7), 5.5, -1.7, z, 0, "out")
-    s.put(S.shed(2.4, 1.4, 1.02, "trimDeep", "wain", seed=8), -2.4, 2.2, z, 90, "out")
+    V2.rich_street_block(s, 11, 7, z=z, sides=("L", "R", "B", "F"))
     s.put(S.moped("gold"), 0.85, 5.5, z, 18, "out")
     s.put(S.drink_crates(2, ("red", "gold")), 1.25, 6.45, z, -8, "out")
     s.put(S.street_lamp(1.52), 11.7, 7.2, z, 0, "out")
@@ -481,20 +480,23 @@ def shop_1_3_redesign():
     g = lambda i: s.seg[(i, "line")]
     wall_m = dict(low=("board", 0.62), rail="woodDark", base="woodDark")
 
+    # Style B UNIQUE rectangular café grid casement windows!
     p_b = g(0)
     h_ent = Hole(s.u(p_b, 4.5, 0), 0.96, -0.012, 1.44, 0.24, glass=False)
-    h_bw = Hole(s.u(p_b, 6.8, 0), 1.38, 0.56, 1.56, 0.34, (2, 1), "woodDark")
+    h_bw = Hole(s.u(p_b, 6.8, 0), 1.38, 0.56, 1.56, 0.0, glass=True)
     s.wall(p_b, holes=[h_ent, h_bw], **wall_m)
+    s.solid += hang(p_b, V2.win_rect_cafe_grid(1.34, 0.98, "woodDark"), h_bw.u, 1.06, 0.02)
     s.solid += hang(p_b, S.gateway(h_ent, "woodDark"), h_ent.u)
     s.solid += hang(p_b, S.noren(0.88, 0.24, 3, "wain"), h_ent.u, 1.38, 0.02)
     s.solid += hang(p_b, S.menu_strips(5, 3, 0.44), s.u(p_b, 8.6, 0), 1.24, d=0.022)
     s.solid += hang(p_b, S.clock(0.16), s.u(p_b, 10.6, 0), 1.42, d=0.022)
     s.solid += hang(p_b, S.picture(0.38, 0.28, 0), s.u(p_b, 10.6, 0), 1.02, d=0.022)
-    s.solid += hang(p_b, S.calendar(0.24, 0.34), s.u(p_b, 3.25, 0), 1.20, d=0.022)
+    s.solid += hang(p_b, S.picture(0.34, 0.26, 3), s.u(p_b, 3.25, 0), 1.22, d=0.022)
 
     p_r = g(1)
-    h_rw = Hole(s.u(p_r, 13.03, 2.8), 1.24, 0.56, 1.56, 0.30, (2, 1), "woodDark")
+    h_rw = Hole(s.u(p_r, 13.03, 2.8), 1.24, 0.56, 1.56, 0.0, glass=True)
     s.wall(p_r, holes=[h_rw], **wall_m)
+    s.solid += hang(p_r, V2.win_rect_cafe_grid(1.20, 0.98, "woodDark"), h_rw.u, 1.06, 0.02)
     s.solid += hang(p_r, S.picture(0.34, 0.26, 1), s.u(p_r, 13.03, 1.2), 1.28, d=0.022)
     s.solid += hang(p_r, S.wall_fan(0.17), s.u(p_r, 13.03, 5.15), 1.24, d=0.022)
 
@@ -506,8 +508,9 @@ def shop_1_3_redesign():
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="woodDark")
 
     p_l = g(5)
-    h_lw = Hole(s.u(p_l, 0, 3.8), 1.28, 0.56, 1.56, 0.30, (2, 1), "woodDark")
+    h_lw = Hole(s.u(p_l, 0, 3.8), 1.28, 0.56, 1.56, 0.0, glass=True)
     s.wall(p_l, holes=[h_lw], **wall_m)
+    s.solid += hang(p_l, V2.win_rect_cafe_grid(1.24, 0.98, "woodDark"), h_lw.u, 1.06, 0.02)
     s.solid += hang(p_l, S.shelf(0.92, [(-0.30, S.jar(0.04, 0.09, fill="red")), (0.0, S.jar(0.04, 0.10, fill="gold")), (0.30, S.bowls(4, 0.05, "trim"))]), s.u(p_l, 0, 1.7), 1.18)
     s.solid += hang(p_l, S.menu_strips(4, 6, 0.42), s.u(p_l, 0, 5.8), 1.24, d=0.022)
     s.band([p_b, p_r, p_l], 1.88, "woodDark")
@@ -516,10 +519,14 @@ def shop_1_3_redesign():
     # HERO: BIG lantern arch mounted on wall brackets (ZERO ceiling wires blocking central island!)
     s.solid += hero_lantern_wall_arch_13(s)
 
-    # Counters: CR(1..2,0), L(9,0), D(11,0), B(0,2), T(0,6), central island U-bars (4..5,3..5 & 7..8,3..5) keeping col 6 clear!
-    B2.curved_counter_with_rim(s, [(1, 0, 0.08), (3, 0, 0.08), (3, 1, 0.08), (1, 1, 0.08)], body="cab", top="top", rim="woodDark")
+    # Counters: C(1,0) — R(2,0) OPEN!, L(9,0), D(11,0), W(12,1), B(0,2), =(3,7), T(0,6) OPEN!, central island U-bars!
+    B2.curved_counter_with_rim(s, [(1, 0, 0.08), (2, 0, 0.08), (2, 1, 0.08), (1, 1, 0.08)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(9, 0, 0.08), (10, 0, 0.08), (10, 1, 0.08), (9, 1, 0.08)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(11, 0, 0.08), (12, 0, 0.08), (12, 1, 0.08), (11, 1, 0.08)], body="cab", top="top", rim="woodDark")
+    # Missing counter fixes: top-right sink W(12,1), left bowl rack B(0,2), bottom pass =(3,7)!
+    B2.curved_counter_with_rim(s, [(12, 1, 0.08), (13.02, 1, 0), (13.02, 2, 0), (12, 2, 0.08)], body="cab", top="top", rim="woodDark")
+    B2.curved_counter_with_rim(s, [(0, 2, 0.08), (1, 2, 0.08), (1, 3, 0.08), (0, 3, 0.08)], body="cab", top="top", rim="woodDark")
+    B2.curved_counter_with_rim(s, [(3, 7, 0.08), (4, 7, 0.08), (4, 8.02, 0), (3, 8.02, 0)], body="cab", top="top", rim="woodDark")
     # Central island left bar: (4..6,3), (5..6,4), (4..6,5)
     B2.curved_counter_with_rim(s, [(4, 3, 0.08), (6, 3, 0.08), (6, 6, 0.08), (4, 6, 0.08), (4, 5, 0.08), (5, 5, 0.04), (5, 4, 0.04), (4, 4, 0.08)], body="cab", top="top", rim="woodDark")
     B2.mount_doors(s, [(4.5, 6 - 0.034 / T, 0, "drawers", 0.54), (5.5, 6 - 0.034 / T, 0, "double", 0.54)], panel="cabDoor", frame="cab", accent="wood", metal="knob")
@@ -530,23 +537,20 @@ def shop_1_3_redesign():
     s.step([(12, 4, 0), (13, 4, 0), (13, 5, 0), (12, 5, 0)], 0.06, "woodDark", "wood", 0.08)
     s.step([(1, 7, 0), (2, 7, 0), (2, 8, 0), (1, 8, 0)], 0.06, "woodDark", "wood", 0.08)
 
-    # Small-shop props
-    s.put(S.stool_stack(4, "red", 0.24), 0.48, 0.48, 0.0, 12)
-    s.put(S.steamers(4, 0.16), 12.50, 0.48, 0.0)
-    s.put(R.newspaper_rack_prop(), 0.48, 7.45, 0.0, 90)
+    # Swapped olive-dining-house props (NO red stool stack, NO calendar, NO newspaper rack!)
+    s.put(V2.wine_jar_urn("gold"), 0.48, 0.48, 0.0)
+    s.put(V2.vintage_radio_box(), 12.50, 0.48, 0.0, -18)
+    s.put(V2.mop_bucket_prop("wain"), 0.48, 7.45, 0.0, 22)
     s.put(R.plastic_baskets("wain", "red"), 9.48, 7.45, 0.0, -16)
-    s.put([*B2.wbox_b("wain", 0.50, 0.36, 0.40, 0, 0, 0.20, 0.06), *move(R.chopstick_caddy(), np.eye(3), (0, 0, 0.40))], 12.50, 5.48, 0.0)
+    s.put(V2.stainless_utility_cart(), 12.50, 5.48, 0.0, 90)
     s.put(S.umbrella_stand(), 3.48, 0.48, 0.0)
 
-    R.draw_wood_planks(s, 0, 0, 13, 6, "pave", "paveB", plank_w=0.28, seed=131)
-    R.draw_wood_planks(s, 0, 6, 10, 8, "pave", "paveB", plank_w=0.28, seed=132)
+    V2.floor_wood_planks_clean(s, 0, 0, 13, 6, "pave", "paveB", plank_w=0.28, seed=131)
+    V2.floor_wood_planks_clean(s, 0, 6, 10, 8, "pave", "paveB", plank_w=0.28, seed=132)
     s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0, 0), (13, 0), (13, 6), (10, 6), (10, 8), (0, 8))]), -0.0075))
 
     z = -0.009
-    s.out.append(ground(s, "road", [(-6, -4), (19, -4), (19, 13), (-6, 13)], z - 0.004, mix=0.06))
-    s.out += slabs(s, [(-2.0, 8.9), (14.8, 8.9)], 0.9, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=133)
-    s.put(S.shed(3.4, 1.5, 1.12, "trimDeep", "wain", seed=9), 6.2, -1.7, z, 0, "out")
-    s.put(S.shed(2.6, 1.5, 1.05, "brick", "gold", seed=10), -2.4, 3.6, z, 90, "out")
+    V2.rich_street_block(s, 13, 8, z=z, sides=("L", "R", "B", "F"))
     s.put(S.pot_row(1.6, 4), 11.4, 6.45, z, 0, "out")
     s.put(S.bicycle("gold"), 11.8, 7.25, z, 18, "out")
     s.put(S.street_lamp(1.52), 10.6, 8.3, z, 0, "out")
@@ -554,9 +558,10 @@ def shop_1_3_redesign():
     return s
 
 
-# ------------------------------------------------------------------ 1-4 後巷廚房 (23x8, two zones: a=kitchen 0..8, b=dining 7..23)
+# ------------------------------------------------------------------ 1-4 後巷廚房 (23x8, SEAM EXTENDED 3 CELLS IN BOTH ZONES!)
 def shop_1_4_a():
-    pts = [(-0.03, -0.03, 0), (7.50, -0.03, 0), (7.50, 8.03, 0), (-0.03, 8.03, 0)]
+    # Extended rightward from 7.5 -> 11.0 (3+ cells of real dining-hall mosaic floor + C(10,0) peek!)
+    pts = [(-0.03, -0.03, 0), (11.0, -0.03, 0), (11.0, 8.03, 0), (-0.03, 8.03, 0)]
     s = Zone("1-4_a", ALLEY, M14, (0, 0, 8, 8), pts, True, PAL_14_A)
     s.name = "後巷廚房"
     g = s.g
@@ -572,6 +577,8 @@ def shop_1_4_a():
     s.solid += hang(p_b, alley_pipes_and_aprons_14(), s.u(p_b, 3.8, -0.03), 1.24, d=0.02)
     s.solid += hang(p_b, caged_iron_sconce(), s.u(p_b, 0.65, -0.03), 1.44, d=0.02)
     s.solid += hang(p_b, caged_iron_sconce(), s.u(p_b, 6.95, -0.03), 1.44, d=0.02)
+    # Peek of dining-hall Majolica tile accent along extended wall!
+    s.solid += hang(p_b, hero_majolica_tile_wall_14(1.4, 1.10), s.u(p_b, 10.65, -0.03), 1.22, d=0.020)
 
     p_l = g(3)
     h_lw = Hole(s.u(p_l, -0.03, 3.8), 1.38, 0.70, 1.56, 0.06, (3, 2), "iron")
@@ -579,40 +586,55 @@ def shop_1_4_a():
     s.solid += hang(p_l, S.grille(1.32, 0.80, "iron", 0), h_lw.u, 1.13, 0.02)
     s.solid += hang(p_l, R.stainless_exhaust_hood(1.65, 0.50, 0.36), s.u(p_l, -0.03, 4.9), 1.20)
     s.solid += hang(p_l, S.wall_fan(0.17), s.u(p_l, -0.03, 1.85), 1.26, d=0.022)
-    s.solid += hang(p_l, S.calendar(0.24, 0.34), s.u(p_l, -0.03, 6.5), 1.20, d=0.022)
 
     p_f = g(2)
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="metalDark")
     s.band([p_b, p_l], 1.88, "iron")
     ends(s, ((-0.08, 8.08),))
 
-    # Counters: 1C2S5C(1..7,0), 3(0,1), S4S(0,3..6), B(0,6), D=TSWC(1..7,7), islands SC(3..4,2) & CS(3..4,5)
+    # Subtle seam wall nibs at (7,0) & (7,7) — passway (7,1..6) completely open!
+    for sz_n in (0.48, 7.52):
+        nx, ny = s.xy(7.50, sz_n)
+        s.solid += B2.wbox_b("iron", 0.24, 0.92, 0.74, nx, ny, 0.37, 0.06)
+
+    # Counters: 1C2S5C(1..7,0), 3S(0,1..2), S4SS(0,3..6), B(0,6), D=(1..3,7) — T(3,7) OPEN!, SWC(4..7,7), seam =(7,1..3),(7,5), islands!
     B2.curved_counter_with_rim(s, [(1, 0, 0.06), (7, 0, 0.06), (7, 1, 0.06), (1, 1, 0.06)], body="cab", top="top", rim="metalDark")
     B2.mount_doors(s, [(x + 0.5, 1 - 0.034 / T, 0, "drawers" if x % 2 else "double", 0.56) for x in range(1, 7)], panel="cabDoor", frame="cab", accent="metal", metal="knob")
-    B2.curved_counter_with_rim(s, [(0, 1, 0.06), (1, 1, 0.06), (1, 2, 0.06), (0, 2, 0.06)], body="cab", top="top", rim="metalDark")
+    # Merged left counter covering 3(0,1) AND S(0,2)!
+    B2.curved_counter_with_rim(s, [(0, 1, 0.06), (1, 1, 0.06), (1, 3, 0.06), (0, 3, 0.06)], body="cab", top="top", rim="metalDark")
     B2.curved_counter_with_rim(s, [(0, 3, 0.06), (1, 3, 0.06), (1, 7, 0.06), (0, 7, 0.06)], body="cab", top="top", rim="metalDark")
-    B2.curved_counter_with_rim(s, [(2, 7, 0.06), (7, 7, 0.06), (7, 8, 0.06), (2, 8, 0.06)], body="cab", top="top", rim="metalDark")
+    # Bottom counter split cleanly around T(3,7): D=(1..3,7) and SWC(4..7,7)!
+    B2.curved_counter_with_rim(s, [(1, 7, 0.06), (3, 7, 0.06), (3, 8.02, 0), (1, 8.02, 0)], body="cab", top="top", rim="metalDark")
+    B2.curved_counter_with_rim(s, [(4, 7, 0.06), (7, 7, 0.06), (7, 8.02, 0), (4, 8.02, 0)], body="cab", top="top", rim="metalDark")
+    # Shared seam pass counters: =(7,1..3) and =(7,5) — doorway (7,4) & (7,6) open!
+    B2.curved_counter_with_rim(s, [(7, 1, 0.06), (8, 1, 0.06), (8, 4, 0.06), (7, 4, 0.06)], body="cab", top="top", rim="metalDark")
+    B2.curved_counter_with_rim(s, [(7, 5, 0.06), (8, 5, 0.06), (8, 6, 0.06), (7, 6, 0.06)], body="cab", top="top", rim="metalDark")
+    # Peek of dining-hall C(10,0) (R(9,0) OPEN!)
+    B2.curved_counter_with_rim(s, [(10, 0, 0.06), (11, 0, 0.06), (11, 1, 0.06), (10, 1, 0.06)], body="cab", top="top", rim="metalDark")
+    s.step([(9, 7, 0), (10, 7, 0), (10, 8, 0), (9, 8, 0)], 0.06, "woodDark", "wood", 0.08)
     for zz in (2, 5):
         B2.curved_counter_with_rim(s, [(3, zz, 0.08), (5, zz, 0.08), (5, zz + 1, 0.08), (3, zz + 1, 0.08)], body="cab", top="top", rim="metalDark")
         B2.mount_doors(s, [(3.5, zz + 1 - 0.034 / T, 0, "drawers", 0.54), (4.5, zz + 1 - 0.034 / T, 0, "double", 0.54)], panel="cabDoor", frame="cab", accent="metal", metal="knob")
 
+    # Industrial back-alley kitchen props (NO steamers/baskets/calendar!)
     s.put(S.gas_bottle("iron", 0.56, 0.115), 0.46, 0.46, 0.0)
-    s.put(S.steamers(4, 0.16), 0.48, 7.46, 0.0)
-    s.put(R.plastic_baskets("water", "red"), 6.45, 7.48, 0.0, 12)
+    s.put(V2.mop_bucket_prop("water"), 0.48, 7.46, 0.0, 26)
+    s.put(V2.stainless_utility_cart(), 8.48, 7.48, 0.0, 0)
     s.put(S.aircon(), -0.22, 2.2, 1.32, -90, "out")
 
-    R.draw_soft_slab_floor(s, 0, 0, 7.5, 8, "tile", "tileB", "grout", sz=0.58, seed=141)
-    s.solid.append(lid("grout", np.array([s.xy(*q) for q in ((0, 0), (7.5, 0), (7.5, 8), (0, 8))]), -0.0075))
+    V2.floor_soft_slabs_clean(s, 0, 0, 7.5, 8, "tile", "tileB", "grout", sz=0.58, seed=141)
+    V2.floor_hex_mosaic(s, 7.5, 0, 11.0, 8, "pave", "paveB", "line", "paveDeep")
+    s.solid.append(lid("grout", np.array([s.xy(*q) for q in ((0, 0), (11.0, 0), (11.0, 8), (0, 8))]), -0.0075))
     z = -0.009
-    s.out.append(ground(s, "road", [(-5, -4), (10, -4), (10, 12), (-5, 12)], z - 0.004, mix=0.06))
-    s.put(S.shed(2.6, 1.5, 1.06, "trimDeep", "iron", seed=12), -2.5, 4.0, z, 90, "out")
+    V2.rich_street_block(s, 8, 8, z=z, sides=("L", "B", "F"))
     s.put(S.moped("water"), -1.25, 6.2, z, 88, "out")
     s.floor = []
     return s
 
 
 def shop_1_4_b():
-    pts = [(7.50, -0.03, 0), (23.03, -0.03, 0), (23.03, 8.03, 0), (7.50, 8.03, 0)]
+    # Extended leftward from 7.5 -> 4.0 (3+ cells of real back-alley kitchen tile + island peek!)
+    pts = [(4.0, -0.03, 0), (23.03, -0.03, 0), (23.03, 8.03, 0), (4.0, 8.03, 0)]
     s = Zone("1-4_b", ALLEY, M14, (7, 0, 16, 8), pts, True, PAL_14_B)
     s.name = "後巷內用廳"
     g = s.g
@@ -620,8 +642,9 @@ def shop_1_4_b():
 
     p_b = g(0)
     h_ent = Hole(s.u(p_b, 20.5, -0.03), 1.02, -0.012, 1.44, 0.16, glass=False)
-    h_bw = Hole(s.u(p_b, 17.6, -0.03), 1.24, 0.60, 1.54, 0.24, (2, 1), "trim")
+    h_bw = Hole(s.u(p_b, 17.6, -0.03), 1.24, 0.60, 1.54, 0.0, glass=True)
     s.wall(p_b, holes=[h_ent, h_bw], **wall_m)
+    s.solid += hang(p_b, V2.win_steel_panoramic_3(1.20, 0.90, "metalDark"), h_bw.u, 1.07, 0.02)
     # HERO: HUGE colorful Taiwanese vintage Majolica flower-tile feature wall!
     s.solid += hang(p_b, hero_majolica_tile_wall_14(4.85, 1.34), s.u(p_b, 12.6, -0.03), 1.22, d=0.024)
     s.solid += hang(p_b, S.gateway(h_ent, "wain"), h_ent.u)
@@ -632,8 +655,9 @@ def shop_1_4_b():
         s.put(enamel_shade_pendant(1.44, 0.16, "wain"), xl, 0.55, 0.0)
 
     p_r = g(1)
-    h_rw = Hole(s.u(p_r, 23.03, 3.8), 1.38, 0.60, 1.54, 0.24, (2, 1), "trim")
+    h_rw = Hole(s.u(p_r, 23.03, 3.8), 1.38, 0.60, 1.54, 0.0, glass=True)
     s.wall(p_r, holes=[h_rw], **wall_m)
+    s.solid += hang(p_r, V2.win_steel_panoramic_3(1.34, 0.90, "metalDark"), h_rw.u, 1.07, 0.02)
     s.solid += hang(p_r, S.picture(0.36, 0.26, 2), s.u(p_r, 23.03, 1.8), 1.26, d=0.022)
     s.solid += hang(p_r, S.wall_fan(0.17), s.u(p_r, 23.03, 5.8), 1.24, d=0.022)
 
@@ -642,28 +666,40 @@ def shop_1_4_b():
     s.band([p_b, p_r], 1.88, "woodDark")
     ends(s, ((23.08, 8.08),))
 
-    # Counters: pass =(7,1..2), RC(9..10,0), L(14,0)
-    B2.curved_counter_with_rim(s, [(7.5, 1, 0.06), (8.0, 1, 0.06), (8.0, 3, 0.06), (7.5, 3, 0.06)], body="cab", top="top", rim="metalDark")
-    B2.curved_counter_with_rim(s, [(9, 0, 0.08), (11, 0, 0.08), (11, 1, 0.08), (9, 1, 0.08)], body="cab", top="top", rim="metalDark")
+    # Subtle seam wall nibs at (7,0) & (7,7) matching zone A
+    for sz_n in (0.48, 7.52):
+        nx, ny = s.xy(7.50, sz_n)
+        s.solid += B2.wbox_b("iron", 0.24, 0.92, 0.74, nx, ny, 0.37, 0.06)
+
+    # Counters: shared seam pass =(7,1..3) & =(7,5), C(10,0) — R(9,0) OPEN!, L(14,0), plus kitchen peek!
+    B2.curved_counter_with_rim(s, [(7, 1, 0.06), (8, 1, 0.06), (8, 4, 0.06), (7, 4, 0.06)], body="cab", top="top", rim="metalDark")
+    B2.curved_counter_with_rim(s, [(7, 5, 0.06), (8, 5, 0.06), (8, 6, 0.06), (7, 6, 0.06)], body="cab", top="top", rim="metalDark")
+    # Peek of kitchen counters inside x=4..7
+    B2.curved_counter_with_rim(s, [(4, 0, 0.06), (7, 0, 0.06), (7, 1, 0.06), (4, 1, 0.06)], body="cab", top="top", rim="metalDark")
+    B2.curved_counter_with_rim(s, [(4, 2, 0.08), (5, 2, 0.08), (5, 3, 0.08), (4, 3, 0.08)], body="cab", top="top", rim="metalDark")
+    B2.curved_counter_with_rim(s, [(4, 5, 0.08), (5, 5, 0.08), (5, 6, 0.08), (4, 6, 0.08)], body="cab", top="top", rim="metalDark")
+    B2.curved_counter_with_rim(s, [(4, 7, 0.06), (7, 7, 0.06), (7, 8.02, 0), (4, 8.02, 0)], body="cab", top="top", rim="metalDark")
+    # Dining counters: C(10,0) — R(9,0) OPEN!, L(14,0)
+    B2.curved_counter_with_rim(s, [(10, 0, 0.08), (11, 0, 0.08), (11, 1, 0.08), (10, 1, 0.08)], body="cab", top="top", rim="metalDark")
     B2.curved_counter_with_rim(s, [(14, 0, 0.08), (15, 0, 0.08), (15, 1, 0.08), (14, 1, 0.08)], body="cab", top="top", rim="metalDark")
     for ux in (9, 16):
         s.step([(ux, 7, 0), (ux + 1, 7, 0), (ux + 1, 8, 0), (ux, 8, 0)], 0.06, "woodDark", "wood", 0.08)
 
-    # Small-shop props
-    s.put(S.stool_stack(4, "red", 0.24), 22.48, 0.48, 0.0, -14)
-    s.put(R.newspaper_rack_prop(), 22.48, 7.45, 0.0, -90)
+    # Swapped dining props (NO red stool stack, NO newspaper rack!)
+    s.put(V2.milk_crate_stack("wain", "gold"), 22.48, 0.48, 0.0, -14)
+    s.put(V2.vintage_radio_box(), 22.48, 7.45, 0.0, -24)
     s.put(R.plastic_baskets("water", "red"), 8.35, 7.48, 0.0, 10)
     s.put([*B2.wbox_b("wain", 0.50, 0.36, 0.40, 0, 0, 0.20, 0.06), *move(R.chopstick_caddy(), np.eye(3), (0, 0, 0.40))], 22.48, 6.45, 0.0)
     s.put(S.umbrella_stand(), 19.35, 0.48, 0.0)
 
-    R.large_soft_flower_tiles(s, 7, 0, 23, 8, z=0.0005, slots=("pave", "paveB", "line"))
-    s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((7.5, 0), (23, 0), (23, 8), (7.5, 8))]), -0.0075))
+    # UNIQUE octagon/hex mosaic floor (NO diamond repeat!) + kitchen slab peek!
+    V2.floor_soft_slabs_clean(s, 4.0, 0, 7.5, 8, "tile", "tileB", "grout", sz=0.58, seed=142)
+    V2.floor_hex_mosaic(s, 7.5, 0, 23, 8, "pave", "paveB", "line", "paveDeep")
+    s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((4.0, 0), (23, 0), (23, 8), (4.0, 8))]), -0.0075))
     z = -0.009
-    s.out.append(ground(s, "road", [(5, -4), (28, -4), (28, 12), (5, 12)], z - 0.004, mix=0.06))
-    s.out += slabs(s, [(6.5, 8.9), (24.5, 8.9)], 0.9, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=145)
+    V2.rich_street_block(s, 23, 8, z=z, sides=("R", "B", "F"))
     s.put(S.pot_row(1.6, 5), 14.0, 8.65, z, 0, "out")
     s.put(S.street_lamp(1.52), 23.8, 8.4, z, 0, "out")
-    s.put(S.shed(3.2, 1.5, 1.08, "trimDeep", "wain", seed=14), 13.0, -1.7, z, 0, "out")
     s.floor = []
     return s
 
@@ -692,14 +728,16 @@ def shop_1_6_a():
     s.wall(p_b, holes=[h_dw, h_st], **wall_m)
     s.solid += hang(p_b, S.gateway(h_st, "gold"), h_st.u)
     R.dumbwaiter_new(s, 1.02, 2.98, 7.03, direction="up", full_height=True)
-    # Night banquet lantern cluster & golden plaque
-    s.solid += hang(p_b, hero_banquet_round_emblem_16(0.68), s.u(p_b, 6.8, 6.97), 1.28, d=0.024)
+    # 1F EXACT '囍' festive emblem mounted cleanly above pass counter!
+    s.solid += hang(p_b, hero_banquet_round_emblem_16(0.68), s.u(p_b, 6.8, 6.97), 1.46, d=0.024)
     s.solid += hang(p_b, S.menu_strips(4, 3, 0.42), s.u(p_b, 4.4, 6.97), 1.22, d=0.022)
-    s.solid += hang(p_b, S.calendar(0.24, 0.34), s.u(p_b, 9.6, 6.97), 1.20, d=0.022)
+    s.solid += hang(p_b, S.picture(0.36, 0.28, 3), s.u(p_b, 9.6, 6.97), 1.22, d=0.022)
 
+    # Style C UNIQUE octagonal moon banquet windows!
     p_r = g(1)
-    h_rw = Hole(s.u(p_r, 16.03, 11.4), 1.24, 0.64, 1.56, 0.46, (2, 1), "gold")
+    h_rw = Hole(s.u(p_r, 16.03, 11.4), 1.12, 0.56, 1.66, 0.36, glass=True)
     s.wall(p_r, holes=[h_rw], **wall_m)
+    s.solid += hang(p_r, V2.win_octagonal_moon(0.56, "gold"), h_rw.u, 1.11, 0.022)
     s.solid += hang(p_r, S.wall_fan(0.17), s.u(p_r, 16.03, 13.8), 1.24, d=0.022)
 
     p_f = g(2)
@@ -712,8 +750,9 @@ def shop_1_6_a():
     p_s2 = g(4)
     s.wall(p_s2, **wall_m)
     p_l = g(5)
-    h_lw = Hole(s.u(p_l, 0, 9.6), 1.24, 0.64, 1.56, 0.46, (2, 1), "gold")
+    h_lw = Hole(s.u(p_l, 0, 9.6), 1.12, 0.56, 1.66, 0.36, glass=True)
     s.wall(p_l, holes=[h_lw], **wall_m)
+    s.solid += hang(p_l, V2.win_octagonal_moon(0.56, "gold"), h_lw.u, 1.11, 0.022)
     s.band([p_b, p_r, p_l], 1.88, "gold")
     ends(s, ((2.0, 15.08), (16.08, 15.08)))
 
@@ -722,33 +761,45 @@ def shop_1_6_a():
     for lx, lz in ((4.0, 7.45), (9.8, 7.45), (15.35, 7.45)):
         s.put(R.big_lantern_pendant(1.38, 0.16, "red" if lx != 9.8 else "gold", "gold"), lx, lz, 0.0)
 
-    # Counters: D...T6=(0..7,8), SWB(0..3,9..10), 2(0,11), 4(2,12), 5(2,13), 3C1(3..6,14), L(14,14), =(15,9)
+    # Counters: D...T6=(0..7,8), SWB(0..3,9..10), 2(0,11), 4(2,12), 5(2,13), =(6,12..13), 3C1(3..6,14), L(14,14), =(15,9)
     B2.curved_counter_with_rim(s, [(0, 8, 0.08), (1, 8, 0.08), (1, 12, 0.08), (0, 12, 0.08)], body="cab", top="top", rim="gold")
     B2.curved_counter_with_rim(s, [(5, 8, 0.08), (7, 8, 0.08), (7, 9, 0.08), (5, 9, 0.08)], body="cab", top="top", rim="gold")
     B2.curved_counter_with_rim(s, [(2, 9, 0.08), (3, 9, 0.08), (3, 10, 0.08), (2, 10, 0.08)], body="cab", top="top", rim="gold")
     B2.curved_counter_with_rim(s, [(3, 10, 0.08), (5, 10, 0.08), (5, 11, 0.08), (3, 11, 0.08)], body="cab", top="top", rim="gold")
     B2.curved_counter_with_rim(s, [(2, 12, 0.08), (3, 12, 0.08), (3, 14, 0.08), (2, 14, 0.08)], body="cab", top="top", rim="gold")
+    # Missing counter fix: =(6,12) and =(6,13)!
+    B2.curved_counter_with_rim(s, [(6, 12, 0.08), (7, 12, 0.08), (7, 14, 0.08), (6, 14, 0.08)], body="cab", top="top", rim="gold")
     B2.curved_counter_with_rim(s, [(3, 14, 0.08), (6, 14, 0.08), (6, 15.02, 0), (3, 15.02, 0)], body="cab", top="top", rim="gold")
     B2.mount_doors(s, [(x + 0.5, 14 + 0.034 / T, 180, "double" if x % 2 else "drawers", 0.56) for x in range(3, 6)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
     B2.curved_counter_with_rim(s, [(14, 14, 0.08), (15, 14, 0.08), (15, 15.02, 0), (14, 15.02, 0)], body="cab", top="top", rim="gold")
     B2.curved_counter_with_rim(s, [(15, 9, 0.08), (16.02, 9, 0), (16.02, 10, 0), (15, 10, 0.08)], body="cab", top="top", rim="gold")
     s.step([(15, 10, 0), (16, 10, 0), (16, 11, 0), (15, 11, 0)], 0.06, "gold", "wood", 0.08)
 
-    s.put(S.stool_stack(5, "red", 0.24), 15.48, 14.48, 0.0, -14)
+    # Banquet-authentic props (wine jar urns, rice barrel, steamers, caddy — NO red stool stack/calendar!)
+    s.put(V2.wine_jar_urn("red"), 15.48, 14.48, 0.0)
     s.put(S.steamers(4, 0.16), 2.48, 14.48, 0.0)
-    s.put(R.plastic_baskets("red", "gold"), 15.48, 13.78, 0.0, 12)
+    s.put(V2.wine_jar_urn("gold"), 15.48, 13.78, 0.0)
     s.put([*B2.wbox_b("wain", 0.50, 0.36, 0.40, 0, 0, 0.20, 0.06), *move(R.chopstick_caddy(), np.eye(3), (0, 0, 0.40))], 15.48, 8.48, 0.0)
+    s.put(V2.wooden_rice_barrel(), 1.48, 12.48, 0.0)
 
     R.stairs_1f_up(s, 11.06, 14.94, 7.72, 5.50, n=10, h_top=1.54)
-    R.draw_soft_slab_floor(s, 0, 7, 7, 15, "tile", "tileB", "grout", sz=0.62, seed=161)
-    R.large_soft_flower_tiles(s, 7, 7, 16, 15, z=0.0005, slots=("pave", "paveB", "line"))
+    # Z-FIGHT-FREE non-overlapping kitchen slab rects + UNIQUE basketweave banquet floor!
+    V2.floor_soft_slabs_clean(s, 0, 7, 7, 12, "tile", "tileB", "grout", sz=0.62, seed=161)
+    V2.floor_soft_slabs_clean(s, 2, 12, 7, 15, "tile", "tileB", "grout", sz=0.62, seed=162)
+    V2.floor_basketweave_parquet(s, 7, 7, 16, 15, "pave", "paveB", "line", "paveDeep")
     s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0, 7), (16, 7), (16, 15), (2, 15), (2, 12), (0, 12))]), -0.0075))
 
     z = -0.009
-    s.out.append(ground(s, "road", [(-6, 3), (22, 3), (22, 20), (-6, 20)], z - 0.004, mix=0.08))
-    s.out += slabs(s, [(-1.5, 15.9), (17.5, 15.9)], 0.9, z + 0.002, 0.60, slots=("paveDeep", "trimDeep"), seed=163)
-    s.put(S.shed(2.6, 1.5, 1.12, "wain", "gold", seed=15), -2.4, 9.6, z, 90, "out")
-    s.put(S.shed(2.6, 1.5, 1.12, "wain", "red", seed=16), 18.6, 11.5, z, -90, "out")
+    s.out.append(ground(s, "roadDeep", [(-8, 3), (24, 3), (24, 21), (-8, 21)], z - 0.005, mix=0.06))
+    s.out += slabs(s, [(-1.5, 15.9), (17.5, 15.9)], 0.95, z + 0.002, 0.62, slots=("paveDeep", "trimDeep"), seed=163)
+    s.out += slabs(s, [(-1.3, 15.5), (-1.3, 7.2)], 0.90, z + 0.002, 0.60, slots=("paveDeep", "trimDeep"), seed=164, off=-0.90)
+    s.out += slabs(s, [(17.3, 15.5), (17.3, 7.2)], 0.90, z + 0.002, 0.60, slots=("paveDeep", "trimDeep"), seed=165)
+    for i, zz in enumerate((8.6, 11.2, 13.8)):
+        px, py = s.xy(-2.65, zz)
+        hb = 1.08 + (i % 2) * 0.14
+        s.out += move([*B2.wbox_b("wain", 0.62, 2.2, hb, -0.31, 0, hb * 0.5, 0.06), *B2.wbox("gold", 0.72, 2.26, 0.08, -0.26, 0, hb + 0.04, 0.06), *B2.wbox("glass", 0.06, 1.32, 0.56, 0.02, 0, 0.52, 0.0)], np.eye(3), (px, py, z))
+        px2, py2 = s.xy(18.65, zz)
+        s.out += move([*B2.wbox_b("wain", 0.62, 2.2, hb, 0.31, 0, hb * 0.5, 0.06), *B2.wbox("red", 0.72, 2.26, 0.08, 0.26, 0, hb + 0.04, 0.06), *B2.wbox("glass", 0.06, 1.32, 0.56, -0.02, 0, 0.52, 0.0)], np.eye(3), (px2, py2, z))
     s.put(S.street_lamp(1.56), 16.5, 15.8, z, 0, "out")
     s.put(S.moped("gold"), 0.85, 13.6, z, 86, "out")
     s.floor = []
@@ -763,20 +814,27 @@ def shop_1_6_b():
     wall_m = dict(low=("board", 0.58), rail="gold", base="woodDark")
 
     p_b = g(0)
-    h_bw1 = Hole(s.u(p_b, 2.8, -0.03), 1.08, 0.68, 1.56, 0.42, (2, 1), "gold")
-    h_bw2 = Hole(s.u(p_b, 10.6, -0.03), 1.08, 0.68, 1.56, 0.42, (2, 1), "gold")
+    h_bw1 = Hole(s.u(p_b, 2.8, -0.03), 1.12, 0.56, 1.66, 0.36, glass=True)
+    h_bw2 = Hole(s.u(p_b, 10.6, -0.03), 1.12, 0.56, 1.66, 0.36, glass=True)
     s.wall(p_b, holes=[h_bw1, h_bw2], **wall_m)
-    # 2F BANQUET HERO: GIANT round crimson-and-gold festive rosette hanging!
-    s.solid += hang(p_b, hero_banquet_round_emblem_16(0.90), s.u(p_b, 6.8, -0.03), 1.24, d=0.028)
+    s.solid += hang(p_b, V2.win_octagonal_moon(0.54, "gold"), h_bw1.u, 1.11, 0.022)
+    s.solid += hang(p_b, V2.win_octagonal_moon(0.54, "gold"), h_bw2.u, 1.11, 0.022)
+    # 2F BANQUET HERO: Raised festive gable crest + EXACT '囍' mounted HIGH (y=1.98, bottom 1.26m)
+    # Flush gold coping cap (box3 uses CENTER cz!) & completely clear above drink machine L(6,0) and rack U(8,0)!
+    cx_g, cy_g = s.xy(6.8, -0.10)
+    s.solid += B2.wbox_b("wain", 2.55, 0.22, 0.96, cx_g, cy_g, 2.32, 0.06)
+    s.solid += B2.wbox_b("gold", 2.75, 0.28, 0.09, cx_g, cy_g, 2.845, 0.06)
+    s.solid += hang(p_b, hero_banquet_round_emblem_16(0.72), s.u(p_b, 6.8, -0.03), 1.98, d=0.042)
 
     p_s1 = g(1)
     s.wall(p_s1, **wall_m)
     p_s2 = g(2)
     s.wall(p_s2, **wall_m)
     p_r = g(3)
-    h_rw = Hole(s.u(p_r, 16.03, 4.4), 1.18, 0.64, 1.56, 0.42, (2, 1), "gold")
+    h_rw = Hole(s.u(p_r, 16.03, 4.4), 1.12, 0.56, 1.66, 0.36, glass=True)
     s.wall(p_r, holes=[h_rw], **wall_m)
-    s.solid += hang(p_r, S.calendar(0.24, 0.34), s.u(p_r, 16.03, 5.95), 1.22, d=0.022)
+    s.solid += hang(p_r, V2.win_octagonal_moon(0.54, "gold"), h_rw.u, 1.11, 0.022)
+    s.solid += hang(p_r, S.picture(0.38, 0.28, 3), s.u(p_r, 16.03, 5.95), 1.22, d=0.022)
 
     p_par = Line(np.array([*s.xy(11.0, 7.03)]), np.array([*s.xy(-0.03, 7.03)]))
     s.wall(p_par, None, base=False, outer="wain", tall=0.34, coping="gold")
@@ -784,8 +842,9 @@ def shop_1_6_b():
     s.wall(p_par_r, None, base=False, outer="wain", tall=0.34, coping="gold")
 
     p_l = g(5)
-    h_lw = Hole(s.u(p_l, -0.03, 3.6), 1.24, 0.64, 1.56, 0.42, (2, 1), "gold")
+    h_lw = Hole(s.u(p_l, -0.03, 3.6), 1.12, 0.56, 1.66, 0.36, glass=True)
     s.wall(p_l, holes=[h_lw], **wall_m)
+    s.solid += hang(p_l, V2.win_octagonal_moon(0.54, "gold"), h_lw.u, 1.11, 0.022)
     s.solid += hang(p_l, S.menu_strips(4, 5, 0.42), s.u(p_l, -0.03, 5.35), 1.22, d=0.022)
     s.band([p_b, p_s1, p_s2, p_r, p_l], 1.88, "gold")
     ends(s, ((-0.08, 7.08), (16.08, 7.08)))
@@ -798,19 +857,22 @@ def shop_1_6_b():
     R.dumbwaiter_new(s, 1.02, 2.98, 7.03, direction="down", full_height=False)
     R.stairs_2f_down(s, 11.02, 14.98, 6.86, 8.54, n=9, h_drop=-1.14)
 
-    # Counters: RCRC(1..5,0), L(6,0), supply U(8..10,0)
-    B2.curved_counter_with_rim(s, [(1, 0, 0.08), (5, 0, 0.08), (5, 1, 0.08), (1, 1, 0.08)], body="cab", top="top", rim="gold")
+    # Counters: C(2,0) & C(4,0) — R(1,0) & R(3,0) OPEN ON FLOOR!, L(6,0), supply U(8..10,0)
+    B2.curved_counter_with_rim(s, [(2, 0, 0.08), (3, 0, 0.08), (3, 1, 0.08), (2, 1, 0.08)], body="cab", top="top", rim="gold")
+    B2.curved_counter_with_rim(s, [(4, 0, 0.08), (5, 0, 0.08), (5, 1, 0.08), (4, 1, 0.08)], body="cab", top="top", rim="gold")
     B2.curved_counter_with_rim(s, [(6, 0, 0.08), (7, 0, 0.08), (7, 1, 0.08), (6, 1, 0.08)], body="cab", top="top", rim="gold")
     for ux in (8, 9, 10):
         s.step([(ux, 0, 0), (ux + 1, 0, 0), (ux + 1, 1, 0), (ux, 1, 0)], 0.06, "gold", "wood", 0.08)
 
-    s.put(S.stool_stack(5, "red", 0.24), 12.45, 0.48, 0.0, 12)
+    # Banquet-authentic 2F props (NO red stool stack, NO calendar, NO newspaper rack!)
+    s.put(V2.wine_jar_urn("red"), 12.45, 0.48, 0.0)
     s.put(S.folded_table(0.42), 0.42, 6.30, 0.0, 82)
-    s.put(R.newspaper_rack_prop(), 15.48, 6.45, 0.0, -90)
-    s.put([*B2.wbox_b("wain", 0.48, 0.36, 0.40, 0, 0, 0.20, 0.06), *move(R.chopstick_caddy(), np.eye(3), (0, 0, 0.40))], 15.48, 2.55, 0.0)
+    s.put(V2.wine_jar_urn("gold"), 15.48, 6.45, 0.0)
+    s.put([*B2.wbox_b("wain", 0.48, 0.36, 0.40, 0, 0, 0.20, 0.06), *move(V2.watering_can_brass(), np.eye(3), (0, 0, 0.40))], 15.48, 2.55, 0.0)
 
-    R.large_soft_flower_tiles(s, 0, 0, 13, 7, z=0.0005, slots=("pave", "paveB", "line"))
-    R.large_soft_flower_tiles(s, 13, 2, 16, 7, z=0.0005, slots=("pave", "paveB", "line"))
+    # UNIQUE banquet basketweave parquet floor (NO diamond repeat!)
+    V2.floor_basketweave_parquet(s, 0, 0, 13, 7, "pave", "paveB", "line", "paveDeep")
+    V2.floor_basketweave_parquet(s, 13, 2, 16, 7, "pave", "paveB", "line", "paveDeep")
     s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0, 0), (13, 0), (13, 2), (16, 2), (16, 6.86), (0, 6.86))]), -0.0075))
     s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0, 6.86), (11, 6.86), (11, 7.03), (0, 7.03))]), -0.0075))
     s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((15, 6.86), (16, 6.86), (16, 7.03), (15, 7.03))]), -0.0075))
