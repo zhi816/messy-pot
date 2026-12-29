@@ -30,15 +30,15 @@
       3
     ],
     [
-      8,
-      1
+      9,
+      2
     ],
     [
       7,
       4
     ],
     [
-      10,
+      12,
       6
     ]
   ],
@@ -166,7 +166,7 @@
       "screen": 1
     }
   ],
-  "shape": "左右兩區：左邊後巷廚房，右邊內用大廳 8 桌 22 位。提案，等宇確認",
+  "shape": "左右兩區：左邊後巷廚房，右邊內用大廳",
   "drinks": {
     "L": "winter-melon-tea"
   },
@@ -317,16 +317,36 @@
     },
     "queueMax": 4,
     "maxGroups": [
-      5,
-      7,
-      9,
+      6,
+      8,
+      11,
       12
     ],
-    "fitTipBonus": 0.3,
+    "fitTipBonus": 0.6,
     "dirtyLocks": true,
     "queuePatience": {
       "1": 1.4,
       "other": 1
+    },
+    "ordersPerTable": {
+      "1": [
+        1
+      ],
+      "2": [
+        1,
+        1,
+        2
+      ],
+      "4": [
+        2,
+        2,
+        3
+      ],
+      "6": [
+        3,
+        3,
+        4
+      ]
     }
   },
   "stock": {
@@ -364,13 +384,43 @@
   "sim": {
     "levelSec": 240,
     "arrivalIntervalSec": {
-      "1": 26,
-      "2": 17,
-      "3": 12,
-      "4": 9
+      "1": 24,
+      "2": 14,
+      "3": 10,
+      "4": 7.5
     },
     "patienceSec": 105,
-    "eatSec": 40
+    "eatSec": 65
   },
-  "service": "table"
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        125,
+        195,
+        330
+      ]
+    },
+    "2": {
+      "thresholds": [
+        225,
+        380,
+        585
+      ]
+    },
+    "3": {
+      "thresholds": [
+        385,
+        595,
+        825
+      ]
+    },
+    "4": {
+      "thresholds": [
+        580,
+        820,
+        1020
+      ]
+    }
+  }
 }
