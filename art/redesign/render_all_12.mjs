@@ -20,6 +20,11 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(path.join(NODE_MODS, '@playwright/test'));
 
 const ROUND = process.argv[2] || 'all12_r1';
+const USE_LITE = process.env.GLB_MODE === 'lite';
+const ONLY_SHOPS = process.env.ONLY_SHOPS ? process.env.ONLY_SHOPS.split(',') : null;
+const ONLY_POP = !!process.env.ONLY_POP;
+const ONLY_667 = !!process.env.ONLY_667;
+const SKIP_ZOOMS = !!process.env.SKIP_ZOOMS;
 const OUT_RAW = path.join('/tmp/all12-renders', ROUND);
 fs.mkdirSync(OUT_RAW, { recursive: true });
 
@@ -68,6 +73,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
+const USE_LITE = ${JSON.stringify(USE_LITE)};
+const ONLY_SHOPS = ${JSON.stringify(ONLY_SHOPS)};
+const ONLY_POP = ${JSON.stringify(ONLY_POP)};
+const ONLY_667 = ${JSON.stringify(ONLY_667)};
+const SKIP_ZOOMS = ${JSON.stringify(SKIP_ZOOMS)};
 const CFG = ${JSON.stringify(CFG)};
 const TILE = 0.75;
 const TOP = 0.52;
@@ -191,7 +201,7 @@ async function loadShopGLB(shopId, isNight = false) {
   const urlBase = 'redesign/shops/' + shopId;
   const dark = isNight ? CFG.NIGHT.DARK : CFG.DAY.DARK;
   const [gltf, book, mapData] = await Promise.all([
-    loader.loadAsync('/glb/' + urlBase + '.glb'),
+    loader.loadAsync('/glb/' + urlBase + (USE_LITE ? '-lite' : '') + '.glb'),
     fetch('/glb/' + urlBase + '.json').then((r) => r.json()),
     fetch('/maps/' + shopId + '.json').then((r) => r.json()),
   ]);
@@ -532,9 +542,9 @@ const VIEWS = [
   { key: '1-1', shop: '1-1', prefix: 'shop_1-1', rect: [0,0,10,6], cols: 11.2, rows: 7.2, cx: 0.1, cz: 0, bg: '#c6bcab' },
   { key: '1-2', shop: '1-2', prefix: 'shop_1-2', rect: [0,0,11,7], cols: 12.2, rows: 8.2, cx: 0, cz: 0, bg: '#c6bcab' },
   { key: '1-3', shop: '1-3', prefix: 'shop_1-3', rect: [0,0,13,8], cols: 14.2, rows: 9.0, cx: 0, cz: 0, bg: '#c0bba8' },
-  // 1-4 dual horizontal (23x8, extended 3-cell seam visible on both sides!)
-  { key: '1-4_K', shop: '1-4', prefix: 'shop_1-4_a', rect: [0,0,8,8], cols: 10.6, rows: 8.9, cx: -6.75 * TILE, cz: 0, bg: '#b2bcc0' },
-  { key: '1-4_D', shop: '1-4', prefix: 'shop_1-4_b', rect: [7,0,16,8], cols: 17.6, rows: 8.9, cx: 3.4 * TILE, cz: 0, bg: '#b5b2a4' },
+  // 1-4 dual horizontal (23x8, ONE continuous shop_1-4 model — cameras just pan!)
+  { key: '1-4_K', shop: '1-4', prefix: 'shop_1-4', rect: [0,0,23,8], cols: 10.6, rows: 8.6, cx: -6.7 * TILE, cz: 0, bg: '#7d8182' },
+  { key: '1-4_D', shop: '1-4', prefix: 'shop_1-4', rect: [0,0,23,8], cols: 17.4, rows: 8.6, cx: 3.4 * TILE, cz: 0, bg: '#7d8182' },
   // 1-5 dual vertical (16x15)
   { key: '1-5_1F', shop: '1-5', prefix: 'shop_1-5_a', rect: [0,7,16,8], cols: 16.6, rows: 9.2, cx: 0, cz: 3.55 * TILE, bg: '#b6ac9a' },
   { key: '1-5_2F', shop: '1-5', prefix: 'shop_1-5_b', rect: [0,0,16,8], cols: 16.6, rows: 8.9, cx: 0, cz: -3.55 * TILE, bg: '#98bcd2' },
@@ -546,26 +556,28 @@ const VIEWS = [
   { key: '2-2', shop: '2-2', prefix: 'shop_2-2', rect: [0,0,13,8], cols: 14.2, rows: 9.0, cx: 0, cz: 0, bg: '#ccc2aa' },
   { key: '2-3', shop: '2-3', prefix: 'shop_2-3', rect: [0,0,16,8], cols: 17.6, rows: 8.9, cx: -0.95, cz: 0, bg: '#a2bfd0' },
   { key: '2-4', shop: '2-4', prefix: 'shop_2-4', rect: [0,0,16,8], cols: 17.2, rows: 9.0, cx: 0, cz: 0, bg: '#93aba3' },
-  // 2-5 dual horizontal (17x8, extended 3-cell seam visible on both sides!)
-  { key: '2-5_S', shop: '2-5', prefix: 'shop_2-5_a', rect: [0,0,10,8], cols: 12.2, rows: 8.9, cx: -3.0 * TILE, cz: 0, bg: '#beb0a2' },
-  { key: '2-5_G', shop: '2-5', prefix: 'shop_2-5_b', rect: [9,0,8,8], cols: 11.4, rows: 8.9, cx: 4.3 * TILE, cz: 0, bg: '#a4ba9a' },
+  // 2-5 dual horizontal (17x8, ONE continuous shop_2-5 model — cameras just pan!)
+  { key: '2-5_S', shop: '2-5', prefix: 'shop_2-5', rect: [0,0,17,8], cols: 11.8, rows: 8.6, cx: -3.1 * TILE, cz: 0, bg: '#8a867f' },
+  { key: '2-5_G', shop: '2-5', prefix: 'shop_2-5', rect: [0,0,17,8], cols: 11.2, rows: 8.6, cx: 4.3 * TILE, cz: 0, bg: '#8a867f' },
   // 2-6 dual vertical (16x15)
   { key: '2-6_1F', shop: '2-6', prefix: 'shop_2-6_a', rect: [0,7,16,8], cols: 16.6, rows: 9.2, cx: 0, cz: 3.55 * TILE, bg: '#c4b8ac' },
   { key: '2-6_2F', shop: '2-6', prefix: 'shop_2-6_b', rect: [0,0,16,8], cols: 16.6, rows: 8.9, cx: 0, cz: -3.55 * TILE, bg: '#94b5ca' },
 ];
 
 for (const v of VIEWS) {
+  if (ONLY_SHOPS && !ONLY_SHOPS.includes(v.shop)) continue;
   const { nodes, mapData } = loadedShops[v.shop];
-  for (const mode of ['empty', 'pop']) {
+  for (const mode of (ONLY_POP ? ['pop'] : ['empty', 'pop'])) {
     const sc = makeScene(v.bg, !!v.night);
     mountPrefix(sc, nodes, v.prefix);
     if (mode === 'pop') populateFromMap(sc, v.shop, mapData, v.rect, !!v.banquet);
-    for (const [w, h] of [[844, 390], [667, 325]]) {
+    for (const [w, h] of (ONLY_667 ? [[667, 325]] : [[844, 390], [667, 325]])) {
       const cam = frameShopCamera(w, h, v.cols, v.rows, v.cx, v.cz, 1.14);
       await renderShot(sc, cam, w, h, v.key + '_' + mode + '_' + w + 'x' + h + '.png');
     }
   }
 }
+if (!SKIP_ZOOMS) {
 
 // Targeted hero closeups (1-5/2-3 frozen checks + ALL 7 revised heroes!)
 {
@@ -625,13 +637,30 @@ for (const v of VIEWS) {
   await renderShot(sc, c, 720, 540, 'zoom_2-4_partition.png');
 }
 {
-  const sc = makeScene('#a4ba9a', false);
-  mountPrefix(sc, loadedShops['2-5'].nodes, 'shop_2-5_b');
-  populateFromMap(sc, '2-5', loadedShops['2-5'].mapData, [9,0,8,8], false);
+  const sc = makeScene('#8a867f', false);
+  mountPrefix(sc, loadedShops['2-5'].nodes, 'shop_2-5');
+  populateFromMap(sc, '2-5', loadedShops['2-5'].mapData, [0,0,17,8], false);
   const c = new THREE.PerspectiveCamera(40, 4 / 3, 0.1, 40);
   c.position.set(1.4, 2.8, 4.1);
   c.lookAt(5.5, 0.9, -0.6);
   await renderShot(sc, c, 720, 540, 'zoom_2-5_gate_clock.png');
+}
+{
+  const sc = makeScene('#c4b8ac', false);
+  mountPrefix(sc, loadedShops['2-6'].nodes, 'shop_2-6_a');
+  const c = new THREE.PerspectiveCamera(38, 4 / 3, 0.1, 40);
+  c.position.set(-2.5, 2.2, 4.2);
+  c.lookAt(-5.8, 0.95, 3.3);
+  await renderShot(sc, c, 720, 540, 'zoom_2-6_1F_left_window.png');
+}
+{
+  const sc = makeScene('#93aba3', false);
+  mountPrefix(sc, loadedShops['2-4'].nodes, 'shop_2-4');
+  populateFromMap(sc, '2-4', loadedShops['2-4'].mapData, [0,0,16,8], false);
+  const c = new THREE.PerspectiveCamera(38, 4 / 3, 0.1, 40);
+  c.position.set(-2.2, 2.4, 3.4);
+  c.lookAt(0.8, 0.85, -1.5);
+  await renderShot(sc, c, 720, 540, 'zoom_2-4_window_pop.png');
 }
 {
   const sc = makeScene('#94b5ca', false);
@@ -651,7 +680,7 @@ for (const v of VIEWS) {
   c.lookAt(-0.90, 1.85, -5.55);
   await renderShot(sc, c, 720, 540, 'zoom_1-6_2F_double_xi.png');
 }
-
+}
 window.__DONE = true;
 </script>
 </body>

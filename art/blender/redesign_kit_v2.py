@@ -422,22 +422,22 @@ def herb_planter_trough(w=1.15):
 
 
 # ------------------------------------------------------------------ 5) Rich Live-2-1-level Neighbor Street Kit!
-def rich_street_block(s, W, H, z=-0.009, sides=("L", "R", "B", "F"), night=False):
+def rich_street_block(s, W, H, z=-0.009, sides=("L", "R", "B", "F"), night=False, margin=8):
     """Add rich asphalt road with lane dashes, sidewalks, continuous neighbor shopfronts,
     planters, mopeds/bikes & street lamps around any shop matching live 2-1 richness!
     """
     road_sl = "roadDeep" if night else "road"
-    s.out.append(ground(s, road_sl, [(-8, -6), (W + 8, -6), (W + 8, H + 6), (-8, H + 6)], z - 0.005, mix=0.06))
+    s.out.append(ground(s, road_sl, [(-margin, -margin), (W + margin, -margin), (W + margin, H + margin), (-margin, H + margin)], z - 0.005, mix=0.06))
     # Sidewalks & crosswalk dashes along front edge
     if "F" in sides:
-        s.out += slabs(s, [(-2.5, H + 0.9), (W + 2.5, H + 0.9)], 0.95, z + 0.002, 0.62, slots=("paveB", "trimDeep"), seed=31)
-        for xk in np.arange(-1.0, W + 2.0, 1.8):
+        s.out += slabs(s, [(-margin * 0.5, H + 0.9), (W + margin * 0.5, H + 0.9)], 0.95, z + 0.002, 0.62, slots=("paveB", "trimDeep"), seed=31)
+        for xk in np.arange(-2.0, W + 3.0, 1.8):
             mx, my = s.xy(xk, H + 2.35)
             s.out.append(S.quad("trim", [(mx - 0.38, my - 0.06, z + 0.003), (mx + 0.38, my - 0.06, z + 0.003), (mx + 0.38, my + 0.06, z + 0.003), (mx - 0.38, my + 0.06, z + 0.003)], (0, 0, 1), 0.02))
     # Continuous low neighbor shopfronts flanking LEFT, RIGHT, and BACK so ZERO empty grey desert!
     if "L" in sides:
-        s.out += slabs(s, [(-1.3, H + 1.2), (-1.3, -1.0)], 0.90, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=32, off=-0.90)
-        for i, zz in enumerate(np.arange(1.2, H, 2.3)):
+        s.out += slabs(s, [(-1.3, H + 1.8), (-1.3, -1.8)], 0.90, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=32, off=-0.90)
+        for i, zz in enumerate(np.arange(0.6, H + 1.0, 2.3)):
             px, py = s.xy(-2.65, zz)
             col_w = ("wainB", "trimDeep", "brick")[i % 3]
             col_r = ("brick", "water", "gold")[i % 3]
@@ -449,8 +449,8 @@ def rich_street_block(s, W, H, z=-0.009, sides=("L", "R", "B", "F"), night=False
                 *move(S.awning(1.65, 0.32, 0.11, 6, ("red" if i % 2 else "wain", "trim", "gold", "trim")), turn(math.radians(90)), (0.04, 0, 0.92)),
             ], np.eye(3), (px, py, z))
     if "R" in sides:
-        s.out += slabs(s, [(W + 1.3, H + 1.2), (W + 1.3, -1.0)], 0.90, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=33)
-        for i, zz in enumerate(np.arange(1.2, H, 2.3)):
+        s.out += slabs(s, [(W + 1.3, H + 1.8), (W + 1.3, -1.8)], 0.90, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=33)
+        for i, zz in enumerate(np.arange(0.6, H + 1.0, 2.3)):
             px, py = s.xy(W + 2.65, zz)
             col_w = ("trimDeep", "brick", "wainB")[i % 3]
             col_r = ("gold", "wain", "brickB")[i % 3]
@@ -462,7 +462,8 @@ def rich_street_block(s, W, H, z=-0.009, sides=("L", "R", "B", "F"), night=False
                 *move(S.awning(1.65, 0.32, 0.11, 6, ("water" if i % 2 else "red", "trim", "gold", "trim")), turn(math.radians(-90)), (-0.04, 0, 0.94)),
             ], np.eye(3), (px, py, z))
     if "B" in sides:
-        for i, xx in enumerate(np.arange(1.8, W - 0.5, 3.2)):
+        s.out += slabs(s, [(-1.8, -0.9), (W + 1.8, -0.9)], 0.90, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=34)
+        for i, xx in enumerate(np.arange(-0.8, W + 2.0, 3.0)):
             col_w = ("trimDeep", "wainB", "brick")[i % 3]
             col_r = ("brick", "gold", "water")[i % 3]
-            s.put(S.shed(2.9, 1.5, 1.00 + (i % 2) * 0.14, col_w, col_r, seed=40 + i), xx, -1.85, z, 0, "out")
+            s.put(S.shed(2.9, 1.5, 1.04 + (i % 2) * 0.14, col_w, col_r, seed=40 + i), xx, -2.05, z, 0, "out")

@@ -91,8 +91,8 @@ PAL_25 = dict(
     R.PAL_23_V3,
     wall="#b79886", wallDeep="#917362",
     wain="#b25b49", wainB="#c46e5c", wainDeep="#823f31",
-    tile="#a19889", tileB="#91887a", grout="#70685c",
-    pave="#939f83", paveB="#a2ac92", line="#58874e", paveDeep="#737e66",
+    tile="#948b7c", tileB="#857c6e", grout="#686054",
+    pave="#8c987c", paveB="#9aa48a", line="#58874e", paveDeep="#6f7a62",
     cab="#5e8f53", cabDeep="#416938", cabDoor="#c4baa6",
     top="#a69b8a", topDeep="#7c7263",
     cap="#9c4b3b", capDeep="#703226",
@@ -414,8 +414,16 @@ def shop_2_4_redesign():
 
     p_f = g(2)
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="metal")
+    # BONUS: Cute window + poster + mini striped awning on the OUTER camera-facing (+Z) surface of blank wall p_s1!
     p_s1 = g(3)
-    s.wall(p_s1, **wall_m)
+    h_fw = Hole(s.u(p_s1, 1.5, 6.03), 1.24, 0.72, 1.48, 0.0, glass=True)
+    s.wall(p_s1, holes=[h_fw], **wall_m)
+    p_s1_out = Line(np.array([*s.xy(0.0, 6.03)]), np.array([*s.xy(3.0, 6.03)]))
+    u_fw_out = s.u(p_s1_out, 1.5, 6.03)
+    s.solid += hang(p_s1_out, V2.win_steel_panoramic_3(1.20, 0.74, "metal"), u_fw_out, 1.10, d=TH + 0.015)
+    s.solid += hang(p_s1_out, S.awning(1.48, 0.36, 0.15, 7, ("wain", "trim", "gold", "trim")), u_fw_out, 1.56, d=TH + 0.015)
+    s.solid += hang(p_s1_out, S.picture(0.38, 0.28, 1), s.u(p_s1_out, 0.48, 6.03), 1.12, d=TH + 0.018)
+    s.solid += hang(p_s1_out, S.menu_strips(3, 2, 0.36), s.u(p_s1_out, 2.52, 6.03), 1.12, d=TH + 0.018)
     p_s2 = g(4)
     s.wall(p_s2, **wall_m)
     p_l = g(5)
@@ -425,20 +433,38 @@ def shop_2_4_redesign():
     s.band([p_b, p_r, p_s1, p_s2, p_l], 1.88, "metalDark")
     ends(s, ((-0.08, 6.05), (3.0, 8.08), (16.08, 8.08)))
 
-    # HERO #2: Real BRUSHED-STEEL framed low glass partition window separating dining & back kitchen (x=9.0)!
-    # Placed cleanly along x=9.0 (z=0.55..3.85) with low steel dado sill, vertical mullions & top cap — clearly transparent & doesn't block chefs!
-    gx, gy0 = s.xy(9.0, 0.35)
-    _, gy1 = s.xy(9.0, 3.85)
+    # HERO #2: OBVIOUS "後場的窗" partition separating dining & kitchen at x=9.0 (z=0.05..3.92)!
+    # Lower half: chunky mint-green tiled half-wall (0..0.56m) + wide cream-white tiled sill ledge!
+    # Upper half: THICK cream-white wooden window frames (trim) with crystal-clear glass panes on LEFT & RIGHT bays,
+    #             and a WIDE OPEN serving hatch in the center (z=1.42..2.64) — unmistakable at 667x325, zero blocking!
+    gx, gy0 = s.xy(9.0, 0.08)
+    _, gy1 = s.xy(9.0, 3.92)
     len_y = abs(gy0 - gy1)
     ym = (gy0 + gy1) / 2.0
-    # Low brushed-steel partition curb (0..0.44m), glass panes (0.46..1.18m), crisp mullions & top rail (cz = center!)
-    s.solid += B2.wbox_b("wain", 0.12, len_y, 0.44, gx, ym, 0.22, 0.06)
-    s.solid += B2.wbox_b("metal", 0.145, len_y + 0.06, 0.05, gx, ym, 0.465, 0.06)  # counter ledge
-    s.solid += B2.wbox_b("metalDark", 0.135, len_y + 0.06, 0.055, gx, ym, 1.205, 0.06)  # top rail
-    for frac in (0.0, 0.33, 0.67, 1.0):
-        my = gy1 + frac * (gy0 - gy1)
-        s.solid += B2.wbox_b("metalDark", 0.105, 0.065, 1.24, gx, my, 0.62, 0.06)
-    s.glass.append(S.quad("glass", [(gx, gy1, 0.48), (gx, gy0, 0.48), (gx, gy0, 1.18), (gx, gy1, 1.18)], (1, 0, 0), 0.0))
+    # Chunky mint-green dado wall (0.24m thick) + crisp cream sill coping ledge (0.30m wide)
+    s.solid += B2.wbox_b("wain", 0.24, len_y, 0.54, gx, ym, 0.27, 0.06)
+    s.solid += B2.wbox_b("wainB", 0.26, len_y - 0.16, 0.12, gx, ym, 0.26, 0.08)  # subtle tiled relief band
+    s.solid += B2.wbox_b("trim", 0.32, len_y + 0.08, 0.075, gx, ym, 0.575, 0.04)  # bright wide serving sill!
+    # Thick cream-white upper window frame header & 4 sturdy posts (height capped at 1.48m so zero bubble blocking!)
+    s.solid += B2.wbox_b("trim", 0.20, len_y + 0.08, 0.09, gx, ym, 1.445, 0.04)   # thick white lintel header
+    s.solid += B2.wbox_b("wain", 0.24, len_y + 0.12, 0.07, gx, ym, 1.525, 0.06)   # mint roof-edge cap
+    post_zs = [0.16, 1.38, 2.66, 3.84]
+    for pz_f in post_zs:
+        _, py_f = s.xy(9.0, pz_f)
+        s.solid += B2.wbox_b("trim", 0.18, 0.12, 0.90, gx, py_f, 1.02, 0.04)
+    # Left & right bays have framed glass panes with crisp white sash bars + diagonal sheen; CENTER bay (1.38..2.66) is WIDE OPEN serving window!
+    for za, zb in ((0.16, 1.38), (2.66, 3.84)):
+        _, ya = s.xy(9.0, za)
+        _, yb = s.xy(9.0, zb)
+        by = (ya + yb) / 2.0
+        # Cross sash bar (horizontal rail inside window pane for instant window readability at 667x325!)
+        s.solid += B2.wbox_b("trim", 0.10, abs(ya - yb) - 0.06, 0.055, gx, by, 1.12, 0.02)
+        s.glass.append(S.quad("glass", [(gx, yb, 0.61), (gx, ya, 0.61), (gx, ya, 1.40), (gx, yb, 1.40)], (1, 0, 0), 0.0))
+        # Subtle white diagonal glass reflection glint strips
+        s.glass.append(S.quad("shine", [(gx + 0.01, yb + 0.12, 0.72), (gx + 0.01, yb + 0.22, 0.72), (gx + 0.01, yb + 0.50, 1.30), (gx + 0.01, yb + 0.40, 1.30)], (1, 0, 0), 0.0))
+    # Cute mini-awning hood ONLY above the open center serving hatch!
+    _, yo0 = s.xy(9.0, 2.02)
+    s.solid += move(S.awning(1.36, 0.24, 0.10, 5, ("red", "trim", "wain", "trim")), turn(math.radians(-90)), (gx - 0.12, yo0, 1.46))
 
     for lx, lz in ((6.2, 0.42), (10.5, 0.42)):
         s.put([S.lathe("metal", [(0.02, 0.14), (0.14, 0.02)], 12, (0, 0, 1.50)), S.blob("bulb", (0, 0, 1.44), (0.08, 0.08, 0.08), 12, 8, mix=0.0), post("metalDark", (0, 0, 1.64), (0, 0.28, 1.72), 0.012, 0.012, 6, k=2)], lx, lz, 0.0)
@@ -473,83 +499,31 @@ def shop_2_4_redesign():
     return s
 
 
-# ------------------------------------------------------------------ 2-5 校門口 (17x8, SEAM EXTENDED 3 CELLS IN BOTH ZONES!)
-def shop_2_5_a():
-    # Extended rightward from 9.5 -> 12.8 (3+ cells of real campus courtyard bricks + JJ pad!)
-    pts = [(-0.03, -0.03, 0), (12.80, -0.03, 0), (12.80, 8.03, 0), (-0.03, 8.03, 0)]
-    s = Zone("2-5_a", VENUE, M25, (0, 0, 10, 8), pts, True, PAL_25)
-    s.name = "校門早餐店"
-    g = s.g
+# ------------------------------------------------------------------ 2-5 校門口 (17x8, ONE continuous unified model!)
+def shop_2_5_unified():
+    """Single continuous 17x8 school-gate breakfast shop + courtyard model (ZERO void edges, ONE palette!)."""
+    pts = [(0, 0, 0), (17.03, 0, 0), (17.03, 8.03, 0), (0, 8.03, 0)]
+    s = Shop("2-5", VENUE, M25, pts, lambda x, z: np.full(np.shape(z), HIGH), None, dict(plates=[], wash=None, washed=None), PAL_25)
+    s.prims, who = K.outline([(*s.xy(x, z), r * T) for x, z, r in pts], closed=True)
+    s.seg = {k: p for k, p in zip(who, s.prims)}
+    g = lambda i: s.seg[(i, "line")]
     wall_m = dict(low=("brick", 0.60), rail="trim", base="woodDark")
 
+    # Continuous back wall x=0..17: shop sash window + bulletin board + menu + schoolbag hooks + ONE big school clock!
     p_b = g(0)
-    h_bw = Hole(s.u(p_b, 2.2, -0.03), 1.18, 0.64, 1.56, 0.0, glass=True)
+    h_bw = Hole(s.u(p_b, 2.2, 0), 1.18, 0.64, 1.56, 0.0, glass=True)
     s.wall(p_b, holes=[h_bw], **wall_m)
-    # Style G UNIQUE window: square double-hung campus sash window!
     s.solid += hang(p_b, V2.win_campus_double_hung(1.14, 0.90, "trim", "brick"), h_bw.u, 1.10, 0.02)
-    # Duplicate clock REMOVED from shop side (ONLY one big clock at school gate!) — replace with campus bulletin board!
-    s.solid += hang(p_b, V2.campus_bulletin_board(1.42, 0.72), s.u(p_b, 5.8, -0.03), 1.24, d=0.024)
-    s.solid += hang(p_b, S.menu_strips(4, 1, 0.42), s.u(p_b, 8.2, -0.03), 1.22, d=0.022)
-    # Peek of schoolbag rack continuing into courtyard zone!
-    s.solid += hang(p_b, B2.schoolbag_hooks_25(), s.u(p_b, 11.4, -0.03), 1.06, d=0.024)
-
-    p_l = g(3)
-    h_lw = Hole(s.u(p_l, -0.03, 3.6), 1.22, 0.64, 1.56, 0.0, glass=True)
-    s.wall(p_l, holes=[h_lw], **wall_m)
-    s.solid += hang(p_l, V2.win_campus_double_hung(1.18, 0.90, "trim", "brick"), h_lw.u, 1.10, 0.02)
-    s.solid += hang(p_l, S.wall_fan(0.17), s.u(p_l, -0.03, 5.8), 1.26, d=0.022)
-    p_f = g(2)
-    s.wall(p_f, None, base=False, outer="brick", tall=LOW, coping="trim")
-    s.band([p_b, p_l], 1.88, "cap")
-    ends(s, ((-0.08, 8.08),))
-
-    for lx, lz in ((3.2, 0.42), (7.6, 0.42)):
-        s.put([S.lathe("grass", [(0.02, 0.14), (0.14, 0.02)], 12, (0, 0, 1.50)), S.blob("bulb", (0, 0, 1.44), (0.075, 0.075, 0.075), 12, 8, mix=0.0), post("iron", (0, 0, 1.64), (0, 0.28, 1.72), 0.012, 0.012, 6, k=2)], lx, lz, 0.0)
-
-    # Counters: 1G2C3A4A(1..9,0), 5G6G7C(0,1..7), island(3..5,3..5), =(6,4),(8,5), LMD=(1..5,7) — T(5,7) & E(8,7) CLEAR!, PP(6..8,7)
-    B2.curved_counter_with_rim(s, [(1, 0, 0.06), (9, 0, 0.06), (9, 1, 0.06), (1, 1, 0.06)], body="cab", top="top", rim="cap")
-    B2.mount_doors(s, [(x + 0.5, 1 - 0.034 / T, 0, "drawers" if x % 2 else "double", 0.56) for x in range(1, 9)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
-    B2.curved_counter_with_rim(s, [(0, 1, 0.06), (1, 1, 0.06), (1, 7, 0.06), (0, 7, 0.06)], body="cab", top="top", rim="cap")
-    B2.curved_counter_with_rim(s, [(3, 3, 0.08), (5, 3, 0.08), (5, 5, 0.08), (3, 5, 0.08)], body="cab", top="top", rim="cap")
-    B2.curved_counter_with_rim(s, [(6, 4, 0.06), (7, 4, 0.06), (7, 5, 0.06), (6, 5, 0.06)], body="cab", top="top", rim="cap")
-    B2.curved_counter_with_rim(s, [(8, 5, 0.06), (9, 5, 0.06), (9, 6, 0.06), (8, 6, 0.06)], body="cab", top="top", rim="cap")
-    B2.curved_counter_with_rim(s, [(1, 7, 0.06), (5, 7, 0.06), (5, 8.02, 0), (1, 8.02, 0)], body="cab", top="top", rim="cap")
-    B2.curved_counter_with_rim(s, [(6, 7, 0.06), (8, 7, 0.06), (8, 8.02, 0), (6, 8.02, 0)], body="cab", top="top", rim="cap")
-    # Courtyard seam peek: JJ stall base pad!
-    s.step([(11, 3, 0), (12.8, 3, 0), (12.8, 4, 0), (11, 4, 0)], 0.06, "grass", "wood", 0.08)
-
-    s.put(V2.milk_crate_stack("grass", "gold"), 0.48, 0.48, 0.0)
-    s.put(V2.mop_bucket_prop("grass"), 0.48, 7.46, 0.0, 20)
-
-    V2.floor_terrazzo_clean(s, 0, 0, 9.5, 8, "tile", ("grass", "brick", "gold", "trim"), 340, 251)
-    V2.floor_brick_clean(s, 9.5, 0, 12.8, 8, "pave", "paveB", "paveDeep", seed=252)
-    s.solid.append(lid("grout", np.array([s.xy(*q) for q in ((0, 0), (12.8, 0), (12.8, 8), (0, 8))]), -0.0075))
-    V2.rich_street_block(s, 10, 8, z=-0.009, sides=("L", "B", "F"))
-    s.put(S.moped("red"), -1.2, 6.2, -0.009, 88, "out")
-    s.floor = []
-    return s
-
-
-def shop_2_5_b():
-    # Extended leftward from 9.5 -> 6.0 (3+ cells of real shop terrazzo + island peek!)
-    pts = [(6.0, -0.03, 0), (17.03, -0.03, 0), (17.03, 8.03, 0), (6.0, 8.03, 0)]
-    s = Zone("2-5_b", VENUE, M25, (9, 0, 8, 8), pts, True, PAL_25)
-    s.name = "校門口廣場"
-    g = s.g
-    wall_m = dict(low=("brick", 0.62), rail="trim", base="woodDark")
-
-    p_b = g(0)
-    s.wall(p_b, **wall_m)
-    s.solid += hang(p_b, B2.schoolbag_hooks_25(), s.u(p_b, 12.0, -0.03), 1.06, d=0.024)
+    s.solid += hang(p_b, V2.campus_bulletin_board(1.42, 0.72), s.u(p_b, 5.8, 0), 1.24, d=0.024)
+    s.solid += hang(p_b, S.menu_strips(4, 1, 0.42), s.u(p_b, 8.2, 0), 1.22, d=0.022)
+    s.solid += hang(p_b, B2.schoolbag_hooks_25(), s.u(p_b, 12.0, 0), 1.06, d=0.024)
     # ONLY big campus clock on the whole level!
-    s.solid += hang(p_b, hero_school_clock_25(0.52), s.u(p_b, 15.0, -0.03), 1.32, d=0.026)
-    s.solid += hang(p_b, V2.campus_bulletin_board(1.36, 0.70), s.u(p_b, 7.6, -0.03), 1.24, d=0.022)
+    s.solid += hang(p_b, hero_school_clock_25(0.52), s.u(p_b, 15.0, 0), 1.32, d=0.026)
 
-    # Right edge: GRAND brick campus gate pillars + OPEN double wrought-iron gates + brick/grass fence!
+    # Right school gate wall: brick + green iron fence, chunky brick pillars (grounded cz!), open double wrought-iron gates!
     p_r = g(1)
     h_gate = Hole(s.u(p_r, 17.03, 4.5), 1.56, -0.012, 1.72, 0.0, glass=False)
     s.wall(p_r, holes=[h_gate], low=("brick", 0.88), rail="trim", base="woodDark", tall=1.22, coping="trim")
-    # Decorative grass-green iron fence bars along top of brick wall
     for fz0, fz1 in ((0.4, 3.3), (5.7, 7.6)):
         for zz in np.arange(fz0, fz1, 0.34):
             fx, fy = s.xy(17.03, zz)
@@ -557,7 +531,6 @@ def shop_2_5_b():
         fx0, fy0 = s.xy(17.03, fz0)
         _, fy1 = s.xy(17.03, fz1)
         s.solid.append(post("grass", (fx0, fy0, 1.66), (fx0, fy1, 1.66), 0.022, 0.022, 6, k=2))
-    # Two CHUNKY brick gate pillars with stone caps & brass finials (box3 uses CENTER cz!)
     for gz in (3.42, 5.58):
         s.put([
             *B2.wbox_b("brick", 0.56, 0.56, 1.92, 0, 0, 0.96, 0.08),
@@ -565,7 +538,6 @@ def shop_2_5_b():
             *B2.wbox_b("grass", 0.44, 0.44, 0.16, 0, 0, 2.14, 0.04),
             S.blob("gold", (0, 0, 2.30), (0.10, 0.10, 0.10), 12, 8, mix=0.0),
         ], 16.92, gz, 0.0)
-    # OPEN double wrought-iron gate leaves swung outward (+X) inviting students in!
     for gz, yaw in ((3.72, -55), (5.28, 55)):
         leaf = [
             *B2.wbox_b("grass", 0.68, 0.04, 0.08, 0.34, 0, 0.12, 0.06),
@@ -575,43 +547,86 @@ def shop_2_5_b():
         s.put(leaf, 17.08, gz, 0.0, yaw, "out")
     s.solid += hang(p_r, hero_school_gate_crest_25(), s.u(p_r, 17.03, 2.15), 1.12, d=0.028)
 
+    # Continuous front low wall x=0..17
     p_f = g(2)
     s.wall(p_f, None, base=False, outer="brick", tall=0.42, coping="trim")
-    s.band([p_b], 1.88, "cap")
-    ends(s, ((17.08, 8.08),))
 
-    # Stall stand pad JJ(11..12,3) + shop seam counter peeks (6,4),(8,5),(6..8,7)!
-    s.step([(11, 3, 0), (13, 3, 0), (13, 4, 0), (11, 4, 0)], 0.06, "grass", "wood", 0.08)
-    B2.curved_counter_with_rim(s, [(6, 0, 0.06), (9, 0, 0.06), (9, 1, 0.06), (6, 1, 0.06)], body="cab", top="top", rim="cap")
+    # Left shop wall
+    p_l = g(3)
+    h_lw = Hole(s.u(p_l, 0, 3.6), 1.22, 0.64, 1.56, 0.0, glass=True)
+    s.wall(p_l, holes=[h_lw], **wall_m)
+    s.solid += hang(p_l, V2.win_campus_double_hung(1.18, 0.90, "trim", "brick"), h_lw.u, 1.10, 0.02)
+    s.solid += hang(p_l, S.wall_fan(0.17), s.u(p_l, 0, 5.8), 1.26, d=0.022)
+    s.band([p_b, p_l], 1.88, "cap")
+    ends(s, ((-0.08, 8.08), (17.08, 8.08)))
+
+    # Neat brick dividing column right on #(9,1) between shop & courtyard (walkway x=9,z=2..6 open!)
+    px_d, py_d = s.xy(9.5, 1.5)
+    s.solid += B2.wbox_b("brick", 0.56, 0.56, 1.18, px_d, py_d, 0.59, 0.08)
+    s.solid += B2.wbox_b("trim", 0.64, 0.64, 0.08, px_d, py_d, 1.22, 0.04)
+
+    for lx, lz in ((3.2, 0.42), (7.6, 0.42)):
+        s.put([S.lathe("grass", [(0.02, 0.14), (0.14, 0.02)], 12, (0, 0, 1.50)), S.blob("bulb", (0, 0, 1.44), (0.075, 0.075, 0.075), 12, 8, mix=0.0), post("iron", (0, 0, 1.64), (0, 0.28, 1.72), 0.012, 0.012, 6, k=2)], lx, lz, 0.0)
+
+    # Counters: 1G2C3A4A(1..9,0), 5G6G7C(0,1..7), island(3..5,3..5), =(6,4),(8,5), LMD=(1..5,7) — T(5,7) & E(8,7) CLEAR!, PP(6..8,7), JJ(11..12,3)
+    B2.curved_counter_with_rim(s, [(1, 0, 0.06), (9, 0, 0.06), (9, 1, 0.06), (1, 1, 0.06)], body="cab", top="top", rim="cap")
+    B2.mount_doors(s, [(x + 0.5, 1 - 0.034 / T, 0, "drawers" if x % 2 else "double", 0.56) for x in range(1, 9)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
+    B2.curved_counter_with_rim(s, [(0, 1, 0.06), (1, 1, 0.06), (1, 7, 0.06), (0, 7, 0.06)], body="cab", top="top", rim="cap")
+    B2.curved_counter_with_rim(s, [(3, 3, 0.08), (5, 3, 0.08), (5, 5, 0.08), (3, 5, 0.08)], body="cab", top="top", rim="cap")
     B2.curved_counter_with_rim(s, [(6, 4, 0.06), (7, 4, 0.06), (7, 5, 0.06), (6, 5, 0.06)], body="cab", top="top", rim="cap")
     B2.curved_counter_with_rim(s, [(8, 5, 0.06), (9, 5, 0.06), (9, 6, 0.06), (8, 6, 0.06)], body="cab", top="top", rim="cap")
+    B2.curved_counter_with_rim(s, [(1, 7, 0.06), (5, 7, 0.06), (5, 8.02, 0), (1, 8.02, 0)], body="cab", top="top", rim="cap")
     B2.curved_counter_with_rim(s, [(6, 7, 0.06), (8, 7, 0.06), (8, 8.02, 0), (6, 8.02, 0)], body="cab", top="top", rim="cap")
+    s.step([(11, 3, 0), (13, 3, 0), (13, 4, 0), (11, 4, 0)], 0.06, "grass", "wood", 0.08)
 
+    s.put(V2.milk_crate_stack("grass", "gold"), 0.48, 0.48, 0.0)
+    s.put(V2.mop_bucket_prop("grass"), 0.48, 7.46, 0.0, 20)
     s.put(V2.milk_crate_stack("grass", "trim"), 16.35, 7.42, 0.0, -14)
     s.put(V2.campus_bulletin_board(0.86, 0.56), 10.2, 7.45, 0.0, 90)
     s.put(V2.herb_planter_trough(0.95), 16.15, 0.55, 0.0, -90)
 
-    # Z-fight-free brick courtyard + seam shop terrazzo peek!
-    V2.floor_terrazzo_clean(s, 6.0, 0, 9.5, 8, "tile", ("grass", "brick", "gold", "trim"), 120, 253)
+    # ONE unified floor: terrazzo shop (0..9.5) + brick campus courtyard (9.5..17)
+    V2.floor_terrazzo_clean(s, 0, 0, 9.5, 8, "tile", ("grass", "brick", "gold", "trim"), 340, 251)
     V2.floor_brick_clean(s, 9.5, 0, 17, 8, "pave", "paveB", "paveDeep", seed=255)
-    s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((6.0, 0), (17, 0), (17, 8), (6.0, 8))]), -0.0075))
+    s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0, 0), (17, 0), (17, 8), (0, 8))]), -0.0075))
 
-    # Rich CAMPUS EXTERIOR (paved sidewalks, campus crosswalk road, TWO lush campus trees, traffic cones, bikes — NO empty green slab!)
+    # WIDE seamless campus exterior around ALL 4 sides (ZERO brown/grey/pure-green empty corners!)
     z = -0.009
-    s.out.append(ground(s, "road", [(5, -5), (24, -5), (24, 13), (5, 13)], z - 0.005, mix=0.06))
-    s.out += slabs(s, [(17.6, 11.5), (17.6, -2.5)], 1.25, z + 0.002, 0.62, slots=("paveB", "trimDeep"), seed=256)
-    s.out += slabs(s, [(7.5, 9.1), (20.5, 9.1)], 1.15, z + 0.002, 0.62, slots=("paveB", "trimDeep"), seed=257)
-    # Yellow/white school crossing stripes on outside road!
+    s.out.append(ground(s, "road", [(-12, -10), (32, -10), (32, 18), (-12, 18)], z - 0.005, mix=0.06))
+    # Continuous sidewalks wrapping left, back, front, and right gate apron!
+    s.out += slabs(s, [(-4.0, 9.1), (22.0, 9.1)], 1.25, z + 0.002, 0.62, slots=("paveB", "trimDeep"), seed=256)
+    s.out += slabs(s, [(-1.3, 9.2), (-1.3, -1.8)], 0.95, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=257, off=-0.95)
+    s.out += slabs(s, [(17.7, 11.8), (17.7, -3.0)], 1.25, z + 0.002, 0.62, slots=("paveB", "trimDeep"), seed=258)
+    s.out += slabs(s, [(-3.0, -1.1), (19.0, -1.1)], 0.95, z + 0.002, 0.60, slots=("paveB", "trimDeep"), seed=259)
+    # Continuous neighbor shopfronts left & behind shop + campus buildings/trees behind courtyard!
+    for i, zz in enumerate(np.arange(0.6, 8.8, 2.3)):
+        px, py = s.xy(-2.65, zz)
+        col_w = ("brick", "trimDeep", "wainB")[i % 3]
+        col_r = ("grass", "gold", "brick")[i % 3]
+        hb = 1.08 + (i % 2) * 0.14
+        s.out += move([
+            *B2.wbox_b(col_w, 0.62, 2.1, hb, -0.31, 0, hb * 0.5, 0.06),
+            *B2.wbox(col_r, 0.72, 2.16, 0.08, -0.26, 0, hb + 0.04, 0.06),
+            *B2.wbox("glass", 0.06, 1.32, 0.56, 0.02, 0, 0.52, 0.0),
+        ], np.eye(3), (px, py, z))
+    for i, xx in enumerate(np.arange(0.5, 19.5, 3.2)):
+        col_w = ("trimDeep", "brick", "wainB")[i % 3]
+        col_r = ("grass", "gold", "brick")[i % 3]
+        s.put(S.shed(3.0, 1.5, 1.06 + (i % 2) * 0.14, col_w, col_r, seed=50 + i), xx, -2.25, z, 0, "out")
+    # Campus lawn strip + trees + yellow crossing on right outside gate (x=19..27)!
+    s.out.append(ground(s, "pave", [(21.2, -5.0), (29.0, -5.0), (29.0, 13.0), (21.2, 13.0)], z + 0.001, mix=0.06))
     for k in range(4):
         mx, my = s.xy(19.9, 3.1 + k * 0.85)
         s.out.append(S.quad("gold", [(mx - 0.62, my - 0.16, z + 0.003), (mx + 0.62, my - 0.16, z + 0.003), (mx + 0.62, my + 0.16, z + 0.003), (mx - 0.62, my + 0.16, z + 0.003)], (0, 0, 1), 0.02))
     s.put(V2.campus_tree(1.85, 0.72), 18.6, 0.8, z, 0, "out")
     s.put(V2.campus_tree(1.75, 0.66), 18.6, 7.6, z, 20, "out")
+    s.put(V2.campus_tree(1.90, 0.76), 22.8, 2.2, z, 35, "out")
+    s.put(V2.campus_tree(1.80, 0.70), 22.8, 6.4, z, 15, "out")
     s.put(B2.traffic_cone_25(), 18.1, 3.05, z, 0, "out")
     s.put(B2.traffic_cone_25(), 18.1, 5.95, z, 0, "out")
     s.put(B2.bicycle_24("red"), 18.2, 2.0, z, 96, "out")
+    s.put(S.moped("red"), -1.2, 6.2, z, 88, "out")
     s.put(S.street_lamp(1.56), 17.6, 8.8, z, 0, "out")
-    s.put(S.shed(3.2, 1.5, 1.12, "brick", "grass", seed=25), 13.0, -1.85, z, 0, "out")
     s.floor = []
     return s
 
@@ -641,11 +656,33 @@ def shop_2_6_a():
 
     p_f = g(2)
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="wood")
+    # 2-6 1F left wall: crisp framed doorway + framed French pickup window w/ glass reflection, wood dado & outside awning!
     p_l = g(3)
     h_ex = Hole(s.u(p_l, -0.03, 10.5), 1.02, -0.012, 1.44, 0.16, glass=False)
-    h_pk = Hole(s.u(p_l, -0.03, 13.0), 1.46, 0.56, 1.42, 0.12, glass=False)
+    h_pk = Hole(s.u(p_l, -0.03, 13.0), 1.46, 0.56, 1.42, 0.0, glass=True)
     s.wall(p_l, holes=[h_ex, h_pk], **wall_m)
+    s.solid += hang(p_l, S.gateway(h_ex, "woodDark"), h_ex.u)
     s.solid += hang(p_l, S.noren(0.96, 0.24, 3, "wain"), h_ex.u, 1.38, 0.02)
+    # Chunky wood + cream pickup window frame + upper glass reflection transom + exterior striped awning + sill!
+    s.solid += hang(p_l, [
+        *B2.wbox_b("woodDark", 1.58, 0.09, 0.16, 0, -0.44, 0.04, 0.06),  # wide wooden sill shelf
+        *B2.wbox_b("trim", 1.54, 0.075, 0.11, 0, 0.44, 0.03, 0.04),     # cream header trim
+        *B2.wbox_b("trim", 0.075, 0.90, 0.11, -0.74, 0.0, 0.03, 0.04),  # left jamb
+        *B2.wbox_b("trim", 0.075, 0.90, 0.11, 0.74, 0.0, 0.03, 0.04),   # right jamb
+        *B2.wbox_b("trim", 0.05, 0.30, 0.09, -0.24, 0.28, 0.03, 0.04),  # upper transom mullions
+        *B2.wbox_b("trim", 0.05, 0.30, 0.09, 0.24, 0.28, 0.03, 0.04),
+        *B2.wbox_b("trim", 1.48, 0.055, 0.10, 0, 0.14, 0.03, 0.04),     # transom horizontal rail
+    ], h_pk.u, 0.99, 0.02)
+    # Bright crisp diagonal glass reflection glint across upper transom panes!
+    px_gl, py_gl = s.xy(-0.04, 13.0)
+    s.glass.append(S.quad("shine", [(px_gl, py_gl + 0.56, 1.15), (px_gl, py_gl + 0.44, 1.15), (px_gl, py_gl + 0.24, 1.40), (px_gl, py_gl + 0.36, 1.40)], (-1, 0, 0), 0.0))
+    s.glass.append(S.quad("shine", [(px_gl, py_gl - 0.12, 1.15), (px_gl, py_gl - 0.24, 1.15), (px_gl, py_gl - 0.44, 1.40), (px_gl, py_gl - 0.32, 1.40)], (-1, 0, 0), 0.0))
+    # Exterior coral/cream striped awning & wood wall wainscot accents framing doorway/window!
+    s.solid += hang(p_l, S.awning(1.72, 0.38, 0.15, 7, ("wain", "trim", "gold", "trim")), h_pk.u, 1.54, 0.02)
+    s.solid += hang(p_l, S.picture(0.36, 0.26, 2), s.u(p_l, -0.03, 8.65), 1.24, d=0.022)
+    s.solid += hang(p_l, S.menu_strips(3, 1, 0.36), s.u(p_l, -0.03, 14.35), 1.22, d=0.022)
+    # Cute textured exterior wood planter box right under the pickup window outside!
+    s.put(V2.herb_planter_trough(1.18), -0.62, 13.0, -0.009, 90, "out")
     s.band([p_b, p_r, p_l], 1.88, "woodDark")
     ends(s, ((-0.08, 15.08), (16.08, 15.08)))
 
@@ -759,7 +796,7 @@ def main():
     R.export_shop_bundle(OUT_DIR / "2-1", "2-1", [shop_2_1_redesign], is_zone=False)
     R.export_shop_bundle(OUT_DIR / "2-2", "2-2", [shop_2_2_redesign], is_zone=False)
     R.export_shop_bundle(OUT_DIR / "2-4", "2-4", [shop_2_4_redesign], is_zone=False)
-    R.export_shop_bundle(OUT_DIR / "2-5", "2-5", [shop_2_5_a, shop_2_5_b], is_zone=True)
+    R.export_shop_bundle(OUT_DIR / "2-5", "2-5", [shop_2_5_unified], is_zone=False)
     R.export_shop_bundle(OUT_DIR / "2-6", "2-6", [shop_2_6_a, shop_2_6_b], is_zone=True)
 
 

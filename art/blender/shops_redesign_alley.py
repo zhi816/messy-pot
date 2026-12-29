@@ -83,24 +83,19 @@ PAL_13 = dict(
     cap="#566b46", capDeep="#3c4d30",
     red="#c6583e", gold="#d4a440", lamp="#cc6e46", lampDeep="#9c5132",
 )
-PAL_14_A = dict(
+# 1-4 UNIFIED continuous shop palette (EXACT same floor, counters & cabinets from BOTH kitchen & dining cameras!)
+PAL_14_UNIFIED = dict(
     R.PAL_15_1F,
-    wall="#9aa8ab", wallDeep="#768487",                 # iron-grey back alley kitchen!
-    wain="#4c827f", wainB="#5e9692", wainDeep="#36625f",# deep teal-green!
-    tile="#8a989a", tileB="#7a898b", grout="#5e6a6c",
-    pave="#9aa09d", paveB="#a8adaa", line="#6b726f", paveDeep="#787d7a",
-    cab="#527c79", cabDeep="#395c59", cabDoor="#9eb0b0",
-    top="#9faab0", topDeep="#768287",                   # brushed stainless
-    cap="#486665", capDeep="#324a49",
+    wall="#a7b6b4", wallDeep="#82918f",                 # calm back-alley sage-grey plaster
+    wain="#4c827f", wainB="#5e9692", wainDeep="#36625f",# deep teal-green dado & trim!
+    tile="#8b9a9d", tileB="#7c8b8e", grout="#5c686a",   # cool slate kitchen floor
+    pave="#b39f86", paveB="#c3b19a", line="#8b6f58", paveDeep="#86735d", # warm beige hex-mosaic dining floor
+    cab="#487875", cabDeep="#325754", cabDoor="#a8b8b4",# ONE teal cabinet tone everywhere!
+    top="#9ca8ae", topDeep="#6f7b81",                   # ONE brushed stainless counter top everywhere!
+    cap="#406967", capDeep="#2c4a48",
     metal="#b0bcc0", metalDark="#728086", iron="#3e494d",
+    wood="#a67c52", woodDark="#725235", woodPale="#c0966c",
     red="#c05c44", gold="#cfa240",
-)
-PAL_14_B = dict(
-    PAL_14_A,
-    wall="#b8c4b8", wallDeep="#919f91",                 # bright vintage dining hall
-    pave="#b09c82", paveB="#c0ae96", line="#8f725c", paveDeep="#877560",
-    cab="#3f7370", cabDeep="#2b5452", cabDoor="#bfb09c",
-    top="#a67c52", topDeep="#785738",
 )
 # 1-6 NIGHTTIME banquet shop (target mean 140..165, >225 <= 10%!)
 PAL_16_1F = dict(
@@ -558,102 +553,41 @@ def shop_1_3_redesign():
     return s
 
 
-# ------------------------------------------------------------------ 1-4 後巷廚房 (23x8, SEAM EXTENDED 3 CELLS IN BOTH ZONES!)
-def shop_1_4_a():
-    # Extended rightward from 7.5 -> 11.0 (3+ cells of real dining-hall mosaic floor + C(10,0) peek!)
-    pts = [(-0.03, -0.03, 0), (11.0, -0.03, 0), (11.0, 8.03, 0), (-0.03, 8.03, 0)]
-    s = Zone("1-4_a", ALLEY, M14, (0, 0, 8, 8), pts, True, PAL_14_A)
-    s.name = "後巷廚房"
-    g = s.g
+# ------------------------------------------------------------------ 1-4 後巷廚房 (23x8, ONE continuous unified model!)
+def shop_1_4_unified():
+    """Single continuous 23x8 shop model with ONE palette (PAL_14_UNIFIED) so kitchen & dining cameras
+    see 100% identical hex-mosaic floor, brushed-steel tops, teal cabinets, and uninterrupted streetscape!
+    """
+    pts = [(0, 0, 0), (23.03, 0, 0), (23.03, 8.03, 0), (0, 8.03, 0)]
+    s = Shop("1-4", ALLEY, M14, pts, lambda x, z: np.full(np.shape(z), HIGH), None, dict(plates=[], wash=None, washed=None), PAL_14_UNIFIED)
+    s.prims, who = K.outline([(*s.xy(x, z), r * T) for x, z, r in pts], closed=True)
+    s.seg = {k: p for k, p in zip(who, s.prims)}
+    g = lambda i: s.seg[(i, "line")]
     wall_m = dict(low=("tile", 0.62), rail="metalDark", base="iron")
 
+    # Continuous back wall spanning x=0..23: kitchen iron grilles + pipes/aprons, dining Majolica tile mural + steel window + door!
     p_b = g(0)
-    hw1 = Hole(s.u(p_b, 2.2, -0.03), 1.32, 0.68, 1.58, 0.06, (3, 2), "iron")
-    hw2 = Hole(s.u(p_b, 5.4, -0.03), 1.32, 0.68, 1.58, 0.06, (3, 2), "iron")
-    s.wall(p_b, holes=[hw1, hw2], **wall_m)
+    hw1 = Hole(s.u(p_b, 2.2, 0), 1.32, 0.68, 1.58, 0.06, (3, 2), "iron")
+    hw2 = Hole(s.u(p_b, 5.4, 0), 1.32, 0.68, 1.58, 0.06, (3, 2), "iron")
+    h_bw = Hole(s.u(p_b, 17.6, 0), 1.24, 0.60, 1.54, 0.0, glass=True)
+    h_ent = Hole(s.u(p_b, 20.5, 0), 1.02, -0.012, 1.44, 0.16, glass=False)
+    s.wall(p_b, holes=[hw1, hw2, h_bw, h_ent], **wall_m)
     s.solid += hang(p_b, S.grille(1.26, 0.84, "iron", 1), hw1.u, 1.13, 0.02)
     s.solid += hang(p_b, S.grille(1.26, 0.84, "iron", 1), hw2.u, 1.13, 0.02)
-    # HERO: Back-alley galvanized water pipes + hanging work aprons!
-    s.solid += hang(p_b, alley_pipes_and_aprons_14(), s.u(p_b, 3.8, -0.03), 1.24, d=0.02)
-    s.solid += hang(p_b, caged_iron_sconce(), s.u(p_b, 0.65, -0.03), 1.44, d=0.02)
-    s.solid += hang(p_b, caged_iron_sconce(), s.u(p_b, 6.95, -0.03), 1.44, d=0.02)
-    # Peek of dining-hall Majolica tile accent along extended wall!
-    s.solid += hang(p_b, hero_majolica_tile_wall_14(1.4, 1.10), s.u(p_b, 10.65, -0.03), 1.22, d=0.020)
-
-    p_l = g(3)
-    h_lw = Hole(s.u(p_l, -0.03, 3.8), 1.38, 0.70, 1.56, 0.06, (3, 2), "iron")
-    s.wall(p_l, holes=[h_lw], **wall_m)
-    s.solid += hang(p_l, S.grille(1.32, 0.80, "iron", 0), h_lw.u, 1.13, 0.02)
-    s.solid += hang(p_l, R.stainless_exhaust_hood(1.65, 0.50, 0.36), s.u(p_l, -0.03, 4.9), 1.20)
-    s.solid += hang(p_l, S.wall_fan(0.17), s.u(p_l, -0.03, 1.85), 1.26, d=0.022)
-
-    p_f = g(2)
-    s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="metalDark")
-    s.band([p_b, p_l], 1.88, "iron")
-    ends(s, ((-0.08, 8.08),))
-
-    # Subtle seam wall nibs at (7,0) & (7,7) — passway (7,1..6) completely open!
-    for sz_n in (0.48, 7.52):
-        nx, ny = s.xy(7.50, sz_n)
-        s.solid += B2.wbox_b("iron", 0.24, 0.92, 0.74, nx, ny, 0.37, 0.06)
-
-    # Counters: 1C2S5C(1..7,0), 3S(0,1..2), S4SS(0,3..6), B(0,6), D=(1..3,7) — T(3,7) OPEN!, SWC(4..7,7), seam =(7,1..3),(7,5), islands!
-    B2.curved_counter_with_rim(s, [(1, 0, 0.06), (7, 0, 0.06), (7, 1, 0.06), (1, 1, 0.06)], body="cab", top="top", rim="metalDark")
-    B2.mount_doors(s, [(x + 0.5, 1 - 0.034 / T, 0, "drawers" if x % 2 else "double", 0.56) for x in range(1, 7)], panel="cabDoor", frame="cab", accent="metal", metal="knob")
-    # Merged left counter covering 3(0,1) AND S(0,2)!
-    B2.curved_counter_with_rim(s, [(0, 1, 0.06), (1, 1, 0.06), (1, 3, 0.06), (0, 3, 0.06)], body="cab", top="top", rim="metalDark")
-    B2.curved_counter_with_rim(s, [(0, 3, 0.06), (1, 3, 0.06), (1, 7, 0.06), (0, 7, 0.06)], body="cab", top="top", rim="metalDark")
-    # Bottom counter split cleanly around T(3,7): D=(1..3,7) and SWC(4..7,7)!
-    B2.curved_counter_with_rim(s, [(1, 7, 0.06), (3, 7, 0.06), (3, 8.02, 0), (1, 8.02, 0)], body="cab", top="top", rim="metalDark")
-    B2.curved_counter_with_rim(s, [(4, 7, 0.06), (7, 7, 0.06), (7, 8.02, 0), (4, 8.02, 0)], body="cab", top="top", rim="metalDark")
-    # Shared seam pass counters: =(7,1..3) and =(7,5) — doorway (7,4) & (7,6) open!
-    B2.curved_counter_with_rim(s, [(7, 1, 0.06), (8, 1, 0.06), (8, 4, 0.06), (7, 4, 0.06)], body="cab", top="top", rim="metalDark")
-    B2.curved_counter_with_rim(s, [(7, 5, 0.06), (8, 5, 0.06), (8, 6, 0.06), (7, 6, 0.06)], body="cab", top="top", rim="metalDark")
-    # Peek of dining-hall C(10,0) (R(9,0) OPEN!)
-    B2.curved_counter_with_rim(s, [(10, 0, 0.06), (11, 0, 0.06), (11, 1, 0.06), (10, 1, 0.06)], body="cab", top="top", rim="metalDark")
-    s.step([(9, 7, 0), (10, 7, 0), (10, 8, 0), (9, 8, 0)], 0.06, "woodDark", "wood", 0.08)
-    for zz in (2, 5):
-        B2.curved_counter_with_rim(s, [(3, zz, 0.08), (5, zz, 0.08), (5, zz + 1, 0.08), (3, zz + 1, 0.08)], body="cab", top="top", rim="metalDark")
-        B2.mount_doors(s, [(3.5, zz + 1 - 0.034 / T, 0, "drawers", 0.54), (4.5, zz + 1 - 0.034 / T, 0, "double", 0.54)], panel="cabDoor", frame="cab", accent="metal", metal="knob")
-
-    # Industrial back-alley kitchen props (NO steamers/baskets/calendar!)
-    s.put(S.gas_bottle("iron", 0.56, 0.115), 0.46, 0.46, 0.0)
-    s.put(V2.mop_bucket_prop("water"), 0.48, 7.46, 0.0, 26)
-    s.put(V2.stainless_utility_cart(), 8.48, 7.48, 0.0, 0)
-    s.put(S.aircon(), -0.22, 2.2, 1.32, -90, "out")
-
-    V2.floor_soft_slabs_clean(s, 0, 0, 7.5, 8, "tile", "tileB", "grout", sz=0.58, seed=141)
-    V2.floor_hex_mosaic(s, 7.5, 0, 11.0, 8, "pave", "paveB", "line", "paveDeep")
-    s.solid.append(lid("grout", np.array([s.xy(*q) for q in ((0, 0), (11.0, 0), (11.0, 8), (0, 8))]), -0.0075))
-    z = -0.009
-    V2.rich_street_block(s, 8, 8, z=z, sides=("L", "B", "F"))
-    s.put(S.moped("water"), -1.25, 6.2, z, 88, "out")
-    s.floor = []
-    return s
-
-
-def shop_1_4_b():
-    # Extended leftward from 7.5 -> 4.0 (3+ cells of real back-alley kitchen tile + island peek!)
-    pts = [(4.0, -0.03, 0), (23.03, -0.03, 0), (23.03, 8.03, 0), (4.0, 8.03, 0)]
-    s = Zone("1-4_b", ALLEY, M14, (7, 0, 16, 8), pts, True, PAL_14_B)
-    s.name = "後巷內用廳"
-    g = s.g
-    wall_m = dict(low=("board", 0.58), rail="woodDark", base="iron")
-
-    p_b = g(0)
-    h_ent = Hole(s.u(p_b, 20.5, -0.03), 1.02, -0.012, 1.44, 0.16, glass=False)
-    h_bw = Hole(s.u(p_b, 17.6, -0.03), 1.24, 0.60, 1.54, 0.0, glass=True)
-    s.wall(p_b, holes=[h_ent, h_bw], **wall_m)
+    s.solid += hang(p_b, alley_pipes_and_aprons_14(), s.u(p_b, 3.8, 0), 1.24, d=0.02)
+    s.solid += hang(p_b, caged_iron_sconce(), s.u(p_b, 0.65, 0), 1.44, d=0.02)
+    s.solid += hang(p_b, caged_iron_sconce(), s.u(p_b, 6.95, 0), 1.44, d=0.02)
+    # Clean teal architectural pilaster marking back-wall seam at #(7,0) (NO dark grey block!)
+    px_n, py_n = s.xy(7.50, 0.10)
+    s.solid += B2.wbox_b("wain", 0.24, 0.16, 1.88, px_n, py_n, 0.94, 0.06)
+    s.solid += hang(p_b, S.clock(0.16), s.u(p_b, 8.85, 0), 1.42, d=0.022)
+    s.solid += hang(p_b, hero_majolica_tile_wall_14(4.85, 1.34), s.u(p_b, 12.6, 0), 1.22, d=0.024)
     s.solid += hang(p_b, V2.win_steel_panoramic_3(1.20, 0.90, "metalDark"), h_bw.u, 1.07, 0.02)
-    # HERO: HUGE colorful Taiwanese vintage Majolica flower-tile feature wall!
-    s.solid += hang(p_b, hero_majolica_tile_wall_14(4.85, 1.34), s.u(p_b, 12.6, -0.03), 1.22, d=0.024)
     s.solid += hang(p_b, S.gateway(h_ent, "wain"), h_ent.u)
     s.solid += hang(p_b, S.noren(0.94, 0.24, 3, "red"), h_ent.u, 1.38, 0.02)
-    s.solid += hang(p_b, S.menu_strips(4, 4, 0.42), s.u(p_b, 21.8, -0.03), 1.24, d=0.022)
-    s.solid += hang(p_b, S.clock(0.16), s.u(p_b, 8.85, -0.03), 1.42, d=0.022)
-    for xl in (9.0, 16.2, 22.0):
-        s.put(enamel_shade_pendant(1.44, 0.16, "wain"), xl, 0.55, 0.0)
+    s.solid += hang(p_b, S.menu_strips(4, 4, 0.42), s.u(p_b, 21.8, 0), 1.24, d=0.022)
 
+    # Right dining wall
     p_r = g(1)
     h_rw = Hole(s.u(p_r, 23.03, 3.8), 1.38, 0.60, 1.54, 0.0, glass=True)
     s.wall(p_r, holes=[h_rw], **wall_m)
@@ -661,43 +595,68 @@ def shop_1_4_b():
     s.solid += hang(p_r, S.picture(0.36, 0.26, 2), s.u(p_r, 23.03, 1.8), 1.26, d=0.022)
     s.solid += hang(p_r, S.wall_fan(0.17), s.u(p_r, 23.03, 5.8), 1.24, d=0.022)
 
+    # Continuous front low wall (x=0..23)
     p_f = g(2)
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="cap")
-    s.band([p_b, p_r], 1.88, "woodDark")
-    ends(s, ((23.08, 8.08),))
 
-    # Subtle seam wall nibs at (7,0) & (7,7) matching zone A
-    for sz_n in (0.48, 7.52):
-        nx, ny = s.xy(7.50, sz_n)
-        s.solid += B2.wbox_b("iron", 0.24, 0.92, 0.74, nx, ny, 0.37, 0.06)
+    # Left kitchen wall
+    p_l = g(3)
+    h_lw = Hole(s.u(p_l, 0, 3.8), 1.38, 0.70, 1.56, 0.06, (3, 2), "iron")
+    s.wall(p_l, holes=[h_lw], **wall_m)
+    s.solid += hang(p_l, S.grille(1.32, 0.80, "iron", 0), h_lw.u, 1.13, 0.02)
+    s.solid += hang(p_l, R.stainless_exhaust_hood(1.65, 0.50, 0.36), s.u(p_l, 0, 4.9), 1.20)
+    s.solid += hang(p_l, S.wall_fan(0.17), s.u(p_l, 0, 1.85), 1.26, d=0.022)
+    s.band([p_b, p_r, p_l], 1.88, "cap")
+    ends(s, ((-0.08, 8.08), (23.08, 8.08)))
 
-    # Counters: shared seam pass =(7,1..3) & =(7,5), C(10,0) — R(9,0) OPEN!, L(14,0), plus kitchen peek!
+    for xl in (9.0, 16.2, 22.0):
+        s.put(enamel_shade_pendant(1.44, 0.16, "wain"), xl, 0.55, 0.0)
+
+    # ONE unified set of counters across whole 23x8 shop!
+    # Kitchen r0: 1C2S5C(1..7,0)
+    B2.curved_counter_with_rim(s, [(1, 0, 0.06), (7, 0, 0.06), (7, 1, 0.06), (1, 1, 0.06)], body="cab", top="top", rim="metalDark")
+    B2.mount_doors(s, [(x + 0.5, 1 - 0.034 / T, 0, "drawers" if x % 2 else "double", 0.56) for x in range(1, 7)], panel="cabDoor", frame="cab", accent="metal", metal="knob")
+    # Kitchen left: 3S(0,1..2), S4SB(0,3..6)
+    B2.curved_counter_with_rim(s, [(0, 1, 0.06), (1, 1, 0.06), (1, 3, 0.06), (0, 3, 0.06)], body="cab", top="top", rim="metalDark")
+    B2.curved_counter_with_rim(s, [(0, 3, 0.06), (1, 3, 0.06), (1, 7, 0.06), (0, 7, 0.06)], body="cab", top="top", rim="metalDark")
+    # Kitchen bottom: D=(1..3,7) — T(3,7) OPEN!, SWC(4..7,7), normal teal side-cabinet filling #(7..9,7) seam instead of dark grey cube!
+    B2.curved_counter_with_rim(s, [(1, 7, 0.06), (3, 7, 0.06), (3, 8.02, 0), (1, 8.02, 0)], body="cab", top="top", rim="metalDark")
+    B2.curved_counter_with_rim(s, [(4, 7, 0.06), (9, 7, 0.06), (9, 8.02, 0), (4, 8.02, 0)], body="cab", top="top", rim="metalDark")
+    B2.mount_doors(s, [(x + 0.5, 7 + 0.034 / T, 180, "double" if x % 2 else "drawers", 0.54) for x in (7, 8)], panel="cabDoor", frame="cab", accent="metal", metal="knob")
+    # Seam pass counters: =(7,1..3) and =(7,5) — doorways (7,4) & (7,6) open!
     B2.curved_counter_with_rim(s, [(7, 1, 0.06), (8, 1, 0.06), (8, 4, 0.06), (7, 4, 0.06)], body="cab", top="top", rim="metalDark")
     B2.curved_counter_with_rim(s, [(7, 5, 0.06), (8, 5, 0.06), (8, 6, 0.06), (7, 6, 0.06)], body="cab", top="top", rim="metalDark")
-    # Peek of kitchen counters inside x=4..7
-    B2.curved_counter_with_rim(s, [(4, 0, 0.06), (7, 0, 0.06), (7, 1, 0.06), (4, 1, 0.06)], body="cab", top="top", rim="metalDark")
-    B2.curved_counter_with_rim(s, [(4, 2, 0.08), (5, 2, 0.08), (5, 3, 0.08), (4, 3, 0.08)], body="cab", top="top", rim="metalDark")
-    B2.curved_counter_with_rim(s, [(4, 5, 0.08), (5, 5, 0.08), (5, 6, 0.08), (4, 6, 0.08)], body="cab", top="top", rim="metalDark")
-    B2.curved_counter_with_rim(s, [(4, 7, 0.06), (7, 7, 0.06), (7, 8.02, 0), (4, 8.02, 0)], body="cab", top="top", rim="metalDark")
+    # Kitchen islands: SC(3..4,2) & CS(3..4,5)
+    for zz in (2, 5):
+        B2.curved_counter_with_rim(s, [(3, zz, 0.08), (5, zz, 0.08), (5, zz + 1, 0.08), (3, zz + 1, 0.08)], body="cab", top="top", rim="metalDark")
+        B2.mount_doors(s, [(3.5, zz + 1 - 0.034 / T, 0, "drawers", 0.54), (4.5, zz + 1 - 0.034 / T, 0, "double", 0.54)], panel="cabDoor", frame="cab", accent="metal", metal="knob")
     # Dining counters: C(10,0) — R(9,0) OPEN!, L(14,0)
-    B2.curved_counter_with_rim(s, [(10, 0, 0.08), (11, 0, 0.08), (11, 1, 0.08), (10, 1, 0.08)], body="cab", top="top", rim="metalDark")
-    B2.curved_counter_with_rim(s, [(14, 0, 0.08), (15, 0, 0.08), (15, 1, 0.08), (14, 1, 0.08)], body="cab", top="top", rim="metalDark")
+    B2.curved_counter_with_rim(s, [(10, 0, 0.06), (11, 0, 0.06), (11, 1, 0.06), (10, 1, 0.06)], body="cab", top="top", rim="metalDark")
+    B2.curved_counter_with_rim(s, [(14, 0, 0.06), (15, 0, 0.06), (15, 1, 0.06), (14, 1, 0.06)], body="cab", top="top", rim="metalDark")
+    # Supply platforms U(9,7) & U(16,7)
     for ux in (9, 16):
         s.step([(ux, 7, 0), (ux + 1, 7, 0), (ux + 1, 8, 0), (ux, 8, 0)], 0.06, "woodDark", "wood", 0.08)
 
-    # Swapped dining props (NO red stool stack, NO newspaper rack!)
+    # Kitchen & dining props
+    s.put(S.gas_bottle("iron", 0.56, 0.115), 0.46, 0.46, 0.0)
+    s.put(V2.mop_bucket_prop("water"), 0.48, 7.46, 0.0, 26)
+    s.put(V2.stainless_utility_cart(), 8.48, 0.48, 0.0, 0)
     s.put(V2.milk_crate_stack("wain", "gold"), 22.48, 0.48, 0.0, -14)
     s.put(V2.vintage_radio_box(), 22.48, 7.45, 0.0, -24)
-    s.put(R.plastic_baskets("water", "red"), 8.35, 7.48, 0.0, 10)
+    s.put(R.plastic_baskets("water", "red"), 10.48, 7.48, 0.0, 10)
     s.put([*B2.wbox_b("wain", 0.50, 0.36, 0.40, 0, 0, 0.20, 0.06), *move(R.chopstick_caddy(), np.eye(3), (0, 0, 0.40))], 22.48, 6.45, 0.0)
     s.put(S.umbrella_stand(), 19.35, 0.48, 0.0)
+    s.put(S.aircon(), -0.22, 2.2, 1.32, -90, "out")
 
-    # UNIQUE octagon/hex mosaic floor (NO diamond repeat!) + kitchen slab peek!
-    V2.floor_soft_slabs_clean(s, 4.0, 0, 7.5, 8, "tile", "tileB", "grout", sz=0.58, seed=142)
+    # ONE unified floor split seamlessly at x=7.5 (exact same colors in BOTH cameras!)
+    V2.floor_soft_slabs_clean(s, 0, 0, 7.5, 8, "tile", "tileB", "grout", sz=0.58, seed=141)
     V2.floor_hex_mosaic(s, 7.5, 0, 23, 8, "pave", "paveB", "line", "paveDeep")
-    s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((4.0, 0), (23, 0), (23, 8), (4.0, 8))]), -0.0075))
+    s.solid.append(lid("grout", np.array([s.xy(*q) for q in ((0, 0), (23, 0), (23, 8), (0, 8))]), -0.0075))
+
+    # WIDE seamless streetscape around all 4 sides (ZERO void corners from either camera!)
     z = -0.009
-    V2.rich_street_block(s, 23, 8, z=z, sides=("R", "B", "F"))
+    V2.rich_street_block(s, 23, 8, z=z, sides=("L", "R", "B", "F"), margin=14)
+    s.put(S.moped("water"), -1.25, 6.2, z, 88, "out")
     s.put(S.pot_row(1.6, 5), 14.0, 8.65, z, 0, "out")
     s.put(S.street_lamp(1.52), 23.8, 8.4, z, 0, "out")
     s.floor = []
@@ -892,7 +851,7 @@ def main():
     R.export_shop_bundle(OUT_DIR / "1-1", "1-1", [shop_1_1_redesign], is_zone=False)
     R.export_shop_bundle(OUT_DIR / "1-2", "1-2", [shop_1_2_redesign], is_zone=False)
     R.export_shop_bundle(OUT_DIR / "1-3", "1-3", [shop_1_3_redesign], is_zone=False)
-    R.export_shop_bundle(OUT_DIR / "1-4", "1-4", [shop_1_4_a, shop_1_4_b], is_zone=True)
+    R.export_shop_bundle(OUT_DIR / "1-4", "1-4", [shop_1_4_unified], is_zone=False)
     R.export_shop_bundle(OUT_DIR / "1-6", "1-6", [shop_1_6_a, shop_1_6_b], is_zone=True)
 
 
