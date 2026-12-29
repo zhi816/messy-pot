@@ -2094,7 +2094,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     files = [pathlib.Path(f) for f in a.files] or sorted(DRAFTS.glob('*.json'))
     if not files:
-        print(f'沒有草稿：{DRAFTS} 目前沒有 json')
+        print(f'沒有草稿：{DRAFTS.relative_to(ROOT).as_posix()} 目前沒有 json')
         return 0
     results = []
     for f in files:

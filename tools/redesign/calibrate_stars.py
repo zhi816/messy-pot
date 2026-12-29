@@ -29,13 +29,12 @@ PARAMS = json.loads((HERE / 'inputs' / 'planner-v3-params.json').read_text(encod
 RULE = PARAMS['starRule']
 CAL = RULE['calibrate']
 INTRO = CAL.get('intro') or {}
-AVG3 = float(CAL['avg_3star_max'])
 
 
 def avg3_for(lid):
     if str(lid) in (INTRO.get('levels') or []):
         return float(INTRO.get('avg_3star_max', CAL['avg_3star_max']))
-    return float(AVG3)
+    return float(CAL['avg_3star_max'])
 
 
 def scores(lv, n, eff, runs, seed0):
@@ -50,15 +49,15 @@ def r5(x):
     return int(round(x / 5.0) * 5)
 
 
-def violations(nov, avg, good, full, gap, t):
+def violations(nov, avg, good, full, gap, t, avg3):
     a1, a2, a3 = t
     v = []
     if rate(nov, a1) < CAL['novice_1star']:
         v.append(f'新手拿 1★ 只有 {rate(nov, a1):.0%}（要 ≥{CAL["novice_1star"]:.0%}）')
     if rate(avg, a2) < CAL['avg_2star']:
         v.append(f'一般玩家拿 2★ 只有 {rate(avg, a2):.0%}（要 ≥{CAL["avg_2star"]:.0%}）')
-    if rate(avg, a3) > AVG3:
-        v.append(f'一般玩家拿 3★ 有 {rate(avg, a3):.0%}（要 ≤{CAL["avg_3star_max"]:.0%}）')
+    if rate(avg, a3) > avg3:
+        v.append(f'一般玩家拿 3★ 有 {rate(avg, a3):.0%}（要 ≤{avg3:.0%}）')
     lo, hi = CAL['good_3star']
     if not (lo <= rate(good, a3) <= hi):
         v.append(f'熟練玩家拿 3★ 有 {rate(good, a3):.0%}（要 {lo:.0%}～{hi:.0%}）')
@@ -69,16 +68,16 @@ def violations(nov, avg, good, full, gap, t):
     return v
 
 
-def shortfall(nov, avg, good, gap, t):
+def shortfall(nov, avg, good, gap, t, avg3):
     a1, a2, a3 = t
     lo, hi = CAL['good_3star']
     g3 = rate(good, a3)
     return (max(0.0, CAL['novice_1star'] - rate(nov, a1)) + max(0.0, CAL['avg_2star'] - rate(avg, a2))
-            + max(0.0, rate(avg, a3) - AVG3) + max(0.0, lo - g3) + max(0.0, g3 - hi)
+            + max(0.0, rate(avg, a3) - avg3) + max(0.0, lo - g3) + max(0.0, g3 - hi)
             + max(0.0, gap - (a2 - a1)) / max(1.0, gap) * 0.5 + max(0.0, gap - (a3 - a2)) / max(1.0, gap) * 0.5)
 
 
-def why_infeasible(nov, avg, good, gap):
+def why_infeasible(nov, avg, good, gap, avg3):
     """說明為什麼沒有可行組合：看各條件單獨能達到的極限。"""
     top1 = max([t for t in range(0, 100000, 5) if rate(nov, t) >= CAL['novice_1star']] or [0])
     ok2 = [t for t in range(0, 100000, 5) if rate(avg, t) >= CAL['avg_2star']]
@@ -90,9 +89,9 @@ def why_infeasible(nov, avg, good, gap):
         reasons.append(f'新手能保證 95% 拿到的最高 1★ 是 {top1}，一般玩家能保證 90% 拿到的最高 2★ 是 {top2}，'
                        f'兩者只差 {top2 - top1}，小於要求的 {gap:.0f}；新手和一般玩家的分數重疊太多')
     lo, hi = CAL['good_3star']
-    threes = [t for t in range(0, 100000, 5) if lo <= rate(good, t) <= hi and rate(avg, t) <= AVG3]
+    threes = [t for t in range(0, 100000, 5) if lo <= rate(good, t) <= hi and rate(avg, t) <= avg3]
     if not threes:
-        reasons.append(f'沒有任何 3★ 能同時讓熟練玩家 60～80% 拿到、一般玩家最多 {AVG3:.0%} 拿到；熟練和一般玩家的分數重疊太多')
+        reasons.append(f'沒有任何 3★ 能同時讓熟練玩家 60～80% 拿到、一般玩家最多 {avg3:.0%} 拿到；熟練和一般玩家的分數重疊太多')
     elif top2 is not None and max(threes) - top2 < gap and not any(t - top1 >= 2 * gap for t in threes):
         reasons.append(f'可用的 3★ 最高 {max(threes)}，和 2★ 上限 {top2} 的距離不足 {gap:.0f}')
     if not reasons:
@@ -103,8 +102,7 @@ def why_infeasible(nov, avg, good, gap):
 def calibrate(args):
     path, n, runs = args
     lv = json.loads(pathlib.Path(path).read_text(encoding='utf-8'))
-    global AVG3
-    AVG3 = avg3_for(lv.get('id'))
+    avg3 = avg3_for(lv.get('id'))
     base = 5000 + n * 100
     nov = scores(lv, n, CAL['novice_eff'], runs, base)
     avg = scores(lv, n, CAL['avg_eff'], runs, base)
@@ -126,7 +124,7 @@ def calibrate(args):
             if a2 < a1 + gap or rate(avg, a2) < CAL['avg_2star']:
                 continue
             for a3 in cands:
-                if a3 < a2 + gap or not (lo <= rate(good, a3) <= hi) or rate(avg, a3) > AVG3:
+                if a3 < a2 + gap or not (lo <= rate(good, a3) <= hi) or rate(avg, a3) > avg3:
                     continue
                 # 在所有合格組合中，選最接近企劃初值 30%／50%／72% 的
                 dist = abs(a1 - init[0] * full) + abs(a2 - init[1] * full) + abs(a3 - init[2] * full)
@@ -147,12 +145,12 @@ def calibrate(args):
                     if a3 <= a2:
                         continue
                     t = (a1, a2, a3)
-                    v = violations(nov, avg, good, full, gap, t)
-                    key = (len(v), round(shortfall(nov, avg, good, gap, t), 4), -a1, a3)
+                    v = violations(nov, avg, good, full, gap, t, avg3)
+                    key = (len(v), round(shortfall(nov, avg, good, gap, t, avg3), 4), -a1, a3)
                     if fb is None or key < fb[0]:
                         fb = (key, t)
         th = list(fb[1])
-    viol = violations(nov, avg, good, full, gap, th)
+    viol = violations(nov, avg, good, full, gap, th, avg3)
     res = {
         'thresholds': th,
         'fullScore': full,
@@ -166,7 +164,7 @@ def calibrate(args):
         'runs': runs,
     }
     if fallback:
-        res['why'] = why_infeasible(nov, avg, good, gap)
+        res['why'] = why_infeasible(nov, avg, good, gap, avg3)
     notes = []
     if th[0] < floor1:
         notes.append(f'1★ {th[0]} 低於完美玩家平均分 {full} 的 10%（{floor1:.0f}）')

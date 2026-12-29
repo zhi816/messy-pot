@@ -79,6 +79,37 @@ def main():
             picks += sum(1 for ev in res.get('dumbLog') or [] if ev[0] == 'pick' and ev[1] == ev[2])
         check(picks > 0, f'{lid} 沒有任何送菜梯取菜紀錄')
 
+    # 星線：同一個程序先校正入門關、再校正一般關，一般關仍用 25%
+    import calibrate_stars as C
+    orig_scores = C.scores
+
+    def fake_scores(lv, n, eff, runs, seed0):
+        if eff == C.CAL['novice_eff']:
+            return [100] * 20
+        if eff == C.CAL['avg_eff']:
+            return [300] * 14 + [600] * 6     # 30% 至少 600
+        if eff == C.CAL['good_eff']:
+            return [300] * 6 + [600] * 8 + [900] * 6   # 70% 至少 600
+        return [700] * 20
+
+    try:
+        C.scores = fake_scores
+        intro_res = C.calibrate((str(DRAFTS / '1-1.json'), 1, 20))[2]
+        normal_res = C.calibrate((str(DRAFTS / '1-3.json'), 1, 20))[2]
+    finally:
+        C.scores = orig_scores
+    check(C.avg3_for('1-1') == 0.35, '入門關 3★ 上限應為 0.35')
+    check(C.avg3_for('1-3') == 0.25, '校正入門關之後，一般關 3★ 上限應仍為 0.25')
+    check(intro_res['ok'] and intro_res['rates']['avg3'] == 0.30, f'入門關應允許一般玩家 30% 拿 3★：{intro_res}')
+    check(normal_res['rates']['avg3'] <= 0.25 or not normal_res['ok'], f'一般關放寬了 3★ 上限：{normal_res}')
+    check(not normal_res['ok'], f'一般關一般玩家 30% 拿 3★ 不應通過：{normal_res}')
+    check(not hasattr(C, 'AVG3'), 'calibrate_stars 仍有全域 AVG3')
+
+    # check.json 的 file 要是相對 repo 的路徑
+    import check_maps
+    cs = check_maps.to_json(check_maps.run([DRAFTS / '1-1.json']))
+    check(cs['levels'][0]['file'] == 'docs/levels/drafts/redesign/1-1.json', f"check.json 路徑不是相對路徑：{cs['levels'][0]['file']}")
+
     if FAILS:
         print('失敗：')
         for f in FAILS:

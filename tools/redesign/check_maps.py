@@ -685,11 +685,21 @@ def cross_checks(results, rules=RULES):
     return out
 
 
+def display_path(p):
+    # 輸出用路徑：repo 內的檔案寫成相對 repo 根目錄的路徑
+    p = pathlib.Path(p)
+    try:
+        return p.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        # repo 外的檔案只顯示檔名
+        return p.name
+
+
 def run(files, rules=RULES):
     results = []
     for f in files:
         lv = json.loads(pathlib.Path(f).read_text(encoding='utf-8'))
-        results.append((str(f), check_level(lv, rules, pathlib.Path(f).stem)))
+        results.append((display_path(f), check_level(lv, rules, pathlib.Path(f).stem)))
     return results
 
 
@@ -721,7 +731,7 @@ def format_report(results, cross=None):
 
 
 def to_json(results, cross=None):
-    return {'levels': [{'file': f, 'id': L.id, 'errors': L.errors, 'warnings': L.warns, 'notes': L.notes,
+    return {'levels': [{'file': display_path(f), 'id': L.id, 'errors': L.errors, 'warnings': L.warns, 'notes': L.notes,
                         'tables': L.table_summary, 'menuCounts': L.menu_counts,
                         'unknownForLevelsPy': L.unknown_for_levels_py} for f, L in results],
             'cross': cross or []}
@@ -735,7 +745,7 @@ def main(argv):
         else: args.append(a)
     files = [pathlib.Path(a) for a in args] or sorted(DRAFTS.glob('*.json'))
     if not files:
-        print(f'沒有草稿：{DRAFTS} 目前沒有 json（12 關草稿稍後放入）')
+        print(f'沒有草稿：{display_path(DRAFTS)} 目前沒有 json（12 關草稿稍後放入）')
         return 0
     results = run(files)
     cross = cross_checks(results)

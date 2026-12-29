@@ -151,7 +151,11 @@ def main(argv=None):
     ap.add_argument('--dirty', action='store_true', help='疊上髒桌外框（桌子 dirty=true 時）')
     a = ap.parse_args(argv)
     for f in a.files:
-        print(render(f, a.out, a.tile, a.dirty))
+        dest = render(f, a.out, a.tile, a.dirty)
+        try:
+            print(dest.resolve().relative_to(HERE.parent.parent).as_posix())
+        except ValueError:
+            print(dest.name)
     return 0
 
 
