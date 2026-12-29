@@ -414,7 +414,8 @@ export class Overlay {
         c.restore();
       }
 
-      // 桌型人數小標（平常淡雅貼前緣；選取時放大清楚提示）
+      if (info.highlight === null && info.status === 'busy') continue;
+      // 桌型人數小標（平常只標在空桌／髒桌桌面中央，不擋住坐著的客人或廚師名牌；選取時加強提示）
       const tagColor =
         info.highlight === 'exact'
           ? '#1f7a30'
@@ -441,10 +442,10 @@ export class Overlay {
             : `${info.seats}`;
       const bw = info.highlight === 'exact' || info.highlight === 'dirty' ? 44 * u : 18 * u;
       const bh = 16 * u;
-      const by =
-        info.highlight === 'exact' || info.highlight === 'dirty'
-          ? midY
-          : Math.min(f.view.height - 54 * u, frontY - 4 * u);
+      const by = Math.min(
+        f.view.height - 56 * u,
+        Math.max(f.safe.top + 12 * u, info.highlight ? midY : (midY + frontY) / 2),
+      );
       c.save();
       c.globalAlpha = info.highlight === 'dim' ? 0.72 : 1;
       this.capsule(midX, by, bw, bh, tagFill, tagColor);
@@ -471,9 +472,9 @@ export class Overlay {
       const bh = 22 * u * scale;
       const bx = Math.min(
         f.view.width - f.safe.right - bw / 2 - 4,
-        Math.max(f.safe.left + bw / 2 + 4, head.x),
+        Math.max(f.safe.left + bw / 2 + 4, head.x - 16 * u - bw / 2),
       );
-      const by = Math.max(f.safe.top + bh / 2 + 4, head.y - 12 * u);
+      const by = Math.max(f.safe.top + bh / 2 + 4, (head.y + foot.y) * 0.5 - 2 * u);
 
       c.save();
       if (selected) {
@@ -482,15 +483,25 @@ export class Overlay {
       }
       this.capsule(bx, by, bw, bh, selected ? '#fff6d8' : CREAM, selected ? MOOD.green : MOOD[g.mood]);
       c.shadowBlur = 0;
+      // 小箭頭指向候位組客人
+      c.beginPath();
+      c.moveTo(bx + bw / 2 - 1, by - 4 * u);
+      c.lineTo(bx + bw / 2 + 6 * u, by);
+      c.lineTo(bx + bw / 2 - 1, by + 4 * u);
+      c.closePath();
+      c.fillStyle = selected ? MOOD.green : MOOD[g.mood];
+      c.fill();
       this.patience(bx - bw * 0.25, by, 7.2 * u * scale, g.left, MOOD[g.mood]);
       this.text(`${g.sz}人`, bx + bw * 0.16, by + 0.5 * u, 11.5 * u * scale, INK);
       c.restore();
 
+      const hitLeft = Math.min(bx - bw / 2, head.x - 14 * u);
+      const hitRight = Math.max(bx + bw / 2, head.x + 14 * u);
       const hitTop = Math.min(by - bh / 2, head.y);
       const hitBottom = Math.max(by + bh / 2, foot.y);
-      const hitW = Math.max(44, bw + 8);
+      const hitW = Math.max(44, hitRight - hitLeft + 4);
       const hitH = Math.max(44, hitBottom - hitTop + 4);
-      const cx = (bx + head.x) / 2;
+      const cx = (hitLeft + hitRight) / 2;
       const cy = (hitTop + hitBottom) / 2;
       this.hostBoxes.push({
         gid: g.gid,

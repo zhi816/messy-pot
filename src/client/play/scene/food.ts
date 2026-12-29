@@ -421,7 +421,7 @@ function bowlParts(kit: Kit, parts: readonly Part[], realBowl = false): { base: 
   const cup = useRiceBowl ? put(foodBowl, { s: 1.22 }) : put(kit.item('ware_bowl'), { s: 1.5 });
   const beef = parts.includes('boil(beef+)');
   const hasSoup = parts.includes('boil(noodle)') || parts.includes('boil(wonton)');
-  const lift = useRiceBowl ? (parts.includes('rice') ? 0.115 : 0.105) : parts.includes('rice') ? 0.165 : 0.14;
+  const lift = useRiceBowl ? (parts.includes('rice') ? 0.148 : 0.105) : parts.includes('rice') ? 0.165 : 0.14;
   const soupY = useRiceBowl ? 0.102 : 0.11;
   const soupR = useRiceBowl ? 0.128 : 0.118;
   const soup = hasSoup ? put(disc(soupR, 0.01, beef ? '#a8552f' : '#f3d08f', 0.004), { y: soupY }) : EMPTY;
@@ -431,14 +431,20 @@ function bowlParts(kit: Kit, parts: readonly Part[], realBowl = false): { base: 
       put(
         foodShape(kit, p),
         p === 'rice'
-          ? { y: useRiceBowl ? 0.042 : 0.05, s: useRiceBowl ? 1.0 : 1.25 }
+          ? { y: useRiceBowl ? 0.032 : 0.05, s: useRiceBowl ? 0.9 : 1.25 }
           : { y: soupY + 0.008, s: 1.35 },
       ),
     ),
     ...top.map((p, k) => {
       const t = (k / Math.max(1, top.length)) * Math.PI * 2 + 0.6;
-      const far = top.length === 1 && !beef ? 0.015 : 0.042;
-      return put(foodShape(kit, p), { x: Math.cos(t) * far, y: lift, z: Math.sin(t) * far, s: 0.78 });
+      const isBraised = p === 'boil(braised-pork)';
+      const far = isBraised ? 0 : top.length === 1 && !beef ? 0.015 : 0.042;
+      return put(foodShape(kit, p), {
+        x: Math.cos(t) * far,
+        y: lift,
+        z: Math.sin(t) * far,
+        s: isBraised ? 1.15 : 0.78,
+      });
     }),
   );
   return { base: cup, food };

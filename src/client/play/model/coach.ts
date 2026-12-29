@@ -107,7 +107,7 @@ export function coachScene(
   }
   const floor: Box[] = [];
   for (const rect of layout.split ? layout.screens : [wholeMap(map)]) {
-    const { world: view } = fitScreen(
+    const { local, world } = fitScreen(
       width,
       height,
       u,
@@ -117,6 +117,8 @@ export function coachScene(
       standsIn(level, rect),
       SHOP_LEVELS.has(level.id),
     );
+    // 帶位雙畫面（1-4）用 local 對齊實際繪製座標，避開底排湯鍋與水槽；其餘舊雙畫面關維持原狀不動
+    const view = level.seating?.mode === 'player' ? local : world;
     // 新店面的客人比較高大，泡泡也跟著高一點：兩種都避開
     for (const tall of [0, 0.1]) {
       const sight: Sight = { level, map, view, u, safe, rect, tall };
