@@ -278,8 +278,9 @@ def shop_2_1_redesign():
     s.band([p_b, p_r, p_l], 1.88, "cap")
     ends(s, ((-0.08, 6.08), (13.08, 6.08)))
 
-    for lx, lz in ((2.6, 0.65), (9.8, 0.65), (6.5, 5.3)):
-        s.put([S.lathe("cap", [(0.02, 0.14), (0.14, 0.02), (0.13, 0.0)], 14, (0, 0, 1.44)), S.lathe("bulb", [(0, -0.02), (0.05, 0.02), (0.04, 0.05)], 10, (0, 0, 1.44), mix=0.0), post("iron", (0, 0, 1.58), (0, 0, 2.02), 0.008, 0.008, 6, k=2)], lx, lz, 0.0)
+    # Wall-bracket industrial orange sconces along back wall (ZERO mid-room hanging cords!)
+    for lx, lz in ((2.6, 0.42), (9.8, 0.42)):
+        s.put([S.lathe("cap", [(0.02, 0.14), (0.14, 0.02), (0.13, 0.0)], 14, (0, 0, 1.48)), S.lathe("bulb", [(0, -0.02), (0.05, 0.02), (0.04, 0.05)], 10, (0, 0, 1.48), mix=0.0), post("iron", (0, 0, 1.62), (0, 0.28, 1.72), 0.012, 0.012, 6, k=2)], lx, lz, 0.0)
 
     # Counters: 1=2=C=D=L=T(1..12,0), G=G(0,1..4), C(1,4), GG(4..6,2), C(8,2), =P=P=P=(2..9,5)
     B2.curved_counter_with_rim(s, [(1, 0, 0.08), (12, 0, 0.08), (12, 1, 0.08), (1, 1, 0.08)], body="cab", top="top", rim="cap")
@@ -348,8 +349,9 @@ def shop_2_2_redesign():
     s.band([p_b, p_rc, p_st, p_r, p_l], 1.88, "woodDark")
     ends(s, ((-0.08, 8.08), (13.08, 8.08)))
 
-    for lx, lz in ((4.8, 0.55), (9.8, 0.55), (7.0, 5.2)):
-        s.put([S.lathe("woodDark", [(0.02, 0.14), (0.14, 0.04), (0.16, 0.0)], 14, (0, 0, 1.44)), S.lathe("gold", [(0.16, 0.01), (0.16, -0.01)], 14, (0, 0, 1.44)), S.lathe("bulb", [(0, -0.02), (0.05, 0.02), (0.04, 0.05)], 10, (0, 0, 1.44), mix=0.0), post("woodDark", (0, 0, 1.58), (0, 0, 2.02), 0.008, 0.008, 6, k=2)], lx, lz, 0.0)
+    # Wall-bracket wood/brass bell sconces along back wall (ZERO mid-room hanging cords!)
+    for lx, lz in ((4.8, 0.42), (9.8, 0.42)):
+        s.put([S.lathe("woodDark", [(0.02, 0.14), (0.14, 0.04), (0.16, 0.0)], 14, (0, 0, 1.48)), S.lathe("gold", [(0.16, 0.01), (0.16, -0.01)], 14, (0, 0, 1.48)), S.lathe("bulb", [(0, -0.02), (0.05, 0.02), (0.04, 0.05)], 10, (0, 0, 1.48), mix=0.0), post("woodDark", (0, 0, 1.62), (0, 0.28, 1.72), 0.012, 0.012, 6, k=2)], lx, lz, 0.0)
 
     # Counters: L(5,0), D====,=T=(2..10,4), PP(0,5..6), A(12,5), G(12,6), 1G2C3A4=C=(1..11,7)
     B2.curved_counter_with_rim(s, [(5, 0, 0.08), (6, 0, 0.08), (6, 1, 0.08), (5, 1, 0.08)], body="cab", top="top", rim="woodDark")
@@ -429,8 +431,9 @@ def shop_2_4_redesign():
     s.solid += B2.wbox_b("metal", 0.08, abs(gy0 - gy1), 0.05, gx, (gy0 + gy1) / 2, 1.38, 0.06)
     s.glass.append(S.quad("glass", [(gx, gy1, 1.43), (gx, gy0, 1.43), (gx, gy0, 1.82), (gx, gy1, 1.82)], (1, 0, 0), 0.0))
 
-    for lx, lz in ((4.5, 0.65), (12.0, 0.65), (12.5, 5.2)):
-        s.put([S.lathe("metal", [(0.02, 0.14), (0.14, 0.02)], 12, (0, 0, 1.48)), S.blob("bulb", (0, 0, 1.42), (0.08, 0.08, 0.08), 12, 8, mix=0.0), post("metalDark", (0, 0, 1.62), (0, 0, 2.02), 0.008, 0.008, 6, k=2)], lx, lz, 0.0)
+    # Wall-bracket opal steel sconces along back wall (ZERO mid-room hanging cords!)
+    for lx, lz in ((6.2, 0.42), (10.5, 0.42)):
+        s.put([S.lathe("metal", [(0.02, 0.14), (0.14, 0.02)], 12, (0, 0, 1.50)), S.blob("bulb", (0, 0, 1.44), (0.08, 0.08, 0.08), 12, 8, mix=0.0), post("metalDark", (0, 0, 1.64), (0, 0.28, 1.72), 0.012, 0.012, 6, k=2)], lx, lz, 0.0)
 
     # Counters: back TLPPGG(9..15,0), M6GD45(15,1..7), pass =(9..13,4), C(9,5), island GG(12..14,2), front 1C2A3(10..15,7)
     B2.curved_counter_with_rim(s, [(9, 0, 0.06), (15, 0, 0.06), (15, 1, 0.06), (9, 1, 0.06)], body="cab", top="top", rim="metalDark")
@@ -600,8 +603,9 @@ def shop_2_6_a():
     s.band([p_b, p_r, p_l], 1.88, "woodDark")
     ends(s, ((-0.08, 15.08), (16.08, 15.08)))
 
-    for lx, lz in ((9.8, 7.6), (13.4, 7.6), (11.5, 11.8)):
-        s.put(B2.brass_dome_pendant(0.46, 0.175), lx, lz, 1.98)
+    # Wall-bracket brass dome lamps along back wall (ZERO mid-room hanging cords!)
+    for lx, lz in ((9.6, 7.42), (13.2, 7.42)):
+        s.put([S.lathe("gold", [(0.03, 0.16), (0.14, 0.04), (0.175, 0.0)], 16, (0, 0, 1.50)), S.lathe("bulb", [(0, -0.02), (0.055, 0.01), (0.045, 0.05)], 10, (0, 0, 1.50), mix=0.0), post("woodDark", (0, 0, 1.66), (0, 0.28, 1.74), 0.012, 0.012, 6, k=2)], lx, lz, 0.0)
 
     # Counters: 1G2C3A(15,8..14), DT(5..6,10), GG=(10..12,10), D=(6..7,12), C=A(10..12,12), front L=M=8G9G4A5G67(1..15,14)
     B2.curved_counter_with_rim(s, [(15, 8, 0.08), (16.02, 8, 0), (16.02, 14, 0), (15, 14, 0.08)], body="cab", top="top", rim="woodDark")

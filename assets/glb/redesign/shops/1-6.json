@@ -314,7 +314,7 @@
    "hall": {},
    "tris": {
     "inside": 8807,
-    "walls": 10944,
+    "walls": 10494,
     "out": 625,
     "glass": 160,
     "shade": 404
@@ -396,7 +396,7 @@
      },
      "tris": {
       "inside": 12990,
-      "walls": 9779,
+      "walls": 10259,
       "out": 3952,
       "glass": 80,
       "shade": 856
@@ -478,7 +478,7 @@
      },
      "tris": {
       "inside": 8807,
-      "walls": 10944,
+      "walls": 10494,
       "out": 625,
       "glass": 160,
       "shade": 404

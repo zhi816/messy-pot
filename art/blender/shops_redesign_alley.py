@@ -205,18 +205,32 @@ def hero_noodles_and_bamboo_scoops(w=2.45, h=1.08):
     return out
 
 
-def hero_lantern_ring_13(cx, cy, r=1.08, z_bot=1.52, n=8):
-    """1-3 HERO: Overhead ring of BIG warm round paper lanterns floating cleanly above central island!"""
-    out = [S.ring2("woodDark", (0, 0), r, 0.022, z_bot + 0.34, n=28)]
-    for i in range(n):
-        a = i * math.tau / n
-        lx, ly = math.cos(a) * r, math.sin(a) * r
+def hero_lantern_wall_arch_13(s):
+    """1-3 HERO (ZERO ceiling wires!): curved row of BIG warm round paper lanterns mounted on
+    short brackets along the upper back/side walls — unmistakably festive without blocking the island!
+    """
+    out = []
+    # Back wall grand arc of 7 big lanterns tucked right along z=0.46 (high, clear of window/door/chefs!)
+    for i, xl in enumerate((1.15, 2.55, 5.75, 7.65, 9.55, 11.45, 12.45)):
         sl = "red" if i % 2 == 0 else "gold"
-        out += move(R.big_lantern_pendant(z_bot, 0.145, sl), np.eye(3), (lx, ly, 0.0))
-    # 4 thin hanger cables going straight up
-    for a in (0, math.pi / 2, math.pi, 1.5 * math.pi):
-        out.append(post("iron", (math.cos(a) * r, math.sin(a) * r, z_bot + 0.34), (math.cos(a) * r, math.sin(a) * r, z_bot + 0.90), 0.008, 0.008, 6, k=2))
-    return move(out, np.eye(3), (cx, cy, 0.0))
+        px, py = s.xy(xl, 0.42)
+        out += move([
+            S.lathe(sl, [(0.06, 0.22), (0.14, 0.18), (0.17, 0.10), (0.13, 0.02), (0.06, 0.0)], 18, (0, 0, 1.48)),
+            S.lathe("bulb", [(0.172, 0.12), (0.172, 0.08)], 18, (0, 0, 1.48), mix=0.0),
+            S.lathe("gold", [(0, 0.24), (0.07, 0.24), (0.07, 0.20)], 14, (0, 0, 1.48)),
+            S.lathe("gold", [(0.07, 0.02), (0.06, -0.015), (0, -0.02)], 14, (0, 0, 1.48)),
+            post("woodDark", (0.0, 0.0, 1.70), (0.0, 0.28, 1.78), 0.014, 0.014, 8, k=2),  # short wall bracket!
+        ], np.eye(3), (px, py, 0.0))
+    # Side-wall lanterns framing the room edges symmetrically
+    for xl, zl, dx, sl in ((0.42, 2.2, -0.28, "gold"), (0.42, 5.2, -0.28, "red"), (12.58, 2.2, 0.28, "red"), (12.58, 4.4, 0.28, "gold")):
+        px, py = s.xy(xl, zl)
+        out += move([
+            S.lathe(sl, [(0.055, 0.20), (0.13, 0.16), (0.155, 0.09), (0.12, 0.02), (0.055, 0.0)], 16, (0, 0, 1.48)),
+            S.lathe("bulb", [(0.157, 0.11), (0.157, 0.075)], 16, (0, 0, 1.48), mix=0.0),
+            S.lathe("gold", [(0, 0.22), (0.065, 0.22), (0.065, 0.18)], 12, (0, 0, 1.48)),
+            post("woodDark", (0.0, 0.0, 1.68), (dx, 0.0, 1.76), 0.014, 0.014, 8, k=2),
+        ], np.eye(3), (px, py, 0.0))
+    return out
 
 
 def hero_majolica_tile_wall_14(w=4.85, h=1.36):
@@ -413,8 +427,14 @@ def shop_1_2_redesign():
     s.band([p_b, p_r, p_l2, p_s, p_l], 1.88, "woodDark")
     ends(s, ((-0.08, 4.05), (2.0, 7.08), (11.08, 7.08)))
 
-    for lx, lz in ((3.6, 0.55), (7.6, 0.55), (6.0, 5.8)):
-        s.put(bamboo_cone_pendant(1.44, 0.19), lx, lz, 0.0)
+    # Keep wall-bracket bamboo lamps neatly along the back wall (NO floating cord in mid-room!)
+    for lx, lz in ((2.6, 0.42), (5.55, 0.42), (8.5, 0.42)):
+        s.put([
+            S.lathe("woodPale", [(0.03, 0.16), (0.12, 0.09), (0.17, 0.0), (0.155, -0.01)], 14, (0, 0, 1.50), mix=0.08),
+            S.lathe("woodDark", [(0.172, 0.015), (0.172, -0.008)], 14, (0, 0, 1.50)),
+            S.lathe("bulb", [(0, -0.02), (0.055, 0.01), (0.045, 0.055)], 10, (0, 0, 1.50), mix=0.0),
+            post("woodDark", (0.0, 0.0, 1.66), (0.0, 0.28, 1.74), 0.012, 0.012, 6, k=2),
+        ], lx, lz, 0.0)
 
     # Counters: 1C2S=CB=D(1..10,0), S=(0,1..2), C(10,1), RL=(3..4,3 and 8,3), EPP(6..7,6)
     B2.curved_counter_with_rim(s, [(1, 0, 0.08), (10, 0, 0.08), (10, 1, 0.08), (1, 1, 0.08)], body="cab", top="top", rim="woodDark")
@@ -493,9 +513,8 @@ def shop_1_3_redesign():
     s.band([p_b, p_r, p_l], 1.88, "woodDark")
     ends(s, ((-0.08, 8.08), (10.08, 8.08)))
 
-    # HERO: BIG RING OF ROUND LANTERNS OVER CENTRAL KITCHEN ISLAND (6.5, 4.5)!
-    ix, iy = s.xy(6.5, 4.5)
-    s.solid += hero_lantern_ring_13(ix, iy, r=1.18, z_bot=1.56, n=8)
+    # HERO: BIG lantern arch mounted on wall brackets (ZERO ceiling wires blocking central island!)
+    s.solid += hero_lantern_wall_arch_13(s)
 
     # Counters: CR(1..2,0), L(9,0), D(11,0), B(0,2), T(0,6), central island U-bars (4..5,3..5 & 7..8,3..5) keeping col 6 clear!
     B2.curved_counter_with_rim(s, [(1, 0, 0.08), (3, 0, 0.08), (3, 1, 0.08), (1, 1, 0.08)], body="cab", top="top", rim="woodDark")
@@ -650,13 +669,13 @@ def shop_1_4_b():
 
 
 # ------------------------------------------------------------------ 1-6 巷口黃金夜 (16x15, NIGHTTIME banquet!)
-def night_string_lights(s, pairs, h=1.72, sag=0.14):
-    for (x0, z0), (x1, z1) in pairs:
+def wall_bulb_garland(s, runs, h=1.80):
+    """Festive warm golden bulbs tucked strictly along the upper WALL edges (ZERO ceiling wires blocking view!)."""
+    for (x0, z0), (x1, z1), n in runs:
         p0, p1 = np.array([*s.xy(x0, z0), h]), np.array([*s.xy(x1, z1), h])
-        pts = [p0 * (1 - t) + p1 * t - np.array([0, 0, sag * 4 * t * (1 - t)]) for t in np.linspace(0, 1, 16)]
-        s.solid.append(rope("iron", np.array(pts), np.repeat(V(0, 0, 1)[None], len(pts), 0), 0.008, 6, False))
-        for k in range(2, 14, 2):
-            q = pts[k]
+        pts = [p0 * (1 - t) + p1 * t for t in np.linspace(0, 1, n)]
+        s.solid.append(rope("gold", np.array(pts), np.repeat(V(0, 0, 1)[None], len(pts), 0), 0.008, 6, False))
+        for q in pts[1:-1]:
             s.solid.append(S.blob("bulb", (q[0], q[1], q[2] - 0.036), (0.044, 0.044, 0.048), 10, 8, mix=0.0))
 
 
@@ -698,8 +717,8 @@ def shop_1_6_a():
     s.band([p_b, p_r, p_l], 1.88, "gold")
     ends(s, ((2.0, 15.08), (16.08, 15.08)))
 
-    # Festive warm golden string lights overhead!
-    night_string_lights(s, [((0.8, 7.6), (15.2, 13.8)), ((0.8, 11.2), (10.5, 7.5))], h=1.74, sag=0.14)
+    # Festive warm golden bulb garland tucked flush along back & side walls (ZERO lines across ceiling!)
+    wall_bulb_garland(s, [((0.4, 7.18), (10.6, 7.18), 10), ((15.82, 7.4), (15.82, 14.6), 7), ((0.18, 7.4), (0.18, 11.6), 5)], h=1.80)
     for lx, lz in ((4.0, 7.45), (9.8, 7.45), (15.35, 7.45)):
         s.put(R.big_lantern_pendant(1.38, 0.16, "red" if lx != 9.8 else "gold", "gold"), lx, lz, 0.0)
 
@@ -771,7 +790,8 @@ def shop_1_6_b():
     s.band([p_b, p_s1, p_s2, p_r, p_l], 1.88, "gold")
     ends(s, ((-0.08, 7.08), (16.08, 7.08)))
 
-    night_string_lights(s, [((0.8, 0.8), (12.2, 6.2)), ((0.8, 6.2), (12.2, 0.8)), ((8.0, 0.6), (15.2, 6.2))], h=1.74, sag=0.14)
+    # Festive warm golden bulb garland tucked flush along back & side walls (ZERO lines across ceiling!)
+    wall_bulb_garland(s, [((0.3, 0.18), (12.7, 0.18), 12), ((0.18, 0.4), (0.18, 6.6), 6), ((15.82, 2.3), (15.82, 6.6), 5)], h=1.80)
     for lx, lz in ((4.2, 0.55), (9.4, 0.55), (15.1, 2.55)):
         s.put(R.big_lantern_pendant(1.40, 0.16, "gold" if lx == 9.4 else "red", "gold"), lx, lz, 0.0)
 
