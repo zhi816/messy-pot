@@ -11,7 +11,8 @@ import {
   stockPairColor,
   tableSeatInfos,
 } from '../../../src/client/play/model/seating.ts';
-import { fitScreen, project, type View } from '../../../src/client/play/model/view.ts';
+import { fitScreen, project, type View, worldX, worldZ } from '../../../src/client/play/model/view.ts';
+import { type Icons, Overlay } from '../../../src/client/play/scene/overlay.ts';
 import type { Json } from '../../../src/shared/entities.ts';
 import { cellOf } from '../../../src/shared/grid.ts';
 import { levelById } from '../../../src/shared/levels/index.ts';
@@ -205,5 +206,97 @@ describe('新 1-4 畫面模型（候位、選桌高亮、跨區提示、整桌�
     expect(levelPics(level14, [])).toContain(rawPic('box:cucumber-salad'));
     expect(levelPics(level14, [])).toContain(rawPic('box:winter-melon-tea'));
     expect(howTo(level14).join('')).toContain('帶位');
+  });
+
+  it('存量牌（冬瓜茶／冷藏櫃）永遠畫在廚師手持物泡泡與名牌上面', () => {
+    const map = parseLevel(level14);
+    const rect = level14.screens![1]!;
+    const [w, h, u] = [667, 325, 0.87];
+    const safe = { top: 0, right: 0, bottom: 0, left: 0 };
+    const { world, local } = fitScreen(w, h, u, safe, [map.grid.w, map.grid.h], rect, [], false);
+    const dispenser = map.byCell.get(cellOf(map.grid, 14, 0))!;
+    const events: string[] = [];
+    const state = { globalAlpha: 1, fillStyle: '', font: '', strokeStyle: '', lineWidth: 1 };
+    const ctx = new Proxy(state as Record<string, unknown>, {
+      get: (own, key: string) => {
+        if (key in own) return own[key];
+        if (key === 'fillText') return (text: string) => events.push(`text:${text}`);
+        if (key === 'drawImage') return (img: { _id?: string }) => events.push(`img:${img?._id ?? ''}`);
+        if (key === 'measureText') return (text: string) => ({ width: text.length * 10 });
+        return () => {};
+      },
+      set: (own, key: string, value: unknown) => {
+        own[key] = value;
+        return true;
+      },
+    });
+    const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
+    const prevDoc = globalThis.document;
+    const prevWin = globalThis.window;
+    globalThis.document = {
+      documentElement: {},
+      fonts: { addEventListener: () => {} },
+    } as unknown as Document;
+    globalThis.window = { devicePixelRatio: 1 } as unknown as Window & typeof globalThis;
+    const prevStyle = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = (() => ({
+      getPropertyValue: (name: string) =>
+        name === '--font' ? 'sans-serif' : name === '--scallion' ? '#2d8a4e' : '#333333',
+    })) as unknown as typeof getComputedStyle;
+    try {
+      const overlay = new Overlay(canvas);
+      const icons: Icons = new Map([
+        [
+          'winter-melon-tea',
+          {
+            _id: 'winter-melon-tea',
+            complete: true,
+            naturalWidth: 32,
+            naturalHeight: 32,
+          } as unknown as HTMLImageElement,
+        ],
+      ]);
+      overlay.icons = icons;
+      const entities = new Map<string, Json>();
+      entities.set(dispenser.id, {
+        stk: { item: 'winter-melon-tea', n: 0, cap: 3, idx: 1 },
+      } as unknown as Json);
+      overlay.draw({
+        dt: 0.016,
+        tick: 100,
+        view: world,
+        localView: local,
+        level: level14,
+        map,
+        entities,
+        people: [
+          {
+            seat: 0,
+            name: '測試',
+            x: worldX(map.grid.w, 14),
+            z: worldZ(map.grid.h, 1),
+            on: true,
+            holds: 'winter-melon-tea',
+          },
+        ],
+        me: 0,
+        waits: false,
+        u,
+        safe,
+        rect,
+      });
+      const stockIdx = events.indexOf('text:0/3');
+      const heldImgIdx = events.indexOf('img:winter-melon-tea');
+      const tagIdx = events.indexOf('text:測試');
+      expect(stockIdx).toBeGreaterThan(-1);
+      expect(heldImgIdx).toBeGreaterThan(-1);
+      expect(tagIdx).toBeGreaterThan(-1);
+      expect(stockIdx).toBeGreaterThan(heldImgIdx);
+      expect(stockIdx).toBeGreaterThan(tagIdx);
+    } finally {
+      globalThis.document = prevDoc;
+      globalThis.window = prevWin;
+      globalThis.getComputedStyle = prevStyle;
+    }
   });
 });

@@ -342,6 +342,7 @@ export class Overlay {
     if (f.alerts && f.alerts.length > 0) this.drawAlerts(f, f.alerts);
     const held = this.held(filteredFrame, tags);
     this.shouts(filteredFrame, [...tags, ...held]);
+    this.drawStockPills(f, rect);
     this.rise(f);
   }
 
@@ -644,16 +645,15 @@ export class Overlay {
     return clearOfHud(p, f);
   }
 
-  private station(
-    s: Station,
-    wire: StationWire,
-    tick: number,
-    at: Point,
-    u: number,
-    cell: number,
-    f: OverlayFrame,
-  ): void {
-    if (wire.stk) {
+  /** 存量牌（R 冷藏櫃、有存量的 L 飲料機）永遠畫在廚師名牌、手持物泡泡與喊話之後 */
+  private drawStockPills(f: OverlayFrame, rect: ScreenRect): void {
+    const [ox, oy, rw, rh] = rect;
+    const { u } = f;
+    const cell = cellPixels(f.view);
+    for (const s of f.map.stations) {
+      if (s.x < ox || s.x > ox + rw - 1 || s.y < oy || s.y > oy + rh - 1) continue;
+      const wire = f.entities.get(s.id) as StationWire | undefined;
+      if (!wire?.stk) continue;
       const { n, cap, idx, item } = wire.stk;
       const empty = n === 0;
       const pair = stockPairColor(item, idx);
@@ -667,6 +667,17 @@ export class Overlay {
       this.dot({ x: pos.x - pw * 0.3, y: pos.y }, 4.2 * u, pair.fill, empty ? CREAM : pair.edge);
       this.text(`${n}/${cap}`, pos.x + pw * 0.12, pos.y + 0.5 * u, 11 * u, empty ? CREAM : INK);
     }
+  }
+
+  private station(
+    s: Station,
+    wire: StationWire,
+    tick: number,
+    at: Point,
+    u: number,
+    cell: number,
+    _f: OverlayFrame,
+  ): void {
     if (s.kind === 'supply' && wire.pair !== undefined) {
       const pair = stockPairColor(s.stock?.item, wire.pair);
       const pos = { x: at.x, y: at.y - 4 * u };

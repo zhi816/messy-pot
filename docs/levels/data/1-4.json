@@ -37,7 +37,7 @@
       "1": {"intervalSec": 24, "orders": 10, "fullScore": 335, "stars": [125, 195, 330]},
       "2": {"intervalSec": 14, "orders": 18, "fullScore": 605, "stars": [225, 380, 585]},
       "3": {"intervalSec": 10, "orders": 26, "fullScore": 870, "stars": [385, 595, 825]},
-      "4": {"intervalSec": 7.5, "orders": 32, "fullScore": 1080, "stars": [580, 820, 1020]}
+      "4": {"intervalSec": 7.5, "orders": 32, "fullScore": 1080, "stars": [500, 820, 1020]}
     },
     "workSec": {"winter-melon-tea": 8.495, "wonton-soup": 44.724, "cucumber-salad": 32.162, "dry-noodles": 44.724, "braised-pork-bowl": 41.648},
     "patienceSec": [105, 105, 105, 105, 105]
