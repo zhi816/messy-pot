@@ -71,3 +71,26 @@ python3 tools/redesign/simulate.py [檔案…] --seeds 12
 簡化：帶位取捨、辦桌、路邊機車、上課鐘（學生逐份現做現送，未模擬先做好放攤位一次搬 `carry` 份）、樓梯（不加時間）。
 
 未模擬：送菜梯 `V`、冷藏櫃 `R`／倉庫 `U` 補貨。輸出會逐關標示。
+
+## 第三版：草稿產生、星線校正、基礎渲染
+
+輸入快照都在 `tools/redesign/inputs/`，腳本不會讀 repo 以外的路徑。
+
+```bash
+python3 tools/redesign/build_drafts.py          # inputs/maps-v3.json + inputs/planner-v3-params.json → docs/levels/drafts/redesign/<id>.json
+python3 tools/redesign/calibrate_stars.py       # 依 starRule 校正並回寫草稿 stars；--quick 每組 6 次；--no-write 只出報告
+python3 tools/redesign/check_maps.py docs/levels/drafts/redesign/*.json
+python3 tools/redesign/simulate.py docs/levels/drafts/redesign/*.json --seeds 12
+python3 tools/redesign/render_maps.py docs/levels/drafts/redesign/*.json   # → tools/redesign/reports/maps/
+python3 tools/redesign/run_all.py --seeds 12
+```
+
+順序：先 build_drafts（會覆蓋草稿，包含已回寫的 stars），再 calibrate_stars，再檢查與模擬。
+
+- 組裝檯用新符號 `A`；`M` 沿用飲料機，當紅茶機。備餐檯用 `N`（最新 part3 §3）。
+- 辦桌事件欄位寫 `feast`；輸入若寫 `banquet` 也讀得到。
+- `R`、`U`：巷口 1-2～1-6，早餐 2-1～2-3 允許（最新 part3）。
+- 用不到的箱子或烹飪站是錯誤；工作站兩條路是提醒，並排除工作站自己唯一的站位格；餐桌兩條路是錯誤，沒有這個排除。
+- 星線：`stars[人數] = {thresholds: [1★, 2★, 3★], fullScore}`。找不到同時滿足所有條件的組合時，該星線寫 `null`，原因在 `reports/stars.md`。
+- 滿分 = 效率 1.0 的 20 次平均分數。
+- 範例 fixtures 已改成由草稿複製的 1-4、1-6、2-5（`example: true`），舊的第一階段範例已移除。

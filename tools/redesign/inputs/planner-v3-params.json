@@ -1,0 +1,529 @@
+{
+ "_note": "遊戲企劃師 v3 模擬輸入初值（2026-12-29）。interval=每組平均出客秒數，依玩家人數 1-4；patience 秒；模擬校正後回寫。",
+ "starRule": {
+  "init": [
+   0.3,
+   0.5,
+   0.72
+  ],
+  "minGap": 0.18,
+  "calibrate": {
+   "novice_eff": 0.5,
+   "novice_1star": 0.95,
+   "avg_eff": 0.7,
+   "avg_2star": 0.9,
+   "avg_3star_max": 0.25,
+   "good_eff": 0.9,
+   "good_3star": [
+    0.6,
+    0.8
+   ]
+  },
+  "runs": 20
+ },
+ "soloTwoZone": {
+  "intervalMul": 1.2,
+  "patienceMul": 1.3,
+  "bigPartyMul": 0.5,
+  "banquetCoursePatience": 90
+ },
+ "levels": {
+  "1-1": {
+   "levelSec": 180,
+   "service": "counter",
+   "menu": [
+    "winter-melon-tea",
+    "wonton-soup"
+   ],
+   "crates": [
+    "wonton",
+    "scallion"
+   ],
+   "interval": [
+    22,
+    14,
+    11,
+    9
+   ],
+   "patience": 60,
+   "party": {
+    "1": 1.0
+   }
+  },
+  "1-2": {
+   "levelSec": 180,
+   "service": "counter",
+   "menu": [
+    "winter-melon-tea",
+    "wonton-soup",
+    "cucumber-salad"
+   ],
+   "crates": [
+    "wonton",
+    "scallion",
+    "cucumber"
+   ],
+   "interval": [
+    22,
+    13,
+    10,
+    8.5
+   ],
+   "patience": 60,
+   "party": {
+    "1": 1.0
+   },
+   "chilled": [
+    "cucumber-salad"
+   ]
+  },
+  "1-3": {
+   "levelSec": 240,
+   "service": "table-self",
+   "menu": [
+    "winter-melon-tea",
+    "wonton-soup",
+    "cucumber-salad",
+    "dry-noodles"
+   ],
+   "crates": [
+    "wonton",
+    "scallion",
+    "cucumber",
+    "noodle"
+   ],
+   "tables": {
+    "2": 3
+   },
+   "interval": [
+    32,
+    20,
+    16,
+    13
+   ],
+   "patience": 85,
+   "party": {
+    "2": 1.0
+   },
+   "queueMax": 2
+  },
+  "1-4": {
+   "levelSec": 240,
+   "service": "table-host",
+   "menu": [
+    "winter-melon-tea",
+    "wonton-soup",
+    "cucumber-salad",
+    "dry-noodles",
+    "century-egg-tofu"
+   ],
+   "crates": [
+    "wonton",
+    "scallion",
+    "cucumber",
+    "noodle",
+    "tofu",
+    "century-egg"
+   ],
+   "tables": {
+    "1": 2,
+    "2": 1,
+    "4": 1,
+    "6": 1
+   },
+   "interval": [
+    30,
+    20,
+    16,
+    13
+   ],
+   "patience": 85,
+   "party": {
+    "1": 0.25,
+    "2": 0.4,
+    "4": 0.25,
+    "6": 0.1
+   },
+   "queueMax": 3,
+   "queuePatience": {
+    "1": 1.4,
+    "other": 1.0
+   },
+   "fitTipBonus": 0.1,
+   "zones": [
+    "kitchen",
+    "dining"
+   ]
+  },
+  "1-5": {
+   "levelSec": 240,
+   "service": "table-host",
+   "floors": 2,
+   "menu": [
+    "winter-melon-tea",
+    "wonton-soup",
+    "cucumber-salad",
+    "dry-noodles",
+    "century-egg-tofu",
+    "edamame"
+   ],
+   "crates": [
+    "wonton",
+    "scallion",
+    "cucumber",
+    "noodle",
+    "tofu",
+    "century-egg",
+    "edamame"
+   ],
+   "tables": {
+    "1F": {
+     "1": 2,
+     "2": 1
+    },
+    "2F": {
+     "2": 1,
+     "4": 1,
+     "6": 1
+    }
+   },
+   "interval": [
+    30,
+    19,
+    15,
+    12
+   ],
+   "patience": 90,
+   "party": {
+    "1": 0.25,
+    "2": 0.4,
+    "4": 0.23,
+    "6": 0.12
+   },
+   "queueMax": 4,
+   "fitTipBonus": 0.1
+  },
+  "1-6": {
+   "levelSec": 240,
+   "service": "table-host",
+   "floors": 2,
+   "menu": [
+    "winter-melon-tea",
+    "wonton-soup",
+    "cucumber-salad",
+    "dry-noodles",
+    "century-egg-tofu",
+    "edamame"
+   ],
+   "change": {
+    "atSec": 120,
+    "out": "dry-noodles",
+    "in": "beef-noodles"
+   },
+   "crates": [
+    "wonton",
+    "scallion",
+    "cucumber",
+    "noodle",
+    "tofu",
+    "century-egg",
+    "edamame",
+    "beef"
+   ],
+   "tables": {
+    "1F": {
+     "2": 1,
+     "4": 1
+    },
+    "2F": {
+     "1": 2,
+     "2": 1,
+     "6": 1
+    }
+   },
+   "interval": [
+    32,
+    19,
+    14,
+    11
+   ],
+   "patience": 90,
+   "party": {
+    "1": 0.25,
+    "2": 0.4,
+    "4": 0.25,
+    "6": 0.1
+   },
+   "queueMax": 4,
+   "fitTipBonus": 0.1,
+   "feast": {
+    "atSec": 80,
+    "size": 6,
+    "table": "6",
+    "courses": [
+     [
+      "cucumber-salad",
+      2
+     ],
+     [
+      "wonton-soup",
+      2
+     ],
+     [
+      "main",
+      2
+     ]
+    ],
+    "mainBeforeChange": "dry-noodles",
+    "mainAfterChange": "beef-noodles",
+    "eatSec": 12,
+    "coursePatience": 70,
+    "maxConcurrent": 1,
+    "regularIntervalMulWhileActive": 1.4,
+    "bonusMul": 2.0
+   }
+  },
+  "2-1": {
+   "levelSec": 180,
+   "service": "window",
+   "menu": [
+    "soy-milk",
+    "sandwich"
+   ],
+   "crates": [
+    "toast",
+    "lettuce"
+   ],
+   "interval": [
+    20,
+    12,
+    9.5,
+    8
+   ],
+   "patience": 55
+  },
+  "2-2": {
+   "levelSec": 180,
+   "service": "window+dine-self",
+   "menu": [
+    "soy-milk",
+    "sandwich",
+    "rice-ball"
+   ],
+   "crates": [
+    "toast",
+    "lettuce",
+    "rice",
+    "pork-floss"
+   ],
+   "tables": {
+    "2": 2
+   },
+   "mix": {
+    "window": 0.7,
+    "dine": 0.3
+   },
+   "interval": [
+    20,
+    12,
+    9.5,
+    8
+   ],
+   "patience": 60
+  },
+  "2-3": {
+   "levelSec": 240,
+   "service": "window+dine-self+curb",
+   "menu": [
+    "soy-milk",
+    "black-tea",
+    "sandwich",
+    "rice-ball"
+   ],
+   "crates": [
+    "toast",
+    "lettuce",
+    "rice",
+    "pork-floss"
+   ],
+   "tables": {
+    "2": 2
+   },
+   "mix": {
+    "window": 0.4,
+    "dine": 0.25,
+    "curb": 0.35
+   },
+   "curbSpots": 2,
+   "curbPatience": 45,
+   "curbItems": [
+    1,
+    2
+   ],
+   "interval": [
+    24,
+    14,
+    11,
+    9
+   ],
+   "patience": 65
+  },
+  "2-4": {
+   "levelSec": 240,
+   "service": "window+dine-self",
+   "menu": [
+    "soy-milk",
+    "black-tea",
+    "sandwich",
+    "rice-ball",
+    "hash-brown"
+   ],
+   "crates": [
+    "toast",
+    "lettuce",
+    "rice",
+    "pork-floss",
+    "hash-brown"
+   ],
+   "tables": {
+    "2": 2,
+    "4": 1
+   },
+   "mix": {
+    "window": 0.6,
+    "dine": 0.4
+   },
+   "interval": [
+    26,
+    15,
+    12,
+    9.5
+   ],
+   "patience": 70,
+   "areas": [
+    "back",
+    "front"
+   ],
+   "soloRelief": true
+  },
+  "2-5": {
+   "levelSec": 240,
+   "service": "window+stall",
+   "zones": [
+    "shop",
+    "stall"
+   ],
+   "menu": [
+    "soy-milk",
+    "black-tea",
+    "sandwich",
+    "rice-ball",
+    "hash-brown",
+    "scallion-pancake"
+   ],
+   "crates": [
+    "toast",
+    "lettuce",
+    "rice",
+    "pork-floss",
+    "hash-brown",
+    "pancake",
+    "egg"
+   ],
+   "interval": [
+    28,
+    16,
+    12.5,
+    10
+   ],
+   "patience": 70,
+   "bell": {
+    "atSec": [
+     110,
+     225
+    ],
+    "countdownSec": 40,
+    "stallItems": [
+     "rice-ball",
+     "soy-milk",
+     "sandwich"
+    ],
+    "wave": [
+     5,
+     7,
+     9,
+     11
+    ],
+    "stallCap": 6,
+    "carryMax": 3
+   }
+  },
+  "2-6": {
+   "levelSec": 240,
+   "service": "window+dine-self",
+   "floors": 2,
+   "menu": [
+    "soy-milk",
+    "black-tea",
+    "sandwich",
+    "rice-ball",
+    "hash-brown",
+    "scallion-pancake"
+   ],
+   "change": {
+    "atSec": 120,
+    "out": "hash-brown",
+    "in": "pork-burger"
+   },
+   "crates": [
+    "toast",
+    "lettuce",
+    "rice",
+    "pork-floss",
+    "hash-brown",
+    "pancake",
+    "egg",
+    "bun",
+    "pork"
+   ],
+   "tables": {
+    "2F": {
+     "1": 2,
+     "2": 2,
+     "4": 1
+    }
+   },
+   "mix": {
+    "window": 0.55,
+    "dine": 0.45
+   },
+   "interval": [
+    28,
+    16,
+    12,
+    10
+   ],
+   "patience": 75,
+   "rush": {
+    "fromSec": 150,
+    "toSec": 190,
+    "windowIntervalMul": 0.6,
+    "items": 1
+   }
+  }
+ },
+ "tableKinds": {
+  "1": "solo 1x1",
+  "2": "round 1x1",
+  "4": "long 2x1",
+  "6": "long 3x1"
+ },
+ "symbols": {
+  "L": "冬瓜茶／豆漿",
+  "M": "紅茶",
+  "A": "飯糰組裝檯（新）",
+  "G": "煎台，吐司也在這裡煎",
+  "Z": "備餐檯（新，2-5 左區）",
+  "J": "攤位架（2-5 右區）"
+ }
+}

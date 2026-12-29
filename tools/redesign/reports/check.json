@@ -1,102 +1,409 @@
-[
-  {
-    "file": "/workspace/messy-pot-issue72/tools/redesign/fixtures/architect-1-4-dining-sketch.json",
-    "id": "1-4",
-    "errors": [],
-    "warnings": [],
-    "notes": [
-      "桌子 (2,3) 未寫 tables[]，依 3×2＋6 椅推定為 big-round",
-      "桌子 (6,3) 未寫 tables[]，依 2×2＋4 椅推定為 banquet",
-      "桌子 (9,3) 未寫 tables[]，依 1×1＋2 椅推定為 round",
-      "桌子 (12,2) 未寫 tables[]，依 1×1＋1 椅推定為 solo",
-      "桌子 (12,4) 未寫 tables[]，依 1×1＋1 椅推定為 solo"
-    ],
-    "tables": {
-      "tables": 5,
-      "seats": 14,
-      "kinds": {
-        "big-round": 1,
-        "banquet": 1,
-        "round": 1,
-        "solo": 2
+{
+  "levels": [
+    {
+      "file": "/workspace/messy-pot-issue72/docs/levels/drafts/redesign/1-1.json",
+      "id": "1-1",
+      "errors": [],
+      "warnings": [],
+      "notes": [
+        "沒有內用座位：不檢查外場純 , 連通（窗口／路邊／攤位由玩家走出去送）"
+      ],
+      "tables": {
+        "tables": 0,
+        "seats": 0,
+        "bySeats": {},
+        "chairTiles": 0,
+        "perScreenBySeats": {}
       },
-      "chairTiles": 14,
-      "perScreen": {
-        "0": 5
-      }
+      "menuCounts": [
+        2
+      ],
+      "unknownForLevelsPy": [
+        "B",
+        "_"
+      ]
     },
-    "menuCounts": [
-      0
-    ],
-    "unknownForLevelsPy": [
-      "H"
-    ]
-  },
-  {
-    "file": "/workspace/messy-pot-issue72/tools/redesign/fixtures/example-alley.json",
-    "id": "example-alley",
-    "errors": [],
-    "warnings": [
-      "大門→工作站 2 (1,7) 只有一條路：擋住 (1,6) 其中任一格就到不了",
-      "大門→工作站 S (3,7) 只有一條路：擋住 (3,6) 其中任一格就到不了",
-      "大門→工作站 3 (5,7) 只有一條路：擋住 (5,6) 其中任一格就到不了",
-      "大門→工作站 D (7,7) 只有一條路：擋住 (7,6) 其中任一格就到不了",
-      "大門→工作站 W (8,7) 只有一條路：擋住 (8,6) 其中任一格就到不了",
-      "大門→工作站 B (9,7) 只有一條路：擋住 (9,6) 其中任一格就到不了",
-      "大門→工作站 W (10,7) 只有一條路：擋住 (10,6) 其中任一格就到不了",
-      "大門→工作站 T (11,7) 只有一條路：擋住 (11,6) 其中任一格就到不了",
-      "大門→工作站 1 (13,1) 只有一條路：擋住 (12,1) 其中任一格就到不了"
-    ],
-    "notes": [],
-    "tables": {
-      "tables": 4,
-      "seats": 9,
-      "kinds": {
-        "round": 2,
-        "banquet": 1,
-        "solo": 1
+    {
+      "file": "/workspace/messy-pot-issue72/docs/levels/drafts/redesign/1-2.json",
+      "id": "1-2",
+      "errors": [],
+      "warnings": [],
+      "notes": [
+        "沒有內用座位：不檢查外場純 , 連通（窗口／路邊／攤位由玩家走出去送）"
+      ],
+      "tables": {
+        "tables": 0,
+        "seats": 0,
+        "bySeats": {},
+        "chairTiles": 0,
+        "perScreenBySeats": {}
       },
-      "chairTiles": 9,
-      "perScreen": {
-        "0": 4
-      }
+      "menuCounts": [
+        3
+      ],
+      "unknownForLevelsPy": [
+        "B",
+        "R",
+        "U",
+        "_"
+      ]
     },
-    "menuCounts": [
-      2
-    ],
-    "unknownForLevelsPy": [
-      "B",
-      "H"
-    ]
-  },
-  {
-    "file": "/workspace/messy-pot-issue72/tools/redesign/fixtures/example-breakfast.json",
-    "id": "example-breakfast",
-    "errors": [],
-    "warnings": [
-      "大門→工作站 1 (1,1) 只有一條路：擋住 (1,2) 其中任一格就到不了",
-      "大門→工作站 G (2,1) 只有一條路：擋住 (2,2) 其中任一格就到不了",
-      "大門→工作站 2 (3,1) 只有一條路：擋住 (3,2) 其中任一格就到不了",
-      "大門→工作站 P (3,5) 只有一條路：擋住 (3,4) 其中任一格就到不了",
-      "大門→工作站 G (4,1) 只有一條路：擋住 (4,2) 其中任一格就到不了",
-      "大門→工作站 P (4,5) 只有一條路：擋住 (4,4) 其中任一格就到不了",
-      "大門→工作站 3 (5,1) 只有一條路：擋住 (5,2) 其中任一格就到不了",
-      "大門→工作站 L (6,1) 只有一條路：擋住 (6,2) 其中任一格就到不了",
-      "大門→工作站 4 (7,1) 只有一條路：擋住 (7,2) 其中任一格就到不了",
-      "大門→工作站 T (9,1) 只有一條路：擋住 (9,2) 其中任一格就到不了",
-      "spawns 建議 4 個不同的可走地板格"
-    ],
-    "notes": [],
-    "tables": {
-      "tables": 0,
-      "seats": 0,
-      "kinds": {},
-      "chairTiles": 0,
-      "perScreen": {}
+    {
+      "file": "/workspace/messy-pot-issue72/docs/levels/drafts/redesign/1-3.json",
+      "id": "1-3",
+      "errors": [],
+      "warnings": [],
+      "notes": [],
+      "tables": {
+        "tables": 3,
+        "seats": 6,
+        "bySeats": {
+          "2": 3
+        },
+        "chairTiles": 6,
+        "perScreenBySeats": {
+          "0": {
+            "2": 3
+          }
+        }
+      },
+      "menuCounts": [
+        4
+      ],
+      "unknownForLevelsPy": [
+        "B",
+        "R",
+        "U",
+        "_"
+      ]
     },
-    "menuCounts": [
-      3
-    ],
-    "unknownForLevelsPy": []
-  }
-]
+    {
+      "file": "/workspace/messy-pot-issue72/docs/levels/drafts/redesign/1-4.json",
+      "id": "1-4",
+      "errors": [],
+      "warnings": [],
+      "notes": [],
+      "tables": {
+        "tables": 5,
+        "seats": 14,
+        "bySeats": {
+          "1": 2,
+          "6": 1,
+          "4": 1,
+          "2": 1
+        },
+        "chairTiles": 14,
+        "perScreenBySeats": {
+          "1": {
+            "1": 2,
+            "6": 1,
+            "4": 1,
+            "2": 1
+          }
+        }
+      },
+      "menuCounts": [
+        5
+      ],
+      "unknownForLevelsPy": [
+        "B",
+        "H",
+        "R",
+        "U"
+      ]
+    },
+    {
+      "file": "/workspace/messy-pot-issue72/docs/levels/drafts/redesign/1-5.json",
+      "id": "1-5",
+      "errors": [],
+      "warnings": [],
+      "notes": [],
+      "tables": {
+        "tables": 6,
+        "seats": 16,
+        "bySeats": {
+          "1": 2,
+          "2": 2,
+          "6": 1,
+          "4": 1
+        },
+        "chairTiles": 16,
+        "perScreenBySeats": {
+          "0": {
+            "1": 2,
+            "2": 1
+          },
+          "1": {
+            "6": 1,
+            "4": 1,
+            "2": 1
+          }
+        }
+      },
+      "menuCounts": [
+        6
+      ],
+      "unknownForLevelsPy": [
+        "B",
+        "H",
+        "R",
+        "U",
+        "V",
+        "X",
+        "_"
+      ]
+    },
+    {
+      "file": "/workspace/messy-pot-issue72/docs/levels/drafts/redesign/1-6.json",
+      "id": "1-6",
+      "errors": [],
+      "warnings": [
+        "大門→工作站 2 (0,3) 路上有瓶頸：擋住 (2,3)、(3,2)、(3,3)、(5,2) 其中任一格就到不了",
+        "大門→工作站 D (0,4) 路上有瓶頸：擋住 (1,3)、(2,3)、(3,2)、(3,3) 其中任一格就到不了",
+        "大門→工作站 S (0,5) 路上有瓶頸：擋住 (1,3)、(1,4)、(2,3)、(3,2) 其中任一格就到不了",
+        "大門→工作站 T (0,6) 路上有瓶頸：擋住 (1,3)、(1,4)、(1,5)、(2,3) 其中任一格就到不了",
+        "大門→工作站 8 (2,4) 路上有瓶頸：擋住 (2,3)、(3,2)、(3,3)、(5,2) 其中任一格就到不了",
+        "大門→工作站 C (2,5) 路上有瓶頸：擋住 (1,3)、(1,4)、(1,5)、(2,3) 其中任一格就到不了",
+        "大門→工作站 4 (3,0) 路上有瓶頸：擋住 (5,2)、(5,3)、(5,4) 其中任一格就到不了",
+        "大門→工作站 B (3,4) 路上有瓶頸：擋住 (5,4) 其中任一格就到不了",
+        "大門→工作站 C (4,0) 路上有瓶頸：擋住 (5,2)、(5,3)、(5,4) 其中任一格就到不了",
+        "大門→工作站 7 (4,3) 路上有瓶頸：擋住 (5,4) 其中任一格就到不了",
+        "大門→工作站 1 (5,0) 路上有瓶頸：擋住 (5,2)、(5,3)、(5,4) 其中任一格就到不了"
+      ],
+      "notes": [],
+      "tables": {
+        "tables": 6,
+        "seats": 16,
+        "bySeats": {
+          "4": 1,
+          "2": 2,
+          "1": 2,
+          "6": 1
+        },
+        "chairTiles": 16,
+        "perScreenBySeats": {
+          "0": {
+            "4": 1,
+            "2": 1
+          },
+          "1": {
+            "1": 2,
+            "2": 1,
+            "6": 1
+          }
+        }
+      },
+      "menuCounts": [
+        6,
+        6
+      ],
+      "unknownForLevelsPy": [
+        "B",
+        "H",
+        "R",
+        "U",
+        "V",
+        "X",
+        "_"
+      ]
+    },
+    {
+      "file": "/workspace/messy-pot-issue72/docs/levels/drafts/redesign/2-1.json",
+      "id": "2-1",
+      "errors": [],
+      "warnings": [],
+      "notes": [
+        "沒有內用座位：不檢查外場純 , 連通（窗口／路邊／攤位由玩家走出去送）"
+      ],
+      "tables": {
+        "tables": 0,
+        "seats": 0,
+        "bySeats": {},
+        "chairTiles": 0,
+        "perScreenBySeats": {}
+      },
+      "menuCounts": [
+        2
+      ],
+      "unknownForLevelsPy": []
+    },
+    {
+      "file": "/workspace/messy-pot-issue72/docs/levels/drafts/redesign/2-2.json",
+      "id": "2-2",
+      "errors": [],
+      "warnings": [],
+      "notes": [],
+      "tables": {
+        "tables": 2,
+        "seats": 4,
+        "bySeats": {
+          "2": 2
+        },
+        "chairTiles": 4,
+        "perScreenBySeats": {
+          "0": {
+            "2": 2
+          }
+        }
+      },
+      "menuCounts": [
+        3
+      ],
+      "unknownForLevelsPy": [
+        "A",
+        "_"
+      ]
+    },
+    {
+      "file": "/workspace/messy-pot-issue72/docs/levels/drafts/redesign/2-3.json",
+      "id": "2-3",
+      "errors": [],
+      "warnings": [
+        "大門→工作站 4 (0,1) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 A (0,2) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 G (0,4) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 C (0,5) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 D (0,6) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 3 (1,0) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 T (1,7) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 C (2,0) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 G (2,3) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 A (2,4) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 P (2,7) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 2 (3,0) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 G (3,3) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 P (3,7) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 G (4,0) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 A (4,7) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了",
+        "大門→工作站 1 (5,0) 路上有瓶頸：擋住 (6,4)、(7,4) 其中任一格就到不了"
+      ],
+      "notes": [],
+      "tables": {
+        "tables": 2,
+        "seats": 4,
+        "bySeats": {
+          "2": 2
+        },
+        "chairTiles": 4,
+        "perScreenBySeats": {
+          "0": {
+            "2": 2
+          }
+        }
+      },
+      "menuCounts": [
+        4
+      ],
+      "unknownForLevelsPy": [
+        "A",
+        "_",
+        "k"
+      ]
+    },
+    {
+      "file": "/workspace/messy-pot-issue72/docs/levels/drafts/redesign/2-4.json",
+      "id": "2-4",
+      "errors": [],
+      "warnings": [
+        "大門→工作站 P (10,0) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2) 其中任一格就到不了",
+        "大門→工作站 1 (10,7) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2)、(13,3) 其中任一格就到不了",
+        "大門→工作站 P (11,0) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2) 其中任一格就到不了",
+        "大門→工作站 C (11,7) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2)、(13,3) 其中任一格就到不了",
+        "大門→工作站 G (12,0) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2) 其中任一格就到不了",
+        "大門→工作站 G (12,2) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2) 其中任一格就到不了",
+        "大門→工作站 2 (12,7) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2)、(13,3) 其中任一格就到不了",
+        "大門→工作站 G (13,0) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2) 其中任一格就到不了",
+        "大門→工作站 G (13,2) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2) 其中任一格就到不了",
+        "大門→工作站 A (13,7) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2)、(13,3) 其中任一格就到不了",
+        "大門→工作站 D (14,0) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2) 其中任一格就到不了",
+        "大門→工作站 3 (14,7) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2)、(13,3) 其中任一格就到不了",
+        "大門→工作站 T (15,1) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2) 其中任一格就到不了",
+        "大門→工作站 G (15,3) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2) 其中任一格就到不了",
+        "大門→工作站 4 (15,5) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2)、(13,3) 其中任一格就到不了",
+        "大門→工作站 5 (15,6) 路上有瓶頸：擋住 (8,2)、(9,2)、(10,2)、(13,3) 其中任一格就到不了"
+      ],
+      "notes": [],
+      "tables": {
+        "tables": 3,
+        "seats": 8,
+        "bySeats": {
+          "2": 2,
+          "4": 1
+        },
+        "chairTiles": 8,
+        "perScreenBySeats": {
+          "0": {
+            "2": 2,
+            "4": 1
+          }
+        }
+      },
+      "menuCounts": [
+        5
+      ],
+      "unknownForLevelsPy": [
+        "A",
+        "_"
+      ]
+    },
+    {
+      "file": "/workspace/messy-pot-issue72/docs/levels/drafts/redesign/2-5.json",
+      "id": "2-5",
+      "errors": [],
+      "warnings": [],
+      "notes": [
+        "沒有內用座位：不檢查外場純 , 連通（窗口／路邊／攤位由玩家走出去送）"
+      ],
+      "tables": {
+        "tables": 0,
+        "seats": 0,
+        "bySeats": {},
+        "chairTiles": 0,
+        "perScreenBySeats": {}
+      },
+      "menuCounts": [
+        6
+      ],
+      "unknownForLevelsPy": [
+        "A",
+        "J",
+        "N",
+        "_"
+      ]
+    },
+    {
+      "file": "/workspace/messy-pot-issue72/docs/levels/drafts/redesign/2-6.json",
+      "id": "2-6",
+      "errors": [],
+      "warnings": [],
+      "notes": [],
+      "tables": {
+        "tables": 5,
+        "seats": 10,
+        "bySeats": {
+          "1": 2,
+          "4": 1,
+          "2": 2
+        },
+        "chairTiles": 10,
+        "perScreenBySeats": {
+          "1": {
+            "1": 2,
+            "4": 1,
+            "2": 2
+          }
+        }
+      },
+      "menuCounts": [
+        6,
+        6
+      ],
+      "unknownForLevelsPy": [
+        "A",
+        "X",
+        "_"
+      ]
+    }
+  ],
+  "cross": []
+}

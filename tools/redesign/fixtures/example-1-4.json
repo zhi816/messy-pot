@@ -1,0 +1,335 @@
+{
+  "id": "1-4",
+  "venue": "alley-diner",
+  "index": 4,
+  "name": "後巷廚房",
+  "size": [
+    23,
+    8
+  ],
+  "grid": [
+    "#1C2S=C##RC#L#3#####E##",
+    "4......=,,,,,,,,,,,,,H#",
+    "S..SC..=,hhh,hh,h,ht,H#",
+    "=......=,ttt,tt,t,,,,H#",
+    "S......,,hhh,hh,h,ht,,#",
+    "S..CS..=,,,,,,,,,,,,,,#",
+    "B......,,,,,,,,,,,,,,,#",
+    "#D=TS=C###W#U###56C#D##"
+  ],
+  "crates": {
+    "1": "wonton",
+    "2": "scallion",
+    "3": "cucumber",
+    "4": "noodle",
+    "5": "tofu",
+    "6": "century-egg"
+  },
+  "spawns": [
+    [
+      2,
+      3
+    ],
+    [
+      11,
+      1
+    ],
+    [
+      7,
+      4
+    ],
+    [
+      10,
+      6
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      8,
+      8
+    ],
+    [
+      7,
+      0,
+      16,
+      8
+    ]
+  ],
+  "doors": [
+    [
+      7,
+      4
+    ],
+    [
+      7,
+      6
+    ]
+  ],
+  "zones": [
+    {
+      "name": "廚房",
+      "cell": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "內用",
+      "cell": [
+        20,
+        4
+      ]
+    }
+  ],
+  "features": {
+    "wash": true,
+    "fire": false
+  },
+  "teaches": "第一次帶位，大組來時剛好沒大桌就是你的錯。四人：一人專職帶位兼收桌、一人做冷盤補冷藏櫃、兩人煮湯麵。差別：玩家決定客人坐哪，有四種桌型要取捨。",
+  "sharedSeam": {
+    "shared": "欄 x=7",
+    "cells": [
+      {
+        "at": [
+          7,
+          0
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          7,
+          1
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          7,
+          2
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          7,
+          3
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          7,
+          4
+        ],
+        "symbol": ",",
+        "role": "外場走道／門口"
+      },
+      {
+        "at": [
+          7,
+          5
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          7,
+          6
+        ],
+        "symbol": ",",
+        "role": "外場走道／門口"
+      },
+      {
+        "at": [
+          7,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      }
+    ]
+  },
+  "screenNames": [
+    {
+      "name": "廚房",
+      "screen": 0
+    },
+    {
+      "name": "內用",
+      "screen": 1
+    }
+  ],
+  "shape": "左右兩區：左邊後巷廚房，右邊內用大廳，冷盤和外場飲料都在內用區",
+  "drinks": {
+    "L": "winter-melon-tea"
+  },
+  "orderCycle": [
+    [
+      "winter-melon-tea"
+    ],
+    [
+      "wonton-soup"
+    ],
+    [
+      "cucumber-salad"
+    ],
+    [
+      "dry-noodles"
+    ],
+    [
+      "century-egg-tofu"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "tables": [
+    {
+      "kind": "solo",
+      "at": [
+        19,
+        2
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1
+    },
+    {
+      "kind": "long",
+      "at": [
+        9,
+        3
+      ],
+      "size": [
+        3,
+        1
+      ],
+      "seats": 6
+    },
+    {
+      "kind": "long",
+      "at": [
+        13,
+        3
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4
+    },
+    {
+      "kind": "round",
+      "at": [
+        16,
+        3
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    },
+    {
+      "kind": "solo",
+      "at": [
+        19,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1
+    }
+  ],
+  "seating": {
+    "mode": "player",
+    "merge": false,
+    "host": [
+      [
+        21,
+        1
+      ],
+      [
+        21,
+        2
+      ],
+      [
+        21,
+        3
+      ]
+    ],
+    "groups": {
+      "1": 0.25,
+      "2": 0.4,
+      "4": 0.25,
+      "6": 0.1
+    },
+    "queueMax": 3,
+    "maxGroups": 8,
+    "fitTipBonus": 0.1,
+    "dirtyLocks": true,
+    "queuePatience": {
+      "1": 1.4,
+      "other": 1.0
+    }
+  },
+  "soloRelief": true,
+  "sim": {
+    "levelSec": 240,
+    "arrivalIntervalSec": {
+      "1": 30,
+      "2": 20,
+      "3": 16,
+      "4": 13
+    },
+    "patienceSec": 85
+  },
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        70,
+        125,
+        230
+      ],
+      "fullScore": 300
+    },
+    "2": {
+      "thresholds": [
+        170,
+        275,
+        485
+      ],
+      "fullScore": 560
+    },
+    "3": {
+      "thresholds": [
+        260,
+        410,
+        715
+      ],
+      "fullScore": 815
+    },
+    "4": {
+      "thresholds": [
+        375,
+        570,
+        875
+      ],
+      "fullScore": 1065
+    }
+  },
+  "example": true
+}

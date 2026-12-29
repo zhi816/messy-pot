@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-"""巷口小館＋早安早餐店 第三版重設計草稿：地圖／幾何檢查（只用標準函式庫）。
+"""巷口小館＋早安早餐店 第三版草稿：地圖／幾何檢查（只用標準函式庫）。
 
-  python3 tools/redesign/check_maps.py                          # 檢查 docs/levels/drafts/redesign/*.json
-  python3 tools/redesign/check_maps.py tools/redesign/fixtures/*.json
-  python3 tools/redesign/check_maps.py --json out.json [檔案…]
+  python3 tools/redesign/check_maps.py                          # docs/levels/drafts/redesign/*.json
+  python3 tools/redesign/check_maps.py tools/redesign/fixtures/*.json --json out.json
 
-草稿格式對齊架構師 part3-architecture.md 第 3～5 節；規則在 tools/redesign/rules.json。
-有錯誤時以非 0 結束。
-
-命名注意：tables[].kind == "banquet" 是 4 人桌；關卡的 "banquet" 區塊是 1-6 的「辦桌」事件。
+規則在 tools/redesign/rules.json。有錯誤時以非 0 結束。
+命名：4 人桌與 6 人桌的 kind 都是 long，桌型統計依 seats（1/2/4/6）。1-6 辦桌事件欄位是 feast。
 """
 import json, pathlib, sys
 from collections import deque
@@ -17,7 +14,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 DRAFTS = ROOT / 'docs' / 'levels' / 'drafts' / 'redesign'
 RULES = json.loads((HERE / 'rules.json').read_text(encoding='utf-8'))
+RECIPES = json.loads((HERE / 'inputs' / 'recipes-v3.json').read_text(encoding='utf-8'))['recipes']
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+IDS = [f'{a}-{b}' for a in (1, 2) for b in range(1, 7)]
 
 
 def near(p):
@@ -46,6 +45,16 @@ def xy(p):
     return f'({p[0]},{p[1]})'
 
 
+def feast_of(lv):
+    """辦桌事件：正式欄位 feast；也接受舊名 banquet（只有在它是物件而且有 courses 時）。"""
+    if isinstance(lv.get('feast'), dict):
+        return lv['feast']
+    b = lv.get('banquet')
+    if isinstance(b, dict) and 'courses' in b:
+        return b
+    return None
+
+
 class Level:
     def __init__(s, lv, rules, label=None):
         s.lv = lv; s.r = rules; s.sym = rules['symbols']
@@ -55,6 +64,7 @@ class Level:
         s.at = {(x, y): c for y, row in enumerate(s.g) for x, c in enumerate(row)}
         s.errors = []; s.warns = []; s.notes = []
         s.table_summary = {}; s.menu_counts = []; s.unknown_for_levels_py = []
+        s.tables = []
 
     def of(s, chars):
         chars = set(chars)
@@ -71,14 +81,13 @@ class Level:
         return [(0, 0, s.W, s.H)]
 
     def screen_of(s, p):
-        # 共用欄／列上的格子算第一個包含它的畫面
-        for i, (x, y, w, h) in enumerate(s.screens()):
-            if x <= p[0] < x + w and y <= p[1] < y + h: return i
+        for i, s4 in enumerate(s.screens()):
+            if len(s4) == 4 and s4[0] <= p[0] < s4[0] + s4[2] and s4[1] <= p[1] < s4[1] + s4[3]:
+                return i
         return None
 
 
 def find_tables(L):
-    """回傳桌子清單。優先用 tables[]；沒寫時由相連的 t 自動分桌並用椅子數推桌型。"""
     lv = L.lv
     tcells = L.of(L.sym['table'])
     chairs = L.of(L.sym['chair'])
@@ -87,16 +96,15 @@ def find_tables(L):
     if lv.get('tables'):
         claimed = set()
         for i, t in enumerate(lv['tables']):
-            (x, y) = t['at']; (w, h) = t.get('size', [1, 1])
+            x, y = t['at']; w, h = t.get('size', [1, 1])
             cells = [(x + a, y + b) for b in range(h) for a in range(w)]
             bad = [c for c in cells if c not in tcells]
             if bad:
                 L.errors.append(f'tables[{i}] {xy((x, y))} 範圍內有不是桌面 t 的格子 {xy(bad[0])}')
-            dup = [c for c in cells if c in claimed]
-            if dup:
-                L.errors.append(f'tables[{i}] 和另一張桌子重疊在 {xy(dup[0])}')
+            if [c for c in cells if c in claimed]:
+                L.errors.append(f'tables[{i}] 和另一張桌子重疊')
             claimed |= set(cells)
-            out.append({'i': i, 'kind': t.get('kind'), 'cells': cells, 'size': [w, h], 'seatsDeclared': t.get('seats')})
+            out.append({'i': i, 'kind': t.get('kind'), 'cells': cells, 'seats': t.get('seats'), 'feastTable': bool(t.get('feastTable'))})
         miss = sorted(tcells - claimed)
         if miss:
             L.errors.append(f'地圖上有 {len(miss)} 格桌面 t 不屬於任何 tables[]，例如 {xy(miss[0])}')
@@ -104,8 +112,7 @@ def find_tables(L):
         rest = set(tcells)
         while rest:
             z = sorted(flood([min(rest)], rest)); rest -= set(z)
-            out.append({'i': len(out), 'kind': None, 'cells': z, 'size': None, 'seatsDeclared': None, 'inferred': True})
-    # 椅子歸屬
+            out.append({'i': len(out), 'kind': None, 'cells': z, 'seats': None, 'feastTable': False})
     for t in out:
         t['chairs'] = []
     for c in sorted(chairs):
@@ -121,24 +128,87 @@ def find_tables(L):
         w = max(xs) - min(xs) + 1; h = max(ys) - min(ys) + 1
         n = len(t['chairs'])
         if t['kind'] is None:
-            guess = [k for k, v in kinds.items() if v['chairs'] == n and ([w, h] in v['sizes'] or len(t['cells']) == v['sizes'][0][0] * v['sizes'][0][1])]
-            t['kind'] = guess[0] if len(guess) == 1 else None
-            if t['kind'] is None:
-                L.errors.append(f'桌子 {xy(t["cells"][0])}（{w}×{h}，{n} 張椅子）推不出桌型，請在 tables[] 寫 kind')
+            guess = [(k, int(sz)) for k, v in kinds.items() for sz, spec in v.items()
+                     if spec['chairs'] == n and sorted([w, h]) == sorted(spec['tiles'])]
+            if len(guess) == 1:
+                t['kind'], t['seats'] = guess[0]
+                L.notes.append(f'桌子 {xy(t["cells"][0])} 未寫 tables[]，依 {w}×{h}＋{n} 椅推定為 {t["kind"]} {t["seats"]} 人')
             else:
-                L.notes.append(f'桌子 {xy(t["cells"][0])} 未寫 tables[]，依 {w}×{h}＋{n} 椅推定為 {t["kind"]}')
-        spec = kinds.get(t['kind'])
-        if t['kind'] is not None and not spec:
-            L.errors.append(f'桌子 {xy(t["cells"][0])} 桌型不認識：{t["kind"]}（可用 {"、".join(kinds)}）'); spec = None
-        t['seats'] = spec['seats'] if spec else 0
-        if spec:
-            if sorted([w, h]) != sorted(spec['sizes'][0]) and [w, h] not in spec['sizes']:
-                L.errors.append(f'{t["kind"]} 桌 {xy(t["cells"][0])} 桌面 {w}×{h}，應為 {spec["sizes"]}')
-            if n != spec['chairs']:
-                L.errors.append(f'{t["kind"]}（{spec["seats"]} 人）桌 {xy(t["cells"][0])} 實際椅子 {n} 張，應為 {spec["chairs"]} 張')
-            if t['seatsDeclared'] is not None and t['seatsDeclared'] != spec['seats']:
-                L.errors.append(f'{t["kind"]} 桌 {xy(t["cells"][0])} seats 寫 {t["seatsDeclared"]}，應為 {spec["seats"]}')
+                L.errors.append(f'桌子 {xy(t["cells"][0])}（{w}×{h}，{n} 張椅子）推不出桌型，請在 tables[] 寫 kind 與 seats')
+                t['seats'] = 0
+                continue
+        kind = t['kind']
+        if kind not in kinds:
+            L.errors.append(f'桌子 {xy(t["cells"][0])} 桌型不認識：{kind}（可用 solo、round、long）')
+            t['seats'] = t['seats'] or 0
+            continue
+        seats = t['seats']
+        if seats is None:
+            opts = list(kinds[kind])
+            if len(opts) == 1:
+                seats = int(opts[0])
+            else:
+                seats = n if str(n) in kinds[kind] else None
+            t['seats'] = seats
+        if seats is None or str(seats) not in kinds[kind]:
+            L.errors.append(f'{kind} 桌 {xy(t["cells"][0])} 的 seats {t["seats"]} 不對（{kind} 可為 {"、".join(kinds[kind])} 人）')
+            t['seats'] = 0
+            continue
+        spec = kinds[kind][str(seats)]
+        if sorted([w, h]) != sorted(spec['tiles']):
+            L.errors.append(f'{seats} 人 {kind} 桌 {xy(t["cells"][0])} 桌面 {w}×{h}，應為 {spec["tiles"][0]}×{spec["tiles"][1]}')
+        if n != spec['chairs']:
+            L.errors.append(f'{seats} 人 {kind} 桌 {xy(t["cells"][0])} 實際椅子 {n} 張，應為 {spec["chairs"]} 張')
+        if t['feastTable'] and L.id != '1-6':
+            L.errors.append(f'辦桌桌只能在 1-6，出現在 {L.id}')
     return out
+
+
+def menu_phases(lv):
+    """回傳每個時段的品項集合。優先用 orderCycle（企劃算法：orderCycle 裡不同品項數），半場換菜用 change.orderCycle 或 menu.swapItems。"""
+    if lv.get('orderCycle'):
+        phases = [{r for o in lv['orderCycle'] for r in o}]
+        ch = lv.get('change') or {}
+        if ch.get('orderCycle'):
+            phases.append({r for o in ch['orderCycle'] for r in o})
+        elif isinstance(lv.get('menu'), dict) and lv['menu'].get('swapItems'):
+            phases.append(set(lv['menu']['swapItems']))
+        return phases
+    m = lv.get('menu')
+    if isinstance(m, dict):
+        ph = [set(m.get('items', []))]
+        if m.get('swapItems'): ph.append(set(m['swapItems']))
+        return ph
+    if isinstance(m, list):
+        return [{d['id'] if isinstance(d, dict) else d for d in m}]
+    return [set()]
+
+
+def negated(text, word, markers):
+    i = 0
+    hits = []
+    while True:
+        j = text.find(word, i)
+        if j < 0: break
+        ctx = text[max(0, j - 8): j + len(word) + 8]
+        hits.append(not any(mk in ctx for mk in markers))
+        i = j + len(word)
+    return hits
+
+
+def seam_info(L):
+    scr = L.screens()
+    if len(scr) < 2 or any(len(s) != 4 for s in scr):
+        return None
+    a, b = scr[0], scr[1]
+    both = [(x, y) for (x, y) in L.at if all(s[0] <= x < s[0] + s[2] and s[1] <= y < s[1] + s[3] for s in (a, b))]
+    if not both:
+        return {'shared': None, 'cells': []}
+    xs = sorted({p[0] for p in both}); ys = sorted({p[1] for p in both})
+    axis = f'欄 x={xs[0]}' if len(xs) == 1 else (f'列 y={ys[0]}' if len(ys) == 1 else '重疊區')
+    names = {'=': '出餐檯／傳遞檯', 'X': '樓梯', '.': '走道／門口', ',': '外場走道／門口', '#': '牆', 'V': '送菜梯', '_': '店外'}
+    cells = [{'at': [x, y], 'symbol': L.at[(x, y)], 'role': names.get(L.at[(x, y)], '站點 ' + L.at[(x, y)])} for x, y in sorted(both, key=lambda p: (p[1], p[0]))]
+    return {'shared': axis, 'cells': cells}
 
 
 def check_level(lv, rules=RULES, label=None):
@@ -151,22 +221,27 @@ def check_level(lv, rules=RULES, label=None):
         L.errors.append(f'不是矩形：每列長度不同 {[len(r) for r in g]}'); return L
     if 'size' in lv and list(lv['size']) != [L.W, L.H]:
         L.errors.append(f'size {lv["size"]} 和 grid {L.W}×{L.H} 不符')
+    example = bool(lv.get('example')) or L.id.startswith('example')
+    partial = bool(lv.get('partial'))
 
     known = set(sym['known'])
-    unknown = sorted({c for c in L.at.values() if c not in known})
-    for c in unknown:
+    for c in sorted({c for c in L.at.values() if c not in known}):
         L.errors.append(f'不認識的符號 {c!r}：' + '、'.join(xy(p) for p, k in sorted(L.at.items(), key=lambda a: (a[0][1], a[0][0])) if k == c))
     L.unknown_for_levels_py = sorted({c for c in L.at.values() if c not in set(sym['catalogKnown'])})
 
-    # 畫面
+    # 畫面與每關上限
     scr = L.screens()
-    mx, my = rules['screen']['maxW'], rules['screen']['maxH']
+    limits = rules['screenLimits'].get(L.id)
     for i, s4 in enumerate(scr):
         if len(s4) != 4:
             L.errors.append(f'screens[{i}] 要是 [x, y, w, h]'); continue
-        x, y, w, h = s4
-        if w > mx or h > my:
-            L.errors.append(f'畫面 {i + 1} {w}×{h} 超過單畫面 {mx}×{my} 格（667×325 每格 ≥40px）')
+        w, h = s4[2], s4[3]
+        if w > rules['screen']['maxW'] or h > rules['screen']['maxH']:
+            L.errors.append(f'畫面 {i + 1} {w}×{h} 超過單畫面 {rules["screen"]["maxW"]}×{rules["screen"]["maxH"]} 格')
+        if limits and not example:
+            lim = limits[i] if i < len(limits) else limits[-1]
+            if w > lim[0] or h > lim[1]:
+                L.errors.append(f'{L.id} 畫面 {i + 1} {w}×{h} 超過本關上限 {lim[0]}×{lim[1]}')
     covered = set()
     for s4 in scr:
         if len(s4) == 4:
@@ -176,8 +251,12 @@ def check_level(lv, rules=RULES, label=None):
     if missing:
         L.errors.append(f'有 {len(missing)} 格不在任何畫面裡，例如 {xy(missing[0])}')
     need = rules['splitScreenLevels'].get(L.id)
-    if need and len(scr) < need and not lv.get('example'):
+    if need and len(scr) < need and not example:
         L.errors.append(f'{L.id} 應分成 {need} 個畫面，screens 只有 {len(scr)} 個')
+    if len(scr) >= 2:
+        L.seam = seam_info(L)
+        if lv.get('sharedSeam') is None and not example:
+            L.warns.append('分畫面關卡建議寫 sharedSeam（共用列／欄與每格用途）')
 
     walk = L.of(sym['walkable'])
     aisle = L.of(sym['fohAisle'])
@@ -209,23 +288,23 @@ def check_level(lv, rules=RULES, label=None):
             L.report('stationReachable', f'工作站 {L.at[p]} {xy(p)} 從門口走不到')
 
     tables = find_tables(L)
-
-    # 外場純 , 連通：從大門旁的 , 出發；其他畫面從樓梯 X 旁的 , 出發
-    waiting_all = L.of(sym['waiting'])
-    entry = aisle | waiting_all | L.of(sym['stairs'])
-    # 大門可以先經過候位格 H 或樓梯再踏上 ,
-    foh_src = {n for d in doors for n in near(d) if n in entry}
-    foh_src = flood(foh_src, entry) & aisle | (foh_src & aisle)
-    if len(scr) > 1 or L.of(sym['stairs']):
-        for xx in L.of(sym['stairs']):
-            foh_src |= {n for n in near(xx) if n in aisle}
-    # 兩區左右相連：內用區若沒有自己的大門，從共用出餐檯旁的 , 或跨區走道格起算
-    if len(scr) > 1 and not foh_src:
-        foh_src = set()
-    foh_reach = flood(foh_src, aisle)
+    L.tables = tables
     chairs = L.of(sym['chair'])
-    if chairs or aisle:
-        if doors and aisle and chairs and not foh_src:
+
+    def access(cells):
+        return {n for c in cells for n in near(c) if n in walk}
+
+    # 外場純 , 連通：只對有內用座位的關卡要求；早餐窗口／路邊／攤位關卡玩家可以走出店外，沒有椅子時不檢查
+    if chairs:
+        waiting_all = L.of(sym['waiting'])
+        entry = aisle | waiting_all | L.of(sym['stairs'])
+        foh_src = {n for d in doors for n in near(d) if n in entry}
+        foh_src = (flood(foh_src, entry) & aisle) | (foh_src & aisle)
+        if len(scr) > 1 or L.of(sym['stairs']):
+            for xx in L.of(sym['stairs']):
+                foh_src |= {n for n in near(xx) if n in aisle}
+        foh_reach = flood(foh_src, aisle)
+        if doors and aisle and not foh_src:
             L.report('fohPureAisle', '大門 E（或樓梯 X）旁邊沒有外場走道 ,')
         for c in sorted(chairs):
             if not any(n in foh_reach for n in near(c)):
@@ -233,15 +312,14 @@ def check_level(lv, rules=RULES, label=None):
         iso = sorted(aisle - foh_reach)
         if iso and foh_src:
             L.report('fohPureAisle', f'外場 , 有 {len(iso)} 格和大門的外場不相連，例如 {xy(iso[0])}')
+    elif L.id in rules.get('breakfastWalkOutLevels', []) or not aisle:
+        L.notes.append('沒有內用座位：不檢查外場純 , 連通（窗口／路邊／攤位由玩家走出去送）')
 
-    def access(cells):
-        return {n for c in cells for n in near(c) if n in walk}
-
-    def chokes(targets, sources):
+    # 兩條路：桌子是錯誤、不豁免；工作站只提醒，且工作站唯一的站立格不算
+    def chokes(targets, sources, exempt=frozenset()):
         bad = []
-        # 大門只有一格寬時，門內第一格本來就必經，不算「只有一條路」
         threshold = sources if len(sources) == 1 else set()
-        for v in sorted(walk - threshold):
+        for v in sorted(walk - threshold - set(exempt)):
             src = sources - {v}; tgt = targets - {v}
             if not src or not tgt or not (flood(src, walk, {v}) & tgt):
                 bad.append(v)
@@ -256,21 +334,22 @@ def check_level(lv, rules=RULES, label=None):
             L.errors.append(f'大門走不到桌子 {xy(t["cells"][0])}'); continue
         bad = chokes(acc, door_adj)
         if bad:
-            L.report('twoRoutesToTables', f'大門→{t["kind"]} 桌 {xy(t["cells"][0])} 只有一條路：擋住 {"、".join(xy(b) for b in bad[:4])} 其中任一格就到不了')
+            L.report('twoRoutesToTables', f'大門→{t["seats"]} 人桌 {xy(t["cells"][0])} 只有一條路：擋住 {"、".join(xy(b) for b in bad[:4])} 其中任一格就到不了')
     for p in sorted(stations):
         acc = access([p])
         if not acc or not door_adj or not (reach_all & acc) or L.at[p] == '=':
             continue
-        bad = chokes(acc, door_adj)
+        exempt = acc if len(acc) == 1 else frozenset()
+        bad = chokes(acc, door_adj, exempt)
         if bad:
-            L.report('twoRoutesToStations', f'大門→工作站 {L.at[p]} {xy(p)} 只有一條路：擋住 {"、".join(xy(b) for b in bad[:4])} 其中任一格就到不了')
+            L.report('twoRoutesToStations', f'大門→工作站 {L.at[p]} {xy(p)} 路上有瓶頸：擋住 {"、".join(xy(b) for b in bad[:4])} 其中任一格就到不了')
 
     # 候位區
     seating = lv.get('seating') or {}
     mode = seating.get('mode') or rules['seatingMode'].get(L.id)
     hosting = mode == 'player'
     waiting = L.of(sym['waiting'])
-    if hosting:
+    if hosting and not partial:
         if not waiting:
             L.errors.append('帶位關卡（seating.mode=player）門口要有候位區 H')
         elif doors and not any(abs(a[0] - d[0]) + abs(a[1] - d[1]) <= 2 for a in waiting for d in doors):
@@ -285,8 +364,7 @@ def check_level(lv, rules=RULES, label=None):
             src = {n for wq in waiting for n in near(wq) if n in rest}
         reach = flood(src, rest)
         for t in tables:
-            acc0 = access(t['cells'] + t['chairs'])
-            acc = acc0 - waiting
+            acc0 = access(t['cells'] + t['chairs']); acc = acc0 - waiting
             if (reach_all & acc0) and not (acc and reach & acc):
                 L.report('waitingOffMainAisle', f'候位區佔住主要走道：拿掉候位區 H 後到不了桌子 {xy(t["cells"][0])}')
         for p in sorted(stations):
@@ -294,85 +372,118 @@ def check_level(lv, rules=RULES, label=None):
             if (reach_all & acc0) and not (acc and reach & acc):
                 L.report('waitingOffMainAisle', f'候位區佔住主要走道：拿掉候位區 H 後到不了工作站 {L.at[p]} {xy(p)}')
 
-    # seating 規則
+    # seating
     exp_mode = rules['seatingMode'].get(L.id)
     if seating:
-        if exp_mode and seating.get('mode') != exp_mode:
+        if exp_mode and seating.get('mode') != exp_mode and not example:
             L.errors.append(f'{L.id} 的 seating.mode 應為 "{exp_mode}"，現在是 {seating.get("mode")!r}')
         if seating.get('merge') not in (False, None):
             L.errors.append('不做併桌：seating.merge 必須是 false')
         if hosting and seating.get('dirtyLocks') is not True:
             L.errors.append('帶位關卡 seating.dirtyLocks 必須是 true（髒桌不能帶位）')
-        present = {t['seats'] for t in tables if t['seats']}
+        seat_sizes = [t['seats'] for t in tables if t['seats']]
         for k in (seating.get('groups') or {}):
-            if int(k) not in present and not (int(k) == 3 and 4 in present):
-                L.errors.append(f'seating.groups 有 {k} 人組，但本關沒有坐得下的桌型（本關座位 {[s for s in sorted(present)]}）')
-    elif exp_mode and not lv.get('example') and not lv.get('partial'):
+            if seat_sizes and not any(sz >= int(k) for sz in seat_sizes):
+                L.errors.append(f'seating.groups 有 {k} 人組，但本關沒有坐得下的桌子（座位 {sorted(set(seat_sizes))}）')
+    elif exp_mode and not example and not partial:
         L.warns.append(f'沒有 seating 區塊（應寫 mode "{exp_mode}"）')
 
-    # 食材箱
+    # 菜單與 orderCycle
+    phases = menu_phases(lv)
+    cap = rules['menu']['maxSimultaneous']
+    for i, ph in enumerate(phases):
+        if len(ph) > cap:
+            L.errors.append(f'{"半場後" if i else "同時"}在賣 {len(ph)} 樣（飲料也算），超過 {cap} 樣')
+    L.menu_counts = [len(p) for p in phases]
+    all_items = set().union(*phases) if phases else set()
+    recipes = dict(RECIPES); recipes.update(lv.get('recipes', {}))
+    for it in sorted(all_items):
+        if it not in recipes:
+            L.errors.append(f'菜單品項 {it} 沒有食譜')
+
+    # 食材箱：一箱一種、都要用到
     crates = lv.get('crates', {})
-    menu = lv.get('menu')
+    need_items = set()
+    for it in all_items:
+        for part in (recipes.get(it) or {}).get('parts', []):
+            if part.get('item'): need_items.add(part['item'])
+    crate_items = {}
     for k, v in crates.items():
         if isinstance(v, list):
             if len(v) != 1: L.errors.append(f'食材箱 {k} 放了 {len(v)} 種食材 {v}，一個箱子只能放一種')
+            v = v[0] if v else None
         elif not isinstance(v, str):
             L.errors.append(f'食材箱 {k} 內容格式不對：{v!r}')
-    vals = [v[0] if isinstance(v, list) and v else v for v in crates.values()]
-    dup = sorted({v for v in vals if isinstance(v, str) and vals.count(v) > 1})
-    if dup:
-        L.warns.append(f'同一種食材放在多個箱子：{"、".join(dup)}')
+        crate_items[k] = v
+    vals = list(crate_items.values())
+    for v in sorted({v for v in vals if isinstance(v, str) and vals.count(v) > 1}):
+        L.warns.append(f'同一種食材放在多個箱子：{v}')
     for p, c in sorted(L.at.items()):
         if c.isdigit() and c not in crates:
             L.errors.append(f'食材箱 {c} {xy(p)} 沒有在 crates 定義')
     for k in crates:
         if k not in L.at.values():
-            L.warns.append(f'crates 定義了 {k}，但地圖上沒有這個箱子')
+            (L.errors if RULES.get('checks', {}).get('unusedCrate', 'error') == 'error' else L.warns).append(f'crates 定義了 {k}，但地圖上沒有這個箱子（用不到的箱子）')
+    if all_items and not partial:
+        for k, v in sorted(crate_items.items()):
+            if v and v not in need_items:
+                L.report('unusedCrate', f'食材箱 {k}（{v}）沒有任何菜單用到')
+        for it in sorted(need_items):
+            if it not in vals:
+                L.errors.append(f'菜單需要食材 {it}，但沒有食材箱放它')
+        # 烹飪站是否用得到
+        used_steps = set()
+        drink_stations = set()
+        for it in all_items:
+            rc = recipes.get(it) or {}
+            for part in rc.get('parts', []):
+                used_steps |= set(part.get('steps', []))
+                if part.get('station'): drink_stations.add(part['station'])
+        step_station = {'chop': {'C'}, 'boil': {'S'}, 'stirfry': {'K'}, 'grill': {'G'}, 'fry': {'F'},
+                        'bake': {'O', 'G'}, 'assemble': {'A', 'C'}, 'pour': drink_stations or {'L', 'M'}}
+        useful = set()
+        for st in used_steps:
+            useful |= step_station.get(st, set())
+        for p, c in sorted(L.at.items()):
+            if c in sym['cookingStations'] and c not in useful:
+                L.report('unusedCookingStation', f'烹飪站 {c} {xy(p)} 沒有任何菜單步驟用到')
 
-    # 菜單：同時在賣 ≤ 6（飲料也算）
-    cap = rules['menu']['maxSimultaneous']
-    if isinstance(menu, dict):
-        items = list(menu.get('items', []))
-        if menu.get('max', cap) != cap:
-            L.warns.append(f'menu.max 寫 {menu.get("max")}，規則是 {cap}')
-        after = menu.get('swapItems')
-        phases = [items] + ([list(after)] if after else [])
-        if menu.get('swapAtSec') and not after:
-            L.notes.append('menu.swapAtSec 有寫但沒有 swapItems，半場後品項以 items 計')
-    elif isinstance(menu, list):
-        phases = [[d['id'] if isinstance(d, dict) else d for d in menu]]
-    else:
-        phases = [sorted({r for o in lv.get('orderCycle', []) for r in o})]
-        if lv.get('orderCycle'):
-            L.notes.append('沒有 menu 區塊，改用 orderCycle 計數')
-    for i, ph in enumerate(phases):
-        if len(set(ph)) > cap:
-            L.errors.append(f'{"半場後" if i else "同時"}在賣 {len(set(ph))} 樣（飲料也算），超過 {cap} 樣')
-    L.menu_counts = [len(set(p)) for p in phases]
-
-    # 禁用符號、擺放位置與文字
+    # 禁用符號、擺放與文字
     fb = rules['forbidden']
     for c, why in fb['symbolsAnywhere'].items():
         if c in L.at.values():
             L.errors.append(f'地圖上有 {c}：{why}')
-    for c, allowed in sym['symbolOnlyIn'].items():
-        if c in L.at.values() and L.id not in allowed and not L.id.startswith('example'):
-            L.report('symbolPlacement', f'符號 {c} 只能用在 {"、".join(allowed)}，但出現在 {L.id}')
-    text = json.dumps({k: v for k, v in lv.items() if k != 'tables'}, ensure_ascii=False)
-    for word, why in fb['textAnywhere'].items():
-        if word in text:
-            L.errors.append(f'草稿出現「{word}」：{why}')
-    for blk, allowed in fb['blocksOnlyIn'].items():
-        if blk in lv and L.id not in allowed and not L.id.startswith('example'):
-            L.errors.append(f'"{blk}" 區塊只能出現在 {"、".join(allowed)}，但出現在 {L.id}')
-    if 'banquet' in lv and '辦桌' not in text and L.id == '1-6':
-        L.notes.append('1-6 有 banquet 區塊（辦桌事件）')
-    if '辦桌' in text and L.id not in fb['banquetEventOnlyIn'] and not L.id.startswith('example'):
+    if not example:
+        for c, allowed in sym['symbolOnlyIn'].items():
+            if c in L.at.values() and L.id not in allowed:
+                L.report('symbolPlacement', f'符號 {c} 只能用在 {"、".join(allowed)}，但出現在 {L.id}')
+        for c, banned in sym.get('symbolForbiddenIn', {}).items():
+            if c in L.at.values() and L.id in banned:
+                L.report('symbolPlacement', f'{L.id} 不放 {c}（企劃：巷口沒有炒菜）')
+    # 文字：只看說明類欄位，否定句（例如「方案 B 已刪除」「不做併桌」）不算
+    text_fields = {k: v for k, v in lv.items() if k in ('name', 'teaches', 'notes', 'note', 'comment', 'comments', 'design', 'plan', 'description') or k.startswith('_')}
+    text = json.dumps(text_fields, ensure_ascii=False) + ' ' + str(lv.get('plan', ''))
+    for word in fb['mergeWords']:
+        if any(negated(text, word, fb['negationMarkers'])) or lv.get('mergeTables'):
+            L.errors.append(f'草稿出現「{word}」：不做併桌')
+    for word in fb['planBWords']:
+        if any(negated(text, word, fb['negationMarkers'])) or str(lv.get('plan', 'A')).upper() == 'B':
+            L.errors.append(f'草稿出現「{word}」：方案 B 已刪除')
+    if seating.get('merge') not in (False, None):
+        pass
+    feast = feast_of(lv)
+    if 'banquet' in lv and feast is lv.get('banquet'):
+        L.warns.append('辦桌事件用了舊欄名 banquet，正式欄名是 feast')
+    if feast is not None and L.id not in fb['feastOnlyIn'] and not example:
+        L.errors.append(f'辦桌事件 feast 只能在 1-6，出現在 {L.id}')
+    if 'feast' in json.dumps(text_fields, ensure_ascii=False):
+        pass
+    if '辦桌' in text and L.id != '1-6' and not example:
         L.errors.append(f'「辦桌」只能出現在 1-6，但出現在 {L.id}')
-    if lv.get('mergeTables') or (lv.get('features') or {}).get('mergeTables'):
-        L.errors.append('不做併桌，草稿不能開啟併桌')
-    if str(lv.get('plan', 'A')).upper() == 'B':
-        L.errors.append('方案 B 已刪除，草稿不能用方案 B')
+    if 'curb' in lv and L.id != '2-3' and not example:
+        L.errors.append(f'curb 只能在 2-3，出現在 {L.id}')
+    if 'bell' in lv and L.id != '2-5' and not example:
+        L.errors.append(f'bell 只能在 2-5，出現在 {L.id}')
     if 'curb' in lv:
         ks = L.of('k')
         for c in lv['curb'].get('cells', []):
@@ -382,39 +493,96 @@ def check_level(lv, rules=RULES, label=None):
         for c in lv['bell'].get('stall', []):
             if L.at.get(tuple(c)) != 'J':
                 L.errors.append(f'bell.stall {xy(c)} 在地圖上不是 J')
+        for c in lv['bell'].get('prep', []):
+            if L.at.get(tuple(c)) != sym['prep']:
+                L.errors.append(f'bell.prep {xy(c)} 在地圖上不是 {sym["prep"]}')
+        if not lv['bell'].get('prep') and sym['prep'] not in L.at.values() and not example:
+            L.warns.append('2-5 沒有備餐檯 N（bell.prep）')
 
-    # 各關桌數／座位
+    # 桌數／座位
     lr = rules['levelRules'].get(L.id, {})
-    seats = sum(t['seats'] for t in tables)
+    seats = sum(t['seats'] or 0 for t in tables)
     counts = {}
     for t in tables:
-        counts[t['kind'] or '?'] = counts.get(t['kind'] or '?', 0) + 1
-    L.table_summary = {'tables': len(tables), 'seats': seats, 'kinds': counts,
-                       'chairTiles': sum(len(t['chairs']) for t in tables),
-                       'perScreen': {}}
+        key = str(t['seats'])
+        counts[key] = counts.get(key, 0) + 1
+    per_screen = {}
     for t in tables:
-        si = L.screen_of(t['cells'][0])
-        L.table_summary['perScreen'][str(si)] = L.table_summary['perScreen'].get(str(si), 0) + 1
-    partial = bool(lv.get('partial'))
-    if not partial:
+        si = str(L.screen_of(t['cells'][0]))
+        per_screen.setdefault(si, {})
+        per_screen[si][str(t['seats'])] = per_screen[si].get(str(t['seats']), 0) + 1
+    L.table_summary = {'tables': len(tables), 'seats': seats, 'bySeats': counts,
+                       'chairTiles': sum(len(t['chairs']) for t in tables), 'perScreenBySeats': per_screen}
+    if not partial and not example:
         if 'minTables' in lr and len(tables) < lr['minTables']:
             L.errors.append(f'{L.id} 至少 {lr["minTables"]} 桌，現在 {len(tables)} 桌')
         if 'minSeats' in lr and seats < lr['minSeats']:
             L.errors.append(f'{L.id} 至少 {lr["minSeats"]} 位，現在 {seats} 位')
-        for k, n in lr.get('kindCountsAtLeast', {}).items():
+        for k, n in lr.get('seatCountsAtLeast', {}).items():
             if counts.get(k, 0) < n:
-                L.errors.append(f'{L.id} 需要至少 {k}×{n}，現在 {counts.get(k, 0)}')
-        if lr.get('allFourKinds'):
-            miss = [k for k in ('solo', 'round', 'banquet', 'big-round') if not counts.get(k)]
+                L.errors.append(f'{L.id} 需要至少 {k} 人桌×{n}，現在 {counts.get(k, 0)}')
+        if lr.get('allFourSeatSizes'):
+            miss = [k for k in ('1', '2', '4', '6') if not counts.get(k)]
             if miss:
-                L.errors.append(f'{L.id} 四種桌型都要有，缺 {"、".join(miss)}')
+                L.errors.append(f'{L.id} 四種桌型都要有，缺 {"、".join(miss)} 人桌')
         if lr.get('tablesOnEveryScreen') and len(scr) >= 2:
-            if len([k for k in L.table_summary['perScreen'] if k != 'None']) < len(scr):
-                L.errors.append(f'{L.id} 樓上樓下都要有桌子（各畫面桌數 {L.table_summary["perScreen"]}）')
+            if len([k for k in per_screen if k != 'None']) < len(scr):
+                L.errors.append(f'{L.id} 樓上樓下都要有桌子（各畫面 {per_screen}）')
     sp = [tuple(p) for p in lv.get('spawns', [])]
     if sp and (len(set(sp)) != 4 or any(p not in walk for p in sp)):
         L.warns.append('spawns 建議 4 個不同的可走地板格')
     return L
+
+
+def signature(L):
+    """版面特徵：每種符號的相對位置分布，用來比較兩關是否太像。"""
+    feats = {}
+    for (x, y), c in L.at.items():
+        feats.setdefault(c, []).append((x / max(1, L.W - 1), y / max(1, L.H - 1)))
+    return feats
+
+
+def similarity(a, b):
+    fa, fb = signature(a), signature(b)
+    keys = set(fa) | set(fb)
+    inter = union = 0.0
+    for k in keys:
+        na, nb = len(fa.get(k, [])), len(fb.get(k, []))
+        # 以符號數量比例 + 重心距離比較
+        inter += min(na, nb); union += max(na, nb)
+    count_sim = inter / union if union else 1
+    dist = 0.0; n = 0
+    for k in keys:
+        if k in fa and k in fb:
+            ca = (sum(p[0] for p in fa[k]) / len(fa[k]), sum(p[1] for p in fa[k]) / len(fa[k]))
+            cb = (sum(p[0] for p in fb[k]) / len(fb[k]), sum(p[1] for p in fb[k]) / len(fb[k]))
+            dist += abs(ca[0] - cb[0]) + abs(ca[1] - cb[1]); n += 1
+        else:
+            dist += 0.5; n += 1
+    pos_sim = 1 - min(1.0, dist / max(1, n))
+    shape = 1.0 if (a.W, a.H) == (b.W, b.H) else 0.8
+    return round(count_sim * 0.5 + pos_sim * 0.5, 3) * shape
+
+
+def cross_checks(results, rules=RULES):
+    out = []
+    by_id = {}
+    for f, L in results:
+        if not L.lv.get('example'):
+            by_id[L.id] = L
+    a, b = rules['similarity']['compareFloorMix']
+    if a in by_id and b in by_id:
+        ma = by_id[a].table_summary.get('perScreenBySeats'); mb = by_id[b].table_summary.get('perScreenBySeats')
+        if ma == mb:
+            out.append(f'{a} 與 {b} 各樓層桌型組合相同 {json.dumps(ma, ensure_ascii=False, sort_keys=True)}：1-6 應該和 1-5 不同')
+    ids = [i for i in IDS if i in by_id]
+    thr = rules['similarity']['warnAbove']
+    for i, x in enumerate(ids):
+        for y in ids[i + 1:]:
+            ssim = similarity(by_id[x], by_id[y])
+            if ssim >= thr:
+                out.append(f'{x} 與 {y} 版面相似度 {ssim:.2f} ≥ {thr}，可能像同一間店')
+    return out
 
 
 def run(files, rules=RULES):
@@ -425,7 +593,7 @@ def run(files, rules=RULES):
     return results
 
 
-def format_report(results):
+def format_report(results, cross=None):
     lines = ['# 地圖檢查報告', '']
     bad = 0
     for f, L in results:
@@ -435,21 +603,26 @@ def format_report(results):
         tag = ('範例' if L.lv.get('example') else '草稿') + ('・局部草圖' if L.lv.get('partial') else '')
         lines.append(f'{"PASS" if ok else "FAIL"} {L.id}（{tag}）{L.W}×{L.H}，畫面 {len(L.screens())}，'
                      f'桌 {ts.get("tables", 0)} 張／{ts.get("seats", 0)} 位／椅子 {ts.get("chairTiles", 0)} 張，'
-                     f'桌型 {json.dumps(ts.get("kinds", {}), ensure_ascii=False, sort_keys=True)}，同時在賣 {L.menu_counts}')
+                     f'依人數桌數 {json.dumps(ts.get("bySeats", {}), sort_keys=True)}，同時在賣（各時段）{L.menu_counts}')
         for e in L.errors: lines.append(f'    錯：{e}')
         for w in L.warns: lines.append(f'    提醒：{w}')
         for w in L.notes: lines.append(f'    註：{w}')
         if L.unknown_for_levels_py:
             lines.append(f'    levels.py（catalog.json）不認識的符號：{" ".join(L.unknown_for_levels_py)}')
+    if cross:
+        lines.append('')
+        lines.append('## 跨關比較')
+        for c in cross: lines.append(f'    提醒：{c}')
     lines.append('')
     lines.append(f'合計 {len(results)} 份，{len(results) - bad} 份通過，{bad} 份有錯')
     return '\n'.join(lines) + '\n', bad
 
 
-def to_json(results):
-    return [{'file': f, 'id': L.id, 'errors': L.errors, 'warnings': L.warns, 'notes': L.notes,
-             'tables': L.table_summary, 'menuCounts': L.menu_counts,
-             'unknownForLevelsPy': L.unknown_for_levels_py} for f, L in results]
+def to_json(results, cross=None):
+    return {'levels': [{'file': f, 'id': L.id, 'errors': L.errors, 'warnings': L.warns, 'notes': L.notes,
+                        'tables': L.table_summary, 'menuCounts': L.menu_counts,
+                        'unknownForLevelsPy': L.unknown_for_levels_py} for f, L in results],
+            'cross': cross or []}
 
 
 def main(argv):
@@ -463,10 +636,11 @@ def main(argv):
         print(f'沒有草稿：{DRAFTS} 目前沒有 json（12 關草稿稍後放入）')
         return 0
     results = run(files)
-    text, bad = format_report(results)
+    cross = cross_checks(results)
+    text, bad = format_report(results, cross)
     print(text, end='')
     if out_json:
-        pathlib.Path(out_json).write_text(json.dumps(to_json(results), ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        pathlib.Path(out_json).write_text(json.dumps(to_json(results, cross), ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     return 1 if bad else 0
 
 

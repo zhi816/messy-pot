@@ -1,0 +1,37 @@
+{
+  "_說明": "基礎地圖渲染配色。四種桌型用不同木色，1-6 辦桌桌紅桌布。",
+  "tile": 48,
+  "background": "#f4efe6",
+  "gridLine": "#d8d0c4",
+  "floor": {
+    ".": "#f7f1e4",
+    ",": "#efe4cf",
+    "X": "#d9c7a3",
+    "H": "#f2c14e",
+    "_": "#c9c3b8"
+  },
+  "wall": "#4a4038",
+  "counter": "#8d6e63",
+  "pass": "#b08968",
+  "door": "#6d8b74",
+  "station": "#cfd8dc",
+  "stationText": "#263238",
+  "crate": "#a1887f",
+  "tables": {
+    "1": "#e0b070",
+    "2": "#c98a4b",
+    "4": "#a86b32",
+    "6": "#7a4a22"
+  },
+  "feastCloth": "#c62828",
+  "chair": "#5d4037",
+  "curb": "#455a64",
+  "stall": "#ef6c00",
+  "prep": "#7e57c2",
+  "assembly": "#00897b",
+  "stairs": "#8d6e63",
+  "dumbwaiter": "#546e7a",
+  "dirty": "#6d4c41",
+  "label": "#1b1b1b",
+  "seatNumber": "#ffffff"
+}

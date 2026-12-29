@@ -1,0 +1,169 @@
+{
+  "id": "1-3",
+  "venue": "alley-diner",
+  "index": 3,
+  "name": "坐滿了",
+  "size": [
+    13,
+    8
+  ],
+  "grid": [
+    "##R#E####LUD#",
+    "#,,,,hth,,,,W",
+    "B,,,,,,,,,,,#",
+    "#,h,1S.2C,h,#",
+    "#,t,.S.S.,t,#",
+    "#,h,4C.3=,h,#",
+    "T,,,,,,,,,###",
+    "###=######___"
+  ],
+  "crates": {
+    "1": "wonton",
+    "2": "scallion",
+    "3": "cucumber",
+    "4": "noodle"
+  },
+  "spawns": [
+    [
+      1,
+      1
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      11,
+      3
+    ],
+    [
+      4,
+      6
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      13,
+      8
+    ]
+  ],
+  "features": {
+    "wash": true,
+    "fire": false
+  },
+  "teaches": "客人自己坐、要端上桌再收碗回來洗。四人：兩人煮（湯、乾麵）、一人洗碗、一人跑桌。差別：從櫃檯變桌邊服務，多了洗碗循環。",
+  "shape": "中央廚房島，三張 2 人桌圍在上方和左右兩側，右下缺角",
+  "drinks": {
+    "L": "winter-melon-tea"
+  },
+  "orderCycle": [
+    [
+      "winter-melon-tea"
+    ],
+    [
+      "wonton-soup"
+    ],
+    [
+      "cucumber-salad"
+    ],
+    [
+      "dry-noodles"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "tables": [
+    {
+      "kind": "round",
+      "at": [
+        6,
+        1
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    },
+    {
+      "kind": "round",
+      "at": [
+        2,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    },
+    {
+      "kind": "round",
+      "at": [
+        10,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    }
+  ],
+  "seating": {
+    "mode": "auto",
+    "merge": false,
+    "groups": {
+      "2": 1.0
+    },
+    "queueMax": 2
+  },
+  "sim": {
+    "levelSec": 240,
+    "arrivalIntervalSec": {
+      "1": 32,
+      "2": 20,
+      "3": 16,
+      "4": 13
+    },
+    "patienceSec": 85
+  },
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        120,
+        180,
+        265
+      ],
+      "fullScore": 310
+    },
+    "2": {
+      "thresholds": [
+        235,
+        345,
+        505
+      ],
+      "fullScore": 595
+    },
+    "3": {
+      "thresholds": [
+        345,
+        495,
+        720
+      ],
+      "fullScore": 820
+    },
+    "4": {
+      "thresholds": [
+        480,
+        665,
+        895
+      ],
+      "fullScore": 1025
+    }
+  }
+}

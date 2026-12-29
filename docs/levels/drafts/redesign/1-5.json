@@ -1,0 +1,435 @@
+{
+  "id": "1-5",
+  "venue": "alley-diner",
+  "index": 5,
+  "name": "樓中樓",
+  "size": [
+    16,
+    15
+  ],
+  "grid": [
+    "#1C2S47#LRU##E##",
+    "S......=,,,,,,H#",
+    "=..SC..,,,,th,H#",
+    "S......=,h,,,,H#",
+    "=..CS..=,t,,,,H#",
+    "C......,,h,th,,#",
+    "T..WBD.=,,,,,,,#",
+    "#VV===#####XXXX#",
+    "#,,,,,,,,,,,,,,#",
+    "#,,hhh,,hh,,h,,#",
+    "#,,ttt,,tt,,t,,#",
+    "#,,hhh,,hh,,h,,#",
+    "#,,,,,,,,,,,,,,#",
+    "#####,,,,,,,,,,#",
+    "____#R3C5C6LD=U#"
+  ],
+  "crates": {
+    "1": "wonton",
+    "2": "scallion",
+    "3": "cucumber",
+    "4": "noodle",
+    "5": "tofu",
+    "6": "century-egg",
+    "7": "edamame"
+  },
+  "spawns": [
+    [
+      5,
+      3
+    ],
+    [
+      11,
+      4
+    ],
+    [
+      1,
+      9
+    ],
+    [
+      10,
+      12
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      16,
+      8
+    ],
+    [
+      0,
+      7,
+      16,
+      8
+    ]
+  ],
+  "doors": [
+    [
+      11,
+      7
+    ],
+    [
+      12,
+      7
+    ],
+    [
+      13,
+      7
+    ],
+    [
+      14,
+      7
+    ]
+  ],
+  "zones": [
+    {
+      "name": "1F",
+      "cell": [
+        13,
+        3
+      ]
+    },
+    {
+      "name": "2F",
+      "cell": [
+        2,
+        11
+      ]
+    }
+  ],
+  "features": {
+    "wash": true,
+    "fire": false
+  },
+  "teaches": "樓上樓下都有桌，帶位要決定往上還往下送。四人：一人樓下帶位、一人樓上收桌送冷盤、兩人樓下煮。差別：多了上下樓與菜梯。",
+  "floors": [
+    {
+      "name": "1F",
+      "screen": 0
+    },
+    {
+      "name": "2F",
+      "screen": 1
+    }
+  ],
+  "sharedSeam": {
+    "shared": "列 y=7",
+    "cells": [
+      {
+        "at": [
+          0,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          1,
+          7
+        ],
+        "symbol": "V",
+        "role": "送菜梯"
+      },
+      {
+        "at": [
+          2,
+          7
+        ],
+        "symbol": "V",
+        "role": "送菜梯"
+      },
+      {
+        "at": [
+          3,
+          7
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          4,
+          7
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          5,
+          7
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          6,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          7,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          8,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          9,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          10,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          11,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          12,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          13,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          14,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          15,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      }
+    ]
+  },
+  "shape": "兩層樓：1F 左廚右小桌，2F 左下切掉一個缺角，樓梯在右",
+  "drinks": {
+    "L": "winter-melon-tea"
+  },
+  "orderCycle": [
+    [
+      "winter-melon-tea"
+    ],
+    [
+      "wonton-soup"
+    ],
+    [
+      "cucumber-salad"
+    ],
+    [
+      "dry-noodles"
+    ],
+    [
+      "century-egg-tofu"
+    ],
+    [
+      "edamame"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "tables": [
+    {
+      "kind": "solo",
+      "at": [
+        11,
+        2
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1,
+      "floor": "1F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        9,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "1F"
+    },
+    {
+      "kind": "solo",
+      "at": [
+        11,
+        5
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1,
+      "floor": "1F"
+    },
+    {
+      "kind": "long",
+      "at": [
+        3,
+        10
+      ],
+      "size": [
+        3,
+        1
+      ],
+      "seats": 6,
+      "floor": "2F"
+    },
+    {
+      "kind": "long",
+      "at": [
+        8,
+        10
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4,
+      "floor": "2F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        12,
+        10
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "2F"
+    }
+  ],
+  "seating": {
+    "mode": "player",
+    "merge": false,
+    "host": [
+      [
+        14,
+        1
+      ],
+      [
+        14,
+        2
+      ],
+      [
+        14,
+        3
+      ],
+      [
+        14,
+        4
+      ]
+    ],
+    "groups": {
+      "1": 0.25,
+      "2": 0.4,
+      "4": 0.23,
+      "6": 0.12
+    },
+    "queueMax": 4,
+    "maxGroups": 10,
+    "fitTipBonus": 0.1,
+    "dirtyLocks": true
+  },
+  "soloRelief": true,
+  "sim": {
+    "levelSec": 240,
+    "arrivalIntervalSec": {
+      "1": 30,
+      "2": 19,
+      "3": 15,
+      "4": 12
+    },
+    "patienceSec": 90
+  },
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        80,
+        null,
+        null
+      ],
+      "fullScore": 270
+    },
+    "2": {
+      "thresholds": [
+        135,
+        225,
+        385
+      ],
+      "fullScore": 500
+    },
+    "3": {
+      "thresholds": [
+        215,
+        340,
+        620
+      ],
+      "fullScore": 680
+    },
+    "4": {
+      "thresholds": [
+        330,
+        505,
+        810
+      ],
+      "fullScore": 965
+    }
+  }
+}

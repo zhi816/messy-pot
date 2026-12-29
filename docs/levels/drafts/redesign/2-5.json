@@ -1,0 +1,285 @@
+{
+  "id": "2-5",
+  "venue": "breakfast-shop",
+  "index": 5,
+  "name": "校門口",
+  "size": [
+    17,
+    8
+  ],
+  "grid": [
+    "#1G2C3A4A########",
+    "5........=,,,,,,#",
+    "G.........,,,,,,#",
+    "6..GG....=,,JJ,,#",
+    "G..AN.=..=,,,,,,#",
+    "7.......==,,,,###",
+    "C.........,,,,#__",
+    "#LMD=TPPE######__"
+  ],
+  "crates": {
+    "1": "toast",
+    "2": "lettuce",
+    "3": "rice",
+    "4": "pork-floss",
+    "5": "hash-brown",
+    "6": "pancake",
+    "7": "egg"
+  },
+  "spawns": [
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      11,
+      1
+    ],
+    [
+      15,
+      4
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      10,
+      8
+    ],
+    [
+      9,
+      0,
+      8,
+      8
+    ]
+  ],
+  "doors": [
+    [
+      9,
+      2
+    ],
+    [
+      9,
+      6
+    ]
+  ],
+  "zones": [
+    {
+      "name": "店面",
+      "cell": [
+        8,
+        3
+      ]
+    },
+    {
+      "name": "校門口",
+      "cell": [
+        15,
+        3
+      ]
+    }
+  ],
+  "features": {
+    "wash": false,
+    "fire": false
+  },
+  "teaches": "上課鐘倒數，學生一波衝來，要先做好一批搬到攤位。四人：兩人做餐、一人搬貨顧攤位、一人顧店面客人。差別：有時間壓力的「預先備貨」。",
+  "sharedSeam": {
+    "shared": "欄 x=9",
+    "cells": [
+      {
+        "at": [
+          9,
+          0
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          9,
+          1
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          9,
+          2
+        ],
+        "symbol": ".",
+        "role": "走道／門口"
+      },
+      {
+        "at": [
+          9,
+          3
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          9,
+          4
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          9,
+          5
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          9,
+          6
+        ],
+        "symbol": ".",
+        "role": "走道／門口"
+      },
+      {
+        "at": [
+          9,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      }
+    ]
+  },
+  "screenNames": [
+    {
+      "name": "店面",
+      "screen": 0
+    },
+    {
+      "name": "校門口",
+      "screen": 1
+    }
+  ],
+  "shape": "左店面中段放備餐檯，右校門口攤位",
+  "drinks": {
+    "L": "soy-milk",
+    "M": "black-tea"
+  },
+  "orderCycle": [
+    [
+      "soy-milk"
+    ],
+    [
+      "black-tea"
+    ],
+    [
+      "sandwich"
+    ],
+    [
+      "rice-ball"
+    ],
+    [
+      "hash-brown"
+    ],
+    [
+      "scallion-pancake"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "seating": {
+    "mode": "self",
+    "merge": false
+  },
+  "bell": {
+    "prep": [
+      [
+        4,
+        4
+      ]
+    ],
+    "stall": [
+      [
+        12,
+        3
+      ],
+      [
+        13,
+        3
+      ]
+    ],
+    "atSec": [
+      110,
+      225
+    ],
+    "countdownSec": 40,
+    "stallItems": [
+      "rice-ball",
+      "soy-milk",
+      "sandwich"
+    ],
+    "wave": [
+      5,
+      7,
+      9,
+      11
+    ],
+    "stallCap": 6,
+    "carryMax": 3
+  },
+  "soloRelief": true,
+  "sim": {
+    "levelSec": 240,
+    "arrivalIntervalSec": {
+      "1": 28,
+      "2": 16,
+      "3": 12.5,
+      "4": 10
+    },
+    "patienceSec": 70
+  },
+  "service": "counter",
+  "stars": {
+    "1": {
+      "thresholds": [
+        70,
+        120,
+        205
+      ],
+      "fullScore": 265
+    },
+    "2": {
+      "thresholds": [
+        90,
+        210,
+        565
+      ],
+      "fullScore": 665
+    },
+    "3": {
+      "thresholds": [
+        305,
+        470,
+        830
+      ],
+      "fullScore": 910
+    },
+    "4": {
+      "thresholds": [
+        635,
+        null,
+        null
+      ],
+      "fullScore": 1025
+    }
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "id": "1-2",
+  "venue": "alley-diner",
+  "index": 2,
+  "name": "麵攤開張",
+  "size": [
+    11,
+    7
+  ],
+  "grid": [
+    "#1C2S3CB=D#",
+    "S.........C",
+    "=.........T",
+    "###LR...=U#",
+    "__#.......P",
+    "__#.......P",
+    "__###EPP###"
+  ],
+  "crates": {
+    "1": "wonton",
+    "2": "scallion",
+    "3": "cucumber"
+  },
+  "spawns": [
+    [
+      5,
+      1
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      5,
+      5
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      11,
+      7
+    ]
+  ],
+  "features": {
+    "wash": false,
+    "fire": false
+  },
+  "teaches": "小黃瓜先做好放冷藏櫃，空檔要去倉庫搬箱補貨。四人：一人煮湯、一人切蔥、一人做小菜補冷藏櫃、一人出餐兼搬貨。差別：多了「先做好備著」和補貨。",
+  "shape": "上廚下櫃：後方廚房寬，前方櫃台往右縮，左下缺角",
+  "drinks": {
+    "L": "winter-melon-tea"
+  },
+  "orderCycle": [
+    [
+      "winter-melon-tea"
+    ],
+    [
+      "wonton-soup"
+    ],
+    [
+      "cucumber-salad"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "seating": {
+    "mode": "auto",
+    "merge": false,
+    "groups": {
+      "1": 1.0
+    }
+  },
+  "sim": {
+    "levelSec": 180,
+    "arrivalIntervalSec": {
+      "1": 22,
+      "2": 13,
+      "3": 10,
+      "4": 8.5
+    },
+    "patienceSec": 60
+  },
+  "service": "counter",
+  "stars": {
+    "1": {
+      "thresholds": [
+        55,
+        105,
+        195
+      ],
+      "fullScore": 265
+    },
+    "2": {
+      "thresholds": [
+        190,
+        290,
+        410
+      ],
+      "fullScore": 545
+    },
+    "3": {
+      "thresholds": [
+        305,
+        430,
+        640
+      ],
+      "fullScore": 670
+    },
+    "4": {
+      "thresholds": [
+        335,
+        470,
+        735
+      ],
+      "fullScore": 750
+    }
+  }
+}

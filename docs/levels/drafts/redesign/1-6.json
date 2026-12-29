@@ -1,0 +1,486 @@
+{
+  "id": "1-6",
+  "venue": "alley-diner",
+  "index": 6,
+  "name": "巷口黃金夜",
+  "size": [
+    16,
+    15
+  ],
+  "grid": [
+    "__#4C1####E##L##",
+    "__#...=HHH,,,,,#",
+    "###...=H,,,,hh,R",
+    "2...7.=,,h,,tt,U",
+    "D.8B..,,,t,,hh,D",
+    "S.C.S..,,h,,,,,C",
+    "T....W=,,,,,,,,#",
+    "#VV===#####XXXX#",
+    "#,,,,,,,,,,,,,,#",
+    "#,ht,,,,,,,,,h,#",
+    "#,,,,,hhh,,,,t,#",
+    "#,,,,,ttt,,,,h,#",
+    "#,ht,,hhh,,,####",
+    "#,,,,,,,,,,,#___",
+    "#R3C5C6CULD##___"
+  ],
+  "crates": {
+    "1": "wonton",
+    "2": "scallion",
+    "3": "cucumber",
+    "4": "noodle",
+    "5": "tofu",
+    "6": "century-egg",
+    "7": "edamame",
+    "8": "beef"
+  },
+  "spawns": [
+    [
+      3,
+      5
+    ],
+    [
+      11,
+      5
+    ],
+    [
+      5,
+      9
+    ],
+    [
+      5,
+      12
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      16,
+      8
+    ],
+    [
+      0,
+      7,
+      16,
+      8
+    ]
+  ],
+  "doors": [
+    [
+      11,
+      7
+    ],
+    [
+      12,
+      7
+    ],
+    [
+      13,
+      7
+    ],
+    [
+      14,
+      7
+    ]
+  ],
+  "zones": [
+    {
+      "name": "1F",
+      "cell": [
+        6,
+        4
+      ]
+    },
+    {
+      "name": "2F",
+      "cell": [
+        10,
+        10
+      ]
+    }
+  ],
+  "features": {
+    "wash": true,
+    "fire": false
+  },
+  "teaches": "辦桌客一道接一道上，整桌吃完才出下一道，其他客人同時在等。四人：一人顧辦桌三道、一人帶位收桌、兩人煮（半場換成牛肉麵）。差別：總驗收，加辦桌和半場換菜。",
+  "floors": [
+    {
+      "name": "1F",
+      "screen": 0
+    },
+    {
+      "name": "2F",
+      "screen": 1
+    }
+  ],
+  "sharedSeam": {
+    "shared": "列 y=7",
+    "cells": [
+      {
+        "at": [
+          0,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          1,
+          7
+        ],
+        "symbol": "V",
+        "role": "送菜梯"
+      },
+      {
+        "at": [
+          2,
+          7
+        ],
+        "symbol": "V",
+        "role": "送菜梯"
+      },
+      {
+        "at": [
+          3,
+          7
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          4,
+          7
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          5,
+          7
+        ],
+        "symbol": "=",
+        "role": "出餐檯／傳遞檯"
+      },
+      {
+        "at": [
+          6,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          7,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          8,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          9,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          10,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          11,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          12,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          13,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          14,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          15,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      }
+    ]
+  },
+  "shape": "兩層樓：1F 左上缺角、右下 2 人與 4 人桌，2F 右下切角，6 人辦桌桌居中；右大樓梯、左菜梯",
+  "drinks": {
+    "L": "winter-melon-tea"
+  },
+  "orderCycle": [
+    [
+      "winter-melon-tea"
+    ],
+    [
+      "wonton-soup"
+    ],
+    [
+      "cucumber-salad"
+    ],
+    [
+      "dry-noodles"
+    ],
+    [
+      "century-egg-tofu"
+    ],
+    [
+      "edamame"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "change": {
+    "atSec": 120,
+    "orderCycle": [
+      [
+        "winter-melon-tea"
+      ],
+      [
+        "wonton-soup"
+      ],
+      [
+        "cucumber-salad"
+      ],
+      [
+        "beef-noodles"
+      ],
+      [
+        "century-egg-tofu"
+      ],
+      [
+        "edamame"
+      ]
+    ]
+  },
+  "tables": [
+    {
+      "kind": "long",
+      "at": [
+        12,
+        3
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4,
+      "floor": "1F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        9,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "1F"
+    },
+    {
+      "kind": "solo",
+      "at": [
+        3,
+        9
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1,
+      "floor": "2F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        13,
+        10
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "2F"
+    },
+    {
+      "kind": "long",
+      "at": [
+        6,
+        11
+      ],
+      "size": [
+        3,
+        1
+      ],
+      "seats": 6,
+      "floor": "2F",
+      "feastTable": true
+    },
+    {
+      "kind": "solo",
+      "at": [
+        3,
+        12
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1,
+      "floor": "2F"
+    }
+  ],
+  "seating": {
+    "mode": "player",
+    "merge": false,
+    "host": [
+      [
+        7,
+        1
+      ],
+      [
+        8,
+        1
+      ],
+      [
+        9,
+        1
+      ],
+      [
+        7,
+        2
+      ]
+    ],
+    "groups": {
+      "1": 0.25,
+      "2": 0.4,
+      "4": 0.25,
+      "6": 0.1
+    },
+    "queueMax": 4,
+    "maxGroups": 10,
+    "fitTipBonus": 0.1,
+    "dirtyLocks": true
+  },
+  "feast": {
+    "atSec": 80,
+    "size": 6,
+    "table": 4,
+    "courses": [
+      [
+        "cucumber-salad",
+        2
+      ],
+      [
+        "wonton-soup",
+        2
+      ],
+      [
+        "main",
+        2
+      ]
+    ],
+    "mainBeforeChange": "dry-noodles",
+    "mainAfterChange": "beef-noodles",
+    "eatSec": 12,
+    "coursePatience": 70,
+    "maxConcurrent": 1,
+    "regularIntervalMulWhileActive": 1.4,
+    "bonusMul": 2.0
+  },
+  "soloRelief": true,
+  "sim": {
+    "levelSec": 240,
+    "arrivalIntervalSec": {
+      "1": 32,
+      "2": 19,
+      "3": 14,
+      "4": 11
+    },
+    "patienceSec": 90
+  },
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        95,
+        145,
+        225
+      ],
+      "fullScore": 275
+    },
+    "2": {
+      "thresholds": [
+        165,
+        275,
+        430
+      ],
+      "fullScore": 605
+    },
+    "3": {
+      "thresholds": [
+        240,
+        400,
+        650
+      ],
+      "fullScore": 865
+    },
+    "4": {
+      "thresholds": [
+        395,
+        605,
+        815
+      ],
+      "fullScore": 1150
+    }
+  }
+}

@@ -1,0 +1,264 @@
+{
+  "_說明": "企劃第三版菜單的食譜（步驟鏈）。步驟：chop 切(C)、boil 煮(S)、grill 煎(G)、bake 烤(O，沒有 O 時用 G)、pour 裝飲料(L 或紅茶機 M)、assemble 組裝(A 飯糰組裝檯，沒有 A 時用 C)。container：bowl 碗(B)、plate 盤(D)、cup 杯、bag 紙袋。chilled=true 的小菜可以先做好放冷藏櫃 R。來源：planner-v3.md §1.1。",
+  "containers": {
+    "bowl": "碗",
+    "plate": "盤",
+    "cup": "杯",
+    "bag": "紙袋"
+  },
+  "recipes": {
+    "winter-melon-tea": {
+      "name": "冬瓜茶",
+      "container": "cup",
+      "drink": true,
+      "parts": [
+        {
+          "item": null,
+          "steps": [
+            "pour"
+          ],
+          "station": "L"
+        }
+      ]
+    },
+    "wonton-soup": {
+      "name": "餛飩湯",
+      "container": "bowl",
+      "parts": [
+        {
+          "item": "wonton",
+          "steps": [
+            "boil"
+          ]
+        },
+        {
+          "item": "scallion",
+          "steps": [
+            "chop"
+          ]
+        }
+      ]
+    },
+    "cucumber-salad": {
+      "name": "涼拌小黃瓜",
+      "container": "plate",
+      "chilled": true,
+      "parts": [
+        {
+          "item": "cucumber",
+          "steps": [
+            "chop"
+          ]
+        }
+      ]
+    },
+    "dry-noodles": {
+      "name": "乾麵",
+      "container": "plate",
+      "parts": [
+        {
+          "item": "noodle",
+          "steps": [
+            "boil"
+          ]
+        },
+        {
+          "item": "scallion",
+          "steps": [
+            "chop"
+          ]
+        }
+      ]
+    },
+    "century-egg-tofu": {
+      "name": "皮蛋豆腐",
+      "container": "plate",
+      "chilled": true,
+      "parts": [
+        {
+          "item": "tofu",
+          "steps": [
+            "chop"
+          ]
+        },
+        {
+          "item": "century-egg",
+          "steps": [
+            "chop"
+          ]
+        }
+      ]
+    },
+    "edamame": {
+      "name": "毛豆",
+      "container": "plate",
+      "chilled": true,
+      "parts": [
+        {
+          "item": "edamame",
+          "steps": [
+            "boil"
+          ]
+        }
+      ]
+    },
+    "beef-noodles": {
+      "name": "牛肉麵",
+      "container": "bowl",
+      "parts": [
+        {
+          "item": "noodle",
+          "steps": [
+            "boil"
+          ]
+        },
+        {
+          "item": "beef",
+          "steps": [
+            "chop",
+            "boil"
+          ]
+        },
+        {
+          "item": "scallion",
+          "steps": [
+            "chop"
+          ]
+        }
+      ]
+    },
+    "soy-milk": {
+      "name": "豆漿",
+      "container": "cup",
+      "drink": true,
+      "parts": [
+        {
+          "item": null,
+          "steps": [
+            "pour"
+          ],
+          "station": "L"
+        }
+      ]
+    },
+    "black-tea": {
+      "name": "紅茶",
+      "container": "cup",
+      "drink": true,
+      "parts": [
+        {
+          "item": null,
+          "steps": [
+            "pour"
+          ],
+          "station": "M"
+        }
+      ]
+    },
+    "sandwich": {
+      "name": "三明治",
+      "container": "bag",
+      "parts": [
+        {
+          "item": "toast",
+          "steps": [
+            "bake"
+          ]
+        },
+        {
+          "item": "lettuce",
+          "steps": [
+            "chop"
+          ]
+        }
+      ]
+    },
+    "rice-ball": {
+      "name": "飯糰",
+      "container": "bag",
+      "parts": [
+        {
+          "item": "rice",
+          "steps": [
+            "assemble"
+          ]
+        },
+        {
+          "item": "pork-floss",
+          "steps": []
+        }
+      ]
+    },
+    "hash-brown": {
+      "name": "薯餅",
+      "container": "bag",
+      "parts": [
+        {
+          "item": "hash-brown",
+          "steps": [
+            "grill"
+          ]
+        }
+      ]
+    },
+    "scallion-pancake": {
+      "name": "抓餅",
+      "container": "bag",
+      "parts": [
+        {
+          "item": "pancake",
+          "steps": [
+            "grill"
+          ]
+        },
+        {
+          "item": "egg",
+          "steps": [
+            "grill"
+          ]
+        }
+      ]
+    },
+    "pork-burger": {
+      "name": "豬排漢堡",
+      "container": "bag",
+      "parts": [
+        {
+          "item": "bun",
+          "steps": []
+        },
+        {
+          "item": "pork",
+          "steps": [
+            "grill"
+          ]
+        },
+        {
+          "item": "lettuce",
+          "steps": [
+            "chop"
+          ]
+        }
+      ]
+    }
+  },
+  "ingredientNames": {
+    "wonton": "餛飩",
+    "scallion": "青蔥",
+    "cucumber": "小黃瓜",
+    "noodle": "麵",
+    "tofu": "豆腐",
+    "century-egg": "皮蛋",
+    "edamame": "毛豆",
+    "beef": "牛肉",
+    "toast": "吐司",
+    "lettuce": "生菜",
+    "rice": "白飯",
+    "pork-floss": "肉鬆",
+    "hash-brown": "薯餅",
+    "pancake": "抓餅皮",
+    "egg": "雞蛋",
+    "bun": "漢堡包",
+    "pork": "豬排"
+  }
+}

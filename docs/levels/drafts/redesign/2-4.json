@@ -1,0 +1,175 @@
+{
+  "id": "2-4",
+  "venue": "breakfast-shop",
+  "index": 4,
+  "name": "前後場",
+  "size": [
+    16,
+    8
+  ],
+  "grid": [
+    "####E#####PPGGD#",
+    "#,,,,,,,,L.....T",
+    "#,hh,hth,,..GG.=",
+    "#,tt,,,,,M.....G",
+    "#,hh,,,,,====.=#",
+    "####,hth,C.....4",
+    "___#,,,,,#.....5",
+    "___#######1C2A3#"
+  ],
+  "crates": {
+    "1": "toast",
+    "2": "lettuce",
+    "3": "rice",
+    "4": "pork-floss",
+    "5": "hash-brown"
+  },
+  "spawns": [
+    [
+      11,
+      2
+    ],
+    [
+      11,
+      6
+    ],
+    [
+      8,
+      2
+    ],
+    [
+      4,
+      5
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      16,
+      8
+    ]
+  ],
+  "features": {
+    "wash": false,
+    "fire": false
+  },
+  "teaches": "後場備料、前場煎，靠出餐口傳；人手怎麼分前後是重點。四人：後場兩人（切、包），前場兩人（煎、出餐）。差別：第一次早餐分兩區分工。",
+  "shape": "左客席、右上前場、右下後場，左下缺角",
+  "drinks": {
+    "L": "soy-milk",
+    "M": "black-tea"
+  },
+  "orderCycle": [
+    [
+      "soy-milk"
+    ],
+    [
+      "black-tea"
+    ],
+    [
+      "sandwich"
+    ],
+    [
+      "rice-ball"
+    ],
+    [
+      "hash-brown"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "tables": [
+    {
+      "kind": "round",
+      "at": [
+        6,
+        2
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    },
+    {
+      "kind": "long",
+      "at": [
+        2,
+        3
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4
+    },
+    {
+      "kind": "round",
+      "at": [
+        6,
+        5
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    }
+  ],
+  "seating": {
+    "mode": "self",
+    "merge": false
+  },
+  "flow": {
+    "window": 0.6,
+    "dine": 0.4
+  },
+  "soloRelief": true,
+  "sim": {
+    "levelSec": 240,
+    "arrivalIntervalSec": {
+      "1": 26,
+      "2": 15,
+      "3": 12,
+      "4": 9.5
+    },
+    "patienceSec": 70
+  },
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        185,
+        250,
+        340
+      ],
+      "fullScore": 340
+    },
+    "2": {
+      "thresholds": [
+        295,
+        430,
+        695
+      ],
+      "fullScore": 725
+    },
+    "3": {
+      "thresholds": [
+        450,
+        635,
+        945
+      ],
+      "fullScore": 1005
+    },
+    "4": {
+      "thresholds": [
+        605,
+        850,
+        1260
+      ],
+      "fullScore": 1340
+    }
+  }
+}

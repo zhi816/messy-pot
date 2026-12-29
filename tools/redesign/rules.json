@@ -1,5 +1,5 @@
 {
-  "_說明": "tools/redesign/check_maps.py 的規則設定，對齊架構師 part3-architecture.md（第三版）。改這裡就能調整檢查，不必改程式。severity：error＝錯誤（非 0 結束）、warn＝只提醒、off＝不檢查。命名注意：桌型 kind \"banquet\" 是 4 人桌；1-6 的 \"banquet\" 區塊才是「辦桌」事件，兩者不同。",
+  "_說明": "tools/redesign/check_maps.py 規則設定（第三版）。severity：error／warn／off。命名注意：桌型 kind 沒有 banquet；4 人與 6 人桌都是 long（2×1／3×1），桌型統計一律依 seats 人數。1-6 辦桌事件欄位是 feast。",
   "screen": {
     "maxW": 16,
     "maxH": 8,
@@ -7,6 +7,100 @@
     "viewport": [
       667,
       325
+    ]
+  },
+  "screenLimits": {
+    "1-1": [
+      [
+        13,
+        8
+      ]
+    ],
+    "1-2": [
+      [
+        13,
+        8
+      ]
+    ],
+    "1-3": [
+      [
+        13,
+        8
+      ]
+    ],
+    "1-4": [
+      [
+        8,
+        8
+      ],
+      [
+        16,
+        8
+      ]
+    ],
+    "1-5": [
+      [
+        16,
+        8
+      ],
+      [
+        16,
+        8
+      ]
+    ],
+    "1-6": [
+      [
+        16,
+        8
+      ],
+      [
+        16,
+        8
+      ]
+    ],
+    "2-1": [
+      [
+        13,
+        8
+      ]
+    ],
+    "2-2": [
+      [
+        13,
+        8
+      ]
+    ],
+    "2-3": [
+      [
+        16,
+        8
+      ]
+    ],
+    "2-4": [
+      [
+        16,
+        8
+      ]
+    ],
+    "2-5": [
+      [
+        10,
+        8
+      ],
+      [
+        8,
+        8
+      ]
+    ],
+    "2-6": [
+      [
+        16,
+        8
+      ],
+      [
+        16,
+        8
+      ]
     ]
   },
   "symbols": {
@@ -25,68 +119,52 @@
     "waiting": "H",
     "stairs": "X",
     "dumbwaiter": "V",
+    "assembly": "A",
+    "prep": "N",
     "stations": [
+      "<",
       "=",
-      "C",
-      "S",
-      "K",
-      "G",
-      "F",
-      "M",
-      "O",
-      "L",
-      "I",
-      "Y",
-      "W",
-      "D",
+      ">",
+      "A",
       "B",
+      "C",
+      "D",
+      "F",
+      "G",
+      "I",
+      "J",
+      "K",
+      "L",
+      "M",
+      "N",
+      "O",
       "P",
-      "T",
       "R",
+      "S",
+      "T",
       "U",
       "V",
-      "J",
-      ">",
-      "<",
+      "W",
+      "Y",
+      "Z",
       "^",
       "v"
     ],
-    "known": [
-      "#",
-      "_",
-      ".",
-      ",",
-      "=",
+    "cookingStations": [
       "C",
       "S",
       "K",
       "G",
       "F",
-      "M",
       "O",
       "L",
-      "I",
-      "Y",
-      "W",
-      "D",
-      "B",
-      "P",
-      "T",
-      "t",
-      "h",
-      "E",
-      "R",
-      "U",
-      "Q",
-      "H",
-      "X",
-      "V",
-      "k",
-      "J",
-      ">",
-      "<",
-      "^",
-      "v",
+      "M",
+      "A"
+    ],
+    "known": [
+      "#",
+      ",",
+      ".",
       "1",
       "2",
       "3",
@@ -95,7 +173,42 @@
       "6",
       "7",
       "8",
-      "9"
+      "9",
+      "<",
+      "=",
+      ">",
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "J",
+      "K",
+      "L",
+      "M",
+      "N",
+      "O",
+      "P",
+      "Q",
+      "R",
+      "S",
+      "T",
+      "U",
+      "V",
+      "W",
+      "X",
+      "Y",
+      "Z",
+      "^",
+      "_",
+      "h",
+      "k",
+      "t",
+      "v"
     ],
     "catalogKnown": [
       "#",
@@ -139,6 +252,11 @@
       "8",
       "9"
     ],
+    "newDraftSymbols": {
+      "A": "飯糰組裝檯（新）",
+      "N": "備餐檯（新，2-5）",
+      "M": "沿用 catalog 飲料機，當紅茶機"
+    },
     "symbolOnlyIn": {
       "H": [
         "1-4",
@@ -155,74 +273,91 @@
         "1-6"
       ],
       "R": [
-        "1-1",
         "1-2",
         "1-3",
         "1-4",
         "1-5",
-        "1-6"
+        "1-6",
+        "2-1",
+        "2-2",
+        "2-3"
       ],
       "U": [
-        "1-1",
         "1-2",
         "1-3",
         "1-4",
         "1-5",
-        "1-6"
+        "1-6",
+        "2-1",
+        "2-2",
+        "2-3"
       ],
       "k": [
         "2-3"
       ],
       "J": [
+        "2-5"
+      ],
+      "N": [
+        "2-5"
+      ],
+      "Z": [
+        "2-5"
+      ],
+      "A": [
+        "2-2",
+        "2-3",
+        "2-4",
         "2-5",
         "2-6"
       ]
-    }
+    },
+    "symbolForbiddenIn": {
+      "K": [
+        "1-4",
+        "1-5",
+        "1-6"
+      ]
+    },
+    "prepAliases": [
+      "N",
+      "Z"
+    ]
   },
   "tableKinds": {
     "solo": {
-      "seats": 1,
-      "sizes": [
-        [
+      "1": {
+        "tiles": [
           1,
           1
-        ]
-      ],
-      "chairs": 1
+        ],
+        "chairs": 1
+      }
     },
     "round": {
-      "seats": 2,
-      "sizes": [
-        [
+      "2": {
+        "tiles": [
           1,
           1
-        ]
-      ],
-      "chairs": 2
-    },
-    "banquet": {
-      "seats": 4,
-      "sizes": [
-        [
-          2,
-          2
-        ]
-      ],
-      "chairs": 4
-    },
-    "big-round": {
-      "seats": 6,
-      "sizes": [
-        [
-          3,
-          2
         ],
-        [
+        "chairs": 2
+      }
+    },
+    "long": {
+      "4": {
+        "tiles": [
           2,
-          3
-        ]
-      ],
-      "chairs": 6
+          1
+        ],
+        "chairs": 4
+      },
+      "6": {
+        "tiles": [
+          3,
+          1
+        ],
+        "chairs": 6
+      }
     }
   },
   "menu": {
@@ -230,28 +365,30 @@
   },
   "forbidden": {
     "symbolsAnywhere": {
-      "Q": "電話 Q 全部拿掉（電話預訂是第 8 關新玩法）"
+      "Q": "電話 Q 全部拿掉"
     },
-    "textAnywhere": {
-      "併桌": "不做併桌",
-      "方案 B": "方案 B 已從企劃刪除",
-      "方案B": "方案 B 已從企劃刪除"
-    },
-    "banquetEventOnlyIn": [
-      "1-6"
+    "mergeWords": [
+      "併桌"
     ],
-    "blocksOnlyIn": {
-      "banquet": [
-        "1-6"
-      ],
-      "curb": [
-        "2-3"
-      ],
-      "bell": [
-        "2-5",
-        "2-6"
-      ]
-    }
+    "planBWords": [
+      "方案 B",
+      "方案B"
+    ],
+    "negationMarkers": [
+      "不做",
+      "不併",
+      "刪除",
+      "不用",
+      "沒有",
+      "禁止",
+      "取消",
+      "拿掉",
+      "不採用",
+      "已移除"
+    ],
+    "feastOnlyIn": [
+      "1-6"
+    ]
   },
   "seatingMode": {
     "1-1": "auto",
@@ -274,29 +411,44 @@
     "2-5": 2,
     "2-6": 2
   },
+  "breakfastWalkOutLevels": [
+    "2-1",
+    "2-2",
+    "2-3",
+    "2-4",
+    "2-5",
+    "2-6"
+  ],
   "levelRules": {
     "1-4": {
       "minTables": 5,
       "minSeats": 14,
-      "kindCountsAtLeast": {
-        "solo": 2,
-        "round": 1,
-        "banquet": 1,
-        "big-round": 1
+      "seatCountsAtLeast": {
+        "1": 2,
+        "2": 1,
+        "4": 1,
+        "6": 1
       }
     },
     "1-5": {
       "minTables": 6,
       "minSeats": 16,
-      "allFourKinds": true,
+      "allFourSeatSizes": true,
       "tablesOnEveryScreen": true
     },
     "1-6": {
       "minTables": 6,
       "minSeats": 16,
-      "allFourKinds": true,
+      "allFourSeatSizes": true,
       "tablesOnEveryScreen": true
     }
+  },
+  "similarity": {
+    "warnAbove": 0.85,
+    "compareFloorMix": [
+      "1-5",
+      "1-6"
+    ]
   },
   "checks": {
     "twoRoutesToTables": "error",
@@ -305,7 +457,18 @@
     "fohPureAisle": "error",
     "zoneConnectivity": "error",
     "stationReachable": "error",
-    "crateIngredientUsed": "warn",
-    "symbolPlacement": "error"
-  }
+    "unusedCrate": "error",
+    "unusedCookingStation": "error",
+    "symbolPlacement": "error",
+    "layoutSimilarity": "warn",
+    "floorMixSame": "warn"
+  },
+  "twoZoneSoloRelief": [
+    "1-4",
+    "1-5",
+    "1-6",
+    "2-4",
+    "2-5",
+    "2-6"
+  ]
 }

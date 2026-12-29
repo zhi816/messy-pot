@@ -1,0 +1,154 @@
+{
+  "id": "2-2",
+  "venue": "breakfast-shop",
+  "index": 2,
+  "name": "早八的隊伍",
+  "size": [
+    13,
+    8
+  ],
+  "grid": [
+    "###E#L#####__",
+    "#,,,,,,,,,#__",
+    "#,hth,hth,#__",
+    "#,,,,,,,,,#__",
+    "#,D====,=T=##",
+    "P...........A",
+    "P...........G",
+    "#1G2C3A4=C=##"
+  ],
+  "crates": {
+    "1": "toast",
+    "2": "lettuce",
+    "3": "rice",
+    "4": "pork-floss"
+  },
+  "spawns": [
+    [
+      6,
+      5
+    ],
+    [
+      7,
+      6
+    ],
+    [
+      6,
+      1
+    ],
+    [
+      6,
+      3
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      13,
+      8
+    ]
+  ],
+  "features": {
+    "wash": false,
+    "fire": false
+  },
+  "teaches": "包飯糰變成獨立的一站，第一次有內用。四人：一人包飯糰、一人烤吐司、一人切生菜、一人出餐送內用。差別：店型不同，多了組裝站與內用。",
+  "shape": "上客席、下廚房的橫向店面，右上缺一個方口",
+  "drinks": {
+    "L": "soy-milk"
+  },
+  "orderCycle": [
+    [
+      "soy-milk"
+    ],
+    [
+      "sandwich"
+    ],
+    [
+      "rice-ball"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "tables": [
+    {
+      "kind": "round",
+      "at": [
+        3,
+        2
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    },
+    {
+      "kind": "round",
+      "at": [
+        7,
+        2
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2
+    }
+  ],
+  "seating": {
+    "mode": "self",
+    "merge": false
+  },
+  "flow": {
+    "window": 0.7,
+    "dine": 0.3
+  },
+  "sim": {
+    "levelSec": 180,
+    "arrivalIntervalSec": {
+      "1": 20,
+      "2": 12,
+      "3": 9.5,
+      "4": 8
+    },
+    "patienceSec": 60
+  },
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        80,
+        145,
+        290
+      ],
+      "fullScore": 340
+    },
+    "2": {
+      "thresholds": [
+        280,
+        405,
+        565
+      ],
+      "fullScore": 680
+    },
+    "3": {
+      "thresholds": [
+        370,
+        540,
+        835
+      ],
+      "fullScore": 935
+    },
+    "4": {
+      "thresholds": [
+        480,
+        670,
+        1015
+      ],
+      "fullScore": 1050
+    }
+  }
+}
