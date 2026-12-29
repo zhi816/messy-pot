@@ -172,7 +172,10 @@ class Group:
 
 class Sim:
     def __init__(s, lv, nplayers, seed, strategy='smallest', efficiency=1.0):
-        s.lv = lv; s.n = nplayers; s.rng = random.Random(seed * 7919 + nplayers); s.strategy = strategy
+        s.lv = lv; s.n = nplayers; s.seed = seed
+        s.rng = random.Random(seed * 7919 + nplayers)  # 客人到達：各效率共用同一串
+        s.prng = random.Random(seed * 104729 + nplayers * 31)  # 玩家猶豫：不影響客人序列
+        s.strategy = strategy
         s.eff = efficiency
         s.lid = str(lv.get('id'))
         sim = lv.get('sim') or {}
@@ -237,8 +240,18 @@ class Sim:
         s.fridges = s.grid.cells('R')
         s.stock = s.grid.cells('U')
         s.chilled = set(lv.get('chilled') or pl.get('chilled') or [k for k, r in RECIPES.items() if isinstance(r, dict) and r.get('chilled')])
-        s.fridge_cap = 4
-        s.fridge = {d: s.fridge_cap for d in s.chilled} if s.fridges else {}
+        s.fridge_cap = 3
+        s.fridge = {d: 0 for d in s.chilled} if s.fridges else {}
+        s.fridge_made = 0; s.fridge_taken = 0
+        # 倉庫 U：近似解讀為「食材箱存量」。每個食材箱開局 6 份，每拿一次原料扣 1；剩 2 份以下時，
+        # 空檔玩家去 U 搬一箱補 +3（上限 9）。沒有存量就不能拿原料。
+        s.supply_on = bool(s.stock)
+        s.supply = {}
+        for c, ch in s.grid.at.items():
+            if ch.isdigit() and ch in s.grid.crates:
+                s.supply[c] = 6
+        s.supply_cap = 9
+        s.restocks = 0; s.supply_waits = 0
         # 玩家
         spawns = [tuple(x) for x in lv.get('spawns', []) if tuple(x) in s.grid.walk] or sorted(s.grid.walk)
         s.players = [{'id': i, 'pos': spawns[i % len(spawns)], 'busy': 0.0, 'idle': 0.0, 'hold': None, 'task': None,
@@ -262,9 +275,15 @@ class Sim:
         s.prep_stock = {}
         s.bell_times = sorted((s.bell or {}).get('atSec', []))
         s.bell_started = set(); s.bell_rung = set()
+        s.handoff_on = s.lid == '2-4' and nplayers >= 2
         s.feast_group = None; s.feast_done = False; s.feast_spawned = False
         s.feast_courses_served = 0
+        s.feast_delivered = 0; s.feast_seated = False
         s.arrivals_blocked = 0
+        s.arrival_times = []
+        s.waves = []
+        s.handoffs = 0
+        s.six_replaced = 0
         s.caps = s.compute_caps()
         s.fit_bonus_count = 0
 
@@ -274,14 +293,18 @@ class Sim:
 
     def compute_caps(s):
         seats = sum(t['seats'] for t in s.tables)
-        if s.mode == 'player' or (s.tables and s.lid.startswith('1-')):
+        if s.mode == 'player':
             q = s.queue_max if s.queue_max is not None else 3
-            return {'kind': '桌數＋候位上限（組）', 'groups': len(s.tables) + int(q), 'queueMax': int(q),
-                    'guestsUpper': seats + int(q) * 6}
+            return {'kind': '桌數＋候位上限（組）', 'groups': len(s.tables) + int(q), 'tables': len(s.tables), 'queueMax': int(q)}
+        if s.tables and s.lid.startswith('1-'):
+            return {'kind': '自助入座', 'tables': len(s.tables), 'queueWait': 6}
         caps = {'kind': '窗口／內用／路邊', 'windowQueue': 6}
         if s.tables: caps['seats'] = seats
         if s.curb_cells: caps['curbSpots'] = len(s.curb_cells)
-        if s.stall: caps['stallWaveMax'] = max((s.bell or {}).get('wave', [0])) if s.bell else 0
+        if s.stall and s.bell:
+            wave = s.bell.get('wave', 6)
+            caps['stallWave'] = wave[s.n - 1] if isinstance(wave, list) else int(wave)
+            caps['stallCap'] = int(s.bell.get('stallCap', 6))
         return caps
 
     # ---------- 菜單 ----------
@@ -327,11 +350,6 @@ class Sim:
             q = [g for g in s.queue]
             if s.queue_max is not None and len(q) >= int(s.queue_max):
                 return False
-            if size >= 5:
-                big = [g for g in s.present_groups() if g.size >= 5 and g.kind != 'feast']
-                if big: return False
-                six = [t for t in s.tables if t['seats'] >= 6]
-                if six and all(t['state'] != 'free' for t in six): return False
             # 候位區已有一組全店空桌都坐不下 → 暫停
             free = [t for t in s.tables if t['state'] == 'free' and not t['dirty']]
             if any(not any(t['seats'] >= g.size for t in free) and not any(t['seats'] >= g.size for t in s.tables if t['state'] == 'free') for g in q):
@@ -349,6 +367,13 @@ class Sim:
             sizes = sorted(s.group_dist); ws = [s.group_dist[k] for k in sizes]
             size = s.rng.choices(sizes, ws)[0]
             kind = s.choose_kind()
+            if kind == 'dine' and size >= 6 and s.tables:
+                present6 = any(g.size >= 6 and g.state in ('queued', 'seated') for g in s.groups)
+                six = [t for t in s.tables if t['seats'] >= 6]
+                six_busy = bool(six) and all(t['state'] != 'free' for t in six)
+                if present6 or six_busy:
+                    size = 4 if 4 in [t['seats'] for t in s.tables] or True else size
+                    s.six_replaced = getattr(s, 'six_replaced', 0) + 1
             if kind == 'window' or kind == 'curb':
                 size = 1 if kind == 'window' else 1
             if not s.spawn_allowed(size if kind == 'dine' else 1):
@@ -375,6 +400,7 @@ class Sim:
             g.served = [False] * len(g.orders)
             s.groups.append(g); s.queue.append(g)
             s.total_groups += 1; s.total_customers += g.size; s.group_sizes.append(g.size)
+            s.arrival_times.append(s.t)
             s.next_arrival += s.arrival_interval()
         s.bell_tick()
         s.feast_tick()
@@ -388,6 +414,8 @@ class Sim:
                 wave = s.bell.get('wave', 6)
                 n = wave[s.n - 1] if isinstance(wave, list) else int(wave)
                 items = s.bell.get('stallItems') or s.current_menu()
+                s.waves.append({'index': i, 'arrived': n, 'served': 0, 'left': 0, 'refillsDuringWave': 0,
+                                'stallAtStart': sum(s.stall_stock.values()), 'prestaged': sum(s.prep_stock.values())})
                 for _ in range(n):
                     g = Group(1, s.t, 'student')
                     g.orders = [s.pick_dish(items)]
@@ -400,12 +428,16 @@ class Sim:
                 for g in list(s.queue):
                     if g.kind == 'student' and getattr(g, 'bell_index', None) == i:
                         g.state = 'lost'; s.lost += 1; s.queue.remove(g)
+                        s.waves[i]['left'] += 1
         # 學生自取
         for g in list(s.queue):
             if g.kind == 'student' and s.stall_stock.get(g.orders[0], 0) > 0:
                 s.stall_stock[g.orders[0]] -= 1
                 g.state = 'left'; s.queue.remove(g); s.done += 1; s.served_groups += 1
                 s.score += s.price(g.orders[0])
+                bi = getattr(g, 'bell_index', None)
+                if bi is not None and bi < len(s.waves):
+                    s.waves[bi]['served'] += 1
 
     def feast_tick(s):
         if not s.feast or s.feast_spawned: return
@@ -451,6 +483,7 @@ class Sim:
         if g in s.queue: s.queue.remove(g)
         if g.kind == 'feast':
             s.feast_group = g
+            s.feast_seated = True
             n = s.feast['courses'][0][1]
             g.orders = [s.feast_course_dish(0)] * n
             g.course_start = s.t
@@ -525,7 +558,15 @@ class Sim:
 
     # ---------- 工作 ----------
     def open_jobs(s):
-        return [(k, j) for k, j in s.jobs.items() if j['group'] is not None and j['group'].state == 'seated' and j['stage'] not in ('served', 'lost')]
+        out = []
+        for k, j in s.jobs.items():
+            if j.get('stock') or j.get('prechill'):
+                if j['stage'] not in ('stocked', 'stored', 'lost'):
+                    out.append((k, j))
+                continue
+            if j['group'] is not None and j['group'].state == 'seated' and j['stage'] not in ('served', 'lost'):
+                out.append((k, j))
+        return out
 
     def part_blocked(s, j):
         parts = j['parts'] or []
@@ -565,6 +606,20 @@ class Sim:
     def dirty_tables(s):
         return [t for t in s.tables if t['dirty'] and t['state'] == 'free' and 'bus' not in t]
 
+    def role(s, pl):
+        if not s.handoff_on:
+            return 'both'
+        return 'front' if pl['id'] == 0 else 'back'
+
+    def stock_target(s):
+        wave = s.bell.get('wave', 6)
+        n = wave[s.n - 1] if isinstance(wave, list) else int(wave)
+        cap = int(s.bell.get('stallCap', 6))
+        # 下一波還沒響：備到 min(攤位上限, 波人數) 放攤位，另外在備餐檯多備一批供波中補貨
+        if len(s.bell_rung) >= len(s.bell_times):
+            return 0
+        return min(cap + int(s.bell.get('carryMax', 3)), n)
+
     def candidates(s, pl):
         out = []
         # 手上有一批攤位品
@@ -585,21 +640,27 @@ class Sim:
             out.append(('bus', tb, 2.6))
         if s.wash and s.sink_dirty > 0:
             out.append(('wash', None, 2.2))
-        # 上課鐘備貨
+        # 上課鐘備貨：開局就先做，放在備餐檯 N；倒數開始後優先搬到攤位 J
         if s.bell and s.stall and s.prep:
-            if sum(s.prep_stock.values()) > 0:
-                out.append(('pickup', None, 2.8 if s.bell_started - s.bell_rung else 1.6))
-            if sum(s.prep_stock.values()) + sum(s.stall_stock.values()) < int(s.bell.get('stallCap', 6)):
+            counting = bool(s.bell_started - s.bell_rung)
+            if sum(s.prep_stock.values()) > 0 and sum(s.stall_stock.values()) < int(s.bell.get('stallCap', 6)):
+                out.append(('pickup', None, 3.2 if counting else 1.6))
+            target = s.stock_target()
+            pending = sum(1 for k, j in s.jobs.items() if j.get('stock') and j['stage'] not in ('stocked', 'lost'))
+            have = sum(s.prep_stock.values()) + sum(s.stall_stock.values()) + pending
+            if have < target:
                 items = s.bell.get('stallItems') or []
-                for d in items:
-                    pending = sum(1 for k, j in s.jobs.items() if j.get('stock') and j['dish'] == d and j['stage'] not in ('stocked',))
-                    have = s.prep_stock.get(d, 0) + s.stall_stock.get(d, 0) + pending
-                    if have < 2:
-                        out.append(('stock', d, 1.5))
+                if items:
+                    d = min(items, key=lambda x: s.prep_stock.get(x, 0) + s.stall_stock.get(x, 0) + sum(
+                        1 for k, j in s.jobs.items() if j.get('stock') and j['dish'] == x and j['stage'] not in ('stocked', 'lost')))
+                    out.append(('stock', d, 2.4 if counting else 1.4))
+        role = s.role(pl)
         for key, j in s.open_jobs():
             if key in s.claimed: continue
             g = j['group']
-            urg = 1 - max(0.0, g.patience) / g.maxp
+            if role == 'back' and j['stage'] in ('ready',) and g is not None and key not in s.ready:
+                pass
+            urg = 0.0 if g is None else 1 - max(0.0, g.patience) / g.maxp
             if j['stage'] == 'ready':
                 out.append(('deliver', (key, j), 4 + urg))
             elif j['stage'] == 'dumb':
@@ -607,13 +668,34 @@ class Sim:
             elif j['stage'] in ('new', 'cook'):
                 if j['stage'] == 'cook' and s.part_blocked(j):
                     continue
+                if g is None:
+                    out.append(('cook', (key, j), 2.2 if (j.get('stock') and s.bell_started - s.bell_rung) else 1.3))
+                    continue
                 pri = 1 + urg + (1.5 if g.kind == 'feast' else 0)
                 out.append(('cook', (key, j), pri))
-        # 冷藏櫃補貨
-        if s.fridges and s.stock:
-            for d, n in s.fridge.items():
-                if n <= 1:
-                    out.append(('restock', d, 1.8))
+        # 冷藏櫃：空檔先做好小菜放進 R（每種上限 3）
+        if s.fridges:
+            menu = set(s.phases[0]) | set(s.phases[-1])
+            for d in sorted(s.fridge):
+                if d not in menu:
+                    continue
+                pending = sum(1 for k, j in s.jobs.items() if j.get('prechill') and j['dish'] == d and j['stage'] not in ('stored', 'lost'))
+                if s.fridge[d] + pending < s.fridge_cap:
+                    out.append(('prechill', d, 0.9))
+        # 倉庫 U：食材箱剩 2 份以下就去補
+        if s.supply_on and not any(pl2.get('task') and pl2['task'][0] == 'restock' for pl2 in s.players):
+            low = [c for c, n in s.supply.items() if n <= 2]
+            if low:
+                out.append(('restock', min(low), 2.0 if any(s.supply[c] == 0 for c in low) else 1.1))
+        # 2-4 前場：從傳遞檯 = 拿後場做好的菜
+        if s.handoff_on and s.role(pl) == 'front':
+            for key, cell in s.ready.items():
+                if key in s.claimed:
+                    continue
+                j = s.jobs.get(key)
+                if j and j['group'] is not None and j['group'].state == 'seated':
+                    urg = 1 - max(0.0, j['group'].patience) / j['group'].maxp
+                    out.append(('passpick', key, 4 + urg))
         return out
 
     def go(s, pl, targets):
@@ -647,6 +729,10 @@ class Sim:
                 while pl['batch'] and sum(s.stall_stock.values()) < cap:
                     d = pl['batch'].pop()
                     s.stall_stock[d] = s.stall_stock.get(d, 0) + 1
+                    active = s.bell_started - s.bell_rung
+                    for i in active:
+                        if i < len(s.waves):
+                            s.waves[i]['refillsDuringWave'] += 1
                 pl['batch'] = []
                 pl['busy'] = s.act(s.action)
             else:
@@ -664,6 +750,19 @@ class Sim:
                 pl['busy'] = s.act(s.action)
             else:
                 s.go(pl, st)
+            return
+        if kind == 'prechill':
+            key = ('prechill', data, len(s.jobs))
+            s.jobs[key] = {'key': key, 'group': None, 'dish': data, 'idx': 0, 'stage': 'new', 'parts': None, 'prechill': True}
+            s.claimed.add(key)
+            pl['hold'] = ('cook', key)
+            s.cook_step(pl, key)
+            return
+        if kind == 'passpick':
+            key = data
+            s.claimed.add(key)
+            pl['task'] = ['passpick', key]
+            s.go(pl, s.grid.stand([s.ready[key]]))
             return
         if kind == 'stock':
             key = ('stock', data, len(s.jobs))
@@ -720,6 +819,16 @@ class Sim:
             j = s.jobs[key]; g = j['group']
             if g is not None and g.state != 'seated':
                 pl['hold'] = None; s.claimed.discard(key); return
+            if j.get('prechill'):
+                st = s.grid.stand(s.fridges)
+                if pl['pos'] in st:
+                    s.fridge[j['dish']] = min(s.fridge_cap, s.fridge.get(j['dish'], 0) + 1)
+                    s.fridge_made += 1
+                    j['stage'] = 'stored'; pl['hold'] = None; s.claimed.discard(key)
+                    pl['busy'] = s.act(s.action)
+                else:
+                    s.go(pl, st)
+                return
             if j.get('stock'):
                 st = s.grid.stand(s.prep)
                 if pl['pos'] in st:
@@ -746,8 +855,29 @@ class Sim:
                         else:
                             s.go(pl, st)
                         return
+            if s.handoff_on and s.role(pl) == 'back' and g is not None and key not in s.ready:
+                passes = s.grid.cells('=')
+                st = s.grid.stand(passes)
+                if pl['pos'] in st:
+                    cell = min(passes, key=lambda c: min((abs(c[0] - n[0]) + abs(c[1] - n[1]) for n in near(pl['pos'])), default=9))
+                    s.ready[key] = cell
+                    j['stage'] = 'ready'
+                    pl['hold'] = None; s.claimed.discard(key)
+                    pl['busy'] = s.act(s.action)
+                    s.handoffs += 1
+                else:
+                    s.go(pl, st)
+                return
+            if s.handoff_on and s.role(pl) == 'front' and key in s.ready and not j.get('picked'):
+                if pl['pos'] in s.grid.stand([s.ready[key]]):
+                    j['picked'] = True
+                    pl['busy'] = s.act(s.action)
+                else:
+                    s.go(pl, s.grid.stand([s.ready[key]]))
+                return
             tg = s.serve_targets(g)
             if pl['pos'] in tg:
+                s.ready.pop(key, None)
                 s.serve_one(pl, key)
             elif not s.go(pl, tg):
                 pl['busy'] = 0.5
@@ -782,6 +912,8 @@ class Sim:
         s.claimed.discard(key)
         pl['busy'] = s.act(s.action)
         if all(g.served):
+            if g.kind == 'feast':
+                s.feast_delivered += 1
             if g.table:
                 g.eat_left = float(s.feast.get('eatSec', 12)) if g.kind == 'feast' else CFG['table']['eatSec']
             else:
@@ -807,6 +939,7 @@ class Sim:
                 st = s.grid.stand(s.fridges)
                 if pl['pos'] in st:
                     s.fridge[j['dish']] -= 1
+                    s.fridge_taken += 1
                     for p in j['parts']:
                         p['got'] = True; p['finished'] = True
                     j['fromFridge'] = True
@@ -853,6 +986,14 @@ class Sim:
                     p['got'] = True; return
                 st = s.grid.stand(cells)
                 if pl['pos'] in st:
+                    if s.supply_on:
+                        cell = min(cells, key=lambda c: abs(c[0] - pl['pos'][0]) + abs(c[1] - pl['pos'][1]))
+                        if s.supply.get(cell, 0) <= 0:
+                            s.supply_waits += 1
+                            pl['busy'] = 0.5
+                            s.claimed.discard(key); pl['hold'] = None
+                            return
+                        s.supply[cell] -= 1
                     p['got'] = True; pl['busy'] = s.act(s.action); return
                 s.go(pl, st); return
         if p['done'] < len(p['steps']):
@@ -903,7 +1044,7 @@ class Sim:
             s.continue_hold(pl); return
         task = pl['task']
         if not task:
-            if s.eff < 1.0 and s.rng.random() > s.eff + 0.1:
+            if s.eff < 1.0 and s.prng.random() > s.eff + 0.1:
                 # 不完美玩家：偶爾多想一下
                 pl['busy'] = (1.0 - s.eff) * 1.5
                 pl['idle'] += pl['busy']
@@ -940,16 +1081,30 @@ class Sim:
                 return
             pl['task'] = None; return
         if kind == 'restock':
-            d = task[1]
+            cell = tuple(task[1])
             if task[2] == 0:
                 pl['busy'] = s.act(s.action)
                 task[2] = 1
                 return
             if task[2] == 1:
                 task[2] = 2
-                s.go(pl, s.grid.stand(s.fridges)); return
-            s.fridge[d] = min(s.fridge_cap, s.fridge.get(d, 0) + 3)
-            pl['busy'] = s.act(s.action)
+                s.go(pl, s.grid.stand([cell])); return
+            if pl['pos'] in s.grid.stand([cell]):
+                s.supply[cell] = min(s.supply_cap, s.supply.get(cell, 0) + 3)
+                s.restocks += 1
+                pl['busy'] = s.act(s.action)
+                pl['task'] = None; return
+            if not s.go(pl, s.grid.stand([cell])):
+                pl['task'] = None
+            return
+        if kind == 'passpick':
+            key = task[1]
+            if key in s.ready and s.jobs[key]['group'] is not None and s.jobs[key]['group'].state == 'seated':
+                pl['hold'] = ('dish', key)
+                s.claimed.add(key)
+                pl['task'] = None
+                s.continue_hold(pl); return
+            s.claimed.discard(key)
             pl['task'] = None; return
         if kind == 'dumbpick':
             key = task[1]; j = s.jobs[key]
@@ -1047,6 +1202,17 @@ class Sim:
             'caps': s.caps,
             'arrivalsBlocked': s.arrivals_blocked,
             'feastCourses': s.feast_courses_served,
+            'feastDelivered': s.feast_delivered,
+            'feastSeated': s.feast_seated,
+            'feastFinished': bool(s.feast_delivered >= 3),
+            'feastSpawned': s.feast_spawned,
+            'waves': [dict(w) for w in s.waves],
+            'fitTips': s.fit_bonus_count,
+            'fridgeMade': s.fridge_made, 'fridgeTaken': s.fridge_taken,
+            'restocks': s.restocks, 'supplyWaits': s.supply_waits,
+            'handoffs': s.handoffs,
+            'sixReplaced': s.six_replaced,
+            'observedInterval': ((s.arrival_times[-1] - s.arrival_times[0]) / (len(s.arrival_times) - 1)) if len(s.arrival_times) > 1 else None,
         }
 
 
@@ -1072,7 +1238,7 @@ def flags_for(lv):
     if lv.get('curb') or 'k' in grid:
         f.append('路邊機車：已模擬（機車客停在空車位 k、1～2 樣、耐心 45 秒，玩家送到車旁）')
     if lv.get('bell'):
-        f.append('上課鐘：已模擬（倒數開始湧入、攤位有貨自取、打鐘未拿到離開、備餐檯一次搬最多 3 份、攤位上限 6）')
+        f.append('上課鐘：已模擬（開局起先在備餐檯 N 備貨，再從 N 一次最多搬 3 份到攤位 J；倒數開始學生湧入、攤位有貨自取、打鐘未拿到離開、攤位上限 6）')
     if lv.get('rush'):
         f.append('2-6 學生外帶潮：已模擬（時段內出客間隔 ×0.6、每單 1 樣）')
     if 'X' in grid:
@@ -1080,29 +1246,59 @@ def flags_for(lv):
     if 'V' in grid:
         f.append('送菜梯 V：已模擬（另一層的菜放到本層 V，2 秒後在另一層 V 可取）')
     if 'R' in grid:
-        f.append('冷藏櫃 R：已模擬（小菜先做好放 R，出餐時有現貨直接拿）')
+        f.append('冷藏櫃 R：已模擬（開局是空的；玩家空檔先做好冷盤放進 R，每種最多 3 份；點到冷盤時 R 有貨才直接拿，沒貨就現做）')
         if 'U' in grid:
-            f.append('倉庫 U：已模擬（R 剩 1 份以下時去 U 拿箱補 +3）')
+            f.append('倉庫 U：近似（解讀為食材箱存量：每箱開局 6 份，拿一次原料扣 1；剩 2 份以下時空檔玩家去 U 搬箱補 +3，上限 9；箱子空了就不能拿原料。企劃只說「去倉庫搬箱補貨」，沒有指定補什麼）')
     if lid == '2-4':
-        f.append('2-4 前後場傳遞：近似（玩家可把東西放在 = 上再由別人拿，但模擬以同一位玩家做完整道菜為主，傳遞只透過檯面可走與可達反映）')
+        f.append('2-4 前後場傳遞：已模擬（2 人以上時，1 號玩家是前場，其餘是後場；後場做好的菜放到傳遞檯 = 上，前場過去拿再送給客人；前場在 = 上沒有菜可拿時也會自己做菜）')
     return f
 
 
-def simulate_level(lv, seeds, players=(1, 2, 3, 4), strategies=('smallest',)):
+MAIN_EFF = 0.7
+
+
+def cap_text(caps, n):
+    if 'queueWait' in caps:
+        return f'{caps["tables"]} 桌，桌滿時門外最多再等 6 組'
+    if 'groups' in caps:
+        return f'最多 {caps["groups"]} 組（{caps["tables"]} 桌＋候位 {caps["queueMax"]}）'
+    parts = [f'窗口排隊最多 {caps.get("windowQueue", 6)} 組']
+    if 'seats' in caps:
+        parts.append(f'內用 {caps["seats"]} 位')
+    if 'curbSpots' in caps:
+        parts.append(f'路邊 {caps["curbSpots"]} 個車位')
+    if 'stallWave' in caps:
+        parts.append(f'上課鐘一波 {caps["stallWave"]} 位學生、攤位最多放 {caps["stallCap"]} 份')
+    return '、'.join(parts)
+
+
+def simulate_level(lv, seeds, players=(1, 2, 3, 4), strategies=('smallest',), efficiency=MAIN_EFF, perfect_ref=True):
     rows = []
     for strat in strategies:
         for n in players:
-            runs = [Sim(lv, n, 1000 + i, strat).run() for i in range(seeds)]
+            runs = [Sim(lv, n, 1000 + i, strat, efficiency).run() for i in range(seeds)]
             avg = lambda k: sum(r[k] for r in runs) / len(runs)
             idle = [sum(r['idlePct'][i] for r in runs) / len(runs) for i in range(n)]
             stars, src = stars_for(lv, n)
-            score = avg('score')
+            obs = [r['observedInterval'] for r in runs if r['observedInterval'] is not None]
+            waves = []
+            if runs[0]['waves']:
+                for w in range(len(runs[0]['waves'])):
+                    waves.append({k: round(sum(r['waves'][w][k] for r in runs) / len(runs), 2)
+                                  for k in ('arrived', 'served', 'left', 'refillsDuringWave', 'stallAtStart', 'prestaged')})
+            perfect = None
+            if perfect_ref and n == 1:
+                pr = [Sim(lv, 1, 1000 + i, strat, 1.0).run() for i in range(seeds)]
+                perfect = {'score': round(sum(r['score'] for r in pr) / len(pr), 1),
+                           'lost': round(sum(r['groupsLost'] for r in pr) / len(pr), 2)}
             rows.append({
                 'strategy': strat,
+                'efficiency': efficiency,
                 'players': n,
                 'totalCustomers': round(avg('totalCustomers'), 1),
                 'totalGroups': round(avg('totalGroups'), 1),
                 'arrivalIntervalSec': round(Sim(lv, n, 1, strat).interval, 1),
+                'observedIntervalSec': round(sum(obs) / len(obs), 1) if obs else None,
                 'avgGroupSize': round(avg('avgGroupSize'), 2),
                 'maxConcurrent': round(avg('maxConcurrent'), 1),
                 'maxConcurrentGroups': round(avg('maxConcurrentGroups'), 1),
@@ -1110,13 +1306,26 @@ def simulate_level(lv, seeds, players=(1, 2, 3, 4), strategies=('smallest',)):
                 'dishesCompleted': round(avg('dishesCompleted'), 1),
                 'groupsLost': round(avg('groupsLost'), 2),
                 'idlePct': [round(x, 1) for x in idle],
-                'score': round(score, 1),
+                'score': round(avg('score'), 1),
                 'stars': stars,
                 'feastCourses': round(avg('feastCourses'), 2),
+                'feastAllThreeRate': round(sum(1 for r in runs if r['feastFinished']) / len(runs), 2),
+                'feastSeatedRate': round(sum(1 for r in runs if r['feastSeated']) / len(runs), 2),
+                'feastDelivered': round(avg('feastDelivered'), 2),
+                'waves': waves,
+                'fitTips': round(avg('fitTips'), 2),
+                'fridgeMade': round(avg('fridgeMade'), 1),
+                'fridgeTaken': round(avg('fridgeTaken'), 1),
+                'restocks': round(avg('restocks'), 1),
+                'supplyWaits': round(avg('supplyWaits'), 1),
+                'handoffs': round(avg('handoffs'), 1),
+                'sixReplaced': round(avg('sixReplaced'), 1),
+                'perfectSolo': perfect,
                 'arrivalsBlocked': round(avg('arrivalsBlocked'), 1),
             })
     return {'id': lv.get('id'), 'example': bool(lv.get('example')), 'levelSec': Sim(lv, 1, 1).T, 'seeds': seeds,
-            'rows': rows, 'flags': flags_for(lv)}
+            'efficiency': efficiency, 'rows': rows, 'flags': flags_for(lv),
+            'hasFeast': feast_of(lv) is not None, 'hasBell': bool(lv.get('bell'))}
 
 
 def star_text(row):
@@ -1126,30 +1335,56 @@ def star_text(row):
     th = st.get('thresholds')
     if not th: return '未校正', '—'
     got = sum(1 for x in th if x is not None and row['score'] >= x)
-    return '/'.join('—' if x is None else str(x) for x in th) + (f'（滿分 {full}）' if full else ''), f'{got}★'
+    fb = '，退而求其次' if st.get('fallback') else ''
+    return '/'.join('—' if x is None else str(x) for x in th) + (f'（完美玩家平均分 {full}{fb}）' if full else ''), f'{got}★'
 
 
 def fmt(results):
-    out = ['# 1～4 人模擬報告', '', '時間參數來源：' + '；'.join(f'{k}={v[1]}（{v[0]}）' for k, v in TIMING_SOURCES.items()), '']
+    out = ['# 1～4 人模擬報告', '',
+           '主表玩家效率 0.7（一般玩家）。效率同時影響走路與動作速度（時間 ÷ 效率），效率 <1 時偶爾多停頓。',
+           '單人另列完美玩家（效率 1.0）參考，用來判斷單人能否過關。', '',
+           '時間參數來源：' + '；'.join(f'{k}={v[1]}（{v[0]}）' for k, v in TIMING_SOURCES.items()), '']
     for r in results:
         tag = '（範例，非正式關卡）' if r['example'] else ''
-        out.append(f'## {r["id"]}{tag}　關卡 {r["levelSec"]:.0f} 秒，{r["seeds"]} 個種子平均')
+        out.append(f'## {r["id"]}{tag}　關卡 {r["levelSec"]:.0f} 秒，{r["seeds"]} 個種子平均，玩家效率 {r.get("efficiency", 1.0)}')
         out.append('')
-        out.append('| 策略 | 人數 | 客人總數 | 平均幾秒來一組 | 平均一組幾人 | 同時在場最多（人） | 同時在場上限 | 完成份數 | 流失組數 | 各玩家空閒% | 得分 | 星線 1★/2★/3★ | 平均達星 |')
-        out.append('|---|---|---|---|---|---|---|---|---|---|---|---|---|')
+        out.append('| 策略 | 人數 | 客人總數 | 設定出客間隔（秒） | 實際平均出客間隔（秒） | 平均一組幾人 | 同時在場最多（組） | 同時在場最多（人） | 同時在場上限 | 完成份數 | 流失組數 | 各玩家空閒% | 得分 | 星線 1★/2★/3★ | 平均達星 |')
+        out.append('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
         for x in r['rows']:
             idle = ' / '.join(f'{v:.1f}' for v in x['idlePct'])
-            caps = x['caps']
-            cap_txt = '、'.join(f'{k}={v}' for k, v in caps.items() if k != 'kind')
             st, got = star_text(x)
             sname = {'smallest': '最小可坐桌', 'random': '隨機坐'}.get(x['strategy'], x['strategy'])
-            out.append(f'| {sname} | {x["players"]} | {x["totalCustomers"]} | {x["arrivalIntervalSec"]} | {x["avgGroupSize"]} | {x["maxConcurrent"]} | {cap_txt} | {x["dishesCompleted"]} | {x["groupsLost"]} | {idle} | {x["score"]} | {st} | {got} |')
-        strat_rows = [x for x in r['rows'] if x['strategy'] == 'smallest'] or r['rows']
-        one = strat_rows[0]
-        if one['stars'] and one['stars'].get('thresholds'):
-            th = one['stars']['thresholds']
+            out.append(f'| {sname} | {x["players"]} | {x["totalCustomers"]} | {x["arrivalIntervalSec"]} | {x["observedIntervalSec"]} | {x["avgGroupSize"]} | {x["maxConcurrentGroups"]} | {x["maxConcurrent"]} | {cap_text(x["caps"], x["players"])} | {x["dishesCompleted"]} | {x["groupsLost"]} | {idle} | {x["score"]} | {st} | {got} |')
+        out.append('')
+        for x in r['rows']:
+            if x['players'] == 1 and x.get('perfectSolo') and x['strategy'] == 'smallest':
+                ps = x['perfectSolo']
+                st = x['stars'] or {}
+                th = (st.get('thresholds') or [None])[0]
+                verdict = ''
+                if th is not None:
+                    verdict = f'；效率 0.7 單人{"達到" if x["score"] >= th else "未達到"} 1★，完美玩家{"達到" if ps["score"] >= th else "未達到"} 1★（1★ {th}）'
+                out.append(f'- 單人參考：效率 0.7 得分 {x["score"]}、流失 {x["groupsLost"]}；完美玩家（效率 1.0）得分 {ps["score"]}、流失 {ps["lost"]}{verdict}')
+        if r.get('hasFeast'):
+            fs = [x for x in r['rows'] if x['strategy'] == 'smallest']
+            out.append('- 辦桌三道都完成的比例：' + '、'.join(f'{x["players"]} 人 {x["feastAllThreeRate"]:.0%}（辦桌客入座 {x["feastSeatedRate"]:.0%}，平均上齊 {x["feastDelivered"]} 道）' for x in fs))
+        if r.get('hasBell'):
+            for x in r['rows']:
+                if x['strategy'] != 'smallest' or not x['waves']:
+                    continue
+                txt = '；'.join(f'第 {i + 1} 波 來 {w["arrived"]}、拿到 {w["served"]}、沒拿到離開 {w["left"]}（倒數開始時攤位 {w["stallAtStart"]} 份、備餐檯 {w["prestaged"]} 份、倒數期間補上攤位 {w["refillsDuringWave"]} 份）'
+                               for i, w in enumerate(x['waves']))
+                out.append(f'- 上課鐘 {x["players"]} 人：{txt}')
+        hosting = [x for x in r['rows'] if x['strategy'] == 'random']
+        if hosting:
             out.append('')
-            out.append(f'- 單人{"可以" if one["score"] >= th[0] else "不能"}達到 1★（單人平均 {one["score"]}，1★ {th[0]}）')
+            out.append('帶位策略比較（效率 0.7）：')
+            out.append('')
+            out.append('| 人數 | 最小可坐桌 得分 | 隨機坐 得分 | 最小可坐桌 流失組 | 隨機坐 流失組 | 最小可坐桌 剛好坐滿組數 | 隨機坐 剛好坐滿組數 |')
+            out.append('|---|---|---|---|---|---|---|')
+            for x in hosting:
+                y = next(z for z in r['rows'] if z['strategy'] == 'smallest' and z['players'] == x['players'])
+                out.append(f'| {x["players"]} | {y["score"]} | {x["score"]} | {y["groupsLost"]} | {x["groupsLost"]} | {y["fitTips"]} | {x["fitTips"]} |')
         for f in r['flags']:
             out.append(f'- {f}')
         out.append('')
@@ -1161,6 +1396,7 @@ def main(argv=None):
     ap.add_argument('files', nargs='*')
     ap.add_argument('--seeds', type=int, default=12)
     ap.add_argument('--strategy', default='both', choices=['smallest', 'random', 'both'])
+    ap.add_argument('--efficiency', type=float, default=MAIN_EFF)
     ap.add_argument('--json'); ap.add_argument('--md')
     a = ap.parse_args(argv)
     files = [pathlib.Path(f) for f in a.files] or sorted(DRAFTS.glob('*.json'))
@@ -1174,7 +1410,7 @@ def main(argv=None):
             continue
         hosting = (lv.get('seating') or {}).get('mode') == 'player'
         strats = ('smallest', 'random') if (hosting and a.strategy == 'both') else (('smallest',) if a.strategy == 'both' else (a.strategy,))
-        results.append(simulate_level(lv, a.seeds, strategies=strats))
+        results.append(simulate_level(lv, a.seeds, strategies=strats, efficiency=a.efficiency))
     text = fmt(results)
     print(text, end='')
     if a.json:

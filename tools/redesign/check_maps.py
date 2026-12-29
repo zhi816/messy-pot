@@ -342,7 +342,9 @@ def check_level(lv, rules=RULES, label=None):
         exempt = acc if len(acc) == 1 else frozenset()
         bad = chokes(acc, door_adj, exempt)
         if bad:
-            L.report('twoRoutesToStations', f'大門→工作站 {L.at[p]} {xy(p)} 路上有瓶頸：擋住 {"、".join(xy(b) for b in bad[:4])} 其中任一格就到不了')
+            if not hasattr(L, 'station_chokes'):
+                L.station_chokes = {}
+            L.station_chokes.setdefault(tuple(sorted(bad)), []).append(f'{L.at[p]} {xy(p)}')
 
     # 候位區
     seating = lv.get('seating') or {}
@@ -354,6 +356,9 @@ def check_level(lv, rules=RULES, label=None):
             L.errors.append('帶位關卡（seating.mode=player）門口要有候位區 H')
         elif doors and not any(abs(a[0] - d[0]) + abs(a[1] - d[1]) <= 2 for a in waiting for d in doors):
             L.errors.append('候位區 H 不在大門 E 附近（距離 ≤2）')
+        qm = seating.get('queueMax')
+        if waiting and qm is not None and len(waiting) < int(qm):
+            L.errors.append(f'候位區 H 只有 {len(waiting)} 格，少於候位上限 queueMax {qm}')
         host = {tuple(p) for p in seating.get('host', [])}
         if host and host != waiting:
             L.errors.append(f'seating.host {sorted(host)} 和地圖上的 H {sorted(waiting)} 不一致')
@@ -474,6 +479,13 @@ def check_level(lv, rules=RULES, label=None):
     feast = feast_of(lv)
     if 'banquet' in lv and feast is lv.get('banquet'):
         L.warns.append('辦桌事件用了舊欄名 banquet，正式欄名是 feast')
+    if feast is not None and 'table' in feast:
+        ft = feast['table']
+        tl = lv.get('tables') or []
+        if not isinstance(ft, int) or not (0 <= ft < len(tl)):
+            L.errors.append(f'feast.table {ft} 不是 tables[] 的有效索引')
+        elif tl[ft].get('seats') != 6:
+            L.errors.append(f'feast.table {ft} 指向 {tl[ft].get("seats")} 人桌，必須是 6 人桌')
     if feast is not None and L.id not in fb['feastOnlyIn'] and not example:
         L.errors.append(f'辦桌事件 feast 只能在 1-6，出現在 {L.id}')
     if 'feast' in json.dumps(text_fields, ensure_ascii=False):
@@ -606,6 +618,8 @@ def format_report(results, cross=None):
                      f'依人數桌數 {json.dumps(ts.get("bySeats", {}), sort_keys=True)}，同時在賣（各時段）{L.menu_counts}')
         for e in L.errors: lines.append(f'    錯：{e}')
         for w in L.warns: lines.append(f'    提醒：{w}')
+        for choke, sts in getattr(L, 'station_chokes', {}).items():
+            lines.append(f'    提醒：工作站瓶頸：擋住 {"、".join(xy(b) for b in choke[:6])} 其中任一格，就到不了 {len(sts)} 個工作站（{"、".join(sts)}）')
         for w in L.notes: lines.append(f'    註：{w}')
         if L.unknown_for_levels_py:
             lines.append(f'    levels.py（catalog.json）不認識的符號：{" ".join(L.unknown_for_levels_py)}')

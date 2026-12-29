@@ -250,6 +250,16 @@
     ]
   },
   "shape": "兩層：樓下廚房與左側外帶窗，樓上內用客席右下缺角，樓梯靠左",
+  "window": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ]
+  ],
   "drinks": {
     "L": "soy-milk",
     "M": "black-tea"
@@ -369,7 +379,12 @@
   ],
   "seating": {
     "mode": "self",
-    "merge": false
+    "merge": false,
+    "groups": {
+      "1": 0.4,
+      "2": 0.4,
+      "4": 0.2
+    }
   },
   "flow": {
     "window": 0.55,
@@ -399,35 +414,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        85,
-        145,
-        300
+        135,
+        195,
+        280
       ],
-      "fullScore": 330
+      "fullScore": 315
     },
     "2": {
       "thresholds": [
-        175,
-        305,
-        615
+        210,
+        335,
+        555
       ],
-      "fullScore": 705
+      "fullScore": 675
     },
     "3": {
       "thresholds": [
-        265,
-        445,
-        960
+        340,
+        520,
+        865
       ],
       "fullScore": 975
     },
     "4": {
       "thresholds": [
-        340,
-        565,
-        1085
+        545,
+        785,
+        1145
       ],
-      "fullScore": 1225
+      "fullScore": 1320
     }
   }
 }

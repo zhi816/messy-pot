@@ -94,3 +94,9 @@ python3 tools/redesign/run_all.py --seeds 12
 - 星線：`stars[人數] = {thresholds: [1★, 2★, 3★], fullScore}`。找不到同時滿足所有條件的組合時，該星線寫 `null`，原因在 `reports/stars.md`。
 - 滿分 = 效率 1.0 的 20 次平均分數。
 - 範例 fixtures 已改成由草稿複製的 1-4、1-6、2-5（`example: true`），舊的第一階段範例已移除。
+
+## 複查修正
+
+- `build_drafts.py` 預設保留草稿裡已有的版面欄位；`--from-maps` 才從 `inputs/maps-v3.json` 重新匯入版面。`sharedSeam` 依最終 grid 重算。
+- 主模擬表用玩家效率 0.7；單人另列完美玩家（效率 1.0）參考。客人到達與玩家猶豫用不同亂數串，效率不會改變客人序列。
+- `summary.md` 是一頁摘要；完整輸出在 `reports/full.md`。

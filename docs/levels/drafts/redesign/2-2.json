@@ -55,6 +55,16 @@
   },
   "teaches": "包飯糰變成獨立的一站，第一次有內用。四人：一人包飯糰、一人烤吐司、一人切生菜、一人出餐送內用。差別：店型不同，多了組裝站與內用。",
   "shape": "上客席、下廚房的橫向店面，右上缺一個方口",
+  "window": [
+    [
+      0,
+      5
+    ],
+    [
+      0,
+      6
+    ]
+  ],
   "drinks": {
     "L": "soy-milk"
   },
@@ -100,7 +110,10 @@
   ],
   "seating": {
     "mode": "self",
-    "merge": false
+    "merge": false,
+    "groups": {
+      "2": 1.0
+    }
   },
   "flow": {
     "window": 0.7,
@@ -120,35 +133,39 @@
   "stars": {
     "1": {
       "thresholds": [
-        80,
-        145,
-        290
+        110,
+        175,
+        300
       ],
-      "fullScore": 340
+      "fullScore": 350
     },
     "2": {
       "thresholds": [
-        280,
-        405,
-        565
+        225,
+        345,
+        540
       ],
-      "fullScore": 680
+      "fullScore": 665
     },
     "3": {
       "thresholds": [
-        370,
-        540,
-        835
+        340,
+        505,
+        800
       ],
-      "fullScore": 935
+      "fullScore": 915
     },
     "4": {
       "thresholds": [
-        480,
-        670,
-        1015
+        535,
+        750,
+        1095
       ],
-      "fullScore": 1050
+      "fullScore": 1175,
+      "fallback": true,
+      "violated": [
+        "熟練玩家拿 3★ 有 55%（要 60%～80%）"
+      ]
     }
   }
 }

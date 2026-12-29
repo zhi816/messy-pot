@@ -10,6 +10,7 @@
 地圖檢查有錯誤時以非 0 結束。
 """
 import importlib.util, json, pathlib, sys
+sys.dont_write_bytecode = True
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -42,12 +43,136 @@ def run_levels_py(files):
             errs = mod.check(json.loads(json.dumps(lv)))
             if errs:
                 lines += ['    ' + str(e) for e in errs]
+                lines.append(f'    結果：levels.py 回報 {len(errs)} 項')
             else:
                 lines.append('    好（levels.py 沒有報錯）')
+                lines.append('    結果：levels.py 沒有報錯')
         except Exception as ex:
             lines.append('    levels.py 執行中斷：' + type(ex).__name__ + ': ' + str(ex))
+            lines.append('    結果：levels.py 中斷，後面的檢查沒有跑到')
         lines.append('')
+    lines += levels_summary(files)
     return '\n'.join(lines) + '\n'
+
+
+def levels_summary(files):
+    """把 levels.py 的原始輸出整理成摘要：不認識的符號、不認識的菜單／食材、其他舊檢查、是否中斷。"""
+    import re
+    mod = load_levels_py()
+    out = ['', '## 摘要（原始輸出照貼在上面）', '']
+    for f in files:
+        lv = json.loads(pathlib.Path(f).read_text(encoding='utf-8'))
+        lid = str(lv.get('id'))
+        try:
+            errs = [str(e) for e in (mod.check(json.loads(json.dumps(lv))) or [])]
+            crashed = None
+        except Exception as ex:
+            crashed = type(ex).__name__ + ': ' + str(ex)
+            errs = []
+        syms, ids, other = [], [], []
+        for e in errs:
+            m = re.search(r'不認識的符號\s*(\S+)', e)
+            if m:
+                if m.group(1) not in syms:
+                    syms.append(m.group(1))
+                continue
+            if ('菜單' in e or '食材' in e or '品項' in e) and ('不認識' in e or '未知' in e or '沒有' in e):
+                m = re.search(r'[A-Za-z][\w-]*', e)
+                if m and m.group(0) not in ids:
+                    ids.append(m.group(0))
+                continue
+            other.append(e)
+        if crashed:
+            out.append(f'- {lid}：levels.py 中斷（{crashed}），中斷之後的檢查沒有跑到，所以這一關的清單不完整。')
+            m = re.search(r"KeyError: '([^']+)'", crashed)
+            if m:
+                out.append(f'    不認識的菜單／食材 id：{m.group(1)}')
+            continue
+        bits = ['不認識的符號：' + (' '.join(syms) if syms else '無'),
+                '不認識的菜單／食材 id：' + ('、'.join(ids) if ids else '無'),
+                '其他舊檢查：' + ('；'.join(other) if other else '無')]
+        out.append(f'- {lid}：' + '｜'.join(bits))
+    return out
+
+
+def one_page(results, check_results, levels_text):
+    out = ['# 第三版草稿模擬摘要', '',
+           '主表與下列數字都用玩家效率 0.7（一般玩家），12 個種子平均，帶位關用「最小可坐桌」。', '',
+           '## 地圖檢查', '']
+    bad = [L.id for f, L in check_results if L.errors]
+    out.append(f'- {len(check_results)} 份草稿，{len(check_results) - len(bad)} 份通過' + (f'；有錯：{"、".join(bad)}' if bad else '，沒有錯誤'))
+    out += ['', '## 各關 4 人空閒與單人過關', '',
+            '| 關 | 4 人各玩家空閒% | 4 人得分 | 4 人流失組 | 單人效率 0.7 得分 | 單人完美玩家得分 | 1★ | 單人 0.7 達 1★ | 完美單人達 1★ |',
+            '|---|---|---|---|---|---|---|---|---|']
+    for r in results:
+        rows = [x for x in r['rows'] if x['strategy'] == 'smallest']
+        four = next(x for x in rows if x['players'] == 4)
+        one = next(x for x in rows if x['players'] == 1)
+        th = ((one.get('stars') or {}).get('thresholds') or [None])[0]
+        ps = one.get('perfectSolo') or {}
+        yn = lambda sc: '—' if th is None or sc is None else ('是' if sc >= th else '否')
+        out.append(f'| {r["id"]} | {" / ".join(str(v) for v in four["idlePct"])} | {four["score"]} | {four["groupsLost"]} | {one["score"]} | {ps.get("score", "—")} | {th if th is not None else "—"} | {yn(one["score"])} | {yn(ps.get("score"))} |')
+    out += ['', '## 2-5 上課鐘每一波', '']
+    for r in results:
+        if not r.get('hasBell'):
+            continue
+        out += ['| 人數 | 波 | 來的學生 | 拿到 | 沒拿到離開 | 倒數開始時攤位份數 | 倒數期間補上攤位份數 |', '|---|---|---|---|---|---|---|']
+        for x in r['rows']:
+            if x['strategy'] != 'smallest':
+                continue
+            for i, w in enumerate(x['waves']):
+                out.append(f'| {x["players"]} | {i + 1} | {w["arrived"]} | {w["served"]} | {w["left"]} | {w["stallAtStart"]} | {w["refillsDuringWave"]} |')
+        waves = {}
+        for x in r['rows']:
+            if x['strategy'] == 'smallest':
+                wv = x['caps'].get('stallWave')
+                waves[x['players']] = wv
+        cap = next((x['caps'].get('stallCap') for x in r['rows']), 6)
+        out.append('')
+        out.append(f'- 攤位上限 {cap} 份。各人數一波學生數：' + '、'.join(f'{n} 人 {w}' for n, w in waves.items()) + '。')
+        out.append('- 一波人數超過攤位上限時，要在 40 秒倒數內補貨。倒數期間補上攤位的份數大於 0，代表補貨做得到；能不能補滿看「拿到」是否接近「來的學生」。')
+    out += ['', '## 1-6 辦桌', '']
+    for r in results:
+        if r.get('hasFeast'):
+            for x in r['rows']:
+                if x['strategy'] == 'smallest':
+                    out.append(f'- {x["players"]} 人：三道都上齊 {x["feastAllThreeRate"]:.0%}，辦桌客入座 {x["feastSeatedRate"]:.0%}，平均上齊 {x["feastDelivered"]} 道')
+    out += ['', '## 帶位策略比較（效率 0.7）', '',
+            '| 關 | 人數 | 最小可坐桌 得分 | 隨機坐 得分 | 最小可坐桌 流失 | 隨機坐 流失 | 最小可坐桌 剛好坐滿 | 隨機坐 剛好坐滿 |',
+            '|---|---|---|---|---|---|---|---|']
+    for r in results:
+        for x in r['rows']:
+            if x['strategy'] != 'random':
+                continue
+            y = next(z for z in r['rows'] if z['strategy'] == 'smallest' and z['players'] == x['players'])
+            out.append(f'| {r["id"]} | {x["players"]} | {y["score"]} | {x["score"]} | {y["groupsLost"]} | {x["groupsLost"]} | {y["fitTips"]} | {x["fitTips"]} |')
+    out += ['', '## 星線', '']
+    stars = HERE / 'reports' / 'stars.md'
+    if stars.exists():
+        txt = stars.read_text(encoding='utf-8').splitlines()
+        fb = [l for l in txt if l.startswith('- ') and '退而求其次' in l]
+        cnt = next((l for l in txt if l.startswith('未達標組合')), '')
+        out.append('- ' + cnt + '（詳見 reports/stars.md）')
+        out += ['  ' + l for l in fb]
+    out += ['', '## levels.py', '']
+    for l in levels_text.splitlines():
+        if l.startswith('- ') and '：' in l:
+            out.append(l)
+    out += ['', '## 仍待處理', '']
+    issues = []
+    for r in results:
+        if r.get('hasFeast'):
+            if all(x['feastAllThreeRate'] == 0 for x in r['rows'] if x['strategy'] == 'smallest'):
+                issues.append('1-6 辦桌：各種人數都幾乎沒有把三道都上齊；辦桌客常因為 6 人桌還被前一組 6 人客坐著而在候位區等不到位子。')
+        if r.get('hasBell'):
+            w1 = [x for x in r['rows'] if x['strategy'] == 'smallest' and x['players'] == 1]
+            if w1 and w1[0]['waves'] and w1[0]['waves'][0]['stallAtStart'] < 1:
+                issues.append('2-5 第一波倒數開始前，攤位上常常還沒有貨，學生要等倒數期間補貨。')
+    issues.append('倉庫 U 的用途是近似解讀（食材箱存量），企劃沒有指定補什麼。')
+    issues.append('2-4 前後場：後場做好的菜放到 = 由前場送；前場在 = 沒有菜時也會自己做菜，所以不是完全分工。')
+    issues.append('levels.py 仍不認識新符號與新菜單 id，接進遊戲前要改 levels.py；草稿本身沒有為此改設計。')
+    out += ['- ' + i for i in issues]
+    return '\n'.join(out) + '\n'
 
 
 def main(argv):
@@ -78,7 +203,8 @@ def main(argv):
         if lv.get('partial'):
             sims.append({'id': lv.get('id'), 'example': bool(lv.get('example')), 'skipped': '局部草圖，沒有廚房與菜單，未模擬'})
             continue
-        sims.append(simulate.simulate_level(lv, seeds or simulate.merged_sim(lv)['seeds']))
+        hosting = (lv.get('seating') or {}).get('mode') == 'player'
+        sims.append(simulate.simulate_level(lv, seeds or 12, strategies=('smallest', 'random') if hosting else ('smallest',)))
     md = simulate.fmt([s for s in sims if 'skipped' not in s])
     for s in sims:
         if 'skipped' in s:
@@ -87,7 +213,8 @@ def main(argv):
     (REPORTS / 'sim.json').write_text(json.dumps(sims, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lp = run_levels_py(files)
     (REPORTS / 'levels_py.txt').write_text(lp, encoding='utf-8')
-    summary = '來源：' + source + '\n\n' + text + '\n' + md + '\n' + lp
+    (REPORTS / 'full.md').write_text('來源：' + source + '\n\n' + text + '\n' + md + '\n' + lp, encoding='utf-8')
+    summary = one_page([s for s in sims if 'skipped' not in s], results, lp)
     (REPORTS / 'summary.md').write_text(summary, encoding='utf-8')
     print(summary)
     print('報告已寫入 ' + str(REPORTS.relative_to(ROOT)) + '/')

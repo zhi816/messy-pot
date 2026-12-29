@@ -51,6 +51,20 @@
   },
   "teaches": "吐司要烤、生菜要切，煎台放太久會焦。四人：兩人烤吐司、一人切生菜組裝、一人倒豆漿出窗口。差別：新店，新的焦掉節奏。",
   "shape": "窄長鐵皮店：窗口排在下方，煎台在左側與中間",
+  "window": [
+    [
+      3,
+      5
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      7,
+      5
+    ]
+  ],
   "drinks": {
     "L": "soy-milk"
   },
@@ -83,35 +97,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        50,
-        105,
-        230
+        45,
+        100,
+        235
       ],
-      "fullScore": 285
+      "fullScore": 300
     },
     "2": {
       "thresholds": [
-        140,
-        250,
-        535
+        145,
+        245,
+        475
       ],
-      "fullScore": 600
+      "fullScore": 545
     },
     "3": {
       "thresholds": [
-        175,
-        null,
-        null
+        205,
+        355,
+        740
       ],
-      "fullScore": 725
+      "fullScore": 810
     },
     "4": {
       "thresholds": [
-        355,
-        null,
-        null
+        495,
+        665,
+        875
       ],
-      "fullScore": 895
+      "fullScore": 925
     }
   }
 }
