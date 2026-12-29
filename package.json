@@ -24,7 +24,8 @@
     "test:unit": "vitest run --project unit",
     "test:server": "vitest run --project server",
     "test:e2e": "playwright test",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "check:docs": "node scripts/check-docs.mjs",
+    "check": "npm run check:docs && npm run lint && npm run typecheck && npm run test && npm run build",
     "check:full": "npm run check && time npm run test:e2e"
   },
   "dependencies": {
