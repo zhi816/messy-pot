@@ -1,79 +1,34 @@
-# 巷口小館 1-1～1-6、早安早餐店 2-1～2-6 重設計模型交件（細緻版）
+# 重設計店面試做版（`1-5` 樓中樓、`2-3` 路邊機車）與共用物件四項修正
 
-> 摘要：依 `grok/issue-72-redesign-spec`（`418cae0`）重設計定案企劃與 12 份格子圖，重新製作共用物件（桌椅、容器、設備、§2.1 食物與食材）及 12 間各自獨立外形的店面建築外殼（細緻版，未做輕量壓縮）。
-> 狀態：**細緻版已完成兩輪放大自檢並推送 `antigravity/redesign-shops`，停下等待 Claude 審查。未合併、未部署、未改 `src/`／`tests/`／`main`。**
+> 摘要：本版依最新指示停用 `art/redesign/build_shops.py`，改用既有 `art/blender/` 店面建築套件重做 `1-5`（雙層 16×15）與 `2-3`（騎樓 16×8）兩間細緻版店面，並修正共用物件四項問題（飯糰、蛋餅、碗架、湯碗）。其餘 10 間暫停，等 Claude 審查通過後再做；未壓縮 lite、未接進遊戲、未部署。
 
-## 總覽圖與檢查圖（皆標關卡編號與尺寸比例）
-- 12 間店面彩色總覽：[shops_12_color.jpg](shops_12_color.jpg)
-- 12 間店面灰階辨識總覽：[shops_12_grayscale.jpg](shops_12_grayscale.jpg)
-- 共用桌椅與容器總覽：[shared_tables_wares.jpg](shared_tables_wares.jpg)
-- 共用設備總覽：[shared_equipment.jpg](shared_equipment.jpg)
-- 巷口小館 §2.1 食物與食材：[shared_foods_alley.jpg](shared_foods_alley.jpg)
-- 早安早餐店 §2.1 食物與食材：[shared_foods_breakfast.jpg](shared_foods_breakfast.jpg)
-- 手機視角 `667×325`（雙區／雙層拆成 Z0/Z1 兩張）：[`shops/`](shops/)
-- 兩輪放大自我檢查：[qa/qa_r1.jpg](qa/qa_r1.jpg) → [qa/qa_r2.jpg](qa/qa_r2.jpg)
+## 已完成
+### 一、店面兩間（改用 `art/blender/` 既有套件）
+- 腳本：[art/blender/shops_redesign_15_23.py](../../../art/blender/shops_redesign_15_23.py)（搭配純 Python 墊片 [no_bpy_shim.py](../../../art/blender/no_bpy_shim.py)，無需本機 Blender 即可執行既有 `shop_base.py`、`shopkit.py`、`shop_parts_5.py`、`shops_5.py`、`shops_breakfast_v2.py`）。
+- **`1-5` 樓中樓**（`assets/glb/redesign/shops/1-5.glb`、`1-5.json`，4.95 MB，雙層 10 個 mesh node）：
+  - 沿用已上線 `1-5` 的薄荷綠粉刷牆、紅磚煙囪與春聯、鐵窗花、木作腰板、抽油煙機、掛麵、壁扇、調味架、菜單紙條、掛鐘、吊燈、舊花磚、細緻薄荷廚房磚與完整巷弄街景（鄰宅鐵皮屋頂、水塔、曬衣繩、冷氣室外機、盆栽排、機車腳踏車）。
+  - 連續圓角空櫃檯依新地圖 `16×15` 位置一體成型（不含食材箱、鍋子、水槽、碗架、冷藏櫃、飲料機、貨架與桌椅）。
+  - `r7` 共有接縫：`VV(1..2,7)` 雙層對齊木鐵框送菜梯井道（導軌、鋼索、檯盤、服務鈴、燈號）；`XXXX(11..14,7)` 雙層對齊真實 9 階木頭樓梯（高低階差、黃銅防滑鼻條、斜樑、欄杆柱與扶手）。
+- **`2-3` 路邊機車**（`assets/glb/redesign/shops/2-3.glb`、`2-3.json`，2.72 MB，5 個 mesh node）：
+  - 沿用 `shops_breakfast_v2.py` `PAL_23` 老紅磚＋深胡桃木風格：人字拼木地板（無分隔線與邊框）、圓角淺石面木櫃檯（含抽屜門板黃銅拉手）、兩格條紋遮雨棚外帶窗 `P(4,0)`／`P(6,0)`、入口布簾 `E(9,0)`、右牆三幅含畫燈套餐圖、蛋籃壁架、壁燈。
+  - 左側 `x=1..2` 兩格寬真實騎樓：米白花磚、三根磚基大柱、橫向木樑、紅瓦屋簷；上下兩端開放（柱子＋木桶花台，無密閉牆）；內牆兩個寬敞圓拱出口 `(3,2)`、`(3,5)` 配乳白門框與壁燈。
+  - 左側 `x=0` 柏油路、斑馬線、排水溝與兩格白框黃點機車停靠格 `(0,2)`、`(0,4)`；對街紅磚書店櫥窗、復古街燈、右側老街店面、綠郵筒、報架與腳踏車。
 
-## 交付檔案清單（`assets/glb/redesign/`，純 glTF 2.0 + JSON，未接進遊戲）
-| 檔案 | 物件數 | 三角面數 | 檔案大小 | 說明 |
-|---|---:|---:|---:|---|
-| `tables.glb` / `tables.json` | 10 | 42,972 | 1,405.8 KB | 1／2／4／6 人桌椅（淺→中→深→最深木色階）＋1-6 紅桌巾辦桌 6 人桌與紅圓凳 |
-| `wares.glb` / `wares.json` | 14 | 71,644 | 2,606.5 KB | 參考白盤、湯碗（0.76×／0.81×／0.85×）、乾淨碗疊（2／4）、髒碗與髒碗疊（3）、辦桌大盤／大湯碗、大托盤、攤開紙袋、外帶盒、空杯 |
-| `equipment.glb` / `equipment.json` | 22 | 166,160 | 5,773.3 KB | 候位地墊／立牌 `H`、冷藏櫃 `R`（綜合／小黃瓜／皮蛋豆腐）、倉庫箱架與三色補貨箱 `U`、碗架 `B`、4 格樓梯 `X`（木造＋早餐兩款）、送菜梯 `V`、飯糰組裝檯 `A`、備餐檯 `N`、攤位架 `J`、冬瓜茶／豆漿／紅茶機 `L`/`M`、路邊機車與騎士 `k`（3 款） |
-| `foods.glb` / `foods.json` | 38 | 122,644 | 4,454.4 KB | 企劃 §2.1 全部品項與食材（含餛飩湯、滷肉飯、牛肉麵裝碗；三明治、飯糰、蛋餅、蘿蔔糕、豬排漢堡裝攤開紙袋；冬瓜茶／豆漿／紅茶杯；生切熟中間態） |
-| `shops/1-1.glb` + `.json` | 1 | 33,710 | 1,184.2 KB | 10×6 街角倒 L 湯攤（東北缺角柏油路口、後牆鐵捲門、米白帆布棚、腳踏車、電線桿、水溝蓋） |
-| `shops/1-2.glb` + `.json` | 1 | 43,036 | 1,434.5 KB | 11×7 騎樓麵攤（西南缺角、墨綠大方柱、藍灰帆布棚、後牆晾麵架、騎樓地坪對比） |
-| `shops/1-3.glb` + `.json` | 1 | 76,004 | 2,673.4 KB | 13×8 老屋食堂（東南缺角、深胡桃木地板＋中央紅陶島區、木格長窗、屋瓦簷、紅燈籠） |
-| `shops/1-4.glb` + `.json` | 2 | 81,608 | 2,720.0 KB | 23×8 左右兩區：左暗灰藍鐵皮後巷廚房（排風管＋垂燈）、右明亮米白鼠尾草內用廳 |
-| `shops/1-5.glb` + `.json` | 2 | 118,584 | 3,915.8 KB | 16×15 兩層樓中樓（1F/2F 同棟紅磚柱＋青瓷腰牆，右 4 格樓梯框與左 2 格菜梯井逐格對齊） |
-| `shops/1-6.glb` + `.json` | 2 | 131,244 | 4,339.5 KB | 16×15 巷口黃金夜（靛藍夜景＋深紅金邊辦桌氛圍＋燈籠串＋2F 月洞金圈＋樓梯／菜梯對齊） |
-| `shops/2-1.glb` + `.json` | 1 | 27,164 | 929.7 KB | 13×6 鐵門拉開窄店（藍灰半捲鐵捲門箱、橘陶腰帶、早晨人行道、太陽圖形壁牌） |
-| `shops/2-2.glb` + `.json` | 1 | 54,946 | 1,798.5 KB | 13×8 早八的隊伍（鈷藍白條紋遮雨棚、東北庭園缺角、左側斑馬線、高明度磨石子） |
-| `shops/2-3.glb` + `.json` | 1 | 71,142 | 2,325.3 KB | 16×8 路邊機車（左側暗灰柏油路與白框機車格；**2 格寬騎樓走道＋上下柱子矮花台開放兩端＋兩座黃銅門框出口 `(3,2)`/`(3,5)`**） |
-| `shops/2-4.glb` + `.json` | 1 | 61,678 | 2,029.8 KB | 16×8 前後場（鼠尾草綠咖啡店風、西南花園缺角；木紋客席／白磚前場／米石後場三區材質切換，無分隔線） |
-| `shops/2-5.glb` + `.json` | 2 | 78,262 | 2,573.4 KB | 17×8 左店面＋右校門口廣場（**右側綠鐵欄杆矮紅磚牆＋「梧桐國小」虛構校門牌坊＋樟樹，學生排隊 10 格完全淨空**） |
-| `shops/2-6.glb` + `.json` | 2 | 117,018 | 3,780.8 KB | 16×15 兩層早午餐店（海軍藍鋼窗格＋蜂蜜橡木 2F＋東南玻璃露台，左 4 格樓梯框兩層對齊） |
+### 二、共用物件四項修正
+- `dish_rice_ball`（[build_foods.py](../../../art/redesign/build_foods.py)）：去海苔，改台灣長橢圓白飯飯糰（顆粒壓紋），近中段斜切露出金色肉鬆、脆油條與黃蘿蔔，另附斜靠切面片便於俯視辨識，裝進牛皮紙＋紅條摺口早餐紙袋。
+- `dish_egg_crepe`（[build_foods.py](../../../art/redesign/build_foods.py)）：改為 4 段橫放微斜的扁捲蛋餅（薄煎皮焦痕＋黃色蛋層＋蔥花），上方以平滑細曲線醬料點綴（無壽司捲感、無生硬折線）。
+- `eq_bowl_rack`（[build_shared.py](../../../art/redesign/build_shared.py)）：改放深湯碗（左側 4 疊碗＋右側 1 斜立＋2 疊碗，間距分開無穿插）。
+- `ware_soup_bowl` 系列（[build_shared.py](../../../art/redesign/build_shared.py)）：移除外側浮出藍色小方塊，改在旋轉輪廓 `banded_lathe` 貼面繪製經典藍釉細環／粗環與內緣細線（同步套用至 `075`、`085`、碗疊、髒碗、餛飩湯、滷肉飯、牛肉麵）。
 
-> 註：16 個 `.glb` 合計 **42.91 MB**（未壓縮細緻版，待審查通過後再以 `gltfpack` / 減面製輕量版）。各節點尺寸與 bbox 見對應 `.json` 的 `items` 欄位。
+## 審查圖（`docs/art/redesign-shops/pilot/`）
+- [shared_4_fixes.jpg](pilot/shared_4_fixes.jpg)
+- [1-5_compare_live_vs_new.jpg](pilot/1-5_compare_live_vs_new.jpg)（已上線 `1-5-lite.glb` vs 新版 `1-5`）
+- [2-3_compare_live_vs_new.jpg](pilot/2-3_compare_live_vs_new.jpg)（已上線 `2-1-lite.glb` vs 新版 `2-3`）
+- [1-5_empty_and_pop_844x390.jpg](pilot/1-5_empty_and_pop_844x390.jpg)、[1-5_empty_and_pop_667x325.jpg](pilot/1-5_empty_and_pop_667x325.jpg)
+- [2-3_empty_and_pop_844x390.jpg](pilot/2-3_empty_and_pop_844x390.jpg)、[2-3_empty_and_pop_667x325.jpg](pilot/2-3_empty_and_pop_667x325.jpg)
 
-## 比例實測（基準盤子 `ware_plate_ref = 0.4056 m`）
-- `ware_soup_bowl_075`: `0.3072 m` (**0.757×** 盤寬)
-- `ware_soup_bowl`（預設主力碗）: `0.3277 m` (**0.808×** 盤寬)
-- `ware_soup_bowl_085`: `0.3441 m` (**0.848×** 盤寬)
-- `ware_soup_bowl_dirty`: `0.3277 m` (**0.808×** 盤寬，灰褐汙漬＋醬環＋滴汁＋碎屑＋瓷湯匙，一眼分出是髒的、是碗不是盤子)
-- `ware_tray_large`: `0.4796 m` 含側把 (**1.182×**，盤體 `0.42 m` = **1.035×**)
-- `ware_paper_bag_open`: `0.4194 m` (**1.034×**)
-- `ware_takeout_box_open`: `0.3941 m` (**0.972×**)
-
-## 嚴守檢查清單
-- [x] 店面模型只做建築與裝飾；**不烤入**工作台、桌椅、食材箱、機器、垃圾桶、食物（預覽圖中的樓梯 `X`、菜梯 `V`、機車 `k`、攤位 `J`、辦桌桌僅在 `render_review.mjs` 中由獨立 `equipment.glb`／`tables.glb` 疊放驗對位）。
-- [x] 可走格子（`.`、`,`、`H`、`X`）100% 淨空；地板**無分隔線、無鑲邊**。
-- [x] 前景牆面壓低，不遮擋工作台、客人與玩家。
-- [x] 裝飾不包含貌似可拿食材、餐點或垃圾桶的物件。
-- [x] 無任何真實品牌、真實店名或真實校名（2-5 使用虛構「梧桐國小」）。
-- [x] 1-5、1-6、2-6 兩層樓同棟風格統一，樓梯 `X` 與菜梯 `V` 位置逐格對齊。
-- [x] 2-3 騎樓 2 格寬、兩出口 `(3,2)`/`(3,5)` 清楚開放、機車停馬路側、上下兩端為柱子＋矮花台非密閉牆。
-- [x] 2-5 右側校門、圍牆、虛構校名牌齊備，10 格學生排隊區淨空。
-- [x] **兩輪放大自我檢查（`qa_r1.jpg` → `qa_r2.jpg`）已修畢問題**：
-  1. `eq_cooler` 前方不透明弧罩遮擋小菜 → 改開放式不鏽鋼弧框＋後上方冷光玻璃簷，小黃瓜、皮蛋豆腐、毛豆三格一眼看清。
-  2. `ware_soup_bowl_085` 唇緣略超 0.85×（0.858×）→ 調回 `0.848×`。
-  3. `dish_sandwich` 角度朝上露吐司皮 → 轉向讓多層彩虹剖面（綠生菜／粉肉／金蛋／紅番茄）正面朝鏡頭。
-  4. `dish_braised_pork_rice` 白飯球蓋住藍碗邊並埋住滷肉丁 → 調整飯量與滷汁／滷肉丁層次並露出黃蘿蔔與蔥花。
-  5. `item_cucumber_raw` 蒂頭旋轉偏斜、條紋浮起 → 重做同軸貼面瓜稜與切片蒂頭。
-  6. `item_braised_pork_raw`、`item_pork_floss`、`item_beef_raw`、`item_pork_chop_cooked`、`item_wonton_raw` → 補齊五花層次、捲曲肉鬆絲、貼面油花／煎痕、溫潤餛飩摺裙與更立體的對比。
-  7. `2-3` 騎樓帆布棚穿入 `#` 牆塊並遮到出口 → 移出至騎樓側並切開避開 `(3,2)`／`(3,5)` 出口。
-  8. `2-5` 「梧桐國小」字筆畫與樟樹 → 細化筆畫並改多球層次樹冠。
-  9. 全 12 店面 `#` 牆補內側收邊飾條，拉高 `1-6` 夜景環境補光避免灰階過暗；修正渲染器 `/favicon.ico` 404 與圖表長標籤裁切。
-
-## 未做項目（明寫不假裝完成）
-- **輕量版壓縮（lite GLB / gltfpack / 減面）**：依指示本輪先交細緻版，待 Claude 審查通過後再做。
-- **接進遊戲（`src/`、菜單、難度、測試、`assets/thumbs/`）**：依指示未改動 `src/`、`tests/`、既有 `assets/glb/` 與 `docs/levels/data/`。
-- **合併與部署**：未合併進 `mac/browser-test`、未碰 `main`、未部署。
-
-## 重現方式
-```bash
-uv run --offline --with numpy python3 art/redesign/build_shared.py
-uv run --offline --with numpy python3 art/redesign/build_foods.py
-uv run --offline --with numpy python3 art/redesign/build_shops.py
-node art/redesign/render_review.mjs r2
-uv run --offline --with pillow python3 art/redesign/compose_sheets.py r2
-```
+## 尚未做（待審查）
+- 其餘 10 間店面（`1-1`～`1-4`、`1-6`、`2-1`、`2-2`、`2-4`～`2-6`）：**暫停中**，倉庫內舊版為 `0dc92ba` 退回版，未覆蓋，等 Claude 核准這兩間後再改用 `art/blender/` 重建。
+- 輕量壓縮（`gltfpack` `-lite.glb`）：尚未做，審查定案後再壓。
+- `2-3` 遊戲實裝鏡頭微調提示：`x=0` 停靠格位於 16 欄 50° 俯視最左側，騎樓高架屋簷（`y=2.24m`）在螢幕投影上會略掠過機車停靠格邊緣；實裝時建議略微向左拉鏡頭或視需要微調屋簷外探寬度。
+- 遊戲端串接（`src/`、`tests/`、`docs/levels/data/`）：完全未動，依分工交由 Grok。

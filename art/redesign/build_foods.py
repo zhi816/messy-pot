@@ -346,7 +346,7 @@ def build_foods() -> dict[str, list[Part]]:
     ]
     out["dish_sandwich"] = bake_ao_fast(ground(sw), floor_y=0.0, strength=0.32)
 
-    # 12. 肉鬆 (Pork floss) & 飯糰 (Taiwanese oblong rice ball in open paper cradle!)
+    # 12. 肉鬆 (Pork floss) & 飯糰 (Taiwanese oblong WHITE rice ball cut open showing pork floss, inside a folded paper bag — NO nori!)
     floss = [sphere("amber", 0.095, 0.048, 0.088, segs=18, rings=10, c=(0, 0.036, 0))]
     rng_f = np.random.default_rng(15)
     for k in range(28):
@@ -362,21 +362,72 @@ def build_foods() -> dict[str, list[Part]]:
         )
     out["item_pork_floss"] = bake_ao_fast(ground(floss), floor_y=0.0, strength=0.36)
 
+    # Warm high-contrast kraft breakfast paper bag cradling snowy white Taiwanese rice ball (ZERO nori!)
+    rb_bag = [
+        bevel_box("kraft", 0.36, 0.018, 0.26, r=0.008, segs=2, c=(0.0, 0.009, 0.0)),
+        bevel_box("kraftDark", 0.34, 0.008, 0.24, r=0.004, segs=2, c=(0.0, 0.018, 0.0)),
+        # Rear folded kraft sleeve wrapping left/lower half of rice ball for bold contrast vs white rice!
+        xform(bevel_box("kraft", 0.19, 0.15, 0.016, r=0.006, segs=2), t=(-0.082, 0.076, -0.104), rx=-12),
+        xform(bevel_box("kraft", 0.19, 0.105, 0.016, r=0.006, segs=2), t=(-0.082, 0.056, 0.104), rx=16),
+        xform(bevel_box("kraft", 0.016, 0.132, 0.215, r=0.006, segs=2), t=(-0.175, 0.068, 0.0), rz=-14),
+        # Crisp cream rolled-cuff stripe around paper bag opening
+        xform(bevel_box("paper", 0.192, 0.024, 0.020, r=0.005, segs=2), t=(-0.082, 0.134, -0.112), rx=-12),
+        xform(bevel_box("paper", 0.192, 0.022, 0.020, r=0.005, segs=2), t=(-0.082, 0.098, 0.114), rx=16),
+        xform(bevel_box("paper", 0.020, 0.024, 0.220, r=0.005, segs=2), t=(-0.184, 0.122, 0.0), rz=-14),
+        # Retro crimson band on kraft sleeve
+        xform(bevel_box("coral", 0.036, 0.11, 0.020, r=0.004, segs=1), t=(-0.11, 0.062, 0.112), rx=16),
+    ]
+    # Plump oblong white glutinous rice ball sliced OPEN near middle showing vibrant golden pork floss, cruller & radish!
+    rng_rb = np.random.default_rng(121)
+    rb_grains = []
+    for k in range(38):
+        ang = float(rng_rb.uniform(0, math.tau))
+        ux = float(rng_rb.uniform(-0.145, 0.045))
+        rr_env = 0.082 * math.sqrt(max(0.10, 1.0 - ((ux + 0.05) / 0.15) ** 2))
+        rb_grains.append(
+            sphere(
+                "rice",
+                0.017, 0.013, 0.015, segs=8, rings=6,
+                c=(ux, 0.102 + math.sin(ang) * rr_env, math.cos(ang) * rr_env),
+            )
+        )
+    # Rich generous golden-amber pork floss (肉鬆) filling bursting straight from the cut plane!
+    floss_fill = [sphere("amber", 0.058, 0.064, 0.066, segs=16, rings=10, c=(0.052, 0.106, 0.0))]
+    for k in range(24):
+        a = k * 2.399
+        floss_fill.append(
+            xform(
+                pipe("crustDark" if k % 3 == 0 else "amber", [(-0.020, 0, 0), (0, 0.010, 0.008), (0.020, -0.004, -0.006)], 0.010, segs=6),
+                t=(0.082 + float(rng_rb.uniform(-0.010, 0.022)), 0.104 + math.sin(a) * 0.042, math.cos(a) * 0.046),
+                rx=float(rng_rb.uniform(-45, 45)), ry=float(rng_rb.uniform(0, 180)),
+            )
+        )
     rb = [
-        *_open_bag_cradle(),
-        # Plump oval glutinous rice ball wrapped snugly in crisp dark-green nori band, peeking big juicy fillings!
-        xform(capsule("rice", 0.082, 0.145, segs=28, rings=8), t=(-0.012, 0.104, 0), rz=90, ry=16),
-        xform(cylinder("nori", 0.086, 0.108, bevel=0.008, segs=28), t=(-0.012, 0.104, 0), rz=90, ry=16),
-        # Subtle rice texture bumps at exposed left end
-        *[sphere("glazeWarm", 0.020, 0.016, 0.018, segs=8, rings=6, c=(-0.115 + (k % 2) * 0.016, 0.106 + ((k // 2) - 1) * 0.024, (k - 2.5) * 0.012)) for k in range(5)],
-        # Big unmistakable fillings peeking at open right end: crispy golden cruller (油條), pork floss, bright pickled radish!
-        xform(cylinder("crust", 0.036, 0.078, bevel=0.010, segs=16), t=(0.112, 0.112, 0.022), rz=90, ry=16),
-        sphere("amber", 0.046, 0.036, 0.040, segs=14, rings=8, c=(0.118, 0.108, -0.030)),
-        sphere("radish", 0.034, 0.030, 0.034, segs=12, rings=8, c=(0.125, 0.082, 0.006)),
+        *rb_bag,
+        # Main oblong white rice roll body (plump snowy oval, ZERO nori!)
+        xform(capsule("rice", 0.085, 0.118, segs=28, rings=10), t=(-0.068, 0.102, 0.0), rz=90),
+        *rb_grains,
+        # Subtle white rice collar framing the bold cut cross-section right near center!
+        xform(torus("rice", 0.072, 0.022, segs=26, tube_segs=8), t=(0.036, 0.102, 0.0), rz=90),
+        *floss_fill,
+        # Crispy dark-golden cruller (油條) & bright yellow pickled radish clearly visible in cut cross-section
+        xform(cylinder("crustDark", 0.028, 0.068, bevel=0.008, segs=14), t=(0.074, 0.120, 0.032), rz=90),
+        xform(cylinder("radish", 0.024, 0.056, bevel=0.007, segs=12), t=(0.078, 0.072, 0.028), rz=90),
+        # Second sliced half laid tilted open facing UP so overhead game camera clearly reads white rice ring + amber floss!
+        xform(
+            [
+                cylinder("rice", 0.082, 0.054, bevel=0.015, segs=26),
+                sphere("amber", 0.052, 0.034, 0.050, segs=16, rings=8, c=(0.0, 0.036, -0.004)),
+                *[xform(pipe("crustDark" if j % 2 else "amber", [(-0.018, 0, 0), (0, 0.008, 0.007), (0.018, 0, -0.006)], 0.009, segs=6), t=(math.cos(j * 1.3) * 0.028, 0.058, math.sin(j * 1.3) * 0.028), ry=j * 50) for j in range(6)],
+                xform(cylinder("crustDark", 0.022, 0.032, bevel=0.006, segs=12), t=(0.026, 0.044, 0.020)),
+                sphere("radish", 0.021, 0.020, 0.021, segs=10, rings=6, c=(-0.024, 0.044, 0.026)),
+            ],
+            t=(0.118, 0.056, 0.046), rx=34, rz=-20,
+        ),
     ]
     out["dish_rice_ball"] = bake_ao_fast(ground(rb), floor_y=0.0, strength=0.32)
 
-    # 13. 蛋餅皮 (Raw crepe skin), 蛋 (Raw & fried egg), 蛋餅 (Sliced pinwheel rolled egg crepe!)
+    # 13. 蛋餅皮 (Raw crepe skin), 蛋 (Raw & fried egg), 蛋餅 (Rolled flat Taiwanese egg crepe cut into angled segments!)
     cr_raw = [
         cylinder("dough", 0.135, 0.016, bevel=0.006, segs=32, c=(0, 0.0, 0)),
         *_scallion_rings(6, seed=101, y=0.012, radius=0.095),
@@ -393,25 +444,47 @@ def build_foods() -> dict[str, list[Part]]:
         strength=0.24,
     )
 
+    def _crepe_segment(seg_w: float = 0.072) -> list[Part]:
+        """Horizontal flattened rolled Taiwanese egg crepe segment (NOT an upright sushi cylinder!)."""
+        # Built lying along X, flattened oval profile (wider in Z than tall in Y), golden blistered skin + bright yellow egg + green scallions!
+        ps: list[Part] = [
+            # Outer thin pale-dough crepe skin folded snugly as a flat roll
+            bevel_box("dough", seg_w, 0.044, 0.108, r=0.019, segs=3, c=(0, 0.022, 0)),
+            # Subtle toasted golden-brown pan-seared blister patches on top of crepe skin
+            bevel_box("crust", seg_w * 0.72, 0.010, 0.056, r=0.004, segs=2, c=(0.004, 0.041, -0.008)),
+            bevel_box("crust", seg_w * 0.44, 0.009, 0.036, r=0.004, segs=2, c=(-0.006, 0.041, 0.026)),
+            # Bright unmistakable yellow egg sheet folded inside & peeking cleanly from both cut faces!
+            bevel_box("yolk", seg_w + 0.005, 0.028, 0.088, r=0.010, segs=2, c=(0, 0.022, 0)),
+            # Folded inner pale crepe spiral lip visible on the cut ends so it unmistakably reads as a rolled crepe
+            bevel_box("dough", seg_w + 0.009, 0.010, 0.056, r=0.004, segs=2, c=(0, 0.023, -0.008)),
+            # Vibrant green scallion flecks embedded on BOTH cut sides and peeking through the top skin!
+            sphere("green", 0.011, 0.007, 0.011, segs=8, rings=6, c=(-0.012, 0.044, 0.010)),
+            sphere("greenPale", 0.010, 0.007, 0.010, segs=8, rings=6, c=(0.014, 0.044, -0.014)),
+            sphere("green", 0.011, 0.008, 0.012, segs=8, rings=6, c=(seg_w / 2 + 0.003, 0.025, 0.024)),
+            sphere("green", 0.011, 0.008, 0.011, segs=8, rings=6, c=(seg_w / 2 + 0.003, 0.018, -0.022)),
+            sphere("green", 0.011, 0.008, 0.011, segs=8, rings=6, c=(-seg_w / 2 - 0.003, 0.026, -0.018)),
+        ]
+        return ps
+
     crepe_pieces = []
+    # Lay 4 soft rolled egg crepe segments closely side-by-side horizontally along tray, slightly angled so egg + scallions pop!
     for k in range(4):
-        cx = -0.098 + k * 0.066
-        cz = (k % 2 - 0.5) * 0.018
+        cx = -0.108 + k * 0.072
+        cz = (k % 2 - 0.5) * 0.012 - 0.004
         crepe_pieces.extend(
             xform(
-                [
-                    cylinder("crust", 0.044, 0.068, bevel=0.009, segs=20),
-                    cylinder("dough", 0.036, 0.070, bevel=0.006, segs=18),
-                    cylinder("yolk", 0.024, 0.072, bevel=0.004, segs=16),
-                    sphere("green", 0.010, 0.006, 0.010, segs=8, rings=6, c=(0.012, 0.073, 0.006)),
-                ],
-                t=(cx, 0.068, cz),
-                rx=62,
-                ry=-16,
+                _crepe_segment(0.068),
+                t=(cx, 0.024, cz),
+                ry=-16 + k * 5,
+                rz=3 if k % 2 == 0 else -3,
             )
         )
-    # Glossy dark soy paste drizzle across egg crepe
-    crepe_pieces.append(pipe("sauce", [(-0.11, 0.092, 0.02), (-0.04, 0.104, -0.015), (0.04, 0.104, 0.018), (0.11, 0.090, -0.012)], 0.009, segs=8))
+    # Soft glossy smooth soy-paste drizzle hugging tightly along top of crepe rolls (NO stiff angular wire!)
+    drizzle_pts = catmull_rom(
+        [(-0.126, 0.067, -0.018), (-0.088, 0.070, 0.018), (-0.044, 0.071, -0.018), (0.0, 0.071, 0.018), (0.046, 0.070, -0.016), (0.092, 0.069, 0.016), (0.122, 0.066, -0.010)],
+        steps_per_seg=6,
+    )
+    crepe_pieces.append(pipe("sauce", drizzle_pts, 0.0052, segs=8))
     out["dish_egg_crepe"] = bake_ao_fast(ground([*_open_bag_cradle(), *crepe_pieces]), floor_y=0.0, strength=0.30)
 
     # 14. 蘿蔔糕 (Raw block & golden seared breakfast radish cake in open paper cradle!)

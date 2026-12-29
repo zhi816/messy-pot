@@ -317,14 +317,19 @@ def make_soup_bowl_mesh(scale_vs_plate: float = 0.80, dirty: bool = False) -> li
         (rf * 0.90, 0.0),
         (rf * 1.00, 0.0),
         (rf * 1.04, 0.022),
-        (r * 0.68, h * 0.25),
-        (r * 0.88, h * 0.56),
-        (r * 0.95, h * 0.78),
-        (r * 0.96, h * 0.85),  # painted blue stripe band on outer wall
-        (r * 0.98, h * 0.93),
-        (r * 1.01, h * 0.98),  # gently flared lip
+        (r * 0.64, h * 0.22),
+        (r * 0.78, h * 0.42),
+        (r * 0.82, h * 0.47),   # flush lower painted pinstripe
+        (r * 0.86, h * 0.54),
+        (r * 0.91, h * 0.64),   # flush mid painted band (classic alley bowl!)
+        (r * 0.935, h * 0.72),
+        (r * 0.955, h * 0.80),  # flush upper painted band
+        (r * 0.97, h * 0.86),
+        (r * 0.985, h * 0.93),
+        (r * 1.01, h * 0.98),   # gently flared lip
         (r * 0.96, h * 1.02),
-        (r * 0.91, h * 0.98),
+        (r * 0.915, h * 0.98),  # inner lip rim
+        (r * 0.90, h * 0.91),   # flush inner accent line
         (r * 0.87, h * 0.80),
         (r * 0.78, h * 0.52),
         (r * 0.56, h * 0.26),
@@ -333,19 +338,15 @@ def make_soup_bowl_mesh(scale_vs_plate: float = 0.80, dirty: bool = False) -> li
     ]
     slots = [
         "clay", "clay", "clay", "clay",
-        body_out, body_out, body_out,
-        stripe, body_out,
-        rim, rim, rim,
-        body_in, body_in, body_in, body_in, body_in,
+        body_out, body_out,
+        stripe, body_out,       # thin lower flush pinstripe
+        stripe, body_out,       # bold mid flush ceramic band
+        stripe, body_out,       # crisp upper flush stripe
+        rim, rim, rim,          # lip rim
+        stripe,                 # subtle flush inner rim ring
+        body_in, body_in, body_in, body_in, body_in, body_in,
     ]
     parts = banded_lathe(prof, slots, segs=48)
-    # Subtle outer brush dashes on clean bowl (classic alley noodle bowl charm!)
-    if not dirty:
-        for k in range(10):
-            ang = k * math.tau / 10.0
-            rx, rz = math.sin(ang) * (r * 0.945), math.cos(ang) * (r * 0.945)
-            dash = xform(bevel_box("indigo", 0.026, 0.011, 0.008, r=0.003, segs=2), t=(rx, h * 0.64, rz), ry=math.degrees(ang), rz=12)
-            parts.extend(dash)
     if dirty:
         # Unmistakable greasy broth ring clinging up deep interior wall + residue smears + soup spoon!
         parts.append(torus("sauce", r * 0.68, 0.011, segs=36, tube_segs=10, c=(0, h * 0.44, 0), mix=0.25))
@@ -795,16 +796,25 @@ def build_equipment() -> dict[str, list[Part]]:
     out["eq_restock_box_tofu"] = _make_restock_box("indigo", "tofu")
     out["eq_restock_box_drink"] = _make_restock_box("amber", "drink")
 
-    # B: Clean bowl rack (distinct vertical slotted wood & stainless rack holding soup bowls!)
-    b_unit = xform(make_soup_bowl_mesh(0.76, dirty=False), rx=72)
+    # B: Clean bowl rack (unmistakably holding DEEP BOWLS — neat upright stack + separated leaning deep bowls, zero clipping!)
+    b_upright = make_soup_bowl_mesh(0.68, dirty=False)
+    b_lean = xform(make_soup_bowl_mesh(0.66, dirty=False), rx=22)
     bowl_rack: list[Part] = [
         *_base_cabinet("woodLight", "woodDark", "cream", w=0.72, d=0.68, h=TOP),
-        # Slotted stainless dish-drainer cradle on top
-        bevel_box("metalDark", 0.56, 0.026, 0.44, r=0.008, segs=2, c=(0, TOP + 0.013, 0)),
-        *[bevel_box("metal", 0.54, 0.095, 0.016, r=0.005, segs=2, c=(0, TOP + 0.06, sz * 0.21)) for sz in (-1, 1)],
-        *[bevel_box("metal", 0.018, 0.075, 0.42, r=0.005, segs=2, c=(-0.19 + k * 0.126, TOP + 0.05, 0)) for k in range(4)],
-        # 3 clean bowls tilted snugly in slots + small neat stack of 2 beside
-        *[xform(b_unit, t=(-0.13 + k * 0.126, TOP + 0.14, 0.02)) for k in range(3)],
+        # Stainless steel drip tray & raised rear drying rail
+        bevel_box("metalDark", 0.64, 0.024, 0.56, r=0.008, segs=2, c=(0, TOP + 0.012, 0)),
+        *[bevel_box("metal", 0.024, 0.16, 0.024, r=0.006, segs=2, c=(sx * 0.29, TOP + 0.08, -0.24)) for sx in (-1, 1)],
+        pipe("metal", [(-0.29, TOP + 0.16, -0.24), (0.29, TOP + 0.16, -0.24)], 0.014, segs=10),
+        pipe("metal", [(-0.29, TOP + 0.060, 0.25), (0.29, TOP + 0.060, 0.25)], 0.012, segs=10),
+        *[bevel_box("metal", 0.020, 0.060, 0.020, r=0.005, segs=2, c=(sx * 0.29, TOP + 0.030, 0.25)) for sx in (-1, 1)],
+        # Center divider bar separating left stack from right drying bowls
+        pipe("metal", [(0.0, TOP + 0.022, -0.24), (0.0, TOP + 0.022, 0.25)], 0.012, segs=8),
+        # Left: tall unmistakable nested upright stack of 4 deep ceramic soup bowls
+        *[xform(b_upright, t=(-0.155, TOP + 0.024 + k * 0.044, 0.0), ry=k * 28) for k in range(4)],
+        # Right: 2 clearly separated bowls (rear tilted forward showing hollow, front upright pair — ZERO overlap!)
+        *xform(b_lean, t=(0.155, TOP + 0.048, -0.145)),
+        *xform(b_upright, t=(0.155, TOP + 0.024, 0.13)),
+        *xform(b_upright, t=(0.155, TOP + 0.066, 0.13), ry=36),
     ]
     out["eq_bowl_rack"] = bake_ao_fast(ground(bowl_rack), floor_y=0.0, strength=0.36)
 

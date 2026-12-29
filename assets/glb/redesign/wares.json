@@ -266,7 +266,7 @@
    "floor": 0.0
   },
   "ware_soup_bowl": {
-   "tris": 4536,
+   "tris": 2016,
    "size": [
     0.3277,
     0.3277,
@@ -292,7 +292,7 @@
    "floor": 0.0
   },
   "ware_soup_bowl_075": {
-   "tris": 4536,
+   "tris": 2016,
    "size": [
     0.3072,
     0.3072,
@@ -318,7 +318,7 @@
    "floor": 0.0
   },
   "ware_soup_bowl_085": {
-   "tris": 4536,
+   "tris": 2016,
    "size": [
     0.3441,
     0.3441,
@@ -344,7 +344,7 @@
    "floor": 0.0
   },
   "ware_soup_bowl_stack_2": {
-   "tris": 9072,
+   "tris": 4032,
    "size": [
     0.3277,
     0.3277,
@@ -370,7 +370,7 @@
    "floor": 0.0
   },
   "ware_soup_bowl_stack_4": {
-   "tris": 18144,
+   "tris": 8064,
    "size": [
     0.3277,
     0.3277,
@@ -396,7 +396,7 @@
    "floor": 0.0
   },
   "ware_soup_bowl_dirty": {
-   "tris": 4068,
+   "tris": 4548,
    "size": [
     0.3277,
     0.3277,
@@ -422,7 +422,7 @@
    "floor": 0.0
   },
   "ware_soup_bowl_dirty_stack_3": {
-   "tris": 12204,
+   "tris": 13644,
    "size": [
     0.3657,
     0.3363,
