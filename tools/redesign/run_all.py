@@ -158,6 +158,13 @@ def one_page(results, check_results, levels_text):
             for x in r['rows']:
                 if x['strategy'] == 'smallest':
                     out.append(f'- {x["players"]} 人：三道都上齊 {x["feastAllThreeRate"]:.0%}，辦桌客入座 {x["feastSeatedRate"]:.0%}，平均上齊 {x["feastDelivered"]} 道')
+                    ca = x.get('feastCourseAvgSec') or {}
+                    if ca:
+                        out.append('  - 各道平均用時（秒，從該道開始算到上齊）：' + '、'.join(f'第 {k} 道 {v}' for k, v in ca.items()))
+            for x in r.get('feastPerfect') or []:
+                ca = x.get('feastCourseAvgSec') or {}
+                extra = ('；各道平均 ' + '、'.join(f'第 {k} 道 {v} 秒' for k, v in ca.items())) if ca else ''
+                out.append(f'- 效率 1.0，{x["players"]} 人：三道都上齊 {x["feastAllThreeRate"]:.0%}，辦桌客入座 {x["feastSeatedRate"]:.0%}，平均上齊 {x["feastDelivered"]} 道{extra}')
     out += ['', '## 帶位策略比較（效率 0.7）', '',
             '| 關 | 人數 | 最小可坐桌 得分 | 隨機坐 得分 | 最小可坐桌 流失 | 隨機坐 流失 | 最小可坐桌 剛好坐滿 | 隨機坐 剛好坐滿 |',
             '|---|---|---|---|---|---|---|---|']
@@ -177,8 +184,8 @@ def one_page(results, check_results, levels_text):
         out += ['  ' + l for l in fb]
     out += ['', '## levels.py', '']
     for l in levels_text.splitlines():
-        if (l.startswith('- ') or l.startswith('    ')) and '：' in l:
-            out.append(l if l.startswith('- ') else '-' + l)
+        if l.startswith('- ') and '：' in l:
+            out.append(l)
     out += ['', '## 4 人時間分配（%）', '', '走路、做事、等灶台、猶豫（不完美玩家）、沒事做。空閒% 只算沒事做。', '',
             '| 關 | 走路 | 做事 | 等灶台 | 猶豫 | 沒事做 |', '|---|---|---|---|---|---|']
     for r in results:

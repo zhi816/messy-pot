@@ -106,15 +106,21 @@ def calibrate(args):
     cands = list(range(0, int(top) + 5, 5))
     lo, hi = CAL['good_3star']
     ones = [t for t in cands if rate(nov, t) >= CAL['novice_1star']]
+    # 1★ 下限：完美玩家平均分的 10%（scoring.v1.json starRule.oneMin）。有符合其他條件的組合才套用。
+    floor1 = 0.1 * full
+    ones_floor = [t for t in ones if t >= floor1]
+    init = RULE.get('init', [0.3, 0.5, 0.72])
     best = None
-    for a1 in ones:
+    for a1 in (ones_floor or ones):
         for a2 in cands:
             if a2 < a1 + gap or rate(avg, a2) < CAL['avg_2star']:
                 continue
             for a3 in cands:
                 if a3 < a2 + gap or not (lo <= rate(good, a3) <= hi) or rate(avg, a3) > CAL['avg_3star_max']:
                     continue
-                key = (a1, -abs(rate(good, a3) - 0.7), -a3, -a2)
+                # 在所有合格組合中，選最接近企劃初值 30%／50%／72% 的
+                dist = abs(a1 - init[0] * full) + abs(a2 - init[1] * full) + abs(a3 - init[2] * full)
+                key = (-dist, -abs(rate(good, a3) - 0.7), a1)
                 if best is None or key > best[0]:
                     best = (key, a1, a2, a3)
     fallback = best is None
@@ -122,7 +128,7 @@ def calibrate(args):
         th = [best[1], best[2], best[3]]
     else:
         fb = None
-        ones_fb = ones or [0]
+        ones_fb = ones_floor or ones or [0]
         for a1 in ones_fb:
             for a2 in cands:
                 if a2 <= a1:
@@ -151,6 +157,13 @@ def calibrate(args):
     }
     if fallback:
         res['why'] = why_infeasible(nov, avg, good, gap)
+    notes = []
+    if th[0] < floor1:
+        notes.append(f'1★ {th[0]} 低於完美玩家平均分 {full} 的 10%（{floor1:.0f}）')
+    if th[0] < 0.15 * full:
+        notes.append(f'1★ 只有完美玩家平均分的 {th[0] / full:.0%}')
+    res['notes'] = notes
+    res['floor1'] = round(floor1, 1)
     return str(lv.get('id')), n, res
 
 
@@ -202,6 +215,15 @@ def main(argv=None):
                 stars[k] = e
             lv['stars'] = stars
             f.write_text(json.dumps(lv, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    low = []
+    for f in files:
+        lv = json.loads(pathlib.Path(f).read_text(encoding='utf-8'))
+        for n in (1, 2, 3, 4):
+            r = by[str(lv.get('id'))][str(n)]
+            if r.get('notes'):
+                low.append(f'- {lv.get("id")} {n} 人：' + '；'.join(r['notes']))
+    lines += ['', '偏低的 1★：' + ('無' if not low else str(len(low)))]
+    lines += low
     lines += ['', f'未達標組合：{len(bad)}']
     for lid, n, r in bad:
         lines.append(f'- {lid} {n} 人：退而求其次門檻 {r["thresholds"]}；違反：' + '；'.join(r['violations']))

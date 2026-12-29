@@ -108,35 +108,47 @@
   "stars": {
     "1": {
       "thresholds": [
-        50,
-        95,
-        170
+        60,
+        105,
+        185
       ],
-      "fullScore": 225
+      "fullScore": 235,
+      "fallback": true,
+      "violated": [
+        "一般玩家拿 3★ 有 30%（要 ≤25%）"
+      ]
     },
     "2": {
       "thresholds": [
-        135,
-        230,
-        400
+        175,
+        285,
+        435
       ],
-      "fullScore": 525
+      "fullScore": 575
     },
     "3": {
       "thresholds": [
-        255,
-        375,
-        550
+        310,
+        435,
+        615
       ],
-      "fullScore": 660
+      "fullScore": 685,
+      "fallback": true,
+      "violated": [
+        "熟練玩家拿 3★ 有 55%（要 60%～80%）"
+      ]
     },
     "4": {
       "thresholds": [
-        350,
-        495,
-        740
+        375,
+        525,
+        770
       ],
-      "fullScore": 805
+      "fullScore": 815,
+      "fallback": true,
+      "violated": [
+        "一般玩家拿 3★ 有 30%（要 ≤25%）"
+      ]
     }
   }
 }

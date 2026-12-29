@@ -414,35 +414,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        130,
-        190,
-        280
+        100,
+        165,
+        295
       ],
-      "fullScore": 325
+      "fullScore": 335
     },
     "2": {
       "thresholds": [
-        200,
-        320,
-        570
+        215,
+        365,
+        590
       ],
-      "fullScore": 665
+      "fullScore": 730
     },
     "3": {
       "thresholds": [
-        370,
-        555,
-        880
+        310,
+        515,
+        905
       ],
-      "fullScore": 1010
+      "fullScore": 1035
     },
     "4": {
       "thresholds": [
-        460,
-        700,
-        1090
+        415,
+        695,
+        1105
       ],
-      "fullScore": 1315
+      "fullScore": 1390
     }
   }
 }
