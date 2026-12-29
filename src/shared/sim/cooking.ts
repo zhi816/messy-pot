@@ -1,5 +1,6 @@
 import type { LevelDef } from '../levels/types.ts';
 import {
+  type Container,
   INGREDIENTS,
   ingredientOf,
   isBreaded,
@@ -124,16 +125,25 @@ export class Menu {
     );
   }
 
-  /** 容器裡可不可以再加這些料 */
-  canPlate(plate: readonly Part[], add: readonly Part[]): boolean {
+  /** 容器裡可不可以再加這些料；有給 container 時也會檢查碗或盤是否相符 */
+  canPlate(plate: readonly Part[], add: readonly Part[], container?: Container): boolean {
     const all = [...plate, ...add];
-    return this.dishes.some((d) => d.container !== null && within(all, d.parts));
+    return this.dishes.some(
+      (d) =>
+        d.container !== null &&
+        (container === undefined || d.containers.includes(container)) &&
+        within(all, d.parts),
+    );
   }
 
   /** 容器裡的料剛好是哪一道菜 */
-  dishOf(plate: readonly Part[]): string | null {
+  dishOf(plate: readonly Part[], container?: Container): string | null {
     const dish = this.dishes.find(
-      (d) => d.container !== null && d.parts.length === plate.length && within(plate, d.parts),
+      (d) =>
+        d.container !== null &&
+        (container === undefined || d.containers.includes(container)) &&
+        d.parts.length === plate.length &&
+        within(plate, d.parts),
     );
     return dish?.id ?? null;
   }

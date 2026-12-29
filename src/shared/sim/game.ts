@@ -6,6 +6,7 @@ import {
   farthestFreeStand,
   GUEST_WALK_PATIENCE_TICKS,
   guestPathBetweenCells,
+  guestPathFromCellToChair,
   guestPathToChair,
   guestPathToStand,
   guestWalkTicksForDistance,
@@ -44,6 +45,7 @@ import {
   type EventMap,
   emptyStats,
   type GuestWalkWire,
+  type HostGroupWire,
   type Item,
   type OrderWire,
   type PartyWire,
@@ -101,6 +103,8 @@ interface OrderState {
   since?: number;
   /** 整桌客人的一位：第幾次（level.party 的索引）、耐心乘了多少 */
   party?: { i: number; slow: number };
+  /** 帶位模式：屬於哪一組客人 */
+  gid?: number;
   /** 自助餐模式的進度，各階段見 sim/types.ts 的 OrderWire.buf */
   buffet?: {
     stage: BuffetStage;
@@ -151,6 +155,31 @@ interface ArrivalState {
   seat: number;
   /** 整桌客人的一位：第幾次、點什麼 */
   party?: { i: number; r: string[] };
+  /** 帶位模式：屬於哪一組客人，保留候位時開始倒數的耐心 */
+  group?: { gid: number; dish: string; b: number; d: number; n: number; from: number };
+}
+
+/** 門口候位區的一組客人 */
+interface HostGroupState {
+  gid: number;
+  sz: number;
+  slot: number;
+  b: number;
+  d: number;
+  n: number;
+  dishes: string[];
+}
+
+/** 已入座（或正在走往桌子）的一組客人 */
+interface SeatedGroupState {
+  gid: number;
+  tid: number;
+  sz: number;
+  fit: boolean;
+  chairs: string[];
+  served: number;
+  paid: number;
+  minLeft: number;
 }
 
 /** 預告中或正在進門的整桌客人；全部進門後就和一般客人一樣各自點餐、結帳 */
@@ -179,7 +208,7 @@ interface PartyGoneState {
 }
 
 /** 存檔欄位有變就加一；舊格式的局會放棄，不會載入到一半才壞 */
-const SAVE_VERSION = 9;
+const SAVE_VERSION = 10;
 
 export interface GameSave {
   v: typeof SAVE_VERSION;
@@ -191,8 +220,18 @@ export interface GameSave {
   stations: [string, StationState][];
   /** 乾淨的容器數 */
   clean: number;
+  /** 乾淨的碗數（有碗架 B 時用到） */
+  cleanBowls?: number;
+  /** 冷藏櫃已產出的小菜盤數 */
+  coolerPlates?: number;
   orders: OrderState[];
   arrivals: ArrivalState[];
+  /** 帶位模式：候位組、已入座組與亂數狀態 */
+  hostQueue?: HostGroupState[];
+  seatedGroups?: SeatedGroupState[];
+  nextGroupId?: number;
+  nextArrivalTick?: number;
+  rng?: number;
   score: number;
   lines: ScoreLines;
   served: number;
@@ -268,6 +307,11 @@ export class Game {
   private readonly length: number;
   private orders: OrderState[] = [];
   private arrivals: ArrivalState[] = [];
+  private hostQueue: HostGroupState[] = [];
+  private seatedGroups: SeatedGroupState[] = [];
+  private nextGroupId = 1;
+  private nextArrivalTick = 0;
+  private rng = 0x51a7beef;
   private queue: OrderQueue = { next: 0, shift: 0, lowSince: null, taken: [0, 0] };
   private party: GameSave['party'] = { next: 0, now: null };
   private credits: BurntCredit[] = [];
@@ -307,11 +351,20 @@ export class Game {
     this.lineSets = Array.from({ length: crew + 1 }, (_, n) =>
       marksFor(level, Math.max(1, n), n === crew ? this.plan.max : planLevel(level, Math.max(1, n)).max),
     );
-    this.kitchen = new Kitchen(level, this.map.stations, this.plan.plates);
+    const plates = level.seating ? 10 : this.plan.plates;
+    this.kitchen = new Kitchen(level, this.map.stations, plates, {
+      solo: crew === 1,
+      bowls: level.seating ? 10 : undefined,
+    });
+    this.rng = ((level.id.charCodeAt(0) * 73856093) ^ (crew * 19349663) ^ 0x51a7beef) >>> 0;
     const chairs = this.map.stations.filter((s) => s.kind === 'chair');
     this.tables = chairs.length > 0 ? chairs : this.map.stations.filter((s) => s.kind === 'table');
     this.length = Math.round((level.seconds * 1000) / TICK_MS);
-    this.releaseOrders();
+    if (this.isPlayerSeating) {
+      this.nextArrivalTick = TICK_HZ;
+    } else {
+      this.releaseOrders();
+    }
     this.events = [];
   }
 
@@ -349,7 +402,8 @@ export class Game {
     const { hold } = chef;
     chef.hold = null;
     if (hold?.t !== 'plate') return;
-    if (hold.d) this.kitchen.toSink(hold.d);
+    if (hold.d) this.kitchen.toSink(hold.d, hold.db ?? 0);
+    else if (hold.k === 'bowl') this.kitchen.cleanBowls += hold.n ?? 1;
     else this.kitchen.clean += hold.n ?? 1;
   }
 
@@ -393,6 +447,135 @@ export class Game {
     chef.acting = on;
     if (chef.job) this.syncWork(chef.job);
     return true;
+  }
+
+  private get isPlayerSeating(): boolean {
+    return this.level.seating?.mode === 'player';
+  }
+
+  private get eatTicks(): number {
+    return Math.round((this.level.sim?.eatSec ?? RULES.eatTicks / TICK_HZ) * TICK_HZ);
+  }
+
+  /** 帶位模式：伺服器權威原子操作，同一組或同一桌同時搶只有一人會成功 */
+  seatGroup(seat: number, gid: number, tid: number): boolean {
+    const seating = this.level.seating;
+    const chef = this.chefs.get(seat);
+    if (!seating || !chef || this.over) {
+      if (chef) this.emit('nope', { why: 'wrong' }, { seat });
+      return false;
+    }
+    const gIdx = this.hostQueue.findIndex((g) => g.gid === gid);
+    if (gIdx < 0) {
+      this.emit('nope', { why: 'taken' }, { seat });
+      return false;
+    }
+    const tableDef = this.level.tables?.[tid];
+    const chairs = this.chairsOfTable(tid);
+    if (!tableDef || chairs.length === 0) {
+      this.emit('nope', { why: 'wrong' }, { seat });
+      return false;
+    }
+    const group = this.hostQueue[gIdx]!;
+    const seats = tableDef.seats ?? chairs.length;
+    if (seats < group.sz) {
+      this.emit('nope', { why: 'small' }, { seat, id: chairs[0]!.id });
+      return false;
+    }
+    const status = this.tableStatus(tid);
+    if (status === 'busy') {
+      this.emit('nope', { why: 'taken' }, { seat, id: chairs[0]!.id });
+      return false;
+    }
+    if (status === 'dirty' && seating.dirtyLocks) {
+      this.emit('nope', { why: 'dirty' }, { seat, id: chairs[0]!.id });
+      return false;
+    }
+    this.hostQueue.splice(gIdx, 1);
+    const fit = seats === group.sz;
+    const hostXY = seating.host[group.slot] ?? seating.host[0]!;
+    const fromCell = cellOf(this.map.grid, hostXY[0], hostXY[1]);
+    this.assignGroupToTable(group, tid, chairs, fromCell, fit);
+    this.emit('seat', { gid, tid, fit }, { seat, id: chairs[0]!.id });
+    return true;
+  }
+
+  private chairsOfTable(tid: number): Station[] {
+    return this.tables
+      .filter((s) => s.table === tid && !this.kitchen.closed(s))
+      .sort((a, b) => a.cell - b.cell);
+  }
+
+  private tableStatus(tid: number): 'free' | 'dirty' | 'busy' {
+    const chairs = this.chairsOfTable(tid);
+    if (chairs.length === 0) return 'busy';
+    if (this.seatedGroups.some((g) => g.tid === tid)) return 'busy';
+    for (const c of chairs) {
+      const st = this.kitchen.at(c.id);
+      if (
+        this.orders.some((o) => o.at === c.id) ||
+        this.arrivals.some((a) => a.at === c.id) ||
+        this.call?.at === c.id ||
+        st.eat !== undefined ||
+        st.again
+      ) {
+        return 'busy';
+      }
+    }
+    for (const c of chairs) {
+      const st = this.kitchen.at(c.id);
+      if (st.dirty > 0 || st.tip !== undefined) return 'dirty';
+    }
+    return 'free';
+  }
+
+  private assignGroupToTable(
+    group: HostGroupState,
+    tid: number,
+    chairs: readonly Station[],
+    fromCell: number,
+    fit: boolean,
+  ): void {
+    const picked = chairs.slice(0, group.sz);
+    this.seatedGroups.push({
+      gid: group.gid,
+      tid,
+      sz: group.sz,
+      fit,
+      chairs: picked.map((c) => c.id),
+      served: 0,
+      paid: 0,
+      minLeft: 1,
+    });
+    picked.forEach((chair, idx) => {
+      const path = guestPathFromCellToChair(this.map, fromCell, chair);
+      const walk = guestWalkTicksForDistance(pathDistance(path));
+      const id = this.queue.next++;
+      this.arrivals.push({
+        id,
+        at: chair.id,
+        open: this.tick,
+        seat: this.tick + walk,
+        group: {
+          gid: group.gid,
+          dish: group.dishes[idx]!,
+          b: group.b,
+          d: group.d,
+          n: group.n,
+          from: fromCell,
+        },
+      });
+      this.emit('guest', { id, at: chair.id, open: this.tick, seat: this.tick + walk }, { id: chair.id });
+    });
+  }
+
+  /** 決定性偽亂數 [0, 1)，存進 GameSave 確保重連／重啟結果完全一致 */
+  private nextRand(): number {
+    this.rng = (this.rng + 0x6d2b79f5) >>> 0;
+    let t = this.rng;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
   /** 走去最近的空檯面放下手上的東西 */
@@ -577,28 +760,48 @@ export class Game {
       this.orders = this.orders.filter((o) => o !== order);
       this.served++;
       const seated = station.kind === 'table' || station.kind === 'chair';
-      const done = this.tick + (seated ? RULES.eatTicks : RULES.named.counterDelayTicks);
-      if (seated) {
-        st.eat = done;
-        st.guest = order.guest ?? order.id;
-        if (order.again) st.again = true;
+      const group = order.gid !== undefined ? this.seatedGroups.find((g) => g.gid === order.gid) : undefined;
+      if (group) {
+        group.served++;
+        group.paid += pay;
+        group.minLeft = Math.min(group.minLeft, left);
+        if (group.served >= group.sz) {
+          const done = this.tick + this.eatTicks;
+          for (const cid of group.chairs) {
+            const cst = this.kitchen.at(cid);
+            cst.eat = done;
+            cst.guest = order.guest ?? order.id;
+          }
+          const baseTip = tipFor(group.paid, group.minLeft).tip;
+          const fitBonus = group.fit ? round5(group.paid * (this.level.seating?.fitTipBonus ?? 0)) : 0;
+          const totalTip = baseTip + fitBonus;
+          if (totalTip > 0) st.tip = { pay: totalTip, d: done + RULES.tipStaysTicks };
+          this.seatedGroups = this.seatedGroups.filter((g) => g !== group);
+        }
+      } else {
+        const done = this.tick + (seated ? this.eatTicks : RULES.named.counterDelayTicks);
+        if (seated) {
+          st.eat = done;
+          st.guest = order.guest ?? order.id;
+          if (order.again) st.again = true;
+        }
+        if (order.named) {
+          this.call = {
+            id: order.id,
+            ...(order.guest !== undefined && order.guest !== order.id ? { guest: order.guest } : {}),
+            at: station.id,
+            ...(order.stand !== undefined ? { stand: order.stand } : {}),
+            seat: null,
+            k: done,
+            g: 0,
+            on: false,
+            asked: null,
+            pay: order.held,
+            tip,
+          };
+        } else if (!seated) this.earn(0, tip);
+        else if (tip > 0) st.tip = { pay: tip, d: done + RULES.tipStaysTicks };
       }
-      if (order.named) {
-        this.call = {
-          id: order.id,
-          ...(order.guest !== undefined && order.guest !== order.id ? { guest: order.guest } : {}),
-          at: station.id,
-          ...(order.stand !== undefined ? { stand: order.stand } : {}),
-          seat: null,
-          k: done,
-          g: 0,
-          on: false,
-          asked: null,
-          pay: order.held,
-          tip,
-        };
-      } else if (!seated) this.earn(0, tip);
-      else if (tip > 0) st.tip = { pay: tip, d: done + RULES.tipStaysTicks };
     }
     // 桌邊和指名的小費還沒拿到手，畫面先不跳數字
     const paid = order.named || station.kind === 'table' || station.kind === 'chair' ? 0 : tip;
@@ -750,6 +953,11 @@ export class Game {
     const at = { seat: chef.seat, id: table.id };
     const order = this.orders.find((o) => o.at === table.id);
     let did = this.collectTip(table, chef.seat);
+    if (this.isPlayerSeating && table.table !== undefined) {
+      for (const c of this.chairsOfTable(table.table)) {
+        if (c.id !== table.id && this.collectTip(c, chef.seat)) did = true;
+      }
+    }
     if (this.call?.at === table.id && this.call.on) {
       if (this.call.seat === null || this.call.seat === chef.seat) did = this.collect(chef, table);
       else if (!order && st.dirty === 0) {
@@ -764,13 +972,32 @@ export class Game {
       did = true;
     }
     const dish = this.kitchen.dishIn(chef.hold);
+    const totalDirty =
+      this.isPlayerSeating && table.table !== undefined
+        ? this.chairsOfTable(table.table).reduce((sum, c) => sum + this.kitchen.at(c.id).dirty, 0)
+        : st.dirty;
     if (order && dish && this.wants(order, dish) >= 0) {
       st.on = [...(st.on ?? []), dish];
       chef.hold = null;
       this.deliver(order, dish, chef, table);
-    } else if (!chef.hold && st.dirty > 0) {
-      chef.hold = { t: 'plate', c: [], d: st.dirty };
-      st.dirty = 0;
+    } else if (!chef.hold && totalDirty > 0) {
+      if (this.isPlayerSeating && table.table !== undefined) {
+        let d = 0;
+        let db = 0;
+        for (const c of this.chairsOfTable(table.table)) {
+          const cst = this.kitchen.at(c.id);
+          d += cst.dirty;
+          db += cst.dirtyBowls ?? 0;
+          cst.dirty = 0;
+          delete cst.dirtyBowls;
+        }
+        chef.hold = db > 0 ? { t: 'plate', c: [], d, db } : { t: 'plate', c: [], d };
+      } else {
+        const db = st.dirtyBowls ?? 0;
+        chef.hold = db > 0 ? { t: 'plate', c: [], d: st.dirty, db } : { t: 'plate', c: [], d: st.dirty };
+        st.dirty = 0;
+        delete st.dirtyBowls;
+      }
       this.emit('take', {}, at);
     } else if (!did) {
       this.emit('nope', { why: order ? 'order' : had && !chef.hold ? 'taken' : 'wrong' }, at);
@@ -1205,15 +1432,26 @@ export class Game {
 
   /** 客人不吃了：桌上的菜變成用過的容器 */
   private clearTable(st: StationState): void {
+    const on = st.on ?? [];
+    const bowls =
+      this.level.service === 'buffet' ? 0 : on.filter((r) => recipeOf(r).container === 'bowl').length;
     const plates =
       this.level.service === 'buffet'
-        ? this.level.guestPlate && (st.on ?? []).some((r) => recipeOf(r).container !== null)
+        ? this.level.guestPlate && on.some((r) => recipeOf(r).container !== null)
           ? 1
           : 0
-        : (st.on ?? []).filter((r) => recipeOf(r).container !== null).length;
+        : on.filter((r) => {
+            const c = recipeOf(r).container;
+            return c !== null && c !== 'bowl';
+          }).length;
     delete st.on;
-    if (this.level.wash && REUSABLE[this.level.container]) st.dirty += plates;
-    else this.kitchen.clean += plates;
+    if (this.level.wash && REUSABLE[this.level.container]) {
+      st.dirty += plates + bowls;
+      if (bowls > 0) st.dirtyBowls = (st.dirtyBowls ?? 0) + bowls;
+    } else {
+      this.kitchen.clean += plates;
+      this.kitchen.cleanBowls += bowls;
+    }
   }
 
   /** 空桌：沒有客人（含正在走進來的）、小費和盤子也收走了。輪流坐，不會老是同一張 */
@@ -1308,20 +1546,36 @@ export class Game {
         st.i = { t: 'food', p: `${st.i.p}+` };
         if (workers[0]) workers[0].stats.cut++;
         this.emit('cut', { p: st.i.p }, { seat, id });
+      } else if (st.i?.t === 'plate' && !st.i.d && st.i.c.length === 1) {
+        const cut = `${st.i.c[0]!}+`;
+        st.i = { ...st.i, c: [cut] };
+        if (workers[0]) workers[0].stats.cut++;
+        this.emit('cut', { p: cut }, { seat, id });
       } else if (st.dirty > 0) {
         st.dirty--;
-        st.done = (st.done ?? 0) + 1;
+        if (st.dirtyBowls && st.dirtyBowls > 0) {
+          st.dirtyBowls--;
+          if (st.dirtyBowls === 0) delete st.dirtyBowls;
+          st.doneBowls = (st.doneBowls ?? 0) + 1;
+        } else {
+          st.done = (st.done ?? 0) + 1;
+        }
         if (workers[0]) workers[0].stats.washed++;
         this.emit('washed', null, { seat, id });
         if (st.dirty > 0) {
           st.w = { d: 0, n: RULES.washTicks, k: this.tick };
           continue;
         }
-        // 整疊洗完：直接拿在洗的人手上，要放哪裡自己決定
+        // 整疊洗完：直接拿在洗的人手上，要放哪裡自己決定；混合時先拿盤子，碗留在水槽
         const washer = workers[0];
         if (washer && !washer.hold) {
-          washer.hold = cleanStack(st.done);
-          delete st.done;
+          if (st.done) {
+            washer.hold = cleanStack(st.done);
+            delete st.done;
+          } else if (st.doneBowls) {
+            washer.hold = cleanStack(st.doneBowls, 'bowl');
+            delete st.doneBowls;
+          }
         }
       }
       for (const c of workers) c.job = null;
@@ -1501,7 +1755,8 @@ export class Game {
     const lost = 1 - RULES.power(this.pace) / RULES.power(this.crew);
     this.queue.shift += lost;
     this.addShort(1);
-    // 超過新上限的訂單，先取消剛開門還在走的，再處理最晚入座的，不扣分
+    // 超過新上限的訂單，先取消剛開門還在走的，再處理最晚入座的，不扣分（帶位關依整組計算，不拆散同桌）
+    if (this.isPlayerSeating) return;
     while (this.orders.length + this.arrivals.length > this.mostGuests()) {
       if (this.arrivals.length > 0) {
         const latest = this.arrivals.reduce((a, b) => (b.id > a.id ? b : a));
@@ -1594,12 +1849,36 @@ export class Game {
       if (due.length > 0) {
         const done = new Set(due);
         this.arrivals = this.arrivals.filter((a) => !done.has(a));
-        for (const a of due) this.seatGuest(a.id, a.at, a.stand, a.party);
+        for (const a of due) {
+          if (a.group) {
+            this.orders.push({
+              id: a.id,
+              r: [a.group.dish],
+              got: 0,
+              b: a.group.b,
+              d: a.group.d,
+              n: a.group.n,
+              held: 0,
+              at: a.at,
+              gid: a.group.gid,
+            });
+            this.emit('order', { r: [a.group.dish] }, a.at ? { id: a.at } : {});
+          } else this.seatGuest(a.id, a.at, a.stand, a.party);
+        }
       }
     }
+    const missedGroups = new Set<number>();
     for (const order of [...this.orders]) {
       // 多留一點點時間，讓網路差的人在邊界上不吃虧
       if (order.d === null || this.tick <= order.d + RULES.tipGraceTicks) continue;
+      if (order.gid !== undefined && missedGroups.has(order.gid)) {
+        this.dismiss(order);
+        continue;
+      }
+      if (order.gid !== undefined) {
+        missedGroups.add(order.gid);
+        this.seatedGroups = this.seatedGroups.filter((g) => g.gid !== order.gid);
+      }
       this.dismiss(order);
       this.missed++;
       // 這位客人在等的東西剛才燒焦、已經扣過分：同一個失誤合計不超過上限
@@ -1612,8 +1891,126 @@ export class Game {
       this.lines.left += this.deduct(pay);
       this.emit('miss', { r: order.r, pay: 0 - pay }, order.at ? { id: order.at } : {});
     }
+    if (this.isPlayerSeating) {
+      this.stepSeating();
+      return;
+    }
     this.stepParty();
     this.releaseOrders();
+  }
+
+  /** 帶位模式：候位耐心倒數、出新客組、1 人組自動坐空的 1 人桌 */
+  private stepSeating(): void {
+    const seating = this.level.seating!;
+    for (const g of [...this.hostQueue]) {
+      if (this.tick <= g.d + RULES.tipGraceTicks) continue;
+      this.hostQueue = this.hostQueue.filter((x) => x !== g);
+      this.missed++;
+      this.lines.left += this.deduct(RULES.leavePenalty);
+      const spot = seating.host[g.slot] ?? seating.host[0]!;
+      this.emit(
+        'miss',
+        { r: g.dishes, pay: -RULES.leavePenalty },
+        { id: `s${cellOf(this.map.grid, spot[0], spot[1])}` },
+      );
+    }
+    const now = this.tick - this.start;
+    if (this.tick < this.nextArrivalTick || this.tooLate(now)) return;
+    if (this.hostQueue.length >= seating.queueMax) {
+      this.nextArrivalTick = this.tick + TICK_HZ;
+      return;
+    }
+    const maxGroups = seating.maxGroups[Math.min(Math.max(this.pace, 1), seating.maxGroups.length) - 1] ?? 6;
+    const busyTables = (this.level.tables ?? []).filter((_, tid) => this.tableStatus(tid) === 'busy').length;
+    const presentGroups = this.hostQueue.length + busyTables;
+    if (presentGroups >= maxGroups) {
+      this.nextArrivalTick = this.tick + TICK_HZ;
+      return;
+    }
+    // 候位區已有一組「所有空桌（含髒桌）都坐不下」時，暫停出新組
+    const freeAny = (this.level.tables ?? [])
+      .map((t, tid) => ({ seats: t.seats ?? this.chairsOfTable(tid).length, status: this.tableStatus(tid) }))
+      .filter((t) => t.status !== 'busy');
+    if (this.hostQueue.some((g) => !freeAny.some((t) => t.seats >= g.sz))) {
+      this.nextArrivalTick = this.tick + TICK_HZ;
+      return;
+    }
+
+    const soloRelief = this.level.soloRelief === true && this.crew === 1;
+    let sz = this.drawGroupSize(seating.groups, soloRelief);
+    // 6 人組同時最多 1 組；6 人桌有人時改出 4 人組
+    if (sz >= 6) {
+      const sixPresent = this.hostQueue.some((g) => g.sz >= 6) || this.seatedGroups.some((g) => g.sz >= 6);
+      const sixTables = (this.level.tables ?? [])
+        .map((t, tid) => ({ tid, seats: t.seats ?? this.chairsOfTable(tid).length }))
+        .filter((t) => t.seats >= 6);
+      const sixBusy = sixTables.length > 0 && sixTables.every((t) => this.tableStatus(t.tid) === 'busy');
+      if (sixPresent || sixBusy) sz = 4;
+    }
+
+    const cycle =
+      this.kitchen.halved && this.level.change?.orderCycle ? this.level.change.orderCycle : this.level.cycle;
+    const dishes = Array.from({ length: sz }, () => cycle[Math.floor(this.nextRand() * cycle.length)]![0]!);
+    const basePat = this.level.sim?.patienceSec ?? 105;
+    const patMul =
+      (soloRelief ? 1.3 : 1) *
+      (sz === 1 ? (seating.queuePatience['1'] ?? 1.4) : (seating.queuePatience.other ?? 1));
+    const n = Math.round(basePat * patMul * TICK_HZ);
+    const gid = this.nextGroupId++;
+
+    const usedSlots = new Set(this.hostQueue.map((g) => g.slot));
+    const slot = seating.host.findIndex((_, i) => !usedSlots.has(i));
+    const hostIdx = Math.max(slot, 0);
+    const hostGroup: HostGroupState = {
+      gid,
+      sz,
+      slot: hostIdx,
+      b: this.tick,
+      d: this.tick + n,
+      n,
+      dishes,
+    };
+
+    const ivMap = this.level.sim?.arrivalIntervalSec ?? {};
+    const baseInterval = ivMap[String(this.crew)] ?? ivMap['2'] ?? 25;
+    const interval = baseInterval * (soloRelief ? 1.2 : 1);
+    const jitter = 0.7 + 0.6 * this.nextRand();
+    this.nextArrivalTick = this.tick + Math.max(TICK_HZ * 3, Math.round(interval * jitter * TICK_HZ));
+
+    // 1 人組：有空的乾淨 1 人桌時自動入座（挑離門最近的）
+    if (sz === 1) {
+      const soloTable = (this.level.tables ?? [])
+        .map((t, tid) => ({
+          tid,
+          seats: t.seats ?? this.chairsOfTable(tid).length,
+          chairs: this.chairsOfTable(tid),
+        }))
+        .filter((t) => t.seats === 1 && this.tableStatus(t.tid) === 'free' && t.chairs.length > 0)
+        .sort(
+          (a, b) =>
+            this.guestEntranceTicks(a.chairs[0]!, undefined) -
+            this.guestEntranceTicks(b.chairs[0]!, undefined),
+        )[0];
+      if (soloTable && this.map.entrance) {
+        this.assignGroupToTable(hostGroup, soloTable.tid, soloTable.chairs, this.map.entrance.cell, true);
+        return;
+      }
+    }
+    this.hostQueue.push(hostGroup);
+  }
+
+  private drawGroupSize(weights: Readonly<Record<string, number>>, soloRelief: boolean): number {
+    const entries = Object.entries(weights).map(([k, w]) => {
+      const sz = Number(k);
+      return [sz, sz >= 5 && soloRelief ? w * 0.5 : w] as const;
+    });
+    const total = entries.reduce((sum, [, w]) => sum + w, 0);
+    let r = this.nextRand() * total;
+    for (const [sz, w] of entries) {
+      r -= w;
+      if (r <= 0) return sz;
+    }
+    return entries[entries.length - 1]![0];
   }
 
   // ───────── 整桌客人一起到（docs/design/BENCHMARK.md §4.6） ─────────
@@ -1928,6 +2325,7 @@ export class Game {
     const nothingLeft =
       this.orders.length === 0 &&
       this.arrivals.length === 0 &&
+      this.hostQueue.length === 0 &&
       this.party.now === null &&
       this.call === null &&
       this.tooLate(now);
@@ -2012,6 +2410,7 @@ export class Game {
       | ChefWire
       | StationWire
       | OrderWire
+      | HostGroupWire
       | GuestWalkWire
       | PartyWire
       | PendingCallWire
@@ -2036,6 +2435,7 @@ export class Game {
       const wire: OrderWire = { r: o.r, got: o.got, b: o.b, d: o.d, n: o.n };
       if (o.guest !== undefined && o.guest !== o.id) wire.guest = o.guest;
       if (o.at) wire.at = o.at;
+      if (o.gid !== undefined) wire.gid = o.gid;
       if (o.stand !== undefined) wire.stand = o.stand;
       if (o.party) wire.party = o.party.i;
       if (o.ask) wire.ask = 1;
@@ -2058,6 +2458,9 @@ export class Game {
       }
       out[`o${o.id}`] = wire;
     }
+    for (const g of this.hostQueue) {
+      out[`h${g.gid}`] = { gid: g.gid, sz: g.sz, slot: g.slot, b: g.b, d: g.d, n: g.n };
+    }
     for (const a of this.arrivals) {
       out[`w${a.id}`] = {
         id: a.id,
@@ -2065,6 +2468,7 @@ export class Game {
         ...(a.stand !== undefined ? { stand: a.stand } : {}),
         k0: a.open,
         k1: a.seat,
+        ...(a.group ? { from: a.group.from } : {}),
         ...(a.party ? { party: a.party.i } : {}),
       };
     }
@@ -2152,8 +2556,19 @@ export class Game {
       chefs: [...this.chefs.values()],
       stations: [...this.kitchen.state],
       clean: this.kitchen.clean,
+      ...(this.kitchen.hasBowls ? { cleanBowls: this.kitchen.cleanBowls } : {}),
+      ...(this.kitchen.coolerPlates > 0 ? { coolerPlates: this.kitchen.coolerPlates } : {}),
       orders: this.orders,
       arrivals: this.arrivals,
+      ...(this.isPlayerSeating
+        ? {
+            hostQueue: this.hostQueue,
+            seatedGroups: this.seatedGroups,
+            nextGroupId: this.nextGroupId,
+            nextArrivalTick: this.nextArrivalTick,
+            rng: this.rng,
+          }
+        : {}),
       score: this.score,
       lines: this.lines,
       queue: this.queue,
@@ -2200,6 +2615,13 @@ export class Game {
     game.idleSince = d.idleSince;
     game.kitchen.halved = d.half;
     game.kitchen.clean = d.clean;
+    if (d.cleanBowls !== undefined) game.kitchen.cleanBowls = d.cleanBowls;
+    if (d.coolerPlates !== undefined) game.kitchen.coolerPlates = d.coolerPlates;
+    game.hostQueue = d.hostQueue ?? [];
+    game.seatedGroups = d.seatedGroups ?? [];
+    game.nextGroupId = d.nextGroupId ?? 1;
+    game.nextArrivalTick = d.nextArrivalTick ?? 0;
+    if (d.rng !== undefined) game.rng = d.rng;
     game.call = d.call;
     game.lastCall = d.lastCall;
     game.ground = d.terrain;

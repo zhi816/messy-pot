@@ -190,7 +190,7 @@ export function planLevel(level: LevelDef, crew: number): LevelPlan {
     at: at.map((t) => Math.round(t * TICK_HZ)),
     planned,
     max,
-    plates: seated + 1,
+    plates: level.seating ? 10 : seated + 1,
     prepTicks: Math.round(prep * TICK_HZ),
   };
 }

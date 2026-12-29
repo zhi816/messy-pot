@@ -11,10 +11,12 @@ import {
   splitMix,
 } from '../../src/shared/recipes.ts';
 import { heatState, isReady, Menu } from '../../src/shared/sim/cooking.ts';
+import { BOX_PREFIX, isBoxPart } from '../../src/shared/sim/kitchen.ts';
 import {
   BURNT,
   type CallWire,
   type ChefWire,
+  type HostGroupWire,
   type Item,
   type OrderWire,
   type Part,
@@ -50,10 +52,54 @@ export class Bot {
     if (!me || me.g || me.j) return null;
     return new Turn(view, this.seat, me, this.menu).decide();
   }
+
+  /** 帶位關：挑最急的候位組與坐得下的最小乾淨空桌 */
+  thinkSeat(view: BotView): { gid: number; tid: number } | null {
+    const seating = view.level.seating;
+    const tables = view.level.tables;
+    if (!seating || !tables?.length) return null;
+    const queue = [...view.entities.entries()]
+      .filter(([k]) => /^h\d+$/.test(k))
+      .map(([, v]) => v as unknown as HostGroupWire)
+      .sort((a, b) => a.d - b.d || a.gid - b.gid);
+    if (queue.length === 0) return null;
+    const orders = [...view.entities.entries()]
+      .filter(([k]) => /^o\d+$/.test(k))
+      .map(([, v]) => v as unknown as OrderWire);
+    const walks = [...view.entities.entries()]
+      .filter(([k]) => /^w\d+$/.test(k))
+      .map(([, v]) => v as unknown as { at?: string });
+    const freeTables = tables
+      .map((t, tid) => {
+        const chairs = view.map.stations.filter((s) => s.table === tid);
+        const seats = t.seats ?? chairs.length;
+        const ok =
+          chairs.length > 0 &&
+          chairs.every((c) => {
+            const st = (view.entities.get(c.id) as unknown as StationWire | undefined) ?? {};
+            return (
+              !st.eat &&
+              !st.again &&
+              (st.d ?? 0) === 0 &&
+              !st.tip &&
+              !orders.some((o) => o.at === c.id) &&
+              !walks.some((w) => w.at === c.id)
+            );
+          });
+        return { tid, seats, ok };
+      })
+      .filter((t) => t.ok)
+      .sort((a, b) => a.seats - b.seats || a.tid - b.tid);
+    for (const g of queue) {
+      const tb = freeTables.find((t) => t.seats >= g.sz);
+      if (tb) return { gid: g.gid, tid: tb.tid };
+    }
+    return null;
+  }
 }
 
 /** 場上的一樣東西在哪裡。at = null 表示在某個人手上 */
-type Found<T> = { x: T; at: Station | null };
+type Found<T> = { x: T; at: Station | null; k?: 'bowl' | 'plate' };
 
 /** 先組合再烤的單一披薩進度 */
 interface Assembly {
@@ -85,6 +131,7 @@ class Turn {
   private readonly seats = new Map<ChefWire, number>();
   private readonly orders: OrderWire[] = [];
   private readonly call: CallWire | undefined;
+  private readonly hasBowls: boolean;
   /** 別人正要去或正在用的工作站 */
   private readonly busy = new Set<string>();
   private readonly dishes: Dish[];
@@ -112,6 +159,7 @@ class Turn {
     }
     this.orders.sort((a, b) => (a.d ?? a.b + a.n) - (b.d ?? b.b + b.n) || a.b - b.b);
     this.call = view.entities.get('n') as unknown as CallWire | undefined;
+    this.hasBowls = menu.dishes.some((d) => d.container === 'bowl');
     this.dishes = this.allocate();
   }
 
@@ -164,10 +212,13 @@ class Turn {
     const cooks: Found<Part>[] = [];
     const hold = (i: Item | undefined, at: Station | null) => {
       if (!i) return;
-      if (i.t === 'food') foods.push({ x: i.p, at });
-      else if (!i.d && (i.c.length > 0 || at === null)) plates.push({ x: i.c, at });
+      if (i.t === 'food') {
+        if (!isBoxPart(i.p)) foods.push({ x: i.p, at });
+      } else if (!i.d && (i.c.length > 0 || at === null))
+        plates.push({ x: i.c, at, k: i.k === 'bowl' ? 'bowl' : 'plate' });
       else if (!i.d && i.c.length === 0 && at)
-        for (let n = 0; n < (i.n ?? 1); n++) plates.push({ x: [], at: null });
+        for (let n = 0; n < (i.n ?? 1); n++)
+          plates.push({ x: [], at: null, k: i.k === 'bowl' ? 'bowl' : 'plate' });
     };
     // 自己和隊友照座位順序分，每個機器人才會算出同一種分法；不然兩個人會同時拿盤子又同時放回去
     for (const m of [...this.mates, this.me].sort((a, b) => this.seatOf(a) - this.seatOf(b))) {
@@ -177,10 +228,12 @@ class Turn {
       if (goal?.kind === 'box') foods.push({ x: goal.item!, at: null });
       if (
         goal &&
-        (this.at(goal).n ?? 0) > 0 &&
-        (goal.kind === 'plates' || (goal.kind === 'sink' && (this.at(goal).d ?? 0) === 0))
+        ((this.at(goal).n ?? 0) > 0 || (this.at(goal).nb ?? 0) > 0) &&
+        (goal.kind === 'plates' ||
+          goal.kind === 'bowls' ||
+          (goal.kind === 'sink' && (this.at(goal).d ?? 0) === 0))
       ) {
-        plates.push({ x: [], at: null });
+        plates.push({ x: [], at: null, k: goal.kind === 'bowls' ? 'bowl' : 'plate' });
       }
     }
     for (const s of this.stations) {
@@ -239,11 +292,47 @@ class Turn {
         if (order.got & (1 << i)) return;
         const recipe = recipeOf(id);
         const rest = [...recipe.parts];
+        const wantKind: 'bowl' | 'plate' | undefined = this.hasBowls
+          ? recipe.container === 'bowl'
+            ? 'bowl'
+            : 'plate'
+          : undefined;
         plates.sort((a, b) => b.x.length - a.x.length);
+        const isCoolerDish =
+          (this.view.level.stock?.pairs.some((pr) => pr.item === id) ?? false) &&
+          this.stations.some((s) => s.kind === 'cooler' && this.at(s).stk?.item === id);
+        const rawCooler = isCoolerDish ? recipe.parts[0]!.replace(/\+$/, '') : null;
         const plate = recipe.container
-          ? take(plates, (f) => f.x.length <= rest.length && f.x.every((p) => rest.includes(p)))
+          ? take(
+              plates,
+              (f) =>
+                (!wantKind || f.k === wantKind) &&
+                ((f.x.length <= rest.length && f.x.every((p) => rest.includes(p))) ||
+                  (rawCooler !== null && f.x.length === 1 && f.x[0] === rawCooler)),
+            )
           : null;
+        if (plate && rawCooler !== null && plate.x.length === 1 && plate.x[0] === rawCooler) {
+          out.push({
+            order,
+            recipe,
+            plate,
+            rest: [{ part: recipe.parts[0]!, ready: null, stage: plate.at, missing: false }],
+          });
+          return;
+        }
         for (const p of plate?.x ?? []) rest.splice(rest.indexOf(p), 1);
+        if (isCoolerDish && rest.length === 1 && (!plate || plate.x.length === 0)) {
+          const cooler =
+            this.stations.find((s) => s.kind === 'cooler' && this.at(s).stk?.item === id) ?? null;
+          out.push({
+            order,
+            recipe,
+            plate: null,
+            rest: [{ part: rest[0]!, ready: null, stage: null, missing: true }],
+          });
+          void cooler;
+          return;
+        }
         out.push({
           order,
           recipe,
@@ -385,15 +474,19 @@ class Turn {
     if (!h) return this.emptyHanded();
     if (h.t === 'food') return this.withFood(h.p);
     if (h.d) return this.nearest((s) => s.kind === 'sink', true) ?? this.counter();
-    // 端著一疊洗好的：放回盤架，沒有就找空檯面
-    if (h.n)
+    // 端著一疊洗好的：放回碗架或盤架，沒有就找空檯面
+    if (h.n) {
+      const wantRack = h.k === 'bowl' ? 'bowls' : 'plates';
       return (
         this.nearest(
-          (s, st) => s.kind === 'plates' && (!st.i || (st.i.t === 'plate' && !st.i.d && st.i.c.length === 0)),
+          (s, st) =>
+            s.kind === wantRack &&
+            (!st.i || (st.i.t === 'plate' && !st.i.d && st.i.c.length === 0 && st.i.k === h.k)),
           true,
         ) ?? this.counter()
       );
-    return this.withPlate(h.c);
+    }
+    return this.withPlate(h.c, h.k === 'bowl' ? 'bowl' : 'plate');
   }
 
   private counter(): string | null {
@@ -404,15 +497,22 @@ class Turn {
     return this.stations.filter((s) => s.kind === 'counter' && !this.at(s).i).length;
   }
 
-  /** 廚房裡還沒被隊友預訂走的乾淨容器數（盤架共用同一疊，取最大值不重複加總；水槽洗好的另外算） */
-  private get freeClean(): number {
+  /** 廚房裡還沒被隊友預訂走的乾淨容器數（盤架／碗架共用同一疊，取最大值不重複加總；水槽洗好的另外算） */
+  private freeClean(kind: 'plate' | 'bowl' = 'plate'): number {
+    const rackKind = kind === 'bowl' ? 'bowls' : 'plates';
     let rack = 0;
     let washed = 0;
     for (const s of this.stations) {
-      if (s.kind === 'plates') rack = Math.max(rack, this.at(s).n ?? 0);
-      if (s.kind === 'sink') washed += this.at(s).n ?? 0;
+      if (s.kind === rackKind) rack = Math.max(rack, this.at(s).n ?? 0);
+      if (s.kind === 'sink') washed += (kind === 'bowl' ? this.at(s).nb : this.at(s).n) ?? 0;
       const i = this.at(s).i;
-      if ((s.kind === 'counter' || s.kind === 'plates') && i?.t === 'plate' && !i.d && i.c.length === 0)
+      if (
+        (s.kind === 'counter' || s.kind === rackKind) &&
+        i?.t === 'plate' &&
+        !i.d &&
+        i.c.length === 0 &&
+        (i.k === 'bowl' ? 'bowl' : 'plate') === kind
+      )
         washed += i.n ?? 1;
     }
     const total = rack + washed;
@@ -426,14 +526,16 @@ class Turn {
         st.i?.t === 'plate' &&
         !st.i.d &&
         st.i.c.length === 0 &&
-        (goal.kind === 'counter' || goal.kind === 'plates');
-      if ((st.n ?? 0) <= 0 && !stackThere) continue;
+        (st.i.k === 'bowl' ? 'bowl' : 'plate') === kind &&
+        (goal.kind === 'counter' || goal.kind === rackKind);
+      const cnt = goal.kind === 'sink' ? ((kind === 'bowl' ? st.nb : st.n) ?? 0) : (st.n ?? 0);
+      if (cnt <= 0 && !stackThere) continue;
       if (!m.h) {
-        if (goal.kind === 'plates' || goal.kind === 'counter' || (goal.kind === 'sink' && (st.d ?? 0) === 0))
+        if (goal.kind === rackKind || goal.kind === 'counter' || (goal.kind === 'sink' && (st.d ?? 0) === 0))
           claimed++;
       } else if (
         m.h.t === 'food' &&
-        (goal.kind === 'plates' || goal.kind === 'counter' || goal.kind === 'sink')
+        (goal.kind === rackKind || goal.kind === 'counter' || goal.kind === 'sink')
       ) {
         claimed++;
       }
@@ -441,28 +543,38 @@ class Turn {
     return Math.max(0, total - claimed);
   }
 
-  /** 最近的乾淨盤子來源（盤架或水槽）。空手去水槽時必須沒有髒盤，不然會變成洗盤 */
-  private nearestClean(allowDirtySink: boolean): string | null {
-    if (this.freeClean <= 0) return null;
+  /** 最近的乾淨盤子或碗來源 */
+  private nearestClean(allowDirtySink: boolean, kind: 'plate' | 'bowl' = 'plate'): string | null {
+    if (this.freeClean(kind) <= 0) return null;
+    const rackKind = kind === 'bowl' ? 'bowls' : 'plates';
     return this.nearest(
       (s, st) =>
-        ((s.kind === 'plates' || (s.kind === 'sink' && (allowDirtySink || (st.d ?? 0) === 0))) &&
-          (st.n ?? 0) > 0) ||
-        ((s.kind === 'counter' || s.kind === 'plates') &&
+        (s.kind === rackKind && (st.n ?? 0) > 0) ||
+        (s.kind === 'sink' &&
+          (allowDirtySink || (st.d ?? 0) === 0) &&
+          ((kind === 'bowl' ? st.nb : st.n) ?? 0) > 0) ||
+        ((s.kind === 'counter' || s.kind === rackKind) &&
           st.i?.t === 'plate' &&
           !st.i.d &&
-          st.i.c.length === 0),
+          st.i.c.length === 0 &&
+          (st.i.k === 'bowl' ? 'bowl' : 'plate') === kind),
       true,
     );
   }
 
-  /** 最近的空盤歸還點（盤架或水槽都收乾淨空盤） */
-  private nearestPlateReturn(): string | null {
+  /** 最近的空盤／空碗歸還點 */
+  private nearestPlateReturn(kind: 'plate' | 'bowl' = 'plate'): string | null {
+    const rackKind = kind === 'bowl' ? 'bowls' : 'plates';
     return this.nearest(
       (s, st) =>
         s.kind === 'sink' ||
         (s.kind === 'counter' && !st.i) ||
-        (s.kind === 'plates' && (!st.i || (st.i.t === 'plate' && !st.i.d && st.i.c.length === 0))),
+        (s.kind === rackKind &&
+          (!st.i ||
+            (st.i.t === 'plate' &&
+              !st.i.d &&
+              st.i.c.length === 0 &&
+              (st.i.k === 'bowl' ? 'bowl' : 'plate') === kind))),
       true,
     );
   }
@@ -483,6 +595,19 @@ class Turn {
 
   private withFood(p: Part): string | null {
     if (p === BURNT) return this.nearest((s) => s.kind === 'trash', true);
+    if (isBoxPart(p)) {
+      const want = p.slice(BOX_PREFIX.length);
+      const target = this.nearest(
+        (s, st) =>
+          (s.kind === 'cooler' || s.kind === 'dispenser') && st.stk?.item === want && st.stk.n < st.stk.cap,
+        true,
+      );
+      return (
+        target ??
+        this.nearest((s) => s.kind === 'supply' && s.stock?.item === want, true) ??
+        this.nearest((s) => s.kind === 'trash', true)
+      );
+    }
     const direct = this.menu.directDish(p);
     if (direct) return this.deliverTo(direct) ?? this.putAway();
     if (this.view.level.service === 'buffet') {
@@ -500,7 +625,15 @@ class Turn {
     const plate = needed.find((d) => d.plate?.at && d.recipe.container && !d.plate.x.includes(p));
     if (plate && this.go(plate.plate!.at)) return plate.plate!.at!.id;
     if (needed.length > 0) {
-      const rack = this.nearestClean(true);
+      const needKind: 'bowl' | 'plate' =
+        this.hasBowls &&
+        needed.some((d) => d.recipe.container === 'bowl') &&
+        !needed.some((d) => d.recipe.container === 'plate')
+          ? 'bowl'
+          : this.hasBowls && needed.every((d) => d.recipe.container === 'bowl')
+            ? 'bowl'
+            : 'plate';
+      const rack = this.nearestClean(true, needKind);
       if (rack) return rack;
     }
     for (const { recipe, rest } of this.dishes) {
@@ -546,18 +679,29 @@ class Turn {
   }
 
   /** 拿著容器：補齊最急的那道菜 */
-  private withPlate(c: Part[]): string | null {
+  private withPlate(c: Part[], kind: 'plate' | 'bowl' = 'plate'): string | null {
     if (this.view.level.service === 'buffet' && c.length === 0) {
       const table = this.nearest(
         (s) => this.isSeat(s) && this.orders.some((o) => o.at === s.id && o.buf?.s === 'plate' && !o.buf.p),
       );
       if (table) return table;
-      return this.nearestPlateReturn() ?? this.counter();
+      return this.nearestPlateReturn(kind) ?? this.counter();
     }
-    const dish = c.length > 0 ? this.menu.dishOf(c) : null;
+    if (c.length === 1 && this.menu.canCut(c[0]!)) {
+      const board = this.nearest((s, st) => s.kind === 'board' && !st.i);
+      if (board) return board;
+      return this.counter();
+    }
+    const dish = c.length > 0 ? this.menu.dishOf(c, this.hasBowls ? kind : undefined) : null;
     if (dish) return this.deliverTo(dish) ?? this.counter() ?? this.nearest((s) => s.kind === 'trash', true);
     for (const d of this.dishes) {
-      if (!d.recipe.container || !c.every((p) => d.recipe.parts.includes(p))) continue;
+      const wantKind: 'bowl' | 'plate' = d.recipe.container === 'bowl' ? 'bowl' : 'plate';
+      if (
+        !d.recipe.container ||
+        (this.hasBowls && wantKind !== kind) ||
+        !c.every((p) => d.recipe.parts.includes(p))
+      )
+        continue;
       if (d.plate && (d.plate.at || d.plate.x !== c)) continue;
       for (const { part, ready } of d.rest) {
         const spot =
@@ -565,7 +709,7 @@ class Turn {
         if (spot) return spot;
       }
     }
-    if (c.length === 0) return this.nearestPlateReturn() ?? this.counter();
+    if (c.length === 0) return this.nearestPlateReturn(kind) ?? this.counter();
     return this.counter();
   }
 
@@ -600,7 +744,7 @@ class Turn {
     if (table) return table;
 
     // 料都好了的菜：拿容器去裝；已經裝到一半的就去拿那個
-    const clean = this.nearestClean(false);
+    const clean = this.nearestClean(false, 'plate');
     if (this.view.level.service === 'buffet') {
       const needsPlate = this.orders.some((o) => o.buf?.s === 'plate' && !o.buf.p);
       if (needsPlate && clean) return clean;
@@ -613,16 +757,33 @@ class Turn {
       for (const d of this.dishes) {
         if (!d.rest.every((r) => r.ready)) continue;
         if (!d.recipe.container) {
-          const cup = this.go(d.rest[0]!.ready as Station);
+          const disp = d.rest[0]!.ready as Station;
+          const st = this.at(disp);
+          if (st.stk && st.stk.n <= 0) {
+            const sup = this.nearest((s) => s.kind === 'supply' && s.stock?.item === d.recipe.id, true);
+            if (sup) return sup;
+            continue;
+          }
+          const cup = this.go(disp);
           if (cup) return cup;
         } else if (d.plate) {
           const spot = this.go(d.plate.at);
           if (spot && (d.rest.length > 0 || this.deliverTo(d.recipe.id))) return spot;
-        } else if (clean) return clean;
+        } else {
+          const needKind = this.hasBowls && d.recipe.container === 'bowl' ? 'bowl' : 'plate';
+          const ware = this.nearestClean(false, needKind);
+          if (ware) return ware;
+        }
       }
     }
     const dirty = this.nearest((s, st) => s.kind === 'sink' && (st.d ?? 0) > 0);
     if (!clean && dirty) return dirty;
+    // 有髒桌且帶位區在等 → 優先收桌
+    const hasQueue = [...this.view.entities.keys()].some((k) => /^h\d+$/.test(k));
+    if (hasQueue) {
+      const dirtyTable = this.nearest((s, st) => this.isSeat(s) && (st.d ?? 0) > 0);
+      if (dirtyTable) return dirtyTable;
+    }
     // 快燒焦了：先盛起來
     const hot = this.nearest((s, st) => heat(s, st) === 'warn');
     if (hot) return hot;
@@ -669,11 +830,23 @@ class Turn {
         } else if (this.freeBoard()) return stage.id;
       }
     }
-    // 去拿還缺的食材
+    // 去拿還缺的食材（冷藏櫃小菜優先從 R 拿，沒貨去 U 補）
     let blocked = false;
-    for (const { rest } of this.dishes) {
+    for (const { recipe, rest } of this.dishes) {
       for (const { part, missing, asm } of rest) {
         if (asm || !missing) continue;
+        const cooler = this.stations.find((s) => s.kind === 'cooler' && this.at(s).stk?.item === recipe.id);
+        if (cooler) {
+          const st = this.at(cooler);
+          if ((st.stk?.n ?? 0) > 0) {
+            if (this.freeBoard() && this.go(cooler)) return cooler.id;
+            blocked = true;
+            continue;
+          }
+          const sup = this.nearest((s) => s.kind === 'supply' && s.stock?.item === recipe.id, true);
+          if (sup) return sup;
+          continue;
+        }
         const { process, item } = parsePart(part);
         const pre = isBreaded(item) ? item.slice(0, -1) : item;
         const needBoard = isCut(item) || isCut(pre);
@@ -697,9 +870,19 @@ class Turn {
       if (done && this.counter()) return done;
     }
     if (dirty) return dirty;
-    return this.nearest(
+    const dirtyTbl = this.nearest(
       (s, st) =>
         (this.isSeat(s) && (st.d ?? 0) > 0) || (s.kind === 'counter' && st.i?.t === 'plate' && !!st.i.d),
     );
+    if (dirtyTbl) return dirtyTbl;
+    // 沒事做就順手補存量歸零或偏低的冷藏櫃／飲料機
+    const lowStock = this.stations.find(
+      (s) => (s.kind === 'cooler' || s.kind === 'dispenser') && this.at(s).stk && this.at(s).stk!.n === 0,
+    );
+    if (lowStock) {
+      const sup = this.nearest((s) => s.kind === 'supply' && s.stock?.item === lowStock.stock?.item, true);
+      if (sup) return sup;
+    }
+    return null;
   }
 }

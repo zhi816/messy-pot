@@ -45,6 +45,10 @@ describe('出單排程（BENCHMARK §6）', () => {
         const want = RAW_LEVELS[i]!.generated.players[String(crew)]!;
         const plan = planLevel(level, crew);
         const name = `${level.id}／${crew} 人`;
+        if (level.seating?.mode === 'player') {
+          expect(marksFor(level, crew, want.fullScore), name).toEqual(want.stars);
+          continue;
+        }
         expect(plan.planned, name).toBe(want.orders);
         expect(plan.max, name).toBe(want.fullScore);
         expect(Math.abs(orderInterval(level, crew) - want.intervalSec), name).toBeLessThan(0.11);

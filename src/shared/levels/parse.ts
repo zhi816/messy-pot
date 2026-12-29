@@ -16,6 +16,9 @@ const TILES: Readonly<Record<string, StationDef>> = {
   O: { kind: 'stove', item: 'bake' },
   L: { kind: 'dispenser' },
   I: { kind: 'dispenser' },
+  R: { kind: 'cooler' },
+  U: { kind: 'supply' },
+  B: { kind: 'bowls' },
   Y: { kind: 'breading' },
   W: { kind: 'sink' },
   D: { kind: 'plates' },
@@ -33,7 +36,7 @@ const TILES: Readonly<Record<string, StationDef>> = {
 function stationAt(def: LevelDef, ch: string): StationDef | null {
   const own = def.legend?.[ch];
   if (own) return own;
-  if (ch === '#') return null;
+  if (ch === '#' || ch === '_') return null;
   const crate = def.crates[ch];
   if (crate) return { kind: 'box', item: crate };
   const buffet = def.buffet?.[ch];
@@ -67,6 +70,7 @@ export function parseLevel(def: LevelDef): LevelMap {
   const stations: Station[] = [];
   const late = new Set((def.change?.opens ?? []).map(([x, y]) => cellOf(grid, x, y)));
   let entrance: Station | undefined;
+  const hostCells: Cell[] = [];
 
   def.map.forEach((row, y) => {
     for (let x = 0; x < w; x++) {
@@ -76,9 +80,10 @@ export function parseLevel(def: LevelDef): LevelMap {
         grid.walk[cell] = 1;
         continue;
       }
-      if (ch === ',') {
+      if (ch === ',' || ch === 'H') {
         grid.walk[cell] = 1;
         floor[cell] = 1;
+        if (ch === 'H') hostCells.push(cell);
         continue;
       }
       if (ch === 'E' || ch === 'h' || ch === 't') floor[cell] = 1;
@@ -100,6 +105,18 @@ export function parseLevel(def: LevelDef): LevelMap {
 
   // 把桌子格子與相鄰的椅子綁到 LevelDef.tables 的同一組
   const byCell = new Map(stations.map((s) => [s.cell, s]));
+  if (def.stock?.pairs.length) {
+    def.stock.pairs.forEach((pair, pairIdx) => {
+      const stCell = cellOf(grid, pair.station[0], pair.station[1]);
+      const upCell = cellOf(grid, pair.supply[0], pair.supply[1]);
+      const st = byCell.get(stCell);
+      const up = byCell.get(upCell);
+      if (!st || !up) throw new Error(`關卡 ${def.id}：stock.pairs[${pairIdx}] 找不到工作站`);
+      st.stock = { item: pair.item, pairIdx };
+      up.stock = { item: pair.item, pairIdx, targetId: st.id };
+      if (st.kind === 'cooler') st.item = pair.item;
+    });
+  }
   if (def.tables?.length) {
     const owner = new Map<Cell, number>();
     def.tables.forEach((t, idx) => {
@@ -154,6 +171,7 @@ export function parseLevel(def: LevelDef): LevelMap {
     byCell,
     spawns,
     ...(entrance ? { entrance } : {}),
+    ...(hostCells.length > 0 ? { hostCells } : {}),
   };
 }
 

@@ -38,6 +38,9 @@ import type {
   PartyDef,
   RushDef,
   ScreenRect,
+  SeatingDef,
+  SimConfigDef,
+  StockDef,
   TableDef,
   VenueDef,
   VenueId,
@@ -53,6 +56,7 @@ export interface RawLevel {
   grid: string[];
   crates: Record<string, string>;
   dispensers?: Record<string, string[]>;
+  drinks?: Record<string, string>;
   buffet?: Record<string, BuffetSlotDef>;
   guestPlate?: boolean;
   container?: Container;
@@ -63,6 +67,10 @@ export interface RawLevel {
   tutorial?: boolean;
   zones?: { name: string; cell: number[] }[];
   tables?: TableDef[];
+  seating?: SeatingDef;
+  stock?: StockDef;
+  soloRelief?: boolean;
+  sim?: SimConfigDef;
   screens?: ScreenRect[];
   doors?: number[][];
   lane?: number[][];
@@ -142,21 +150,30 @@ type Spot = [number, number];
 
 export function toLevel(raw: RawLevel): LevelDef {
   const { change, generated } = raw;
+  const dispensers =
+    raw.dispensers ??
+    (raw.drinks
+      ? Object.fromEntries(Object.entries(raw.drinks).map(([tile, id]) => [tile, [id]]))
+      : undefined);
   return {
     id: raw.id,
     venue: raw.venue as VenueId,
     index: raw.index,
     name: raw.name,
     blurb: raw.teaches,
-    seconds: RULES.stage(raw.index).levelSec,
+    seconds: raw.sim?.levelSec ?? RULES.stage(raw.index).levelSec,
     map: raw.grid,
     crates: raw.crates,
     spawns: raw.spawns as Spot[],
     service: raw.service === 'table' ? 'table' : raw.service === 'buffet' ? 'buffet' : 'counter',
     container: raw.container ?? containerOf([...raw.orderCycle, ...(change?.orderCycle ?? [])]),
-    ...(raw.dispensers ? { dispensers: raw.dispensers } : {}),
+    ...(dispensers ? { dispensers } : {}),
     ...(raw.buffet ? { buffet: raw.buffet } : {}),
     ...(raw.guestPlate ? { guestPlate: true } : {}),
+    ...(raw.seating ? { seating: raw.seating } : {}),
+    ...(raw.stock ? { stock: raw.stock } : {}),
+    ...(raw.soloRelief ? { soloRelief: true } : {}),
+    ...(raw.sim ? { sim: raw.sim } : {}),
     cycle: raw.orderCycle,
     work: generated.workSec,
     stars: Object.fromEntries(Object.entries(generated.players).map(([n, p]) => [n, p.stars])),

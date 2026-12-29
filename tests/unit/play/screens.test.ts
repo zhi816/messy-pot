@@ -51,7 +51,7 @@ describe('雙畫面模型（model/screens.ts）', () => {
         expect(resolveScreen(layout, { x: 2, y: 2 }, 0)).toBe(0);
       }
     }
-    expect(twoCount).toBe(7);
+    expect(twoCount).toBe(8);
   });
 
   it('1-5 與 1-6（上下兩區）：走過門墊自己的畫面切換、隊友跨區不影響自己、站共用排不閃動', () => {

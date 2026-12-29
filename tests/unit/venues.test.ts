@@ -190,14 +190,14 @@ describe('指名結帳（BENCHMARK §4.5）', () => {
   };
 
   it('第 4 關起、兩個人以上才有；一個人玩不會被叫', () => {
-    expect(() => untilCalled('1-4', 1)).toThrow();
+    expect(() => untilCalled('1-5', 1)).toThrow();
     expect(() => untilCalled('1-3', 2)).toThrow();
-    untilCalled('1-4', 2);
+    untilCalled('1-5', 2);
     untilCalled('2-4', 2);
   });
 
   it('只有被叫到的人能收；準時收就全拿', () => {
-    const b = untilCalled('1-4');
+    const b = untilCalled('1-5');
     const call = b.call!;
     const other = 1 - call.seat!;
     const before = b.game.score;
@@ -211,7 +211,7 @@ describe('指名結帳（BENCHMARK §4.5）', () => {
   });
 
   it('太慢會少收，但不低於菜價的一半；久了誰都可以收，結算分開列', () => {
-    const b = untilCalled('1-4');
+    const b = untilCalled('1-5');
     const call = b.call!;
     b.run(RULES.named.anyoneTicks + 1);
     expect(b.call!.seat).toBeNull();
@@ -226,7 +226,7 @@ describe('指名結帳（BENCHMARK §4.5）', () => {
   });
 
   it('被叫到的人斷線：改叫下一位，重新計時', () => {
-    const b = untilCalled('1-4');
+    const b = untilCalled('1-5');
     const { seat } = b.call!;
     b.run(60);
     b.game.halt(seat!);

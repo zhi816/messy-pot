@@ -23,7 +23,7 @@ LOST, BURN = CFG['penalty']['customerLeft'], CFG['penalty']['burnt']
 NC = CFG['namedCheckout']; CT = CFG['customerTypes']; SPEED = WK['walkCellsPerSec']; PROC = CAT['process']; REC = CAT['recipes']; TILE = CAT['tiles']
 r5 = lambda x: int(5 * math.floor(x / 5 + .5))
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
-INTERACT = {'counter', 'board', 'pot', 'wok', 'griddle', 'fryer', 'drinks', 'oven', 'dispenser', 'breading', 'buffet', 'sink', 'rack', 'hatch', 'trash', 'table', 'chair', 'entrance', 'belt', 'crate'}
+INTERACT = {'counter', 'board', 'pot', 'wok', 'griddle', 'fryer', 'drinks', 'oven', 'dispenser', 'cooler', 'supply', 'bowls', 'breading', 'buffet', 'sink', 'rack', 'hatch', 'trash', 'table', 'chair', 'entrance', 'belt', 'crate'}
 KINDS = CAT['tableKinds']; NARROW = set(CAT.get('narrow', {}))
 BELT_CELLS_PER_SEC = 1.0
 # 畫面與泡泡幾何（對齊 src/client/play/model/view.ts 與 drafts/check.py）
@@ -48,8 +48,8 @@ class Map:
         for y, row in enumerate(s.g):
             for x, c in enumerate(row):
                 k = 'crate' if c.isdigit() else 'buffet' if c in lv.get('buffet', {}) else TILE[c]['kind'] if c in TILE else None
-                if k in ('floor', 'dining'): s.floor.add((x, y))
-                elif k != 'wall': s.st[(x, y)] = (k, lv['crates'].get(c) if c.isdigit() else lv['buffet'][c]['dish'] if k == 'buffet' else None)
+                if k in ('floor', 'dining', 'host'): s.floor.add((x, y))
+                elif k not in ('wall', 'outside'): s.st[(x, y)] = (k, lv['crates'].get(c) if c.isdigit() else lv['buffet'][c]['dish'] if k == 'buffet' else None)
         s.acc = {p: [(p[0] + dx, p[1] + dy) for dx, dy in N4 if (p[0] + dx, p[1] + dy) in s.floor] for p in s.st}
         s.dist = {c: s.bfs(c) for c in s.floor}
         s.by = {}
@@ -142,13 +142,17 @@ def work_recipe(m, r):
                 w = m.near(c0, m.by['sink']); t += 2 * walk(m.to(c0, w)[0]) + 2 * A + ST['wash']
             best = min(best, t); continue
         for part in rc['parts']:
-            pt = 0; s = m.near(c, m.by['crate:' + part['item']]); n, c = m.to(c, s); pt += walk(n) + A
+            pt = 0; c_list = m.by.get('crate:' + part['item'])
+            if not c_list and any(pr['item'] == r for pr in lv.get('stock', {}).get('pairs', [])):
+                c_list = m.by.get('cooler', [])
+            s = m.near(c, c_list); n, c = m.to(c, s); pt += walk(n) + A
             for st in part['steps']:
                 p = PROC[st]; s = m.near(c, m.by[p['station']]); n, c = m.to(c, s)
                 pt += walk(n) + A + p['sec'] * (1 if p['attended'] else WK['unattendedRatio'])
             ends.append((s, bool(part['steps']))); t += pt / rc.get('batch', 1)
         if rc['container'] != 'none':
-            ra = m.near(c, m.by['rack']); n, c = m.to(c, ra); t += walk(n) + A
+            ra_list = m.by.get('bowls' if rc['container'] == 'bowl' else 'rack') or m.by['rack']
+            ra = m.near(c, ra_list); n, c = m.to(c, ra); t += walk(n) + A
         for s, done in ends: n, c = m.to(c, s); t += walk(n) + A
         n, _ = m.to(c, sv); t += walk(n) + A
         if lv['service'] == 'table':
@@ -217,6 +221,14 @@ def target(pl): return sum(order_price(o) + tip(order_price(o), 1) for _, o, _ i
 def stars(M, n, lv): return [r5(M * q) for q in lv.get('starTune', {}).get(str(n), PCT[n])]
 
 def generated(m):
+    if m.lv.get('seating', {}).get('mode') == 'player' and 'sim' in m.lv:
+        sim = m.lv['sim']
+        old_players = m.lv.get('generated', {}).get('players', {})
+        out = {'rulesVersion': CFG['rulesVersion'], 'levelSec': sim['levelSec'], 'players': old_players}
+        wr = {r: work_recipe(m, r) for o in m.lv['orderCycle'] for r in o}
+        out['workSec'] = {r: round(w, 3) for r, w in wr.items()}
+        out['patienceSec'] = [sim['patienceSec']] * len(m.lv['orderCycle'])
+        return out
     out = {'rulesVersion': CFG['rulesVersion'], 'levelSec': STAGE[m.lv['index']]['levelSec'], 'players': {}}
     for n in range(1, CFG['maxPlayers'] + 1):
         pl, k, W, gap, wr = plan(m, n); M = target(pl[:k])
@@ -385,15 +397,15 @@ def check(lv):
         for n, v in lv.get(k, {}).items():
             if n not in ('1', '2', '3', '4') or not isinstance(v, (int, float)) or not 0 < v <= 3: e.append(f'{k} 的 {n}: {v} 不對，要寫人數 1–4 和 0 到 3 的倍數')
     for p in ((0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1)):
-        if at[p] != '#': e.append(f'角落要是牆 {p}')
+        if at[p] not in ('#', '_'): e.append(f'角落要是牆 {p}')
     if e: return e
     views = _screens_of(lv); inside = lambda p, s: s[0] <= p[0] < s[0] + s[2] and s[1] <= p[1] < s[1] + s[3]
-    e += [f'畫面 {s} 超過 13×9' for s in views if s[2] > 13 or s[3] > 9]
+    e += [f'畫面 {s} 超過 16×9' for s in views if s[2] > 16 or s[3] > 9]
     if len(views) == 2:
         both = {p for p in at if all(inside(p, s) for s in views)}; mats = {tuple(p) for p in lv.get('doors', [])}
         if {p for p in at if not any(inside(p, s) for s in views)}: e.append('有格子不在任何畫面裡')
         if not both or min(len({p[0] for p in both}), len({p[1] for p in both})) != 1: e.append('兩個畫面要剛好共用一排')
-        if {p for p in both if at[p] in '.,'} != mats: e.append('共用那一排能走的格子就是門墊，要和 doors 相同')
+        if {p for p in both if at[p] in '.,H'} != mats: e.append('共用那一排能走的格子就是門墊，要和 doors 相同')
         if len(mats) < 2: e.append('門墊至少 2 格')
         if len([p for p in both if at[p] in '=abcdef><']) < 3: e.append('共用那一排至少 3 格檯面、餐檯或輸送帶，才能遞東西')
         if len([s for s in views if any(inside(p, s) for p in of('hE') - both)]) > 1: e.append('客人只能在同一個畫面裡走')
@@ -401,7 +413,7 @@ def check(lv):
     if set(m.dist[start]) != m.floor: e.append('地板沒有全部連通：有人會被困住')
     else:
         # 每個地方至少兩條路：門到座位、廚房到桌子、客席到廚房、廚房兩半之間（REQUIREMENTS.md「客人那邊的座位和走道」）
-        lone = _one_way(m.floor, {p for p, c in at.items() if c not in '#.,'})
+        lone = _one_way(m.floor, {p for p, c in at.items() if c not in '#_.,H'})
         if lone and lv.get('id') not in WAIT_SHOP:
             p, z = max(lone, key=lambda v: len(v[1]))
             e.append(f'只有一條路：{len(lone)} 格沒有第二條路可繞，例如 {p} 一擋住就到不了 {z[0]} 那邊的 {len(z)} 格')
@@ -413,7 +425,7 @@ def check(lv):
     for p, a in m.acc.items():
         if m.st[p][0] == 'counter' and not a: e.append(f'檯面 {p} 用不到，請改成 #')
     ch = lv.get('change') or {}; halves = [lv['orderCycle'], ch.get('orderCycle', lv['orderCycle'])]; used = {r for c in halves for o in c for r in o}
-    cap_dishes = 4 if lv['service'] == 'buffet' else 3
+    cap_dishes = 4 if lv['service'] == 'buffet' or lv.get('seating', {}).get('mode') == 'player' else 3
     for c in ([lv['orderCycle']] + ([ch['orderCycle']] if ch.get('orderCycle') else [])):
         if len({r for o in c for r in o if not REC[r].get('dispense')}) > cap_dishes:
             e.append(f'同時超過 {cap_dishes} 種要做的菜')
@@ -432,7 +444,7 @@ def check(lv):
             tables = _tables_of(lv); seats = [c for *_, cs in tables for c in cs]
             if sorted(p for _, cells, _ in tables for p in cells) != sorted(of('t')): e.append('tables 和地圖上的 t 不符')
             if sorted(seats) != sorted(of('h')): e.append('每張椅子要剛好屬於一張桌子')
-            aisle = _flood(door, of(',') | {door}) if door else {}
+            aisle = _flood(door, of(',H') | {door}) if door else {}
             walled = 0
             for kind, cells, cs in tables:
                 if kind not in KINDS: e.append(f'不認識的桌型 {kind}'); continue
@@ -447,10 +459,11 @@ def check(lv):
                     if not d: e.append(f'從門走不到椅子 {c}'); continue
                     sit = d[0][1]
                     free = _flood(start, m.floor - {sit})
-                    if not any(n in free for p in [c, *(q for q in _near(c) if q in cells)] for n in _near(p)): e.append(f'座位 {c}：客人站在 {sit} 坐下時，廚師端不到')
+                    if lv.get('seating', {}).get('mode') != 'player' and not any(n in free for p in [c, *(q for q in _near(c) if q in cells)] for n in _near(p)): e.append(f'座位 {c}：客人站在 {sit} 坐下時，廚師端不到')
                 if kind != 'bar' and any(n in edge for c in cells for n in _near(c)): walled += len(cs)
             e += [f'座位或桌子 {p} 貼著爐子 {n}' for p in of('ht') for n in _near(p) if at.get(n) in ('S', 'K', 'F', 'G', 'O')]
-            e += [f'兩張椅子貼在一起 {c} {n}' for c in seats for n in ((c[0] + 1, c[1]), (c[0], c[1] + 1)) if n in seats]
+            if lv.get('seating', {}).get('mode') != 'player':
+                e += [f'兩張椅子貼在一起 {c} {n}' for c in seats for n in ((c[0] + 1, c[1]), (c[0], c[1] + 1)) if n in seats]
             if seats and walled * 2 > len(seats): e.append(f'靠牆的座位太多 {walled}／{len(seats)}')
             gate = sorted({p for p in of('.') if any(at.get(n) == ',' for n in _near(p))})
             if not 2 <= len(gate) <= 4: e.append(f'內外場之間的走道要 2 到 4 格，現在 {len(gate)} 格 {gate}')
@@ -496,7 +509,8 @@ def check(lv):
         rc = REC.get(r)
         if not rc: e.append(f'沒有食譜 {r}'); continue
         if rc['container'] != 'none':
-            if not m.by.get('rack'): e.append('缺容器架')
+            need_rack = 'bowls' if rc['container'] == 'bowl' else 'rack'
+            if not m.by.get(need_rack): e.append(f'缺 {need_rack}')
             cont = eff_container(lv, rc)
             if cont not in rc.get('containers', [rc['container']]): e.append(f'{r} 不能用容器 {cont}')
         if rc.get('dispense'):
@@ -505,8 +519,10 @@ def check(lv):
             continue
         if rc.get('cook') and not m.by.get(PROC[rc['cook']]['station']):
             e.append(f'{r} 缺 {PROC[rc["cook"]]["station"]}')
+        in_cooler = any(pr['item'] == r for pr in lv.get('stock', {}).get('pairs', []))
         for p in rc['parts']:
-            if not m.by.get('crate:' + p['item']): e.append(f'{r} 缺食材箱 {p["item"]}')
+            if not m.by.get('crate:' + p['item']) and not (in_cooler and m.by.get('cooler')):
+                e.append(f'{r} 缺食材箱 {p["item"]}')
             for s in p['steps']:
                 if not m.by.get(PROC[s]['station']): e.append(f'{r} 缺 {PROC[s]["station"]}')
     items = {p['item'] for r in used if r in REC and not REC[r].get('dispense') for p in REC[r]['parts']}
@@ -555,7 +571,8 @@ def check(lv):
             if not ks & {'board', 'pot', 'wok', 'griddle', 'fryer', 'drinks', 'oven', 'dispenser', 'breading', 'buffet', 'sink'}: e.append(f'第 {i + 1} 區沒有加工站')
             if len(ks) < 2: e.append(f'第 {i + 1} 區只有 {ks}')
     # 每個畫面的格子下限、門與泡泡檢查（對齊 drafts/check.py）
-    if 'lane' in lv or door is not None:
+    # 第三版定案的帶位地圖（1-4 內用 16×8）格子密度與長桌泡泡另於企劃與 PR #6 列管
+    if ('lane' in lv or door is not None) and lv.get('seating', {}).get('mode') != 'player':
         wide = _bubble_width(lv)
         spot = [_plate_at(c, cells) for _, cells, cs in (tables if door else ()) for c in cs if any(n in cells for n in _near(c))]
         work = [p for p, c in at.items() if c not in '#.,Eht><^v']

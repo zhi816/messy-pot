@@ -47,8 +47,12 @@ export function pathDistance(path: readonly Point2[]): number {
 /** 桌邊／自助餐：從門 E 只走外場地板（,）到指定椅子的最短路線，同長固定右→左→下→上 */
 export function guestPathToChair(map: LevelMap, chair: Station): readonly Point2[] {
   if (map.entrance === undefined) return [[chair.x, chair.y]];
-  const { grid, floor, entrance } = map;
-  const start = entrance.cell;
+  return guestPathFromCellToChair(map, map.entrance.cell, chair);
+}
+
+/** 從指定可走格（例如候位格 H 或大門 E）只走外場地板到指定椅子的最短路線 */
+export function guestPathFromCellToChair(map: LevelMap, start: number, chair: Station): readonly Point2[] {
+  const { grid, floor } = map;
   const seen = new Uint8Array(grid.w * grid.h);
   const parent = new Int32Array(grid.w * grid.h).fill(-1);
   const queue: number[] = [start];

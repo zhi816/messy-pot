@@ -40,8 +40,8 @@ def audit(level):
         return '#'
 
     def walk(x, y):
-        # 與 src/shared/levels/parse.ts 一致：廚師只能走 '.'（內場）與 ','（外場）
-        return 0 <= x < w and 0 <= y < h and at(x, y) in '.,'
+        # 與 src/shared/levels/parse.ts 一致：廚師可走 '.'（內場）、','（外場）與 'H'（候位區）
+        return 0 <= x < w and 0 <= y < h and at(x, y) in '.,H'
 
     cells = [(x, y) for y in range(h) for x in range(w)]
     spawns = [(int(x), int(y)) for x, y in level.get('spawns', []) if walk(int(x), int(y))]
@@ -101,6 +101,7 @@ def audit(level):
 
     all_plates = find('D')
     unreachable_plates = [c for c in all_plates if not stands(c)]
+    all_bowls = find('B')
 
     all_sinks = find('W')
     unreachable_sinks = [c for c in all_sinks if not stands(c)]
@@ -174,6 +175,7 @@ def audit(level):
         'unreachablePlates': xy_list(unreachable_plates),
         'sinks': xy_list(all_sinks),
         'unreachableSinks': xy_list(unreachable_sinks),
+        'bowls': xy_list(all_bowls),
         'washDrop': xy_list(wash_drop),
         'platesToCook': nearest(all_plates, cook or prep),
         'tablesToSink': nearest(tables, all_sinks),

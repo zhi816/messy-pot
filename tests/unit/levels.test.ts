@@ -163,11 +163,12 @@ describe('關卡資料', () => {
     const has = (kind: StationKind, item?: string) =>
       map.stations.filter((s) => s.kind === kind && (!item || s.item === item));
 
-    it('地圖大小和關卡檔一致，每個畫面不超過 13×9，時間是 3 或 4 分鐘', () => {
+    it('地圖大小和關卡檔一致，每個畫面不超過限制（一般 13×9、帶位新圖 16×9），時間是 3 或 4 分鐘', () => {
       expect([map.grid.w, map.grid.h]).toEqual(raw.size);
+      const maxW = level.seating?.mode === 'player' ? 16 : 13;
       const screens = level.screens ?? [[0, 0, map.grid.w, map.grid.h]];
       for (const [, , sw, sh] of screens) {
-        expect(sw).toBeLessThanOrEqual(13);
+        expect(sw).toBeLessThanOrEqual(maxW);
         expect(sh).toBeLessThanOrEqual(9);
       }
       expect([180, 240]).toContain(level.seconds);
@@ -227,8 +228,12 @@ describe('關卡資料', () => {
         for (const part of def.parts) {
           const { process, item } = parsePart(part);
           if (process) expect(has('stove', process).length, `${r} 要有 ${process}`).toBeGreaterThan(0);
+          const inCooler =
+            (level.stock?.pairs.some((p) => p.item === r) ?? false) && has('cooler').length > 0;
+          if (def.container === 'bowl') expect(has('bowls').length, `${r} 要有碗架`).toBeGreaterThan(0);
           for (const piece of splitMix(item)) {
-            expect(has('box', ingredientOf(piece)).length, `${r} 要有 ${piece}`).toBeGreaterThan(0);
+            if (!inCooler)
+              expect(has('box', ingredientOf(piece)).length, `${r} 要有 ${piece}`).toBeGreaterThan(0);
             expect(INGREDIENTS[ingredientOf(piece)]).toBeTruthy();
             if (isCut(piece)) expect(has('board').length).toBeGreaterThan(0);
           }
@@ -274,13 +279,15 @@ describe('開放中的關卡，開工後時間會走、客人會來（問題 21�
     // 披薩館/自助餐開店先備料（問題 13）：備料結束前沒有客人，之後才進門
     expect(Object.keys(game.entities()).some((k) => /^o\d/.test(k))).toBe(false);
     let guests = 0;
+    let queued = 0;
     for (let sec = 1; sec <= 90; sec++) {
       for (let n = 0; n < TICK_HZ; n++) {
         game.step();
         guests += game.takeEvents().filter((e) => e.e === 'order').length;
       }
+      queued = Math.max(queued, Object.keys(game.entities()).filter((k) => /^h\d+$/.test(k)).length);
       expect(clock()).toBe(level.seconds - sec);
     }
-    expect(guests).toBeGreaterThanOrEqual(1);
+    expect(guests + queued).toBeGreaterThanOrEqual(1);
   });
 });

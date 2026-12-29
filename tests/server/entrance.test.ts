@@ -34,7 +34,7 @@ describe('W5 (2/3) 伺服器：客人走進門、暫停、延遲一致性與斷�
     const code = await newRoom();
     const a = await Client.join(code, newPlayer('甲'));
     const b = await Client.join(code, newPlayer('乙'));
-    await play(code, [a, b], '1-4');
+    await play(code, [a, b], '1-5');
 
     // 推進到出現正在走進門的客人 w<id>
     let walking: GuestWalkWire | undefined;
@@ -76,7 +76,7 @@ describe('W5 (2/3) 伺服器：客人走進門、暫停、延遲一致性與斷�
     const code = await newRoom();
     const a = await Client.join(code, newPlayer('快'));
     const b = await Client.join(code, newPlayer('慢'));
-    await play(code, [a, b], '1-4');
+    await play(code, [a, b], '1-5');
 
     let walking: GuestWalkWire | undefined;
     for (let i = 0; i < 200 && !walking; i++) {
@@ -88,7 +88,7 @@ describe('W5 (2/3) 伺服器：客人走進門、暫停、延遲一致性與斷�
     const wA = a.entities.get(`w${walking!.id}`) as unknown as GuestWalkWire | undefined;
     const wB = b.entities.get(`w${walking!.id}`) as unknown as GuestWalkWire | undefined;
     const target = wA ?? wB ?? walking!;
-    const map = parseLevel(levelById('1-4')!);
+    const map = parseLevel(levelById('1-5')!);
     const chair = map.byId.get(target.at!)!;
     const path = guestPathToChair(map, chair);
 
@@ -107,7 +107,7 @@ describe('W5 (2/3) 伺服器：客人走進門、暫停、延遲一致性與斷�
     const code = await newRoom();
     const a = await Client.join(code, newPlayer('在線'));
     const b = await Client.join(code, newPlayer('斷線'));
-    await play(code, [a, b], '1-4');
+    await play(code, [a, b], '1-5');
 
     // 等快到第三位客人開門時讓 B 斷線 5 秒，確保斷線期間真的有客人開門
     await advanceTicks(code, Math.round(17 * TICK_HZ), [a, b]);

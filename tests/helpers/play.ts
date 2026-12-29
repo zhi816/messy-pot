@@ -32,6 +32,11 @@ export function play(level: LevelDef, crew: number, options: PlayOptions = {}) {
       const chef = game.chefs.get(b.bot.seat)!;
       if (chef.goal || chef.job) b.ready = game.tick + pause;
       if (game.tick < b.ready) continue;
+      const seatPick = b.bot.thinkSeat(view);
+      if (seatPick) {
+        game.seatGroup(b.bot.seat, seatPick.gid, seatPick.tid);
+        view.entities = new Map<string, Json>(Object.entries(game.entities()));
+      }
       const id = b.bot.think(view);
       if (!id) continue;
       game.interact(b.bot.seat, id, game.tick);

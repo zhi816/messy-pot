@@ -6,7 +6,7 @@ import type { Item } from '../../src/shared/sim/types.ts';
 export function plateCount(game: Game): number {
   const save = game.save();
   const isBuffet = game.level.service === 'buffet';
-  let n = game.kitchen.clean + save.returning.length;
+  let n = game.kitchen.clean + game.kitchen.cleanBowls + save.returning.length;
   const add = (i: Item | null) => {
     if (i?.t === 'plate') n += i.d ?? i.n ?? 1;
   };
@@ -18,12 +18,12 @@ export function plateCount(game: Game): number {
         ? 1
         : 0
       : (st.on ?? []).filter((r) => recipeOf(r).container).length;
-    n += st.dirty + (st.done ?? 0) + onPlates;
+    n += st.dirty + (st.done ?? 0) + (st.doneBowls ?? 0) + onPlates;
   }
   if (isBuffet) {
     for (const o of save.orders) {
       if (o.buffet?.plate) n += 1;
     }
   }
-  return n;
+  return n - game.kitchen.initialBowls - game.kitchen.coolerPlates;
 }

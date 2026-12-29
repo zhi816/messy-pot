@@ -11,6 +11,9 @@ export type StationKind =
   | 'board' // 砧板
   | 'stove' // 會自己煮的設備（item = 加工方式：boil、stirfry、grill、fry、pour、bake）
   | 'dispenser' // 即時供應機：點一下就拿到，口味寫在關卡資料
+  | 'cooler' // 冷藏櫃：一格一種小菜，拿出來已裝盤，有存量
+  | 'supply' // 倉庫箱架：搬一箱補對應的冷藏櫃或飲料機
+  | 'bowls' // 乾淨碗架：湯和飯用碗裝
   | 'breading' // 沾粉碗：點一下就沾好，不用等
   | 'buffet' // 自助餐檯：存量／上限，廚師補菜、客人自己夾
   | 'plates' // 容器架：盤子、紙袋或鐵盤
@@ -45,14 +48,56 @@ export interface StationDef {
   reach?: Cell[];
   /** 半場才開放（LevelDef.change.opens） */
   late?: boolean;
+  /** 存量／補貨配對（R 冷藏櫃、L 飲料機、U 倉庫箱架） */
+  stock?: { item: string; pairIdx: number; targetId?: string };
 }
 
-export type TableKind = 'square' | 'booth' | 'bar' | 'long' | 'cafe' | 'round' | 'banquet' | 'big-round';
+export type TableKind =
+  'solo' | 'square' | 'booth' | 'bar' | 'long' | 'cafe' | 'round' | 'banquet' | 'big-round';
 
 export interface TableDef {
   kind: TableKind;
   at: readonly [number, number];
   size: readonly [number, number];
+  /** 這張桌坐幾人；沒寫時由椅子格數決定 */
+  seats?: number;
+}
+
+/** 帶位規則（1-4 起的新巷口小館） */
+export interface SeatingDef {
+  mode: 'player';
+  merge: false;
+  host: readonly (readonly [number, number])[];
+  groups: Readonly<Record<string, number>>;
+  queueMax: number;
+  maxGroups: readonly number[];
+  fitTipBonus: number;
+  dirtyLocks: boolean;
+  queuePatience: Readonly<Record<string, number>>;
+}
+
+/** 冷藏櫃／飲料機存量與倉庫補貨配對 */
+export interface StockPairDef {
+  station: readonly [number, number];
+  item: string;
+  supply: readonly [number, number];
+}
+
+export interface StockDef {
+  start: number;
+  cap: number;
+  soloStart: number;
+  soloCap: number;
+  perBox: number;
+  pairs: readonly StockPairDef[];
+}
+
+/** 關卡自訂模擬節奏（覆蓋預設公式；只在有寫的關卡生效） */
+export interface SimConfigDef {
+  levelSec: number;
+  arrivalIntervalSec: Readonly<Record<string, number>>;
+  patienceSec: number;
+  eatSec?: number;
 }
 
 /** 一個畫面範圍：[左上欄, 左上列, 寬, 高] */
@@ -167,6 +212,14 @@ export interface LevelDef {
   zones?: readonly { name: string; cell: readonly [number, number] }[];
   /** 桌型清單（桌邊模式） */
   tables?: readonly TableDef[];
+  /** 玩家手動帶位設定（沒寫時維持自動入座） */
+  seating?: SeatingDef;
+  /** 冷藏櫃與飲料機存量＋倉庫配對 */
+  stock?: StockDef;
+  /** 單人減壓：兩區關單人時拉長出客間隔、耐心與降低 6 人組機率 */
+  soloRelief?: boolean;
+  /** 關卡自訂節奏（秒數、出客間隔、耐心、吃飯時間） */
+  sim?: SimConfigDef;
   /** 大場地分兩個畫面 */
   screens?: readonly ScreenRect[];
   /** 分區小門／雙畫面門墊座標 */
@@ -201,4 +254,6 @@ export interface LevelMap {
   spawns: Cell[];
   /** 客人的門（桌邊與自助餐關卡） */
   entrance?: Station;
+  /** 候位區地墊格（seating.host 對應，可走） */
+  hostCells?: Cell[];
 }

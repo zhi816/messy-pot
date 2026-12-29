@@ -75,7 +75,7 @@ const WHERE = {
   pour: '飲料機',
   bake: '烤箱',
 } as const;
-const WARE = { plate: '盤子', bag: '紙袋', pan: '鐵盤', box: '披薩盒' } as const;
+const WARE = { plate: '盤子', bowl: '碗', bag: '紙袋', pan: '鐵盤', box: '披薩盒' } as const;
 
 export interface PartStep {
   /** 食材箱裡的樣子，拿來找小圖 */
@@ -499,6 +499,11 @@ const NOPE: Readonly<Record<EventMap['nope']['why'], string>> = {
   plate: '先給他一個空盤',
   self: '這道放到餐檯，客人自己夾',
   thinking: '他還在看菜單',
+  small: '這桌位子不夠坐',
+  dirty: '桌子還沒收，先收碗盤再帶位',
+  empty: '沒貨了，去倉庫搬箱補貨',
+  'need-bowl': '這道要用碗裝',
+  'need-plate': '這道要用盤子裝',
 };
 
 const detail = (e: GameEvent): Record<string, unknown> =>

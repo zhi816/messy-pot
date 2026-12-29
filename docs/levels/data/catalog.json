@@ -13,6 +13,11 @@
     "O": { "kind": "oven", "name": "烤箱，烤組好的料理" },
     "L": { "kind": "dispenser", "name": "飲料機，點一下就拿到，口味寫在關卡資料" },
     "I": { "kind": "dispenser", "name": "冰淇淋櫃，點一下就拿到" },
+    "R": { "kind": "cooler", "name": "冷藏櫃，一格一種小菜，拿出來已裝盤" },
+    "U": { "kind": "supply", "name": "倉庫箱架，搬一箱補對應的冷藏櫃或飲料機" },
+    "B": { "kind": "bowls", "name": "乾淨碗架，湯和飯用碗裝" },
+    "H": { "kind": "host", "name": "門口候位區的地墊格" },
+    "_": { "kind": "outside", "name": "店外街道／庭院，不能走" },
     "Y": { "kind": "breading", "name": "沾粉碗，點一下就沾好，不用等" },
     "a-f": { "kind": "buffet", "name": "自助餐檯，菜色與上限寫在關卡檔的 buffet" },
     "W": { "kind": "sink", "name": "水槽，洗好的盤子疊在旁邊，可直接拿" },
@@ -41,6 +46,7 @@
   },
   "containers": {
     "plate": { "name": "盤子", "reusable": true },
+    "bowl": { "name": "碗", "reusable": true },
     "bag": { "name": "紙袋", "reusable": false },
     "pan": { "name": "鐵盤", "reusable": true },
     "box": { "name": "披薩盒", "reusable": false },
@@ -49,6 +55,7 @@
   "items": {
     "tomato": "番茄", "noodle": "麵條", "scallion": "青蔥", "cucumber": "小黃瓜", "rice": "白飯",
     "pork": "豬肉", "greens": "青菜", "beef": "牛肉",
+    "wonton": "餛飩", "braised-pork": "滷肉", "winter-melon-tea": "冬瓜茶",
     "toast": "吐司", "radish-cake": "蘿蔔糕", "wrap": "蛋餅皮", "egg": "雞蛋", "cup": "空杯",
     "bun": "漢堡麵包", "lettuce": "生菜",
     "cabbage": "高麗菜", "braised-egg": "滷味用的蛋", "fish": "魚", "chop-pork": "排骨", "tofu": "豆腐",
@@ -60,6 +67,10 @@
     "plain-noodles": { "name": "陽春麵", "container": "plate", "parts": [ { "item": "noodle", "steps": ["boil"] }, { "item": "scallion", "steps": ["chop"] } ] },
     "cucumber-salad": { "name": "涼拌小黃瓜", "container": "plate", "parts": [ { "item": "cucumber", "steps": ["chop"] } ] },
     "braised-pork-rice": { "name": "滷肉飯", "container": "plate", "parts": [ { "item": "rice", "steps": [] }, { "item": "pork", "steps": ["chop", "boil"] } ] },
+    "braised-pork-bowl": { "name": "滷肉飯", "container": "bowl", "parts": [ { "item": "rice", "steps": [] }, { "item": "braised-pork", "steps": ["boil"] } ] },
+    "wonton-soup": { "name": "餛飩湯", "container": "bowl", "parts": [ { "item": "wonton", "steps": ["boil"] }, { "item": "scallion", "steps": ["chop"] } ] },
+    "dry-noodles": { "name": "乾麵", "container": "plate", "parts": [ { "item": "noodle", "steps": ["boil"] }, { "item": "scallion", "steps": ["chop"] } ] },
+    "winter-melon-tea": { "name": "冬瓜茶", "container": "none", "dispense": { "tile": "L", "item": "winter-melon-tea" }, "parts": [ { "item": "winter-melon-tea", "steps": [] } ] },
     "stir-fried-greens": { "name": "炒青菜", "container": "plate", "parts": [ { "item": "greens", "steps": ["chop", "stirfry"] } ] },
     "beef-noodles": { "name": "牛肉麵", "container": "plate", "parts": [ { "item": "noodle", "steps": ["boil"] }, { "item": "beef", "steps": ["chop", "boil"] }, { "item": "scallion", "steps": ["chop"] } ] },
 
@@ -100,9 +111,10 @@
   "tableKinds": {
     "square": {"name": "小方桌", "sizes": [[1, 1]], "seats": [1, 2], "venues": ["corner-pizza"]},
     "booth": {"name": "沙發座", "sizes": [[1, 1]], "seats": [1, 2], "venues": ["corner-pizza"]},
+    "solo": {"name": "單人小桌", "sizes": [[1, 1]], "seats": [1, 1], "venues": ["alley-diner"]},
     "round": {"name": "小圓桌", "sizes": [[1, 1]], "seats": [1, 2], "venues": ["alley-diner"]},
     "banquet": {"name": "大圓桌", "sizes": [[2, 2]], "seats": [3, 4], "venues": ["alley-diner", "bay-buffet"]},
-    "long": {"name": "長桌", "sizes": [[3, 1], [5, 1]], "seats": [3, 6], "venues": ["corner-pizza", "bay-buffet", "granny-buffet"]},
+    "long": {"name": "長桌", "sizes": [[2, 1], [3, 1], [5, 1]], "seats": [3, 6], "venues": ["alley-diner", "corner-pizza", "bay-buffet", "granny-buffet"]},
     "big-round": {"name": "六人大圓桌", "sizes": [[3, 2]], "seats": [4, 6], "venues": ["alley-diner", "bay-buffet"]},
     "bar": {"name": "靠窗吧檯", "sizes": [[5, 1]], "seats": [2, 3], "venues": ["corner-pizza", "bay-buffet"]},
     "cafe": {"name": "小木桌", "sizes": [[1, 1]], "seats": [1, 2], "venues": ["bay-buffet"]}

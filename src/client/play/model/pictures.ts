@@ -50,11 +50,11 @@ export function heldPic(item: Item, level: LevelDef): string {
     // 先組合再烤的（餅皮＋料）用底料的圖
     return rawPic(ingredientOf(splitMix(inner)[0]!));
   }
-  const ware = warePic(level.container ?? 'plate');
-  if (item.d) return dirtyPic(level.container ?? 'plate');
-  if (item.c.length === 0) return ware;
+  const ware = item.k === 'bowl' ? 'bowl' : (level.container ?? 'plate');
+  if (item.d) return dirtyPic(ware);
+  if (item.c.length === 0) return warePic(ware);
   const has = (id: string) => item.c.every((p) => recipeOf(id).parts.includes(p));
-  return menuOf(level).find(has) ?? ware;
+  return menuOf(level).find(has) ?? warePic(ware);
 }
 
 /** 這一關要沾粉的料，從生的到炸好的每一步 */
@@ -72,12 +72,14 @@ const breadStages = (level: LevelDef): string[] =>
 export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => {
   const menu = menuOf(level);
   const parts = menu.flatMap(partSteps);
+  const hasBowl = menu.some((id) => recipeOf(id).container === 'bowl');
   return [
     ...menu,
     ...parts.flatMap((p) => [rawPic(p.item), partPic(p), ...p.steps.map(toolPic)]),
     ...breadStages(level).map(rawPic),
     warePic(level.container ?? 'plate'),
     dirtyPic(level.container ?? 'plate'),
+    ...(hasBowl ? [warePic('bowl'), dirtyPic('bowl')] : []),
     BURNT_PIC,
     COIN,
     starPic(true),

@@ -318,13 +318,15 @@ export function sfxFor(e: GameEvent, ctx?: AudioEventContext): SfxName | null {
   switch (name) {
     case 'guest':
       return 'door';
+    case 'seat':
+      return 'ask';
     case 'party':
       return 'half'; // 整桌客人的預告：和換菜單同一段提醒，大事都用這一段
     case 'take': {
       // 只有從飲料機／冰淇淋櫃取用才響專屬音；從檯面拿起改回一般拿取聲
       if (ctx?.stationKind === 'dispenser') {
         const p = (e.x as EventMap['take'] | undefined)?.p;
-        if (p === 'cola') return 'drink';
+        if (p === 'cola' || p === 'winter-melon-tea') return 'drink';
         if (p === 'ice-cream') return 'iceCream';
       }
       return 'take';

@@ -169,6 +169,9 @@ export class Flow {
       case 'drop':
         game.drop(seat.i, msg.k);
         break;
+      case 'seat':
+        game.seatGroup(seat.i, msg.gid, msg.tid);
+        break;
     }
     return ok ? null : { k: game.tick, e: 'nope', seat: seat.i, x: { why: 'far' } };
   }

@@ -306,6 +306,11 @@ export function playHuman(level: LevelDef, crew: number, options: HumanRunOption
         if (tick < noticeAt) viewEntities.delete('n');
       }
 
+      const seatPick = actor.bot.thinkSeat({ level, map: game.map, tick, entities: viewEntities });
+      if (seatPick) {
+        game.seatGroup(actor.seat, seatPick.gid, seatPick.tid);
+        dirty = true;
+      }
       let pick = actor.bot.think({ level, map: game.map, tick, entities: viewEntities });
       if (!pick) {
         actor.ready = tick + randInt(rng, 4, 10);

@@ -3,37 +3,43 @@
   "venue": "alley-diner",
   "index": 4,
   "name": "後巷廚房",
-  "size": [13, 8],
+  "size": [23, 8],
   "grid": [
-    "#1C2C##E#####",
-    "3.....,,,,,,#",
-    "S....=,,hth,#",
-    "S....=,,,,,,#",
-    "S....=hth,t,#",
-    "K....=,,,,h,#",
-    "T.....,,,,,,W",
-    "#4=D=##D=####"
+    "#1C2S5C#RC####L#####E##",
+    "3......=,,,,,,,,,,,,,H#",
+    "S..SC..=,,hhh,,,,ht,,H#",
+    "4......=,,ttt,,,,,,,,H#",
+    "S......,,,hhh,hh,hth,,#",
+    "S..CS..=,,,,,,tt,,,,,,#",
+    "B......,,,,,,,hh,,,ht,#",
+    "#D=TSWC##U######U######"
   ],
-  "crates": {"1": "rice", "2": "pork", "3": "tomato", "4": "greens"},
-  "spawns": [[2, 2], [3, 5], [7, 3], [7, 6]],
+  "crates": {"1": "wonton", "2": "scallion", "3": "noodle", "4": "rice", "5": "braised-pork"},
+  "drinks": {"L": "winter-melon-tea"},
+  "spawns": [[2, 3], [8, 1], [7, 4], [10, 6]],
+  "screens": [[0, 0, 8, 8], [7, 0, 16, 8]],
+  "doors": [[7, 4], [7, 6]],
+  "zones": [{"name": "廚房", "cell": [1, 4]}, {"name": "內用", "cell": [20, 4]}],
   "service": "table",
-  "features": {"wash": true, "fire": true},
-  "orderCycle": [["braised-pork-rice"], ["tomato-soup"], ["stir-fried-greens"]],
-  "doors": [[5, 1], [5, 6]],
-  "zones": [{"name": "廚房", "cell": [2, 3]}, {"name": "外場", "cell": [7, 3]}],
-  "teaches": "第一次分區：左邊廚房，右邊外場。菜從中間那排檯面遞過去，外場的人端給客人、收盤子來洗",
-  "starTune": {"1": [0.1569, 0.2941, 0.4706], "2": [0.2262, 0.4524, 0.7262], "3": [0.2544, 0.4912, 0.7895], "4": [0.2766, 0.5319, 0.8582]},
+  "container": "plate",
+  "features": {"wash": true, "fire": false},
+  "orderCycle": [["winter-melon-tea"], ["wonton-soup"], ["cucumber-salad"], ["dry-noodles"], ["braised-pork-bowl"]],
+  "tables": [{"kind": "long", "at": [10, 3], "size": [3, 1], "seats": 6}, {"kind": "solo", "at": [18, 2], "size": [1, 1], "seats": 1}, {"kind": "round", "at": [18, 4], "size": [1, 1], "seats": 2}, {"kind": "long", "at": [14, 5], "size": [2, 1], "seats": 4}, {"kind": "solo", "at": [20, 6], "size": [1, 1], "seats": 1}],
+  "seating": {"mode": "player", "merge": false, "host": [[21, 1], [21, 2], [21, 3]], "groups": {"1": 0.25, "2": 0.4, "4": 0.25, "6": 0.1}, "queueMax": 3, "maxGroups": [2, 3, 5, 6], "fitTipBonus": 0.3, "dirtyLocks": true, "queuePatience": {"1": 1.4, "other": 1}},
+  "stock": {"start": 3, "cap": 3, "soloStart": 6, "soloCap": 6, "perBox": 3, "pairs": [{"station": [8, 0], "item": "cucumber-salad", "supply": [9, 7]}, {"station": [14, 0], "item": "winter-melon-tea", "supply": [16, 7]}]},
+  "soloRelief": true,
+  "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 32, "2": 25, "3": 17, "4": 13}, "patienceSec": 105, "eatSec": 25},
+  "teaches": "第一次帶位，大組來時剛好沒大桌就是你的錯。四人：一人專職帶位兼收桌、一人顧冷藏櫃和補貨、兩人煮湯麵。差別：玩家決定客人坐哪，有四種桌型要取捨。",
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 36.6, "orders": 7, "fullScore": 255, "stars": [40, 75, 120]},
-      "2": {"intervalSec": 20.4, "orders": 12, "fullScore": 420, "stars": [95, 190, 305]},
-      "3": {"intervalSec": 15.3, "orders": 16, "fullScore": 570, "stars": [145, 280, 450]},
-      "4": {"intervalSec": 13.1, "orders": 20, "fullScore": 705, "stars": [195, 375, 605]}
+      "1": {"intervalSec": 32, "orders": 10, "fullScore": 335, "stars": [100, 165, 275]},
+      "2": {"intervalSec": 25, "orders": 18, "fullScore": 605, "stars": [180, 300, 475]},
+      "3": {"intervalSec": 17, "orders": 26, "fullScore": 870, "stars": [260, 435, 720]},
+      "4": {"intervalSec": 13, "orders": 32, "fullScore": 1080, "stars": [325, 540, 890]}
     },
-    "workSec": {"braised-pork-rice": 32.867, "tomato-soup": 30.619, "stir-fried-greens": 33.238},
-    "patienceSec": [78.1, 72.7, 78.9]
-  },
-  "tables": [{"kind": "round", "at": [9, 2], "size": [1, 1]}, {"kind": "round", "at": [7, 4], "size": [1, 1]}, {"kind": "round", "at": [10, 4], "size": [1, 1]}]
+    "workSec": {"winter-melon-tea": 8.985, "wonton-soup": 37.356, "cucumber-salad": 27.414, "dry-noodles": 37.356, "braised-pork-bowl": 34.28},
+    "patienceSec": [105, 105, 105, 105, 105]
+  }
 }

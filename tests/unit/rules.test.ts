@@ -58,7 +58,7 @@ function untilCalled(b: Bench, away = false): NonNullable<Bench['call']> {
 
 describe('指名結帳的細節（BENCHMARK §4.5）', () => {
   it('輪流叫不同的人；被叫的人不理、別人代收，下一位還是輪到別人', () => {
-    const b = new Bench(calm('1-4'), 3);
+    const b = new Bench(calm('1-5'), 3);
     const asked: number[] = [];
     for (let i = 0; i < 3; i++) {
       const call = untilCalled(b);
@@ -71,7 +71,7 @@ describe('指名結帳的細節（BENCHMARK §4.5）', () => {
   });
 
   it('開場一段時間後才有，收完要隔一陣子才有下一位；存檔再載入也記得', () => {
-    const b = new Bench(calm('1-4'), 2);
+    const b = new Bench(calm('1-5'), 2);
     const named = () => Object.values(b.game.entities()).some((e) => (e as { named?: 1 }).named === 1);
     while (!named()) {
       const o = b.orders[0];
@@ -89,11 +89,11 @@ describe('指名結帳的細節（BENCHMARK §4.5）', () => {
       if (o) fulfil(b, o);
       else b.run(1);
     }
-    expect(b.game.tick - paidAt).toBeGreaterThanOrEqual(RULES.named.gapTicks(4) - 1);
+    expect(b.game.tick - paidAt).toBeGreaterThanOrEqual(RULES.named.gapTicks(5) - 1);
   });
 
   it('只剩一個人在線上就不會指名', () => {
-    const b = new Bench(calm('1-4'), 2);
+    const b = new Bench(calm('1-5'), 2);
     b.game.halt(1);
     for (let i = 0; i < 300 && !b.game.over; i++) {
       const o = b.orders[0];
@@ -104,7 +104,7 @@ describe('指名結帳的細節（BENCHMARK §4.5）', () => {
   });
 
   it('期限包含走路的時間；過了才開始少收，每一小段少一點', () => {
-    const b = new Bench(calm('1-4'), 2);
+    const b = new Bench(calm('1-5'), 2);
     const call = untilCalled(b, true);
     expect(call.g).toBeGreaterThan(RULES.named.graceTicks);
     expect(call.tip).toBeGreaterThan(0);
@@ -132,7 +132,7 @@ describe('指名結帳的細節（BENCHMARK §4.5）', () => {
   });
 
   it('時間到的時候還沒收的帳自動入帳', () => {
-    const b = new Bench(calm('1-4'), 2);
+    const b = new Bench(calm('1-5'), 2);
     const call = untilCalled(b);
     b.run(6000);
     expect(b.game.over).toBe(true);

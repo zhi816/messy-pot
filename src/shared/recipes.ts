@@ -6,7 +6,7 @@ import type { Part, Process } from './sim/types.ts';
  * 食材與食譜。資料來源是 docs/levels/data/catalog.json（和關卡計算腳本共用），這裡只換成遊戲用的寫法。
  * Part 的寫法見 sim/types.ts：'pork' 生的、'pork+' 切好的、'boil(pork+)' 煮好的一份。
  */
-export type Container = 'plate' | 'bag' | 'pan' | 'box';
+export type Container = 'plate' | 'bowl' | 'bag' | 'pan' | 'box';
 
 /** 容器是不是可回收（要洗）；紙袋、披薩盒用完即丟 */
 export const REUSABLE: Readonly<Record<Container, boolean>> = Object.fromEntries(
