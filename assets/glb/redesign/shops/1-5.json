@@ -252,9 +252,9 @@
     "wain": "#82634b",
     "wainB": "#96755b",
     "wainDeep": "#5e4635",
-    "tile": "#94a399",
-    "tileB": "#839389",
-    "grout": "#627067",
+    "tile": "#8e9d93",
+    "tileB": "#7e8e84",
+    "grout": "#5e6c63",
     "pave": "#a3876b",
     "paveB": "#b2987d",
     "line": "#94785e",
@@ -317,10 +317,10 @@
     "grout": "#846b54"
    },
    "tris": {
-    "inside": 12617,
-    "walls": 11070,
-    "out": 5902,
-    "glass": 200,
+    "inside": 12473,
+    "walls": 11086,
+    "out": 6437,
+    "glass": 160,
     "shade": 392
    },
    "zones": [
@@ -339,13 +339,13 @@
       "wain": "#6e9b86",
       "wainB": "#82ad98",
       "wainDeep": "#4b7361",
-      "tile": "#94a399",
-      "tileB": "#839389",
-      "grout": "#627067",
-      "pave": "#b0937a",
-      "paveB": "#c2ab94",
-      "line": "#9c6248",
-      "paveDeep": "#8d7663",
+      "tile": "#8e9d93",
+      "tileB": "#7e8e84",
+      "grout": "#5e6c63",
+      "pave": "#b19982",
+      "paveB": "#bda791",
+      "line": "#a3816e",
+      "paveDeep": "#87705e",
       "cab": "#678f7c",
       "cabDeep": "#476959",
       "cabDoor": "#a4b6a7",
@@ -399,7 +399,7 @@
       "grassDeep": "#4e703f"
      },
      "tris": {
-      "inside": 22069,
+      "inside": 20917,
       "walls": 12377,
       "out": 22924,
       "glass": 80,
@@ -421,9 +421,9 @@
       "wain": "#82634b",
       "wainB": "#96755b",
       "wainDeep": "#5e4635",
-      "tile": "#94a399",
-      "tileB": "#839389",
-      "grout": "#627067",
+      "tile": "#8e9d93",
+      "tileB": "#7e8e84",
+      "grout": "#5e6c63",
       "pave": "#a3876b",
       "paveB": "#b2987d",
       "line": "#94785e",
@@ -481,10 +481,10 @@
       "grassDeep": "#4e703f"
      },
      "tris": {
-      "inside": 12617,
-      "walls": 11070,
-      "out": 5902,
-      "glass": 200,
+      "inside": 12473,
+      "walls": 11086,
+      "out": 6437,
+      "glass": 160,
       "shade": 392
      }
     }

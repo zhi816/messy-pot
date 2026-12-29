@@ -58,8 +58,8 @@ MAP_23 = MAP_23_DATA["grid"]
 PAL_15_1F = dict(
     wall="#b7c6b9", wallDeep="#8ea393",
     wain="#6e9b86", wainB="#82ad98", wainDeep="#4b7361",
-    tile="#94a399", tileB="#839389", grout="#627067",
-    pave="#b0937a", paveB="#c2ab94", line="#9c6248", paveDeep="#8d7663",
+    tile="#8e9d93", tileB="#7e8e84", grout="#5e6c63",
+    pave="#b19982", paveB="#bda791", line="#a3816e", paveDeep="#87705e",
     cab="#678f7c", cabDeep="#476959", cabDoor="#a4b6a7",
     top="#9aa4a7", topDeep="#6f797d",   # brushed stainless steel! (no glaring white)
     wood="#b5865a", woodDark="#6d4b31", woodPale="#cfa476",
@@ -138,17 +138,156 @@ def draw_terrazzo_floor(s, x0, z0, x1, z1, base_slot="tile", chips=("wain", "gol
 
 
 def large_soft_flower_tiles(s, x0, z0, x1, z1, z=0.0005, slots=("pave", "paveB", "line")):
-    """1.0-cell ENLARGED softer patterned cement tiles for 2F private room (淡雅大格花磚!)."""
-    g = 0.006
+    """1.0-cell ENLARGED softer patterned cement tiles (淡雅大格花磚 — NO grid lines/borders!)."""
+    g = 0.004
     for r in range(z0, z1):
         for c in range(x0, x1):
             m = s.xy(c + 0.5, r + 0.5)
             a = T / 2.0 - g
-            s.solid.append(S.quad(slots[0], [(m[0] - a, m[1] - a, z), (m[0] + a, m[1] - a, z), (m[0] + a, m[1] + a, z), (m[0] - a, m[1] + a, z)], (0, 0, 1), 0.08 if (c + r) % 2 else 0.16))
+            s.solid.append(S.quad(slots[0], [(m[0] - a, m[1] - a, z), (m[0] + a, m[1] - a, z), (m[0] + a, m[1] + a, z), (m[0] - a, m[1] + a, z)], (0, 0, 1), 0.10 if (c + r) % 2 else 0.18))
             q = a * 0.66
-            s.solid.append(S.quad(slots[1], [(m[0], m[1] - q, z + 0.0008), (m[0] + q, m[1], z + 0.0008), (m[0], m[1] + q, z + 0.0008), (m[0] - q, m[1], z + 0.0008)], (0, 0, 1), 0.12))
+            s.solid.append(S.quad(slots[1], [(m[0], m[1] - q, z + 0.0008), (m[0] + q, m[1], z + 0.0008), (m[0], m[1] + q, z + 0.0008), (m[0] - q, m[1], z + 0.0008)], (0, 0, 1), 0.14))
             k = a * 0.22
-            s.solid.append(S.quad(slots[2], [(m[0] - k, m[1] - k, z + 0.0014), (m[0] + k, m[1] - k, z + 0.0014), (m[0] + k, m[1] + k, z + 0.0014), (m[0] - k, m[1] + k, z + 0.0014)], (0, 0, 1), 0.18))
+            s.solid.append(S.quad(slots[2], [(m[0] - k, m[1] - k, z + 0.0014), (m[0] + k, m[1] - k, z + 0.0014), (m[0] + k, m[1] + k, z + 0.0014), (m[0] - k, m[1] + k, z + 0.0014)], (0, 0, 1), 0.24))
+
+
+def draw_wood_planks(s, x0, z0, x1, z1, base_slot="woodPale", alt_slot="wood", plank_w=0.30, seed=71, z=0.0005):
+    """Staggered warm wood planks (NO black divider lines, gentle natural tone variation)."""
+    rng = np.random.default_rng(seed)
+    p0, p1 = s.xy(x0, z1), s.xy(x1, z0)
+    s.solid.append(S.quad(alt_slot, [(p0[0], p0[1], z - 0.0003), (p1[0], p0[1], z - 0.0003), (p1[0], p1[1], z - 0.0003), (p0[0], p1[1], z - 0.0003)], (0, 0, 1), 0.16))
+    y = p0[1]
+    row = 0
+    while y < p1[1] - 0.01:
+        y2 = min(y + plank_w, p1[1])
+        x = p0[0] - (0.35 if row % 2 else 0.0)
+        while x < p1[0] - 0.01:
+            ln = float(rng.uniform(0.95, 1.65))
+            xa, xb = max(x, p0[0]), min(x + ln - 0.006, p1[0])
+            if xb - xa > 0.08:
+                sl = base_slot if (row + int(rng.integers(0, 2))) % 3 != 0 else alt_slot
+                s.solid.append(S.quad(sl, [(xa, y + 0.004, z), (xb, y + 0.004, z), (xb, y2 - 0.004, z), (xa, y2 - 0.004, z)], (0, 0, 1), float(rng.uniform(0.05, 0.22))))
+            x += ln
+        y = y2
+        row += 1
+
+
+def draw_brick_floor(s, x0, z0, x1, z1, slot_a="pave", slot_b="paveB", mortar_slot="paveDeep", seed=73, z=0.0005):
+    """Muted staggered clay/terracotta floor bricks (NO hard dark borders)."""
+    rng = np.random.default_rng(seed)
+    p0, p1 = s.xy(x0, z1), s.xy(x1, z0)
+    s.solid.append(S.quad(mortar_slot, [(p0[0], p0[1], z - 0.0003), (p1[0], p0[1], z - 0.0003), (p1[0], p1[1], z - 0.0003), (p0[0], p1[1], z - 0.0003)], (0, 0, 1), 0.14))
+    bw, bh = 0.44, 0.24
+    y = p0[1]
+    row = 0
+    while y < p1[1] - 0.01:
+        y2 = min(y + bh, p1[1])
+        x = p0[0] - (bw * 0.5 if row % 2 else 0.0)
+        while x < p1[0] - 0.01:
+            xa, xb = max(x, p0[0]), min(x + bw - 0.010, p1[0])
+            if xb - xa > 0.06:
+                sl = slot_a if rng.random() < 0.58 else slot_b
+                s.solid.append(S.quad(sl, [(xa, y + 0.005, z), (xb, y + 0.005, z), (xb, y2 - 0.005, z), (xa, y2 - 0.005, z)], (0, 0, 1), float(rng.uniform(0.06, 0.24))))
+            x += bw
+        y = y2
+        row += 1
+
+
+def draw_soft_slab_floor(s, x0, z0, x1, z1, slot_a="tile", slot_b="tileB", grout_slot="grout", sz=0.68, seed=79, z=0.0005):
+    """Large muted stone/concrete slabs with subtle tonal variation (NO dark grid lines!)."""
+    rng = np.random.default_rng(seed)
+    p0, p1 = s.xy(x0, z1), s.xy(x1, z0)
+    s.solid.append(S.quad(grout_slot, [(p0[0], p0[1], z - 0.0003), (p1[0], p0[1], z - 0.0003), (p1[0], p1[1], z - 0.0003), (p0[0], p1[1], z - 0.0003)], (0, 0, 1), 0.14))
+    y = p0[1]
+    while y < p1[1] - 0.01:
+        y2 = min(y + sz, p1[1])
+        x = p0[0]
+        while x < p1[0] - 0.01:
+            x2 = min(x + sz, p1[0])
+            sl = slot_a if rng.random() < 0.62 else slot_b
+            s.solid.append(S.quad(sl, [(x + 0.005, y + 0.005, z), (x2 - 0.005, y + 0.005, z), (x2 - 0.005, y2 - 0.005, z), (x + 0.005, y2 - 0.005, z)], (0, 0, 1), float(rng.uniform(0.04, 0.18))))
+            x = x2
+        y = y2
+
+
+def mountain_bird_mural(w=3.26, h=1.22):
+    """Large framed Taiwanese mountain-and-plum-blossom bird mural (2F 包廂 hero!)."""
+    out = [
+        *B2.wbox_b("woodDark", w + 0.14, h + 0.14, 0.028, 0, 0, 0.014, 0.06),
+        *B2.wbox_b("gold", w + 0.04, h + 0.04, 0.032, 0, 0, 0.016, 0.04),
+        *B2.wbox_b("trim", w, h, 0.034, 0, 0, 0.018, 0.06),
+    ]
+    z = 0.040
+    # Warm cream-sky dusk wash bands
+    out += B2.wbox("petalB", w - 0.12, h * 0.42, 0.006, 0, h * 0.24, z, 0.14)
+    # Soft coral rising sun disk behind mountains
+    out.append(S.dot("red", (0.72, 0.24), 0.19, z + 0.004, 18, 0.08))
+    # Layered misty hills (far muted teal -> mid sage -> near olive-jade)
+    out.append(cap("glassDeep", [(-w * 0.47, -h * 0.44, z + 0.008), (-0.75, 0.20, z + 0.008), (-0.05, -0.04, z + 0.008), (0.62, 0.26, z + 0.008), (w * 0.47, -0.10, z + 0.008), (w * 0.47, -h * 0.44, z + 0.008)], (0, 0, 1), 0.10))
+    out.append(cap("wain", [(-w * 0.47, -h * 0.44, z + 0.012), (-1.12, -0.02, z + 0.012), (-0.42, -0.18, z + 0.012), (0.28, 0.08, z + 0.012), (1.08, -0.12, z + 0.012), (w * 0.47, 0.05, z + 0.012), (w * 0.47, -h * 0.44, z + 0.012)], (0, 0, 1), 0.08))
+    out.append(cap("grassDeep", [(-w * 0.47, -h * 0.44, z + 0.016), (-0.68, -0.24, z + 0.016), (0.08, -0.32, z + 0.016), (0.95, -0.18, z + 0.016), (w * 0.47, -h * 0.44, z + 0.016)], (0, 0, 1), 0.10))
+    # Graceful sweeping plum branch + coral blossoms + two cute stylized birds!
+    out.append(S.line("woodDark", [(-1.35, -0.10), (-0.82, 0.08), (-0.28, 0.22), (0.25, 0.18)], 0.036, z + 0.020))
+    out.append(S.line("woodDark", [(-0.82, 0.08), (-0.54, 0.34)], 0.024, z + 0.020))
+    for bx, by, rr, sl in ((-1.02, 0.05, 0.068, "red"), (-0.70, 0.26, 0.058, "petalA"), (-0.46, 0.38, 0.062, "red"), (-0.12, 0.28, 0.054, "petalA"), (0.18, 0.22, 0.050, "gold")):
+        out.append(S.dot(sl, (bx, by), rr, z + 0.024, 10, 0.02))
+        out.append(S.dot("gold", (bx, by), rr * 0.34, z + 0.027, 8, 0.0))
+    # Two stylized geometric birds on right hill / branch
+    for ox, oy, sl in ((-0.28, 0.18, "water"), (0.92, 0.32, "trim")):
+        out.append(S.blob(sl, (ox, oy, z + 0.026), (0.095, 0.052, 0.016), 12, 8, mix=0.04))
+        out.append(S.line("gold", [(ox + 0.08, oy + 0.01), (ox + 0.13, oy + 0.02)], 0.016, z + 0.028))
+    return out
+
+
+def folding_screen_3(h=1.42, pw=0.44):
+    """3-panel traditional Taiwanese wooden folding privacy screen (三折屏風 for 2F 包廂 corner!)."""
+    out = []
+    configs = [(-pw * 0.90, 0.08, -28), (0.0, 0.0, 8), (pw * 0.90, 0.08, 34)]
+    for ox, oy, yaw in configs:
+        panel = [
+            *B2.wbox_b("woodDark", pw, 0.045, h, 0, 0, 0.0, 0.08),
+            *B2.wbox_b("trim", pw - 0.08, 0.050, h - 0.24, 0, 0, 0.14, 0.08),
+            *B2.wbox("wain", pw - 0.12, 0.054, 0.28, 0, 0, 0.32, 0.08),
+            *B2.wbox("red", 0.14, 0.060, 0.14, 0, 0, 0.72, 0.04),
+            *B2.wbox("gold", 0.08, 0.064, 0.08, 0, 0, 0.72, 0.02),
+            *B2.wbox("gold", pw - 0.12, 0.056, 0.04, 0, 0, 0.88, 0.06),
+            *B2.wbox("wood", pw - 0.12, 0.056, 0.04, 0, 0, 1.12, 0.06),
+        ]
+        out += move(panel, turn(math.radians(yaw)), (ox, oy, 0.0))
+    return out
+
+
+def exterior_1f_facade_under_2f(s, z_front=7.03, wall_slot="wall", dado_slot="wain", sign_cols=("red", "gold", "water"), aw_cols=("red", "trim", "gold", "trim"), stair_hole=None):
+    """Continuous 1F exterior facade, sign tops & striped awnings beneath a 2F front edge
+    so the 2F floor and stairs NEVER float over empty blue sky!
+    """
+    x0, y_top = s.xy(-2.2, z_front + 0.04)
+    x1, y_bot = s.xy(18.2, z_front + 2.45)
+    # Continuous street/roof deck below 1F facade edge (blocks ALL sky below front edge!)
+    s.out.append(S.quad("road", [(x0, y_bot - 1.6, -1.62), (x1, y_bot - 1.6, -1.62), (x1, y_top + 0.6, -1.62), (x0, y_top + 0.6, -1.62)], (0, 0, 1), 0.10))
+    # Continuous 1F facade ledge/roof eaves jutting forward beneath the 2F floor edge
+    s.out += B2.wbox_b(wall_slot, x1 - x0, 0.56, 1.56, (x0 + x1) / 2, y_top - 0.28, -1.60, 0.12)
+    s.out += B2.wbox_b(dado_slot, x1 - x0, 0.60, 0.54, (x0 + x1) / 2, y_top - 0.30, -1.60, 0.10)
+    # Projecting sign top edges & colorful awnings across the whole width (skip stair opening if requested)
+    spans = [(0.1, 10.6), (15.3, 16.0)] if stair_hole is None else stair_hole
+    for idx, (xa, xb) in enumerate(spans):
+        ax0, ay = s.xy(xa, z_front + 0.12)
+        ax1, _ = s.xy(xb, z_front + 0.12)
+        w = max(ax1 - ax0, 0.5)
+        s.out += move(S.awning(w, 0.56, 0.18, max(5, int(w / 0.22)), aw_cols), np.eye(3), ((ax0 + ax1) / 2, ay - 0.08, -0.14))
+        # Cute projecting signboards peeking along the 1F eaves
+        for k, frac in enumerate((0.20, 0.54, 0.84)):
+            if w < 1.2 and k > 0:
+                continue
+            sx = ax0 + w * frac
+            col = sign_cols[(idx + k) % len(sign_cols)]
+            s.out += B2.wbox_b(col, 0.92, 0.16, 0.30, sx, ay - 0.44, -0.58, 0.06)
+            s.out += B2.wbox("trim", 0.78, 0.18, 0.18, sx, ay - 0.44, -0.52, 0.04)
+    # Flanking neighbor awning roofs left & right so 2F sits snugly in a street block
+    for sx_a in (-1.4, 17.2):
+        px, py = s.xy(sx_a, z_front + 0.55)
+        s.out += B2.wbox_b("brick", 1.85, 1.35, 0.14, px, py, -0.22, 0.10)
+        s.out += B2.wbox_b("trimDeep", 1.85, 1.35, 1.38, px, py, -1.60, 0.12)
 
 
 def stainless_exhaust_hood(w=1.88, d=0.58, h=0.40):
@@ -579,7 +718,8 @@ def shop_1_5_a():
     stairs_1f_up(s, 11.06, 14.94, 7.72, 5.50, n=10, h_top=1.54)
 
     draw_terrazzo_floor(s, 0.0, 7.0, 8.0, 15.0, base_slot="tile", chips=("wain", "gold", "red", "metalDark"), n_chips=360, seed=151)
-    S.flower_tiles(s, [(c, r) for r in range(7, 15) for c in range(8, 16)], z=0.0005, slots=("pave", "paveB", "line"))
+    # Doubled 1.0-cell softer faded terracotta diamond tiles (matches 2F calm scale!)
+    large_soft_flower_tiles(s, 8, 7, 16, 15, z=0.0005, slots=("pave", "paveB", "line"))
     s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0.0, 7.0), (16.0, 7.0), (16.0, 15.0), (0.0, 15.0))]), -0.0075))
 
     exterior_1f_alley_15(s)
@@ -598,22 +738,23 @@ def shop_1_5_b():
     g = s.g
     wall_2mat = dict(low=("board", 0.58), rail="wood", base="woodDark")
 
-    # Back wall panoramic windows + small balcony + wood lattice privacy screens framing 包廂!
+    # Back wall: TWO side windows + LARGE center mountain & bird mural (2F 包廂 hero!)
     p_b = g(0)
-    hw1, gr1 = barred_bright(s, p_b, s.u(p_b, 2.8, -0.03), 1.48, z0=0.58, z1=1.68, motif="cloud", frame_slot="trim", accent="gold")
-    hw2, gr2 = barred_bright(s, p_b, s.u(p_b, 7.8, -0.03), 2.55, z0=0.50, z1=1.74, motif="bowl", frame_slot="trim", accent="gold")
-    hw3, gr3 = barred_bright(s, p_b, s.u(p_b, 13.0, -0.03), 1.48, z0=0.58, z1=1.68, motif="cloud", frame_slot="trim", accent="gold")
-    s.wall(p_b, holes=[hw1, hw2, hw3], **wall_2mat)
-    s.solid += gr1 + gr2 + gr3
+    hw1, gr1 = barred_bright(s, p_b, s.u(p_b, 2.55, -0.03), 1.48, z0=0.58, z1=1.68, motif="cloud", frame_slot="trim", accent="gold")
+    hw3, gr3 = barred_bright(s, p_b, s.u(p_b, 13.35, -0.03), 1.48, z0=0.58, z1=1.68, motif="cloud", frame_slot="trim", accent="gold")
+    s.wall(p_b, holes=[hw1, hw3], **wall_2mat)
+    s.solid += gr1 + gr3
+    # Center BIG mountain & plum-blossom bird mural!
+    s.solid += hang(p_b, mountain_bird_mural(3.26, 1.22), s.u(p_b, 7.95, -0.03), 1.20, d=0.024)
     s.solid += hang(p_b, S.menu_strips(5, 3, 0.42), s.u(p_b, 0.85, -0.03), 1.24, d=0.022)
-    s.solid += hang(p_b, S.clock(0.16), s.u(p_b, 5.1, -0.03), 1.46, d=0.022)
-    s.solid += hang(p_b, S.picture(0.32, 0.26, 2), s.u(p_b, 5.1, -0.03), 1.05, d=0.022)
-    s.solid += hang(p_b, S.picture(0.32, 0.26, 0), s.u(p_b, 10.6, -0.03), 1.38, d=0.022)
-    s.solid += hang(p_b, S.calendar(0.24, 0.34), s.u(p_b, 10.6, -0.03), 0.96, d=0.022)
+    s.solid += hang(p_b, S.clock(0.16), s.u(p_b, 4.75, -0.03), 1.44, d=0.022)
+    s.solid += hang(p_b, S.picture(0.32, 0.26, 2), s.u(p_b, 4.75, -0.03), 1.04, d=0.022)
+    s.solid += hang(p_b, S.picture(0.32, 0.26, 0), s.u(p_b, 11.15, -0.03), 1.38, d=0.022)
+    s.solid += hang(p_b, S.calendar(0.24, 0.34), s.u(p_b, 11.15, -0.03), 0.96, d=0.022)
     s.solid += hang(p_b, S.red_diamond(0.16), s.u(p_b, 15.1, -0.03), 1.38, d=0.022)
-    for xl in (4.9, 10.6, 14.9):
+    for xl in (4.55, 11.35, 14.9):
         s.put(big_lantern_pendant(1.42, 0.16, "gold" if xl != 14.9 else "red"), xl, 0.48, 0.0)
-    # Small wooden balcony outside center window
+    # Small wooden balcony outside left-back / right-back upper eaves
     bx0, by_in = s.xy(5.6, -0.08)
     bx1, by_out = s.xy(10.0, -0.92)
     s.out += B2.wbox_b("woodPale", bx1 - bx0, by_out - by_in, 0.12, (bx0 + bx1) / 2, (by_in + by_out) / 2, 0.42, 0.08)
@@ -642,8 +783,9 @@ def shop_1_5_b():
     s.solid += hang(p_l, S.calendar(0.24, 0.34), s.u(p_l, -0.03, 5.85), 1.22, d=0.022)
     s.put(big_lantern_pendant(1.36, 0.15, "red"), 0.45, 3.8, 0.0)
 
-    # Wood lattice room-divider screens along edges marking 2F as a cozy PRIVATE ROOM (包廂)!
-    for sx_sc in (1.35, 5.65, 10.25):
+    # Folding 3-panel privacy screen in left-back # corner (包廂氛圍!) + lattice dividers cleanly clear of mural
+    s.put(folding_screen_3(1.38, 0.36), 0.92, 0.88, 0.0, -28)
+    for sx_sc in (5.15, 10.75):
         px_s, py_s = s.xy(sx_sc, 0.32)
         s.solid += B2.wbox_b("woodDark", 0.08, 0.44, 1.56, px_s, py_s, 0.78, 0.08)
         for kz in range(3):
@@ -694,32 +836,36 @@ def shop_1_5_b():
     s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((15.0, 6.86), (16.0, 6.86), (16.0, 7.03), (15.0, 7.03))]), -0.0075))
 
     exterior_2f_sky_rooftops_15(s)
+    # Continuous 1F exterior wall, sign tops & striped awnings under 2F front edge (ZERO sky void below stairs!)
+    exterior_1f_facade_under_2f(s, z_front=7.03, wall_slot="wall", dado_slot="wain", sign_cols=("red", "gold", "water"), aw_cols=("red", "trim", "gold", "trim"), stair_hole=[(0.0, 10.75), (15.25, 16.0)])
     s.floor = []
     return s
 
 
 # ------------------------------------------------------------------ 2-3 Heroes & Thematic Sets
-def giant_soy_milk_cup_sign():
-    """FRONT-FACING unmistakable 3D soy-milk drink cup hero (正面朝鏡頭, NO obscuring vertical disc!)."""
-    cup = [
-        # Ribbed cream soy-milk cup tilted forward toward camera (+Z glTF = -Y Blender -> rot_x(-28)!)
-        S.lathe("trim", [(0, 0.0), (0.24, 0.0), (0.31, 0.56), (0.34, 0.59), (0.30, 0.62), (0, 0.61)], 26, (0, 0, 0), mix=0.04),
-        # Bold sky-blue sleeve band + tomato-red ring stripe
-        S.lathe("water", [(0.265, 0.18), (0.295, 0.42)], 26, (0, 0, 0), mix=0.04),
-        S.lathe("red", [(0.296, 0.42), (0.302, 0.47)], 26, (0, 0, 0), mix=0.02),
-        # Cute glossy sealing dome lid + thick striped tomato-red straw sticking clearly upward!
-        S.lathe("waterDeep", [(0.33, 0.59), (0.27, 0.72), (0, 0.76)], 24, (0, 0, 0), mix=0.05),
-        post("red", (0.04, 0.0, 0.58), (0.18, -0.06, 1.06), 0.042, 0.045, 12, k=2, mix=0.02),
-        post("trim", (0.10, -0.02, 0.78), (0.12, -0.03, 0.85), 0.046, 0.046, 12, k=2, mix=0.02),
-        # Small glowing amber droplet dot on front belly (drink cue!)
-        S.blob("gold", (0.0, -0.285, 0.30), (0.085, 0.030, 0.095), 14, 10, mix=0.0),
+def giant_soy_milk_cup_wall_hero():
+    """HUGE front-facing 3D sculpted soy-milk cup sign mounted directly on the back wall (正面朝鏡頭)!
+    Built in K.hang() coordinates (x=along wall, y=UP, z=outward) so the mobile camera sees the
+    FULL cup body, sky-blue sleeve, tomato-red ring, dome lid, striped straw & amber droplet!
+    """
+    out = [
+        # Soft backing plaque framing the silhouette
+        *B2.wbox_b("cap", 0.88, 1.06, 0.04, 0, 0.04, 0.0, 0.08),
+        *B2.wbox_b("trim", 0.80, 0.98, 0.046, 0, 0.04, 0.012, 0.04),
     ]
-    # Tilt cup slightly toward camera (-Y Blender) & add sturdy support collar into north pillar
-    out = move(cup, B2.rot_x(26), (0, -0.04, 0.16))
-    out += [
-        *B2.cyl_z("cap", 0.24, 0.12, 20, 0, 0, -0.04, 0.06),
-        post("iron", (0, 0, -0.18), (0, 0, 0.14), 0.038, 0.038, 10, k=2),
+    # Sculpted 3D half-cup profile protruding straight out along +z (clearly visible from 50° overhead!)
+    cup_parts = [
+        S.lathe("trim", [(0, 0.0), (0.21, 0.0), (0.28, 0.56), (0.31, 0.59), (0.28, 0.62), (0, 0.61)], 24, (0, 0, 0), mix=0.04),
+        S.lathe("water", [(0.232, 0.16), (0.268, 0.42)], 24, (0, 0, 0), mix=0.04),
+        S.lathe("red", [(0.270, 0.42), (0.277, 0.47)], 24, (0, 0, 0), mix=0.02),
+        S.lathe("waterDeep", [(0.30, 0.59), (0.24, 0.71), (0, 0.75)], 22, (0, 0, 0), mix=0.05),
+        post("red", (0.04, 0.0, 0.58), (0.16, -0.05, 1.02), 0.040, 0.042, 12, k=2, mix=0.02),
+        post("trim", (0.09, -0.02, 0.76), (0.11, -0.03, 0.83), 0.044, 0.044, 12, k=2, mix=0.02),
+        S.blob("gold", (0.0, -0.26, 0.29), (0.088, 0.032, 0.096), 14, 10, mix=0.0),
     ]
+    # Rotate upright cup (local Z=up, -Y=front) into K.hang() frame (local Y=up, +Z=outward)!
+    # rot_x(-90) maps Z -> Y and -Y -> Z!
+    out += move(cup_parts, B2.rot_x(-90), (0.0, -0.40, 0.16))
     return out
 
 
@@ -831,8 +977,9 @@ def open_arcade_no_beam_23(s):
         p_b = pts[k]
         s.solid.append(S.blob("bulb", (p_b[0], p_b[1], p_b[2] - 0.038), (0.040, 0.040, 0.046), 10, 8, mix=0.0))
 
-    # HERO #1: FRONT-FACING Giant 3D Soy-Milk Cup Sign perched on NORTH corner pillar (1.18, 0.28)!
-    s.put(giant_soy_milk_cup_sign(), 1.18, 0.28, 1.72, 0.0)
+    # Corner pillars topped cleanly with brass/globe lantern (soy-milk cup moved to back wall center!)
+    for pz in (0.28, 7.72):
+        s.put([S.blob("bulb", (0, 0, 0.12), (0.11, 0.11, 0.11), 14, 10, mix=0.0), *B2.cyl_z("gold", 0.13, 0.06, 14, 0, 0, 0.0, 0.04)], 1.18, pz, 1.72, 0.0)
 
     # Open ends: cute barrel planters outside walkway
     s.put(B2.barrel_planter_23(1), 1.18, -0.45, 0.0, 14, "out")
@@ -915,24 +1062,27 @@ def shop_2_3_redesign():
     g = lambda i: s.seg[(i, "line")]
     wall_2mat = dict(low=("board", 0.60), rail="red", base="trim")
 
-    # Back wall: takeout hatches, entrance, scooter lightbox, menu chalkboard, license plates, window!
+    # Back wall: spaced cleanly with >=0.19m gap between 2nd awning and scooter lightbox!
+    # HERO: HUGE front-facing 3D soy-milk cup centered on back wall (10.65)!
     p_b = g(0)
-    h_p1 = Hole(s.u(p_b, 4.5, -0.03), 0.78, 0.56, 1.32, 0.14, (2, 1), "trim")
-    h_p2 = Hole(s.u(p_b, 6.5, -0.03), 0.78, 0.56, 1.32, 0.14, (2, 1), "trim")
+    h_p1 = Hole(s.u(p_b, 4.30, -0.03), 0.76, 0.56, 1.32, 0.14, (2, 1), "trim")
+    h_p2 = Hole(s.u(p_b, 6.05, -0.03), 0.76, 0.56, 1.32, 0.14, (2, 1), "trim")
     h_ent = Hole(s.u(p_b, 9.0, -0.03), 1.06, -0.012, 1.44, 0.14, glass=False)
-    h_w1 = Hole(s.u(p_b, 14.9, -0.03), 1.12, 0.62, 1.54, 0.24, (2, 2), "trim")
+    h_w1 = Hole(s.u(p_b, 15.05, -0.03), 1.02, 0.62, 1.54, 0.24, (2, 2), "trim")
     s.wall(p_b, holes=[h_p1, h_p2, h_ent, h_w1], **wall_2mat)
     for hx_p in (h_p1, h_p2):
-        s.solid += hang(p_b, B2.wbox_b("top", 0.88, 0.048, 0.26, 0, 0.54, 0.08, 0.06), hx_p.u)
-        s.solid += hang(p_b, S.awning(0.84, 0.28, 0.11, 7, ("red", "trim", "water", "trim")), hx_p.u, 1.42, 0.02)
+        s.solid += hang(p_b, B2.wbox_b("top", 0.84, 0.048, 0.26, 0, 0.54, 0.08, 0.06), hx_p.u)
+        s.solid += hang(p_b, S.awning(0.80, 0.26, 0.11, 7, ("red", "trim", "water", "trim")), hx_p.u, 1.42, 0.02)
     s.solid += hang(p_b, S.gateway(h_ent, "cap"), h_ent.u)
     s.solid += hang(p_b, S.noren(0.98, 0.26, 3, "red"), h_ent.u, 1.38, 0.03)
-    # Scooter lightbox clearly spaced away from ALL awnings!
-    s.solid += hang(p_b, scooter_lightbox_sign(0.76, 0.50), s.u(p_b, 7.65, -0.03), 1.28, d=0.024)
-    s.solid += hang(p_b, breakfast_menu_chalkboard(1.42, 0.78), s.u(p_b, 11.4, -0.03), 1.24, d=0.022)
-    s.solid += hang(p_b, graphic_license_plates_cluster(), s.u(p_b, 13.4, -0.03), 1.24, d=0.022)
-    s.solid += hang(p_b, S.calendar(0.24, 0.34), s.u(p_b, 3.55, -0.03), 1.22, d=0.022)
-    for xs in (3.55, 5.50):
+    # Scooter lightbox at x=7.50 (left gap to 2nd awning = 0.287m, right gap to entrance = 0.195m — BOTH >= 0.15m!)
+    s.solid += hang(p_b, scooter_lightbox_sign(0.72, 0.48), s.u(p_b, 7.50, -0.03), 1.26, d=0.024)
+    # HERO #1: GIANT FRONT-FACING 3D SOY-MILK CUP SIGN on back wall center!
+    s.solid += hang(p_b, giant_soy_milk_cup_wall_hero(), s.u(p_b, 10.65, -0.03), 1.22, d=0.026)
+    s.solid += hang(p_b, breakfast_menu_chalkboard(1.16, 0.68), s.u(p_b, 12.40, -0.03), 1.24, d=0.022)
+    s.solid += hang(p_b, move(graphic_license_plates_cluster(), np.diag([0.82, 0.82, 1.0]), (0, 0, 0)), s.u(p_b, 13.78, -0.03), 1.22, d=0.022)
+    s.solid += hang(p_b, S.calendar(0.24, 0.34), s.u(p_b, 3.48, -0.03), 1.22, d=0.022)
+    for xs in (3.48, 5.20):
         s.put(big_lantern_pendant(1.48, 0.12, "gold" if xs < 4 else "red"), xs, 0.42, 0.0)
 
     # Right wall: window + helmet display rack + license plates + vintage electric fan + lamps!
