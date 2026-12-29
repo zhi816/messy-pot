@@ -121,35 +121,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        60,
-        105,
-        190
+        75,
+        125,
+        210
       ],
-      "fullScore": 225
+      "fullScore": 275
     },
     "2": {
       "thresholds": [
-        175,
-        290,
-        445
+        165,
+        270,
+        440
       ],
-      "fullScore": 580
+      "fullScore": 545
     },
     "3": {
       "thresholds": [
-        255,
-        425,
-        670
+        260,
+        430,
+        705
       ],
-      "fullScore": 850
+      "fullScore": 860
     },
     "4": {
       "thresholds": [
-        325,
-        540,
-        910
+        340,
+        570,
+        940
       ],
-      "fullScore": 1085
+      "fullScore": 1140
     }
   }
 }

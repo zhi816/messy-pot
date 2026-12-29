@@ -120,6 +120,48 @@ def main():
         check(abs(simh.fit_bonus - 0.3) < 1e-9, f'{lid} 滿桌小費應為 30%，實際 {simh.fit_bonus}')
         check(hasattr(simh, 'srng') and simh.srng is not simh.rng, f'{lid} 選桌未用獨立亂數 srng')
 
+    # 三種帶位策略：同序客人的原始人數與點菜抽籤必須相同
+    for lid in ('1-4', '1-5', '1-6'):
+        lv = load(lid)
+        runs = []
+        for strategy in ('smallest', 'random', 'largest'):
+            simh = S.Sim(lv, 3, 1000, strategy, 0.7)
+            initial = [dict(c) for c in simh.customers]
+            check(bool(initial) and simh.customer_index == 0, f'{lid} 初始化未預先產生客人')
+            state = simh.rng.getstate()
+            simh.run()
+            check(simh.customers == initial, f'{lid} {strategy} 模擬中改動了預生成客人序列')
+            check(simh.rng.getstate() == state, f'{lid} {strategy} 模擬中消耗了客人亂數')
+            regular = [g for g in simh.groups if g.kind not in ('feast', 'student')]
+            check([g.customer_index for g in regular] == list(range(len(regular))), f'{lid} {strategy} 客人索引不連續')
+            by_index = {}
+            for i, g in enumerate(regular):
+                c = initial[i]
+                check(g.kind == c['kind'], f'{lid} {strategy} 第 {i} 組種類不同')
+                check(g.size == c['size'] or (c['kind'] == 'dine' and c['size'] >= 6 and g.size == 4),
+                      f'{lid} {strategy} 第 {i} 組人數不是原始人數或 6→4')
+                if g.kind == 'dine' and g.orders:
+                    phases = [[cdishes[min(len(cdishes)-1, int(u*len(cdishes)))] for u in c['dishDraws'][:g.size]]
+                              for cdishes in simh.phases]
+                    check(g.orders in phases, f'{lid} {strategy} 第 {i} 組點菜與預生成抽籤不同')
+                by_index[i] = (c['kind'], c['size'], tuple(c['dishDraws']), g.size,
+                               tuple(g.orders) if g.kind == 'dine' and lid != '1-6' else None)
+            runs.append(by_index)
+        check(initial == S.Sim(lv, 3, 1000).customers, f'{lid} 相同 seed 的客人序列不可重現')
+        for other in runs[1:]:
+            common = min(len(runs[0]), len(other))
+            check(common > 0, f'{lid} 沒有可比對的客人')
+            for i in range(common):
+                a, b = runs[0][i], other[i]
+                check(a[:3] == b[:3], f'{lid} 第 {i} 組在不同帶位策略下的原始人數或點菜不同')
+                if a[3] == b[3] and a[4] and b[4]:
+                    check(a[4] == b[4], f'{lid} 第 {i} 組在不同帶位策略下的實際點菜不同')
+                else:
+                    # 6→4 時，只比較保留下來的前幾道菜。
+                    if a[4] and b[4]:
+                        k = min(len(a[4]), len(b[4]))
+                        check(a[4][:k] == b[4][:k], f'{lid} 第 {i} 組替換後的點菜前段不同')
+
     # check.json 的 file 要是相對 repo 的路徑
     import check_maps
     cs = check_maps.to_json(check_maps.run([DRAFTS / '1-1.json']))

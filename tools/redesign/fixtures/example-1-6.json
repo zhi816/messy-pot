@@ -511,39 +511,40 @@
   "stars": {
     "1": {
       "thresholds": [
-        75,
-        165,
-        410
+        70,
+        160,
+        420
       ],
       "fullScore": 475,
       "fallback": true,
       "violated": [
-        "一般玩家拿 2★ 只有 85%（要 ≥90%）"
+        "一般玩家拿 2★ 只有 85%（要 ≥90%）",
+        "一般玩家拿 3★ 有 50%（要 ≤25%）"
       ]
     },
     "2": {
       "thresholds": [
-        215,
-        385,
-        640
+        210,
+        375,
+        665
       ],
-      "fullScore": 775
+      "fullScore": 755
     },
     "3": {
       "thresholds": [
-        295,
-        485,
-        840
+        290,
+        480,
+        810
       ],
-      "fullScore": 975
+      "fullScore": 960
     },
     "4": {
       "thresholds": [
-        365,
-        605,
-        975
+        360,
+        600,
+        1045
       ],
-      "fullScore": 1210
+      "fullScore": 1205
     }
   },
   "example": true

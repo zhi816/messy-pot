@@ -484,7 +484,7 @@
           "wonton-soup",
           "cucumber-salad",
           "dry-noodles",
-          "century-egg-tofu"
+          "braised-pork-rice"
         ]
       },
       "soloRelief": true,
@@ -575,7 +575,7 @@
           "dry-noodles"
         ],
         [
-          "century-egg-tofu"
+          "braised-pork-rice"
         ]
       ],
       "teaches": "第一次帶位，大組來時剛好沒大桌就是你的錯。四人：一人專職帶位兼收桌、一人顧冷藏櫃和補貨、兩人煮湯麵。差別：玩家決定客人坐哪，有四種桌型要取捨。",
@@ -846,8 +846,8 @@
           "wonton-soup",
           "cucumber-salad",
           "dry-noodles",
-          "century-egg-tofu",
-          "edamame"
+          "braised-pork-rice",
+          "century-egg-tofu"
         ]
       },
       "soloRelief": true,
@@ -960,10 +960,10 @@
           "dry-noodles"
         ],
         [
-          "century-egg-tofu"
+          "braised-pork-rice"
         ],
         [
-          "edamame"
+          "century-egg-tofu"
         ]
       ],
       "teaches": "樓上樓下都有桌，帶位要決定往上還往下送。四人：一人樓下帶位、一人樓上收桌送冷盤、兩人樓下煮。差別：多了上下樓與菜梯。",
@@ -1308,8 +1308,8 @@
           "wonton-soup",
           "cucumber-salad",
           "dry-noodles",
-          "century-egg-tofu",
-          "edamame"
+          "braised-pork-rice",
+          "century-egg-tofu"
         ],
         "swapAtSec": 120,
         "swapItems": [
@@ -1317,8 +1317,8 @@
           "wonton-soup",
           "cucumber-salad",
           "beef-noodles",
-          "century-egg-tofu",
-          "edamame"
+          "braised-pork-rice",
+          "century-egg-tofu"
         ]
       },
       "change": {
@@ -1337,10 +1337,10 @@
             "beef-noodles"
           ],
           [
-            "century-egg-tofu"
+            "braised-pork-rice"
           ],
           [
-            "edamame"
+            "century-egg-tofu"
           ]
         ]
       },
@@ -1454,10 +1454,10 @@
           "dry-noodles"
         ],
         [
-          "century-egg-tofu"
+          "braised-pork-rice"
         ],
         [
-          "edamame"
+          "century-egg-tofu"
         ]
       ],
       "teaches": "辦桌客一道接一道上，整桌吃完才出下一道，其他客人同時在等。四人：一人顧辦桌三道、一人帶位收桌、兩人煮（半場換成牛肉麵）。差別：總驗收，加辦桌和半場換菜。",
@@ -2173,7 +2173,7 @@
           "black-tea",
           "sandwich",
           "rice-ball",
-          "hash-brown"
+          "egg-crepe"
         ]
       },
       "flow": {
@@ -2220,7 +2220,7 @@
           "rice-ball"
         ],
         [
-          "hash-brown"
+          "egg-crepe"
         ]
       ],
       "teaches": "後場備料、前場煎，靠出餐口傳；人手怎麼分前後是重點。四人：後場兩人（切、包），前場兩人（煎、出餐）。差別：第一次早餐分兩區分工。",
@@ -2306,8 +2306,8 @@
           "black-tea",
           "sandwich",
           "rice-ball",
-          "hash-brown",
-          "scallion-pancake"
+          "egg-crepe",
+          "radish-cake"
         ]
       },
       "window": [
@@ -2344,10 +2344,10 @@
           "rice-ball"
         ],
         [
-          "hash-brown"
+          "egg-crepe"
         ],
         [
-          "scallion-pancake"
+          "radish-cake"
         ]
       ],
       "teaches": "上課鐘倒數，學生一波衝來，要先做好一批搬到攤位。四人：兩人做餐、一人搬貨顧攤位、一人顧店面客人。差別：有時間壓力的「預先備貨」。",
@@ -2695,8 +2695,8 @@
           "black-tea",
           "sandwich",
           "rice-ball",
-          "hash-brown",
-          "scallion-pancake"
+          "egg-crepe",
+          "radish-cake"
         ],
         "swapAtSec": 120,
         "swapItems": [
@@ -2704,8 +2704,8 @@
           "black-tea",
           "sandwich",
           "rice-ball",
-          "pork-burger",
-          "scallion-pancake"
+          "egg-crepe",
+          "pork-burger"
         ]
       },
       "change": {
@@ -2724,10 +2724,10 @@
             "rice-ball"
           ],
           [
-            "pork-burger"
+            "egg-crepe"
           ],
           [
-            "scallion-pancake"
+            "pork-burger"
           ]
         ]
       },
@@ -2775,10 +2775,10 @@
           "rice-ball"
         ],
         [
-          "hash-brown"
+          "egg-crepe"
         ],
         [
-          "scallion-pancake"
+          "radish-cake"
         ]
       ],
       "teaches": "樓下做、樓上吃，加一波學生外帶潮；半場換豬排漢堡。四人：兩人煎、一人樓下外帶、一人跑樓上送餐收桌。差別：總驗收，加兩層樓送餐。",

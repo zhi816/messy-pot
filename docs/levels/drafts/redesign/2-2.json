@@ -139,35 +139,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        115,
-        190,
+        120,
+        200,
         310
       ],
-      "fullScore": 380
+      "fullScore": 400
     },
     "2": {
       "thresholds": [
-        220,
-        370,
-        600
+        215,
+        355,
+        605
       ],
-      "fullScore": 740
+      "fullScore": 710
     },
     "3": {
       "thresholds": [
-        350,
-        580,
-        990
+        345,
+        575,
+        950
       ],
-      "fullScore": 1165
+      "fullScore": 1155
     },
     "4": {
       "thresholds": [
-        475,
-        795,
-        1330
+        465,
+        770,
+        1270
       ],
-      "fullScore": 1590
+      "fullScore": 1545
     }
   }
 }

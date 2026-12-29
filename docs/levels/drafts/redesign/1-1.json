@@ -87,34 +87,38 @@
     "1": {
       "thresholds": [
         60,
-        120,
-        195
+        105,
+        190
       ],
-      "fullScore": 245
+      "fullScore": 225,
+      "fallback": true,
+      "violated": [
+        "一般玩家拿 3★ 有 40%（要 ≤35%）"
+      ]
     },
     "2": {
       "thresholds": [
-        160,
-        265,
-        465
+        180,
+        295,
+        470
       ],
-      "fullScore": 535
+      "fullScore": 595
     },
     "3": {
       "thresholds": [
-        320,
-        530,
-        815
+        300,
+        495,
+        810
       ],
-      "fullScore": 1065
+      "fullScore": 995
     },
     "4": {
       "thresholds": [
-        380,
-        630,
-        1100
+        390,
+        650,
+        1135
       ],
-      "fullScore": 1265
+      "fullScore": 1305
     }
   }
 }

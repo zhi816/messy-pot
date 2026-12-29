@@ -420,35 +420,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        90,
-        150,
-        265
+        75,
+        155,
+        260
       ],
-      "fullScore": 305
+      "fullScore": 315
     },
     "2": {
       "thresholds": [
-        205,
-        335,
-        510
+        190,
+        320,
+        545
       ],
-      "fullScore": 675
+      "fullScore": 640
     },
     "3": {
       "thresholds": [
-        310,
-        520,
-        860
+        280,
+        460,
+        750
       ],
-      "fullScore": 1040
+      "fullScore": 925
     },
     "4": {
       "thresholds": [
-        410,
-        680,
-        1110
+        365,
+        605,
+        1060
       ],
-      "fullScore": 1365
+      "fullScore": 1215
     }
   }
 }

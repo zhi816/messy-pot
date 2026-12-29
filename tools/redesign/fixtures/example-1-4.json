@@ -336,35 +336,35 @@
   "stars": {
     "1": {
       "thresholds": [
-        100,
-        165,
-        265
+        105,
+        170,
+        275
       ],
-      "fullScore": 330
+      "fullScore": 350
     },
     "2": {
       "thresholds": [
-        180,
-        300,
-        470
+        190,
+        310,
+        500
       ],
-      "fullScore": 605
+      "fullScore": 625
     },
     "3": {
       "thresholds": [
-        255,
-        425,
-        705
+        265,
+        440,
+        725
       ],
-      "fullScore": 855
+      "fullScore": 880
     },
     "4": {
       "thresholds": [
         325,
-        535,
-        945
+        540,
+        895
       ],
-      "fullScore": 1075
+      "fullScore": 1080
     }
   },
   "example": true

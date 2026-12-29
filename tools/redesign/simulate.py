@@ -324,6 +324,7 @@ class Sim:
         s.feast_log = {}
         s.feast_course_times = []
         s.pickup_owner = None
+        s.pregenerate_customers()
 
     @staticmethod
     def grid_has_stairs(lv):
@@ -355,9 +356,17 @@ class Sim:
             return s.phases[1]
         return s.phases[0]
 
-    def pick_dish(s, allowed=None):
+    def dish_from_draw(s, draw, allowed=None):
         items = [i for i in s.current_menu() if (allowed is None or i in allowed)]
-        return s.rng.choice(items) if items else None
+        return items[min(len(items) - 1, int(draw * len(items)))] if items else None
+
+    def order_dishes(s, g, count):
+        plan = getattr(g, 'plan', None)
+        if plan is None:
+            # 僅供手動建立、沒有預生成資料的客人使用。
+            items = s.current_menu()
+            return [s.rng.choice(items) if items else None for _ in range(count)]
+        return [s.dish_from_draw(u) for u in plan['dishDraws'][:count]]
 
     def price(s, rid):
         rc = RECIPES.get(rid)
@@ -369,14 +378,53 @@ class Sim:
     def present_groups(s):
         return [g for g in s.groups if g.state in ('queued', 'walking', 'seated')]
 
-    def arrival_interval(s):
-        gap = s.interval
+    def pregenerate_customers(s):
+        # 初始化時依 seed 與人數產生完整客人序列，不受帶位、滿座或點餐時間影響。
+        sizes = sorted(s.group_dist); ws = [s.group_dist[k] for k in sizes]
+        curb_items = list(s.curb.get('items', [1, 2]))
+        factors = [1.0]
+        if s.rush:
+            factors.append(float(s.rush.get('windowIntervalMul', 1.0)))
+        min_factor = max(0.0, min(factors))
+        s.customers = []
+        s.customer_index = 0
+        elapsed = 0.0
+        while not s.customers or elapsed < s.T + 1.0:
+            size = s.rng.choices(sizes, ws)[0]
+            kind = s.choose_kind()
+            if kind != 'dine':
+                size = 1
+            unit = s.rng.expovariate(1.0) * s.interval
+            curb_count = s.rng.choice(curb_items)
+            window_count = s.rng.choice([1, 1, 2])
+            count = size
+            if kind == 'curb':
+                count = max([size] + [int(x) for x in curb_items])
+            elif kind == 'window':
+                count = 2
+            draws = [s.rng.random() for _ in range(count)]
+            s.customers.append({
+                'kind': kind, 'size': size,
+                'gap': max(0.5, unit), 'gapUnit': unit,
+                'dishDraws': draws,
+                'dishes': [s.dish_from_draw(u) for u in draws],
+                'curbCount': curb_count, 'windowCount': window_count,
+            })
+            elapsed += max(0.5, unit * min_factor)
+        s.student_customers = []
+        for at in s.bell_times if s.bell else []:
+            wave = s.bell.get('wave', 6)
+            n = wave[s.n - 1] if isinstance(wave, list) else int(wave)
+            s.student_customers.append([s.rng.random() for _ in range(n)])
+
+    def arrival_interval(s, plan):
+        gap = plan['gapUnit']
         # 企劃：辦桌進行中（已入座、還沒離開）一般客人出客間隔 ×1.4
         if s.feast_group is not None and s.feast_group.state == 'seated':
             gap *= float(s.feast.get('regularIntervalMulWhileActive', 1.4))
         if s.rush and s.rush.get('fromSec', 0) <= s.t < s.rush.get('toSec', 0):
             gap *= float(s.rush.get('windowIntervalMul', 1.0))
-        return max(0.5, s.rng.expovariate(1.0 / gap))
+        return max(0.5, gap)
 
     def choose_kind(s):
         if not s.mix:
@@ -425,9 +473,9 @@ class Sim:
 
     def arrive(s):
         while s.next_arrival <= s.t:
+            plan = s.customers[s.customer_index]
             if s.pending is None:
-                sizes = sorted(s.group_dist); ws = [s.group_dist[k] for k in sizes]
-                s.pending = [s.rng.choices(sizes, ws)[0], s.choose_kind(), False]
+                s.pending = [plan['size'], plan['kind'], False]
             size, kind, decided = s.pending
             if kind == 'dine' and size >= 6 and s.feast_reserved():
                 size = 4  # 企劃：6 人桌保留給辦桌期間，抽到的一般 6 人組改成 4 人組
@@ -448,17 +496,19 @@ class Sim:
                 s.next_arrival = s.t + 1.0
                 break
             g = Group(size if kind == 'dine' else 1, s.t, kind)
+            g.plan = plan
+            g.customer_index = s.customer_index
             if kind == 'curb':
                 free_spots = [c for c in s.curb_cells if c not in {x.spot for x in s.groups if x.state in ('queued', 'seated') and x.kind == 'curb'}]
                 if not free_spots:
                     s.next_arrival = s.t + 1.0; s.arrivals_blocked += 1; break
                 g.spot = free_spots[0]
-                n_items = s.rng.choice(s.curb.get('items', [1, 2]))
-                g.orders = [s.pick_dish() for _ in range(n_items)]
+                n_items = plan['curbCount']
+                g.orders = s.order_dishes(g, n_items)
             elif kind == 'window':
                 rush = s.rush and s.rush.get('fromSec', 0) <= s.t < s.rush.get('toSec', 0)
-                n_items = 1 if rush else s.rng.choice([1, 1, 2])
-                g.orders = [s.pick_dish() for _ in range(n_items)]
+                n_items = 1 if rush else plan['windowCount']
+                g.orders = s.order_dishes(g, n_items)
             pat = s.patience
             if kind == 'curb': pat = s.curb_patience * (PLANNER['soloTwoZone']['patienceMul'] if s.solo_relief else 1)
             if s.mode == 'player':
@@ -469,7 +519,8 @@ class Sim:
             s.total_groups += 1; s.total_customers += g.size; s.group_sizes.append(g.size)
             s.arrival_times.append(s.t)
             s.pending = None
-            s.next_arrival += s.arrival_interval()
+            s.customer_index += 1
+            s.next_arrival += s.arrival_interval(plan)
         s.bell_tick()
         s.feast_tick()
 
@@ -486,7 +537,7 @@ class Sim:
                                 'stallAtStart': sum(s.stall_stock.values()), 'prestaged': sum(s.prep_stock.values())})
                 for idx in range(n):
                     g = Group(1, s.t, 'student')
-                    g.orders = [s.pick_dish(items)]
+                    g.orders = [s.dish_from_draw(s.student_customers[i][idx], items)]
                     g.served = [False]
                     g.patience = at - s.t; g.maxp = max(1.0, cd); g.bell_index = i
                     # 學生從校門口走到攤位的時間（逐位錯開 0.4 秒進場）
@@ -643,7 +694,7 @@ class Sim:
             g.orders = [s.feast_course_dish(0)] * n
             g.course_start = s.t
         elif not g.orders:
-            g.orders = [s.pick_dish() for _ in range(g.size)]
+            g.orders = s.order_dishes(g, g.size)
         g.served = [False] * len(g.orders)
         g.eat_left = None
         if s.fit_bonus and tb['seats'] == g.size and g.kind != 'feast':
@@ -1438,7 +1489,7 @@ class Sim:
         g = j['group']
         if g is not None and g.state != 'seated':
             pl['hold'] = None; s.claimed.discard(key); return
-        # 冷藏櫃小菜：從放這種小菜的 R 拿一份。已經裝盤。小黃瓜、皮蛋豆腐之後還要切一下；毛豆直接送。
+        # 冷藏櫃小菜：從放這種小菜的 R 拿一份。已經裝盤。小黃瓜、皮蛋豆腐之後還要切一下。
         # R 沒貨就不做這道，放下工作，讓玩家去補貨。
         if s.stock_on and j['dish'] in s.fridge_items and not j.get('fromFridge'):
             cells = [c for c in s.fridges if s.station_item.get(c) == j['dish']]
