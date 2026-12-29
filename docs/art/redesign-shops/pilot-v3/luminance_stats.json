@@ -1,0 +1,136 @@
+{
+  "round": "v3_r2",
+  "target": {
+    "mean_min": 165,
+    "mean_max": 180,
+    "gt_225_max_pct": 10.0
+  },
+  "core_pass": true,
+  "images": {
+    "1-5_1F_empty_667x325.png": {
+      "mean": 177.32,
+      "gt_225_pct": 3.78,
+      "core": true
+    },
+    "1-5_1F_empty_844x390.png": {
+      "mean": 177.39,
+      "gt_225_pct": 3.91,
+      "core": true
+    },
+    "1-5_1F_pop_667x325.png": {
+      "mean": 175.31,
+      "gt_225_pct": 5.17,
+      "core": true
+    },
+    "1-5_1F_pop_844x390.png": {
+      "mean": 175.31,
+      "gt_225_pct": 5.59,
+      "core": true
+    },
+    "1-5_2F_empty_667x325.png": {
+      "mean": 176.1,
+      "gt_225_pct": 1.23,
+      "core": true
+    },
+    "1-5_2F_empty_844x390.png": {
+      "mean": 174.54,
+      "gt_225_pct": 1.35,
+      "core": true
+    },
+    "1-5_2F_pop_667x325.png": {
+      "mean": 175.93,
+      "gt_225_pct": 3.67,
+      "core": true
+    },
+    "1-5_2F_pop_844x390.png": {
+      "mean": 174.38,
+      "gt_225_pct": 3.95,
+      "core": true
+    },
+    "2-3_empty_667x325.png": {
+      "mean": 177.47,
+      "gt_225_pct": 2.04,
+      "core": true
+    },
+    "2-3_empty_844x390.png": {
+      "mean": 177.55,
+      "gt_225_pct": 2.26,
+      "core": true
+    },
+    "2-3_pop_667x325.png": {
+      "mean": 174.52,
+      "gt_225_pct": 3.15,
+      "core": true
+    },
+    "2-3_pop_844x390.png": {
+      "mean": 174.44,
+      "gt_225_pct": 3.44,
+      "core": true
+    },
+    "live_2-1_667x325.png": {
+      "mean": 188.5,
+      "gt_225_pct": 14.39,
+      "core": false
+    },
+    "live_2-1_844x390.png": {
+      "mean": 187.0,
+      "gt_225_pct": 14.68,
+      "core": false
+    },
+    "live_4-2_667x325.png": {
+      "mean": 177.79,
+      "gt_225_pct": 2.49,
+      "core": false
+    },
+    "live_4-2_844x390.png": {
+      "mean": 177.94,
+      "gt_225_pct": 2.62,
+      "core": false
+    },
+    "zoom_1-5_1F_dumbwaiter_up.png": {
+      "mean": 178.43,
+      "gt_225_pct": 24.42,
+      "core": false
+    },
+    "zoom_1-5_1F_exhaust_hood.png": {
+      "mean": 175.76,
+      "gt_225_pct": 1.09,
+      "core": false
+    },
+    "zoom_1-5_1F_mural.png": {
+      "mean": 194.44,
+      "gt_225_pct": 27.83,
+      "core": false
+    },
+    "zoom_1-5_1F_up_stairs.png": {
+      "mean": 164.99,
+      "gt_225_pct": 5.87,
+      "core": false
+    },
+    "zoom_1-5_2F_down_stairs.png": {
+      "mean": 173.94,
+      "gt_225_pct": 3.12,
+      "core": false
+    },
+    "zoom_1-5_2F_dumbwaiter_down.png": {
+      "mean": 168.03,
+      "gt_225_pct": 1.47,
+      "core": false
+    },
+    "zoom_2-3_awning_lightbox.png": {
+      "mean": 157.0,
+      "gt_225_pct": 2.91,
+      "core": false
+    },
+    "zoom_2-3_scooters_bay.png": {
+      "mean": 155.64,
+      "gt_225_pct": 5.11,
+      "core": false
+    },
+    "zoom_2-3_soy_milk_cup.png": {
+      "mean": 170.12,
+      "gt_225_pct": 1.41,
+      "core": false
+    }
+  }
+}

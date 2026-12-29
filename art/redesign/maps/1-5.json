@@ -9,19 +9,19 @@
   ],
   "grid": [
     "____#=###=######",
-    "##U#U,,hh,,,,,,U",
-    "#,,,,,,tt,,,,,,#",
-    "C,hhh,,hh,,,h,,#",
-    "R,ttt,,,,,,,t,,#",
-    "C,hhh,,,,,,,h,,L",
+    "##U#U,hth,hth,,U",
+    "#,,,,,,,,,,,,,,#",
+    "C,hhh,hh,hh,h,,#",
+    "R,ttt,tt,tt,t,,#",
+    "C,hhh,hh,hh,h,,L",
     "R,,,,,,,,,,,,,,#",
     "#VV########XXXX#",
     "T..WBD.=,,,,,,,#",
     "C......,,h,th,,U",
-    "5..CS..=,t,,,,H#",
-    "S......=,h,,,,H#",
-    "4..SC..,,,,th,H#",
-    "S......=,,,,,,H#",
+    "5..CS..=,t,,h,H#",
+    "S......=,h,,t,H#",
+    "4..SC..,,,,,h,H#",
+    "S......=th,,,,H#",
     "#1C2S3####L##E##"
   ],
   "crates": {
@@ -52,13 +52,13 @@
   "screens": [
     [
       0,
-      7,
+      0,
       16,
       8
     ],
     [
       0,
-      0,
+      7,
       16,
       8
     ]
@@ -105,11 +105,11 @@
   "floors": [
     {
       "name": "1F",
-      "screen": 0
+      "screen": 1
     },
     {
       "name": "2F",
-      "screen": 1
+      "screen": 0
     }
   ],
   "sharedSeam": {
@@ -245,7 +245,7 @@
       }
     ]
   },
-  "shape": "兩層樓：1F 左廚右小桌，2F 桌子錯開擺，冷藏櫃和倉庫都在左側，樓梯在右",
+  "shape": "兩層樓：1F 左廚右小桌，2F 大桌為主，樓梯在右。2F 在上半、1F 在下半",
   "drinks": {
     "L": "winter-melon-tea"
   },
@@ -274,23 +274,101 @@
   },
   "tables": [
     {
-      "kind": "solo",
+      "kind": "long",
       "at": [
-        11,
-        12
+        2,
+        4
+      ],
+      "size": [
+        3,
+        1
+      ],
+      "seats": 6,
+      "floor": "2F"
+    },
+    {
+      "kind": "long",
+      "at": [
+        6,
+        4
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4,
+      "floor": "2F"
+    },
+    {
+      "kind": "long",
+      "at": [
+        9,
+        4
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4,
+      "floor": "2F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        7,
+        1
       ],
       "size": [
         1,
         1
       ],
-      "seats": 1,
-      "floor": "1F"
+      "seats": 2,
+      "floor": "2F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        11,
+        1
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "2F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        12,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "2F"
     },
     {
       "kind": "round",
       "at": [
         9,
         10
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "1F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        12,
+        11
       ],
       "size": [
         1,
@@ -313,43 +391,17 @@
       "floor": "1F"
     },
     {
-      "kind": "long",
+      "kind": "solo",
       "at": [
-        2,
-        4
-      ],
-      "size": [
-        3,
-        1
-      ],
-      "seats": 6,
-      "floor": "2F"
-    },
-    {
-      "kind": "round",
-      "at": [
-        12,
-        4
+        8,
+        13
       ],
       "size": [
         1,
         1
       ],
-      "seats": 2,
-      "floor": "2F"
-    },
-    {
-      "kind": "long",
-      "at": [
-        7,
-        2
-      ],
-      "size": [
-        2,
-        1
-      ],
-      "seats": 4,
-      "floor": "2F"
+      "seats": 1,
+      "floor": "1F"
     }
   ],
   "seating": {
@@ -381,13 +433,33 @@
     },
     "queueMax": 4,
     "maxGroups": [
-      2,
-      3,
-      5,
-      6
+      6,
+      9,
+      12,
+      14
     ],
-    "fitTipBonus": 0.3,
-    "dirtyLocks": true
+    "fitTipBonus": 0.6,
+    "dirtyLocks": true,
+    "ordersPerTable": {
+      "1": [
+        1
+      ],
+      "2": [
+        1,
+        1,
+        2
+      ],
+      "4": [
+        2,
+        2,
+        3
+      ],
+      "6": [
+        3,
+        3,
+        4
+      ]
+    }
   },
   "stock": {
     "start": 3,
@@ -446,47 +518,43 @@
   "sim": {
     "levelSec": 240,
     "arrivalIntervalSec": {
-      "1": 32,
-      "2": 28,
-      "3": 19,
-      "4": 14
+      "1": 26,
+      "2": 16,
+      "3": 11.5,
+      "4": 8.5
     },
     "patienceSec": 115,
-    "eatSec": 25
+    "eatSec": 65
   },
   "service": "table",
   "stars": {
     "1": {
       "thresholds": [
-        100,
-        180,
-        290
-      ],
-      "fullScore": 360
+        150,
+        235,
+        330
+      ]
     },
     "2": {
       "thresholds": [
-        180,
-        300,
-        480
-      ],
-      "fullScore": 605
+        225,
+        380,
+        575
+      ]
     },
     "3": {
       "thresholds": [
-        260,
-        435,
-        740
-      ],
-      "fullScore": 870
+        390,
+        585,
+        845
+      ]
     },
     "4": {
       "thresholds": [
-        330,
-        550,
-        860
-      ],
-      "fullScore": 1100
+        535,
+        760,
+        1045
+      ]
     }
   }
 }
