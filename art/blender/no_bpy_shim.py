@@ -305,8 +305,8 @@ def bake_shop_ao(block_parts, target_parts, rays: int = 20, dist: float = 0.58) 
         nl = np.linalg.norm(n, axis=1, keepdims=True)
         n = np.where(nl > 1e-6, n / np.maximum(nl, 1e-6), np.array([[0.0, 0.0, 1.0]], np.float32))
 
-        # 1) Analytic ground proximity darkening (soft warm shadow where walls/counters/legs meet floor!)
-        floor_ao = np.clip(v[:, 2] / 0.28, 0.0, 1.0)
+        # 1) Analytic ground proximity darkening (keep descending stairwell steps bright!)
+        floor_ao = np.where(v[:, 2] < -0.03, 0.88, np.clip(v[:, 2] / 0.28, 0.0, 1.0))
         # Upward-facing floor tiles don't self-darken from ground!
         up_mask = np.clip(n[:, 2], 0.0, 1.0)
         ground_occ = (1.0 - floor_ao) * (1.0 - 0.85 * up_mask) * 0.42
