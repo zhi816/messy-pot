@@ -1,0 +1,454 @@
+{
+  "id": "2-6",
+  "venue": "breakfast-shop",
+  "index": 6,
+  "name": "週末早午餐",
+  "size": [
+    16,
+    15
+  ],
+  "grid": [
+    "#############___",
+    "#,,,,,,,,,,,#___",
+    "#,hh,,h,,hth#___",
+    "T,tt,,t,,,,,####",
+    "#,hh,,h,,,,,ht,#",
+    "#,,,,,,,,th,,,,#",
+    "#,,,,,,,,,,,,,,#",
+    "####XXXX########",
+    "#,,,,,,,,......1",
+    "#,,,,,,,,......G",
+    "E,,,,DT,..GG=..2",
+    "#,,,=..........C",
+    "P,,,..D=..C=A..3",
+    "P,,,...........A",
+    "#L=M=8G9G4A5G67#"
+  ],
+  "crates": {
+    "1": "toast",
+    "2": "lettuce",
+    "3": "rice",
+    "4": "pork-floss",
+    "5": "crepe-skin",
+    "6": "egg",
+    "7": "radish-cake",
+    "8": "bun",
+    "9": "pork"
+  },
+  "spawns": [
+    [
+      13,
+      12
+    ],
+    [
+      2,
+      11
+    ],
+    [
+      9,
+      6
+    ],
+    [
+      1,
+      2
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      16,
+      8
+    ],
+    [
+      0,
+      7,
+      16,
+      8
+    ]
+  ],
+  "doors": [
+    [
+      4,
+      7
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      6,
+      7
+    ],
+    [
+      7,
+      7
+    ]
+  ],
+  "zones": [
+    {
+      "name": "1F",
+      "cell": [
+        1,
+        10
+      ]
+    },
+    {
+      "name": "2F",
+      "cell": [
+        7,
+        4
+      ]
+    }
+  ],
+  "features": {
+    "wash": false,
+    "fire": false
+  },
+  "teaches": "樓下做、樓上吃，加一波學生外帶潮；半場換豬排漢堡。四人：兩人煎、一人樓下外帶、一人跑樓上送餐收桌。差別：總驗收，加兩層樓送餐。",
+  "floors": [
+    {
+      "name": "1F",
+      "screen": 1
+    },
+    {
+      "name": "2F",
+      "screen": 0
+    }
+  ],
+  "sharedSeam": {
+    "shared": "列 y=7",
+    "cells": [
+      {
+        "at": [
+          0,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          1,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          2,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          3,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          4,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          5,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          6,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          7,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          8,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          9,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          10,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          11,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          12,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          13,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          14,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          15,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      }
+    ]
+  },
+  "shape": "兩層：樓下廚房與左側外帶窗，樓上內用客席右上缺角，樓梯靠左。樓上在上半、樓下在下半",
+  "window": [
+    [
+      0,
+      13
+    ],
+    [
+      0,
+      12
+    ]
+  ],
+  "drinks": {
+    "L": "soy-milk",
+    "M": "black-tea"
+  },
+  "orderCycle": [
+    [
+      "soy-milk"
+    ],
+    [
+      "black-tea"
+    ],
+    [
+      "sandwich"
+    ],
+    [
+      "rice-ball"
+    ],
+    [
+      "egg-crepe"
+    ],
+    [
+      "radish-cake"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "change": {
+    "atSec": 120,
+    "orderCycle": [
+      [
+        "soy-milk"
+      ],
+      [
+        "black-tea"
+      ],
+      [
+        "sandwich"
+      ],
+      [
+        "rice-ball"
+      ],
+      [
+        "egg-crepe"
+      ],
+      [
+        "pork-burger"
+      ]
+    ]
+  },
+  "tables": [
+    {
+      "kind": "solo",
+      "at": [
+        9,
+        5
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1,
+      "floor": "2F"
+    },
+    {
+      "kind": "solo",
+      "at": [
+        13,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1,
+      "floor": "2F"
+    },
+    {
+      "kind": "long",
+      "at": [
+        2,
+        3
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4,
+      "floor": "2F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        6,
+        3
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "2F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        10,
+        2
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "2F"
+    }
+  ],
+  "seating": {
+    "mode": "self",
+    "merge": false,
+    "maxGroups": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "groups": {
+      "1": 0.4,
+      "2": 0.4,
+      "4": 0.2
+    }
+  },
+  "flow": {
+    "window": 0.55,
+    "dine": 0.45
+  },
+  "rush": [
+    {
+      "fromSec": 150,
+      "toSec": 190,
+      "gapFactor": 0.6,
+      "flow": "window",
+      "items": 1
+    }
+  ],
+  "soloRelief": true,
+  "sim": {
+    "levelSec": 240,
+    "arrivalIntervalSec": {
+      "1": 28,
+      "2": 16,
+      "3": 12,
+      "4": 10
+    },
+    "patienceSec": 75
+  },
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        90,
+        150,
+        265
+      ],
+      "fullScore": 305
+    },
+    "2": {
+      "thresholds": [
+        200,
+        330,
+        545
+      ],
+      "fullScore": 665
+    },
+    "3": {
+      "thresholds": [
+        295,
+        495,
+        810
+      ],
+      "fullScore": 990
+    },
+    "4": {
+      "thresholds": [
+        380,
+        630,
+        1095
+      ],
+      "fullScore": 1265
+    }
+  }
+}

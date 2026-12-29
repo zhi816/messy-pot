@@ -1,6 +1,6 @@
 ---
 name: project-docs
-description: 「一鍋亂」messy-pot 的 MD 文件寫法：什麼內容寫在哪一份、交班紀錄的格式、留幾天、怎麼封存。要寫或改 docs/ 裡的任何 MD、接班、交班、做完一件工作、宇做了決定、登記問題，或整理舊文件時使用。Claude、Muse、Antigravity、Grok、DeepSeek 都照這份做。
+description: 「一鍋亂」messy-pot 的 MD 文件寫法：什麼內容寫在哪一份、交班紀錄的格式、留幾天、怎麼封存。要讀、寫或改 docs/ 裡的任何 MD、接班、交班、做完一件工作、宇做了決定、登記問題，或整理舊文件時使用。Claude、Muse、Antigravity、Grok、DeepSeek 都照這份做。
 ---
 
 # 專案文件怎麼寫
@@ -41,5 +41,7 @@ description: 「一鍋亂」messy-pot 的 MD 文件寫法：什麼內容寫在�
 
 ## 5. 推上去之前
 1. 再 `git fetch` 一次。別人先改了就合併，不能蓋掉。
-2. 檢查自己改到的連結都打得開。
-3. 大量搬動或合併文件，先列清單給宇看。
+2. 跑 `node scripts/check-docs.mjs`。有錯就改到通過，不能跳過或改檢查程式。GitHub 每次推送也會自動跑同一支。
+3. 檢查程式只看格式，看不出內容對不對。內容自己再讀一次。
+4. 回報第一行寫「已讀 project-docs」，並列出改了哪些 MD。
+5. 大量搬動或合併文件，先列清單給宇看。

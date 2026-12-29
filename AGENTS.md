@@ -2,11 +2,13 @@
 
 > **開工前必讀 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)**：宇要的是什麼。和其他文件不同時，以它為準。
 >
+> **讀寫任何 MD 之前**：先 `git fetch`，讀 `git show origin/claude/multi-ai-handoff:.claude/skills/project-docs/SKILL.md`，照它的位置和格式寫。回報第一行寫「已讀 project-docs」，並列出改了哪些 MD。寫完跑 `node scripts/check-docs.mjs`，沒過不能交件（宇 2026-12-29）。
+>
 > **開工三步**：讀完需求 → 用自己的話寫出理解的需求（寫在 PR 說明或自己那塊的 README，10 行以內）→ 再動手。
 >
 > **Claude Code 用哪個模型**：美術（3D 建模、介面設計）用 Opus 5.6「超高」，其他一律 Sonnet 5.6「高」，由宇在對話裡切換（宇 2026-12-26）。
 >
-> **做 3D 建模的**：接著讀 [docs/art/MODELLING_TEAM.md](docs/art/MODELLING_TEAM.md)，看自己做哪一塊、哪些檔案不能同時改。3D 建模照 [協作板](docs/AI_BOARD.md) 分工：角色由 Claude Code 做，已經定案的店面、道具、餐點可以由 Antigravity 做，Gemini、Grok、DeepSeek 不做（宇 2026-12-25）。
+> **做 3D 建模的**：接著讀 [docs/art/MODELLING_TEAM.md](docs/art/MODELLING_TEAM.md)，看自己做哪一塊、哪些檔案不能同時改。現在誰做哪一件看 [LEAD_LOG.md](docs/LEAD_LOG.md) 的「現在進行中」：角色由 Claude Code 做，已經定案的店面、道具、餐點可以由 Antigravity 做，Gemini、Grok、DeepSeek 不做（宇 2026-12-25）。
 >
 > 給 AI 助手與開發者的入口。先讀這頁，需要細節時再依下表打開對應文件，不要一次全讀。
 >
@@ -22,7 +24,7 @@
 - 語言：TypeScript（嚴格模式），前後端共用 `src/shared`
 
 ## 程式在哪裡
-程式還沒合併進 `main`。`main` 只有文件；最新的程式在 `mac/browser-test`（草稿 PR #4，2026-12-23 確認），下面的指令和程式地圖都要在那條分支上才有。最新分支以 [docs/AI_BOARD.md](docs/AI_BOARD.md) 為準。程式分支裡的 `AGENTS.md` 比較舊，兩份不一樣時以這份為準。
+程式還沒合併進 `main`。`main` 只有文件；最新的程式在 `mac/browser-test`（草稿 PR #4，2026-12-23 確認），下面的指令和程式地圖都要在那條分支上才有。最新分支看 [docs/LEAD_LOG.md](docs/LEAD_LOG.md) 的「現在進行中」。程式分支裡的 `AGENTS.md` 比較舊，兩份不一樣時以這份為準。
 
 ## 指令
 需要 Node 22.19 以上。
@@ -63,8 +65,9 @@
 |---|---|
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | **每次開工前**（宇的要求、已作廢的說法） |
 | [docs/AI_COLLAB.md](docs/AI_COLLAB.md) | 動手改任何東西之前（分工、交接、合併） |
-| [docs/LEAD.md](docs/LEAD.md)、[docs/LEAD_LOG.md](docs/LEAD_LOG.md) | 宇叫你代班當主代理時：怎麼判斷、能決定什麼、交班紀錄 |
-| [docs/AI_BOARD.md](docs/AI_BOARD.md) | 想知道誰在做什麼、要領工作時（Antigravity 從「Antigravity 從這裡開始」開始，Gemini 從「Gemini 從這裡開始」開始） |
+| [docs/LEAD_LOG.md](docs/LEAD_LOG.md) | 想知道誰在做什麼、做到哪時（「現在進行中」），以及接班、交班時 |
+| [docs/LEAD.md](docs/LEAD.md) | 宇叫你代班當主代理時：怎麼判斷、能決定什麼 |
+| [project-docs](.claude/skills/project-docs/SKILL.md) | **讀寫任何 MD 之前**：寫在哪一份、格式、封存 |
 | [docs/design/GDD.md](docs/design/GDD.md) | 要做玩法、操作、房間、存檔、角色相關功能時 |
 | [docs/design/BENCHMARK.md](docs/design/BENCHMARK.md) | 要做操作、工作站、計分、計時、難度、星數、紀錄時（玩法最低標準與 v1 起始數值） |
 | [docs/design/REFERENCE_CHECK.md](docs/design/REFERENCE_CHECK.md) | 想依原作改規格數值時（Grok 資料的核對結果、還沒證實的說法） |
