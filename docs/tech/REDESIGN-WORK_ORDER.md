@@ -4,6 +4,8 @@
 > 企劃書在分支 `grok/issue-72-redesign-spec` `418cae0`：`docs/design/alley-breakfast-redesign-spec.md`。格子圖在同分支 `docs/levels/drafts/redesign/`，圖片在 `docs/review-screenshots/redesign-v3/`。**地圖已定案，不要再改。**
 > **例外：1-5、1-6、2-6 上下對調過（2026-12-29 14:44，Claude 決定）**，只用 [docs/levels/drafts/redesign/](../levels/drafts/redesign/) 的三份 JSON。企劃書、圖片和數字分支裡這三關還是舊方向。分數和星線不變。不要用 `build_drafts.py` 重新產生這三關，會變回舊方向。
 
+> **15:01 起暫停**：宇說桌子和客人太少、店面太亮。1-4～1-6 的地圖和帶位正在重新規劃，第 2 節和第 3 節先不要照做，進度看 [LEAD_LOG.md](../LEAD_LOG.md)。
+
 ## 0. 順序
 1. 數字收尾 → 2. 1-4 做進遊戲，審查 → 3. 2-5 做進遊戲，審查 → 4. 其他 10 關。
 店面同時做：1-5、2-3 審過 → 其他 10 間 → 輕量版。
