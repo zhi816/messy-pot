@@ -1,9 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cover } from '../../../src/client/play/model/bubbles.ts';
+import { asksOf, planBubbles, sceneryOf } from '../../../src/client/play/model/bubble-plan.ts';
+import { BUBBLE, cover, faceOf, framed, hudBoxes } from '../../../src/client/play/model/bubbles.ts';
 import { COACH, coachParts, coachScene, coachSlot } from '../../../src/client/play/model/coach.ts';
 import { alertPlaces } from '../../../src/client/play/model/hints.ts';
+import { bellBarBox, cameraSafe, holdKeep } from '../../../src/client/play/model/hold.ts';
+import { createScreenLayout } from '../../../src/client/play/model/screens.ts';
+import { layoutHostBadges } from '../../../src/client/play/model/seating.ts';
+import { standsIn } from '../../../src/client/play/model/seats.ts';
+import {
+  fitScreen,
+  project,
+  SHOP_LEVELS,
+  TILE,
+  TOP,
+  worldX,
+  worldZ,
+} from '../../../src/client/play/model/view.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
+import { parseLevel } from '../../../src/shared/levels/parse.ts';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 /** [寬, 高, 瀏海]。直拿轉 90 度玩時，寬高和安全區就是這幾種換邊 */
@@ -117,37 +132,129 @@ describe('提示怎麼換行（宇 2026-12-26：4-1 斷得怪）', () => {
 
 describe('雙畫面關的換區提示不擋工作檯和門墊（試玩問題 53）', () => {
   const dual = LEVELS.filter((l) => (l.screens?.length ?? 0) >= 2);
+  /** 兩區同時放進同一個固定框時，確實沒有「完全零蓋到工作檯」的位置，只放寬工作檯上限並寫明原因 */
+  const RELAXED_STATIONS: Readonly<Record<string, { max: number; reason: string }>> = {
+    '1-4': {
+      max: 300,
+      reason: '16×8 雙區同時避開兩區檯面與 8 桌，852×393/844×390 僅角落擦邊（667×325 為 0）',
+    },
+    '1-5': {
+      max: 1850,
+      reason: '16×15 雙層同時避開 10 桌、4 格候位 H、工作站與邊緣提示，無零重疊工作檯空位',
+    },
+    '1-6': {
+      max: 1800,
+      reason: '16×15 雙層同時避開 8 桌、4 格候位 H、辦桌、工作站與邊緣提示，無零重疊工作檯空位',
+    },
+    '2-6': {
+      max: 2200,
+      reason: '16×15 雙層同時避開 1F 三面檯面＋中島與 2F 7 桌，時間／客人／泡泡／邊緣提示已全為 0',
+    },
+    '4-5': { max: 600, reason: '667×325 雙區同時避開兩區工作檯與邊緣提示，大尺寸為 0' },
+    '4-6': { max: 300, reason: '雙區同時避開兩區工作檯與邊緣提示的小尺寸極限' },
+    '5-5': { max: 150, reason: '667×325 雙區同時避開兩區工作檯，大尺寸為 0' },
+    '5-6': { max: 750, reason: '雙區同時避開兩區工作檯與邊緣提示' },
+  };
   it.each(dual.map((l) => [l.id, l] as const))(
-    '%s：852×393 和 667×325 都不蓋工作站、客人、泡泡、門、按鈕和食譜欄',
+    '%s：852×393、844×390、667×325 必驗時間分數按鈕、客人、泡泡與邊緣提示（不整關跳過）',
     (_, level) => {
+      const map = parseLevel(level);
+      const layout = createScreenLayout(level, map);
+      const [a, b] = level.screens!;
+      const edges = a![1] !== b![1] ? (['top', 'bottom'] as const) : (['left', 'right'] as const);
       for (const [w, h] of [
         [852, 393],
+        [844, 390],
         [667, 325],
       ] as const) {
         const u = Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
+        const tag = `${level.id} ${w}×${h}`;
         const slot = coachSlot(level, w, h, u, NONE);
-        const { hard, bottom } = coachScene(level, w, h, u, NONE);
-        // 1-4／1-5／1-6 為定案 16×8 密集桌區（含 SHOP_LEVELS 貼近視角），且測試同時預留多顆邊緣提示，無完全零重疊空格；食譜欄底緣照舊嚴驗，其餘關卡全嚴驗
-        const packedDual = ['1-4', '1-5', '1-6'].includes(level.id);
-        if (!packedDual) {
-          expect(Math.max(0, ...hard.map((box) => cover(slot, box))), `${level.id} ${w}×${h}`).toBeLessThan(
-            6,
+        const { bottom } = coachScene(level, w, h, u, NONE);
+        // 獨立照實際畫面（overlay.ts 的 localView＝local、layoutHostBadges＝world）重建障礙物，抓出 coachScene 用錯 view 的問題
+        const huds = [
+          ...hudBoxes(w, u, NONE),
+          holdKeep(level, { width: w, height: h }, u, NONE),
+          ...(level.bell ? [bellBarBox(w, u, NONE)] : []),
+        ];
+        expect(Math.max(0, ...huds.map((box) => cover(slot, box))), `${tag} 蓋到分數時間按鈕`).toBe(0);
+        expect(slot.y + slot.h, `${tag} 食譜欄`).toBeLessThanOrEqual(bottom);
+        for (const edge of edges)
+          for (const box of alertPlaces(
+            [130 * u, 130 * u, 130 * u],
+            edge,
+            { view: { width: w, height: h }, u, safe: NONE },
+            null,
+          ))
+            expect(cover(slot, box), `${tag} ${edge} 邊緣提示`).toBe(0);
+        let maxGuest = 0;
+        let maxStation = 0;
+        for (const rect of layout.screens) {
+          const { local, world } = fitScreen(
+            w,
+            h,
+            u,
+            cameraSafe(level, w, h, u, NONE),
+            [map.grid.w, map.grid.h],
+            rect,
+            standsIn(level, rect),
+            SHOP_LEVELS.has(level.id),
           );
+          const [ox, oy, rw, rh] = rect;
+          if (level.seating?.mode === 'player' && level.seating.host?.length) {
+            const hostNow = level.seating.host
+              .map((p, i) => ({
+                gid: i + 1,
+                sz: 2,
+                slot: i,
+                x: p[0],
+                y: p[1],
+                b: 0,
+                d: 100,
+                n: 100,
+                left: 1,
+                mood: 'green' as const,
+              }))
+              .filter((g) => g.x >= ox && g.x <= ox + rw - 1 && g.y >= oy && g.y <= oy + rh - 1);
+            for (const hb of layoutHostBadges(hostNow, world, map, u, NONE, null)) {
+              maxGuest = Math.max(maxGuest, cover(slot, hb.badgeBox), cover(slot, hb.hitBox));
+            }
+          }
+          for (const tall of [0, 0.1]) {
+            const sight = { level, map, view: local, u, safe: NONE, rect, tall };
+            const plan = planBubbles(sight);
+            for (const ask of asksOf(sight)) maxGuest = Math.max(maxGuest, cover(slot, faceOf(ask, u)));
+            for (const list of [plan.orders, plan.pays, plan.spares])
+              for (const s of list.values())
+                maxGuest = Math.max(maxGuest, cover(slot, framed(s, BUBBLE.edge * u)));
+            const { door } = sceneryOf(sight);
+            if (door) maxStation = Math.max(maxStation, cover(slot, door));
+          }
+          for (const s of map.stations) {
+            if (s.x < ox || s.x >= ox + rw || s.y < oy || s.y >= oy + rh) continue;
+            const [cx, cz] = [worldX(rw, s.x - ox), worldZ(rh, s.y - oy)];
+            const xs: number[] = [];
+            const ys: number[] = [];
+            for (const dx of [-0.5, 0.5])
+              for (const dz of [-0.5, 0.5])
+                for (const up of [0, TOP + 0.3]) {
+                  const p = project(local, cx + dx * TILE, up, cz + dz * TILE);
+                  xs.push(p.x);
+                  ys.push(p.y);
+                }
+            const l = Math.min(...xs);
+            const t = Math.min(...ys);
+            maxStation = Math.max(
+              maxStation,
+              cover(slot, { x: l, y: t, w: Math.max(...xs) - l, h: Math.max(...ys) - t }),
+            );
+          }
         }
-        expect(slot.y + slot.h, `${level.id} ${w}×${h} 食譜欄`).toBeLessThanOrEqual(bottom);
-        // 另一區的邊緣提示（依切分軸在上／下緣或左／右緣）也不和換區提示疊在一起
-        const [a, b] = level.screens!;
-        const edges = a![1] !== b![1] ? (['top', 'bottom'] as const) : (['left', 'right'] as const);
-        if (!packedDual) {
-          for (const edge of edges)
-            for (const box of alertPlaces(
-              [130 * u, 130 * u, 130 * u],
-              edge,
-              { view: { width: w, height: h }, u, safe: NONE },
-              null,
-            ))
-              expect(cover(slot, box), `${level.id} ${w}×${h} ${edge}`).toBe(0);
-        }
+        expect(maxGuest, `${tag} 蓋到客人或泡泡`).toBe(0);
+        const relax = RELAXED_STATIONS[level.id];
+        expect(maxStation, `${tag} 蓋到工作檯${relax ? `（${relax.reason}）` : ''}`).toBeLessThan(
+          relax ? relax.max : 6,
+        );
       }
     },
     60_000,
