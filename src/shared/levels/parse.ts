@@ -47,8 +47,9 @@ function stationAt(def: LevelDef, ch: string): StationDef | null {
     const { dish, cap, start } = buffet;
     return { kind: 'buffet', slot: ch, item: dish, cap, ...(start ? { start } : {}) };
   }
-  // 桌邊與自助餐服務的關卡沒有出餐口，那一格當檯面用
-  if (ch === 'P' && (def.service === 'table' || def.service === 'buffet')) return { kind: 'counter' };
+  // 桌邊與自助餐服務的關卡沒有出餐口（有混合外帶窗口 flow.window 者除外），那一格當檯面用
+  if (ch === 'P' && (def.service === 'table' || def.service === 'buffet') && !def.flow?.window)
+    return { kind: 'counter' };
   const tile = TILES[ch];
   if (!tile) throw new Error(`關卡 ${def.id}：地圖字元「${ch}」沒有定義`);
   if (tile.kind === 'dispenser' || (ch === 'M' && def.dispensers?.[ch])) {

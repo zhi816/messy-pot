@@ -436,7 +436,7 @@ export function offScreenAlerts(
       }
     } else if (tag === 'h') {
       const g = value as unknown as HostGroupWire;
-      const pos = level.seating?.host[g.slot];
+      const pos = level.seating?.host?.[g.slot];
       if (pos && isStrictlyOther(pos[0], pos[1])) counts.host++;
     } else if (tag === 't') {
       const p = value as unknown as PartyWire;

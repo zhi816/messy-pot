@@ -73,6 +73,8 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     const def = {
       ...levelById('1-3')!,
       id: 't-tie',
+      stock: undefined,
+      seating: undefined,
       size: [5, 5],
       map: ['#E###', '#,,,#', '#,,,#', '#,h,#', '#t###'],
       spawns: [

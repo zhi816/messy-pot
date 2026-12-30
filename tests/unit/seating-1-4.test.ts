@@ -136,7 +136,6 @@ describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題�
     // 其他關卡維持舊滷肉飯（盤裝、豬肉切煮）與無限可樂
     expect(recipeOf('braised-pork-rice').container).toBe('plate');
     expect(recipeOf('braised-pork-bowl').container).toBe('bowl');
-    expect(levelById('1-3')!.cycle.flat()).toContain('braised-pork-rice');
     expect(levelById('1-5')!.cycle.flat()).toContain('braised-pork-rice');
     expect(levelById('1-6')!.cycle.flat()).toContain('braised-pork-rice');
     const colaGame = new Game(levelById('4-4')!, 2);
@@ -231,7 +230,7 @@ describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題�
       let six = 0;
       const total = 4000;
       for (let i = 0; i < total; i++) {
-        if (draw(lv.seating!.groups, Boolean(lv.soloRelief)) === 6) six++;
+        if (draw(lv.seating!.groups!, Boolean(lv.soloRelief)) === 6) six++;
       }
       return six / total;
     };

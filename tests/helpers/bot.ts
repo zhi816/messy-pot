@@ -59,7 +59,7 @@ export class Bot {
   thinkSeat(view: BotView): { gid: number; tid: number } | null {
     const seating = view.level.seating;
     const tables = view.level.tables;
-    if (!seating || !tables?.length) return null;
+    if (seating?.mode !== 'player' || !tables?.length) return null;
     const queue = [...view.entities.entries()]
       .filter(([k]) => /^h\d+$/.test(k))
       .map(([, v]) => v as unknown as HostGroupWire)
@@ -609,7 +609,10 @@ class Turn {
     if (wanted.length === 0) return null;
     return this.nearest((s) => {
       if (this.call?.at === s.id) return false;
-      return s.kind === 'serve' || (this.isSeat(s) && wanted.some((d) => d.order.at === s.id));
+      return (
+        (s.kind === 'serve' && wanted.some((d) => !d.order.at)) ||
+        (this.isSeat(s) && wanted.some((d) => d.order.at === s.id))
+      );
     }, true);
   }
 

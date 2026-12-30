@@ -303,7 +303,7 @@ describe('訂單的細節', () => {
   });
 
   it('出餐口先給最急的那位，不是先來的那位', () => {
-    const b = new Bench({ ...calm('2-1'), cycle: [['radish-cake']], hurryEvery: 2 }, 4);
+    const b = new Bench({ ...calm('2-1'), cycle: [['sandwich']], hurryEvery: 2 }, 4);
     const pair = () => {
       const byDue = [...b.orders].sort((x, y) => x.d! - y.d!);
       return byDue[0] && byDue.some((o) => o.b < byDue[0]!.b) ? byDue : null;
@@ -311,7 +311,7 @@ describe('訂單的細節', () => {
     while (!pair() && !b.game.over) b.run(1);
     const [urgent] = pair()!;
     const before = b.orders.length;
-    b.give(dish('radish-cake'));
+    b.give(dish('sandwich'));
     b.use(b.id('serve'));
     expect(b.orders.length).toBeLessThanOrEqual(before);
     expect(b.orders.some((o) => o.d === urgent!.d && o.b === urgent!.b)).toBe(false);
@@ -319,19 +319,19 @@ describe('訂單的細節', () => {
 
   it('小費的邊界差一點點，算比較好的那一級', () => {
     const tipAt = (late: number) => {
-      const b = new Bench({ ...calm('2-1'), cycle: [['radish-cake']] }, 1);
+      const b = new Bench({ ...calm('2-1'), cycle: [['sandwich']] }, 1);
       b.waitGuest();
       const o = b.orders[0]!;
       const startTick = b.game.tick;
       const yellow = o.d! - Math.floor(o.n * RULES.tips[0]!.patienceAbove);
       // 走過去要時間：先試一次量出來
       const probe = Game.load(b.game.level, JSON.parse(JSON.stringify(b.game.save())));
-      probe.chefs.get(0)!.hold = dish('radish-cake');
+      probe.chefs.get(0)!.hold = dish('sandwich');
       probe.interact(0, b.id('serve'), probe.tick);
       while (probe.score === 0) probe.step();
       const walkTicks = probe.tick - startTick;
       b.run(yellow + late - startTick - walkTicks);
-      b.give(dish('radish-cake'));
+      b.give(dish('sandwich'));
       const x = b.use(b.id('serve')).find((e) => e.e === 'serve')!.x as { mood: string };
       return x.mood;
     };

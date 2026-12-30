@@ -42,10 +42,10 @@ describe('真人模擬器（W8）', () => {
     expect(casual.stats.hesitations).toBeGreaterThan(0);
     expect(casual.summary.score).toBeLessThan(bot.summary.score);
 
-    // 拿錯與撞工
-    const novice12 = playHuman(l12, 3, { profile: 'novice', seed: 13 });
-    expect(novice12.stats.wrongItems).toBeGreaterThan(0);
-    expect(novice12.stats.overlaps).toBeGreaterThan(0);
+    // 拿錯與撞工（新 1-2 只有 2 箱食材箱，改測 3 箱＋冷藏＋飲料機的新 1-3）
+    const novice13 = playHuman(levelById('1-3')!, 3, { profile: 'novice', seed: 13 });
+    expect(novice13.stats.wrongItems).toBeGreaterThan(0);
+    expect(novice13.stats.overlaps).toBeGreaterThan(0);
 
     // 忘記鍋子且真的造成燒焦扣分
     const eval15 = evaluateLevel(l15, 2, 'novice', [1, 2, 3, 4, 5, 6]);

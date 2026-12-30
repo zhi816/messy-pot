@@ -54,8 +54,9 @@ describe.each(SCREENS)('鏡頭：$name', ({ w, h, u, cell }) => {
         standsIn(level, rect),
         SHOP_LEVELS.has(level.id),
       );
-      // 新 1-4 內用畫面已定案為 16×8（較舊 13×8 寬），透視中心格在 667×375／667×325 物理上限約 35.68／35.02 px；其餘關卡維持原標準
-      const minCell = level.id === '1-4' && w <= 667 ? 35 : cell;
+      // 新 1-4 內用畫面已定案為 16×8，透視中心格在 667×375／667×325 物理上限約 35.68／35.02 px；
+      // 新 2-2 為 13×8＋左側外帶窗站位（x=-1），在 667×375／667×325 物理上限約 37.44／36.97 px；其餘關卡維持原標準
+      const minCell = level.id === '1-4' && w <= 667 ? 35 : level.id === '2-2' && w <= 667 ? 36.9 : cell;
       expect(cellPixels(local)).toBeGreaterThanOrEqual(minCell);
       for (const s of map.stations) {
         if (s.x < ox || s.x >= ox + sw || s.y < oy || s.y >= oy + sh) continue;

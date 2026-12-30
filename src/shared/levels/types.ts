@@ -66,17 +66,23 @@ export interface TableDef {
   seats?: number;
 }
 
-/** 帶位規則（1-4 起的新巷口小館） */
+/** 混合窗口外帶與內用的客流比例（2-2 起） */
+export interface FlowDef {
+  window: number;
+  dine: number;
+}
+
+/** 帶位與座位上限規則（1-4 起為 player 手動帶位；1-3、2-2 可僅設定 mode 與 maxGroups） */
 export interface SeatingDef {
-  mode: 'player';
+  mode: 'player' | 'auto' | 'self';
   merge: false;
-  host: readonly (readonly [number, number])[];
-  groups: Readonly<Record<string, number>>;
-  queueMax: number;
-  maxGroups: readonly number[];
-  fitTipBonus: number;
-  dirtyLocks: boolean;
-  queuePatience: Readonly<Record<string, number>>;
+  host?: readonly (readonly [number, number])[];
+  groups?: Readonly<Record<string, number>>;
+  queueMax?: number;
+  maxGroups?: readonly number[];
+  fitTipBonus?: number;
+  dirtyLocks?: boolean;
+  queuePatience?: Readonly<Record<string, number>>;
   /** 整桌一起點菜：客組人數 → 隨機抽選的菜數清單（沒寫則維持一人一份） */
   ordersPerTable?: Readonly<Record<string, readonly number[]>>;
 }
@@ -248,6 +254,10 @@ export interface LevelDef {
   /** 櫃檯關客人走的路線與 5 個站位（地圖外座標，可為半格） */
   lane?: readonly (readonly [number, number])[];
   stand?: readonly (readonly [number, number])[];
+  /** 早餐店外帶窗座標（保留 P 為出餐口） */
+  window?: readonly (readonly [number, number])[];
+  /** 混合外帶窗與內用桌的客流比例 */
+  flow?: FlowDef;
   /** 額外或覆蓋的地圖字元 */
   legend?: Readonly<Record<string, StationDef>>;
   movers?: Readonly<Record<string, MoverDef>>;

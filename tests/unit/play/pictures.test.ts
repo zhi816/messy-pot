@@ -69,14 +69,16 @@ describe('小圖拍的順序', () => {
 
 describe('小圖', () => {
   it('手上的東西：食材、半成品、裝好的菜、空盤、髒盤、燒焦', () => {
-    const at = level('1-3');
+    const at = level('1-5');
     expect(heldPic({ t: 'food', p: 'tomato' }, at)).toBe('raw:tomato');
     expect(heldPic({ t: 'food', p: 'boil(tomato+)' }, at)).toBe('raw:tomato');
     expect(heldPic({ t: 'food', p: 'burnt' }, at)).toBe('burnt');
     expect(heldPic({ t: 'plate', c: [] }, at)).toBe('ware:plate');
     expect(heldPic({ t: 'plate', c: [], d: 2 }, at)).toBe('dirty:plate');
     expect(heldPic({ t: 'plate', c: [], d: 2 }, at)).not.toBe(heldPic({ t: 'plate', c: [] }, at));
-    expect(heldPic({ t: 'plate', c: ['boil(tomato+)'] }, at)).toBe('tomato-soup');
+    expect(heldPic({ t: 'plate', c: ['boil(tomato+)'] }, { ...at, cycle: [['tomato-soup']] })).toBe(
+      'tomato-soup',
+    );
     expect(heldPic({ t: 'plate', c: [], k: 'bowl' }, level('1-4'))).toBe('ware:bowl');
     expect(heldPic({ t: 'plate', c: [], d: 1, k: 'bowl' }, level('1-4'))).toBe('dirty:bowl');
     // 組到一半的披薩：用餅皮的圖

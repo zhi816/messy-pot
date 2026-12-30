@@ -337,6 +337,7 @@ export function coachLine(entities: Entities, level: LevelDef, me: number): stri
   if (dish) return `點裝好的${ware ?? '餐點'}，再${send}`;
   if ((cooked || cooking) && ware) return `煮好前先去拿一個${ware}`;
   if (cut) return `點砧板，拿起切好的${raw}`;
+  if (recipeOf(recipe).dispense) return `點${raw}機，拿一份${raw}`;
   return `點${raw}箱，拿一份${raw}`;
 }
 
@@ -495,6 +496,8 @@ export const howTo = (level: LevelDef): string[] => {
     base = ['做好飯糰、豆漿、三明治放', '備餐檯', '，一次端', '3份', '搬到', '攤位', '給學生自取'];
   } else if (level.seating?.mode === 'player') {
     base = ['點候位客', '帶位', '，', '剛好坐滿', '小費多三成，吃完', '收碗盤'];
+  } else if (level.flow?.window) {
+    base = ['外帶', '送到窗口', '，內用走到桌邊', '點餐', '，做好', '端過去'];
   } else if (level.service === 'table') base = ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子'];
   else if (level.service === 'buffet') {
     const drinks = menuOf(level).some((id) => recipeOf(id).container === null);

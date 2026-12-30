@@ -54,7 +54,8 @@ export function averageWork(level: LevelDef, half: 0 | 1, crew: number): number 
 export const orderInterval = (level: LevelDef, crew: number, half: 0 | 1 = 0): number => {
   const simMap = level.sim?.arrivalIntervalSec;
   if (simMap) {
-    const base = simMap[String(crew)] ?? simMap['2'] ?? 20;
+    const maxKey = String(Math.max(...Object.keys(simMap).map(Number)));
+    const base = simMap[String(crew)] ?? simMap[maxKey] ?? simMap['2'] ?? 20;
     return base * (level.soloRelief && crew === 1 ? 1.2 : 1);
   }
   return (
@@ -203,7 +204,7 @@ export function planLevel(level: LevelDef, crew: number): LevelPlan {
     at: at.map((t) => Math.round(t * TICK_HZ)),
     planned,
     max,
-    plates: level.seating ? 10 : seated + 1,
+    plates: level.seating?.mode === 'player' ? 10 : seated + 1,
     prepTicks: Math.round(prep * TICK_HZ),
   };
 }

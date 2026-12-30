@@ -20,7 +20,7 @@ const why = (events: { e: string; x?: unknown }[]) =>
 
 describe('桌邊模式（BENCHMARK §2.4）', () => {
   it('入座 → 點餐 → 上菜 → 吃完留下小費和髒盤 → 收走', () => {
-    const b = new Bench({ ...level('1-3'), teach: false });
+    const b = new Bench({ ...level('1-5'), teach: false, party: [] });
     b.waitGuest();
     const guest = b.orders[0]!;
     const table = guest.at!;
@@ -47,7 +47,7 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
   });
 
   it('端著對的菜去沒點過餐的桌子：順便點餐並上菜；送錯桌不收', () => {
-    const b = new Bench({ ...level('1-3'), teach: false }, 2);
+    const b = new Bench({ ...level('1-5'), teach: false, party: [] }, 2);
     b.waitGuest();
     const guest = b.orders[0]!;
     const other = guest.r[0] === 'tomato-soup' ? 'braised-pork-rice' : 'tomato-soup';
@@ -56,14 +56,14 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
     expect(why(b.use(guest.at!))).toEqual(['order']);
     expect(b.hold()).toEqual(dish(other));
 
-    const c = new Bench({ ...level('1-3'), teach: false });
+    const c = new Bench({ ...level('1-5'), teach: false, party: [] });
     c.waitGuest();
     c.give(dish(c.orders[0]!.r[0]!));
     expect(names(c.use(c.orders[0]!.at!))).toEqual(['ask', 'serve']);
   });
 
   it('小費過期就沒了；手上拿著東西也能收小費，但盤子要空手收', () => {
-    const b = new Bench({ ...level('1-3'), teach: false });
+    const b = new Bench({ ...level('1-5'), teach: false, party: [] });
     b.waitGuest();
     const guest = b.orders[0]!;
     b.give(dish(guest.r[0]!));
@@ -73,7 +73,7 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
     expect(names(b.use(guest.at!))).toEqual(['tip']);
     expect(b.station(guest.at!).d).toBe(1);
 
-    const c = new Bench({ ...level('1-3'), teach: false });
+    const c = new Bench({ ...level('1-5'), teach: false, party: [] });
     c.waitGuest();
     c.give(dish(guest.r[0]!));
     c.use(guest.at!);
@@ -83,7 +83,7 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
   });
 
   it('盤子沒收走，那張桌子不會有新客人；等不到的客人離開扣分', () => {
-    const b = new Bench({ ...level('1-3'), teach: false }, 4);
+    const b = new Bench({ ...level('1-5'), teach: false, party: [] }, 4);
     const chairs = b.game.map.stations.filter((s) => s.kind === 'chair');
     const seats = chairs.length > 0 ? chairs : b.game.map.stations.filter((s) => s.kind === 'table');
     for (const t of seats) b.game.kitchen.at(t.id).dirty = 1;
@@ -91,7 +91,7 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
     b.run(1000);
     expect(b.orders.length).toBeLessThanOrEqual(before);
 
-    const c = new Bench({ ...level('1-3'), teach: false });
+    const c = new Bench({ ...level('1-5'), teach: false, party: [] });
     c.waitGuest();
     c.game.score = 50;
     const guest = c.orders[0]!;

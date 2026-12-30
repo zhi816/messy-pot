@@ -51,7 +51,12 @@ function dish(id: string): Item {
 
 /** 舊的 1-3（11×9）。下面的錯誤都從它改出來，現在的 1-3 再換地圖也不影響 */
 const OLD_13 = {
+  id: 't-old-13',
   size: [11, 9],
+  crates: { '1': 'rice', '2': 'pork', '3': 'tomato' },
+  orderCycle: [['braised-pork-rice'], ['tomato-soup']],
+  stock: undefined,
+  seating: undefined,
   grid: [
     '####E######',
     '#,,,,t,,,,#',
@@ -106,8 +111,8 @@ describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）
   it('只夠站一個人的角落不算死路：旁邊要有椅子或設備', () => {
     // 5-4 左後方油炸機旁邊那一格，只有炸東西的人會站
     expect(pyCheck([readRaw('5-4')])[0]).toEqual([]);
-    // 走道中間被檯面擋成單線瓶頸，拿掉一格就斷成兩半（改測 1-3，2-5 為已定案鎖定地圖）
-    const [errs] = pyCheck([setCell(readRaw('1-3'), 1, 2, '=')]);
+    // 走道中間被檯面擋成單線瓶頸，拿掉一格就斷成兩半（改測未鎖定的舊 1-3 合成圖 OLD_13，新 1-3 與 2-5 為定案鎖定地圖）
+    const [errs] = pyCheck([setCell({ ...readRaw('1-3'), ...OLD_13 }, 1, 3, '=')]);
     expect(errs!.join('\n')).toMatch(/只有一條路/);
   });
 
@@ -184,6 +189,17 @@ describe('W5 (1/3)：levels.py check 必抓的 15 種錯誤（ENTRANCE.md §6）
     const tinyCell = {
       ...l11,
       size: [18, 6],
+      lane: [
+        [18, 5],
+        [18, 1],
+      ],
+      stand: [
+        [18, 1],
+        [18, 2],
+        [18, 3],
+        [18, 4],
+        [18, 5],
+      ],
       grid: (l11.grid as string[]).map((r, y) =>
         y === 0 || y === 5
           ? `${r.slice(0, -1)}##########`.slice(0, 17) + '#'
@@ -222,11 +238,11 @@ describe('W5 (1/3)：內外場地板、兩畫面與大圓桌互動', () => {
   it('內場地板 = 0、外場（,、E、h、t）= 1，大場地有兩個共用一排的畫面', () => {
     const l13 = parseLevel(levelById('1-3')!);
     expect(l13.entrance).toBeDefined();
-    expect(l13.floor[cellOf(l13.grid, 3, 0)]).toBe(1); // E
+    expect(l13.floor[cellOf(l13.grid, 4, 0)]).toBe(1); // E
     expect(l13.floor[cellOf(l13.grid, 2, 1)]).toBe(1); // ,
     expect(l13.floor[cellOf(l13.grid, 2, 4)]).toBe(1); // t
     expect(l13.floor[cellOf(l13.grid, 2, 3)]).toBe(1); // h
-    expect(l13.floor[cellOf(l13.grid, 9, 5)]).toBe(0); // .
+    expect(l13.floor[cellOf(l13.grid, 6, 4)]).toBe(0); // .
 
     for (const id of ['1-5', '1-6', '3-6']) {
       const lv = levelById(id)!;

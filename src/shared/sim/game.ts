@@ -397,10 +397,10 @@ export class Game {
     this.lineSets = Array.from({ length: crew + 1 }, (_, n) =>
       marksFor(level, Math.max(1, n), n === crew ? this.plan.max : planLevel(level, Math.max(1, n)).max),
     );
-    const plates = level.seating ? 10 : this.plan.plates;
+    const plates = level.seating?.mode === 'player' ? 10 : this.plan.plates;
     this.kitchen = new Kitchen(level, this.map.stations, plates, {
       solo: crew === 1,
-      bowls: level.seating ? 10 : undefined,
+      bowls: level.seating?.mode === 'player' ? 10 : undefined,
     });
     this.seed =
       seed !== undefined
@@ -515,7 +515,7 @@ export class Game {
   seatGroup(seat: number, gid: number, tid: number): boolean {
     const seating = this.level.seating;
     const chef = this.chefs.get(seat);
-    if (!seating || !chef || this.over) {
+    if (seating?.mode !== 'player' || !chef || this.over) {
       if (chef) this.emit('nope', { why: 'wrong' }, { seat });
       return false;
     }
@@ -545,9 +545,13 @@ export class Game {
       this.emit('nope', { why: 'dirty' }, { seat, id: chairs[0]!.id });
       return false;
     }
+    const hostXY = seating.host?.[group.slot] ?? seating.host?.[0];
+    if (!hostXY) {
+      this.emit('nope', { why: 'wrong' }, { seat, id: chairs[0]!.id });
+      return false;
+    }
     this.hostQueue.splice(gIdx, 1);
     const fit = seats === group.sz;
-    const hostXY = seating.host[group.slot] ?? seating.host[0]!;
     const fromCell = cellOf(this.map.grid, hostXY[0], hostXY[1]);
     this.assignGroupToTable(group, tid, chairs, fromCell, fit);
     this.emit('seat', { gid, tid, fit }, { seat, id: chairs[0]!.id });
@@ -932,10 +936,10 @@ export class Game {
     }
   }
 
-  /** 端著一道菜到出餐口：給等最急的客人 */
+  /** 端著一道菜到出餐口：給等最急的客人（混合窗口＋內用關卡只配給窗口單） */
   private serve(chef: ChefState, station: Station, dish: string): void {
     const at = { seat: chef.seat, id: station.id };
-    const order = this.mostUrgent(dish);
+    const order = this.mostUrgent(dish, Boolean(this.level.flow?.window));
     if (!order) {
       this.emit('nope', { why: 'order' }, at);
       return;
@@ -950,9 +954,9 @@ export class Game {
   }
 
   /** 還差這道菜的單裡，剩餘耐心最少的 */
-  private mostUrgent(dish: string): OrderState | undefined {
+  private mostUrgent(dish: string, windowOnly = false): OrderState | undefined {
     return this.orders
-      .filter((o) => this.wants(o, dish) >= 0)
+      .filter((o) => (!windowOnly || o.at === undefined) && this.wants(o, dish) >= 0)
       .sort((a, b) => (a.d ?? a.b + a.n) - (b.d ?? b.b + b.n) || a.id - b.id)[0];
   }
 
@@ -2150,7 +2154,11 @@ export class Game {
 
   /** 帶位模式：候位耐心倒數、出新客組、1 人組自動坐空的 1 人桌 */
   private stepSeating(): void {
-    const seating = this.level.seating!;
+    const seating = this.level.seating;
+    if (seating?.mode !== 'player' || !seating.host?.length || !seating.groups) return;
+    const queueMax = seating.queueMax ?? 0;
+    const maxGroupsList = seating.maxGroups ?? [];
+    const queuePatience = seating.queuePatience ?? {};
     for (const g of [...this.hostQueue]) {
       if (this.tick <= g.d + RULES.tipGraceTicks) continue;
       this.hostQueue = this.hostQueue.filter((x) => x !== g);
@@ -2165,11 +2173,11 @@ export class Game {
     }
     const now = this.tick - this.start;
     if (this.tick < this.nextArrivalTick || this.tooLate(now)) return;
-    if (this.hostQueue.length >= seating.queueMax) {
+    if (this.hostQueue.length >= queueMax) {
       this.nextArrivalTick = this.tick + TICK_HZ;
       return;
     }
-    const maxGroups = seating.maxGroups[Math.min(Math.max(this.pace, 1), seating.maxGroups.length) - 1] ?? 6;
+    const maxGroups = maxGroupsList[Math.min(Math.max(this.pace, 1), maxGroupsList.length) - 1] ?? 6;
     const busyTables = (this.level.tables ?? []).filter((_, tid) => this.tableStatus(tid) === 'busy').length;
     const presentGroups = this.hostQueue.length + busyTables;
     if (presentGroups >= maxGroups) {
@@ -2207,8 +2215,7 @@ export class Game {
     );
     const basePat = this.level.sim?.patienceSec ?? 105;
     const patMul =
-      (soloRelief ? 1.3 : 1) *
-      (sz === 1 ? (seating.queuePatience['1'] ?? 1.4) : (seating.queuePatience.other ?? 1));
+      (soloRelief ? 1.3 : 1) * (sz === 1 ? (queuePatience['1'] ?? 1.4) : (queuePatience.other ?? 1));
     const n = Math.round(basePat * patMul * TICK_HZ);
     const gid = this.nextGroupId++;
 
@@ -2470,6 +2477,36 @@ export class Game {
     this.emit('order', { r: [...r] }, seat ? { id: seat.id } : {});
   }
 
+  /** 目前佔用中的內用桌數（訂單、進門途中、待結帳去重計算） */
+  private occupiedTableCount(): number {
+    const ids = new Set<number>();
+    for (const o of this.orders) {
+      const tid = o.at ? this.map.byId.get(o.at)?.table : undefined;
+      if (tid !== undefined) ids.add(tid);
+    }
+    for (const a of this.arrivals) {
+      const tid = a.at ? this.map.byId.get(a.at)?.table : undefined;
+      if (tid !== undefined) ids.add(tid);
+    }
+    if (this.call?.at) {
+      const tid = this.map.byId.get(this.call.at)?.table;
+      if (tid !== undefined) ids.add(tid);
+    }
+    return ids.size;
+  }
+
+  /** 混合窗口與內用（2-2）：依 seed 與單號決定該位客人去內用桌或外帶窗 */
+  private flowChoice(orderIdx: number): 'window' | 'dine' {
+    const flow = this.level.flow;
+    if (!flow) return this.tables.length > 0 ? 'dine' : 'window';
+    let h = (this.seed ^ Math.imul(orderIdx + 1, 0x9e3779b1)) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+    const r = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    const total = flow.window + flow.dine;
+    return total > 0 && r < flow.dine / total ? 'dine' : 'window';
+  }
+
   /** 到時間就開門或入座；滿了就延後，不跳過；場上太空就提早來 */
   private releaseOrders(): void {
     const q = this.queue;
@@ -2484,11 +2521,34 @@ export class Game {
     if (this.tooLate(now)) return;
     const useEntrance = this.hasEntrance;
     const rate = this.shorthanded ? RULES.power(this.pace) / RULES.power(this.crew) : 1;
+    const maxTableGroups =
+      !this.isPlayerSeating && this.level.seating?.maxGroups?.length
+        ? (this.level.seating.maxGroups[
+            Math.min(Math.max(this.pace, 1), this.level.seating.maxGroups.length) - 1
+          ] ?? Number.POSITIVE_INFINITY)
+        : Number.POSITIVE_INFINITY;
     while (q.next < this.plan.at.length && this.orders.length + this.arrivals.length < this.guestLimit()) {
-      const seat = this.tables.length > 0 ? this.freeTable(q.next) : null;
-      if (this.tables.length > 0 && !seat) break; // 客滿：等有人收桌子
-      const stand = this.tables.length === 0 ? this.freeStand() : undefined;
-      if (this.tables.length === 0 && this.level.stand && stand === undefined) break;
+      let seat: Station | null = null;
+      let stand: number | undefined;
+      if (this.level.flow) {
+        const want = this.flowChoice(q.next);
+        if (want === 'dine') {
+          if (this.occupiedTableCount() < maxTableGroups) seat = this.freeTable(q.next);
+          if (!seat) stand = this.freeStand();
+        } else {
+          stand = this.freeStand();
+          if (stand === undefined && this.occupiedTableCount() < maxTableGroups)
+            seat = this.freeTable(q.next);
+        }
+        if (!seat && stand === undefined) break;
+      } else if (this.tables.length > 0) {
+        if (this.occupiedTableCount() >= maxTableGroups) break;
+        seat = this.freeTable(q.next);
+        if (!seat) break; // 客滿：等有人收桌子
+      } else {
+        stand = this.freeStand();
+        if (this.level.stand && stand === undefined) break;
+      }
 
       const due = this.plan.at[q.next]! + q.shift;
       const again = seat !== null && this.kitchen.at(seat.id).again === true;
@@ -2864,7 +2924,7 @@ export class Game {
       ...(this.kitchen.coolerPlates > 0 ? { coolerPlates: this.kitchen.coolerPlates } : {}),
       orders: this.orders,
       arrivals: this.arrivals,
-      ...(this.isPlayerSeating || this.level.bell
+      ...(this.isPlayerSeating || this.level.bell || this.level.flow
         ? {
             hostQueue: this.hostQueue,
             seatedGroups: this.seatedGroups,

@@ -162,7 +162,7 @@ describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
           if (seatCmd) {
             const chair = map.stations.find((st) => st.table === seatCmd.tid);
             const hKey = entities.get(`h${seatCmd.gid}`) as { slot: number } | undefined;
-            const hostXY = hKey ? level.seating?.host[hKey.slot] : undefined;
+            const hostXY = hKey ? level.seating?.host?.[hKey.slot] : undefined;
             if (chair && hostXY && isStationInScreen(layout, screen, chair)) {
               const hp = project(v, worldX(grid.w, hostXY[0]), 0.6, worldZ(grid.h, hostXY[1]));
               const tp = project(v, worldX(grid.w, chair.x), TOP, worldZ(grid.h, chair.y));

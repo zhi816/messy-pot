@@ -35,6 +35,7 @@ import type {
   BellDef,
   BuffetSlotDef,
   ChangeDef,
+  FlowDef,
   LevelDef,
   PartyDef,
   RushDef,
@@ -77,6 +78,8 @@ export interface RawLevel {
   doors?: number[][];
   lane?: number[][];
   stand?: number[][];
+  window?: number[][];
+  flow?: FlowDef;
   rush?: RushDef[];
   change?: {
     atSec: number;
@@ -197,5 +200,7 @@ export function toLevel(raw: RawLevel): LevelDef {
     ...(raw.doors ? { doors: raw.doors as Spot[] } : {}),
     ...(raw.lane ? { lane: raw.lane as Spot[] } : {}),
     ...(raw.stand ? { stand: raw.stand as Spot[] } : {}),
+    ...(raw.window ? { window: raw.window as Spot[] } : {}),
+    ...(raw.flow ? { flow: raw.flow } : {}),
   };
 }

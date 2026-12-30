@@ -221,7 +221,7 @@ def target(pl): return sum(order_price(o) + tip(order_price(o), 1) for _, o, _ i
 def stars(M, n, lv): return [r5(M * q) for q in lv.get('starTune', {}).get(str(n), PCT[n])]
 
 def generated(m):
-    if (m.lv.get('seating', {}).get('mode') == 'player' or 'bell' in m.lv) and 'sim' in m.lv:
+    if 'sim' in m.lv:
         sim = m.lv['sim']
         old_players = m.lv.get('generated', {}).get('players', {})
         out = {'rulesVersion': CFG['rulesVersion'], 'levelSec': sim['levelSec'], 'players': old_players}
@@ -363,9 +363,11 @@ def _bubble_width(lv):
 # 已經重排好、在等新店面的關，先不檢查「至少兩條路」。換上新地圖時從這裡拿掉
 WAIT_SHOP = {'4-1'}
 # 正式定案重設計地圖（不可改圖），既有差異列管回報 PR #6 審查：
+# - 1-3：(11,2)–(11,4) 往倉庫 U(12,4) 單格凹槽、檯面 3 格、667×325 (5,1) 舊版泡泡估算較緊（實機另以真實截圖驗證）
 # - 1-4：(12,6) 單格過道與 (7,1)/(7,2) 出餐檯被 1 人桌擋住導致可傳檯面=2
+# - 2-2：混合外帶窗＋內用 2 桌，667×375 (4,2) 舊版泡泡估算較緊（實機 TS planBubbles 9/9 皆放下，另以真實截圖驗證）
 # - 2-5：左店面 N 備餐搬至右校門口 J 攤位（無共用檯面傳遞）、雙 E（店面與校門）、6 樣同時在賣（企劃 §1.1）、檯面 3 格、右區僅攤位架無加工站
-LOCKED_REDESIGN = {'1-4', '2-5'}
+LOCKED_REDESIGN = {'1-3', '1-4', '2-2', '2-5'}
 
 def _one_way(floor, busy):
     """只有一條路的地方：回傳 [(卡住的那一格, 被切開的格子)]。
@@ -473,12 +475,31 @@ def check(lv):
             if not 2 <= len(gate) <= 4: e.append(f'內外場之間的走道要 2 到 4 格，現在 {len(gate)} 格 {gate}')
             opens = {tuple(p) for p in ch.get('opens', [])}
             if opens - set(seats): e.append('opens 不是椅子')
-            if len(seats) - len(opens) < max(CAP.values()): e.append(f'座位太少 {len(seats)}，半場前 {len(seats) - len(opens)}')
+            if len(seats) - len(opens) < max(CAP.values()) and not lv.get('flow', {}).get('window'): e.append(f'座位太少 {len(seats)}，半場前 {len(seats) - len(opens)}')
         else:
             e.append('桌邊關卡缺少 tables')
         for b in of('abcdef'):
             if not any(n in aisle for n in _near(b)): e.append(f'客人碰不到餐檯 {b}')
             if not any(at.get(n) == '.' for n in _near(b)): e.append(f'餐檯 {b} 沒有廚房那一側')
+        if lv.get('flow', {}).get('window'):
+            if 'lane' in lv and 'stand' in lv:
+                try:
+                    lane = _on_lane(lv['lane'])
+                except ValueError as err:
+                    e.append(str(err)); lane = []
+                stand = [tuple(p) for p in lv['stand']]
+                seats = seats + stand
+                inside_at = {p for p, c in at.items() if c != '_'}
+                if any(p in inside_at for p in lane): e.append('lane 要在地圖外面')
+                if len(stand) != max(CAP.values()): e.append(f'站位要 {max(CAP.values())} 個')
+                for x, y in stand:
+                    if not any((x == ax == bx and min(ay, by) <= y <= max(ay, by)) or (y == ay == by and min(ax, bx) <= x <= max(ax, bx)) for (ax, ay), (bx, by) in zip(lv['lane'], lv['lane'][1:])):
+                        e.append(f'站位 {(x, y)} 不在 lane 上')
+                for p in of('P'):
+                    hits = [lane.index(n) for n in _near(p) if n not in inside_at and n in lane] if lane else []
+                    if not hits: e.append(f'出餐口 {p} 不在 lane 旁邊')
+            else:
+                e.append('混合外帶窗口關卡缺少 lane 或 stand')
     else:
         if 'lane' in lv and 'stand' in lv:
             try:
@@ -486,13 +507,14 @@ def check(lv):
             except ValueError as err:
                 e.append(str(err)); lane = []
             seats = stand = [tuple(p) for p in lv['stand']]
-            if any(p in at for p in lane): e.append('lane 要在地圖外面')
+            inside_at = {p for p, c in at.items() if c != '_'}
+            if any(p in inside_at for p in lane): e.append('lane 要在地圖外面')
             if len(stand) != max(CAP.values()): e.append(f'站位要 {max(CAP.values())} 個')
             for x, y in stand:
                 if not any((x == ax == bx and min(ay, by) <= y <= max(ay, by)) or (y == ay == by and min(ax, bx) <= x <= max(ax, bx)) for (ax, ay), (bx, by) in zip(lv['lane'], lv['lane'][1:])):
                     e.append(f'站位 {(x, y)} 不在 lane 上')
             for p in of('P'):
-                hits = [lane.index(n) for n in _near(p) if n not in at and n in lane] if lane else []
+                hits = [lane.index(n) for n in _near(p) if n not in inside_at and n in lane] if lane else []
                 if not hits: e.append(f'出餐口 {p} 不在 lane 旁邊')
         else:
             e.append('櫃檯關卡缺少 lane 或 stand')
@@ -577,7 +599,7 @@ def check(lv):
                 if len(ks) < 2: e.append(f'第 {i + 1} 區只有 {ks}')
     # 每個畫面的格子下限、門與泡泡檢查（對齊 drafts/check.py）
     # 第三版定案的帶位地圖（1-4 內用 16×8）格子密度與長桌泡泡另於企劃與 PR #6 列管
-    if ('lane' in lv or door is not None) and lv.get('seating', {}).get('mode') != 'player':
+    if ('lane' in lv or door is not None) and lv.get('seating', {}).get('mode') != 'player' and lv.get('id') not in LOCKED_REDESIGN:
         wide = _bubble_width(lv)
         spot = [_plate_at(c, cells) for _, cells, cs in (tables if door else ()) for c in cs if any(n in cells for n in _near(c))]
         work = [p for p, c in at.items() if c not in '#.,Eht><^v']

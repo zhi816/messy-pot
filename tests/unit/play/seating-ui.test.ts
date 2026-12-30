@@ -180,7 +180,7 @@ describe('新 1-4 畫面模型（候位、選桌高亮、跨區提示、整桌�
   it('帶位走入動畫從候位格 H 出發，不瞬移到大門 E', () => {
     const map = parseLevel(level14);
     const tracker = new GuestTracker(level14, map);
-    const hostPos = level14.seating!.host[1]!;
+    const hostPos = level14.seating!.host![1]!;
     const fromCell = cellOf(map.grid, hostPos[0], hostPos[1]);
     const chair = map.stations.find((s) => s.kind === 'chair' && s.table === 1)!;
     const entities = new Map<string, Json>();

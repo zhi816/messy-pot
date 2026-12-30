@@ -193,7 +193,14 @@ describe('關卡資料', () => {
     });
 
     it('每道菜需要的食材、工作站都有', () => {
-      for (const kind of ['trash', 'counter', 'plates'] as const) expect(has(kind).length).toBeGreaterThan(0);
+      const needsPlates = dishesOf(level).some((r) => {
+        const c = recipeOf(r).container;
+        return c !== null && c !== 'bowl';
+      });
+      for (const kind of needsPlates
+        ? (['trash', 'counter', 'plates'] as const)
+        : (['trash', 'counter'] as const))
+        expect(has(kind).length, `${level.id} ${kind}`).toBeGreaterThan(0);
       if (level.service === 'table' || level.service === 'buffet') {
         expect(has('table').length).toBeGreaterThan(0);
         expect(has('chair').length).toBeGreaterThan(0);

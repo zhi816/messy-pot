@@ -131,11 +131,6 @@ function frame(width: number, height: number, pad: Insets, pitch: number, corner
 
 /** 有新店面的關卡。店面本身四面有牆，鏡頭可以靠近一點，前面那道矮牆藏到食譜欄後面 */
 export const SHOP_LEVELS: ReadonlySet<string> = new Set([
-  '1-1',
-  '1-2',
-  '1-3',
-  '2-1',
-  '2-2',
   '2-3',
   '2-4',
   '2-6',

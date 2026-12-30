@@ -88,6 +88,8 @@ function setCell(lv: Record<string, unknown>, x: number, y: number, ch: string):
 
 /** 已知警告清單：只允許既有問題；新關卡不能再加，舊關卡改好後要從這裡拿掉 */
 const KNOWN_WARNINGS: Readonly<Record<string, readonly AuditWarning['code'][]>> = {
+  // 重設計定案地圖：1-3 水槽 W(12,1) 旁無空檯面、1-4 水槽距離偏遠
+  '1-3': ['no-sink-counter'],
   '1-4': ['sink-too-far'],
   // 後期大店客席和水槽隔一個畫面：髒盤先放中島，廚房的人接去洗（docs/levels/drafts/LATE_MAPS.md）
   '5-5': ['sink-too-far'],

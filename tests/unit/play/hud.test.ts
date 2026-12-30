@@ -29,7 +29,7 @@ import { play } from '../../helpers/play.ts';
 
 const world = (o: Record<string, unknown>) =>
   new Map(Object.entries(o)) as unknown as ReadonlyMap<string, Json>;
-const first = levelById('1-1')!;
+const first = { ...levelById('1-1')!, cycle: [['tomato-soup']], work: { 'tomato-soup': 16 } };
 const board = { score: 0, end: 3600, len: 3600, marks: [50, 100, 150], served: 0, missed: 0 };
 
 describe('訂單', () => {
@@ -108,6 +108,13 @@ describe('教學提示', () => {
     expect(say({}, { s9: { cook: { p: `${raw}+`, s: 3, k: 5 } } })).toMatch(/盤子/);
     expect(say({ h: { t: 'plate', c: [] } })).toMatch(/盛起來/);
     expect(say({ h: { t: 'plate', c: [`boil(${raw}+)`] } })).toMatch(/出餐口/);
+    // 即時供應機（如 1-1 冬瓜茶、2-1 豆漿）應提示點機器而非箱子
+    expect(coachLine(world({ g: board, c0: { x: 0, y: 0, f: 0 } }), levelById('1-1')!, 0)).toBe(
+      '點冬瓜茶機，拿一份冬瓜茶',
+    );
+    expect(coachLine(world({ g: board, c0: { x: 0, y: 0, f: 0 } }), levelById('2-1')!, 0)).toBe(
+      '點豆漿機，拿一份豆漿',
+    );
   });
   it('先組合再烤的披薩，每一步都說得出人看得懂的話', () => {
     const pizza = LEVELS.find((l) => l.id === '4-1')!;
