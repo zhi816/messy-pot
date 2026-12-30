@@ -25,7 +25,7 @@
 | `assets/glb/kitchen/kitchen-sample.glb` | 3D 模型（樣張廚房，由上面方塊組成） | 同上 | 本專案所有 | 是：同上 | 只給預覽與效能測試用 |
 | `assets/glb/ingredients/items.glb` | 3D 模型（10 種食材的生／切／熟／焦、盤子、碗、湯、煙、蒸氣） | Claude（AI）用 `art/blender/items.py` 程式建模，原創 | 本專案所有 | 是：同上 | |
 | `art/blender/*.py`、`art/preview/*` | 建模腳本、預覽頁 | Claude（AI）撰寫 | 本專案所有 | 是 | 預覽頁不是遊戲程式，只是看模型用 |
-| `assets/glb/shops/3-1.glb`～`3-5.glb`、`3-1-lite.glb`～`3-5-lite.glb`（含 `.json`） | 3D 模型（主題 5 阿嬤自助餐 `3-1`～`3-5` 店面精細版與 `-lite.glb` 輕量版） | Antigravity（AI）用 `art/blender/shops_granny.py` 建置，並以 `gltfpack 1.3.0 (-cc -kn -ke -vp 16 -vn 10)` 壓縮為 `-lite.glb` | 本專案所有 | 是：Antigravity 建模 | 依 12-29 08:10 審查清單修完（無分隔線、無人孔蓋、無圓桶、五間專屬柱帽徽飾與獨立街景、尖葉小花、`3-2` 完整斑馬線、`3-4` 排煙管＋推車＋卸貨區＋花台移離車道、`3-5` 鋼架電梯井＋雙層對比）；`qa_shops.py` 5／5 `QA OK`；20／20 視圖亮度 PASS（165.46～173.28、`>225 ≤ 7.23%`）；`-lite.glb` gzip 55.9～92.8 KB（原始 116～309 KB）；待審查 |
+| `assets/glb/shops/3-1.glb`～`3-5.glb`、`3-1-lite.glb`～`3-5-lite.glb`（含 `.json`） | 3D 模型（主題 5 阿嬤自助餐 `3-1`～`3-5` 店面精細版與 `-lite.glb` 輕量版） | Antigravity（AI）用 `art/blender/shops_granny.py` 建置，並以 `gltfpack 1.3.0 (-cc -kn -ke -vp 16 -vn 10)` 壓縮為 `-lite.glb` | 本專案所有 | 是：Antigravity 建模 | 依審查修完 `3-2`（移除右前條紋踏蓋，確認地面連續無破洞；`-lite.glb` 55.7 KB gz）與 `3-3`（店外左右兩攤改為布匹毛巾雜貨攤與尖葉盆栽鮮花攤，零圓果食材、階梯淨空零穿模；`-lite.glb` 86.5 KB gz），`3-1`／`3-4`／`3-5` 位元組未動；`qa_shops.py` 5／5 `QA OK`；`3-2` 亮度 `171.10～173.28`（`>225 ≤ 6.93%`）、`3-3` 亮度 `165.61～166.89`（`>225 ≤ 6.01%`）；待審查 |
 
 ### 建置工具（不隨遊戲發佈，不影響素材授權）
 | 工具 | 用途 | 授權 | 備註 |

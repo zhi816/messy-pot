@@ -1011,11 +1011,6 @@ def construction_site_exterior_32(s):
     for k in range(4):
         bx, by = s.xy(-3.05 + k * .56, 6.75)
         s.out += wbox('trim', .30, 1.02, .008, bx, by, z + .002, .02)
-    # 前緣鋼鐵水溝踏蓋（工地感，非圓人孔蓋！）
-    px, py = s.xy(6.4, 7.58)
-    s.out += wbox('metalDark', 1.15, .42, .012, px, py, z + .004, .12)
-    for k in range(4):
-        s.out += wbox('metal', .22, .30, .016, px - .42 + k * .28, py, z + .005, .04)
     # 後方低矮工地浪板圍籬
     for col in range(-1, 10):
         fx, fy = s.xy(col + .5, -2.35)
@@ -1308,26 +1303,50 @@ def market_baskets_wall_33():
     return out
 
 
-def market_produce_stall_33(kind='veg'):
-    """standing 3-3 隔壁菜攤（左）與隔壁水果攤（右）熱鬧斜架＋空白標價牌＋塑膠小圓凳！"""
+def market_produce_stall_33(kind='flower'):
+    """standing 3-3 隔壁市場裝飾攤：右側花攤（尖葉盆栽＋五瓣小花）、左側布匹毛巾雜貨攤（捲布筒＋疊布巾，零圓球／零圓盤食材！），兩層階梯完全淨空不穿模！"""
     out = [
-        *wbox_b('woodDark', .86, 2.85, .36, 0, 0, .18, .12),
-        *wbox_b('wood', .66, 2.80, .28, .10, 0, .48, .08),
+        *wbox_b('woodDark', .86, 2.85, .36, 0, 0, .18, .12),    # x in [-0.43, +0.43], top z=0.36
+        *wbox_b('wood', .44, 2.80, .28, .21, 0, .48, .08),      # x in [-0.01, +0.43], top z=0.62
     ]
-    cols = ('leaf', 'leafB', 'red', 'gold', 'leafDark') if kind == 'veg' else ('ember', 'red', 'gold', 'petalC', 'leafB')
-    crate_c = 'gold' if kind == 'veg' else 'cloth'
-    for ti, (tx, tz) in enumerate(((-.18, .36), (.14, .62))):
-        for k in range(5):
-            ty = -1.08 + k * .54
-            out += wbox_b(crate_c, .36, .44, .13, tx, ty, tz + .065, .06)
-            col = cols[(k + ti) % 5]
-            for ox, oy in ((-.08, -.10), (.08, -.10), (-.07, .09), (.08, .10)):
-                out.append(S.blob(col, (tx + ox, ty + oy, tz + .19), (.092, .092, .078), 10, 6, low=-.3, mix=.04))
-            # 空白標價小木牌（零文字！）
-            if k in (1, 3) and ti == 0:
-                out.append(post('woodDark', (tx - .12, ty, tz + .12), (tx - .12, ty, tz + .42), .008, .008, 6, k=2))
-                out += wbox('trim', .020, .16, .12, tx - .12, ty, tz + .46, .02)
-                out += wbox('cloth', .024, .14, .032, tx - .12, ty, tz + .50, .02)
+    if kind == 'flower':
+        pot_cols = ('pot', 'metal', 'trim', 'pot', 'water')
+        fl_cols = ('petalA', 'gold', 'red', 'trim', 'petalA')
+        for ti, (tx, tz) in enumerate(((-.22, .36), (.21, .62))):
+            for k in range(5):
+                ty = -1.08 + k * .54
+                pc = pot_cols[(k + ti) % 5]
+                fc = fl_cols[(k + ti * 2) % 5]
+                # 陶盆或鐵桶花器（r=0.125/0.14，完全落在階梯寬度 0.42m 內！）＋尖葉叢與五瓣小花
+                out += cyl_z(pc, .125, .17, 14, tx, ty, tz, .08)
+                out += cyl_z(pc, .140, .03, 14, tx, ty, tz + .16, .04)
+                out += leafy_flower_cluster_g(at=(tx, ty, tz + .18), r=.165, h=.21, flower_slot=fc, seed=k * 1.1 + ti * 2.3)
+                if k in (1, 3) and ti == 0:
+                    out.append(post('woodDark', (tx - .17, ty, tz), (tx - .17, ty, tz + .44), .008, .008, 6, k=2))
+                    out += wbox('trim', .020, .16, .12, tx - .17, ty, tz + .48, .02)
+                    out += wbox('cloth', .024, .14, .032, tx - .17, ty, tz + .52, .02)
+    else:
+        # 左側市場布匹與毛巾雜貨攤（直放捲布筒＋彩色折疊布巾疊，零圓盤零圓球，完全不穿插階梯！）
+        bolt_cols = ('cloth', 'water', 'gold', 'trim', 'ember')
+        for ti, (tx, tz) in enumerate(((-.22, .36), (.21, .62))):
+            for k in range(5):
+                ty = -1.08 + k * .54
+                bc = bolt_cols[(k + ti) % 5]
+                if (k + ti) % 2 == 0:
+                    # 兩捲＋上捲彩色布匹捲筒（沿攤面長軸擺放，寬度僅 0.28m 完全落在 0.42m 階梯內）
+                    out += move(cyl_z(bc, .068, .36, 12, 0, 0, -.18, .06), rot_x(90), (tx - .068, ty, tz + .068))
+                    out += move(cyl_z(bolt_cols[(k + ti + 2) % 5], .065, .36, 12, 0, 0, -.18, .06), rot_x(90), (tx + .068, ty, tz + .065))
+                    out += move(cyl_z('trim', .062, .34, 12, 0, 0, -.17, .04), rot_x(90), (tx, ty, tz + .176))
+                else:
+                    # 整齊折疊的彩色條紋方巾／帆布疊（明顯為生活雜貨布品！）
+                    c2 = bolt_cols[(k + ti + 1) % 5]
+                    out += wbox_b(bc, .28, .34, .07, tx, ty, tz + .035, .04)
+                    out += wbox_b('trim', .26, .32, .06, tx, ty, tz + .10, .03)
+                    out += wbox_b(c2, .24, .30, .06, tx, ty, tz + .16, .04)
+                if k in (1, 3) and ti == 0:
+                    out.append(post('woodDark', (tx - .17, ty, tz), (tx - .17, ty, tz + .42), .008, .008, 6, k=2))
+                    out += wbox('trim', .020, .16, .12, tx - .17, ty, tz + .46, .02)
+                    out += wbox('cloth', .024, .14, .032, tx - .17, ty, tz + .50, .02)
     return out
 
 
@@ -1351,9 +1370,9 @@ def market_exterior_33(s):
     # 左右紅白塑膠布棚（中後段 z=2.55 展開，前段左右菜攤／水果攤 100% 露天明亮可見！）
     s.put(red_white_tarp_33(3.10, 1.15, .30, side=-1), -.16, 2.55, z, 0, 'out')
     s.put(red_white_tarp_33(3.10, 1.15, .30, side=1), 10.16, 2.55, z, 0, 'out')
-    # 左側熱鬧菜攤＋右側繽紛水果攤＋大紅白市場遮陽圓傘！
-    s.put(market_produce_stall_33('veg'), -1.45, 5.45, z, 8, 'out')
-    s.put(market_produce_stall_33('fruit'), 11.45, 5.45, z, -172, 'out')
+    # 左側市場布匹竹篩雜貨攤＋右側市場盆栽鮮花攤（零圓球蔬果食材！）
+    s.put(market_produce_stall_33('goods'), -1.45, 5.45, z, 8, 'out')
+    s.put(market_produce_stall_33('flower'), 11.45, 5.45, z, -172, 'out')
     # 左外街景群組：買菜腳踏車＋白保麗龍冰盒＋藍／黃塑膠菜籃疊＋市場矮燈柱
     s.put(vintage_bicycle('water', 'woodPale'), -2.72, 3.85, z, 78, 'out')
     s.put([*wbox_b('foam', .56, .40, .28, 0, 0, .14, .03), *wbox('water', .58, .06, .06, 0, 0, .22, .02)], -2.35, 1.35, z, 12, 'out')
