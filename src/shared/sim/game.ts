@@ -2680,19 +2680,26 @@ export class Game {
       if (this.tick < openTick) break;
       const targetSeat = isEarly ? earlySeat : Math.round(schedETA);
       const actualSeat = Math.max(targetSeat, this.tick + walk);
-      // 最後 30 秒內不再開門迎客（ENTRANCE.md §3）
-      if (this.tooLate(actualSeat - this.start)) break;
+      const groupExtra = groupSeats ? groupSeats.length - 1 : 0;
+      const memberPlan = groupSeats
+        ? groupSeats.map((ch, m) => {
+            const chWalk = this.guestEntranceTicks(ch, undefined);
+            const open = this.tick + m * 8;
+            const arrive = open + chWalk;
+            return { ch, m, open, arrive };
+          })
+        : null;
+      const lastArrive = memberPlan ? Math.max(...memberPlan.map((x) => x.arrive)) : actualSeat;
+      // 最後 30 秒內且須留足整組每道菜的製作時間才開門迎客（ENTRANCE.md §3）
+      if (this.tooLate(lastArrive - this.start, groupExtra)) break;
       if (isEarly) q.shift -= Math.max(0, schedSeat - actualSeat);
       const slotIdx = q.next++;
-      if (groupSeats) {
-        groupSeats.forEach((ch, m) => {
-          const chWalk = this.guestEntranceTicks(ch, undefined);
-          const open = this.tick + m * 8;
-          const arrive = Math.max(actualSeat + m * 8, open + chWalk);
+      if (memberPlan) {
+        for (const { ch, m, open, arrive } of memberPlan) {
           const id = slotIdx * 10 + m;
           this.arrivals.push({ id, at: ch.id, open, seat: arrive });
           this.emit('guest', { id, at: ch.id, open, seat: arrive }, { id: ch.id });
-        });
+        }
       } else {
         const id = bypassLimit ? slotIdx * 10 : slotIdx;
         this.arrivals.push({
@@ -2725,9 +2732,9 @@ export class Game {
    * 所以要看「還在走的客人＋這位」可能拿到的最重一張（半場前後都算），
    * 不能只看現在輪到的那張，不然入座時拿到更重的菜、剩下的時間不夠做。
    */
-  private tooLate(now: number): boolean {
+  private tooLate(now: number, extra = 0): boolean {
     const half = this.kitchen.halved ? 1 : 0;
-    const window = this.arrivals.length + 1;
+    const window = this.arrivals.length + 1 + extra;
     let next = 0;
     for (const h of half === 0 ? ([0, 1] as const) : ([1] as const)) {
       const cycle = cycleOf(this.level, h, this.pace);

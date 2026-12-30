@@ -156,7 +156,8 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
   });
 
   it('座位剛空出來就來人：保留後延到「保留時間 + 走路時間」，不會兩人搶同一張椅子', () => {
-    const lv = { ...levelById('1-3')!, teach: false };
+    // 新 1-3 為 2 人一組自動入座（需整桌兩張椅子皆乾淨）；此測試驗證單椅保留規則，故清掉 seating
+    const lv = { ...levelById('1-3')!, teach: false, seating: undefined };
     const b = new Bench(lv, 4);
     // 把目前所有椅子塞滿（讓 5 張椅子全被佔住或髒著）
     const chairs = b.game.map.stations.filter((s) => s.kind === 'chair');
