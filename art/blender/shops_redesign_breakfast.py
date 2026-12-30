@@ -830,29 +830,30 @@ def brunch_woven_tapestry_26(w=0.62, h=0.76):
 
 
 def brunch_parapet_box_varied_26(idx=0):
-    """Each of the 6 2F terrace parapet flower boxes has its OWN size, pot color, flowers & charm (ZERO copy-paste!)."""
+    """Low indoor-balcony flower boxes tucked flush against the INNER parapet face (top <= 0.34m!):
+    varied widths, pot colors, pointed-leaf shrubs + bright 5-petal flowers (ZERO green balls, ZERO awning clip!).
+    """
     configs = [
-        (0.76, "pot", "red", 0.17, "pinwheel"),
-        (0.96, "woodDark", "gold", 0.21, None),
-        (0.84, "wain", "trim", 0.19, "vine"),
-        (1.02, "pot", "petalA", 0.22, None),
-        (0.78, "wood", "red", 0.18, "vine"),
-        (0.92, "wain", "gold", 0.20, "pinwheel"),
+        (0.62, "pot", "red", 0.125, "vine"),
+        (0.68, "woodDark", "gold", 0.130, None),
+        (0.76, "wain", "trim", 0.135, "vine"),
+        (0.64, "wood", "petalA", 0.125, None),
     ]
     w, pslot, fslot, rh, extra = configs[idx % len(configs)]
     out = [
-        *B2.wbox_b(pslot, w, 0.26, 0.20, 0, 0, 0.10, 0.06),
-        *B2.wbox_b(pslot, w + 0.06, 0.30, 0.042, 0, 0, 0.21, 0.04),
+        # Slim planter box (z_local 0.0..0.18 -> world 0.0..0.18m, flush on floor against inner parapet wall!)
+        *B2.wbox_b(pslot, w, 0.22, 0.18, 0, 0, 0.09, 0.06),
+        *B2.wbox_b(pslot, w + 0.04, 0.25, 0.032, 0, 0, 0.19, 0.04),
     ]
-    n_t = 3 if w < 0.86 else 4
+    n_t = 3
     pal_f = (fslot, "trim", "gold" if fslot != "gold" else "petalA")
     for k in range(n_t):
-        ox = -w * 0.33 + k * (w * 0.66 / max(1, n_t - 1))
-        out += V2.leafy_shrub_tuft(at=(ox, 0.02 if k % 2 else -0.02, 0.215), r=rh, h=rh + (k % 2) * 0.03, n_outer=5, n_inner=2, flowers=[(0.02 if k % 2 else -0.02, -0.04, rh * 0.96, 0.048, pal_f[k % 3])], seed=idx * 3 + k)
-    if extra == "pinwheel":
-        out += [post("woodPale", (w * 0.28, 0, 0.22), (w * 0.28, 0, 0.48), 0.010, 0.010, 6, k=2), *move(V2.star_flower("gold", (0, 0, 0), r=0.075, n_petals=4, center_slot="red"), B2.rot_x(90), (w * 0.28, -0.02, 0.48))]
-    elif extra == "vine":
-        out += move(V2.leafy_shrub_tuft(at=(0, 0, 0), r=0.14, h=0.12, n_outer=4, n_inner=1, flowers=[(0, -0.02, 0.09, 0.038, fslot)], seed=idx + 5), B2.rot_x(115), (-w * 0.22, -0.15, 0.17))
+        ox = -w * 0.31 + k * (w * 0.62 / (n_t - 1))
+        # Leaves + bright 5-petal flowers top out at z_local <= 0.32m (strictly <= parapet 0.34m!)
+        out += V2.leafy_shrub_tuft(at=(ox, 0.015 if k % 2 else -0.015, 0.20), r=rh, h=0.105 + (k % 2) * 0.015, n_outer=5, n_inner=2, flowers=[(0.0, 0.02, 0.105, 0.046, pal_f[k % 3])], seed=idx * 3 + k)
+    if extra == "vine":
+        # Small trailing vine facing inward (+y in grid-flip = into room)
+        out += move(V2.leafy_shrub_tuft(at=(0, 0, 0), r=0.10, h=0.08, n_outer=4, n_inner=1, flowers=[(0, 0.01, 0.07, 0.034, fslot)], seed=idx + 5), B2.rot_x(-112), (-w * 0.18, 0.12, 0.15))
     return out
 
 
@@ -1028,9 +1029,10 @@ def shop_2_6_b():
         for q in pts_b[1:-1]:
             s.solid.append(S.blob("bulb", (q[0], q[1], q[2] - 0.036), (0.042, 0.042, 0.044), 10, 8, mix=0.0))
 
-    # Varied, non-copy-pasted front parapet flower boxes (different widths, pot tones, flowers & accents!)
-    for idx_f, px_f in enumerate((1.2, 2.8, 9.4, 11.4, 13.4, 15.0)):
-        s.put(brunch_parapet_box_varied_26(idx_f), px_f, 7.04, 0.34)
+    # Varied balcony flower boxes tucked flush against INNER parapet face (<= parapet top 0.34m!) on NO-table gaps only:
+    # (3,6) left gap & (10..12,6) right gap — clears [1,6]/(2,6), [8,6]/(9,6), and (13,6)/[14,6] completely, zero awning clip!
+    for idx_f, px_f in enumerate((3.50, 10.50, 11.48, 12.42)):
+        s.put(brunch_parapet_box_varied_26(idx_f), px_f, 6.84, 0.0)
     # Outdoor rooftop terrace deck (13..16, 0..3, top at z=+0.06) + lush pots & BIG corner striped parasols!
     s.out += B2.wbox_b("woodPale", 2.35, 2.35, 0.12, *s.xy(14.5, 1.5), 0.0, 0.08)
     s.put(brunch_parasol_big("wain", "trim", 0.72, 1.48), 14.5, 1.55, 0.06, 0, "out")

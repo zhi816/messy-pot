@@ -313,8 +313,8 @@
    },
    "hall": {},
    "tris": {
-    "inside": 5513,
-    "walls": 11070,
+    "inside": 5977,
+    "walls": 10112,
     "out": 7982,
     "glass": 24,
     "shade": 120
@@ -477,8 +477,8 @@
       "grassDeep": "#4d703f"
      },
      "tris": {
-      "inside": 5513,
-      "walls": 11070,
+      "inside": 5977,
+      "walls": 10112,
       "out": 7982,
       "glass": 24,
       "shade": 120
