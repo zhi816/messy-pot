@@ -1036,12 +1036,7 @@ def shop_2_6_b():
     s.put(brunch_parasol_big("wain", "trim", 0.72, 1.48), 14.5, 1.55, 0.06, 0, "out")
     for px_p, pz_p, sc_p in ((13.55, 0.55, 1.05), (15.45, 0.55, 1.02), (13.55, 2.45, 0.88), (15.45, 2.45, 0.90)):
         s.put(S.pot_plant("leafy", sc_p, 3), px_p, pz_p, 0.06, 0, "out")
-    # Big striped brunch parasol neatly tucked in right interior corner!
-    s.put(brunch_parasol_big("red", "trim", 0.68, 1.46), 15.22, 3.68, 0.0)
-    s.put(S.pot_plant("leafy", 1.02, 2), 0.52, 0.52, 0.0)
-    s.put(S.pot_plant("leafy", 0.98, 4), 12.45, 0.52, 0.0)
-    s.put(V2.watering_can_brass(), 0.52, 6.45, 0.0)
-    s.put(R.newspaper_rack_prop(), 15.48, 6.42, 0.0, -90)
+    # Interior floor props removed so all 2F walkways, 7 tables & 18 chairs stay 100% clear (decor strictly on walls & outdoor deck/parapet!).
 
     R.stairs_2f_down(s, 4.02, 7.98, 6.86, 8.54, n=9, h_drop=-1.14)
 

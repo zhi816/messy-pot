@@ -100,11 +100,11 @@
   },
   {
     "id": "2-6",
-    "fine_tris": 58339,
-    "lite_tris": 58339,
-    "fine_raw": 2216808,
-    "fine_gz": 620633,
-    "lite_raw": 414980,
-    "lite_gz": 183718
+    "fine_tris": 56093,
+    "lite_tris": 56093,
+    "fine_raw": 2137912,
+    "fine_gz": 583928,
+    "lite_raw": 398548,
+    "lite_gz": 173153
   }
 ]
