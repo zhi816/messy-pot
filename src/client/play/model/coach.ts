@@ -4,6 +4,7 @@ import { asksOf, planBubbles, type Sight, sceneryOf } from './bubble-plan.ts';
 import { type Box, BUBBLE, cover, faceOf, framed, hudBoxes } from './bubbles.ts';
 import { alertPlaces } from './hints.ts';
 import { bellBarBox, cameraSafe, holdKeep } from './hold.ts';
+import { SHORT_COACH_LEVELS } from './hud.ts';
 import { createScreenLayout } from './screens.ts';
 import { type HostGroupView, layoutHostBadges } from './seating.ts';
 import { standsIn, wholeMap } from './seats.ts';
@@ -61,6 +62,14 @@ const SIZES = [
   [112, 60],
   [103, 60],
   [103, 76],
+] as const;
+
+/** 短句換區提示（SHORT_COACH_LEVELS，如「點樓梯去2F」「點門墊去內用」）用的精簡框尺寸 */
+const SHORT_SIZES = [
+  [96, 27],
+  [88, 27],
+  [80, 27],
+  [62, 44],
 ] as const;
 
 export interface CoachScene {
@@ -179,6 +188,12 @@ export function coachScene(
       if (door) stations.push(door);
     }
     const here = (x: number, y: number) => x >= ox && x < ox + rw && y >= oy && y < oy + rh;
+    // 雙畫面關也避開玩家出生點，確保開局提示不蓋住角色
+    if (layout.split) {
+      for (const sp of level.spawns) {
+        if (here(sp[0], sp[1])) guests.push(cell(view, rect, sp[0], sp[1], 1.1));
+      }
+    }
     // 檯面上方再高一點：進度圈和「還有幾份」的牌子浮在那裡
     for (const s of map.stations) if (here(s.x, s.y)) stations.push(cell(view, rect, s.x, s.y, TOP + 0.3));
     for (let y = oy; y < oy + rh; y++)
@@ -205,7 +220,8 @@ export function coachSlot(level: LevelDef, width: number, height: number, u: num
   const key = [level.id, width, height, u, safe.top, safe.right, safe.bottom, safe.left].join(' ');
   let slot = slots.get(key);
   if (!slot) {
-    slot = findSlot(coachScene(level, width, height, u, safe), width, u, safe);
+    const sizes = SHORT_COACH_LEVELS.has(level.id) ? SHORT_SIZES : SIZES;
+    slot = findSlot(coachScene(level, width, height, u, safe), width, u, safe, sizes);
     slots.set(key, slot);
   }
   return slot;
@@ -238,12 +254,18 @@ function isBetterCost(a: readonly number[], b: readonly number[]): boolean {
   return false;
 }
 
-function findSlot(scene: CoachScene, width: number, u: number, safe: Insets): Box {
+function findSlot(
+  scene: CoachScene,
+  width: number,
+  u: number,
+  safe: Insets,
+  sizes: readonly (readonly [number, number])[] = SIZES,
+): Box {
   const middle = (safe.left + width - safe.right) / 2;
-  // 嚴格分層字典序避讓：時間分數按鈕 > 客人與泡泡 > 1～3 顆邊緣提示 > 工作檯與門 > 5 顆邊緣提示 > 走道
+  // 嚴格分層字典序避讓：時間分數按鈕 > 客人與泡泡（含出生點） > 1～3 顆邊緣提示 > 工作檯與門 > 5 顆邊緣提示 > 走道
   const layers = [scene.hud, scene.guests, scene.alerts, scene.stations, scene.alertsWide, scene.floor];
   let fallback: { box: Box; cost: number[] } | null = null;
-  for (const [sw, sh] of SIZES) {
+  for (const [sw, sh] of sizes) {
     const [w, h] = [sw * u, sh * u];
     let best: { box: Box; cost: number[]; far: number } | null = null;
     for (let y = safe.top + 4; y + h <= scene.bottom; y += 2)

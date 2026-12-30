@@ -81,14 +81,14 @@ class Shelf {
 const STACKED = 0.85;
 /** 新店面盤架內凹（底 0.526、框緣 0.554），放大後的盤子墊高到框緣之上避免穿模 */
 
-/** 廚房格位上盤子的縮放倍率；客人桌與非盤子容器維持原比例（客人桌另由 model/plates.ts 計算） */
+/** 廚房格位上容器（盤／碗／紙盒／防油紙／鐵盤）的縮放倍率；客人桌另由 model/plates.ts 計算 */
 export function kitchenPlateScale(
   s: Pick<Station, 'kind'>,
-  ware: Ware,
+  _ware: Ware,
   dirty: boolean,
   theme?: Pick<Theme, 'stack'>,
 ): number {
-  if (ware !== 'plate' || s.kind === 'chair' || s.kind === 'table') return 1;
+  if (s.kind === 'chair' || s.kind === 'table') return 1;
   if (s.kind === 'sink') return theme?.stack(s as Station, dirty) ?? STACKED;
   return theme?.stack(s as Station, dirty) ?? KITCHEN_PLATE_SCALE;
 }
@@ -100,11 +100,10 @@ const COUNTER_DRINK_PARTS = new Set<string>(
     .flatMap((r) => (r.dispense ? [r.dispense.item, ...r.parts] : r.parts)),
 );
 
-/** 廚房格位上單一物品（spot.item）的縮放倍率：非客人桌上的盤子放大 1.3x、飲料／冰淇淋放大 1.8x；客人桌維持 1 */
-export function kitchenItemScale(s: Pick<Station, 'kind'>, ware: Ware, item: Item | undefined): number {
+/** 廚房格位上單一物品（spot.item）的縮放倍率：非客人桌上的容器（盤／碗／袋／盒／鐵盤）放大 1.3x、飲料／冰淇淋放大 1.8x；客人桌維持 1 */
+export function kitchenItemScale(s: Pick<Station, 'kind'>, _ware: Ware, item: Item | undefined): number {
   if (s.kind === 'chair' || s.kind === 'table' || !item) return 1;
   if (item.t === 'food' && COUNTER_DRINK_PARTS.has(item.p)) return KITCHEN_DRINK_SCALE;
-  if (ware !== 'plate') return 1;
   return item.t === 'plate' ? KITCHEN_PLATE_SCALE : 1;
 }
 
@@ -956,14 +955,7 @@ export class PlayView {
     if (cleanCount > 0 && (s.kind === 'plates' || s.kind === 'bowls' || s.kind === 'sink')) {
       const n = Math.min(cleanCount, 5);
       spot.clean.show(`${cleanWare}:stack${n}`, () => stackShape(this.kit, cleanWare, n));
-      spot.clean.size =
-        cleanWare === 'plate'
-          ? kitchenPlateScale(s, cleanWare, false, this.theme)
-          : s.kind === 'sink' && this.theme
-            ? this.theme.stack(s, false)
-            : cleanWare === 'bowl'
-              ? 1
-              : STACKED;
+      spot.clean.size = kitchenPlateScale(s, cleanWare, false, this.theme);
     } else spot.clean.hide();
     const dirty = wire.d ?? 0;
     const dirtyWare: Ware = dirty > 0 && wire.db === dirty ? 'bowl' : this.ware;
@@ -984,14 +976,7 @@ export class PlayView {
         spot.dirty.mesh.position.x = dirtyAt.x;
         spot.dirty.mesh.position.z = dirtyAt.z;
       } else {
-        spot.dirty.size =
-          dirtyWare === 'plate'
-            ? kitchenPlateScale(s, dirtyWare, true, this.theme)
-            : s.kind === 'sink' && this.theme
-              ? this.theme.stack(s, true)
-              : dirtyWare === 'bowl'
-                ? 1
-                : STACKED;
+        spot.dirty.size = kitchenPlateScale(s, dirtyWare, true, this.theme);
       }
     } else spot.dirty.hide();
 

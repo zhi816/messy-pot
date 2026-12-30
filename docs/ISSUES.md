@@ -423,8 +423,24 @@
 原因：`alertPlaces` 上緣整排只置中，沒有避開右上計時卡，三枚寬膠囊置中後右緣壓進計時卡。
 狀態：**已上線，等宇確認（0.1.5.3）**。整排夾進分數卡與計時卡之間的空檔，塞不下就移到 HUD 下方；測試 `tests/unit/play/hints.test.ts`（修前蓋計時卡失敗、修後通過，含三膠囊＋收錢提示同時出現），REGRESSION 第 71 列已守。真手機未試。
 
+## 問題 72
+**巷口小館 1-x、早安早餐店 2-x 太簡單：菜單太少、做法重複、內外場太空；且外帶紙盒、防油紙、自助餐鐵盤太小**（宇 2026-12-28 22:32 真手機回報 0.1.5.3；2026-12-30 補充容器比例）
+應該：每關菜單至少 2 道起、後段更多；巷口外場要有飲料、冷小菜與帶位等工作；早餐後段加入路邊機車、前後場、校門口上課鐘、兩層樓。補充：檯面與手上的 `bag`、`box`、`pan` 寬度都要到同場合盤子的 `0.9` 倍以上，食材跟著放大且不超出紙盒／檯面。
+狀態：**已完成，等合併**。12 關新版地圖、規則、星線與 12 間新店面（`2-6` 採 `e59d8ff`）已接入 `antigravity/redesign-shops-in`；`food.ts` 加入 `BAG_BOX_SCALE = 1.22`（`box` 深化 Z 至 `0.275` 包住 `0.33m` 披薩、`bag` Z 為 `0.24` 不超出圓桌、非披薩食材再放大 `1.06`）與 `PAN_SCALE = 1.08`，`play-view.ts` 的 `kitchenPlateScale`/`kitchenItemScale` 一併放大非桌椅非水槽的 `bag`/`box`/`pan`/`bowl`。測試見 `tests/unit/play/container-scale.test.ts` 與 `tests/unit/play/kitchen-plates.test.ts`。真手機未試。
+
+## 問題 73
+**番茄湯等湯類餐具應是碗不是盤子，碗要洗、要大看得清但不用盤子那麼大**（宇 2026-12-28）
+應該：湯類與滷肉飯改碗，髒碗回收洗碗；碗顯示約盤子 `0.75～0.85` 倍（手拿與檯面皆維持比例），湯面材料看清。
+狀態：**已完成，等合併**。`food.ts` 採用 `ware_ricebowl` × `1.22`（寬約盤子 `0.80` 倍）；`play-view.ts` 讓非桌椅非水槽的廚房檯面／碗架也依 `KITCHEN_PLATE_SCALE` 同步放大，維持手拿與檯面比例都在 `0.75～0.85` 倍。測試見 `tests/unit/play/container-scale.test.ts` 與 `tests/unit/redesign-basic.test.ts`。真手機未試。
+
 ## 問題 74
 **出餐後用碗裝的菜被還成盤子，1-1、1-2 無水槽時碗會越出越少**（Claude 2026-12-30 審查 `antigravity/redesign-basic` 發現；註：`origin/claude/multi-ai-handoff` 已使用編號 72、73）
 應該：出餐、放備餐檯、放攤位架時記住手上是不是碗（`chef.hold.k === 'bowl'`）；不用洗的關卡直接 `cleanBowls++`，要洗的關卡經 `returningBowls` → `toSink(1, 1)` 進髒碗。
 原因：`src/shared/sim/game.ts` 的 `serve()`、`visitPrep()`、`visitStall()` 一律執行 `this.kitchen.clean++` 或 `this.returning`（只呼叫 `toSink(1)` 沒帶 `bowls = 1`）。
-狀態：**已修（`antigravity/redesign-basic`，待審查）**。測試見 `tests/unit/redesign-basic.test.ts`（1-1、1-2 連續出 20 碗餛飩湯碗數守恆，及要洗關卡經 `returningBowls` 回到 `dirtyBowls`），REGRESSION 第 74 列已守。
+狀態：**已完成，等合併**。測試見 `tests/unit/redesign-basic.test.ts`（1-1、1-2 連續出 20 碗餛飩湯碗數守恆，及要洗關卡經 `returningBowls` 回到 `dirtyBowls`），REGRESSION 第 74 列已守。
+
+## 問題 75
+**雙畫面關換區提示擋住時鐘、候位客人、泡泡、工作站與玩家**（Claude 2026-12-30 審查 `d159451` 發現：1-6 1F 667×325 疊到時間約 1144 px²、1-5 1F 蓋到候位客人與人數泡泡、2-6 1F 蓋到工作檯與玩家）
+應該：`coachScene` 一律使用與 `overlay.ts` 相同的 `local` view，並避開時間分數按鈕、候位客人與人數牌、泡泡、1～3 顆邊緣提示、工作站與玩家出生點；`1-4`、`1-5`、`1-6`、`2-5`、`2-6` 拿掉 `packedDual` 跳過例外。
+原因：`coach.ts` 原先只在帶位與上課鐘關用 `local`（`2-6` 等誤用 `world`），漏算候位 `H`／人數牌／出生點，且密集雙層關用 12 字長句無零重疊位置。
+狀態：**已完成，等合併**。`coach.ts` 一律改用 `local`、納入候位 `H`／`layoutHostBadges`／出生點／1／3／5 顆邊緣提示並採嚴格分層避讓；`1-4`、`1-5`、`1-6`、`2-6` 改短句（`點門墊去內用`、`點樓梯去2F` 等）搭精簡框尺寸。測試見 `tests/unit/play/coach.test.ts` 與 `tests/unit/play/hud.test.ts`（`1-4`～`1-6`、`2-5`、`2-6` 全零重疊），REGRESSION 第 75 列已守。真手機未試。

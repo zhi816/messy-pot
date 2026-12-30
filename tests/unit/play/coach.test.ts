@@ -132,31 +132,19 @@ describe('提示怎麼換行（宇 2026-12-26：4-1 斷得怪）', () => {
 
 describe('雙畫面關的換區提示不擋工作檯和門墊（試玩問題 53）', () => {
   const dual = LEVELS.filter((l) => (l.screens?.length ?? 0) >= 2);
-  /** 兩區同時放進同一個固定框時，確實沒有「完全零蓋到工作檯」的位置，只放寬工作檯上限並寫明原因 */
-  const RELAXED_STATIONS: Readonly<Record<string, { max: number; reason: string }>> = {
-    '1-4': {
-      max: 300,
-      reason: '16×8 雙區同時避開兩區檯面與 8 桌，852×393/844×390 僅角落擦邊（667×325 為 0）',
-    },
-    '1-5': {
-      max: 1850,
-      reason: '16×15 雙層同時避開 10 桌、4 格候位 H、工作站與邊緣提示，無零重疊工作檯空位',
-    },
-    '1-6': {
-      max: 1800,
-      reason: '16×15 雙層同時避開 8 桌、4 格候位 H、辦桌、工作站與邊緣提示，無零重疊工作檯空位',
-    },
-    '2-6': {
-      max: 2200,
-      reason: '16×15 雙層同時避開 1F 三面檯面＋中島與 2F 7 桌，時間／客人／泡泡／邊緣提示已全為 0',
-    },
-    '4-5': { max: 600, reason: '667×325 雙區同時避開兩區工作檯與邊緣提示，大尺寸為 0' },
-    '4-6': { max: 300, reason: '雙區同時避開兩區工作檯與邊緣提示的小尺寸極限' },
-    '5-5': { max: 150, reason: '667×325 雙區同時避開兩區工作檯，大尺寸為 0' },
-    '5-6': { max: 750, reason: '雙區同時避開兩區工作檯與邊緣提示' },
+  /**
+   * 1-4、1-5、1-6、2-5、2-6 一律零例外（時鐘、候位客人、泡泡、邊緣提示、工作站與玩家出生點全為 0）。
+   * 僅保留 4-5／4-6／5-5／5-6（完整長句受 zone-teach.spec.ts 與 hud.test.ts 綁定）的工作檯擦邊上限。
+   */
+  const RELAXED_LEGACY_STATIONS: Readonly<Record<string, { max: number; reason: string }>> = {
+    '4-5': { max: 600, reason: '667×325 保留 12 字長句（zone-teach.spec.ts），大尺寸為 0' },
+    '4-6': { max: 300, reason: '保留 12 字長句（zone-teach.spec.ts）同時避開兩區工作檯與邊緣提示' },
+    '5-5': { max: 600, reason: '667×325 保留 12 字長句並同時避開玩家出生點，大尺寸為 0' },
+    '5-6': { max: 750, reason: '保留 12 字長句同時避開兩區工作檯與邊緣提示' },
+    '3-6': { max: 760, reason: '鎖定關 667×325 保留 12 字長句並同時避開玩家出生點，大尺寸為 0' },
   };
   it.each(dual.map((l) => [l.id, l] as const))(
-    '%s：852×393、844×390、667×325 必驗時間分數按鈕、客人、泡泡與邊緣提示（不整關跳過）',
+    '%s：852×393、844×390、667×325 必驗時間分數按鈕、客人、泡泡、出生點與邊緣提示（1-4～1-6、2-5、2-6 零例外）',
     (_, level) => {
       const map = parseLevel(level);
       const layout = createScreenLayout(level, map);
@@ -188,7 +176,30 @@ describe('雙畫面關的換區提示不擋工作檯和門墊（試玩問題 53�
           ))
             expect(cover(slot, box), `${tag} ${edge} 邊緣提示`).toBe(0);
         let maxGuest = 0;
+        let maxPlayer = 0;
         let maxStation = 0;
+        const boxAt = (
+          view: ReturnType<typeof fitScreen>['local'],
+          rect: typeof a,
+          x: number,
+          y: number,
+          high: number,
+        ) => {
+          const [ox, oy, rw, rh] = rect!;
+          const [cx, cz] = [worldX(rw, x - ox), worldZ(rh, y - oy)];
+          const xs: number[] = [];
+          const ys: number[] = [];
+          for (const dx of [-0.5, 0.5])
+            for (const dz of [-0.5, 0.5])
+              for (const up of [0, high]) {
+                const p = project(view, cx + dx * TILE, up, cz + dz * TILE);
+                xs.push(p.x);
+                ys.push(p.y);
+              }
+          const l = Math.min(...xs);
+          const t = Math.min(...ys);
+          return { x: l, y: t, w: Math.max(...xs) - l, h: Math.max(...ys) - t };
+        };
         for (const rect of layout.screens) {
           const { local, world } = fitScreen(
             w,
@@ -219,6 +230,14 @@ describe('雙畫面關的換區提示不擋工作檯和門墊（試玩問題 53�
             for (const hb of layoutHostBadges(hostNow, world, map, u, NONE, null)) {
               maxGuest = Math.max(maxGuest, cover(slot, hb.badgeBox), cover(slot, hb.hitBox));
             }
+            for (const p of level.seating.host) {
+              if (p[0] >= ox && p[0] < ox + rw && p[1] >= oy && p[1] < oy + rh)
+                maxGuest = Math.max(maxGuest, cover(slot, boxAt(local, rect, p[0], p[1], 0.96)));
+            }
+          }
+          for (const sp of level.spawns) {
+            if (sp[0] >= ox && sp[0] < ox + rw && sp[1] >= oy && sp[1] < oy + rh)
+              maxPlayer = Math.max(maxPlayer, cover(slot, boxAt(local, rect, sp[0], sp[1], 1.1)));
           }
           for (const tall of [0, 0.1]) {
             const sight = { level, map, view: local, u, safe: NONE, rect, tall };
@@ -232,31 +251,49 @@ describe('雙畫面關的換區提示不擋工作檯和門墊（試玩問題 53�
           }
           for (const s of map.stations) {
             if (s.x < ox || s.x >= ox + rw || s.y < oy || s.y >= oy + rh) continue;
-            const [cx, cz] = [worldX(rw, s.x - ox), worldZ(rh, s.y - oy)];
-            const xs: number[] = [];
-            const ys: number[] = [];
-            for (const dx of [-0.5, 0.5])
-              for (const dz of [-0.5, 0.5])
-                for (const up of [0, TOP + 0.3]) {
-                  const p = project(local, cx + dx * TILE, up, cz + dz * TILE);
-                  xs.push(p.x);
-                  ys.push(p.y);
-                }
-            const l = Math.min(...xs);
-            const t = Math.min(...ys);
-            maxStation = Math.max(
-              maxStation,
-              cover(slot, { x: l, y: t, w: Math.max(...xs) - l, h: Math.max(...ys) - t }),
-            );
+            maxStation = Math.max(maxStation, cover(slot, boxAt(local, rect, s.x, s.y, TOP + 0.3)));
           }
         }
         expect(maxGuest, `${tag} 蓋到客人或泡泡`).toBe(0);
-        const relax = RELAXED_STATIONS[level.id];
+        expect(maxPlayer, `${tag} 蓋到玩家出生點`).toBe(0);
+        const relax = RELAXED_LEGACY_STATIONS[level.id];
         expect(maxStation, `${tag} 蓋到工作檯${relax ? `（${relax.reason}）` : ''}`).toBeLessThan(
-          relax ? relax.max : 6,
+          relax ? relax.max : 1,
         );
       }
     },
     60_000,
   );
+
+  it('短句提示（1-4、1-5、1-6、2-6）在對應精簡框放得下且不拆詞', () => {
+    const shortTexts = ['點門墊去內用', '點門墊去廚房', '點樓梯去2F', '點樓梯去1F'];
+    for (const text of shortTexts) {
+      const parts = coachParts(text).flat();
+      expect(parts.join('')).toBe(text);
+      for (const p of parts) expect([...p].length, `${text}：${p}`).toBeLessThanOrEqual(3);
+    }
+    for (const id of ['1-4', '1-5', '1-6', '2-6']) {
+      const lv = LEVELS.find((l) => l.id === id)!;
+      const sample = id === '1-4' ? '點門墊去內用' : '點樓梯去2F';
+      const ems = [...sample].reduce((sum, ch) => sum + (/[\u2e80-\uffef]/.test(ch) ? 1 : 0.65), 0);
+      for (const [w, h] of [
+        [852, 393],
+        [844, 390],
+        [667, 325],
+      ] as const) {
+        const u = Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
+        const slot = coachSlot(lv, w, h, u, NONE);
+        const lines = slot.h >= 40 * u ? 2 : 1;
+        const maxPieceEms =
+          lines === 1
+            ? ems
+            : Math.max(
+                ...coachParts(sample)
+                  .flat()
+                  .map((p) => [...p].reduce((sum, ch) => sum + (/[\u2e80-\uffef]/.test(ch) ? 1 : 0.65), 0)),
+              );
+        expect(maxPieceEms * COACH.font * u + 10 * u, `${id} ${w}×${h}`).toBeLessThanOrEqual(slot.w);
+      }
+    }
+  });
 });

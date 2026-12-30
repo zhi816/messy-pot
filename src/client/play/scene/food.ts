@@ -477,6 +477,11 @@ function bowlParts(kit: Kit, parts: readonly Part[], realBowl = false): { base: 
   return { base: cup, food };
 }
 
+/** 外帶防油紙／紙盒放大倍率：對齊盤子寬度（0.4056m 的 ~0.96 倍），避免紙盒與食材在俯看時顯得太小（問題 72 補充） */
+export const BAG_BOX_SCALE = 1.22;
+/** 自助餐鐵盤放大倍率：對齊盤子寬度（0.4056m 的 ~0.99 倍），食材同步放大 */
+export const PAN_SCALE = 1.08;
+
 function wareParts(kit: Kit, ware: Ware, parts: readonly Part[]): { base: Shape; food: Shape } {
   if (ware === 'bowl') return bowlParts(kit, parts, true);
   if (ware === 'plate') {
@@ -487,36 +492,50 @@ function wareParts(kit: Kit, ware: Ware, parts: readonly Part[]): { base: Shape;
     };
   }
   if (ware === 'bag' || ware === 'box') {
-    // 攤開的防油紙，俯看才看得到裡面包了什麼
-    const paper = fuse(
-      put(box(0.29, 0.014, 0.25, 0.006, '#e6c793'), { y: 0.008 }),
-      put(box(0.25, 0.008, 0.21, 0.004, '#fff4dc'), { y: 0.016 }),
-      ...[-1, 1].map((side) =>
-        put(box(0.022, 0.05, 0.25, 0.009, '#d8b278'), { x: side * 0.143, y: 0.028, rz: side * -0.35 }),
+    // 攤開的防油紙，俯看才看得到裡面包了什麼；box 深化 Z 包住 0.33m 披薩，bag 保持俐落不超出圓桌
+    const depth = ware === 'box' ? 0.275 : 0.24;
+    const innerDepth = ware === 'box' ? 0.235 : 0.2;
+    const paper = put(
+      fuse(
+        put(box(0.295, 0.014, depth, 0.006, '#e6c793'), { y: 0.008 }),
+        put(box(0.255, 0.008, innerDepth, 0.004, '#fff4dc'), { y: 0.016 }),
+        ...[-1, 1].map((side) =>
+          put(box(0.022, 0.05, depth, 0.009, '#d8b278'), { x: side * 0.146, y: 0.028, rz: side * -0.35 }),
+        ),
       ),
+      { s: BAG_BOX_SCALE },
     );
-    const food =
+    const hasPizza = parts.some((p) => p.startsWith('bake('));
+    const rawFood =
       parts.length === 0
         ? EMPTY
         : parts.includes('bun')
           ? put(burger(kit, parts), { y: 0.02 })
           : spread(kit, parts, 0.021, 0.062, 0.8);
+    // 披薩直徑已 0.33m、蛋餅與飯糰等雙料包盤約 0.27m，各縮放到不突出紙盒／防油紙
+    const food = rawFood === EMPTY ? EMPTY : put(rawFood, { s: hasPizza ? 1 : 1.06 });
     return { base: paper, food };
   }
   const steel = '#c9d3d6';
-  const tray = fuse(
-    put(box(0.36, 0.016, 0.26, 0.007, '#aebbc0'), { y: 0.01 }),
-    ...[-1, 1].map((s) => put(box(0.36, 0.05, 0.02, 0.009, steel), { y: 0.03, z: s * 0.125 })),
-    ...[-1, 1].map((s) => put(box(0.02, 0.05, 0.26, 0.009, steel), { x: s * 0.175, y: 0.03 })),
+  const tray = put(
+    fuse(
+      put(box(0.36, 0.016, 0.26, 0.007, '#aebbc0'), { y: 0.01 }),
+      ...[-1, 1].map((s) => put(box(0.36, 0.05, 0.02, 0.009, steel), { y: 0.03, z: s * 0.125 })),
+      ...[-1, 1].map((s) => put(box(0.02, 0.05, 0.26, 0.009, steel), { x: s * 0.175, y: 0.03 })),
+    ),
+    { s: PAN_SCALE },
   );
   // 自助餐是一整盤同一道菜，左右各鋪一堆才有份量
   const food =
     parts.length === 0
       ? EMPTY
-      : fuse(
-          ...[-0.08, 0.08].map((x, k) =>
-            put(spread(kit, parts, 0, 0.05, 0.8), { x, y: 0.018, ry: k * 2.4, s: 0.98 }),
+      : put(
+          fuse(
+            ...[-0.08, 0.08].map((x, k) =>
+              put(spread(kit, parts, 0, 0.05, 0.8), { x, y: 0.018, ry: k * 2.4, s: 0.98 }),
+            ),
           ),
+          { s: PAN_SCALE },
         );
   return { base: tray, food };
 }

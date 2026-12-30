@@ -113,11 +113,13 @@ describe('W61：放大廚房裡的盤子（試玩問題 18），不動客人桌�
       }
     }
 
-    // 非盤子容器（例如 4-4 外帶披薩盒）不放大
-    for (const ware of ['box', 'bag', 'pan'] as const) {
-      expect(kitchenPlateScale({ kind: 'plates' }, ware, false)).toBe(1);
-      expect(kitchenPlateScale({ kind: 'counter' }, ware, true, fakeTheme)).toBe(1);
-      expect(kitchenItemScale({ kind: 'counter' }, ware, { t: 'plate', c: [] })).toBe(1);
+    // 其他容器（外帶披薩盒、防油紙、自助餐鐵盤、碗）在廚房檯面與架上也一併放大，與盤子維持比例（問題 72 補充）
+    for (const ware of ['box', 'bag', 'pan', 'bowl'] as const) {
+      expect(kitchenPlateScale({ kind: 'plates' }, ware, false)).toBe(KITCHEN_PLATE_SCALE);
+      expect(kitchenPlateScale({ kind: 'counter' }, ware, true, fakeTheme)).toBe(KITCHEN_PLATE_SCALE);
+      expect(kitchenItemScale({ kind: 'counter' }, ware, { t: 'plate', c: [] })).toBe(KITCHEN_PLATE_SCALE);
+      expect(kitchenItemScale({ kind: 'table' }, ware, { t: 'plate', c: [] })).toBe(1);
+      expect(kitchenItemScale({ kind: 'chair' }, ware, { t: 'plate', c: [] })).toBe(1);
     }
   });
 
