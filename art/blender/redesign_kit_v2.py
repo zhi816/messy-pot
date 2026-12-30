@@ -14,7 +14,7 @@ import math
 import numpy as np
 import shop_parts_5 as S
 import shops_breakfast_v2 as B2
-from dining import T, cap, move, post, rope, turn
+from dining import P_, T, cap, move, post, rope, turn
 from shop_base import ground, slabs
 from shopkit import Hole, hang
 
@@ -283,8 +283,73 @@ def win_campus_double_hung(w, h, frame="trim", sill="brick"):
     ]
 
 
+def _leaf_blade(slot, base, yaw, length, width, rise, droop=0.05, fold=0.022):
+    """Single crisp V-folded arched pointed leaf blade (4 tris, overhead-facing crisp shading, light gz!)."""
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    d = np.array([ca, sa, 0.0], dtype=np.float64)
+    side = np.array([-sa, ca, 0.0], dtype=np.float64)
+    up = np.array([0.0, 0.0, 1.0], dtype=np.float64)
+    p0 = np.array(base, dtype=np.float64)
+    mid = p0 + d * (length * 0.48) + up * (rise * 0.88)
+    ml = mid + side * (width * 0.5) + up * fold
+    mr = mid - side * (width * 0.5) + up * fold
+    tip = p0 + d * length + up * (rise - droop)
+    vs = np.array([p0, ml, mr, mid, tip], dtype=np.float64)
+    fs = np.array([[0, 3, 1], [0, 2, 3], [3, 4, 1], [3, 2, 4]], dtype=np.int32)
+    ns = np.tile(np.array([0.0, 0.0, 1.0], dtype=np.float64), (len(vs), 1))
+    return [P_(slot, vs, fs, ns, 0.06)]
+
+
+def star_flower(slot, center, r=0.052, n_petals=5, stem_bot=None, yaw0=0.0, tilt=0.22, center_slot="gold"):
+    """Ultra-light crisp 5-petal blossom (10 tris petals + tiny center quad + optional 3-sided stem)."""
+    out = []
+    c = np.array(center, dtype=np.float64)
+    if stem_bot is not None:
+        b = np.array(stem_bot, dtype=np.float64)
+        sw = 0.008
+        sv = np.array([b + [-sw, 0, 0], b + [sw, 0, 0], c + [sw, 0, -0.005], c + [-sw, 0, -0.005]], dtype=np.float64)
+        sf = np.array([[0, 1, 2], [0, 2, 3]], dtype=np.int32)
+        sn = np.tile(np.array([0.0, -1.0, 0.2], dtype=np.float64), (4, 1))
+        out.append(P_("grassDeep", sv, sf, sn, 0.10))
+    vs = [c]
+    fs = []
+    for i in range(n_petals):
+        a = yaw0 + i * (math.tau / n_petals)
+        al, ar = a - 0.34, a + 0.34
+        tip = c + np.array([math.cos(a) * r, math.sin(a) * r, r * tilt])
+        pl = c + np.array([math.cos(al) * r * 0.50, math.sin(al) * r * 0.50, r * tilt * 0.50])
+        pr = c + np.array([math.cos(ar) * r * 0.50, math.sin(ar) * r * 0.50, r * tilt * 0.50])
+        bi = len(vs)
+        vs.extend([pl, tip, pr])
+        fs.append([0, bi, bi + 1])
+        fs.append([0, bi + 1, bi + 2])
+    vs_a = np.array(vs, dtype=np.float64)
+    fs_a = np.array(fs, dtype=np.int32)
+    ns_a = np.tile(np.array([0.0, 0.0, 1.0], dtype=np.float64), (len(vs_a), 1))
+    out.append(P_(slot, vs_a, fs_a, ns_a, 0.02))
+    cr = r * 0.28
+    cv = np.array([c + [-cr, -cr, 0.006], c + [cr, -cr, 0.006], c + [cr, cr, 0.006], c + [-cr, cr, 0.006]], dtype=np.float64)
+    out.append(P_(center_slot, cv, np.array([[0, 1, 2], [0, 2, 3]], dtype=np.int32), np.tile(np.array([0.0, 0.0, 1.0]), (4, 1)), 0.0))
+    return out
+
+
+def leafy_shrub_tuft(at=(0.0, 0.0, 0.0), r=0.18, h=0.20, n_outer=5, n_inner=3, slots=("grass", "leaf", "leafB"), flowers=(), seed=0):
+    """Unmistakable radiating pointed-leaf low shrub cluster + optional tiny 5-petal flowers (ZERO green balls!)."""
+    out = []
+    ox, oy, oz = at
+    for i in range(n_outer):
+        a = seed * 0.73 + i * (math.tau / n_outer)
+        out += _leaf_blade(slots[i % 2], (ox, oy, oz), a, r * (0.96 + 0.12 * ((i + seed) % 2)), r * 0.54, h * 0.62, droop=h * 0.20, fold=r * 0.11)
+    for j in range(n_inner):
+        a = seed * 1.19 + (j + 0.5) * (math.tau / max(1, n_inner))
+        out += _leaf_blade(slots[2], (ox, oy, oz + 0.012), a, r * 0.72, r * 0.44, h * 0.98, droop=h * 0.12, fold=r * 0.10)
+    for fx, fy, fz, fr, fslot in flowers:
+        out += star_flower(fslot, (ox + fx, oy + fy, oz + fz), r=fr, stem_bot=(ox + fx * 0.45, oy + fy * 0.45, oz), yaw0=seed * 0.3)
+    return out
+
+
 def win_french_flower_box(w, h, frame="trim"):
-    """Style H (2-6): French conservatory mullion window with lush herb box sill."""
+    """Style H (2-6): French conservatory mullion window with leafy pointed-leaf flower box & tiny blossoms."""
     out = [
         *B2.wbox(frame, w + 0.08, 0.055, 0.07, 0, h / 2, 0.025, 0.04),
         *B2.wbox(frame, 0.04, h, 0.055, -w / 2, 0, 0.025, 0.04),
@@ -295,8 +360,12 @@ def win_french_flower_box(w, h, frame="trim"):
         # Cute flower trough box at sill!
         *B2.wbox("pot", w * 0.88, 0.14, 0.16, 0, -h / 2 + 0.04, 0.08, 0.06),
     ]
-    for ox in (-w * 0.28, 0.0, w * 0.28):
-        out.append(S.blob("leaf" if ox == 0 else "leafB", (ox, -h / 2 + 0.15, 0.09), (0.085, 0.075, 0.075), 10, 8, mix=0.05))
+    n_t = 3 if w < 1.6 else 5
+    for k in range(n_t):
+        ox = -w * 0.30 + k * (w * 0.60 / max(1, n_t - 1))
+        fc = ("petalA", "trim", "gold")[k % 3]
+        tuft = leafy_shrub_tuft(at=(0, 0, 0), r=0.14, h=0.16, n_outer=4, n_inner=2, flowers=[(0.02 if k % 2 else -0.02, -0.03, 0.15, 0.044, fc)], seed=k + 3)
+        out += move(tuft, B2.rot_x(-90), (ox, -h / 2 + 0.10, 0.09))
     return out
 
 
@@ -444,21 +513,22 @@ def campus_tree(h=1.85, r=0.68):
 
 
 def layered_shrub_planter(w=1.18, flower_slot="red"):
-    """Charming carved terracotta trough planter packed with layered foliage tufts & tiny blossoms!"""
+    """Charming carved terracotta trough planter packed with pointed-leaf shrubs & crisp 5-petal blossoms!"""
     out = [
         *B2.wbox_b("pot", w, 0.32, 0.24, 0, 0, 0.12, 0.08),
         *B2.wbox_b("pot", w + 0.08, 0.38, 0.055, 0, 0, 0.255, 0.04),
         *B2.wbox_b("woodDark", w - 0.08, 0.24, 0.04, 0, 0, 0.255, 0.10),
     ]
-    rng = np.random.default_rng(int(w * 100) + 7)
-    n = max(5, int(w / 0.20))
+    n = max(4, int(w / 0.24))
+    pal_f = (flower_slot, "trim", "gold")
     for k in range(n):
-        ox = -w * 0.38 + k * (w * 0.76 / max(1, n - 1))
-        oy = float(rng.uniform(-0.04, 0.04))
-        sl = ("grass", "leafB", "leaf")[k % 3]
-        out.append(S.blob(sl, (ox, oy, 0.34 + float(rng.uniform(0.0, 0.08))), (0.14, 0.12, 0.11), 10, 8, mix=0.05))
-        if k % 2 == 0:
-            out.append(S.blob(flower_slot if k % 4 == 0 else "gold", (ox + 0.03, oy - 0.06, 0.41 + float(rng.uniform(0.0, 0.05))), (0.048, 0.042, 0.040), 8, 6, mix=0.02))
+        ox = -w * 0.36 + k * (w * 0.72 / max(1, n - 1))
+        oy = 0.035 if k % 2 else -0.035
+        fls = [
+            (0.03 if k % 2 else -0.03, -0.05, 0.22 + (k % 2) * 0.04, 0.056, pal_f[k % 3]),
+            (-0.05 if k % 2 else 0.05, 0.05, 0.19, 0.046, pal_f[(k + 1) % 3]),
+        ]
+        out += leafy_shrub_tuft(at=(ox, oy, 0.265), r=0.22, h=0.23 + (k % 2) * 0.04, n_outer=6, n_inner=3, flowers=fls, seed=k * 2 + int(w * 10))
     return out
 
 
@@ -478,11 +548,11 @@ def jar_bottle_shelf_rich(w=1.08):
         (-w * 0.03, S.lathe("trim", [(0, 0), (0.062, 0), (0.068, 0.07), (0, 0.07)], 14, (0, 0, 0))),
         (-w * 0.03, S.lathe("trim", [(0, 0.065), (0.062, 0.065), (0.068, 0.135), (0, 0.135)], 14, (0, 0, 0))),
         (w * 0.15, S.lathe("wain", [(0, 0), (0.055, 0), (0.062, 0.08), (0.042, 0.13), (0.042, 0.16), (0, 0.16)], 12, (0, 0, 0))),
-        (w * 0.32, S.blob("leaf", (0, 0, 0.10), (0.08, 0.07, 0.07), 10, 8, mix=0.05)),
+        (w * 0.32, leafy_shrub_tuft(at=(0, 0, 0.065), r=0.11, h=0.10, n_outer=5, n_inner=2, flowers=[(0.0, -0.02, 0.10, 0.032, "petalA")], seed=5)),
         (w * 0.32, S.lathe("pot", [(0, 0), (0.05, 0), (0.06, 0.07), (0, 0.07)], 10, (0, 0, 0))),
     ]
     for ox, part in items:
-        out += move([part], B2.rot_x(-90), (ox, 0.022, 0.10))
+        out += move(part if isinstance(part, list) else [part], B2.rot_x(-90), (ox, 0.022, 0.10))
     return out
 
 
@@ -570,9 +640,10 @@ def watering_can_brass():
 
 def herb_planter_trough(w=1.15):
     out = [*B2.wbox_b("pot", w, 0.24, 0.20, 0, 0, 0.10, 0.06)]
+    pal_f = ("petalA", "gold", "trim")
     for k in range(4):
-        ox = -w * 0.36 + k * (w * 0.72 / 3.0)
-        out.append(S.blob("leaf" if k % 2 else "leafB", (ox, 0, 0.24), (0.13, 0.11, 0.11), 10, 8, mix=0.05))
+        ox = -w * 0.35 + k * (w * 0.70 / 3.0)
+        out += leafy_shrub_tuft(at=(ox, 0.0, 0.19), r=0.17, h=0.18 + (k % 2) * 0.03, n_outer=5, n_inner=2, flowers=[(0.02 if k % 2 else -0.02, -0.04, 0.18, 0.044, pal_f[k % 3])], seed=k * 3 + 11)
     return out
 
 
@@ -589,11 +660,11 @@ def _neighbor_house(col_w, col_r, aw_cols, sign_col, hb, side="L", seed=1):
         *B2.wbox_b("glass", 0.07, 1.06, 0.46, 0.02, 0, 0.56, 0.0),
         *B2.wbox_b("trim", 0.08, 0.05, 0.48, 0.025, 0, 0.56, 0.02),
         *B2.wbox_b("trim", 0.14, 1.24, 0.06, 0.04, 0, 0.26, 0.04),
-        # Cute little sidewalk planter box + blossoms under window!
+        # Cute little sidewalk planter box + pointed-leaf shrubs & tiny blossoms under window!
         *B2.wbox_b("pot", 0.16, 0.88, 0.13, 0.12, 0, 0.065, 0.06),
-        S.blob("leaf" if seed % 2 else "leafB", (0.12, -0.22, 0.16), (0.09, 0.12, 0.09), 8, 6, mix=0.05),
-        S.blob("leafB" if seed % 2 else "leaf", (0.12, 0.0, 0.18), (0.09, 0.13, 0.10), 8, 6, mix=0.05),
-        S.blob("leaf" if seed % 2 else "leafB", (0.12, 0.22, 0.16), (0.09, 0.12, 0.09), 8, 6, mix=0.05),
+        *leafy_shrub_tuft(at=(0.12, -0.24, 0.125), r=0.15, h=0.15, n_outer=4, n_inner=2, flowers=[(0.02, -0.02, 0.15, 0.044, "red" if seed % 2 else "gold")], seed=0),
+        *leafy_shrub_tuft(at=(0.12, 0.0, 0.125), r=0.16, h=0.17, n_outer=4, n_inner=2, flowers=[(0.02, 0.01, 0.17, 0.046, "trim")], seed=1),
+        *leafy_shrub_tuft(at=(0.12, 0.24, 0.125), r=0.15, h=0.15, n_outer=4, n_inner=2, flowers=[(0.02, 0.02, 0.15, 0.044, "gold" if seed % 2 else "petalA")], seed=0),
         # Striped canvas awning + projecting cute round shop sign!
         *move(S.awning(1.56, 0.34, 0.12, 6, aw_cols), turn(math.radians(90)), (0.03, 0, hb - 0.10)),
         *B2.wbox_b("iron", 0.28, 0.03, 0.03, 0.14, 0.86 if seed % 2 else -0.86, hb - 0.16, 0.04),

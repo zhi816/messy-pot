@@ -798,11 +798,13 @@ def shop_1_5_b():
     pa0, pa_y = s.xy(3.15, 7.03)
     pa1, _ = s.xy(10.85, 7.03)
     s.solid.append(post("woodDark", (pa0, pa_y, 0.48), (pa1, pa_y, 0.48), 0.020, 0.020, 8, k=2))
-    for px_f in (4.5, 6.8, 9.2):
+    import redesign_kit_v2 as V2
+    for k_f, px_f in enumerate((4.5, 6.8, 9.2)):
         fx, fy = s.xy(px_f, 7.06)
         s.solid += B2.wbox_b("pot", 0.56, 0.22, 0.18, fx, fy, 0.42, 0.06)
-        for ox in (-0.16, 0.0, 0.16):
-            s.solid.append(S.blob("leaf" if ox == 0 else "leafB", (fx + ox, fy, 0.54), (0.095, 0.09, 0.075), 10, 8, low=-0.3, mix=0.06))
+        for j_f, ox in enumerate((-0.16, 0.0, 0.16)):
+            fc = ("petalA", "trim", "gold")[(k_f + j_f) % 3]
+            s.solid += V2.leafy_shrub_tuft(at=(fx + ox, fy, 0.50), r=0.14, h=0.15, n_outer=4, n_inner=2, flowers=[(0.0, -0.02, 0.14, 0.042, fc)], seed=k_f * 5 + j_f)
     p_par_r = Line(np.array([*s.xy(16.03, 7.03)]), np.array([*s.xy(15.0, 7.03)]))
     s.wall(p_par_r, None, base=False, outer="wain", tall=0.34, coping="cap")
 

@@ -201,12 +201,22 @@ def shed(w=2.6, d=1.5, h=1.05, slot='brick', roof='wain', seed=1):
 
 
 def pot_row(L=1.6, seed=0, n=None):
-    """mixed pots along a wall: the garden of an old lane"""
+    """mixed pots along a wall: pointed leafy rosettes, tall spikes & tiny 5-petal flowers (ZERO round green balls!)"""
     rng, out = np.random.default_rng(seed), []
     n = n or max(int(L / .30), 2)
     for i in range(n):
-        k = ('leafy', 'ball', 'spike')[int(rng.integers(0, 3))]
-        out += move(pot_plant(k, rng.uniform(1.0, 1.5), seed + i, ('pot', 'trim', 'water')[int(rng.integers(0, 3))]), t=((i - (n - 1) / 2) * L / n, rng.uniform(-.05, .05), 0))
+        sc = float(rng.uniform(1.0, 1.45))
+        ps = ('pot', 'trim', 'water')[int(rng.integers(0, 3))]
+        k = ('leafy', 'bloom_leafy', 'spike')[int(rng.integers(0, 3))]
+        tx = ((i - (n - 1) / 2) * L / n, float(rng.uniform(-.05, .05)), 0)
+        if k == 'bloom_leafy':
+            import redesign_kit_v2 as V2
+            p_base = pot(.085 * sc, .125 * sc, ps)
+            fc = ('red', 'gold', 'petalA')[(seed + i) % 3]
+            p_top = V2.leafy_shrub_tuft(at=(0, 0, .115 * sc), r=.18 * sc, h=.20 * sc, n_outer=5, n_inner=3, flowers=[(.03 * sc, -.03 * sc, .19 * sc, .046 * sc, fc), (-.04 * sc, .03 * sc, .17 * sc, .040 * sc, 'trim')], seed=seed + i)
+            out += move(p_base + p_top, t=tx)
+        else:
+            out += move(pot_plant(k, sc, seed + i, ps), t=tx)
     return out
 
 

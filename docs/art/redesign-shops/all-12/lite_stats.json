@@ -1,48 +1,48 @@
 [
   {
     "id": "1-1",
-    "fine_tris": 35885,
-    "lite_tris": 35885,
-    "fine_raw": 1250296,
-    "fine_gz": 347561,
-    "lite_raw": 235648,
-    "lite_gz": 91742
+    "fine_tris": 35780,
+    "lite_tris": 35780,
+    "fine_raw": 1248868,
+    "fine_gz": 346013,
+    "lite_raw": 235348,
+    "lite_gz": 91354
   },
   {
     "id": "1-2",
-    "fine_tris": 37846,
-    "lite_tris": 37846,
-    "fine_raw": 1321308,
-    "fine_gz": 369132,
-    "lite_raw": 245972,
-    "lite_gz": 104774
+    "fine_tris": 35363,
+    "lite_tris": 35363,
+    "fine_raw": 1286948,
+    "fine_gz": 353764,
+    "lite_raw": 239700,
+    "lite_gz": 103903
   },
   {
     "id": "1-3",
-    "fine_tris": 31099,
-    "lite_tris": 31099,
-    "fine_raw": 1056912,
-    "fine_gz": 316856,
-    "lite_raw": 200464,
-    "lite_gz": 92459
+    "fine_tris": 31276,
+    "lite_tris": 31276,
+    "fine_raw": 1073316,
+    "fine_gz": 315875,
+    "lite_raw": 203148,
+    "lite_gz": 92984
   },
   {
     "id": "1-4",
-    "fine_tris": 59216,
-    "lite_tris": 59216,
-    "fine_raw": 2224800,
-    "fine_gz": 543757,
-    "lite_raw": 395536,
-    "lite_gz": 124857
+    "fine_tris": 56458,
+    "lite_tris": 56458,
+    "fine_raw": 2201476,
+    "fine_gz": 539810,
+    "lite_raw": 392524,
+    "lite_gz": 128540
   },
   {
     "id": "1-5",
-    "fine_tris": 88854,
-    "lite_tris": 88854,
-    "fine_raw": 3130516,
-    "fine_gz": 921588,
-    "lite_raw": 573440,
-    "lite_gz": 241892
+    "fine_tris": 87231,
+    "lite_tris": 87231,
+    "fine_raw": 3095668,
+    "fine_gz": 910885,
+    "lite_raw": 566724,
+    "lite_gz": 240504
   },
   {
     "id": "1-6",
@@ -55,56 +55,56 @@
   },
   {
     "id": "2-1",
-    "fine_tris": 22030,
-    "lite_tris": 22030,
-    "fine_raw": 785024,
-    "fine_gz": 224669,
-    "lite_raw": 149244,
-    "lite_gz": 65163
+    "fine_tris": 22495,
+    "lite_tris": 22495,
+    "fine_raw": 807964,
+    "fine_gz": 232293,
+    "lite_raw": 153936,
+    "lite_gz": 67719
   },
   {
     "id": "2-2",
-    "fine_tris": 34876,
-    "lite_tris": 34876,
-    "fine_raw": 1260224,
-    "fine_gz": 353800,
-    "lite_raw": 233312,
-    "lite_gz": 105133
+    "fine_tris": 32243,
+    "lite_tris": 32243,
+    "fine_raw": 1224204,
+    "fine_gz": 338649,
+    "lite_raw": 226552,
+    "lite_gz": 104565
   },
   {
     "id": "2-3",
-    "fine_tris": 46106,
-    "lite_tris": 46106,
-    "fine_raw": 1662480,
-    "fine_gz": 474359,
-    "lite_raw": 301640,
-    "lite_gz": 129387
+    "fine_tris": 40732,
+    "lite_tris": 40732,
+    "fine_raw": 1531268,
+    "fine_gz": 430221,
+    "lite_raw": 280484,
+    "lite_gz": 124476
   },
   {
     "id": "2-4",
-    "fine_tris": 41366,
-    "lite_tris": 41366,
-    "fine_raw": 1552572,
-    "fine_gz": 396751,
-    "lite_raw": 294380,
-    "lite_gz": 104125
+    "fine_tris": 37825,
+    "lite_tris": 37825,
+    "fine_raw": 1498124,
+    "fine_gz": 374604,
+    "lite_raw": 284236,
+    "lite_gz": 102547
   },
   {
     "id": "2-5",
-    "fine_tris": 60395,
-    "lite_tris": 60395,
-    "fine_raw": 2088760,
-    "fine_gz": 575690,
-    "lite_raw": 382816,
-    "lite_gz": 134612
+    "fine_tris": 53245,
+    "lite_tris": 53245,
+    "fine_raw": 1964348,
+    "fine_gz": 541565,
+    "lite_raw": 361684,
+    "lite_gz": 133520
   },
   {
     "id": "2-6",
-    "fine_tris": 60383,
-    "lite_tris": 60383,
-    "fine_raw": 2105808,
-    "fine_gz": 576875,
-    "lite_raw": 393976,
-    "lite_gz": 160329
+    "fine_tris": 52935,
+    "lite_tris": 52935,
+    "fine_raw": 1990164,
+    "fine_gz": 554208,
+    "lite_raw": 375156,
+    "lite_gz": 159210
   }
 ]

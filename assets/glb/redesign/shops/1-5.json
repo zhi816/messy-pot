@@ -317,8 +317,8 @@
     "grout": "#846b54"
    },
    "tris": {
-    "inside": 13313,
-    "walls": 11086,
+    "inside": 13457,
+    "walls": 9934,
     "out": 6437,
     "glass": 160,
     "shade": 520
@@ -401,7 +401,7 @@
      "tris": {
       "inside": 20917,
       "walls": 12377,
-      "out": 22924,
+      "out": 22309,
       "glass": 80,
       "shade": 1040
      }
@@ -481,8 +481,8 @@
       "grassDeep": "#4e703f"
      },
      "tris": {
-      "inside": 13313,
-      "walls": 11086,
+      "inside": 13457,
+      "walls": 9934,
       "out": 6437,
       "glass": 160,
       "shade": 520
