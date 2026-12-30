@@ -305,3 +305,112 @@ describe('資料庫出問題', () => {
     await until(() => again.room!.unlocked.length > before, '補上進度');
   });
 });
+
+describe('舊星星照舊算（關卡重設計沿用原編號與紀錄欄位）', () => {
+  const seedOld = async (
+    p: Player,
+    levelId: string,
+    stars: number,
+    score: number,
+    runId: string,
+    rulesVersion = RULES.version - 1,
+  ) => {
+    await env.DB.prepare(
+      `INSERT INTO level_records
+         (player_id, level_id, best_stars, best_score, player_count, teammates, run_id, rules_version, achieved_at, fails)
+       VALUES (?1, ?2, ?3, ?4, 2, '[]', ?5, ?6, 100, 0)`,
+    )
+      .bind(p.id, levelId, stars, score, runId, rulesVersion)
+      .run();
+  };
+  const writeLevel = async (p: Player, levelId: string, stars: number, score: number) => {
+    const run: RunRecord = {
+      id: crypto.randomUUID(),
+      level: levelId,
+      crew: 2,
+      score: { stars, score },
+      endedAt: 2000,
+      players: [{ seat: 0, pid: p.id, keyHash: await sha256(p.key), mates: [] }],
+    };
+    await readOldBests(env.DB, run);
+    await writeRun(env.DB, run);
+    return run.id;
+  };
+  const rowOf = (p: Player, levelId: string) =>
+    env.DB.prepare('SELECT * FROM level_records WHERE player_id = ?1 AND level_id = ?2')
+      .bind(p.id, levelId)
+      .first();
+
+  it('改版前的紀錄照樣顯示，星星總數不變', async () => {
+    const p = await register();
+    await seedOld(p, '1-4', 2, 310, 'pre-1-4');
+    await seedOld(p, '2-5', 3, 520, 'pre-2-5');
+    const recs = await recordsOf(p);
+    expect(recs).toEqual([
+      { level: '1-4', stars: 2, score: 310, crew: 2, mates: [] },
+      { level: '2-5', stars: 3, score: 520, crew: 2, mates: [] },
+    ]);
+    const totalStars = recs.reduce((sum, r) => sum + r.stars, 0);
+    expect(totalStars).toBe(5);
+  });
+
+  it('新成績較差（星數較低，或同星分數較低），舊紀錄不變', async () => {
+    const p = await register();
+    await seedOld(p, '2-5', 2, 420, 'old-2-5');
+    await writeLevel(p, '2-5', 1, 999);
+    await writeLevel(p, '2-5', 2, 419);
+    await writeLevel(p, '2-5', 2, 420);
+    expect(await rowOf(p, '2-5')).toMatchObject({
+      level_id: '2-5',
+      best_stars: 2,
+      best_score: 420,
+      run_id: 'old-2-5',
+      rules_version: RULES.version - 1,
+    });
+  });
+
+  it('新成績較好（星數更高，或同星分數更高），紀錄更新且沿用同一個關卡編號', async () => {
+    const p = await register();
+    await seedOld(p, '2-5', 2, 420, 'old-2-5');
+    const higherScoreRun = await writeLevel(p, '2-5', 2, 460);
+    expect(await rowOf(p, '2-5')).toMatchObject({
+      level_id: '2-5',
+      best_stars: 2,
+      best_score: 460,
+      run_id: higherScoreRun,
+      rules_version: RULES.version,
+    });
+    const higherStarRun = await writeLevel(p, '2-5', 3, 410);
+    expect(await rowOf(p, '2-5')).toMatchObject({
+      level_id: '2-5',
+      best_stars: 3,
+      best_score: 410,
+      run_id: higherStarRun,
+      rules_version: RULES.version,
+    });
+    expect((await recordsOf(p)).map((r) => r.level)).toEqual(['2-5']);
+  });
+
+  it('訪客紀錄登入合併，每關保留最好的那筆', async () => {
+    const member = await register();
+    const guest = await register();
+    // 成員：1-4 較強（3★ 400）、2-5 較弱（1★ 250）
+    await seedOld(member, '1-4', 3, 400, 'm-1-4');
+    await seedOld(member, '2-5', 1, 250, 'm-2-5');
+    // 訪客：1-4 較弱（2★ 600）、2-5 較強（2★ 380）、另有 1-1（2★ 180）
+    await seedOld(guest, '1-4', 2, 600, 'g-1-4');
+    await seedOld(guest, '2-5', 2, 380, 'g-2-5');
+    await seedOld(guest, '1-1', 2, 180, 'g-1-1');
+
+    expect((await signIn(member, '舊星合併測試')).status).toBe(200);
+    expect((await signIn(guest, '舊星合併測試', true)).status).toBe(200);
+
+    const merged = await recordsOf(member);
+    expect(merged).toEqual([
+      { level: '1-1', stars: 2, score: 180, crew: 2, mates: [] },
+      { level: '1-4', stars: 3, score: 400, crew: 2, mates: [] },
+      { level: '2-5', stars: 2, score: 380, crew: 2, mates: [] },
+    ]);
+    expect(merged.reduce((sum, r) => sum + r.stars, 0)).toBe(7);
+  });
+});

@@ -33,6 +33,7 @@ import {
 import { coachSlot } from '../model/coach.ts';
 import { openingGuestWalkTicks, walkingIn } from '../model/guests.ts';
 import { alertPlaces, clearOfHud, payStripPlace, type StripAvoid } from '../model/hints.ts';
+import { bellBarBox } from '../model/hold.ts';
 import {
   type CallView,
   callView,
@@ -1395,6 +1396,7 @@ export class Overlay {
       ...(this.strip ? [this.strip] : []),
       ...hudBoxes(view.width, u, f.safe),
       ...(f.hold ? [f.hold] : []),
+      ...(f.level.bell ? [bellBarBox(view.width, u, f.safe)] : []),
       ...topNotes(f, view.width),
       ...coachNotes(f, f.view),
       ...this.badges(f),

@@ -179,26 +179,35 @@ export function Hud({ store, session, room }: Props) {
           aria-live="polite"
         >
           {bell.ringing ? (
-            <b>
-              打鐘了！拿到 {bell.got}／流失 {bell.lost}
-            </b>
+            <>
+              <b class="bell-title">打鐘了！</b>
+              <small>
+                拿到 {bell.got}／流失 {bell.lost}
+              </small>
+            </>
           ) : bell.active ? (
             <>
-              <b class="bell-title">上課鐘 {clock(bell.seconds)}</b>
-              <span class="bell-track">
-                <i style={{ width: `${Math.round((1 - bell.progress) * 100)}%` }} />
-              </span>
+              <div class="bell-row">
+                <b class="bell-title">上課鐘 {clock(bell.seconds)}</b>
+                <span class="bell-track">
+                  <i style={{ width: `${Math.round((1 - bell.progress) * 100)}%` }} />
+                </span>
+              </div>
               <small>
                 學生 {bell.students} · 攤位 {bell.stall}/{bell.cap}
               </small>
             </>
           ) : (
-            <small>
-              {bell.seconds > 0 && bell.wave < (level.bell?.atSec.length ?? 0)
-                ? `上課鐘 ${clock(bell.seconds)} 後`
-                : '上課鐘已打完'}{' '}
-              · 攤位 {bell.stall}/{bell.cap} · 備餐 {bell.prep}
-            </small>
+            <>
+              <b class="bell-title">
+                {bell.seconds > 0 && bell.wave < (level.bell?.atSec.length ?? 0)
+                  ? `上課鐘 ${clock(bell.seconds)} 後`
+                  : '上課鐘已打完'}
+              </b>
+              <small>
+                攤位 {bell.stall}/{bell.cap} · 備餐 {bell.prep}
+              </small>
+            </>
           )}
         </div>
       )}

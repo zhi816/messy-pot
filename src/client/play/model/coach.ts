@@ -3,7 +3,7 @@ import type { LevelDef, LevelMap, ScreenRect } from '../../../shared/levels/type
 import { asksOf, planBubbles, type Sight, sceneryOf } from './bubble-plan.ts';
 import { type Box, BUBBLE, cover, faceOf, framed, hudBoxes } from './bubbles.ts';
 import { alertPlaces } from './hints.ts';
-import { cameraSafe, holdKeep } from './hold.ts';
+import { bellBarBox, cameraSafe, holdKeep } from './hold.ts';
 import { createScreenLayout } from './screens.ts';
 import { standsIn, wholeMap } from './seats.ts';
 import {
@@ -98,7 +98,11 @@ export function coachScene(
   const map: LevelMap = parseLevel(level);
   const { w, h } = map.grid;
   const layout = createScreenLayout(level, map);
-  const hard: Box[] = [...hudBoxes(width, u, safe), holdKeep(level, { width, height }, u, safe)];
+  const hard: Box[] = [
+    ...hudBoxes(width, u, safe),
+    holdKeep(level, { width, height }, u, safe),
+    ...(level.bell ? [bellBarBox(width, u, safe)] : []),
+  ];
   // 雙畫面關：另一區的邊緣提示那一排也讓開（問題 53），換區提示不疊在門邊指示上
   if (layout.split) {
     const edges = layout.split.axis === 'y' ? (['top', 'bottom'] as const) : (['left', 'right'] as const);

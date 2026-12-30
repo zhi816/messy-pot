@@ -2173,17 +2173,16 @@ main.today {
 }
 .bell-bar {
   position: absolute;
-  top: 0.7rem;
-  left: 10.6rem;
-  right: 16.2rem;
-  margin-inline: auto;
-  width: fit-content;
-  max-width: calc(100% - 26.8rem);
+  top: calc(0.6rem + var(--hit) + 0.9rem);
+  right: calc(0.6rem + var(--hit) + max(0.8rem, 8px));
+  width: 12rem;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.85rem;
-  border-radius: 1.6rem;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 1.2rem;
   background: rgb(255 253 247 / 0.94);
   border: 0.2rem solid var(--cream-edge);
   box-shadow: var(--shadow);
@@ -2193,6 +2192,13 @@ main.today {
   white-space: nowrap;
   pointer-events: none;
   z-index: 4;
+}
+.bell-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
 }
 .bell-bar.on {
   border-color: var(--yolk);
@@ -2210,17 +2216,20 @@ main.today {
   color: var(--enamel);
 }
 .bell-bar b {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
+  line-height: 1.35rem;
   font-weight: 900;
 }
 .bell-bar small {
   font-size: 1.1rem;
+  line-height: 1.3rem;
   font-weight: 700;
 }
 .bell-track {
   display: inline-block;
-  width: 4.2rem;
-  height: 0.7rem;
+  width: 2.8rem;
+  flex: 0 0 2.8rem;
+  height: 0.65rem;
   border-radius: 0.4rem;
   background: var(--cream-2);
   overflow: hidden;
