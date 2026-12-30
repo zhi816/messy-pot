@@ -78,6 +78,8 @@ export interface SeatingDef {
   merge: false;
   host?: readonly (readonly [number, number])[];
   groups?: Readonly<Record<string, number>>;
+  /** 依遊玩人數覆蓋客人組合比例（沒寫則沿用 groups） */
+  groupsByCrew?: Readonly<Record<string, Readonly<Record<string, number>>>>;
   queueMax?: number;
   maxGroups?: readonly number[];
   fitTipBonus?: number;
@@ -103,11 +105,19 @@ export interface StockDef {
   pairs: readonly StockPairDef[];
 }
 
+/** 耐心秒數設定：單一數字（全部人數共用），或依人數覆蓋 */
+export type PatienceVal = number | Readonly<Record<string, number>>;
+
 /** 關卡自訂模擬節奏（覆蓋預設公式；只在有寫的關卡生效） */
 export interface SimConfigDef {
   levelSec: number;
   arrivalIntervalSec: Readonly<Record<string, number>>;
-  patienceSec: number;
+  /** 一般／內用耐心秒數 */
+  patienceSec: PatienceVal;
+  /** 外帶窗口耐心秒數（沒寫則沿用 patienceSec） */
+  windowPatienceSec?: PatienceVal;
+  /** 路邊機車耐心秒數（沒寫則沿用 patienceSec） */
+  curbPatienceSec?: PatienceVal;
   eatSec?: number;
 }
 

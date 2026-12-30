@@ -6,7 +6,7 @@ import { parseLevel } from '../../src/shared/levels/parse.ts';
 import { recipeOf } from '../../src/shared/recipes.ts';
 import { Game } from '../../src/shared/sim/game.ts';
 import { boxItem } from '../../src/shared/sim/kitchen.ts';
-import { priceOfOrder, round5, tipFor } from '../../src/shared/sim/orders.ts';
+import { priceOfOrder, round5, simPatience, tipFor } from '../../src/shared/sim/orders.ts';
 import { RULES } from '../../src/shared/sim/rules.ts';
 import type {
   HostGroupWire,
@@ -60,7 +60,7 @@ function pushHostGroup(b: Bench, gid: number, sz: number, slot = 0, dishes?: str
     nextGroupId: number;
     tick: number;
   };
-  const pat = Math.round((b.game.level.sim?.patienceSec ?? 105) * (sz === 1 ? 1.4 : 1) * TICK_HZ);
+  const pat = Math.round(simPatience(b.game.level.sim?.patienceSec, 1, 105) * (sz === 1 ? 1.4 : 1) * TICK_HZ);
   g.hostQueue.push({
     gid,
     sz,
@@ -95,6 +95,12 @@ describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題�
     expect(lv.tables?.map((t) => t.seats)).toEqual([6, 4, 4, 2, 2, 2, 1, 1]);
     expect(lv.tables?.reduce((s, t) => s + (t.seats ?? 0), 0)).toBe(22);
     expect(lv.seating?.groups).toEqual({ '1': 0.25, '2': 0.4, '4': 0.25, '6': 0.1 });
+    expect(lv.seating?.groupsByCrew).toEqual({
+      '1': { '1': 0.6, '2': 0.4 },
+      '2': { '1': 0.45, '2': 0.55 },
+      '3': { '1': 0.35, '2': 0.45, '4': 0.2 },
+      '4': { '1': 0.25, '2': 0.4, '4': 0.25, '6': 0.1 },
+    });
     expect(lv.seating?.maxGroups).toEqual([6, 8, 11, 12]);
     expect(lv.seating?.queueMax).toBe(4);
     expect(lv.seating?.fitTipBonus).toBe(0.6);
@@ -106,15 +112,15 @@ describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題�
     });
     expect(lv.sim).toEqual({
       levelSec: 240,
-      arrivalIntervalSec: { '1': 24, '2': 14, '3': 10, '4': 7.5 },
+      arrivalIntervalSec: { '1': 26, '2': 20, '3': 14, '4': 9.5 },
       patienceSec: 105,
       eatSec: 65,
     });
     expect(lv.stars).toEqual({
-      '1': [125, 195, 330],
-      '2': [225, 380, 585],
-      '3': [385, 595, 825],
-      '4': [500, 820, 1020],
+      '1': [70, 150, 285],
+      '2': [135, 335, 525],
+      '3': [320, 575, 785],
+      '4': [445, 780, 1000],
     });
 
     // 工作站存在且配對正確（新地圖冷藏櫃移到 [9,0]）

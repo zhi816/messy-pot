@@ -59,6 +59,7 @@
 | [69](#問題-69) | 5-1 第三位客人的泡泡被推太遠，像是隔壁的 | 已修好，等部署（0.1.5.3，含備用結帳泡泡不整顆重疊） | Grok | 有（20 張滿座對照圖） |
 | [70](#問題-70) | 自助餐客人多的時候，拿到餐走回座位超快 | 已修好，等部署（0.1.5.3） | Grok | 無 |
 | [71](#問題-71) | 667×325 三枚跨區提示膠囊貼到右上計時卡 | 已修好，等部署（0.1.5.3） | Muse | 有（試玩報告 5-6 實拍） |
+| [74](#問題-74) | 出餐後用碗裝的菜被還成盤子（1-1、1-2 無水槽最後拿不到碗） | 已修（`antigravity/redesign-basic`，待審查） | Antigravity | 無（玩法） |
 
 ## 怎麼用
 
@@ -421,3 +422,9 @@
 應該：膠囊整排讓開分數卡和計時卡，留一小段間距；「客人叫你收錢」提示同時出現也不能互相蓋。
 原因：`alertPlaces` 上緣整排只置中，沒有避開右上計時卡，三枚寬膠囊置中後右緣壓進計時卡。
 狀態：**已上線，等宇確認（0.1.5.3）**。整排夾進分數卡與計時卡之間的空檔，塞不下就移到 HUD 下方；測試 `tests/unit/play/hints.test.ts`（修前蓋計時卡失敗、修後通過，含三膠囊＋收錢提示同時出現），REGRESSION 第 71 列已守。真手機未試。
+
+## 問題 74
+**出餐後用碗裝的菜被還成盤子，1-1、1-2 無水槽時碗會越出越少**（Claude 2026-12-30 審查 `antigravity/redesign-basic` 發現；註：`origin/claude/multi-ai-handoff` 已使用編號 72、73）
+應該：出餐、放備餐檯、放攤位架時記住手上是不是碗（`chef.hold.k === 'bowl'`）；不用洗的關卡直接 `cleanBowls++`，要洗的關卡經 `returningBowls` → `toSink(1, 1)` 進髒碗。
+原因：`src/shared/sim/game.ts` 的 `serve()`、`visitPrep()`、`visitStall()` 一律執行 `this.kitchen.clean++` 或 `this.returning`（只呼叫 `toSink(1)` 沒帶 `bowls = 1`）。
+狀態：**已修（`antigravity/redesign-basic`，待審查）**。測試見 `tests/unit/redesign-basic.test.ts`（1-1、1-2 連續出 20 碗餛飩湯碗數守恆，及要洗關卡經 `returningBowls` 回到 `dirtyBowls`），REGRESSION 第 74 列已守。

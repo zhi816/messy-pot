@@ -227,7 +227,9 @@ def generated(m):
         out = {'rulesVersion': CFG['rulesVersion'], 'levelSec': sim['levelSec'], 'players': old_players}
         wr = {r: work_recipe(m, r) for o in m.lv['orderCycle'] for r in o}
         out['workSec'] = {r: round(w, 3) for r, w in wr.items()}
-        out['patienceSec'] = [sim['patienceSec']] * len(m.lv['orderCycle'])
+        pat = sim['patienceSec']
+        pat_val = pat.get('2', next(iter(pat.values()))) if isinstance(pat, dict) else pat
+        out['patienceSec'] = [pat_val] * len(m.lv['orderCycle'])
         return out
     out = {'rulesVersion': CFG['rulesVersion'], 'levelSec': STAGE[m.lv['index']]['levelSec'], 'players': {}}
     for n in range(1, CFG['maxPlayers'] + 1):

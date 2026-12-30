@@ -25,7 +25,7 @@
   "orderCycle": [["soy-milk"], ["black-tea"], ["sandwich"], ["rice-ball"], ["egg-crepe"], ["radish-cake"]],
   "bell": {"prep": [[4, 4]], "stall": [[11, 3], [12, 3]], "atSec": [110, 225], "countdownSec": 40, "stallItems": ["rice-ball", "soy-milk", "sandwich"], "wave": [3, 5, 7, 10], "stallCap": 6, "carryMax": 3, "gate": [16, 4], "queue": [[13, 3], [14, 3], [15, 3], [15, 4], [14, 4], [13, 4], [13, 5], [14, 5], [15, 5], [14, 6]]},
   "soloRelief": true,
-  "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 36, "2": 26, "3": 18, "4": 12}, "patienceSec": 80},
+  "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 38, "2": 25, "3": 16.5, "4": 12}, "patienceSec": {"1": 110, "2": 80, "3": 80, "4": 80}},
   "lane": [[8, 8], [1, 8]],
   "stand": [[1, 8], [2.6, 8], [4.2, 8], [5.8, 8], [7.4, 8]],
   "teaches": "上課鐘倒數，學生一波衝來，要先做好一批搬到攤位。四人：兩人做餐、一人搬貨顧攤位、一人顧店面客人。差別：有時間壓力的「預先備貨」。",
@@ -33,10 +33,10 @@
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 36, "orders": 7, "fullScore": 320, "stars": [110, 190, 360]},
-      "2": {"intervalSec": 26, "orders": 10, "fullScore": 585, "stars": [200, 370, 660]},
-      "3": {"intervalSec": 18, "orders": 14, "fullScore": 860, "stars": [260, 480, 805]},
-      "4": {"intervalSec": 12, "orders": 20, "fullScore": 1230, "stars": [370, 680, 1115]}
+      "1": {"intervalSec": 36, "orders": 7, "fullScore": 320, "stars": [90, 260, 400]},
+      "2": {"intervalSec": 26, "orders": 10, "fullScore": 585, "stars": [245, 545, 795]},
+      "3": {"intervalSec": 18, "orders": 14, "fullScore": 860, "stars": [320, 705, 925]},
+      "4": {"intervalSec": 12, "orders": 20, "fullScore": 1230, "stars": [635, 995, 1275]}
     },
     "workSec": {"soy-milk": 3.819, "black-tea": 3.819, "sandwich": 22.229, "rice-ball": 15.581, "egg-crepe": 24.752, "radish-cake": 17.886},
     "patienceSec": [80, 80, 80, 80, 80, 80]

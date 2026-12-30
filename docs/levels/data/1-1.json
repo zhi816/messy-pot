@@ -20,7 +20,7 @@
   "drinks": {"L": "winter-melon-tea"},
   "orderCycle": [["winter-melon-tea"], ["wonton-soup"]],
   "seating": {"mode": "auto", "merge": false, "groups": {"1": 1}},
-  "sim": {"levelSec": 180, "arrivalIntervalSec": {"1": 26, "2": 14, "3": 7.5, "4": 6}, "patienceSec": 60},
+  "sim": {"levelSec": 180, "arrivalIntervalSec": {"1": 20, "2": 8.7, "3": 5.5, "4": 4.2}, "patienceSec": {"1": 80, "2": 70, "3": 60, "4": 60}},
   "service": "counter",
   "tutorial": true,
   "lane": [[10, 5], [10, 1], [8, 1]],
@@ -29,12 +29,12 @@
     "rulesVersion": 6,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 26, "orders": 0, "fullScore": 275, "stars": [70, 125, 205]},
-      "2": {"intervalSec": 14, "orders": 0, "fullScore": 535, "stars": [95, 175, 285]},
-      "3": {"intervalSec": 7.5, "orders": 0, "fullScore": 985, "stars": [125, 225, 365]},
-      "4": {"intervalSec": 6, "orders": 0, "fullScore": 1250, "stars": [160, 290, 470]}
+      "1": {"intervalSec": 26, "orders": 0, "fullScore": 275, "stars": [75, 180, 315]},
+      "2": {"intervalSec": 14, "orders": 0, "fullScore": 535, "stars": [215, 525, 675]},
+      "3": {"intervalSec": 7.5, "orders": 0, "fullScore": 985, "stars": [360, 750, 840]},
+      "4": {"intervalSec": 6, "orders": 0, "fullScore": 1250, "stars": [550, 1025, 1150]}
     },
     "workSec": {"winter-melon-tea": 1.724, "wonton-soup": 20.657},
-    "patienceSec": [60, 60]
+    "patienceSec": [70, 70]
   }
 }

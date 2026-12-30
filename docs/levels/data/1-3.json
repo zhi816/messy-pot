@@ -24,16 +24,16 @@
   "tables": [{"kind": "round", "at": [6, 1], "size": [1, 1], "seats": 2}, {"kind": "round", "at": [2, 4], "size": [1, 1], "seats": 2}, {"kind": "round", "at": [10, 4], "size": [1, 1], "seats": 2}],
   "seating": {"mode": "auto", "merge": false, "maxGroups": [2, 3, 3, 4], "groups": {"2": 1}, "queueMax": 2},
   "stock": {"start": 3, "cap": 3, "soloStart": 6, "soloCap": 6, "perBox": 3, "pairs": [{"station": [2, 0], "item": "cucumber-salad", "supply": [1, 7]}, {"station": [9, 0], "item": "winter-melon-tea", "supply": [12, 4]}]},
-  "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 34, "2": 20, "3": 15, "4": 12}, "patienceSec": 95},
+  "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 36, "2": 20, "3": 13, "4": 10}, "patienceSec": 95},
   "service": "table",
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 34, "orders": 0, "fullScore": 325, "stars": [60, 135, 245]},
-      "2": {"intervalSec": 20, "orders": 0, "fullScore": 615, "stars": [145, 265, 450]},
-      "3": {"intervalSec": 15, "orders": 0, "fullScore": 885, "stars": [215, 390, 645]},
-      "4": {"intervalSec": 12, "orders": 0, "fullScore": 1110, "stars": [295, 535, 875]}
+      "1": {"intervalSec": 34, "orders": 0, "fullScore": 325, "stars": [50, 160, 315]},
+      "2": {"intervalSec": 20, "orders": 0, "fullScore": 615, "stars": [165, 365, 635]},
+      "3": {"intervalSec": 15, "orders": 0, "fullScore": 885, "stars": [290, 580, 900]},
+      "4": {"intervalSec": 12, "orders": 0, "fullScore": 1110, "stars": [410, 745, 1030]}
     },
     "workSec": {"winter-melon-tea": 7.987, "wonton-soup": 32.168, "cucumber-salad": 26.416, "dry-noodles": 33.74},
     "patienceSec": [95, 95, 95, 95]

@@ -24,6 +24,7 @@ import { cookTicks } from './cooking.ts';
 import { cleanStack, Kitchen, type StationState } from './kitchen.ts';
 import {
   cycleOf,
+  groupsForCrew,
   isEvery,
   type LevelPlan,
   lastCallTicks,
@@ -34,6 +35,7 @@ import {
   planLevel,
   priceOfOrder,
   round5,
+  simPatience,
   starsFor,
   tipFor,
 } from './orders.ts';
@@ -236,7 +238,7 @@ interface BellActiveState {
 }
 
 /** 存檔欄位有變就加一；舊格式的局會放棄，不會載入到一半才壞 */
-const SAVE_VERSION = 12;
+const SAVE_VERSION = 13;
 
 export interface GameSave {
   v: typeof SAVE_VERSION;
@@ -285,8 +287,9 @@ export interface GameSave {
   short: Record<string, number>;
   /** 人數不足從哪個 tick 開始 */
   shortSince: number | null;
-  /** 用過的容器回到水槽的 tick */
+  /** 用過的容器回到水槽的 tick（returningBowls 為其中的碗） */
   returning: number[];
+  returningBowls?: number[];
   idleSince: number | null;
   terrain: TerrainWire;
   /** 半場變化發生了沒 */
@@ -370,6 +373,7 @@ export class Game {
   private portions = 0;
   private missed = 0;
   private returning: number[] = [];
+  private returningBowls: number[] = [];
   private events: GameEvent[] = [];
   private idleSince: number | null = null;
   private ground: TerrainWire;
@@ -760,9 +764,13 @@ export class Game {
       return;
     }
     const plated = chef.hold.t === 'plate';
+    const isBowl = chef.hold.t === 'plate' && chef.hold.k === 'bowl';
     this.prepItems.push(dish);
     chef.hold = null;
-    if (plated && !(this.level.wash && REUSABLE[this.level.container])) this.kitchen.clean++;
+    if (plated && !(this.level.wash && REUSABLE[this.level.container])) {
+      if (isBowl) this.kitchen.cleanBowls++;
+      else this.kitchen.clean++;
+    }
     this.emit('put', { p: dish }, at);
   }
 
@@ -798,9 +806,13 @@ export class Game {
       return;
     }
     const plated = chef.hold.t === 'plate';
+    const isBowl = chef.hold.t === 'plate' && chef.hold.k === 'bowl';
     this.stallItems.push(dish);
     chef.hold = null;
-    if (plated && !(this.level.wash && REUSABLE[this.level.container])) this.kitchen.clean++;
+    if (plated && !(this.level.wash && REUSABLE[this.level.container])) {
+      if (isBowl) this.kitchen.cleanBowls++;
+      else this.kitchen.clean++;
+    }
     this.emit('stock', { r: dish, n: this.stallItems.length, cap: bell.stallCap }, at);
   }
 
@@ -945,12 +957,19 @@ export class Game {
       return;
     }
     const plated = chef.hold?.t === 'plate';
+    const isBowl = chef.hold?.t === 'plate' && chef.hold.k === 'bowl';
     chef.hold = null;
     this.deliver(order, dish, chef, station);
     if (!plated) return;
-    // 紙袋、披薩盒和不用洗的容器：直接補回架上。要洗的過一下才回到水槽
-    if (this.level.wash && REUSABLE[this.level.container]) this.returning.push(this.tick + RULES.returnTicks);
-    else this.kitchen.clean++;
+    // 紙袋、披薩盒和不用洗的容器：直接補回架上（碗回碗架、盤回盤架）。要洗的過一下才回到水槽並區分碗盤
+    if (this.level.wash && REUSABLE[this.level.container]) {
+      if (isBowl) this.returningBowls.push(this.tick + RULES.returnTicks);
+      else this.returning.push(this.tick + RULES.returnTicks);
+    } else if (isBowl) {
+      this.kitchen.cleanBowls++;
+    } else {
+      this.kitchen.clean++;
+    }
   }
 
   /** 還差這道菜的單裡，剩餘耐心最少的 */
@@ -1968,6 +1987,10 @@ export class Game {
       this.returning.shift();
       this.kitchen.toSink(1);
     }
+    while (this.returningBowls.length > 0 && this.tick >= this.returningBowls[0]!) {
+      this.returningBowls.shift();
+      this.kitchen.toSink(1, 1);
+    }
   }
 
   private get online(): number {
@@ -2155,7 +2178,8 @@ export class Game {
   /** 帶位模式：候位耐心倒數、出新客組、1 人組自動坐空的 1 人桌 */
   private stepSeating(): void {
     const seating = this.level.seating;
-    if (seating?.mode !== 'player' || !seating.host?.length || !seating.groups) return;
+    const groupWeights = groupsForCrew(seating, this.crew);
+    if (seating?.mode !== 'player' || !seating.host?.length || !groupWeights) return;
     const queueMax = seating.queueMax ?? 0;
     const maxGroupsList = seating.maxGroups ?? [];
     const queuePatience = seating.queuePatience ?? {};
@@ -2194,7 +2218,7 @@ export class Game {
     }
 
     const soloRelief = this.level.soloRelief === true && this.crew === 1;
-    let sz = this.drawGroupSize(seating.groups, soloRelief);
+    let sz = this.drawGroupSize(groupWeights, soloRelief);
     // 6 人組同時最多 1 組；6 人桌有人時改出 4 人組
     if (sz >= 6) {
       const sixPresent = this.hostQueue.some((g) => g.sz >= 6) || this.seatedGroups.some((g) => g.sz >= 6);
@@ -2213,7 +2237,7 @@ export class Game {
       { length: dishCount },
       () => cycle[Math.floor(this.nextRand() * cycle.length)]![0]!,
     );
-    const basePat = this.level.sim?.patienceSec ?? 105;
+    const basePat = simPatience(this.level.sim?.patienceSec, this.crew, 105);
     const patMul =
       (soloRelief ? 1.3 : 1) * (sz === 1 ? (queuePatience['1'] ?? 1.4) : (queuePatience.other ?? 1));
     const n = Math.round(basePat * patMul * TICK_HZ);
@@ -2425,12 +2449,14 @@ export class Game {
     // 自己夾菜的店要先給空盤；只喝飲料或不用盤子的店直接開始想
     const needsPlate =
       isBuffet && Boolean(this.level.guestPlate) && r.some((d) => recipeOf(d).container !== null);
+    const channel =
+      stand !== undefined || (this.tables.length === 0 && this.level.window) ? 'window' : 'dine';
     const n = Math.round(
       (needsPlate
         ? RULES.selfServe.plateSec *
           RULES.stage(this.level.index).patienceFactor *
           (hurry ? RULES.hurryFactor : 1)
-        : patienceSeconds(orderWork(this.level, r), this.level, hurry, this.crew)) * TICK_HZ,
+        : patienceSeconds(orderWork(this.level, r), this.level, hurry, this.crew, channel)) * TICK_HZ,
     );
     const named = this.callsNext(now);
     const seat = at ? this.map.byId.get(at) : undefined;
@@ -2507,6 +2533,41 @@ export class Game {
     return total > 0 && r < flow.dine / total ? 'dine' : 'window';
   }
 
+  /** 決定性抽出客組大小（不消耗 rng，讓客滿 break 時下一 tick 結果一致） */
+  private drawGroupSizeByHash(orderIdx: number, weights: Readonly<Record<string, number>>): number {
+    const entries = Object.entries(weights).map(([k, w]) => [Number(k), w] as const);
+    const total = entries.reduce((sum, [, w]) => sum + w, 0);
+    let h = (this.seed ^ Math.imul(orderIdx + 1, 0x85ebca6b) ^ 0x4b1d5a39) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0xc2b2ae35) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 0x27d4eb2f) >>> 0;
+    let r = (((h ^ (h >>> 16)) >>> 0) / 4294967296) * total;
+    for (const [sz, w] of entries) {
+      r -= w;
+      if (r <= 0) return sz;
+    }
+    return entries[entries.length - 1]![0];
+  }
+
+  /** 自動／自行入座：挑坐得下的最小空桌（避開整桌預訂桌，同大輪流） */
+  private pickFreeTableForGroup(sz: number, orderIdx: number): { tid: number; chairs: Station[] } | null {
+    const tables = this.level.tables ?? [];
+    const n = tables.length;
+    const kept = this.party.now?.table;
+    const cands: { tid: number; seats: number; chairs: Station[]; order: number }[] = [];
+    for (let tid = 0; tid < n; tid++) {
+      if (kept !== undefined && tid === kept) continue;
+      if (this.tableStatus(tid) !== 'free') continue;
+      const chairs = this.chairsOfTable(tid);
+      if (chairs.length === 0) continue;
+      const seats = tables[tid]!.seats ?? chairs.length;
+      if (seats < sz) continue;
+      cands.push({ tid, seats, chairs, order: (tid - (orderIdx % n) + n) % n });
+    }
+    cands.sort((a, b) => a.seats - b.seats || a.order - b.order);
+    const best = cands[0];
+    return best ? { tid: best.tid, chairs: best.chairs } : null;
+  }
+
   /** 到時間就開門或入座；滿了就延後，不跳過；場上太空就提早來 */
   private releaseOrders(): void {
     const q = this.queue;
@@ -2521,37 +2582,63 @@ export class Game {
     if (this.tooLate(now)) return;
     const useEntrance = this.hasEntrance;
     const rate = this.shorthanded ? RULES.power(this.pace) / RULES.power(this.crew) : 1;
+    const groupWeights = !this.isPlayerSeating ? groupsForCrew(this.level.seating, this.crew) : undefined;
+    const maxTableSeats = (this.level.tables ?? []).reduce(
+      (m, t, tid) => Math.max(m, t.seats ?? this.chairsOfTable(tid).length),
+      0,
+    );
     const maxTableGroups =
       !this.isPlayerSeating && this.level.seating?.maxGroups?.length
         ? (this.level.seating.maxGroups[
             Math.min(Math.max(this.pace, 1), this.level.seating.maxGroups.length) - 1
           ] ?? Number.POSITIVE_INFINITY)
         : Number.POSITIVE_INFINITY;
-    while (q.next < this.plan.at.length && this.orders.length + this.arrivals.length < this.guestLimit()) {
+    const bypassLimit = Boolean(this.level.flow || groupWeights);
+    while (
+      q.next < this.plan.at.length &&
+      (bypassLimit || this.orders.length + this.arrivals.length < this.guestLimit())
+    ) {
       let seat: Station | null = null;
+      let groupSeats: Station[] | null = null;
       let stand: number | undefined;
       if (this.level.flow) {
         const want = this.flowChoice(q.next);
         if (want === 'dine') {
-          if (this.occupiedTableCount() < maxTableGroups) seat = this.freeTable(q.next);
-          if (!seat) stand = this.freeStand();
-        } else {
-          stand = this.freeStand();
-          if (stand === undefined && this.occupiedTableCount() < maxTableGroups)
+          if (this.occupiedTableCount() >= maxTableGroups) break;
+          if (groupWeights && maxTableSeats > 0) {
+            const sz = Math.min(this.drawGroupSizeByHash(q.next, groupWeights), maxTableSeats);
+            const picked = this.pickFreeTableForGroup(sz, q.next);
+            if (!picked) break;
+            groupSeats = picked.chairs.slice(0, sz);
+            seat = groupSeats[0]!;
+          } else {
             seat = this.freeTable(q.next);
+            if (!seat) break;
+          }
+        } else {
+          // 窗口站滿就在外面等窗口空出來，不改坐內用桌
+          stand = this.freeStand();
+          if (stand === undefined) break;
         }
-        if (!seat && stand === undefined) break;
       } else if (this.tables.length > 0) {
         if (this.occupiedTableCount() >= maxTableGroups) break;
-        seat = this.freeTable(q.next);
-        if (!seat) break; // 客滿：等有人收桌子
+        if (groupWeights && maxTableSeats > 0) {
+          const sz = Math.min(this.drawGroupSizeByHash(q.next, groupWeights), maxTableSeats);
+          const picked = this.pickFreeTableForGroup(sz, q.next);
+          if (!picked) break;
+          groupSeats = picked.chairs.slice(0, sz);
+          seat = groupSeats[0]!;
+        } else {
+          seat = this.freeTable(q.next);
+          if (!seat) break; // 客滿：等有人收桌子
+        }
       } else {
         stand = this.freeStand();
         if (this.level.stand && stand === undefined) break;
       }
 
       const due = this.plan.at[q.next]! + q.shift;
-      const again = seat !== null && this.kitchen.at(seat.id).again === true;
+      const again = !groupSeats && seat !== null && this.kitchen.at(seat.id).again === true;
       const instant = !useEntrance || again || (this.tick === 0 && due === 0);
 
       if (instant) {
@@ -2559,13 +2646,21 @@ export class Game {
           now >= this.plan.prepTicks && q.lowSince !== null && this.tick - q.lowSince >= RULES.refillTicks;
         if (due > now && !early) break;
         if (due > now) q.shift -= due - now; // 後面的單跟著往前移
-        const id = q.next++;
+        const slotIdx = q.next++;
         if (early) q.lowSince = this.tick;
-        this.seatGuest(id, seat?.id, stand);
+        if (groupSeats) {
+          groupSeats.forEach((ch, m) => {
+            this.seatGuest(slotIdx * 10 + m, ch.id, undefined);
+          });
+        } else {
+          this.seatGuest(bypassLimit ? slotIdx * 10 : slotIdx, seat?.id, stand);
+        }
         continue;
       }
 
-      const walk = this.guestEntranceTicks(seat, stand);
+      const walk = groupSeats
+        ? Math.max(...groupSeats.map((ch) => this.guestEntranceTicks(ch, undefined)))
+        : this.guestEntranceTicks(seat, stand);
       const schedSeat = this.start + due;
       const schedETA = this.tick + (schedSeat - this.tick) / rate;
       const schedOpen = schedETA - walk;
@@ -2588,25 +2683,37 @@ export class Game {
       // 最後 30 秒內不再開門迎客（ENTRANCE.md §3）
       if (this.tooLate(actualSeat - this.start)) break;
       if (isEarly) q.shift -= Math.max(0, schedSeat - actualSeat);
-      const id = q.next++;
-      this.arrivals.push({
-        id,
-        ...(seat ? { at: seat.id } : {}),
-        ...(stand !== undefined ? { stand } : {}),
-        open: this.tick,
-        seat: actualSeat,
-      });
-      this.emit(
-        'guest',
-        {
+      const slotIdx = q.next++;
+      if (groupSeats) {
+        groupSeats.forEach((ch, m) => {
+          const chWalk = this.guestEntranceTicks(ch, undefined);
+          const open = this.tick + m * 8;
+          const arrive = Math.max(actualSeat + m * 8, open + chWalk);
+          const id = slotIdx * 10 + m;
+          this.arrivals.push({ id, at: ch.id, open, seat: arrive });
+          this.emit('guest', { id, at: ch.id, open, seat: arrive }, { id: ch.id });
+        });
+      } else {
+        const id = bypassLimit ? slotIdx * 10 : slotIdx;
+        this.arrivals.push({
           id,
           ...(seat ? { at: seat.id } : {}),
           ...(stand !== undefined ? { stand } : {}),
           open: this.tick,
           seat: actualSeat,
-        },
-        seat ? { id: seat.id } : {},
-      );
+        });
+        this.emit(
+          'guest',
+          {
+            id,
+            ...(seat ? { at: seat.id } : {}),
+            ...(stand !== undefined ? { stand } : {}),
+            open: this.tick,
+            seat: actualSeat,
+          },
+          seat ? { id: seat.id } : {},
+        );
+      }
       if (this.orders.length + this.arrivals.length >= RULES.opening(this.pace)) q.lowSince = null;
       else if (isEarly) q.lowSince = actualSeat;
     }
@@ -2956,6 +3063,7 @@ export class Game {
       portions: this.portions,
       missed: this.missed,
       returning: this.returning,
+      ...(this.returningBowls.length > 0 ? { returningBowls: this.returningBowls } : {}),
       idleSince: this.idleSince,
       terrain: this.ground,
       half: this.kitchen.halved,
@@ -2988,6 +3096,7 @@ export class Game {
     game.portions = d.portions ?? d.served;
     game.missed = d.missed;
     game.returning = d.returning;
+    game.returningBowls = d.returningBowls ?? [];
     game.idleSince = d.idleSince;
     game.kitchen.halved = d.half;
     game.kitchen.clean = d.clean;

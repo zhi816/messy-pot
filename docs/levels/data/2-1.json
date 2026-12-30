@@ -21,7 +21,7 @@
   "drinks": {"L": "soy-milk"},
   "orderCycle": [["soy-milk"], ["sandwich"]],
   "seating": {"mode": "self", "merge": false},
-  "sim": {"levelSec": 180, "arrivalIntervalSec": {"1": 26, "2": 12, "3": 7, "4": 5.5}, "patienceSec": 55},
+  "sim": {"levelSec": 180, "arrivalIntervalSec": {"1": 18, "2": 7.5, "3": 5, "4": 3.7}, "patienceSec": {"1": 75, "2": 65, "3": 55, "4": 55}, "windowPatienceSec": {"1": 75, "2": 65, "3": 55, "4": 55}},
   "service": "counter",
   "tutorial": true,
   "lane": [[12, 6], [2, 6]],
@@ -30,12 +30,12 @@
     "rulesVersion": 6,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 26, "orders": 0, "fullScore": 280, "stars": [75, 135, 245]},
-      "2": {"intervalSec": 12, "orders": 0, "fullScore": 635, "stars": [175, 315, 520]},
-      "3": {"intervalSec": 7, "orders": 0, "fullScore": 1085, "stars": [255, 465, 755]},
-      "4": {"intervalSec": 5.5, "orders": 0, "fullScore": 1390, "stars": [340, 620, 1000]}
+      "1": {"intervalSec": 26, "orders": 0, "fullScore": 280, "stars": [80, 170, 315]},
+      "2": {"intervalSec": 12, "orders": 0, "fullScore": 635, "stars": [215, 500, 660]},
+      "3": {"intervalSec": 7, "orders": 0, "fullScore": 1085, "stars": [375, 775, 945]},
+      "4": {"intervalSec": 5.5, "orders": 0, "fullScore": 1390, "stars": [560, 1060, 1210]}
     },
     "workSec": {"soy-milk": 3.819, "sandwich": 19.61},
-    "patienceSec": [55, 55]
+    "patienceSec": [65, 65]
   }
 }
