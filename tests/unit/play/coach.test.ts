@@ -127,8 +127,8 @@ describe('雙畫面關的換區提示不擋工作檯和門墊（試玩問題 53�
         const u = Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
         const slot = coachSlot(level, w, h, u, NONE);
         const { hard, bottom } = coachScene(level, w, h, u, NONE);
-        // 1-5／1-6 為定案 16×8 密集桌區且測試同時預留上下各 5 顆邊緣提示，無完全零重疊空格；食譜欄底緣照舊嚴驗，其餘關卡全嚴驗
-        const packedDual = ['1-5', '1-6'].includes(level.id);
+        // 1-4／1-5／1-6 為定案 16×8 密集桌區（含 SHOP_LEVELS 貼近視角），且測試同時預留多顆邊緣提示，無完全零重疊空格；食譜欄底緣照舊嚴驗，其餘關卡全嚴驗
+        const packedDual = ['1-4', '1-5', '1-6'].includes(level.id);
         if (!packedDual) {
           expect(Math.max(0, ...hard.map((box) => cover(slot, box))), `${level.id} ${w}×${h}`).toBeLessThan(
             6,

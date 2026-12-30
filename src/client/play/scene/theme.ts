@@ -2,6 +2,18 @@ import dining from '../../../../assets/glb/dining/dining.json' with { type: 'jso
 import diningUrl from '../../../../assets/glb/dining/dining-lite.glb?url';
 import guests from '../../../../assets/glb/guests/guests.json' with { type: 'json' };
 import guestsUrl from '../../../../assets/glb/guests/guests-lite.glb?url';
+import shop11Url from '../../../../assets/glb/shops/1-1-lite.glb?url';
+import shop12Url from '../../../../assets/glb/shops/1-2-lite.glb?url';
+import shop13Url from '../../../../assets/glb/shops/1-3-lite.glb?url';
+import shop14Url from '../../../../assets/glb/shops/1-4-lite.glb?url';
+import shop15Url from '../../../../assets/glb/shops/1-5-lite.glb?url';
+import shop16Url from '../../../../assets/glb/shops/1-6-lite.glb?url';
+import shop21Url from '../../../../assets/glb/shops/2-1-lite.glb?url';
+import shop22Url from '../../../../assets/glb/shops/2-2-lite.glb?url';
+import shop23Url from '../../../../assets/glb/shops/2-3-lite.glb?url';
+import shop24Url from '../../../../assets/glb/shops/2-4-lite.glb?url';
+import shop25Url from '../../../../assets/glb/shops/2-5-lite.glb?url';
+import shop26Url from '../../../../assets/glb/shops/2-6-lite.glb?url';
 import shop36Url from '../../../../assets/glb/shops/3-6-lite.glb?url';
 import shop41Url from '../../../../assets/glb/shops/4-1-lite.glb?url';
 import shop42Url from '../../../../assets/glb/shops/4-2-lite.glb?url';
@@ -42,6 +54,42 @@ interface ShopSpec {
 }
 
 const SINGLE_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
+  '1-1': {
+    url: shop11Url,
+    loadBook: () => import('../../../../assets/glb/shops/1-1.json', { with: { type: 'json' } }),
+  },
+  '1-2': {
+    url: shop12Url,
+    loadBook: () => import('../../../../assets/glb/shops/1-2.json', { with: { type: 'json' } }),
+  },
+  '1-3': {
+    url: shop13Url,
+    loadBook: () => import('../../../../assets/glb/shops/1-3.json', { with: { type: 'json' } }),
+  },
+  '1-4': {
+    url: shop14Url,
+    loadBook: () => import('../../../../assets/glb/shops/1-4.json', { with: { type: 'json' } }),
+  },
+  '2-1': {
+    url: shop21Url,
+    loadBook: () => import('../../../../assets/glb/shops/2-1.json', { with: { type: 'json' } }),
+  },
+  '2-2': {
+    url: shop22Url,
+    loadBook: () => import('../../../../assets/glb/shops/2-2.json', { with: { type: 'json' } }),
+  },
+  '2-3': {
+    url: shop23Url,
+    loadBook: () => import('../../../../assets/glb/shops/2-3.json', { with: { type: 'json' } }),
+  },
+  '2-4': {
+    url: shop24Url,
+    loadBook: () => import('../../../../assets/glb/shops/2-4.json', { with: { type: 'json' } }),
+  },
+  '2-5': {
+    url: shop25Url,
+    loadBook: () => import('../../../../assets/glb/shops/2-5.json', { with: { type: 'json' } }),
+  },
   '4-1': {
     url: shop41Url,
     loadBook: () => import('../../../../assets/glb/shops/4-1.json', { with: { type: 'json' } }),
@@ -77,6 +125,18 @@ const SINGLE_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
 };
 
 const TWO_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
+  '1-5': {
+    url: shop15Url,
+    loadBook: () => import('../../../../assets/glb/shops/1-5.json', { with: { type: 'json' } }),
+  },
+  '1-6': {
+    url: shop16Url,
+    loadBook: () => import('../../../../assets/glb/shops/1-6.json', { with: { type: 'json' } }),
+  },
+  '2-6': {
+    url: shop26Url,
+    loadBook: () => import('../../../../assets/glb/shops/2-6.json', { with: { type: 'json' } }),
+  },
   '3-6': {
     url: shop36Url,
     loadBook: () => import('../../../../assets/glb/shops/3-6.json', { with: { type: 'json' } }),

@@ -41,7 +41,7 @@
   "flow": {"window": 0.5, "dine": 0.5},
   "rush": [{"fromSec": 150, "toSec": 190, "gapFactor": 0.6, "flow": "window", "items": 1}],
   "soloRelief": true,
-  "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 19, "2": 14.5, "3": 10.5, "4": 7.8}, "patienceSec": {"1": 85, "2": 90, "3": 85, "4": 85}},
+  "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 19, "2": 14.5, "3": 10.5, "4": 8.6}, "patienceSec": {"1": 85, "2": 90, "3": 85, "4": 85}},
   "service": "table",
   "lane": [[-1, 10], [-1, 14]],
   "stand": [[-1, 14], [-1, 13], [-1, 12], [-1, 11], [-1, 10]],
@@ -52,7 +52,7 @@
       "1": {"intervalSec": 19, "orders": 12, "fullScore": 305, "stars": [80, 145, 210]},
       "2": {"intervalSec": 14.5, "orders": 16, "fullScore": 665, "stars": [140, 330, 570]},
       "3": {"intervalSec": 10.5, "orders": 22, "fullScore": 990, "stars": [210, 450, 915]},
-      "4": {"intervalSec": 7.8, "orders": 30, "fullScore": 1265, "stars": [250, 555, 1155]}
+      "4": {"intervalSec": 7.8, "orders": 30, "fullScore": 1265, "stars": [310, 640, 1175]}
     },
     "workSec": {"soy-milk": 15.521, "black-tea": 15.521, "sandwich": 34.979, "rice-ball": 28.331, "egg-crepe": 35.407, "radish-cake": 34.302, "pork-burger": 39.321},
     "patienceSec": [90, 90, 90, 90, 90, 90]

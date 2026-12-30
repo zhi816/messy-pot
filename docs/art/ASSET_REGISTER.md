@@ -36,18 +36,18 @@
 | `assets/glb/shops/tools.glb`、`tools.json` | 3D 模型（水槽、食材箱、砧板、盤架、垃圾桶） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用；從第二版廚具檔挑出這五件，形狀沒改 |
 | `assets/glb/kitchen/kitchen-kit-lite.glb` | 3D 模型（輕量版廚房設備，35 件） | Claude（AI）用 `art/blender/kit_lite.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 取代舊的 `kitchen-kit.glb`（223 KB → 147 KB），補齊炒鍋爐、煎台、炸爐、輸送帶、木箱等 15 件，並更新 `manifest.json` 到 57 色 |
 | `assets/glb/shops/tables-lite.glb`、`tables.json` | 3D 模型（雙畫面大桌：`table_long5`、`table_big_round`、`table_big_deck`） | Claude（AI）用 `art/blender/shop_tables.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接進 1-6、4-6、5-5 雙畫面店面 |
-| `assets/glb/shops/1-1-lite.glb`、`1-1.json` | 3D 模型（1-1 巷口攤車店面） | Antigravity 用 `art/blender/shops_1_1.py` 製作並 gltfpack 壓縮（來源 `antigravity/shop-1-all` `ac04189`） | 本專案所有 | 是：Antigravity 建模 | 0.1.5.3 接入，進 1-1 才下載 |
-| `assets/glb/shops/1-2-lite.glb`、`1-2.json` | 3D 模型（1-2 巷口麵攤店面） | Antigravity 用 `art/blender/shops_1_2.py` 製作並 gltfpack 壓縮（來源 `antigravity/shop-1-all` `ac04189`） | 本專案所有 | 是：Antigravity 建模 | 0.1.5.3 接入，進 1-2 才下載 |
-| `assets/glb/shops/1-3-lite.glb`、`1-3.json` | 3D 模型（1-3 巷口小館店面） | Antigravity 用 `art/blender/shops_1_3.py` 製作並 gltfpack 壓縮（來源 `antigravity/shop-1-all` `ac04189`） | 本專案所有 | 是：Antigravity 建模 | 0.1.5.3 接入，進 1-3 才下載 |
-| `assets/glb/shops/1-4-lite.glb`、`1-4.json` | 3D 模型（1-4 鐵皮後巷店面） | Antigravity 用 `art/blender/shops_1_4.py` 製作並 gltfpack 壓縮（來源 `antigravity/shop-1-all` `ac04189`） | 本專案所有 | 是：Antigravity 建模 | 0.1.5.3 接入，進 1-4 才下載 |
-| `assets/glb/shops/2-1-lite.glb`、`2-1.json` | 3D 模型（2-1 早餐騎樓店面） | Antigravity 用 `art/blender/shops_breakfast.py` 製作並 gltfpack 壓縮（來源 `antigravity/shop-2-all` `db35ece`） | 本專案所有 | 是：Antigravity 建模 | 0.1.5.3 接入，進 2-1 才下載 |
-| `assets/glb/shops/2-2-lite.glb`、`2-2.json` | 3D 模型（2-2 早餐店面） | Antigravity 用 `art/blender/shops_breakfast_v2.py` 製作並 gltfpack 壓縮（來源 `antigravity/shop-2-all` `db35ece`） | 本專案所有 | 是：Antigravity 建模 | 0.1.5.3 接入，進 2-2 才下載 |
-| `assets/glb/shops/2-3-lite.glb`、`2-3.json` | 3D 模型（2-3 早餐店面） | Antigravity 用 `art/blender/shops_breakfast_v2.py` 製作並 gltfpack 壓縮（來源 `antigravity/shop-2-all` `db35ece`） | 本專案所有 | 是：Antigravity 建模 | 0.1.5.3 接入，進 2-3 才下載 |
-| `assets/glb/shops/2-4-lite.glb`、`2-4.json` | 3D 模型（2-4 早餐店面） | Antigravity 用 `art/blender/shops_breakfast_v2.py` 製作並 gltfpack 壓縮（來源 `antigravity/shop-2-all` `db35ece`） | 本專案所有 | 是：Antigravity 建模 | 0.1.5.3 接入，進 2-4 才下載 |
-| `assets/glb/shops/2-5-lite.glb`、`2-5.json` | 3D 模型（2-5 校門轉角早餐店面） | Antigravity 用 `art/blender/shops_breakfast_v2.py` 製作並 gltfpack 壓縮（來源 `antigravity/shop-2-all` `db35ece`） | 本專案所有 | 是：Antigravity 建模 | 0.1.5.3 接入，進 2-5 才下載 |
-| `assets/glb/shops/2-6-lite.glb`、`2-6.json` | 3D 模型（2-6 雙尖峰早餐店面） | Antigravity 用 `art/blender/shops_breakfast_v2.py` 製作並 gltfpack 壓縮（來源 `antigravity/shop-2-all` `db35ece`） | 本專案所有 | 是：Antigravity 建模 | 0.1.5.3 接入，進 2-6 才下載 |
-| `assets/glb/shops/1-5-lite.glb`、`1-5.json` | 3D 模型（1-5 樓中樓雙畫面店面） | Claude（AI）用 `art/blender/shops_5.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；0.1.5.1 解鎖，只載進關才下載 |
-| `assets/glb/shops/1-6-lite.glb`、`1-6.json` | 3D 模型（1-6 巷口辦桌雙畫面店面） | Claude（AI）用 `art/blender/shops_5.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；測試版暫鎖（ADR-0048），只載進關才下載 |
+| `assets/glb/shops/1-1-lite.glb`、`1-1.json` | 3D 模型（1-1 第一碗湯新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 1-1 店面，進 1-1 才下載 |
+| `assets/glb/shops/1-2-lite.glb`、`1-2.json` | 3D 模型（1-2 麵攤開張新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 1-2 店面，進 1-2 才下載 |
+| `assets/glb/shops/1-3-lite.glb`、`1-3.json` | 3D 模型（1-3 坐滿了新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 1-3 店面，進 1-3 才下載 |
+| `assets/glb/shops/1-4-lite.glb`、`1-4.json` | 3D 模型（1-4 後巷廚房新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 1-4 店面（雙區），進 1-4 才下載 |
+| `assets/glb/shops/2-1-lite.glb`、`2-1.json` | 3D 模型（2-1 鐵門拉開新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 2-1 店面，進 2-1 才下載 |
+| `assets/glb/shops/2-2-lite.glb`、`2-2.json` | 3D 模型（2-2 早八的隊伍新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 2-2 店面，進 2-2 才下載 |
+| `assets/glb/shops/2-3-lite.glb`、`2-3.json` | 3D 模型（2-3 路邊機車新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 2-3 店面，進 2-3 才下載 |
+| `assets/glb/shops/2-4-lite.glb`、`2-4.json` | 3D 模型（2-4 前後場新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 2-4 店面，進 2-4 才下載 |
+| `assets/glb/shops/2-5-lite.glb`、`2-5.json` | 3D 模型（2-5 校門口新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 2-5 店面（雙區），進 2-5 才下載 |
+| `assets/glb/shops/2-6-lite.glb`、`2-6.json` | 3D 模型（2-6 週末早午餐新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`e59d8ff`，2F 花盆修正 v8）製作 | 本專案所有 | 是：AI 建模 | 取代舊 2-6 店面（雙層）；進 2-6 才下載 |
+| `assets/glb/shops/1-5-lite.glb`、`1-5.json` | 3D 模型（1-5 樓中樓雙層新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 1-5 店面（`235.4 KB` gz，依 ADR-0062 宇 2026-12-30 核准先接入） |
+| `assets/glb/shops/1-6-lite.glb`、`1-6.json` | 3D 模型（1-6 巷口黃金夜雙層新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 1-6 店面，進 1-6 才下載 |
 | `assets/glb/shops/3-6-lite.glb`、`3-6.json` | 3D 模型（3-6 校慶午餐雙畫面店面） | Claude（AI）用 `art/blender/shops_6.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接入；無門（`door: null`），站位客人在第 8 排 |
 | `assets/glb/shops/4-5-lite.glb`、`4-5.json` | 3D 模型（4-5 露台晚餐雙畫面店面） | Claude（AI）用 `art/blender/shops_4.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作；接進遊戲後窯底改深色 | 本專案所有 | 是：Claude Code 建模 | W47 接入；測試版暫鎖（ADR-0048），只載進關才下載 |
 | `assets/glb/shops/4-6-lite.glb`、`4-6.json` | 3D 模型（4-6 商場美食廣場雙畫面店面） | Claude（AI）用 `art/blender/shops_4.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作；接進遊戲後窯底改深色 | 本專案所有 | 是：Claude Code 建模 | W47 接入；測試版暫鎖（ADR-0048），只載進關才下載 |

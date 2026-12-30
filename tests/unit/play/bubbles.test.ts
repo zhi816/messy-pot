@@ -218,11 +218,8 @@ describe.each(SCREENS)('$name 客人坐滿', ({ width, height, notch, cell }) =>
     }
 
     const wrong: string[] = [];
-    const tightStand = level.id === '2-3' || level.id === '2-4';
     const check = (b: Placed, mine: string) => {
       const box = framed(b, BUBBLE.edge * u);
-      // 2-3／2-4 定案草稿的 5 個 stand 擠在 2 格寬內（間距 0.5 格），待 Claude/宇確認是否拉開 stand；其餘照舊嚴驗
-      if (tightStand && b.id.startsWith('stand')) return;
       // 宇決定短尾巴優先，允許蓋到出餐口／菜盤（問題 69）
       void plates;
       for (const a of asks)
@@ -237,18 +234,12 @@ describe.each(SCREENS)('$name 客人坐滿', ({ width, height, notch, cell }) =>
     };
     for (const b of plan.orders.values()) check(b, b.id);
     expect(wrong).toEqual([]);
-    const checkOrders = tightStand
-      ? [...plan.orders.values()].filter((b) => !b.id.startsWith('stand'))
-      : plan.orders.values();
-    expect(touching(checkOrders, u)).toBe(0);
+    expect(touching(plan.orders.values(), u)).toBe(0);
 
     // 其中一位改成叫人結帳：一樣不能蓋到別人的泡泡
     for (const [at, pay] of plan.pays) {
-      if (tightStand && at.startsWith('stand')) continue;
       if (pay !== plan.orders.get(at)) check(pay, `${at} 結帳`);
-      const others = [...plan.orders]
-        .filter(([k]) => k !== at && !(tightStand && k.startsWith('stand')))
-        .map(([, b]) => b);
+      const others = [...plan.orders].filter(([k]) => k !== at).map(([, b]) => b);
       expect(touching([pay, ...others], u)).toBe(0);
     }
     // 站位滿了，等結帳的和新客人站在同一處

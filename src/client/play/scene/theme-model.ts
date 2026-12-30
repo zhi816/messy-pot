@@ -7,13 +7,24 @@ import type {
   VenueId,
 } from '../../../shared/levels/types.ts';
 import { seatFacingYaw } from '../model/guests.ts';
+import { stockPairColor } from '../model/seating.ts';
 import { facing } from '../model/seats.ts';
 import { PEOPLE, TOP, worldX, worldZ } from '../model/view.ts';
 import { type DollModel, type Gloss, jointed, painted } from './cast.ts';
 import type { Limb } from './chef-model.ts';
 import { breadingShape, foodShape } from './food.ts';
 import { Kit, type Palette, type Part } from './kit.ts';
-import { drinks } from './kitchen.ts';
+import {
+  assembleMat,
+  coolerCabinet,
+  drinks,
+  hostMat,
+  multiTableShape,
+  prepTray,
+  scooterShape,
+  stallRack,
+  supplyRack,
+} from './kitchen.ts';
 import { type ColorBook, type Colors, Library, type Source, type Triple } from './library.ts';
 import { box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
 
@@ -479,8 +490,8 @@ const inRect = ([rx, ry, rw, rh]: ScreenRect, x: number, y: number): boolean =>
   x >= rx && x < rx + rw && y >= ry && y < ry + rh;
 
 /** 第一區多畫 3 格進另一區，才看得到欄杆或出餐口後面的設備與桌椅 */
-function ownRectOf(rect: ScreenRect, index: number, w: number, h: number): ScreenRect {
-  if (index > 0) return rect;
+function ownRectOf(rect: ScreenRect, index: number, w: number, h: number, stairs: boolean): ScreenRect {
+  if (stairs || index > 0) return rect;
   const [ox, oy, rw, rh] = rect;
   if (rh < h) return [ox, oy, rw, Math.min(h - oy, rh + 3)];
   if (rw < w) return [ox, oy, Math.min(w - ox, rw + 3), rh];
@@ -529,10 +540,11 @@ export class Theme {
       }
       this.kit = Object.keys(shopOverrides).length > 0 ? new ThemeKit(base, shopOverrides) : base;
     }
+    const hallVenue = from.dining.book.venues?.[plan.venue] ? plan.venue : 'alley-diner';
     this.tools = from.tools ? new Library(from.tools) : null;
     this.shop = new Library(from.shop, plan.venue, plan.palette);
-    this.hall = new Library(from.dining, plan.venue, plan.hall);
-    this.tables = from.tables ? new Library(from.tables, plan.venue, plan.hall) : null;
+    this.hall = new Library(from.dining, hallVenue, plan.hall);
+    this.tables = from.tables ? new Library(from.tables, hallVenue, plan.hall) : null;
     this.bean = from.guests.book.guests.bean!;
     this.colors = Object.keys(this.bean.colors);
   }
@@ -575,6 +587,30 @@ export class Theme {
       }
       case 'plates':
         // 原盤子位不放托盤／盤架，就是一般檯面
+        return EMPTY;
+      case 'bowls':
+        return put(box(0.56, 0.026, 0.56, 0.015, '#c9dde6'), { y: 0.525 });
+      case 'dispenser': {
+        if (s.stock) {
+          const pair = stockPairColor(s.stock.item, s.stock.pairIdx);
+          return fuse(drinks(), put(box(0.64, 0.045, 0.62, 0.01, pair.fill), { y: 0.52 }));
+        }
+        return drinks();
+      }
+      case 'cooler':
+        return coolerCabinet(s.stock?.item ?? s.item, s.stock?.pairIdx ?? 0);
+      case 'supply':
+        return supplyRack(s.stock?.item, s.stock?.pairIdx ?? 1);
+      case 'assemble':
+        return assembleMat();
+      case 'prep':
+        return prepTray();
+      case 'stall':
+        return stallRack();
+      case 'curb':
+        return scooterShape();
+      case 'dumbwaiter':
+        // 1-5／1-6 送菜梯井道已烘焙在店面 GLB 裡
         return EMPTY;
       case 'breading':
         return put(breadingShape(this.kit), { y: TOP });
@@ -626,44 +662,67 @@ export class Theme {
    * 一張桌子的模型，擺在地圖上它佔的那幾格。模型都是橫的，直的桌子要轉 90 度（問題 44）；
    * 轉成正面朝西：直的長桌靠右邊的窗，客人坐在左邊。
    */
-  table(level: LevelDef, t: TableDef): Shape {
+  table(level: LevelDef, t: TableDef, tid = -1): Shape {
     const [tw, th] = t.size;
+    const isFeast = Boolean(level.feast && tid === level.feast.table);
     const bigNode = this.from.tables?.book.tables?.[`${t.kind}:${tw}x${th}`]?.[this.plan.venue];
-    const shape = bigNode && this.tables ? this.tables.get(bigNode) : this.hall.get(`table_${t.kind}`);
+    const playerSeating = level.seating?.mode === 'player';
+    const needsCustom = !bigNode && (isFeast || playerSeating || t.kind === 'solo' || tw > 1 || th > 1);
+    const cloth = this.kit.palette(level.venue).pal.awning ?? '#ef6a52';
+    const shape = needsCustom
+      ? multiTableShape(t, isFeast ? '#b8252a' : cloth, playerSeating && !isFeast)
+      : bigNode && this.tables
+        ? this.tables.get(bigNode)
+        : this.hall.get(`table_${t.kind}`);
     return put(shape, {
       x: worldX(level.map[0]!.length, t.at[0] + (tw - 1) / 2),
       z: worldZ(level.map.length, t.at[1] + (th - 1) / 2),
-      ry: !bigNode && th > tw ? -Math.PI / 2 : 0,
+      ry: !bigNode && !needsCustom && th > tw ? -Math.PI / 2 : 0,
     });
   }
 
   build(level: LevelDef, map: LevelMap): ShopModel {
     const { w, h } = map.grid;
     const { hall, plan, id, shop } = this;
+    const hallVenue = this.from.dining.book.venues?.[plan.venue] ? plan.venue : 'alley-diner';
     const place = (shape: Shape, x: number, y: number, ry = 0) =>
       put(shape, { x: worldX(w, x), z: worldZ(h, y), ry });
     const tableAt = new Map<number, { kind: string; sizeKey: string }>();
-    const tableList = (level.tables ?? []).map((t) => {
+    const tableList = (level.tables ?? []).map((t, tid) => {
       const [tx, ty] = t.at;
       const sizeKey = `${t.kind}:${t.size[0]}x${t.size[1]}`;
       for (let dy = 0; dy < t.size[1]; dy++)
         for (let dx = 0; dx < t.size[0]; dx++)
           tableAt.set((ty + dy) * w + tx + dx, { kind: t.kind, sizeKey });
-      return { t, shape: this.table(level, t) };
+      return { t, shape: this.table(level, t, tid) };
     });
 
-    const zonePlans: readonly ShopZonePlan[] = plan.zones ?? [
+    const rawZones: readonly ShopZonePlan[] = plan.zones ?? [
       { node: `shop_${id}`, name: id, rect: [0, 0, w, h], floor: plan.floor ?? [] },
     ];
+    // 1-5／1-6／2-6 模型 json 的 zones 順序是 [1F, 2F]，但遊戲 screens 順序是 [2F, 1F]；
+    // 依 rect 對齊 screens 順序，確保 PlayView.showZone(screenIndex) 不會上下顛倒
+    const zonePlans =
+      rawZones.length > 1 && level.screens && level.screens.length === rawZones.length
+        ? level.screens.map((sr) => rawZones.find((z) => z.rect.every((v, i) => v === sr[i])) ?? rawZones[0]!)
+        : rawZones;
+    const stairs = level.map.some((row) => row.includes('X'));
     const multi = zonePlans.length > 1;
     const zones = zonePlans.map((z, k): ShopZoneModel => {
-      const own = multi ? ownRectOf(z.rect, k, w, h) : ([0, 0, w, h] as const);
+      const own = multi ? ownRectOf(z.rect, k, w, h, stairs) : ([0, 0, w, h] as const);
       const still = [shop.get(z.node), shop.get(`${z.node}_out`)];
-      for (const [name, x, zz, yaw] of z.floor)
+      for (const [name, x, zz, yaw] of z.floor ?? [])
         still.push(put(hall.get(name), { x, z: zz, ry: (yaw * Math.PI) / 180 }));
+      for (const hc of map.hostCells ?? []) {
+        const hx = hc % w;
+        const hy = Math.floor(hc / w);
+        if (!multi || inRect(own, hx, hy)) still.push(place(hostMat(), hx, hy));
+      }
       if (multi && level.doors) {
         const axis = level.screens && level.screens[1]![0] !== level.screens[0]![0] ? 'x' : 'y';
         for (const [mx, my] of level.doors) {
+          // 1-5／1-6／2-6 樓梯已烘焙在店面 GLB 裡，不要蓋上門墊
+          if (level.map[my]?.[mx] === 'X') continue;
           if (inRect(own, mx, my)) still.push(place(doorMat(axis), mx, my));
         }
       }
@@ -681,12 +740,14 @@ export class Theme {
           const info = tableAt.get(s.tableCell ?? -1) ?? { kind: 'square', sizeKey: 'square:1x1' };
           const seat =
             this.from.tables?.book.seats?.[info.sizeKey]?.[plan.venue] ??
-            this.from.dining.book.seats?.[info.kind]?.[plan.venue];
-          if (seat) still.push(place(hall.get(seat), s.x, s.y, seatFacingYaw(map, s)));
+            this.from.dining.book.seats?.[info.kind]?.[hallVenue] ??
+            'seat_round';
+          still.push(place(hall.get(seat), s.x, s.y, seatFacingYaw(map, s)));
         } else {
           const eq = this.equipment(s, level.venue);
           if (eq.i.length === 0) continue;
-          const ry = s.kind === 'belt' ? BELT_DIR[s.dir ?? 2]! : facing(map, s.x, s.y);
+          const ry =
+            s.kind === 'belt' ? BELT_DIR[s.dir ?? 2]! : s.kind === 'curb' ? 0 : facing(map, s.x, s.y);
           still.push(place(eq, s.x, s.y, ry));
         }
       }

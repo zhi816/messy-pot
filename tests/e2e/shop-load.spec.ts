@@ -171,11 +171,11 @@ test('店面下載失敗：停在「再試一次」，不退回舊店面', async
 test('換關再回來：每一次露出來的都是這一關的店', async ({ browser }) => {
   const [host] = (await room(browser, 1)) as [Cook];
   await delay(host.page, 800);
-  // 4-1、4-5 有新店面；1-1 已換新版地圖、先不接舊店面（預期 dataset.shop 為空且不殘留 4-5）；最後回到 4-1
+  // 4-1、4-5、1-1 皆有新店面（1-1 已換成 df565b6 重設計新店面）；最後回到 4-1
   for (const [id, shop] of [
     ['4-1', '4-1'],
     ['4-5', '4-5'],
-    ['1-1', ''],
+    ['1-1', '1-1'],
     ['4-1', '4-1'],
   ] as const) {
     await pickLevel(host, id);
@@ -236,4 +236,19 @@ test('選關和今日菜單的縮圖是新店面，不用先下載那間店（�
   await expect(host.button(/^看好了/)).toBeVisible({ timeout: 30_000 });
   await expect(host.page.locator('.hanger .thumb img')).toHaveAttribute('src', /\.webp/);
   expect(host.errors).toEqual([]);
+});
+
+test('重設計店面下載失敗：退回簡單畫面，不卡在「再試一次」', async ({ browser }) => {
+  const [host] = (await room(browser, 1)) as [Cook];
+  await host.page.route(/\/1-1-lite-[\w-]+\.glb/, (route) => route.abort());
+  await pickLevel(host, '1-1');
+  await expect(host.button(/^開始/)).toBeEnabled({ timeout: 25_000 });
+  await expect(host.button(/再試一次/)).toHaveCount(0);
+  await host.button(/^開始/).tap();
+  await host.button(/^看好了/).tap({ timeout: 30_000 });
+  await host.phase('playing', 30_000);
+  await uncovered(host.page);
+  await host.page.waitForTimeout(500);
+  expect((await take(host.page)).shown).toEqual(['']);
+  expect(host.errors.filter((e) => !/Failed to load|net::/.test(e))).toEqual([]);
 });

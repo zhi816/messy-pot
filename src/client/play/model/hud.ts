@@ -259,16 +259,20 @@ export const showsCoach = (level: LevelDef): boolean =>
  * 今日菜單也沒提點門去另一區。只看場上狀態：人還在出生那一區、第一道菜還沒送出時說；
  * 自己走過門墊到另一區就學會了，不再說（照教學提示的消失規則：淡掉、卡住再出現）。
  */
+/** 雙畫面關卡是否靠樓梯換層（1-5、1-6、2-6），而非門墊 */
+const hasStairs = (level: LevelDef): boolean => level.map.some((row) => row.includes('X'));
+
 function zoneCoach(level: LevelDef, chef: ChefWire, me: number): string | null {
   const screens = level.screens;
   if (!screens || screens.length < 2) return null;
+  const tool = hasStairs(level) ? '樓梯' : '門墊';
   const [a, b] = [screens[0]!, screens[1]!];
   // 兩區共用的那一排／欄就是門墊排；座標在共用排上還沒換過去
   const seamY = Math.max(a[1], b[1]);
   const seamX = Math.max(a[0], b[0]);
   const stacked = seamY === Math.min(a[1] + a[3] - 1, b[1] + b[3] - 1);
   const sideBySide = seamX === Math.min(a[0] + a[2] - 1, b[0] + b[2] - 1);
-  if (!stacked && !sideBySide) return '點門墊去另一區，兩區換著做';
+  if (!stacked && !sideBySide) return `點${tool}去另一區，兩區換著做`;
   const seam = stacked ? seamY : seamX;
   const low = stacked ? (a[1] < b[1] ? 0 : 1) : a[0] < b[0] ? 0 : 1;
   const side = (x: number, y: number): number | null => {
@@ -281,7 +285,7 @@ function zoneCoach(level: LevelDef, chef: ChefWire, me: number): string | null {
   if (from !== null && now !== null && now !== from) return null;
   const other = 1 - (now ?? from ?? low);
   const zone = level.zones?.find((z) => side(z.cell[0], z.cell[1]) === other)?.name;
-  return zone ? `點門墊去${zone}，兩區換著做` : '點門墊去另一區，兩區換著做';
+  return zone ? `點${tool}去${zone}，兩區換著做` : `點${tool}去另一區，兩區換著做`;
 }
 
 /**
@@ -510,8 +514,10 @@ export const howTo = (level: LevelDef): string[] => {
     const pack = container === 'bag' || container === 'box' ? `，做好裝進${WARE[container]}，` : '，做好';
     base = ['看客人', '頭上的單', pack, '端到出餐口'];
   }
-  // 今日菜單也要先講換區（試玩問題 53）：雙畫面關補一句點門墊，單畫面關不出現
-  return (level.screens?.length ?? 0) >= 2 ? [...base, '；點門墊', '換區'] : base;
+  // 今日菜單也要先講換區（試玩問題 53）：雙畫面關補一句點門墊或樓梯，單畫面關不出現
+  return (level.screens?.length ?? 0) >= 2
+    ? [...base, hasStairs(level) ? '；點樓梯' : '；點門墊', '換區']
+    : base;
 };
 
 /** 載入時看的提示，挑一句 */

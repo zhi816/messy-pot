@@ -192,10 +192,20 @@ describe('教學提示', () => {
     };
     for (const level of LEVELS) {
       const dual = (level.screens?.length ?? 0) >= 2;
+      const stairs = level.map.some((row) => row.includes('X'));
+      const tool = stairs ? '樓梯' : '門墊';
       expect(showsCoach(level), level.id).toBe(level.teach === true || dual);
-      expect(howTo(level).join('').includes('點門墊換區'), `${level.id} 今日菜單`).toBe(dual);
-      if (dual) expect(at(level, 0), level.id).toMatch(/^點門墊去.+，兩區換著做$/);
+      expect(howTo(level).join('').includes(`點${tool}換區`), `${level.id} 今日菜單`).toBe(dual);
+      if (dual) expect(at(level, 0), level.id).toMatch(new RegExp(`^點${tool}去.+，兩區換著做$`));
       else if (!level.teach) expect(at(level, 0), level.id).toBeNull();
+    }
+    // 1-5、1-6、2-6 走樓梯換層，改提示「點樓梯」；其他雙畫面門墊關不變
+    for (const id of ['1-5', '1-6', '2-6']) {
+      const lv = levelById(id)!;
+      expect(howTo(lv).join(''), id).toContain('點樓梯換區');
+      expect(howTo(lv).join(''), id).not.toContain('門墊');
+      expect(at(lv, 0), id).toBe('點樓梯去2F，兩區換著做');
+      expect(at(lv, 2), id).toBe('點樓梯去1F，兩區換著做');
     }
     // 4-5、4-6：出生在客席先指去廚房，出生在廚房先指去客席那一區
     expect(at(levelById('4-5')!, 0)).toBe('點門墊去廚房，兩區換著做');

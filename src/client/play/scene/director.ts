@@ -32,6 +32,7 @@ import {
   type Point,
   pick,
   project,
+  REDESIGN_SHOPS,
   SHOP_LEVELS,
   type View,
   worldX,
@@ -348,11 +349,13 @@ export class Director {
     this.tidy();
   }
 
-  /** 介面用：這一關的店面好了沒（沒有新店面的關卡一直是 ready） */
+  /** 介面用：這一關的店面好了沒（沒有新店面的關卡一直是 ready；重設計店面失敗時退回簡單畫面照玩） */
   shopState(level: string): ShopState {
     void this.shopTick.value;
     if (!SHOP_LEVELS.has(level)) return 'ready';
-    return this.shops.state(level) ?? 'loading';
+    const state = this.shops.state(level) ?? 'loading';
+    if (REDESIGN_SHOPS.has(level) && state === 'failed') return 'ready';
+    return state;
   }
 
   /** 介面用：抓了幾個檔，給真的進度條 */
@@ -492,8 +495,9 @@ export class Director {
     if (SHOP_LEVELS.has(s.level.id)) {
       this.shops.want(s.level.id);
       theme = this.shops.get(s.level.id);
-      // 店面還沒到：什麼都不畫，下載好了 shopChanged 會再進來一次
-      if (!theme) {
+      const failedFallback = REDESIGN_SHOPS.has(s.level.id) && this.shops.state(s.level.id) === 'failed';
+      // 店面還沒到：什麼都不畫，下載好了 shopChanged 會再進來一次；重設計店面若失敗則退回簡單畫面照常遊玩
+      if (!theme && !failedFallback) {
         this.endPlay();
         this.cover(true);
         this.overlay.clear();

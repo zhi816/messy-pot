@@ -92,8 +92,6 @@ describe.each(SIZES)('$name 客人泡泡短尾巴與歸屬（問題 69）', ({ w
               bad.push(`${a.id}(${kind}) dist=${dist.toFixed(1)} > ${limit.toFixed(1)} side=${b.side}`);
             }
             const box = framed(b, BUBBLE.edge * u);
-            // 2-4 定案草稿的 5 個 stand 擠在右上時鐘下方的 2 格內（間距 0.5 格），站滿時物理上必互蓋／蓋到時鐘；其餘關與距離規則照舊嚴驗
-            if (level.id === '2-4' && a.id.startsWith('stand')) continue;
             if (hud.some((h) => cover(box, h) > 0)) bad.push(`${a.id}(${kind}) 蓋到 HUD`);
             for (const o of asks) {
               if (o.id !== a.id && cover(box, faceOf(o, u)) > 0) {

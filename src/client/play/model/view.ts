@@ -129,8 +129,25 @@ function frame(width: number, height: number, pad: Insets, pitch: number, corner
   return view;
 }
 
+/** 1、2 主題重設計新店面（df565b6 接入）：下載失敗或地圖不符時退回簡單畫面，不擋遊玩 */
+export const REDESIGN_SHOPS: ReadonlySet<string> = new Set([
+  '1-1',
+  '1-2',
+  '1-3',
+  '1-4',
+  '1-5',
+  '1-6',
+  '2-1',
+  '2-2',
+  '2-3',
+  '2-4',
+  '2-5',
+  '2-6',
+]);
+
 /** 有新店面的關卡。店面本身四面有牆，鏡頭可以靠近一點，前面那道矮牆藏到食譜欄後面 */
 export const SHOP_LEVELS: ReadonlySet<string> = new Set([
+  ...REDESIGN_SHOPS,
   '4-1',
   '4-2',
   '4-3',

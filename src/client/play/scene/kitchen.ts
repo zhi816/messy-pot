@@ -208,7 +208,7 @@ const doorFrame = (): Shape =>
   );
 
 /** 冷藏櫃替代模型（R）：淡藍白機身＋玻璃門＋配對色頂條，一眼看出是冰小菜的地方 */
-function coolerCabinet(item: string | undefined, pairIdx = 0): Shape {
+export function coolerCabinet(item: string | undefined, pairIdx = 0): Shape {
   const pair = stockPairColor(item, pairIdx);
   return fuse(
     put(box(0.68, 0.94, 0.56, 0.04, '#d8ecf2'), { y: 0.47, z: -0.04 }),
@@ -223,7 +223,7 @@ function coolerCabinet(item: string | undefined, pairIdx = 0): Shape {
 }
 
 /** 倉庫補貨箱架替代模型（U）：木頭貨架上放著配對顏色的紙箱 */
-function supplyRack(item: string | undefined, pairIdx = 0): Shape {
+export function supplyRack(item: string | undefined, pairIdx = 0): Shape {
   const pair = stockPairColor(item, pairIdx);
   const cargo = (x: number, y: number, z: number, s = 1) =>
     fuse(
@@ -241,14 +241,14 @@ function supplyRack(item: string | undefined, pairIdx = 0): Shape {
 }
 
 /** 候位區地墊（H，可走）：珊瑚橘歡迎地墊 */
-const hostMat = (): Shape =>
+export const hostMat = (): Shape =>
   fuse(
     put(box(0.68, 0.016, 0.68, 0.02, '#e3966e'), { y: 0.008 }),
     put(box(0.56, 0.02, 0.56, 0.015, '#f5c7a2'), { y: 0.01 }),
   );
 
 /** 組裝檯（A，2-5）：竹捲簾墊＋白飯海苔提示 */
-const assembleMat = (): Shape =>
+export const assembleMat = (): Shape =>
   fuse(
     put(box(0.62, 0.024, 0.56, 0.014, '#d9b574'), { y: TOP + 0.012 }),
     put(box(0.46, 0.026, 0.1, 0.01, '#8c6632'), { y: TOP + 0.014, z: -0.18 }),
@@ -257,7 +257,7 @@ const assembleMat = (): Shape =>
   );
 
 /** 備餐檯（N，2-5）：橘金大托盤底，標示這裡可以暫存與一次端 3 份 */
-const prepTray = (): Shape =>
+export const prepTray = (): Shape =>
   fuse(
     put(box(0.68, 0.04, 0.62, 0.02, '#c87f2d'), { y: TOP + 0.02 }),
     put(box(0.6, 0.025, 0.54, 0.012, '#f9d89c'), { y: TOP + 0.036 }),
@@ -283,13 +283,9 @@ const stairsFloor = (): Shape =>
     put(box(TILE * 0.96, 0.03, TILE * 0.22, 0.006, '#b0865a'), { y: 0.015, z: 0.4 }),
   );
 
-/** 路邊機車停車格＋簡易小機車（2-3） */
-const curbShape = (): Shape =>
+/** 路邊機車剪影（不含底板，給已烘焙黃格線的新店面用） */
+export const scooterShape = (): Shape =>
   fuse(
-    put(box(TILE * 0.94, 0.06, TILE * 0.94, 0.01, '#585c63'), { y: -0.01 }),
-    put(box(TILE * 0.82, 0.012, 0.06, 0.002, '#e6e1d3'), { y: 0.025, z: -0.38 }),
-    put(box(TILE * 0.82, 0.012, 0.06, 0.002, '#e6e1d3'), { y: 0.025, z: 0.38 }),
-    // 小機車剪影
     put(box(0.32, 0.26, 0.66, 0.05, '#e85f4b'), { y: 0.24, x: -0.04 }),
     put(box(0.28, 0.14, 0.32, 0.03, '#33363b'), { y: 0.39, x: -0.04, z: -0.08 }),
     put(box(0.46, 0.05, 0.06, 0.015, '#c4cad1'), { y: 0.48, x: -0.04, z: 0.24 }),
@@ -297,7 +293,16 @@ const curbShape = (): Shape =>
     put(box(0.14, 0.18, 0.18, 0.03, '#222428'), { y: 0.12, x: -0.04, z: -0.24 }),
   );
 
-const stallRack = (): Shape =>
+/** 路邊機車停車格＋簡易小機車（2-3） */
+const curbShape = (): Shape =>
+  fuse(
+    put(box(TILE * 0.94, 0.06, TILE * 0.94, 0.01, '#585c63'), { y: -0.01 }),
+    put(box(TILE * 0.82, 0.012, 0.06, 0.002, '#e6e1d3'), { y: 0.025, z: -0.38 }),
+    put(box(TILE * 0.82, 0.012, 0.06, 0.002, '#e6e1d3'), { y: 0.025, z: 0.38 }),
+    scooterShape(),
+  );
+
+export const stallRack = (): Shape =>
   fuse(
     put(box(0.7, 0.04, 0.62, 0.018, '#ef6a52'), { y: TOP + 0.02 }),
     put(box(0.62, 0.025, 0.52, 0.012, '#ebd0a6'), { y: TOP + 0.038 }),
@@ -307,7 +312,7 @@ const stallRack = (): Shape =>
   );
 
 /** 多格桌子暫時造型：大圓桌／小圓桌用圓面，長桌／方桌／吧檯／沙發座用矩形桌面（頂高 0.40） */
-function multiTableShape(table: TableDef, cloth: string, playerSeating = false): Shape {
+export function multiTableShape(table: TableDef, cloth: string, playerSeating = false): Shape {
   const [tw, th] = table.size;
   const useWood = playerSeating || table.kind === 'solo';
   const wood = useWood

@@ -3,6 +3,10 @@
 > 摘要：記錄每個版本的重要改動，格式依 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依 [語意化版本](https://semver.org/lang/zh-TW/)。
 
 ## [Unreleased]
+### Changed
+- 接入 12 間重設計新店面（`1-1`～`1-6`、`2-1`～`2-5` 取自 `df565b6`，`2-6` 取自花盆修正版 `e59d8ff`）並重拍選關縮圖；依宇決定調高 `SHOP_EACH` 至 250 KB（合計上限維持 3 MB，[ADR-0062](docs/decisions/0062-shop-glb-size-budget.md)）；`REDESIGN_SHOPS` 下載失敗時退回簡單畫面不卡「再試一次」
+- `2-2` 3 人出客間隔調為 `5.4s`、外帶窗耐心調為 `70s`，重算星線 `[235, 520, 940]`；`2-6` 4 人出客間隔調為 `8.6s`，重算星線 `[310, 640, 1175]`；`2-3`、`2-4` 外帶站位拉開至間隔 ≥1.5 格並移除泡泡測試例外；`1-5`、`1-6`、`2-6` 換區提示與今日菜單「點門墊」改為「點樓梯」
+
 ### Fixed
 - 修復用碗裝的菜出餐、放備餐檯或攤位架後一律被還成盤子的問題（問題 74：`serve()`、`visitPrep()`、`visitStall()` 改依 `chef.hold.k === 'bowl'` 區分 `cleanBowls++` 或 `returningBowls` → `toSink(1, 1)`，存檔升至 `SAVE_VERSION = 13`）
 - 修復 `2-2` 窗口站滿時外帶客人改坐桌子、以及內用桌滿時內用客人跑去窗口的問題；各自原地等待空位
