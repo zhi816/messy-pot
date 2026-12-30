@@ -226,11 +226,11 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     expect(lateGuests).toEqual([]);
   });
 
-  it('1-6 半場文字和換掉的菜一致；續點客人不會重走進門', () => {
-    const l16 = levelById('1-6')!;
-    expect(l16.change?.text).toBe('換菜單：陽春麵收掉，換成牛肉麵');
+  it('4-6 半場文字和換掉的菜一致；續點客人不會重走進門', () => {
+    const l46 = levelById('4-6')!;
+    expect(l46.change?.text).toBe('換菜單：蘑菇披薩收掉，換成培根披薩、培根起司沙拉和冰淇淋');
 
-    const b = new Bench({ ...l16, teach: false, secondRoundEvery: 1, party: [] }, 2);
+    const b = new Bench({ ...l46, teach: false, secondRoundEvery: 1, party: [] }, 2);
     b.waitGuest();
     const first = ordersOf(b.game)[0]![1];
     const seatId = first.at!;
@@ -250,7 +250,7 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
   });
 
   it('桌子全髒很久才收（延後入座）：q.shift 只會往前移、不能變大', () => {
-    const lv = { ...levelById('1-6')!, teach: false };
+    const lv = { ...levelById('4-6')!, teach: false, party: [] };
     const b = new Bench(lv, 4);
     const chairs = b.game.map.stations.filter((s) => s.kind === 'chair');
     // 把所有椅子先標記為髒，並送完開場單讓場上空掉進入客滿等待
@@ -301,8 +301,8 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
 
   it('續點桌子與櫃檯指名結帳：四種狀態欄位完整、p 不提前冒出 n、存檔還原完全一致', () => {
     // 1. 桌邊續點：o → eat+again → 空檔(無eat仍有again) → 第二張單(again清除)
-    const l16 = { ...levelById('1-6')!, teach: false, secondRoundEvery: 1, party: [] };
-    const bt = new Bench(l16, 2);
+    const l46 = { ...levelById('4-6')!, teach: false, secondRoundEvery: 1, party: [] };
+    const bt = new Bench(l46, 2);
     bt.waitGuest();
     const first = ordersOf(bt.game)[0]![1];
     const seatId = first.at!;
@@ -324,7 +324,7 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
       const hasOrder = ordersOf(bt.game).some(([, o]) => o.at === seatId);
       if (!hasOrder && sw?.again === 1) {
         expect(sw.eat).toBeUndefined();
-        const restored = Game.load(l16, JSON.parse(JSON.stringify(bt.game.save())));
+        const restored = Game.load(l46, JSON.parse(JSON.stringify(bt.game.save())));
         expect(restored.entities()).toEqual(ent);
         sawGap = true;
       }
@@ -336,9 +336,9 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     }
     expect(sawGap).toBe(true);
 
-    // 2. 櫃檯指名結帳（2-4 2P）：w → o(named) → p(無n) → n(無p) → 收錢清空
-    const l24 = { ...levelById('2-4')!, teach: false };
-    const bc = new Bench(l24, 2);
+    // 2. 櫃檯指名結帳（4-4 2P）：w → o(named) → p(無n) → n(無p) → 收錢清空
+    const l44 = { ...levelById('4-4')!, teach: false };
+    const bc = new Bench(l44, 2);
     bc.run(RULES.named.firstTicks + 5);
     let namedEntry: [string, OrderWire] | undefined;
     for (let i = 0; i < 2000 && !namedEntry; i++) {
@@ -373,7 +373,7 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     expect(gapEnt[ok]).toBeUndefined();
     expect(gapEnt.n).toBeUndefined();
     expect(gapEnt.p as unknown as PendingCallWire).toEqual({ id: guestId, stand: standIdx });
-    expect(Game.load(l24, JSON.parse(JSON.stringify(bc.game.save()))).entities()).toEqual(gapEnt);
+    expect(Game.load(l44, JSON.parse(JSON.stringify(bc.game.save()))).entities()).toEqual(gapEnt);
 
     // 2 秒後開始叫人：p 消失，n 出現且含 id 與 stand（n.at 仍是出餐口）
     bc.run(RULES.named.counterDelayTicks);
@@ -384,7 +384,7 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     expect(n.id).toBe(guestId);
     expect(n.stand).toBe(standIdx);
     expect(bc.game.map.byId.get(n.at)?.kind).toBe('serve');
-    expect(Game.load(l24, JSON.parse(JSON.stringify(bc.game.save()))).entities()).toEqual(callEnt);
+    expect(Game.load(l44, JSON.parse(JSON.stringify(bc.game.save()))).entities()).toEqual(callEnt);
 
     // 被叫到的人去收錢：n 和 p 都清空
     const waiter = n.seat ?? 0;
@@ -394,8 +394,8 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
   });
 
   it('櫃檯站位：新客人先避開正在等結帳的站位，其餘全滿時才退回照舊不減少客人', () => {
-    const l24 = { ...levelById('2-4')!, teach: false };
-    const bc = new Bench(l24, 4);
+    const l44 = { ...levelById('4-4')!, teach: false };
+    const bc = new Bench(l44, 4);
     const save = bc.game.save();
     const serve = bc.game.map.stations.find((s) => s.kind === 'serve')!;
     const busyStand = 4;
@@ -416,7 +416,7 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     };
     save.queue.next = 0;
     save.queue.shift = -1000;
-    const g1 = Game.load(l24, save);
+    const g1 = Game.load(l44, save);
     g1.step();
     const firstAssigned = (Object.values(g1.entities()).find(
       (v) => typeof v === 'object' && v !== null && 'k0' in v && 'k1' in v,
@@ -428,7 +428,7 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     const saveFull = bc.game.save();
     saveFull.orders = [0, 1, 2, 3].map((st, idx) => ({
       id: idx,
-      r: l24.cycle[0] as string[],
+      r: l44.cycle[0] as string[],
       got: 0,
       b: saveFull.tick,
       n: 600,
@@ -451,7 +451,7 @@ describe('W5 (2/3)：客人路徑與時間（ENTRANCE.md §2–§3）', () => {
     };
     saveFull.queue.next = 4;
     saveFull.queue.shift = -1000;
-    const g2 = Game.load(l24, saveFull);
+    const g2 = Game.load(l44, saveFull);
     g2.step();
     const w4 = g2.entities().w4 as unknown as GuestWalkWire | undefined;
     expect(w4).toBeDefined();

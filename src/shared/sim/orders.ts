@@ -105,7 +105,7 @@ export function patienceSeconds(
       channel === 'window'
         ? (level.sim.windowPatienceSec ?? level.sim.patienceSec)
         : channel === 'curb'
-          ? (level.sim.curbPatienceSec ?? level.sim.patienceSec)
+          ? (level.sim.curbPatienceSec ?? level.curb?.patienceSec ?? level.sim.patienceSec)
           : level.sim.patienceSec;
     const base = simPatience(raw, crew || 1, 60);
     const solo = level.soloRelief && crew === 1 ? 1.3 : 1;

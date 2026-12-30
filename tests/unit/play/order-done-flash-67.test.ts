@@ -85,7 +85,9 @@ function fakeIcons(names: readonly string[]): Icons {
 }
 
 function makeHarness(levelId: string, w = 844, h = 390) {
-  const level = levelById(levelId)!;
+  const base = levelById(levelId)!;
+  // 2-6 重設計後變為雙畫面且單桌改用 1–2 格菜單；此處補上 3 格菜色以保留 3 格寬／×4 綠勾閃爍驗證
+  const level = { ...base, cycle: [['egg-pancake', 'radish-cake', 'milk-tea']] };
   const map = parseLevel(level);
   const u = Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
   const rect = wholeMap(map);
@@ -111,7 +113,7 @@ function makeHarness(levelId: string, w = 844, h = 390) {
     'ware-pan',
     'coin',
   ]);
-  const tableId = map.stations.find((s) => s.kind === 'table')?.id ?? '';
+  const tableId = map.stations.find((s) => s.kind === 'chair' || s.kind === 'table')?.id ?? '';
   let tick = 1000;
   const step = (entities: ReadonlyMap<string, Json>, dt = 1 / 60): DrawnFrame => {
     reset();
@@ -164,7 +166,7 @@ describe('點餐泡泡：送到的菜閃 0.6s 綠勾後消失並變窄（問題 
   afterEach(() => vi.unstubAllGlobals());
 
   it('三樣送一樣：0.6s 內保留綠勾，超過 0.6s 後移出並變窄，剩下兩樣往前補', () => {
-    const { u, tableId, step } = makeHarness('2-6');
+    const { u, tableId, step } = makeHarness('4-3');
     const dishes = ['egg-pancake', 'radish-cake', 'milk-tea'];
 
     // 送前：3 樣都在，寬度為 3 格
@@ -209,7 +211,7 @@ describe('點餐泡泡：送到的菜閃 0.6s 綠勾後消失並變窄（問題 
   });
 
   it('三份以上合成「圖 ×N」的照舊倒數，全部送完閃 0.6s 綠勾後才消失', () => {
-    const { u, tableId, step } = makeHarness('2-6');
+    const { u, tableId, step } = makeHarness('4-3');
     const dishes = ['tray-cabbage', 'tray-cabbage', 'tray-cabbage', 'tray-cabbage', 'tray-egg'];
 
     const f0 = step(new Map([['o1', orderEntity(tableId, dishes, 0)]]), 1 / 60);
@@ -237,7 +239,7 @@ describe('點餐泡泡：送到的菜閃 0.6s 綠勾後消失並變窄（問題 
   });
 
   it('斷線重連或中途加入：早就送到的菜直接不顯示，也不再閃綠勾', () => {
-    const { u, tableId, step } = makeHarness('2-6');
+    const { u, tableId, step } = makeHarness('4-3');
     const dishes = ['egg-pancake', 'radish-cake', 'milk-tea'];
 
     // 全新 Overlay 第一個畫格就看到 milk-tea 已送完（got: 0b100）
@@ -249,7 +251,7 @@ describe('點餐泡泡：送到的菜閃 0.6s 綠勾後消失並變窄（問題 
   });
 
   it('最後一樣送到時，不可留下只剩耐心圓餅的空泡泡', () => {
-    const { tableId, step } = makeHarness('2-6');
+    const { tableId, step } = makeHarness('4-3');
     const dishes = ['egg-pancake', 'milk-tea'];
 
     // 先看到只剩 milk-tea 未送
@@ -260,13 +262,13 @@ describe('點餐泡泡：送到的菜閃 0.6s 綠勾後消失並變窄（問題 
     expect(fDone.bubbles).toHaveLength(0);
 
     // 重連時整單已送完同樣不畫空泡泡
-    const h2 = makeHarness('2-6');
+    const h2 = makeHarness('4-3');
     const fReconnect = h2.step(new Map([['o2', orderEntity(h2.tableId, dishes, 0b11)]]), 1 / 60);
     expect(fReconnect.bubbles).toHaveLength(0);
   });
 
   it('「點餐」「等盤子」「想一下」與「急」維持不變', () => {
-    const { u, tableId, step } = makeHarness('2-6');
+    const { u, tableId, step } = makeHarness('4-3');
 
     const fAsk = step(
       new Map([['o1', orderEntity(tableId, ['egg-pancake'], 0, { ask: 1, hurry: 1 })]]),

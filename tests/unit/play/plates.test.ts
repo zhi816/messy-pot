@@ -87,7 +87,7 @@ describe('餐桌盤子擺放 model/plates.ts（真實尺寸 × kit.plate 1.2）'
 
   const tableLevels = LEVELS.filter((lv) => (lv.tables?.length ?? 0) > 0);
 
-  it('有桌子的每一關（全部 51 張桌）坐滿且每人都點最多道菜時，不重疊、不超桌、符合縮放底線、離主人最近', () => {
+  it('有桌子的每一關（全部 77 張桌）坐滿且每人都點最多道菜時，不重疊、不超桌、符合縮放底線、離主人最近', () => {
     let checkedTables = 0;
     const failures: string[] = [];
 
@@ -155,7 +155,7 @@ describe('餐桌盤子擺放 model/plates.ts（真實尺寸 × kit.plate 1.2）'
       }
     }
 
-    expect(checkedTables).toBe(51);
+    expect(checkedTables).toBe(77);
     expect(failures, failures.join('\n')).toEqual([]);
   });
 

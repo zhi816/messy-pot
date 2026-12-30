@@ -264,6 +264,39 @@ const prepTray = (): Shape =>
   );
 
 /** 攤位架（J，2-5）：校門口紅白遮條＋層架，容量 6 份 */
+/** 送菜梯（1-5、1-6 共用排雙向傳遞） */
+const dumbwaiterShape = (): Shape =>
+  fuse(
+    put(box(0.84, 0.92, 0.78, 0.03, '#8f5e3b'), { y: 0.46 }),
+    put(box(0.68, 0.44, 0.68, 0.02, '#e6c592'), { y: 0.56 }),
+    put(box(0.76, 0.06, 0.82, 0.015, '#5e3c24'), { y: 0.94 }),
+    put(box(0.24, 0.04, 0.08, 0.01, '#d9b54a'), { y: 0.82, z: 0.36 }),
+  );
+
+/** 樓梯踏階（1-5、1-6、2-6） */
+const stairsFloor = (): Shape =>
+  fuse(
+    put(box(TILE, 0.05, TILE, 0.008, '#c9a67c'), { y: -0.025 }),
+    put(box(TILE * 0.96, 0.03, TILE * 0.22, 0.006, '#a57c52'), { y: 0.015, z: -0.32 }),
+    put(box(TILE * 0.96, 0.03, TILE * 0.22, 0.006, '#b0865a'), { y: 0.015, z: -0.06 }),
+    put(box(TILE * 0.96, 0.03, TILE * 0.22, 0.006, '#a57c52'), { y: 0.015, z: 0.2 }),
+    put(box(TILE * 0.96, 0.03, TILE * 0.22, 0.006, '#b0865a'), { y: 0.015, z: 0.4 }),
+  );
+
+/** 路邊機車停車格＋簡易小機車（2-3） */
+const curbShape = (): Shape =>
+  fuse(
+    put(box(TILE * 0.94, 0.06, TILE * 0.94, 0.01, '#585c63'), { y: -0.01 }),
+    put(box(TILE * 0.82, 0.012, 0.06, 0.002, '#e6e1d3'), { y: 0.025, z: -0.38 }),
+    put(box(TILE * 0.82, 0.012, 0.06, 0.002, '#e6e1d3'), { y: 0.025, z: 0.38 }),
+    // 小機車剪影
+    put(box(0.32, 0.26, 0.66, 0.05, '#e85f4b'), { y: 0.24, x: -0.04 }),
+    put(box(0.28, 0.14, 0.32, 0.03, '#33363b'), { y: 0.39, x: -0.04, z: -0.08 }),
+    put(box(0.46, 0.05, 0.06, 0.015, '#c4cad1'), { y: 0.48, x: -0.04, z: 0.24 }),
+    put(box(0.14, 0.18, 0.18, 0.03, '#222428'), { y: 0.12, x: -0.04, z: 0.24 }),
+    put(box(0.14, 0.18, 0.18, 0.03, '#222428'), { y: 0.12, x: -0.04, z: -0.24 }),
+  );
+
 const stallRack = (): Shape =>
   fuse(
     put(box(0.7, 0.04, 0.62, 0.018, '#ef6a52'), { y: TOP + 0.02 }),
@@ -298,7 +331,7 @@ function multiTableShape(table: TableDef, cloth: string, playerSeating = false):
   const bd = th * TILE - 0.08;
   return fuse(
     put(box(Math.max(0.24, bw - 0.22), 0.34, Math.max(0.24, bd - 0.22), 0.03, wood.base), { y: 0.17 }),
-    put(box(bw, 0.06, bd, 0.02, wood.edge), { y: 0.37 }),
+    put(box(bw, 0.06, bd, 0.02, wood.edge), { y: 0.366 }),
     put(box(Math.max(0.18, bw - 0.12), 0.018, Math.max(0.18, bd - 0.12), 0.008, trim), { y: 0.391 }),
   );
 }
@@ -389,6 +422,10 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
         return fuse(piece('counter'), prepTray());
       case 'stall':
         return fuse(piece('counter'), stallRack());
+      case 'dumbwaiter':
+        return dumbwaiterShape();
+      case 'curb':
+        return curbShape();
       case 'breading':
         return fuse(piece('counter'), put(breadingShape(kit), { y: TOP }));
       case 'buffet':
@@ -468,7 +505,13 @@ export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenM
         still.push(place(paving(odd), x, y));
         continue;
       }
-      still.push(place(map.floor[idx] === 1 ? diningFloor(odd) : floors[(x + y) % 2]!, x, y));
+      still.push(
+        place(
+          rawCh === 'X' ? stairsFloor() : map.floor[idx] === 1 ? diningFloor(odd) : floors[(x + y) % 2]!,
+          x,
+          y,
+        ),
+      );
       const station = map.byCell.get(idx);
       if (station) {
         if (station.kind === 'table' && tableCells.has(idx)) continue;
@@ -485,11 +528,12 @@ export function buildKitchen(kit: Kit, level: LevelDef, map: LevelMap): KitchenM
   for (const hc of map.hostCells ?? []) {
     still.push(place(hostMat(), hc % w, Math.floor(hc / w)));
   }
-  for (const t of level.tables ?? []) {
+  level.tables?.forEach((t, tid) => {
     const cx = t.at[0] + (t.size[0] - 1) / 2;
     const cy = t.at[1] + (t.size[1] - 1) / 2;
-    still.push(place(multiTableShape(t, cloth, playerSeating), cx, cy));
-  }
+    const isFeast = Boolean(level.feast && tid === level.feast.table);
+    still.push(place(multiTableShape(t, isFeast ? '#b8252a' : cloth, playerSeating && !isFeast), cx, cy));
+  });
   if (level.screens && level.screens.length >= 2 && level.doors) {
     const axis = level.screens[1]![0] !== level.screens[0]![0] ? 'x' : 'y';
     for (const [dx, dy] of level.doors) {

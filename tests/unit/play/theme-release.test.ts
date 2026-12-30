@@ -113,11 +113,11 @@ describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
     vi.resetModules();
   });
 
-  it('重玩同一關（4-1 → 4-1、1-5 → 1-5）不重新下載', async () => {
+  it('重玩同一關（4-1 → 4-1、4-5 → 4-5）不重新下載', async () => {
     const theme = await import('../../../src/client/play/scene/theme.ts');
     const kit = await makeBaseKit();
     const lv41 = levelById('4-1')!;
-    const lv15 = levelById('1-5')!;
+    const lv45 = levelById('4-5')!;
 
     expect(await theme.loadTheme(kit, lv41)).not.toBeNull();
     theme.releaseOtherShops('4-1');
@@ -129,12 +129,12 @@ describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
     expect(countLoads('characters/dolls-lite.glb')).toBe(0);
     expect(countLoads('guests/guests-lite.glb')).toBe(1);
 
-    expect(await theme.loadTheme(kit, lv15)).not.toBeNull();
-    theme.releaseOtherShops('1-5');
-    expect(await theme.loadTheme(kit, lv15)).not.toBeNull();
-    expect(countLoads('shops/1-5-lite.glb')).toBe(1);
+    expect(await theme.loadTheme(kit, lv45)).not.toBeNull();
+    theme.releaseOtherShops('4-5');
+    expect(await theme.loadTheme(kit, lv45)).not.toBeNull();
+    expect(countLoads('shops/4-5-lite.glb')).toBe(1);
     expect(countLoads('shops/tables-lite.glb')).toBe(1);
-    expect(theme.cachedShopIds()).toEqual(['1-5']);
+    expect(theme.cachedShopIds()).toEqual(['4-5']);
     expect(theme.hasSharedCache()).toBe(true);
   });
 
@@ -162,52 +162,52 @@ describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
     expect(countLoads('guests/guests-lite.glb')).toBe(1);
   });
 
-  it('4-1 → 1-5 下載中仍保留 4-1，新店顯示完成後才放掉 4-1', async () => {
+  it('4-1 → 4-5 下載中仍保留 4-1，新店顯示完成後才放掉 4-1', async () => {
     const theme = await import('../../../src/client/play/scene/theme.ts');
     const kit = await makeBaseKit();
     const lv41 = levelById('4-1')!;
-    const lv15 = levelById('1-5')!;
+    const lv45 = levelById('4-5')!;
 
     await theme.loadTheme(kit, lv41);
     expect(theme.cachedShopIds()).toEqual(['4-1']);
 
-    const release15 = defer('shops/1-5-lite.glb');
-    const p15 = theme.loadTheme(kit, lv15);
+    const release45 = defer('shops/4-5-lite.glb');
+    const p45 = theme.loadTheme(kit, lv45);
     await Promise.resolve();
-    // 1-5 尚未下載完成前，keep 同时含 4-1 與 1-5，不會誤放 4-1
-    theme.releaseOtherShops(new Set(['4-1', '1-5']));
-    expect(theme.cachedShopIds().sort()).toEqual(['1-5', '4-1']);
+    // 4-5 尚未下載完成前，keep 同時含 4-1 與 4-5，不會誤放 4-1
+    theme.releaseOtherShops(new Set(['4-1', '4-5']));
+    expect(theme.cachedShopIds().sort()).toEqual(['4-1', '4-5']);
 
-    release15();
-    expect(await p15).not.toBeNull();
-    // 確認 1-5 顯示完成後放掉 4-1
-    theme.releaseOtherShops('1-5');
-    expect(theme.cachedShopIds()).toEqual(['1-5']);
+    release45();
+    expect(await p45).not.toBeNull();
+    // 確認 4-5 顯示完成後放掉 4-1
+    theme.releaseOtherShops('4-5');
+    expect(theme.cachedShopIds()).toEqual(['4-5']);
     expect(theme.hasSharedCache()).toBe(true);
   });
 
-  it('大廳連換兩次關卡（4-1 → 1-5 載入中 → 1-6 載入完成）：不留過期店面', async () => {
+  it('大廳連換兩次關卡（4-1 → 4-5 載入中 → 4-6 載入完成）：不留過期店面', async () => {
     const theme = await import('../../../src/client/play/scene/theme.ts');
     const kit = await makeBaseKit();
     const lv41 = levelById('4-1')!;
-    const lv15 = levelById('1-5')!;
-    const lv16 = levelById('1-6')!;
+    const lv45 = levelById('4-5')!;
+    const lv46 = levelById('4-6')!;
 
     await theme.loadTheme(kit, lv41);
-    const release15 = defer('shops/1-5-lite.glb');
-    const p15 = theme.loadTheme(kit, lv15);
-    const p16 = theme.loadTheme(kit, lv16);
+    const release45 = defer('shops/4-5-lite.glb');
+    const p45 = theme.loadTheme(kit, lv45);
+    const p46 = theme.loadTheme(kit, lv46);
 
-    expect(await p16).not.toBeNull();
-    // 1-6 已顯示完成，1-5 仍在下載中先保留在 keep，4-1 放掉
-    theme.releaseOtherShops(new Set(['1-6', '1-5']));
-    expect(theme.cachedShopIds().sort()).toEqual(['1-5', '1-6']);
+    expect(await p46).not.toBeNull();
+    // 4-6 已顯示完成，4-5 仍在下載中先保留在 keep，4-1 放掉
+    theme.releaseOtherShops(new Set(['4-6', '4-5']));
+    expect(theme.cachedShopIds().sort()).toEqual(['4-5', '4-6']);
 
-    // 過期的 1-5 回來後立即釋放，最後只留 1-6 與共用模型
-    release15();
-    await p15;
-    theme.releaseOtherShops('1-6');
-    expect(theme.cachedShopIds()).toEqual(['1-6']);
+    // 過期的 4-5 回來後立即釋放，最後只留 4-6 與共用模型
+    release45();
+    await p45;
+    theme.releaseOtherShops('4-6');
+    expect(theme.cachedShopIds()).toEqual(['4-6']);
     expect(theme.hasSharedCache()).toBe(true);
   });
 
@@ -230,15 +230,15 @@ describe('W58：換店釋放上一間店面模型快取（theme.ts）', () => {
     }
   });
 
-  it('4-2 → 1-5 → 4-2：切到雙畫面店會放掉 4-2 與 tools.glb，切回後兩者都重抓', async () => {
+  it('4-2 → 4-5 → 4-2：切到雙畫面店會放掉 4-2 與 tools.glb，切回後兩者都重抓', async () => {
     const theme = await import('../../../src/client/play/scene/theme.ts');
     const kit = await makeBaseKit();
     const lv42 = levelById('4-2')!;
-    const lv15 = levelById('1-5')!;
+    const lv45 = levelById('4-5')!;
     expect(await theme.loadTheme(kit, lv42)).not.toBeNull();
     theme.releaseOtherShops('4-2');
-    expect(await theme.loadTheme(kit, lv15)).not.toBeNull();
-    theme.releaseOtherShops('1-5');
+    expect(await theme.loadTheme(kit, lv45)).not.toBeNull();
+    theme.releaseOtherShops('4-5');
     expect(await theme.loadTheme(kit, lv42)).not.toBeNull();
     expect(countLoads('shops/4-2-lite.glb')).toBe(2);
     expect(countLoads('shops/tools.glb')).toBe(2);

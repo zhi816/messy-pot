@@ -139,11 +139,11 @@ describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題�
     expect(supplyL.stock?.targetId).toBe(dispenser.id);
     expect(bowls.kind).toBe('bowls');
 
-    // 其他關卡維持舊滷肉飯（盤裝、豬肉切煮）與無限可樂
+    // 其他舊關卡維持 braised-pork-rice（盤裝）定義，1-5／1-6 重設計後改用 braised-pork-bowl（碗裝）
     expect(recipeOf('braised-pork-rice').container).toBe('plate');
     expect(recipeOf('braised-pork-bowl').container).toBe('bowl');
-    expect(levelById('1-5')!.cycle.flat()).toContain('braised-pork-rice');
-    expect(levelById('1-6')!.cycle.flat()).toContain('braised-pork-rice');
+    expect(levelById('1-5')!.cycle.flat()).toContain('braised-pork-bowl');
+    expect(levelById('1-6')!.cycle.flat()).toContain('braised-pork-bowl');
     const colaGame = new Game(levelById('4-4')!, 2);
     const colaSt = colaGame.map.stations.find((s) => s.kind === 'dispenser')!;
     expect(colaGame.kitchen.at(colaSt.id).stk).toBeUndefined();

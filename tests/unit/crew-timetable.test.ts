@@ -38,13 +38,13 @@ describe('客人時間表（問題 13、42、43；CREW_REPORT）', () => {
     }
   });
 
-  it('1-x／2-x 特殊關卡機制維持正常（1-1/2-1 教學、1-5/1-6 整桌與換菜、2-6 雙尖峰與加窗）', () => {
+  it('1-x／2-x 特殊關卡機制維持正常（1-1/2-1 教學、4-5/4-6 整桌、1-6 換菜、2-6 雙區與尖峰）', () => {
     expect(byId('1-1').teach).toBe(true);
     expect(byId('2-1').teach).toBe(true);
-    expect(byId('1-5').party?.length).toBeGreaterThan(0);
-    expect(byId('1-6').party?.length).toBeGreaterThan(0);
+    expect(byId('4-5').party?.length).toBeGreaterThan(0);
+    expect(byId('4-6').party?.length).toBeGreaterThan(0);
     expect(byId('1-6').change).toBeDefined();
-    expect(byId('2-6').rush?.length).toBe(2);
+    expect(byId('2-6').rush?.length).toBe(1);
     expect(stations('2-6', 'serve')).toBeGreaterThanOrEqual(2);
   });
 

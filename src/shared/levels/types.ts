@@ -17,6 +17,8 @@ export type StationKind =
   | 'assemble' // 組裝檯：包飯糰
   | 'prep' // 備餐檯：點一下一次端最多 3 份（2-5）
   | 'stall' // 攤位架：放上去讓學生自己拿（2-5，容量 6）
+  | 'dumbwaiter' // 送菜梯：兩層樓共用排雙向傳遞（1-5、1-6）
+  | 'curb' // 路邊機車停靠格：從騎樓交餐給騎士（2-3）
   | 'breading' // 沾粉碗：點一下就沾好，不用等
   | 'buffet' // 自助餐檯：存量／上限，廚師補菜、客人自己夾
   | 'plates' // 容器架：盤子、紙袋或鐵盤
@@ -66,10 +68,35 @@ export interface TableDef {
   seats?: number;
 }
 
-/** 混合窗口外帶與內用的客流比例（2-2 起） */
+/** 混合窗口外帶、內用與路邊機車的客流比例（2-2、2-3、2-4、2-6） */
 export interface FlowDef {
   window: number;
   dine: number;
+  curb?: number;
+}
+
+/** 路邊機車設定（2-3） */
+export interface CurbDef {
+  cells: readonly (readonly [number, number])[];
+  patienceSec?: number;
+  items: readonly [number, number];
+  arcade?: readonly [number, number, number, number];
+}
+
+/** 辦桌事件設定（1-6） */
+export interface FeastDef {
+  atSec: Readonly<Record<string, number>>;
+  size: number;
+  table: number;
+  courses: readonly (readonly [string, number])[];
+  mainBeforeChange: string;
+  mainAfterChange: string;
+  eatSec: number;
+  coursePatience: number;
+  maxConcurrent: number;
+  regularIntervalMulWhileActive: number;
+  bonusMul: number;
+  reserveFromSec: number;
 }
 
 /** 帶位與座位上限規則（1-4 起為 player 手動帶位；1-3、2-2 可僅設定 mode 與 maxGroups） */
@@ -160,6 +187,9 @@ export interface RushDef {
   toSec: number;
   /** 出單間隔乘上這個數字 */
   gapFactor: number;
+  /** 若有指定，尖峰期間優先使用此管道與單數（例如 2-6 學生外帶潮） */
+  flow?: 'window' | 'dine' | 'curb';
+  items?: number;
 }
 
 export interface BuffetSlotDef {
@@ -268,6 +298,10 @@ export interface LevelDef {
   window?: readonly (readonly [number, number])[];
   /** 混合外帶窗與內用桌的客流比例 */
   flow?: FlowDef;
+  /** 路邊機車停靠格（2-3） */
+  curb?: CurbDef;
+  /** 辦桌事件（1-6） */
+  feast?: FeastDef;
   /** 額外或覆蓋的地圖字元 */
   legend?: Readonly<Record<string, StationDef>>;
   movers?: Readonly<Record<string, MoverDef>>;

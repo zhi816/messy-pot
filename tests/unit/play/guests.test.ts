@@ -332,7 +332,10 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
           const old = prev.get(g.key);
           if (!old) {
             if (g.phase === 'entering') {
-              const dist = Math.hypot(g.x - door.x, g.y - door.y);
+              const distDoor = Math.hypot(g.x - door.x, g.y - door.y);
+              const laneStart = lv.lane?.[0];
+              const distLane = laneStart ? Math.hypot(g.x - laneStart[0], g.y - laneStart[1]) : Infinity;
+              const dist = Math.min(distDoor, distLane);
               expect(
                 dist,
                 `${id} ${crew}P t=${game.tick} ${g.key} 憑空出現在 (${g.x},${g.y})`,
@@ -358,7 +361,10 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
             (g) => g.seed === old.seed && (g.phase === 'leaving' || g.phase === 'turning-back'),
           );
           if (!becameExit) {
-            const dist = Math.hypot(old.x - door.x, old.y - door.y);
+            const distDoor = Math.hypot(old.x - door.x, old.y - door.y);
+            const laneStart = lv.lane?.[0];
+            const distLane = laneStart ? Math.hypot(old.x - laneStart[0], old.y - laneStart[1]) : Infinity;
+            const dist = Math.min(distDoor, distLane);
             expect(
               dist,
               `${id} ${crew}P t=${game.tick} ${k} 在 (${old.x},${old.y}) 憑空消失`,
@@ -378,9 +384,9 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
   );
 
   it('W24：桌邊、櫃檯、自助餐三種客人續點後，中途重連的人看到的顏色種子也要一樣', () => {
-    // 1. 桌邊續點（真的跑 Game，讓同一位客人從 o0 吃到續點 o1）
-    const l16 = levelById('1-6')!;
-    const lvTable = { ...l16, secondRoundEvery: 1 };
+    // 1. 桌邊續點（真的跑 Game，讓同一位客人從 o0 吃到續點 o1；改用無帶位模式的 4-5）
+    const l45 = levelById('4-5')!;
+    const lvTable = { ...l45, secondRoundEvery: 1, party: [] };
     const game = new Game(lvTable, 1);
     game.addChef(0);
     const trackerA = new GuestTracker(lvTable, game.map);

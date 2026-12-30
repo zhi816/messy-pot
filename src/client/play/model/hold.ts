@@ -169,6 +169,17 @@ export function cameraSafe(level: LevelDef, width: number, height: number, u: nu
         }
       }
     }
+    // 2-6 一樓右側 (15,11) 的砧板在 667×325 會擦到直式「放下」按鈕左下角：右邊略微多留一點避開
+    const tallHold = holdBox(width, u, safe, 'tall');
+    const hidesTall = (r: number) =>
+      level.id === '2-6' &&
+      stationSpots(level, map, width, height, u, {
+        ...safe,
+        top: safe.top + top,
+        bottom: safe.bottom + bottom,
+        right: safe.right + r,
+      }).some((s) => hides(s, tallHold));
+    while (right < MOST_ROOM && hidesTall(right)) right += 2;
     room = { top, bottom, right };
     rooms.set(key, room);
   }

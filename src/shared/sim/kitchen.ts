@@ -269,6 +269,7 @@ export class Kitchen {
         return nope('none');
       }
       case 'counter':
+      case 'dumbwaiter':
       case 'belt': {
         // 一疊乾淨的一次拿一個
         const item = st.i;
@@ -356,6 +357,7 @@ export class Kitchen {
     };
     switch (station.kind) {
       case 'counter':
+      case 'dumbwaiter':
       case 'belt':
         if (!st.i) return put();
         if (st.i.t === 'plate' && !st.i.d) {
@@ -553,6 +555,7 @@ export class Kitchen {
         hands.hold = null;
         return { do: 'work' };
       case 'counter':
+      case 'dumbwaiter':
       case 'belt':
       case 'plates':
       case 'bowls': {
@@ -582,6 +585,7 @@ export class Kitchen {
     };
     switch (station.kind) {
       case 'counter':
+      case 'dumbwaiter':
       case 'belt':
       case 'plates':
       case 'bowls':
@@ -664,6 +668,7 @@ export class Kitchen {
     const many = countOf(held) > 1;
     if (
       station.kind === 'counter' ||
+      station.kind === 'dumbwaiter' ||
       station.kind === 'belt' ||
       station.kind === 'plates' ||
       station.kind === 'bowls'

@@ -76,6 +76,7 @@ export class Bot {
         .filter(([k]) => /^q\d+$/.test(k))
         .map(([, v]) => (v as unknown as { tid: number }).tid),
     );
+    const feastTid = view.level.feast?.table;
     const freeTables = tables
       .map((t, tid) => {
         const chairs = view.map.stations.filter((s) => s.table === tid);
@@ -99,7 +100,12 @@ export class Bot {
       .filter((t) => t.ok)
       .sort((a, b) => a.seats - b.seats || a.tid - b.tid);
     for (const g of queue) {
-      const tb = freeTables.find((t) => t.seats >= g.sz);
+      if (g.feast && feastTid !== undefined) {
+        const ft = freeTables.find((t) => t.tid === feastTid);
+        if (ft) return { gid: g.gid, tid: ft.tid };
+        continue;
+      }
+      const tb = freeTables.find((t) => t.tid !== feastTid && t.seats >= g.sz);
       if (tb) return { gid: g.gid, tid: tb.tid };
     }
     return null;
@@ -510,11 +516,12 @@ class Turn {
   }
 
   private counter(): string | null {
-    return this.nearest((s, st) => s.kind === 'counter' && !st.i);
+    return this.nearest((s, st) => (s.kind === 'counter' || s.kind === 'dumbwaiter') && !st.i);
   }
 
   private get freeCounters(): number {
-    return this.stations.filter((s) => s.kind === 'counter' && !this.at(s).i).length;
+    return this.stations.filter((s) => (s.kind === 'counter' || s.kind === 'dumbwaiter') && !this.at(s).i)
+      .length;
   }
 
   /** 廚房裡還沒被隊友預訂走的乾淨容器數（盤架／碗架共用同一疊，取最大值不重複加總；水槽洗好的另外算） */
@@ -611,7 +618,7 @@ class Turn {
       if (this.call?.at === s.id) return false;
       return (
         (s.kind === 'serve' && wanted.some((d) => !d.order.at)) ||
-        (this.isSeat(s) && wanted.some((d) => d.order.at === s.id))
+        ((this.isSeat(s) || s.kind === 'curb') && wanted.some((d) => d.order.at === s.id))
       );
     }, true);
   }

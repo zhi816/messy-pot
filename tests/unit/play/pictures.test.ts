@@ -69,7 +69,8 @@ describe('小圖拍的順序', () => {
 
 describe('小圖', () => {
   it('手上的東西：食材、半成品、裝好的菜、空盤、髒盤、燒焦', () => {
-    const at = level('1-5');
+    // 1-5 重設計後改為 bowl 為主容器，改用盤裝的 4-1 測空盤與髒盤
+    const at = level('4-1');
     expect(heldPic({ t: 'food', p: 'tomato' }, at)).toBe('raw:tomato');
     expect(heldPic({ t: 'food', p: 'boil(tomato+)' }, at)).toBe('raw:tomato');
     expect(heldPic({ t: 'food', p: 'burnt' }, at)).toBe('burnt');

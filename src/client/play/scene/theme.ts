@@ -2,11 +2,6 @@ import dining from '../../../../assets/glb/dining/dining.json' with { type: 'jso
 import diningUrl from '../../../../assets/glb/dining/dining-lite.glb?url';
 import guests from '../../../../assets/glb/guests/guests.json' with { type: 'json' };
 import guestsUrl from '../../../../assets/glb/guests/guests-lite.glb?url';
-import shop15Url from '../../../../assets/glb/shops/1-5-lite.glb?url';
-import shop16Url from '../../../../assets/glb/shops/1-6-lite.glb?url';
-import shop23Url from '../../../../assets/glb/shops/2-3-lite.glb?url';
-import shop24Url from '../../../../assets/glb/shops/2-4-lite.glb?url';
-import shop26Url from '../../../../assets/glb/shops/2-6-lite.glb?url';
 import shop36Url from '../../../../assets/glb/shops/3-6-lite.glb?url';
 import shop41Url from '../../../../assets/glb/shops/4-1-lite.glb?url';
 import shop42Url from '../../../../assets/glb/shops/4-2-lite.glb?url';
@@ -47,18 +42,6 @@ interface ShopSpec {
 }
 
 const SINGLE_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
-  '2-3': {
-    url: shop23Url,
-    loadBook: () => import('../../../../assets/glb/shops/2-3.json', { with: { type: 'json' } }),
-  },
-  '2-4': {
-    url: shop24Url,
-    loadBook: () => import('../../../../assets/glb/shops/2-4.json', { with: { type: 'json' } }),
-  },
-  '2-6': {
-    url: shop26Url,
-    loadBook: () => import('../../../../assets/glb/shops/2-6.json', { with: { type: 'json' } }),
-  },
   '4-1': {
     url: shop41Url,
     loadBook: () => import('../../../../assets/glb/shops/4-1.json', { with: { type: 'json' } }),
@@ -94,14 +77,6 @@ const SINGLE_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
 };
 
 const TWO_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
-  '1-5': {
-    url: shop15Url,
-    loadBook: () => import('../../../../assets/glb/shops/1-5.json', { with: { type: 'json' } }),
-  },
-  '1-6': {
-    url: shop16Url,
-    loadBook: () => import('../../../../assets/glb/shops/1-6.json', { with: { type: 'json' } }),
-  },
   '3-6': {
     url: shop36Url,
     loadBook: () => import('../../../../assets/glb/shops/3-6.json', { with: { type: 'json' } }),

@@ -20,7 +20,7 @@ const why = (events: { e: string; x?: unknown }[]) =>
 
 describe('桌邊模式（BENCHMARK §2.4）', () => {
   it('入座 → 點餐 → 上菜 → 吃完留下小費和髒盤 → 收走', () => {
-    const b = new Bench({ ...level('1-5'), teach: false, party: [] });
+    const b = new Bench({ ...level('4-5'), teach: false, party: [] });
     b.waitGuest();
     const guest = b.orders[0]!;
     const table = guest.at!;
@@ -47,23 +47,23 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
   });
 
   it('端著對的菜去沒點過餐的桌子：順便點餐並上菜；送錯桌不收', () => {
-    const b = new Bench({ ...level('1-5'), teach: false, party: [] }, 2);
+    const b = new Bench({ ...level('4-5'), teach: false, party: [] }, 2);
     b.waitGuest();
     const guest = b.orders[0]!;
-    const other = guest.r[0] === 'tomato-soup' ? 'braised-pork-rice' : 'tomato-soup';
+    const other = guest.r[0] === 'margherita' ? 'bacon-pizza' : 'margherita';
     b.give(dish(other));
     expect(names(b.use(guest.at!))).toEqual(['ask']);
     expect(why(b.use(guest.at!))).toEqual(['order']);
     expect(b.hold()).toEqual(dish(other));
 
-    const c = new Bench({ ...level('1-5'), teach: false, party: [] });
+    const c = new Bench({ ...level('4-5'), teach: false, party: [] });
     c.waitGuest();
     c.give(dish(c.orders[0]!.r[0]!));
     expect(names(c.use(c.orders[0]!.at!))).toEqual(['ask', 'serve']);
   });
 
   it('小費過期就沒了；手上拿著東西也能收小費，但盤子要空手收', () => {
-    const b = new Bench({ ...level('1-5'), teach: false, party: [] });
+    const b = new Bench({ ...level('4-5'), teach: false, party: [] });
     b.waitGuest();
     const guest = b.orders[0]!;
     b.give(dish(guest.r[0]!));
@@ -73,7 +73,7 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
     expect(names(b.use(guest.at!))).toEqual(['tip']);
     expect(b.station(guest.at!).d).toBe(1);
 
-    const c = new Bench({ ...level('1-5'), teach: false, party: [] });
+    const c = new Bench({ ...level('4-5'), teach: false, party: [] });
     c.waitGuest();
     c.give(dish(guest.r[0]!));
     c.use(guest.at!);
@@ -83,7 +83,7 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
   });
 
   it('盤子沒收走，那張桌子不會有新客人；等不到的客人離開扣分', () => {
-    const b = new Bench({ ...level('1-5'), teach: false, party: [] }, 4);
+    const b = new Bench({ ...level('4-5'), teach: false, party: [] }, 4);
     const chairs = b.game.map.stations.filter((s) => s.kind === 'chair');
     const seats = chairs.length > 0 ? chairs : b.game.map.stations.filter((s) => s.kind === 'table');
     for (const t of seats) b.game.kitchen.at(t.id).dirty = 1;
@@ -91,7 +91,7 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
     b.run(1000);
     expect(b.orders.length).toBeLessThanOrEqual(before);
 
-    const c = new Bench({ ...level('1-5'), teach: false, party: [] });
+    const c = new Bench({ ...level('4-5'), teach: false, party: [] });
     c.waitGuest();
     c.game.score = 50;
     const guest = c.orders[0]!;
@@ -101,8 +101,8 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
   });
 
   it('續點的客人吃完留在原位，下一張單是他的', () => {
-    // 不放整桌客人：留桌之後那一桌不續點（party-edge.test.ts）
-    const b = new Bench({ ...level('1-5'), party: [] }, 1);
+    // 改用單層桌邊關 4-2 測續點（4-5 為上下兩區，Bench 預設單人可能在不同樓層）
+    const b = new Bench({ ...level('4-2'), secondRoundEvery: 1, party: [] }, 1);
     b.waitGuest();
     let guest = b.orders.find((o) => o.again);
     for (let i = 0; i < 20 && !guest; i++) {
@@ -119,12 +119,22 @@ describe('桌邊模式（BENCHMARK §2.4）', () => {
       guest = b.orders.find((o) => o.again);
     }
     expect(guest).toBeTruthy();
-    b.give(dish(guest!.r[0]!));
-    b.use(guest!.at!);
+    for (const r of guest!.r) {
+      b.give(dish(r));
+      b.use(guest!.at!);
+    }
     b.run(RULES.eatTicks + 1);
     let back = b.orders.find((o) => o.at === guest!.at);
     for (let i = 0; i < 900 && !back; i++) {
-      b.run(1);
+      // 4-2 單人同時上限為 1：先送掉別桌正在等的單，續點客人的下一張單才會立即排到原位
+      const other = b.orders.find((o) => o.at !== guest!.at);
+      if (other) {
+        for (const r of other.r) {
+          b.give(dish(r));
+          b.use(other.at!);
+        }
+        b.give(null);
+      } else b.run(1);
       back = b.orders.find((o) => o.at === guest!.at);
     }
     expect(back).toBeTruthy();
@@ -136,6 +146,7 @@ describe('一張單要好幾樣', () => {
     ...level('2-3'),
     teach: false,
     cycle: [['egg-pancake', 'milk-tea']],
+    work: { ...level('2-3').work, 'egg-pancake': 15, 'milk-tea': 8 },
   };
 
   it('一樣一樣送，菜價先入帳，齊了才有小費；同一樣不會收兩次', () => {
@@ -190,14 +201,14 @@ describe('指名結帳（BENCHMARK §4.5）', () => {
   };
 
   it('第 4 關起、兩個人以上才有；一個人玩不會被叫', () => {
-    expect(() => untilCalled('1-5', 1)).toThrow();
+    expect(() => untilCalled('4-5', 1)).toThrow();
     expect(() => untilCalled('1-3', 2)).toThrow();
-    untilCalled('1-5', 2);
-    untilCalled('2-4', 2);
+    untilCalled('4-5', 2);
+    untilCalled('4-4', 2);
   });
 
   it('只有被叫到的人能收；準時收就全拿', () => {
-    const b = untilCalled('1-5');
+    const b = untilCalled('4-5');
     const call = b.call!;
     const other = 1 - call.seat!;
     const before = b.game.score;
@@ -211,7 +222,7 @@ describe('指名結帳（BENCHMARK §4.5）', () => {
   });
 
   it('太慢會少收，但不低於菜價的一半；久了誰都可以收，結算分開列', () => {
-    const b = untilCalled('1-5');
+    const b = untilCalled('4-5');
     const call = b.call!;
     b.run(RULES.named.anyoneTicks + 1);
     expect(b.call!.seat).toBeNull();
@@ -226,7 +237,7 @@ describe('指名結帳（BENCHMARK §4.5）', () => {
   });
 
   it('被叫到的人斷線：改叫下一位，重新計時', () => {
-    const b = untilCalled('1-5');
+    const b = untilCalled('4-5');
     const { seat } = b.call!;
     b.run(60);
     b.game.halt(seat!);
@@ -236,9 +247,9 @@ describe('指名結帳（BENCHMARK §4.5）', () => {
   });
 
   it('窗口的客人還沒付錢，那個窗口不能出餐；存檔再載入一樣', () => {
-    const b = untilCalled('2-4');
+    const b = untilCalled('4-4');
     const { at, seat } = b.call!;
-    b.give(dish('radish-cake'), 1 - seat!);
+    b.give(dish('margherita'), 1 - seat!);
     expect(why(b.use(at, 1 - seat!))).toEqual(['call']);
     const copy = Game.load(b.game.level, JSON.parse(JSON.stringify(b.game.save())));
     expect(copy.entities()).toEqual(b.game.entities());
@@ -250,17 +261,17 @@ describe('半場變化', () => {
   const toHalf = (b: Bench) => b.run(b.board.half! - b.game.tick - 1);
 
   it('晚開的桌子半場前不能用、沒有客人，半場後開放並換菜單', () => {
-    // 目前的桌邊關卡沒有晚開的桌子，借 1-6 的地圖讓小圓桌半場才開
-    const base = level('1-6');
+    // 借 4-6 的地圖讓其中一張桌子的三張椅子半場才開
+    const base = level('4-6');
     const lv: LevelDef = {
       ...base,
       party: undefined,
       change: {
         ...base.change!,
         opens: [
-          [8, 2],
-          [10, 2],
-          [9, 2],
+          [4, 3],
+          [6, 3],
+          [2, 4],
         ],
       },
     };
@@ -272,19 +283,28 @@ describe('半場變化', () => {
     toHalf(b);
     expect(b.orders.some((o) => late.some((s) => s.id === o.at))).toBe(false);
     const before = b.events.flatMap((e) => (e.e === 'order' ? (e.x as { r: string[] }).r : []));
-    expect(before).not.toContain('beef-noodles');
+    expect(before).not.toContain('bacon-pizza');
     expect(names(b.run(1))).toContain('half');
     expect(b.station(late[0]!.id).off).toBeUndefined();
-    // 1-6 4P 加密後上半場不送餐會把同時單量佔滿到停單線，先出掉一單讓下半場新客進門
+    // 上半場不送餐會把同時單量佔滿到停單線，先出掉一單讓下半場新客進門
     const first = b.orders[0]!;
     for (const r of first.r) {
       b.give(dish(r));
       b.use(first.at!);
     }
     const mark = b.events.length;
-    b.run(1500);
+    for (let i = 0; i < 6; i++) {
+      b.run(300);
+      for (const o of [...b.orders]) {
+        for (const r of o.r) {
+          b.give(dish(r));
+          b.use(o.at!);
+        }
+      }
+    }
+    b.run(300);
     const after = b.events.slice(mark).flatMap((e) => (e.e === 'order' ? (e.x as { r: string[] }).r : []));
-    expect(after).toContain('beef-noodles');
-    expect(after).not.toContain('plain-noodles');
+    expect(after).toContain('bacon-pizza');
+    expect(after).not.toContain('mushroom-pizza');
   });
 });

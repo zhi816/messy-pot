@@ -150,6 +150,10 @@ export interface OrderWire {
   at?: string;
   /** 帶位模式：屬於哪一組客人 */
   gid?: number;
+  /** 1 = 路邊機車騎士（2-3） */
+  curb?: 1;
+  /** 1 = 辦桌客（1-6） */
+  feast?: 1;
   /** 櫃檯模式：客人站在第幾個 stand */
   stand?: number;
   /** 是第幾次整桌客人的一位（level.party 的索引） */
@@ -191,6 +195,8 @@ export interface HostGroupWire {
   d: number;
   /** 耐心總長（tick） */
   n: number;
+  /** 1 = 辦桌客（1-6） */
+  feast?: 1;
 }
 
 /** 帶位模式：已入座（含正在走去座位）的一組客人 */
@@ -202,6 +208,8 @@ export interface SeatedGroupWire {
   chairs: string[];
   /** 與 chairs 對應的客人編號（外觀種子用） */
   ids: number[];
+  /** 1 = 辦桌客（1-6） */
+  feast?: 1;
 }
 
 /** 正在從門走進來的客人（保留座位，尚未入座與開始算耐心） */

@@ -79,9 +79,10 @@ describe('新 2-5 校門口規則（上課鐘、備餐檯、攤位架、組裝�
     // 2-5 的 M 改為紅茶機（dispenser），不影響其他關
     expect(map.byCell.get(cellOf(map.grid, 2, 7))?.kind).toBe('dispenser');
     expect(map.byCell.get(cellOf(map.grid, 2, 7))?.items).toEqual(['black-tea']);
+    // 2-4 重設計後同樣改用即時飲料機（dispenser），不再使用 pour
     const lv24 = levelById('2-4')!;
     const map24 = parseLevel(lv24);
-    expect(map24.stations.some((s) => s.kind === 'stove' && s.item === 'pour')).toBe(true);
+    expect(map24.stations.some((s) => s.kind === 'dispenser' && s.items?.includes('soy-milk'))).toBe(true);
     // 舊關卡蘿蔔糕維持原配方（chop + grill），2-5 未動到其他關
     expect(recipeOf('radish-cake').parts).toEqual(['grill(radish-cake+)']);
   });

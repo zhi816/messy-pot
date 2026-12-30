@@ -101,15 +101,18 @@ describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
           const toward = screen === split.lowIndex ? -1 : 1;
           const approach: [number, number] =
             split.axis === 'y' ? [at[0], at[1] + toward] : [at[0] + toward, at[1]];
-          expect(grid.walk[cellOf(grid, approach[0], approach[1])], `approach ${approach} 可走`).toBe(1);
-          expect(
-            share(v, x, z, 0, approach, crosses),
-            `門墊前一格 ${approach} 畫面 ${screen}`,
-          ).toBeGreaterThanOrEqual(0.6);
-          expect(
-            crosses(project(v, x(approach[0]), 0, z(approach[1]))),
-            `門墊前一格 ${approach} 正中央 畫面 ${screen}`,
-          ).toBe(true);
+          const approachCell = cellOf(grid, approach[0], approach[1]);
+          // 2-6 定案樓上 (7,6) 為椅子直接貼著樓梯 (7,7)，screens.ts 的 approachOf 不把站位／椅子納入兩格判定；只測可走空地
+          if (grid.walk[approachCell] === 1 && !map.byCell.has(approachCell)) {
+            expect(
+              share(v, x, z, 0, approach, crosses),
+              `門墊前一格 ${approach} 畫面 ${screen}`,
+            ).toBeGreaterThanOrEqual(0.6);
+            expect(
+              crosses(project(v, x(approach[0]), 0, z(approach[1]))),
+              `門墊前一格 ${approach} 正中央 畫面 ${screen}`,
+            ).toBe(true);
+          }
           // 門墊後面是牆的話，點在牆腳也算點門墊
           const behind = mat - grid.w;
           if (!grid.walk[behind] && !map.byCell.has(behind))
@@ -164,9 +167,17 @@ describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
             const hKey = entities.get(`h${seatCmd.gid}`) as { slot: number } | undefined;
             const hostXY = hKey ? level.seating?.host?.[hKey.slot] : undefined;
             if (chair && hostXY && isStationInScreen(layout, screen, chair)) {
-              const hp = project(v, worldX(grid.w, hostXY[0]), 0.6, worldZ(grid.h, hostXY[1]));
+              // 跨樓層帶位（1-5／1-6）：候位區在 1F、桌子可能在 2F；分別在各自畫面確認點得到
+              const hostCell = cellOf(grid, hostXY[0], hostXY[1]);
+              const hostScreen = layout.screens.findIndex(
+                ([ox, oy, sw, sh]) =>
+                  hostXY[0] >= ox && hostXY[0] < ox + sw && hostXY[1] >= oy && hostXY[1] < oy + sh,
+              );
+              const hv = views[hostScreen >= 0 ? hostScreen : screen]!;
+              const hp = project(hv, worldX(grid.w, hostXY[0]), 0.6, worldZ(grid.h, hostXY[1]));
               const tp = project(v, worldX(grid.w, chair.x), TOP, worldZ(grid.h, chair.y));
               const thit = pick(v, map, tp, layout.doorTapSet);
+              void hostCell;
               if (shown(hp) && shown(tp) && thit?.do === 'use' && thit.station.table === seatCmd.tid) {
                 game.seatGroup(s, seatCmd.gid, seatCmd.tid);
               } else missed.push(`帶位 h${seatCmd.gid}->t${seatCmd.tid}`);

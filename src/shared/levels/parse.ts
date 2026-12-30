@@ -22,6 +22,8 @@ const TILES: Readonly<Record<string, StationDef>> = {
   A: { kind: 'assemble' },
   N: { kind: 'prep' },
   J: { kind: 'stall' },
+  V: { kind: 'dumbwaiter' },
+  k: { kind: 'curb' },
   Y: { kind: 'breading' },
   W: { kind: 'sink' },
   D: { kind: 'plates' },
@@ -84,7 +86,7 @@ export function parseLevel(def: LevelDef): LevelMap {
         grid.walk[cell] = 1;
         continue;
       }
-      if (ch === ',' || ch === 'H') {
+      if (ch === ',' || ch === 'H' || ch === 'X') {
         grid.walk[cell] = 1;
         floor[cell] = 1;
         if (ch === 'H') hostCells.push(cell);

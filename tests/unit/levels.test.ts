@@ -163,9 +163,9 @@ describe('關卡資料', () => {
     const has = (kind: StationKind, item?: string) =>
       map.stations.filter((s) => s.kind === kind && (!item || s.item === item));
 
-    it('地圖大小和關卡檔一致，每個畫面不超過限制（一般 13×9、帶位新圖 16×9），時間是 3 或 4 分鐘', () => {
+    it('地圖大小和關卡檔一致，每個畫面不超過限制（一般 13×9、1-x／2-x 重設計新圖 16×9），時間是 3 或 4 分鐘', () => {
       expect([map.grid.w, map.grid.h]).toEqual(raw.size);
-      const maxW = level.seating?.mode === 'player' ? 16 : 13;
+      const maxW = /^(1|2)-/.test(level.id) ? 16 : 13;
       const screens = level.screens ?? [[0, 0, map.grid.w, map.grid.h]];
       for (const [, , sw, sh] of screens) {
         expect(sw).toBeLessThanOrEqual(maxW);

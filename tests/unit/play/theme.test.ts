@@ -368,7 +368,7 @@ describe('第一間新店面（4-1）', () => {
   });
 });
 
-const TWO_SCREEN_IDS = ['1-5', '1-6', '3-6', '4-5', '4-6', '5-5'] as const;
+const TWO_SCREEN_IDS = ['3-6', '4-5', '4-6', '5-5'] as const;
 
 function makeHeadlessStage(): Stage {
   const paint = new MeshBasicMaterial();
@@ -381,7 +381,7 @@ function makeHeadlessStage(): Stage {
   });
 }
 
-describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）', () => {
+describe('W47：雙畫面新店面（3-6、4-5、4-6、5-5；1-5／1-6 暫停接舊店面）', () => {
   let baseKit: Kit;
   let sharedDining: Part[];
   let sharedGuests: Part[];
@@ -462,10 +462,6 @@ describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）'
       if (id === '3-6') {
         expect(built.zones[0]!.door).toBeNull();
         expect(built.zones[1]!.door).toBeNull();
-      } else if (id === '1-5') {
-        expect(built.zones[0]!.door).toBeNull();
-        expect(built.zones[1]!.door).not.toBeNull();
-        expect(built.zones[1]!.door!.yaw).toBeCloseTo(Math.PI / 2, 5);
       } else {
         expect(built.zones[0]!.door).not.toBeNull();
         expect(built.zones[0]!.door!.yaw).toBeCloseTo(0, 5);
@@ -493,8 +489,8 @@ describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）'
         }
         return sum;
       };
-      if (['1-5', '1-6', '3-6', '5-5'].includes(id)) {
-        const kZone = id === '1-5' || id === '3-6' ? 0 : 1;
+      if (['3-6', '5-5'].includes(id)) {
+        const kZone = id === '3-6' ? 0 : 1;
         expect(expectedExtra(kZone), `${id} zone ${kZone} 應包含爐子或輸送帶零件`).toBeGreaterThan(0);
       } else {
         // 4-5、4-6 只有披薩烤爐（已烘焙在店面 GLB 裡），不應重複補放

@@ -7,7 +7,7 @@ import { Cook, closeAll } from './cook.ts';
  * 進關只能看到載入畫面或新店面，不能閃舊店面（問題 32）。
  * 把店面檔案故意拖慢、故意弄壞，每一個畫格記下廚房畫的是哪間店。
  */
-const SHOP_FILES = /\/(4-1-lite|1-5-lite|tables-lite|dining-lite|guests-lite|tools)-[\w-]+\.glb/;
+const SHOP_FILES = /\/(4-1-lite|4-5-lite|tables-lite|dining-lite|guests-lite|tools)-[\w-]+\.glb/;
 const SHOTS = 'test-results/shop-load';
 
 /** 露出來的廚房畫格畫的是哪間店；蓋著的畫格另外數 */
@@ -171,10 +171,10 @@ test('店面下載失敗：停在「再試一次」，不退回舊店面', async
 test('換關再回來：每一次露出來的都是這一關的店', async ({ browser }) => {
   const [host] = (await room(browser, 1)) as [Cook];
   await delay(host.page, 800);
-  // 4-1、1-5 有新店面；1-1 已換新版地圖、先不接舊店面（預期 dataset.shop 為空且不殘留 1-5）；最後回到 4-1
+  // 4-1、4-5 有新店面；1-1 已換新版地圖、先不接舊店面（預期 dataset.shop 為空且不殘留 4-5）；最後回到 4-1
   for (const [id, shop] of [
     ['4-1', '4-1'],
-    ['1-5', '1-5'],
+    ['4-5', '4-5'],
     ['1-1', ''],
     ['4-1', '4-1'],
   ] as const) {
@@ -195,7 +195,7 @@ test('換關再回來：每一次露出來的都是這一關的店', async ({ br
 
 test('進一關只抓那一關的店面檔，第二次進同一關不重新下載', async ({ browser }) => {
   const [host] = (await room(browser, 1)) as [Cook];
-  for (const id of ['4-1', '1-5', '4-1']) {
+  for (const id of ['4-1', '4-5', '4-1']) {
     await pickLevel(host, id);
     await host.button(/^開始/).tap();
     await expect(host.button(/^看好了/)).toBeVisible({ timeout: 30_000 });
@@ -203,7 +203,7 @@ test('進一關只抓那一關的店面檔，第二次進同一關不重新下�
     await host.phase('lobby');
   }
   const all = await models(host.page);
-  expect(shopsIn(all)).toEqual(['1-5-lite', '4-1-lite']);
+  expect(shopsIn(all)).toEqual(['4-1-lite', '4-5-lite']);
   // 4-1 換走時從記憶體放掉了，回來只跟伺服器確認一下，不重抓內容
   const again = all.filter((m) => m.name === '4-1-lite');
   expect(again.length).toBeGreaterThan(1);

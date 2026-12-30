@@ -1,8 +1,3 @@
-import thumb15 from '../../../../assets/thumbs/1-5.webp?url';
-import thumb16 from '../../../../assets/thumbs/1-6.webp?url';
-import thumb23 from '../../../../assets/thumbs/2-3.webp?url';
-import thumb24 from '../../../../assets/thumbs/2-4.webp?url';
-import thumb26 from '../../../../assets/thumbs/2-6.webp?url';
 import thumb36 from '../../../../assets/thumbs/3-6.webp?url';
 import thumb41 from '../../../../assets/thumbs/4-1.webp?url';
 import thumb42 from '../../../../assets/thumbs/4-2.webp?url';
@@ -25,11 +20,6 @@ import thumb56 from '../../../../assets/thumbs/5-6.webp?url';
  * 名單要和 model/view.ts 的 SHOP_LEVELS 一樣，tests/unit/play/shop-thumbs.test.ts 擋著。
  */
 export const SHOP_THUMBS: Readonly<Record<string, string>> = {
-  '1-5': thumb15,
-  '1-6': thumb16,
-  '2-3': thumb23,
-  '2-4': thumb24,
-  '2-6': thumb26,
   '3-6': thumb36,
   '4-1': thumb41,
   '4-2': thumb42,
