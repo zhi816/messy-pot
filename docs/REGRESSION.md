@@ -92,10 +92,10 @@
 | 69 | 5-1 第三位客人的泡泡被推太遠，像是隔壁的 | `tests/unit/play/bubble-owner-69.test.ts`、`tests/unit/play/bubbles.test.ts` | 全 30 關全部客人座位雙尺寸（667×325、844×390）驗證泡泡邊緣到自己頭／下巴距離 <= 24px × 介面倍率 u，不蓋 HUD 與別的客人臉；備用結帳泡泡（spare）同樣短尾巴、不退回訂單泡泡、與訂單泡泡重疊 < 較小那顆 60%（2026-12-28 合入量測實際最大 52.5%，門檻由 85% 收緊） | 已守（2026-12-28 短尾巴重做＋spare 修正，未部署，真手機未試） |
 | 70 | 自助餐客人多的時候，拿到餐走回座位超快 | `tests/unit/guest-walk-70.test.ts` | 5-1～5-6 的 1P 與 4P 全程逐 tick 驗證去餐檯／換餐檯／回座位三段均速 ≤ 4.4、單 tick ≤ 5、無瞬移、多人同檯擁擠；含生氣離開讓格、斷線重連一致、舊快照無 at/c0 向下相容 | 已守（2026-12-28 修，未部署，真手機未試） |
 | 71 | 667×325 三枚跨區提示膠囊貼到右上計時卡 | `tests/unit/play/hints.test.ts` | 667×325 三枚膠囊（5-6 實拍寬度）＋「客人叫你收錢」提示同時出現：不蓋計時卡／分數卡／收錢提示、最右一枚離計時卡至少 4px；844×390 同樣不蓋計時卡。修前蓋計時卡 131.6px² 失敗、修後通過 | 已守（2026-12-28 修，未部署，真手機未試） |
-| 72 | 1-x／2-x 菜單太少與外帶紙盒／防油紙／鐵盤太小（問題 72 補充） | `tests/unit/play/container-scale.test.ts`、`tests/unit/play/kitchen-plates.test.ts` | 全 30 關檢查手拿與檯面 `bag`、`box`、`pan` 寬度 ≥ 同場合盤子 0.9 倍、食材不飛出紙盒與單格檯面、客人桌不超出桌面 | 已守（已完成，等合併，真手機未試） |
-| 73 | 湯類與滷肉飯改碗、碗維持盤子 0.75～0.85 倍且要洗 | `tests/unit/play/container-scale.test.ts`、`tests/unit/redesign-basic.test.ts` | 全關卡檢查手拿與檯面 `bowl` 寬度為同場合盤子 0.75～0.85 倍、1-1/1-2/要洗關卡碗數守恆 | 已守（已完成，等合併，真手機未試） |
-| 74 | 出餐後用碗裝的菜被還成盤子，無水槽關卡最後拿不到碗 | `tests/unit/redesign-basic.test.ts` | 1-1、1-2 連續出 20 碗餛飩湯驗證碗總數守恆且盤數不增加；要洗關卡驗證碗出餐後經 `returningBowls` → `toSink(1, 1)` 進 `dirtyBowls` 並正確 save/load | 已守（已完成，等合併） |
-| 75 | 雙畫面關換區提示擋住時鐘、候位客人、泡泡、工作站與玩家 | `tests/unit/play/coach.test.ts`、`tests/unit/play/hud.test.ts` | 10 個雙畫面關 × 852×393／844×390／667×325 獨立用 `local`／`world` 嚴驗時間分數按鈕、客人、泡泡、出生點與 1～3 顆邊緣提示為 0；`1-4`～`1-6`、`2-5`、`2-6` 零例外 | 已守（已完成，等合併，真手機未試） |
+| 72 | 1-x／2-x 菜單太少與外帶紙盒／防油紙／鐵盤太小（問題 72 補充） | `tests/unit/play/container-scale.test.ts`、`tests/unit/play/kitchen-plates.test.ts` | 全 30 關檢查手拿與檯面 `bag`、`box`、`pan` 寬度 ≥ 同場合盤子 0.9 倍、食材不飛出紙盒與單格檯面、客人桌不超出桌面 | 已守（已合併 mac/browser-test，等上線，真手機未試） |
+| 73 | 湯類與滷肉飯改碗、碗維持盤子 0.75～0.85 倍且要洗 | `tests/unit/play/container-scale.test.ts`、`tests/unit/redesign-basic.test.ts` | 全關卡檢查手拿與檯面 `bowl` 寬度為同場合盤子 0.75～0.85 倍、1-1/1-2/要洗關卡碗數守恆 | 已守（已合併 mac/browser-test，等上線，真手機未試） |
+| 74 | 出餐後用碗裝的菜被還成盤子，無水槽關卡最後拿不到碗 | `tests/unit/redesign-basic.test.ts` | 1-1、1-2 連續出 20 碗餛飩湯驗證碗總數守恆且盤數不增加；要洗關卡驗證碗出餐後經 `returningBowls` → `toSink(1, 1)` 進 `dirtyBowls` 並正確 save/load | 已守（已合併 mac/browser-test，等上線） |
+| 75 | 雙畫面關換區提示擋住時鐘、候位客人、泡泡、工作站與玩家 | `tests/unit/play/coach.test.ts`、`tests/unit/play/hud.test.ts` | 10 個雙畫面關 × 852×393／844×390／667×325 獨立用 `local`／`world` 嚴驗時間分數按鈕、客人、泡泡、出生點與 1～3 顆邊緣提示為 0；`1-4`～`1-6`、`2-5`、`2-6` 零例外 | 已守（已合併 mac/browser-test，等上線，真手機未試） |
 
 ## 情境覆蓋總覽
 
