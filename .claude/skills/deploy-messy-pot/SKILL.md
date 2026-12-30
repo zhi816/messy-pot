@@ -21,7 +21,7 @@ description: 把「一鍋亂」messy-pot 的測試版重新部署到 Cloudflare�
 
 1. 看 PR #6 最近的留言，有人正在部署就停。
 2. 要部署的是 `mac/browser-test` 上的 commit。宇或 Claude 有指定就用那個；沒有指定就用最新的。
-3. 決定版本號：看 `docs/RELEASES.md` 最新一版，最後一碼加 1。`package.json` 和 `package-lock.json` 還不是這個號碼，就開一個只改版本號的 PR（`npm version <版本> --no-git-tag-version`，兩個檔案會一起改），照上面第 3 條合併後，部署那個 commit。
+3. 決定版本號：看 `docs/RELEASES.md` 最新一版，最後一碼加 1。`package.json` 和 `package-lock.json` 還不是這個號碼，就開一個只改版本號的 PR（`npm version <版本> --no-git-tag-version`，兩個檔案會一起改），照上面第 3 條合併後，部署那個 commit。改版本號的 PR 要同時寫好 `RELEASES.md` 的「更新內容」，不然 `notes.test.ts` 不會過。
 4. 用三行內告訴宇：版本號、哪個 commit、和線上版差在哪些功能、有沒有新的資料表。再問：「要部署嗎？出嚴重問題時，我會直接退回上一版。」
 
 ## 2. 準備
