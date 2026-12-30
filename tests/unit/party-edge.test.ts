@@ -54,7 +54,7 @@ const chairsOfTable = (game: Game, table: number) =>
 
 describe('整桌客人的邊界情況', () => {
   it('四人大桌：實際關卡 1–4 人的人數、菜色和座位', () => {
-    for (const id of ['1-5', '5-5']) {
+    for (const id of ['4-5', '5-5']) {
       const level = levelById(id)!;
       const def = level.party![0]!;
       for (const crew of CREWS) {

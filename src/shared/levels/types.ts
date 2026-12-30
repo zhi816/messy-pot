@@ -11,6 +11,14 @@ export type StationKind =
   | 'board' // 砧板
   | 'stove' // 會自己煮的設備（item = 加工方式：boil、stirfry、grill、fry、pour、bake）
   | 'dispenser' // 即時供應機：點一下就拿到，口味寫在關卡資料
+  | 'cooler' // 冷藏櫃：一格一種小菜，拿出來已裝盤，有存量
+  | 'supply' // 倉庫箱架：搬一箱補對應的冷藏櫃或飲料機
+  | 'bowls' // 乾淨碗架：湯和飯用碗裝
+  | 'assemble' // 組裝檯：包飯糰
+  | 'prep' // 備餐檯：點一下一次端最多 3 份（2-5）
+  | 'stall' // 攤位架：放上去讓學生自己拿（2-5，容量 6）
+  | 'dumbwaiter' // 送菜梯：兩層樓共用排雙向傳遞（1-5、1-6）
+  | 'curb' // 路邊機車停靠格：從騎樓交餐給騎士（2-3）
   | 'breading' // 沾粉碗：點一下就沾好，不用等
   | 'buffet' // 自助餐檯：存量／上限，廚師補菜、客人自己夾
   | 'plates' // 容器架：盤子、紙袋或鐵盤
@@ -45,14 +53,113 @@ export interface StationDef {
   reach?: Cell[];
   /** 半場才開放（LevelDef.change.opens） */
   late?: boolean;
+  /** 存量／補貨配對（R 冷藏櫃、L 飲料機、U 倉庫箱架） */
+  stock?: { item: string; pairIdx: number; targetId?: string };
 }
 
-export type TableKind = 'square' | 'booth' | 'bar' | 'long' | 'cafe' | 'round' | 'banquet' | 'big-round';
+export type TableKind =
+  'solo' | 'square' | 'booth' | 'bar' | 'long' | 'cafe' | 'round' | 'banquet' | 'big-round';
 
 export interface TableDef {
   kind: TableKind;
   at: readonly [number, number];
   size: readonly [number, number];
+  /** 這張桌坐幾人；沒寫時由椅子格數決定 */
+  seats?: number;
+}
+
+/** 混合窗口外帶、內用與路邊機車的客流比例（2-2、2-3、2-4、2-6） */
+export interface FlowDef {
+  window: number;
+  dine: number;
+  curb?: number;
+}
+
+/** 路邊機車設定（2-3） */
+export interface CurbDef {
+  cells: readonly (readonly [number, number])[];
+  patienceSec?: number;
+  items: readonly [number, number];
+  arcade?: readonly [number, number, number, number];
+}
+
+/** 辦桌事件設定（1-6） */
+export interface FeastDef {
+  atSec: Readonly<Record<string, number>>;
+  size: number;
+  table: number;
+  courses: readonly (readonly [string, number])[];
+  mainBeforeChange: string;
+  mainAfterChange: string;
+  eatSec: number;
+  coursePatience: number;
+  maxConcurrent: number;
+  regularIntervalMulWhileActive: number;
+  bonusMul: number;
+  reserveFromSec: number;
+}
+
+/** 帶位與座位上限規則（1-4 起為 player 手動帶位；1-3、2-2 可僅設定 mode 與 maxGroups） */
+export interface SeatingDef {
+  mode: 'player' | 'auto' | 'self';
+  merge: false;
+  host?: readonly (readonly [number, number])[];
+  groups?: Readonly<Record<string, number>>;
+  /** 依遊玩人數覆蓋客人組合比例（沒寫則沿用 groups） */
+  groupsByCrew?: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  queueMax?: number;
+  maxGroups?: readonly number[];
+  fitTipBonus?: number;
+  dirtyLocks?: boolean;
+  queuePatience?: Readonly<Record<string, number>>;
+  /** 整桌一起點菜：客組人數 → 隨機抽選的菜數清單（沒寫則維持一人一份） */
+  ordersPerTable?: Readonly<Record<string, readonly number[]>>;
+}
+
+/** 冷藏櫃／飲料機存量與倉庫補貨配對 */
+export interface StockPairDef {
+  station: readonly [number, number];
+  item: string;
+  supply: readonly [number, number];
+}
+
+export interface StockDef {
+  start: number;
+  cap: number;
+  soloStart: number;
+  soloCap: number;
+  perBox: number;
+  pairs: readonly StockPairDef[];
+}
+
+/** 耐心秒數設定：單一數字（全部人數共用），或依人數覆蓋 */
+export type PatienceVal = number | Readonly<Record<string, number>>;
+
+/** 關卡自訂模擬節奏（覆蓋預設公式；只在有寫的關卡生效） */
+export interface SimConfigDef {
+  levelSec: number;
+  arrivalIntervalSec: Readonly<Record<string, number>>;
+  /** 一般／內用耐心秒數 */
+  patienceSec: PatienceVal;
+  /** 外帶窗口耐心秒數（沒寫則沿用 patienceSec） */
+  windowPatienceSec?: PatienceVal;
+  /** 路邊機車耐心秒數（沒寫則沿用 patienceSec） */
+  curbPatienceSec?: PatienceVal;
+  eatSec?: number;
+}
+
+/** 校門口上課鐘與攤位設定（2-5） */
+export interface BellDef {
+  prep: readonly (readonly [number, number])[];
+  stall: readonly (readonly [number, number])[];
+  atSec: readonly number[];
+  countdownSec: number;
+  stallItems: readonly string[];
+  wave: readonly number[];
+  stallCap: number;
+  carryMax: number;
+  gate: readonly [number, number];
+  queue: readonly (readonly [number, number])[];
 }
 
 /** 一個畫面範圍：[左上欄, 左上列, 寬, 高] */
@@ -80,6 +187,9 @@ export interface RushDef {
   toSec: number;
   /** 出單間隔乘上這個數字 */
   gapFactor: number;
+  /** 若有指定，尖峰期間優先使用此管道與單數（例如 2-6 學生外帶潮） */
+  flow?: 'window' | 'dine' | 'curb';
+  items?: number;
 }
 
 export interface BuffetSlotDef {
@@ -167,6 +277,16 @@ export interface LevelDef {
   zones?: readonly { name: string; cell: readonly [number, number] }[];
   /** 桌型清單（桌邊模式） */
   tables?: readonly TableDef[];
+  /** 玩家手動帶位設定（沒寫時維持自動入座） */
+  seating?: SeatingDef;
+  /** 冷藏櫃與飲料機存量＋倉庫配對 */
+  stock?: StockDef;
+  /** 單人減壓：兩區關單人時拉長出客間隔、耐心與降低 6 人組機率 */
+  soloRelief?: boolean;
+  /** 關卡自訂節奏（秒數、出客間隔、耐心、吃飯時間） */
+  sim?: SimConfigDef;
+  /** 校門口上課鐘與攤位（2-5） */
+  bell?: BellDef;
   /** 大場地分兩個畫面 */
   screens?: readonly ScreenRect[];
   /** 分區小門／雙畫面門墊座標 */
@@ -174,6 +294,14 @@ export interface LevelDef {
   /** 櫃檯關客人走的路線與 5 個站位（地圖外座標，可為半格） */
   lane?: readonly (readonly [number, number])[];
   stand?: readonly (readonly [number, number])[];
+  /** 早餐店外帶窗座標（保留 P 為出餐口） */
+  window?: readonly (readonly [number, number])[];
+  /** 混合外帶窗與內用桌的客流比例 */
+  flow?: FlowDef;
+  /** 路邊機車停靠格（2-3） */
+  curb?: CurbDef;
+  /** 辦桌事件（1-6） */
+  feast?: FeastDef;
   /** 額外或覆蓋的地圖字元 */
   legend?: Readonly<Record<string, StationDef>>;
   movers?: Readonly<Record<string, MoverDef>>;
@@ -201,4 +329,6 @@ export interface LevelMap {
   spawns: Cell[];
   /** 客人的門（桌邊與自助餐關卡） */
   entrance?: Station;
+  /** 候位區地墊格（seating.host 對應，可走） */
+  hostCells?: Cell[];
 }

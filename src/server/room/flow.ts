@@ -62,7 +62,8 @@ export class Flow {
     if (!level || present.length === 0) return false;
     data.seats = data.seats.filter((s) => !s.left);
     for (const seat of data.seats) seat.late = !seat.on;
-    const game = new Game(level, present.length);
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    const game = new Game(level, present.length, seed);
     // 依加入順序上場：分隔廚房靠這個把人分到兩邊
     for (const seat of [...present].sort((a, b) => a.order - b.order)) game.addChef(seat.i);
     this.game = game;
@@ -168,6 +169,9 @@ export class Flow {
         break;
       case 'drop':
         game.drop(seat.i, msg.k);
+        break;
+      case 'seat':
+        game.seatGroup(seat.i, msg.gid, msg.tid);
         break;
     }
     return ok ? null : { k: game.tick, e: 'nope', seat: seat.i, x: { why: 'far' } };

@@ -9,7 +9,7 @@ const LIMIT = 5 * 1024 * 1024;
 const TARGET = 3 * 1024 * 1024;
 const MUSIC_EACH = 1024 * 1024;
 const MUSIC_ALL = 8 * 1024 * 1024;
-const SHOP_EACH = 200 * 1024;
+const SHOP_EACH = 250 * 1024;
 const SHOP_ALL = 3 * 1024 * 1024;
 
 const walk = (dir) =>

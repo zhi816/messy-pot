@@ -2,19 +2,23 @@ import type { Json } from '../../../shared/entities.ts';
 import { cellOf, cellX, cellY, type Grid, walkable } from '../../../shared/grid.ts';
 import {
   diningPath,
+  guestPathFromCellToChair,
   guestPathToChair,
   guestPathToStand,
   guestWalkTicksForDistance,
   type Point2,
   pathDistance,
+  studentPathToSlot,
 } from '../../../shared/levels/guest-path.ts';
 import type { LevelDef, LevelMap, Station } from '../../../shared/levels/types.ts';
 import type {
+  BellWire,
   CallWire,
   GuestWalkWire,
   OrderWire,
   Part,
   PendingCallWire,
+  SeatedGroupWire,
   StationWire,
 } from '../../../shared/sim/types.ts';
 import { guestPoseOnPath } from './path-pose.ts';
@@ -250,8 +254,19 @@ export class GuestTracker {
     return found ? [from, ...found] : [from, ...[...chairPath].reverse()];
   }
 
-  private pathFor(at?: string, stand?: number): readonly Point2[] {
+  private pathFor(at?: string, stand?: number, from?: number): readonly Point2[] {
     if (at) {
+      if (from !== undefined) {
+        const key = `${from}:${at}`;
+        const cached = this.chairPaths.get(key);
+        if (cached) return cached;
+        const st = this.map.byId.get(at);
+        if (st) {
+          const p = guestPathFromCellToChair(this.map, from, st);
+          this.chairPaths.set(key, p);
+          return p;
+        }
+      }
       const cached = this.chairPaths.get(at);
       if (cached) return cached;
       const st = this.map.byId.get(at);
@@ -338,6 +353,7 @@ export class GuestTracker {
     const seatedOrderIds = new Set<number>();
     const eatingSeats = new Set<string>();
     const againSeats = new Set<string>();
+    const seatedGroups: SeatedGroupWire[] = [];
 
     const call = entities.get('n') as unknown as CallWire | undefined;
     const pending = entities.get('p') as unknown as PendingCallWire | undefined;
@@ -352,7 +368,7 @@ export class GuestTracker {
           ...(w.stand !== undefined ? { stand: w.stand } : {}),
           k0: w.k0,
           k1: w.k1,
-          path: this.pathFor(w.at, w.stand),
+          path: this.pathFor(w.at, w.stand, w.from),
         });
       } else if (tag === 'o') {
         const id = Number(key.slice(1));
@@ -364,6 +380,8 @@ export class GuestTracker {
         if (o.at && this.isSeatStation(o.at))
           tableOrders.set(o.at, { seed, explicit, coming, key, plate: plateParts(o) });
         else if (o.stand !== undefined) counterNow.set(id, { stand: o.stand, coming, seed, explicit });
+      } else if (tag === 'q') {
+        seatedGroups.push(value as unknown as SeatedGroupWire);
       } else if (tag === 's') {
         const wire = value as unknown as StationWire;
         if (wire.eat !== undefined && this.isSeatStation(key)) eatingSeats.add(key);
@@ -399,7 +417,27 @@ export class GuestTracker {
       });
     }
 
-    // 桌邊佔位集合：訂單、吃飯中、續點等待中（again === 1）、桌邊點名結帳
+    // 整桌合點模式：q<gid> 內的非錨點座位在走完路後沒有 o<id>，用 q<gid> 保留所有同桌客人與原外觀種子
+    const walkingChairs = new Set<string>();
+    for (const w of walksNow.values()) if (w.at) walkingChairs.add(w.at);
+    for (const sg of seatedGroups) {
+      sg.chairs.forEach((cid, idx) => {
+        if (!this.isSeatStation(cid) || walkingChairs.has(cid)) return;
+        const seed = sg.ids[idx] ?? sg.gid * 100 + idx;
+        seatedOrderIds.add(seed);
+        if (!tableOrders.has(cid)) {
+          tableOrders.set(cid, {
+            seed,
+            explicit: true,
+            coming: false,
+            key: `q${sg.gid}:${idx}`,
+            plate: undefined,
+          });
+        }
+      });
+    }
+
+    // 桌邊佔位集合：訂單、整桌入座、吃飯中、續點等待中（again === 1）、桌邊點名結帳
     const presentChairs = new Set<string>([...tableOrders.keys(), ...eatingSeats, ...againSeats]);
     if (call && call.stand === undefined && this.isSeatStation(call.at)) {
       presentChairs.add(call.at);
@@ -585,6 +623,38 @@ export class GuestTracker {
         ...(ex.at !== undefined ? { at: ex.at } : {}),
         ...(ex.stand !== undefined ? { stand: ex.stand } : {}),
       });
+    }
+
+    // 6. 校門口學生（2-5）：從 bell.gate 走進排隊格，面朝攤位等待自取
+    const bellWire = entities.get('b') as unknown as BellWire | undefined;
+    if (bellWire && this.level.bell) {
+      for (const s of bellWire.students) {
+        const qxy = this.level.bell.queue[s.slot] ?? this.level.bell.queue[0]!;
+        const path = studentPathToSlot(this.map, this.level.bell.gate, qxy);
+        const seed = 7000 + s.id;
+        if (tick < s.k1) {
+          const pose = guestPoseOnPath(path, s.k0, s.k1, tick);
+          out.push({
+            key: `stu${s.id}`,
+            seed,
+            x: pose.x,
+            y: pose.y,
+            yaw: pose.yaw,
+            phase: 'entering',
+            moving: true,
+          });
+        } else {
+          out.push({
+            key: `stu${s.id}`,
+            seed,
+            x: qxy[0],
+            y: qxy[1],
+            yaw: -Math.PI / 2,
+            phase: 'seated',
+            moving: false,
+          });
+        }
+      }
     }
 
     this.activeWalks.clear();

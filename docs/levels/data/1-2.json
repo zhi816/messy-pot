@@ -3,35 +3,39 @@
   "venue": "alley-diner",
   "index": 2,
   "name": "麵攤開張",
-  "size": [9, 7],
+  "size": [11, 7],
   "grid": [
-    "#1=2=3=T#",
-    "D.......=",
-    "=...C...P",
-    "=...=...P",
-    "=...C...=",
-    "D.......=",
-    "#=SSSS=1#"
+    "#1C2S=CB=D#",
+    "S.........C",
+    "=.........T",
+    "###RL...=##",
+    "__U.......P",
+    "__U.......P",
+    "__###EPP###"
   ],
-  "crates": {"1": "noodle", "2": "scallion", "3": "tomato"},
-  "spawns": [[2, 2], [5, 2], [3, 3], [6, 3]],
-  "service": "counter",
+  "crates": {"1": "wonton", "2": "scallion"},
+  "spawns": [[5, 1], [6, 2], [3, 4], [5, 5]],
+  "screens": [[0, 0, 11, 7]],
   "features": {"wash": false, "fire": false},
-  "orderCycle": [["plain-noodles"], ["tomato-soup"], ["plain-noodles"]],
-  "teaches": "兩種食材要湊齊，同時顧兩道菜",
-  "starTune": {"1": [0.1754, 0.3509, 0.5614], "2": [0.2162, 0.4144, 0.6667], "3": [0.25, 0.4792, 0.7708], "4": [0.2798, 0.5417, 0.881]},
-  "lane": [[9, 5], [9, 0]],
-  "stand": [[9, 0], [9, 1], [9, 2], [9, 3], [9, 4]],
+  "teaches": "小黃瓜從冷藏櫃拿出來切一下，冷藏櫃或冬瓜茶快沒了就去倉庫搬箱補。四人：一人煮湯、一人切蔥、一人拿小黃瓜並切、一人出餐兼補貨。差別：多了冷藏櫃和補貨。",
+  "drinks": {"L": "winter-melon-tea"},
+  "orderCycle": [["winter-melon-tea"], ["wonton-soup"], ["cucumber-salad"]],
+  "seating": {"mode": "auto", "merge": false, "groups": {"1": 1}},
+  "stock": {"start": 3, "cap": 3, "soloStart": 6, "soloCap": 6, "perBox": 3, "pairs": [{"station": [3, 3], "item": "cucumber-salad", "supply": [2, 4]}, {"station": [4, 3], "item": "winter-melon-tea", "supply": [2, 5]}]},
+  "sim": {"levelSec": 180, "arrivalIntervalSec": {"1": 20, "2": 9.3, "3": 5.8, "4": 4.4}, "patienceSec": {"1": 80, "2": 70, "3": 60, "4": 60}},
+  "service": "counter",
+  "lane": [[4, 7], [11, 7], [11, 3]],
+  "stand": [[5, 7], [7, 7], [9, 7], [11, 6], [11, 4]],
   "generated": {
     "rulesVersion": 6,
     "levelSec": 180,
     "players": {
-      "1": {"intervalSec": 23.8, "orders": 7, "fullScore": 285, "stars": [50, 100, 160]},
-      "2": {"intervalSec": 13.2, "orders": 14, "fullScore": 555, "stars": [120, 230, 370]},
-      "3": {"intervalSec": 9.9, "orders": 18, "fullScore": 720, "stars": [180, 345, 555]},
-      "4": {"intervalSec": 8.5, "orders": 21, "fullScore": 840, "stars": [235, 455, 740]}
+      "1": {"intervalSec": 24, "orders": 0, "fullScore": 260, "stars": [115, 200, 310]},
+      "2": {"intervalSec": 13, "orders": 0, "fullScore": 500, "stars": [245, 495, 655]},
+      "3": {"intervalSec": 7.5, "orders": 0, "fullScore": 870, "stars": [355, 695, 765]},
+      "4": {"intervalSec": 6, "orders": 0, "fullScore": 1095, "stars": [470, 925, 1035]}
     },
-    "workSec": {"plain-noodles": 20.133, "tomato-soup": 16.838},
-    "patienceSec": [55.4, 49.5, 55.4]
+    "workSec": {"winter-melon-tea": 2.771, "wonton-soup": 21.181, "cucumber-salad": 11.238},
+    "patienceSec": [70, 70, 70]
   }
 }

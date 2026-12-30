@@ -8,10 +8,13 @@ import type { ChefStats } from '../protocol.ts';
  *   c<座位>     ChefWire      角色
  *   s<格子>     StationWire   有動態內容的工作站（沒有內容時不出現）
  *   o<編號>     OrderWire     訂單
+ *   h<組號>     HostGroupWire   門口候位區的客組（只有帶位關卡才有）
+ *   q<組號>     SeatedGroupWire 已入座的客組與其佔用的椅子（整桌一起點菜時用來保留全員畫面與狀態）
  *   w<編號>     GuestWalkWire   正在走進門的客人
  *   t<第幾次>   PartyWire       預告中、還沒全部進門的整桌客人（只有用到的關卡才有）
  *   p           PendingCallWire 櫃檯客人拿到餐後、還沒開始指名結帳前的 2 秒仍在站位
  *   n           CallWire        正在指名結帳的客人（一次最多一位）
+ *   b           BellWire        校門口上課鐘倒數、備餐檯、攤位架與排隊學生（2-5）
  *   g           BoardWire     分數與計時
  *   m           TerrainWire   會動的地形（只有用到的關卡才有）
  */
@@ -36,8 +39,10 @@ export const BURNT: Part = 'burnt';
 
 export type Item =
   | { t: 'food'; p: Part }
-  /** 容器（盤子、紙袋或鐵盤，看關卡）。裝了哪些料見 c（已排序）；d = 幾個用過的疊在一起；n = 幾個乾淨空的疊在一起（一個時省略） */
-  | { t: 'plate'; c: Part[]; d?: number; n?: number };
+  /** 容器（盤子、碗、紙袋、鐵盤或披薩盒）。裝了哪些料見 c；d = 用過的總數（db = 其中幾個是碗）；n = 幾個乾淨空的疊在一起；k = 'bowl' 表示碗 */
+  | { t: 'plate'; c: Part[]; d?: number; db?: number; n?: number; k?: 'bowl' }
+  /** 從備餐檯 N 一次端起的攤位餐點（最多 carryMax=3 份） */
+  | { t: 'bundle'; r: string[] };
 
 /** 設備裡正在煮的東西。進度 = tick − k，再用 cooking.ts 換算狀態 */
 export interface Cooking {
@@ -65,10 +70,16 @@ export interface StationWire {
   w?: Work;
   /** 爐子、煎台、飲料機裡的東西 */
   cook?: Cooking;
-  /** 可以拿的乾淨容器數：容器架是全廚房共用的那一疊，水槽是洗好還沒拿走的 */
+  /** 可以拿的乾淨容器數：容器架／碗架是共用那一疊，水槽是洗好還沒拿走的（nb = 乾淨碗） */
   n?: number;
-  /** 等著洗的（水槽）或等著收的（桌子）用過的容器數 */
+  nb?: number;
+  /** 等著洗的（水槽）或等著收的（桌子）用過的容器總數（db = 其中幾個是碗） */
   d?: number;
+  db?: number;
+  /** 冷藏櫃／飲料機的存量與倉庫配對編號 */
+  stk?: { item: string; n: number; cap: number; idx: number };
+  /** 倉庫箱架對應的配對編號 */
+  pair?: number;
   /** 桌子：已經上桌的菜 */
   on?: string[];
   /** 桌子：客人吃到這個 tick 才吃完 */
@@ -137,6 +148,12 @@ export interface OrderWire {
   guest?: number;
   /** 桌邊模式：客人在哪張桌子 */
   at?: string;
+  /** 帶位模式：屬於哪一組客人 */
+  gid?: number;
+  /** 1 = 路邊機車騎士（2-3） */
+  curb?: 1;
+  /** 1 = 辦桌客（1-6） */
+  feast?: 1;
   /** 櫃檯模式：客人站在第幾個 stand */
   stand?: number;
   /** 是第幾次整桌客人的一位（level.party 的索引） */
@@ -164,6 +181,37 @@ export interface OrderWire {
   };
 }
 
+/** 門口候位區的一組客人（seating.mode = 'player'） */
+export interface HostGroupWire {
+  /** 組別 ID（帶位意圖送這個） */
+  gid: number;
+  /** 這組有幾人（1、2、4、6） */
+  sz: number;
+  /** 站在第幾個候位格（seating.host 索引） */
+  slot: number;
+  /** 到場的 tick */
+  b: number;
+  /** 耐心過期的 tick */
+  d: number;
+  /** 耐心總長（tick） */
+  n: number;
+  /** 1 = 辦桌客（1-6） */
+  feast?: 1;
+}
+
+/** 帶位模式：已入座（含正在走去座位）的一組客人 */
+export interface SeatedGroupWire {
+  gid: number;
+  tid: number;
+  sz: number;
+  /** 這組佔用的所有椅子 station id（索引 0 為訂單錨點） */
+  chairs: string[];
+  /** 與 chairs 對應的客人編號（外觀種子用） */
+  ids: number[];
+  /** 1 = 辦桌客（1-6） */
+  feast?: 1;
+}
+
 /** 正在從門走進來的客人（保留座位，尚未入座與開始算耐心） */
 export interface GuestWalkWire {
   id: number;
@@ -175,6 +223,8 @@ export interface GuestWalkWire {
   k0: number;
   /** 入座（耐心開始）的 tick */
   k1: number;
+  /** 出發格（候位格帶位時設定；省略＝大門 E） */
+  from?: number;
   /** 是第幾次整桌客人的一位（level.party 的索引） */
   party?: number;
 }
@@ -223,6 +273,33 @@ export interface PendingCallWire {
   stand: number;
 }
 
+/** 校門口排隊或正在走過來的學生（2-5） */
+export interface BellStudentWire {
+  id: number;
+  r: string;
+  slot: number;
+  k0: number;
+  k1: number;
+  wave: number;
+}
+
+/** 校門口上課鐘、備餐檯 N、攤位架 J 與排隊學生狀態（2-5） */
+export interface BellWire {
+  wave: number;
+  warn: number;
+  at: number;
+  active: boolean;
+  total: number;
+  got: number;
+  lost: number;
+  /** 最近一次打鐘的 tick（畫面短暫顯示「打鐘！」） */
+  ring?: number;
+  prep: string[];
+  stall: string[];
+  cap: number;
+  students: BellStudentWire[];
+}
+
 export interface BoardWire {
   score: number;
   /** 關卡結束的 tick */
@@ -269,6 +346,10 @@ export interface EventMap {
   /** 自助餐檯補菜／客人自己夾菜 */
   stock: { r: string; n: number; cap: number };
   pick: { r: string };
+  /** 玩家把候位組帶到某張桌子 */
+  seat: { gid: number; tid: number; fit: boolean };
+  /** 上課鐘倒數開始或打鐘（2-5） */
+  bell: { wave: number; kind: 'warn' | 'ring'; lost?: number };
   /** 到桌邊點好餐 */
   ask: { r: string[] };
   /** 收到桌上的小費 */
@@ -285,7 +366,8 @@ export interface EventMap {
    * 做不到。why：taken 被拿走了、wrong 不合理、order 沒有這張單、far 過不去、closed 還沒開放、
    * busy 還在煮、none 沒有乾淨的容器了、call 客人叫的是別人、wait 這個窗口的客人還沒結帳、
    * incomplete 料還沒組齊，不能進烤箱、full 自助餐檯已經滿了、cut 要先切、bread 要先沾粉、
-   * plate 客人在等空盤、self 這道要放餐檯讓客人自己夾、thinking 客人還在想要吃什麼
+   * plate 客人在等空盤、self 這道要放餐檯讓客人自己夾、thinking 客人還在想要吃什麼、
+   * small 這桌坐不下、dirty 桌子還沒收、empty 缺貨要去倉庫補、need-bowl 要裝在碗裡、need-plate 要裝在盤子裡
    */
   nope: {
     why:
@@ -305,7 +387,12 @@ export interface EventMap {
       | 'bread'
       | 'plate'
       | 'self'
-      | 'thinking';
+      | 'thinking'
+      | 'small'
+      | 'dirty'
+      | 'empty'
+      | 'need-bowl'
+      | 'need-plate';
   };
   /** 半場變化：新區域開放、換菜 */
   half: null;

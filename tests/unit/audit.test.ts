@@ -88,7 +88,11 @@ function setCell(lv: Record<string, unknown>, x: number, y: number, ch: string):
 
 /** 已知警告清單：只允許既有問題；新關卡不能再加，舊關卡改好後要從這裡拿掉 */
 const KNOWN_WARNINGS: Readonly<Record<string, readonly AuditWarning['code'][]>> = {
-  '1-4': ['no-sink-counter'],
+  // 重設計定案地圖：1-3 水槽旁無空檯面、1-4 水槽距離偏遠、1-5／1-6 水槽旁無空檯面且距離偏遠
+  '1-3': ['no-sink-counter'],
+  '1-4': ['sink-too-far'],
+  '1-5': ['no-sink-counter', 'sink-too-far'],
+  '1-6': ['no-sink-counter', 'sink-too-far'],
   // 後期大店客席和水槽隔一個畫面：髒盤先放中島，廚房的人接去洗（docs/levels/drafts/LATE_MAPS.md）
   '5-5': ['sink-too-far'],
   '5-6': ['sink-too-far'],
@@ -177,7 +181,7 @@ describe('W20：地圖檢查工具 docs/levels/tools/audit.py', () => {
     expect(byId.get('1-5')?.screens).toBe(2);
     expect(byId.get('1-6')?.screens).toBe(2);
     expect(byId.get('3-6')?.screens).toBe(2);
-    expect(byId.get('2-6')?.wallsInside.length).toBeGreaterThan(0);
+    expect(byId.get('1-5')?.wallsInside.length).toBeGreaterThan(0);
     expect(byId.get('3-5')?.wallsByKitchen.length).toBeGreaterThan(0);
     expect(byId.get('3-6')?.narrow.length).toBeGreaterThan(0);
     expect(byId.get('2-1')?.tablesToSink).toBeNull();

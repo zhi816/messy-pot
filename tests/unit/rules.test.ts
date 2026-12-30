@@ -58,7 +58,7 @@ function untilCalled(b: Bench, away = false): NonNullable<Bench['call']> {
 
 describe('指名結帳的細節（BENCHMARK §4.5）', () => {
   it('輪流叫不同的人；被叫的人不理、別人代收，下一位還是輪到別人', () => {
-    const b = new Bench(calm('1-4'), 3);
+    const b = new Bench(calm('4-5'), 3);
     const asked: number[] = [];
     for (let i = 0; i < 3; i++) {
       const call = untilCalled(b);
@@ -71,7 +71,7 @@ describe('指名結帳的細節（BENCHMARK §4.5）', () => {
   });
 
   it('開場一段時間後才有，收完要隔一陣子才有下一位；存檔再載入也記得', () => {
-    const b = new Bench(calm('1-4'), 2);
+    const b = new Bench(calm('4-5'), 2);
     const named = () => Object.values(b.game.entities()).some((e) => (e as { named?: 1 }).named === 1);
     while (!named()) {
       const o = b.orders[0];
@@ -89,11 +89,11 @@ describe('指名結帳的細節（BENCHMARK §4.5）', () => {
       if (o) fulfil(b, o);
       else b.run(1);
     }
-    expect(b.game.tick - paidAt).toBeGreaterThanOrEqual(RULES.named.gapTicks(4) - 1);
+    expect(b.game.tick - paidAt).toBeGreaterThanOrEqual(RULES.named.gapTicks(5) - 1);
   });
 
   it('只剩一個人在線上就不會指名', () => {
-    const b = new Bench(calm('1-4'), 2);
+    const b = new Bench(calm('4-5'), 2);
     b.game.halt(1);
     for (let i = 0; i < 300 && !b.game.over; i++) {
       const o = b.orders[0];
@@ -104,7 +104,7 @@ describe('指名結帳的細節（BENCHMARK §4.5）', () => {
   });
 
   it('期限包含走路的時間；過了才開始少收，每一小段少一點', () => {
-    const b = new Bench(calm('1-4'), 2);
+    const b = new Bench(calm('4-5'), 2);
     const call = untilCalled(b, true);
     expect(call.g).toBeGreaterThan(RULES.named.graceTicks);
     expect(call.tip).toBeGreaterThan(0);
@@ -132,7 +132,7 @@ describe('指名結帳的細節（BENCHMARK §4.5）', () => {
   });
 
   it('時間到的時候還沒收的帳自動入帳', () => {
-    const b = new Bench(calm('1-4'), 2);
+    const b = new Bench(calm('4-5'), 2);
     const call = untilCalled(b);
     b.run(6000);
     expect(b.game.over).toBe(true);
@@ -145,14 +145,14 @@ describe('指名結帳的細節（BENCHMARK §4.5）', () => {
 describe('已經送到的菜一定拿得到錢', () => {
   /** 讓下一張單變成「指名、要兩樣」，先送一樣 */
   const half = () => {
-    const l: LevelDef = { ...calm('2-4'), cycle: [['egg-pancake', 'milk-tea']], rush: [] };
+    const l: LevelDef = { ...calm('4-4'), cycle: [['margherita', 'cola']], rush: [] };
     const b = new Bench(l, 2);
     b.waitGuest();
     const order = (b.game as unknown as { orders: { named?: true; held: number }[] }).orders[0]!;
     order.named = true;
-    b.give(dish('milk-tea'));
+    b.give(dish('cola'));
     b.use(b.id('serve'));
-    expect(order.held).toBe(15);
+    expect(order.held).toBe(10);
     expect(b.game.score).toBe(0);
     return { b, order };
   };
@@ -162,7 +162,7 @@ describe('已經送到的菜一定拿得到錢', () => {
     const events = b.run(4000);
     const i = events.findIndex((e) => e.e === 'miss');
     expect(i).toBeGreaterThanOrEqual(0);
-    expect(b.game.summary().lines.dishes).toBe(15);
+    expect(b.game.summary().lines.dishes).toBe(10);
   });
 
   it('時間到的時候也一樣', () => {
@@ -173,7 +173,7 @@ describe('已經送到的菜一定拿得到錢', () => {
       game.orders = [Object.assign(order, { d: b.game.tick + 1000 })];
       b.run(1);
     }
-    expect(b.game.summary().lines.dishes).toBe(15);
+    expect(b.game.summary().lines.dishes).toBe(10);
   });
 });
 
@@ -230,7 +230,7 @@ describe('收工', () => {
   });
 
   it('來不及做的時候就不再收新單', () => {
-    for (const id of ['1-2', '1-6', '2-5']) {
+    for (const id of ['1-2', '4-6', '2-5']) {
       const b = new Bench(calm(id), 2);
       b.run(b.board.len);
       const last = b.events.filter((e) => e.e === 'order').at(-1)!;
@@ -262,7 +262,8 @@ describe('最後一張單', () => {
 
 describe('訂單的細節', () => {
   it('趕時間的客人耐心比較短', () => {
-    const l = level('2-5');
+    // 正式 2-x 重設計後已關閉 hurryEvery；以 4-2 注入 hurryEvery 保留規則測試
+    const l = { ...level('4-2'), hurryEvery: 2 };
     expect(l.hurryEvery).toBeGreaterThan(0);
     const b = new Bench({ ...l, teach: false }, 4);
     const seen = new Map<string, OrderWire>();
@@ -285,7 +286,7 @@ describe('訂單的細節', () => {
   });
 
   it('續點只續一次，同一位客人不會一直坐著', () => {
-    const b = new Bench({ ...calm('1-5'), secondRoundEvery: 1 }, 1);
+    const b = new Bench({ ...calm('4-5'), secondRoundEvery: 1 }, 1);
     const rounds = new Map<string, boolean[]>();
     for (let i = 0; i < 12 && !b.game.over; i++) {
       while (b.orders.length === 0 && !b.game.over) b.run(1);
@@ -303,7 +304,7 @@ describe('訂單的細節', () => {
   });
 
   it('出餐口先給最急的那位，不是先來的那位', () => {
-    const b = new Bench({ ...calm('2-1'), cycle: [['radish-cake']], hurryEvery: 2 }, 4);
+    const b = new Bench({ ...calm('2-1'), cycle: [['sandwich']], hurryEvery: 2 }, 4);
     const pair = () => {
       const byDue = [...b.orders].sort((x, y) => x.d! - y.d!);
       return byDue[0] && byDue.some((o) => o.b < byDue[0]!.b) ? byDue : null;
@@ -311,7 +312,7 @@ describe('訂單的細節', () => {
     while (!pair() && !b.game.over) b.run(1);
     const [urgent] = pair()!;
     const before = b.orders.length;
-    b.give(dish('radish-cake'));
+    b.give(dish('sandwich'));
     b.use(b.id('serve'));
     expect(b.orders.length).toBeLessThanOrEqual(before);
     expect(b.orders.some((o) => o.d === urgent!.d && o.b === urgent!.b)).toBe(false);
@@ -319,19 +320,19 @@ describe('訂單的細節', () => {
 
   it('小費的邊界差一點點，算比較好的那一級', () => {
     const tipAt = (late: number) => {
-      const b = new Bench({ ...calm('2-1'), cycle: [['radish-cake']] }, 1);
+      const b = new Bench({ ...calm('2-1'), cycle: [['sandwich']] }, 1);
       b.waitGuest();
       const o = b.orders[0]!;
       const startTick = b.game.tick;
       const yellow = o.d! - Math.floor(o.n * RULES.tips[0]!.patienceAbove);
       // 走過去要時間：先試一次量出來
       const probe = Game.load(b.game.level, JSON.parse(JSON.stringify(b.game.save())));
-      probe.chefs.get(0)!.hold = dish('radish-cake');
+      probe.chefs.get(0)!.hold = dish('sandwich');
       probe.interact(0, b.id('serve'), probe.tick);
       while (probe.score === 0) probe.step();
       const walkTicks = probe.tick - startTick;
       b.run(yellow + late - startTick - walkTicks);
-      b.give(dish('radish-cake'));
+      b.give(dish('sandwich'));
       const x = b.use(b.id('serve')).find((e) => e.e === 'serve')!.x as { mood: string };
       return x.mood;
     };
@@ -340,7 +341,12 @@ describe('訂單的細節', () => {
   });
 
   it('燒焦的抵免只給真的在等那份料的單：補做送到之後，因為別的菜沒來而離開照樣扣', () => {
-    const l: LevelDef = { ...calm('2-3'), cycle: [['egg-pancake', 'milk-tea']], rush: [] };
+    const l: LevelDef = {
+      ...calm('4-4'),
+      cycle: [['egg-pancake', 'milk-tea']],
+      work: { ...calm('4-4').work, 'egg-pancake': 15, 'milk-tea': 8 },
+      rush: [],
+    };
     const leave = (replaced: boolean) => {
       const b = new Bench(l);
       b.waitGuest();
@@ -421,7 +427,8 @@ describe('隊友斷線的星線（ADR-0029）', () => {
   });
 
   it('人少的時候出單也變慢：間隔拉長到剩下的人做得完', () => {
-    const l = calm('2-6');
+    // 2-6 重設計後改用 sim/seating，關閉 sim/seating 保留傳統出單表人數補償公式驗證
+    const l = { ...calm('2-6'), sim: undefined, seating: undefined };
     const b = new Bench(l, 4);
     for (const seat of [1, 2, 3]) b.game.halt(seat);
     const at: number[] = [];

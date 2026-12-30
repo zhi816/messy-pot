@@ -205,6 +205,9 @@ class RoomSession implements NetSession {
   drop(): void {
     this.intend({ t: 'drop' });
   }
+  seatGroup(gid: number, tid: number): void {
+    this.intend({ t: 'seat', gid, tid });
+  }
 
   private intend(d: Draft): void {
     const phase = this.room.peek()?.phase;

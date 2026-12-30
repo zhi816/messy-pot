@@ -12,6 +12,7 @@ const why = (events: { e: string; x?: unknown }[]) =>
 const FULL: LevelDef = {
   ...levelById('1-2')!,
   id: 'test-full',
+  stock: undefined,
   map: ['#1=2=SKM#', '=.......C', '=.......C', 'P.......W', '=.......=', '#=T=D=P=#'],
   crates: { '1': 'tomato', '2': 'greens' },
   spawns: [
@@ -205,7 +206,22 @@ describe('拿放切煮（BENCHMARK §2.2）', () => {
   });
 
   it('飲料機倒好就停，放再久也不會壞，拿了直接出餐', () => {
-    const b = new Bench({ ...levelById('2-2')!, cycle: [['milk-tea']], work: { 'milk-tea': 15 } });
+    // 所有正式 2-x 已改為即時 dispenser；以合成地圖保留 stove pour 規則測試
+    const base = levelById('2-3')!;
+    const b = new Bench({
+      ...base,
+      dispensers: undefined,
+      service: 'counter',
+      map: ['##E##', 'M...P', '#####'],
+      spawns: [
+        [1, 1],
+        [2, 1],
+        [3, 1],
+        [2, 1],
+      ],
+      cycle: [['milk-tea']],
+      work: { 'milk-tea': 15 },
+    });
     const machine = b.id('stove', 'pour');
     b.give({ t: 'food', p: 'cup' });
     b.use(machine);

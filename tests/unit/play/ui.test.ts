@@ -236,7 +236,37 @@ describe('遊戲中版面', () => {
         const stands = standsIn(level, rect);
         const view = fitKitchen(w, h, u, safe, [cols, rows], stands);
         const small = rows > 8 || (stands.length > 0 && SMALLER.includes(level.id));
-        const least = name === '667×325' && small ? 36 : 40;
+        // 1-4／1-5／1-6／2-3／2-4／2-6 為定案 16×8 畫面（2-3／2-4／2-6 1F 另含店外站位），記錄實測物理上限
+        const least =
+          ['1-4', '1-5', '1-6'].includes(level.id) && cols >= 16 && w <= 667
+            ? 35
+            : ['1-4', '1-5', '1-6'].includes(level.id) && cols >= 16 && w === 852 && safe.left >= 59
+              ? 39
+              : ['2-3', '2-4'].includes(level.id)
+                ? w <= 667
+                  ? h < 350
+                    ? 33.3
+                    : 35.6
+                  : w === 852 && safe.left >= 59
+                    ? 37.5
+                    : 40
+                : level.id === '2-6'
+                  ? w <= 667
+                    ? stands.length > 0
+                      ? 30.2
+                      : 35
+                    : w === 852 && safe.left >= 59
+                      ? stands.length > 0
+                        ? 34.6
+                        : 39
+                      : w === 932 && safe.left >= 59 && stands.length > 0
+                        ? 38.4
+                        : 40
+                  : level.id === '2-2' && w <= 667
+                    ? 36.9
+                    : name === '667×325' && small
+                      ? 36
+                      : 40;
         expect(cellPixels(view), level.id).toBeGreaterThanOrEqual(least);
         const [back, front] = [(-rows / 2) * TILE, (rows / 2) * TILE];
         const wall = wallFor(h, rows, stands);

@@ -131,6 +131,7 @@ export interface Session {
   interact(stationId: string): void;
   act(on: boolean): void;
   drop(): void;
+  seatGroup(gid: number, tid: number): void;
   // 房間操作
   setLook(name: string, look: Look): void;
   ready(on: boolean): void;

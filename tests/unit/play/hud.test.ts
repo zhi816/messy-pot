@@ -29,7 +29,7 @@ import { play } from '../../helpers/play.ts';
 
 const world = (o: Record<string, unknown>) =>
   new Map(Object.entries(o)) as unknown as ReadonlyMap<string, Json>;
-const first = levelById('1-1')!;
+const first = { ...levelById('1-1')!, cycle: [['tomato-soup']], work: { 'tomato-soup': 16 } };
 const board = { score: 0, end: 3600, len: 3600, marks: [50, 100, 150], served: 0, missed: 0 };
 
 describe('訂單', () => {
@@ -108,6 +108,13 @@ describe('教學提示', () => {
     expect(say({}, { s9: { cook: { p: `${raw}+`, s: 3, k: 5 } } })).toMatch(/盤子/);
     expect(say({ h: { t: 'plate', c: [] } })).toMatch(/盛起來/);
     expect(say({ h: { t: 'plate', c: [`boil(${raw}+)`] } })).toMatch(/出餐口/);
+    // 即時供應機（如 1-1 冬瓜茶、2-1 豆漿）應提示點機器而非箱子
+    expect(coachLine(world({ g: board, c0: { x: 0, y: 0, f: 0 } }), levelById('1-1')!, 0)).toBe(
+      '點冬瓜茶機，拿一份冬瓜茶',
+    );
+    expect(coachLine(world({ g: board, c0: { x: 0, y: 0, f: 0 } }), levelById('2-1')!, 0)).toBe(
+      '點豆漿機，拿一份豆漿',
+    );
   });
   it('先組合再烤的披薩，每一步都說得出人看得懂的話', () => {
     const pizza = LEVELS.find((l) => l.id === '4-1')!;
@@ -185,10 +192,26 @@ describe('教學提示', () => {
     };
     for (const level of LEVELS) {
       const dual = (level.screens?.length ?? 0) >= 2;
+      const stairs = level.map.some((row) => row.includes('X'));
+      const tool = stairs ? '樓梯' : '門墊';
+      const short = ['1-4', '1-5', '1-6', '2-6'].includes(level.id);
       expect(showsCoach(level), level.id).toBe(level.teach === true || dual);
-      expect(howTo(level).join('').includes('點門墊換區'), `${level.id} 今日菜單`).toBe(dual);
-      if (dual) expect(at(level, 0), level.id).toMatch(/^點門墊去.+，兩區換著做$/);
-      else if (!level.teach) expect(at(level, 0), level.id).toBeNull();
+      expect(howTo(level).join('').includes(`點${tool}換區`), `${level.id} 今日菜單`).toBe(dual);
+      if (dual) {
+        const pattern = short ? new RegExp(`^點${tool}去.+$`) : new RegExp(`^點${tool}去.+，兩區換著做$`);
+        expect(at(level, 0), level.id).toMatch(pattern);
+      } else if (!level.teach) expect(at(level, 0), level.id).toBeNull();
+    }
+    // 1-4、1-5、1-6、2-6 空間密集，改用短句避開時鐘、候位客人、工作站與玩家
+    expect(at(levelById('1-4')!, 0)).toBe('點門墊去內用');
+    expect(at(levelById('1-4')!, 1)).toBe('點門墊去廚房');
+    // 1-5、1-6、2-6 走樓梯換層，改提示「點樓梯」；其他雙畫面門墊關不變
+    for (const id of ['1-5', '1-6', '2-6']) {
+      const lv = levelById(id)!;
+      expect(howTo(lv).join(''), id).toContain('點樓梯換區');
+      expect(howTo(lv).join(''), id).not.toContain('門墊');
+      expect(at(lv, 0), id).toBe('點樓梯去2F');
+      expect(at(lv, 2), id).toBe('點樓梯去1F');
     }
     // 4-5、4-6：出生在客席先指去廚房，出生在廚房先指去客席那一區
     expect(at(levelById('4-5')!, 0)).toBe('點門墊去廚房，兩區換著做');

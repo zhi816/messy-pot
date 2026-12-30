@@ -23,11 +23,16 @@ describe('機器人試玩每一關（BENCHMARK §6 驗收：1–4 人都至少�
     expect(summary.stars).toBeGreaterThanOrEqual(1);
     const { dishes, tips, left, burnt, late } = summary.lines;
     expect(dishes + tips - left - burnt - late).toBe(summary.score);
-    expect(events.filter((e) => e.e === 'serve' && !(e.x as { more: number }).more)).toHaveLength(
-      summary.served,
-    );
+    expect(
+      events.filter(
+        (e) =>
+          (e.e === 'serve' && !(e.x as { more: number }).more) || (Boolean(level.bell) && e.e === 'pick'),
+      ),
+    ).toHaveLength(summary.served);
     expect(events.filter((e) => e.e === 'end')).toHaveLength(1);
-    expect(events.filter((e) => e.e === 'call').length > 0).toBe(level.index >= 4 && crew >= 2);
+    expect(events.filter((e) => e.e === 'call').length > 0).toBe(
+      level.index >= 4 && crew >= 2 && level.seating?.mode !== 'player',
+    );
   });
 
   it('三顆星分得開：動作越慢星越少，慢吞吞拿不到三星', () => {

@@ -82,19 +82,34 @@ const keyOf = (level: LevelDef, width: number, height: number, u: number, safe: 
  * 介面本身照真正的安全區擺。
  */
 const BACK_WALL_ROOM: Readonly<Record<string, number>> = { '4-4': 44 };
+/** 2-5 上課鐘倒數條（兩行，對齊右上角時間牌正下方；寬度留空給右側的「暫停」與直式「放下」） */
+export function bellBarBox(width: number, u: number, safe: Insets): Box {
+  const [, , clock] = hudBoxes(width, u, safe);
+  const w = 120 * u;
+  const h = 48 * u;
+  return {
+    x: clock!.x + clock!.w - w,
+    y: clock!.y + clock!.h + 6 * u,
+    w,
+    h,
+  };
+}
+
 export function cameraSafe(level: LevelDef, width: number, height: number, u: number, safe: Insets): Insets {
   const key = keyOf(level, width, height, u, safe);
   let room = rooms.get(key);
   if (room === undefined) {
     const map = parseLevel(level);
     const [score, , clock, pause] = hudBoxes(width, u, safe);
+    const bell = level.bell ? bellBarBox(width, u, safe) : null;
+    const guards = bell ? [score!, clock!, pause!, bell] : [score!, clock!, pause!];
     const covered = (top: number, bottom: number, right = 0) =>
       stationTops(level, map, width, height, u, {
         ...safe,
         top: safe.top + top,
         bottom: safe.bottom + bottom,
         right: safe.right + right,
-      }).some((station) => [score!, clock!, pause!].some((button) => overlaps(station, button)));
+      }).some((station) => guards.some((button) => overlaps(station, button)));
     let top = BACK_WALL_ROOM[level.id] ?? 0;
     // 問題 48：雙畫面的門墊前緣不能落在食譜欄（連凸出的盤子和菜名）後面，
     // 不然點門墊會打開食譜、角色不走。下面多留一點，整張圖往上讓。
@@ -154,6 +169,17 @@ export function cameraSafe(level: LevelDef, width: number, height: number, u: nu
         }
       }
     }
+    // 2-6 一樓右側 (15,11) 的砧板在 667×325 會擦到直式「放下」按鈕左下角：右邊略微多留一點避開
+    const tallHold = holdBox(width, u, safe, 'tall');
+    const hidesTall = (r: number) =>
+      level.id === '2-6' &&
+      stationSpots(level, map, width, height, u, {
+        ...safe,
+        top: safe.top + top,
+        bottom: safe.bottom + bottom,
+        right: safe.right + r,
+      }).some((s) => hides(s, tallHold));
+    while (right < MOST_ROOM && hidesTall(right)) right += 2;
     room = { top, bottom, right };
     rooms.set(key, room);
   }
@@ -202,10 +228,15 @@ export function holdShape(
   const key = keyOf(level, width, height, u, safe);
   let shape = shapes.get(key);
   if (!shape) {
-    const wide = holdBox(width, u, safe, 'wide');
-    const camera = cameraSafe(level, width, height, u, safe);
-    const spots = stationSpots(level, parseLevel(level), width, height, u, camera);
-    shape = spots.some((s) => hides(s, wide)) ? 'tall' : 'wide';
+    if (level.bell) {
+      // 有上課鐘倒數條佔住時間牌正下方，「放下」固定改直式放暫停正下方，互不重疊
+      shape = 'tall';
+    } else {
+      const wide = holdBox(width, u, safe, 'wide');
+      const camera = cameraSafe(level, width, height, u, safe);
+      const spots = stationSpots(level, parseLevel(level), width, height, u, camera);
+      shape = spots.some((s) => hides(s, wide)) ? 'tall' : 'wide';
+    }
     shapes.set(key, shape);
   }
   return shape;

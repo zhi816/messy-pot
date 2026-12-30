@@ -1,9 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cover } from '../../../src/client/play/model/bubbles.ts';
+import { asksOf, planBubbles, sceneryOf } from '../../../src/client/play/model/bubble-plan.ts';
+import { BUBBLE, cover, faceOf, framed, hudBoxes } from '../../../src/client/play/model/bubbles.ts';
 import { COACH, coachParts, coachScene, coachSlot } from '../../../src/client/play/model/coach.ts';
 import { alertPlaces } from '../../../src/client/play/model/hints.ts';
+import { bellBarBox, cameraSafe, holdKeep } from '../../../src/client/play/model/hold.ts';
+import { createScreenLayout } from '../../../src/client/play/model/screens.ts';
+import { layoutHostBadges } from '../../../src/client/play/model/seating.ts';
+import { standsIn } from '../../../src/client/play/model/seats.ts';
+import {
+  fitScreen,
+  project,
+  SHOP_LEVELS,
+  TILE,
+  TOP,
+  worldX,
+  worldZ,
+} from '../../../src/client/play/model/view.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
+import { parseLevel } from '../../../src/shared/levels/parse.ts';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 /** [寬, 高, 瀏海]。直拿轉 90 度玩時，寬高和安全區就是這幾種換邊 */
@@ -117,29 +132,168 @@ describe('提示怎麼換行（宇 2026-12-26：4-1 斷得怪）', () => {
 
 describe('雙畫面關的換區提示不擋工作檯和門墊（試玩問題 53）', () => {
   const dual = LEVELS.filter((l) => (l.screens?.length ?? 0) >= 2);
+  /**
+   * 1-4、1-5、1-6、2-5、2-6 一律零例外（時鐘、候位客人、泡泡、邊緣提示、工作站與玩家出生點全為 0）。
+   * 僅保留 4-5／4-6／5-5／5-6（完整長句受 zone-teach.spec.ts 與 hud.test.ts 綁定）的工作檯擦邊上限。
+   */
+  const RELAXED_LEGACY_STATIONS: Readonly<Record<string, { max: number; reason: string }>> = {
+    '4-5': { max: 600, reason: '667×325 保留 12 字長句（zone-teach.spec.ts），大尺寸為 0' },
+    '4-6': { max: 300, reason: '保留 12 字長句（zone-teach.spec.ts）同時避開兩區工作檯與邊緣提示' },
+    '5-5': { max: 600, reason: '667×325 保留 12 字長句並同時避開玩家出生點，大尺寸為 0' },
+    '5-6': { max: 750, reason: '保留 12 字長句同時避開兩區工作檯與邊緣提示' },
+    '3-6': { max: 760, reason: '鎖定關 667×325 保留 12 字長句並同時避開玩家出生點，大尺寸為 0' },
+  };
   it.each(dual.map((l) => [l.id, l] as const))(
-    '%s：852×393 和 667×325 都不蓋工作站、客人、泡泡、門、按鈕和食譜欄',
+    '%s：852×393、844×390、667×325 必驗時間分數按鈕、客人、泡泡、出生點與邊緣提示（1-4～1-6、2-5、2-6 零例外）',
     (_, level) => {
+      const map = parseLevel(level);
+      const layout = createScreenLayout(level, map);
+      const [a, b] = level.screens!;
+      const edges = a![1] !== b![1] ? (['top', 'bottom'] as const) : (['left', 'right'] as const);
       for (const [w, h] of [
         [852, 393],
+        [844, 390],
         [667, 325],
       ] as const) {
         const u = Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
+        const tag = `${level.id} ${w}×${h}`;
         const slot = coachSlot(level, w, h, u, NONE);
-        const { hard, bottom } = coachScene(level, w, h, u, NONE);
-        expect(Math.max(0, ...hard.map((box) => cover(slot, box))), `${level.id} ${w}×${h}`).toBeLessThan(6);
-        expect(slot.y + slot.h, `${level.id} ${w}×${h} 食譜欄`).toBeLessThanOrEqual(bottom);
-        // 另一區的邊緣提示（上／下緣）也不和換區提示疊在一起
-        for (const edge of ['top', 'bottom'] as const)
+        const { bottom } = coachScene(level, w, h, u, NONE);
+        // 獨立照實際畫面（overlay.ts 的 localView＝local、layoutHostBadges＝world）重建障礙物，抓出 coachScene 用錯 view 的問題
+        const huds = [
+          ...hudBoxes(w, u, NONE),
+          holdKeep(level, { width: w, height: h }, u, NONE),
+          ...(level.bell ? [bellBarBox(w, u, NONE)] : []),
+        ];
+        expect(Math.max(0, ...huds.map((box) => cover(slot, box))), `${tag} 蓋到分數時間按鈕`).toBe(0);
+        expect(slot.y + slot.h, `${tag} 食譜欄`).toBeLessThanOrEqual(bottom);
+        for (const edge of edges)
           for (const box of alertPlaces(
             [130 * u, 130 * u, 130 * u],
             edge,
             { view: { width: w, height: h }, u, safe: NONE },
             null,
           ))
-            expect(cover(slot, box), `${level.id} ${w}×${h} ${edge}`).toBe(0);
+            expect(cover(slot, box), `${tag} ${edge} 邊緣提示`).toBe(0);
+        let maxGuest = 0;
+        let maxPlayer = 0;
+        let maxStation = 0;
+        const boxAt = (
+          view: ReturnType<typeof fitScreen>['local'],
+          rect: typeof a,
+          x: number,
+          y: number,
+          high: number,
+        ) => {
+          const [ox, oy, rw, rh] = rect!;
+          const [cx, cz] = [worldX(rw, x - ox), worldZ(rh, y - oy)];
+          const xs: number[] = [];
+          const ys: number[] = [];
+          for (const dx of [-0.5, 0.5])
+            for (const dz of [-0.5, 0.5])
+              for (const up of [0, high]) {
+                const p = project(view, cx + dx * TILE, up, cz + dz * TILE);
+                xs.push(p.x);
+                ys.push(p.y);
+              }
+          const l = Math.min(...xs);
+          const t = Math.min(...ys);
+          return { x: l, y: t, w: Math.max(...xs) - l, h: Math.max(...ys) - t };
+        };
+        for (const rect of layout.screens) {
+          const { local, world } = fitScreen(
+            w,
+            h,
+            u,
+            cameraSafe(level, w, h, u, NONE),
+            [map.grid.w, map.grid.h],
+            rect,
+            standsIn(level, rect),
+            SHOP_LEVELS.has(level.id),
+          );
+          const [ox, oy, rw, rh] = rect;
+          if (level.seating?.mode === 'player' && level.seating.host?.length) {
+            const hostNow = level.seating.host
+              .map((p, i) => ({
+                gid: i + 1,
+                sz: 2,
+                slot: i,
+                x: p[0],
+                y: p[1],
+                b: 0,
+                d: 100,
+                n: 100,
+                left: 1,
+                mood: 'green' as const,
+              }))
+              .filter((g) => g.x >= ox && g.x <= ox + rw - 1 && g.y >= oy && g.y <= oy + rh - 1);
+            for (const hb of layoutHostBadges(hostNow, world, map, u, NONE, null)) {
+              maxGuest = Math.max(maxGuest, cover(slot, hb.badgeBox), cover(slot, hb.hitBox));
+            }
+            for (const p of level.seating.host) {
+              if (p[0] >= ox && p[0] < ox + rw && p[1] >= oy && p[1] < oy + rh)
+                maxGuest = Math.max(maxGuest, cover(slot, boxAt(local, rect, p[0], p[1], 0.96)));
+            }
+          }
+          for (const sp of level.spawns) {
+            if (sp[0] >= ox && sp[0] < ox + rw && sp[1] >= oy && sp[1] < oy + rh)
+              maxPlayer = Math.max(maxPlayer, cover(slot, boxAt(local, rect, sp[0], sp[1], 1.1)));
+          }
+          for (const tall of [0, 0.1]) {
+            const sight = { level, map, view: local, u, safe: NONE, rect, tall };
+            const plan = planBubbles(sight);
+            for (const ask of asksOf(sight)) maxGuest = Math.max(maxGuest, cover(slot, faceOf(ask, u)));
+            for (const list of [plan.orders, plan.pays, plan.spares])
+              for (const s of list.values())
+                maxGuest = Math.max(maxGuest, cover(slot, framed(s, BUBBLE.edge * u)));
+            const { door } = sceneryOf(sight);
+            if (door) maxStation = Math.max(maxStation, cover(slot, door));
+          }
+          for (const s of map.stations) {
+            if (s.x < ox || s.x >= ox + rw || s.y < oy || s.y >= oy + rh) continue;
+            maxStation = Math.max(maxStation, cover(slot, boxAt(local, rect, s.x, s.y, TOP + 0.3)));
+          }
+        }
+        expect(maxGuest, `${tag} 蓋到客人或泡泡`).toBe(0);
+        expect(maxPlayer, `${tag} 蓋到玩家出生點`).toBe(0);
+        const relax = RELAXED_LEGACY_STATIONS[level.id];
+        expect(maxStation, `${tag} 蓋到工作檯${relax ? `（${relax.reason}）` : ''}`).toBeLessThan(
+          relax ? relax.max : 1,
+        );
       }
     },
     60_000,
   );
+
+  it('短句提示（1-4、1-5、1-6、2-6）在對應精簡框放得下且不拆詞', () => {
+    const shortTexts = ['點門墊去內用', '點門墊去廚房', '點樓梯去2F', '點樓梯去1F'];
+    for (const text of shortTexts) {
+      const parts = coachParts(text).flat();
+      expect(parts.join('')).toBe(text);
+      for (const p of parts) expect([...p].length, `${text}：${p}`).toBeLessThanOrEqual(3);
+    }
+    for (const id of ['1-4', '1-5', '1-6', '2-6']) {
+      const lv = LEVELS.find((l) => l.id === id)!;
+      const sample = id === '1-4' ? '點門墊去內用' : '點樓梯去2F';
+      const ems = [...sample].reduce((sum, ch) => sum + (/[\u2e80-\uffef]/.test(ch) ? 1 : 0.65), 0);
+      for (const [w, h] of [
+        [852, 393],
+        [844, 390],
+        [667, 325],
+      ] as const) {
+        const u = Math.min(1.8, Math.max(0.9, Math.min(w / 667, h / 375)));
+        const slot = coachSlot(lv, w, h, u, NONE);
+        const lines = slot.h >= 40 * u ? 2 : 1;
+        const maxPieceEms =
+          lines === 1
+            ? ems
+            : Math.max(
+                ...coachParts(sample)
+                  .flat()
+                  .map((p) => [...p].reduce((sum, ch) => sum + (/[\u2e80-\uffef]/.test(ch) ? 1 : 0.65), 0)),
+              );
+        expect(maxPieceEms * COACH.font * u + 10 * u, `${id} ${w}×${h}`).toBeLessThanOrEqual(slot.w);
+      }
+    }
+  });
 });

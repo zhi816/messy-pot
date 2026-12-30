@@ -6,7 +6,7 @@ import type { Part, Process } from './sim/types.ts';
  * 食材與食譜。資料來源是 docs/levels/data/catalog.json（和關卡計算腳本共用），這裡只換成遊戲用的寫法。
  * Part 的寫法見 sim/types.ts：'pork' 生的、'pork+' 切好的、'boil(pork+)' 煮好的一份。
  */
-export type Container = 'plate' | 'bag' | 'pan' | 'box';
+export type Container = 'plate' | 'bowl' | 'bag' | 'pan' | 'box';
 
 /** 容器是不是可回收（要洗）；紙袋、披薩盒用完即丟 */
 export const REUSABLE: Readonly<Record<Container, boolean>> = Object.fromEntries(
@@ -63,7 +63,14 @@ interface RawRecipe {
 
 const toPart = ({ item, steps }: RawRecipe['parts'][number]): Part =>
   steps.reduce(
-    (part, step) => (step === 'chop' ? `${part}+` : step === 'bread' ? `${part}^` : `${step}(${part})`),
+    (part, step) =>
+      step === 'chop'
+        ? `${part}+`
+        : step === 'bread'
+          ? `${part}^`
+          : step === 'assemble'
+            ? `${part}~`
+            : `${step}(${part})`,
     item,
   );
 
@@ -137,8 +144,9 @@ export function parsePart(part: Part): { process: Process | null; item: string }
   return m ? { process: m[1] as Process, item: m[2]! } : { process: null, item: part };
 }
 
-/** 去掉切好與沾粉的記號 */
-export const ingredientOf = (item: string): string => item.replace(/\+?\^?$/, '');
+/** 去掉切好、沾粉與包好的記號 */
+export const ingredientOf = (item: string): string => item.replace(/[~+^]+$/, '');
+export const isAssembled = (item: string): boolean => item.endsWith('~');
 export const isBreaded = (item: string): boolean => item.endsWith('^');
 export const isCut = (item: string): boolean => item.replace(/\^$/, '').endsWith('+');
 
@@ -148,7 +156,11 @@ export function pricePart(part: Part): number {
   const pieces = splitMix(item);
   const cuts = pieces.reduce((sum, x) => sum + (isCut(x) ? 1 : 0), 0);
   const breads = pieces.reduce((sum, x) => sum + (isBreaded(x) ? 1 : 0), 0);
-  return RULES.pricePerIngredient * pieces.length + RULES.pricePerStep * (cuts + breads + (process ? 1 : 0));
+  const wraps = pieces.reduce((sum, x) => sum + (isAssembled(x) ? 1 : 0), 0);
+  return (
+    RULES.pricePerIngredient * pieces.length +
+    RULES.pricePerStep * (cuts + breads + wraps + (process ? 1 : 0))
+  );
 }
 
 export const priceOf = (recipe: RecipeDef): number => recipe.parts.reduce((sum, p) => sum + pricePart(p), 0);

@@ -1,7 +1,9 @@
 import type { LevelDef } from '../levels/types.ts';
 import {
+  type Container,
   INGREDIENTS,
   ingredientOf,
+  isAssembled,
   isBreaded,
   isCut,
   mixParts,
@@ -54,6 +56,7 @@ export class Menu {
   private readonly batches = new Map<string, number>();
   private readonly cuts = new Set<Part>();
   private readonly breads = new Set<Part>();
+  private readonly assembles = new Set<Part>();
 
   constructor(level: LevelDef) {
     const ids = new Set([...level.cycle, ...(level.change?.orderCycle ?? [])].flat());
@@ -66,6 +69,8 @@ export class Menu {
             const pre = piece.slice(0, -1);
             this.breads.add(pre);
             if (isCut(pre)) this.cuts.add(ingredientOf(pre));
+          } else if (isAssembled(piece)) {
+            this.assembles.add(ingredientOf(piece));
           } else if (isCut(piece)) {
             this.cuts.add(ingredientOf(piece));
           }
@@ -80,6 +85,11 @@ export class Menu {
   /** 生的、而且菜單裡有切過的寫法 */
   canCut(p: Part): boolean {
     return p in INGREDIENTS && this.cuts.has(p);
+  }
+
+  /** 生的、而且菜單裡要在組裝檯 A 包的食材（例如飯糰白飯） */
+  canAssemble(p: Part): boolean {
+    return p in INGREDIENTS && this.assembles.has(p);
   }
 
   /** 這份料在菜單裡下一步是不是沾粉 */
@@ -124,16 +134,25 @@ export class Menu {
     );
   }
 
-  /** 容器裡可不可以再加這些料 */
-  canPlate(plate: readonly Part[], add: readonly Part[]): boolean {
+  /** 容器裡可不可以再加這些料；有給 container 時也會檢查碗或盤是否相符 */
+  canPlate(plate: readonly Part[], add: readonly Part[], container?: Container): boolean {
     const all = [...plate, ...add];
-    return this.dishes.some((d) => d.container !== null && within(all, d.parts));
+    return this.dishes.some(
+      (d) =>
+        d.container !== null &&
+        (container === undefined || d.containers.includes(container)) &&
+        within(all, d.parts),
+    );
   }
 
   /** 容器裡的料剛好是哪一道菜 */
-  dishOf(plate: readonly Part[]): string | null {
+  dishOf(plate: readonly Part[], container?: Container): string | null {
     const dish = this.dishes.find(
-      (d) => d.container !== null && d.parts.length === plate.length && within(plate, d.parts),
+      (d) =>
+        d.container !== null &&
+        (container === undefined || d.containers.includes(container)) &&
+        d.parts.length === plate.length &&
+        within(plate, d.parts),
     );
     return dish?.id ?? null;
   }

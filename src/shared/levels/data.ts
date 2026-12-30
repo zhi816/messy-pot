@@ -32,12 +32,19 @@ import catalog from '../../../docs/levels/data/catalog.json' with { type: 'json'
 import { type Container, recipeOf } from '../recipes.ts';
 import { RULES } from '../sim/rules.ts';
 import type {
+  BellDef,
   BuffetSlotDef,
   ChangeDef,
+  CurbDef,
+  FeastDef,
+  FlowDef,
   LevelDef,
   PartyDef,
   RushDef,
   ScreenRect,
+  SeatingDef,
+  SimConfigDef,
+  StockDef,
   TableDef,
   VenueDef,
   VenueId,
@@ -53,6 +60,7 @@ export interface RawLevel {
   grid: string[];
   crates: Record<string, string>;
   dispensers?: Record<string, string[]>;
+  drinks?: Record<string, string>;
   buffet?: Record<string, BuffetSlotDef>;
   guestPlate?: boolean;
   container?: Container;
@@ -63,10 +71,19 @@ export interface RawLevel {
   tutorial?: boolean;
   zones?: { name: string; cell: number[] }[];
   tables?: TableDef[];
+  seating?: SeatingDef;
+  stock?: StockDef;
+  soloRelief?: boolean;
+  sim?: SimConfigDef;
+  bell?: BellDef;
   screens?: ScreenRect[];
   doors?: number[][];
   lane?: number[][];
   stand?: number[][];
+  window?: number[][];
+  flow?: FlowDef;
+  curb?: CurbDef;
+  feast?: FeastDef;
   rush?: RushDef[];
   change?: {
     atSec: number;
@@ -142,21 +159,31 @@ type Spot = [number, number];
 
 export function toLevel(raw: RawLevel): LevelDef {
   const { change, generated } = raw;
+  const dispensers =
+    raw.dispensers ??
+    (raw.drinks
+      ? Object.fromEntries(Object.entries(raw.drinks).map(([tile, id]) => [tile, [id]]))
+      : undefined);
   return {
     id: raw.id,
     venue: raw.venue as VenueId,
     index: raw.index,
     name: raw.name,
     blurb: raw.teaches,
-    seconds: RULES.stage(raw.index).levelSec,
+    seconds: raw.sim?.levelSec ?? RULES.stage(raw.index).levelSec,
     map: raw.grid,
     crates: raw.crates,
     spawns: raw.spawns as Spot[],
     service: raw.service === 'table' ? 'table' : raw.service === 'buffet' ? 'buffet' : 'counter',
     container: raw.container ?? containerOf([...raw.orderCycle, ...(change?.orderCycle ?? [])]),
-    ...(raw.dispensers ? { dispensers: raw.dispensers } : {}),
+    ...(dispensers ? { dispensers } : {}),
     ...(raw.buffet ? { buffet: raw.buffet } : {}),
     ...(raw.guestPlate ? { guestPlate: true } : {}),
+    ...(raw.seating ? { seating: raw.seating } : {}),
+    ...(raw.stock ? { stock: raw.stock } : {}),
+    ...(raw.soloRelief ? { soloRelief: true } : {}),
+    ...(raw.sim ? { sim: raw.sim } : {}),
+    ...(raw.bell ? { bell: raw.bell } : {}),
     cycle: raw.orderCycle,
     work: generated.workSec,
     stars: Object.fromEntries(Object.entries(generated.players).map(([n, p]) => [n, p.stars])),
@@ -177,5 +204,9 @@ export function toLevel(raw: RawLevel): LevelDef {
     ...(raw.doors ? { doors: raw.doors as Spot[] } : {}),
     ...(raw.lane ? { lane: raw.lane as Spot[] } : {}),
     ...(raw.stand ? { stand: raw.stand as Spot[] } : {}),
+    ...(raw.window ? { window: raw.window as Spot[] } : {}),
+    ...(raw.flow ? { flow: raw.flow } : {}),
+    ...(raw.curb ? { curb: raw.curb } : {}),
+    ...(raw.feast ? { feast: raw.feast } : {}),
   };
 }

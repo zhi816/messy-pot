@@ -9,7 +9,17 @@ import type { Box } from '../model/bubbles.ts';
 import { coachParts, coachSlot } from '../model/coach.ts';
 import { coachSeen } from '../model/hints.ts';
 import { holdShape } from '../model/hold.ts';
-import { boardView, callView, clock, coachLine, EMOTES, itemName, menuOf, showsCoach } from '../model/hud.ts';
+import {
+  bellView,
+  boardView,
+  callView,
+  clock,
+  coachLine,
+  EMOTES,
+  itemName,
+  menuOf,
+  showsCoach,
+} from '../model/hud.ts';
 import { COIN, facePic, heldPic, starPic } from '../model/pictures.ts';
 import { guestsBelow } from '../model/seats.ts';
 import type { Insets } from '../model/view.ts';
@@ -123,6 +133,7 @@ export function Hud({ store, session, room }: Props) {
   const tick = session.tick();
   const { entities } = session;
   const board = boardView(entities, tick, level);
+  const bell = bellView(entities, tick);
   const call = callView(entities, tick);
   const chef = entities.get(`c${me}`) as unknown as ChefWire | undefined;
   const held = chef?.h;
@@ -161,6 +172,45 @@ export function Hud({ store, session, room }: Props) {
         {board && <b class={board.rush ? 'time rush' : 'time'}>{clock(board.seconds)}</b>}
       </div>
       <Button store={store} icon="pause" label="暫停" class="pause" onClick={() => session.pause(true)} />
+      {bell && (
+        <div
+          class={`bell-bar${bell.active ? ' on' : ''}${bell.urgent ? ' urgent' : ''}${bell.ringing ? ' ring' : ''}`}
+          role="status"
+          aria-live="polite"
+        >
+          {bell.ringing ? (
+            <>
+              <b class="bell-title">打鐘了！</b>
+              <small>
+                拿到 {bell.got}／流失 {bell.lost}
+              </small>
+            </>
+          ) : bell.active ? (
+            <>
+              <div class="bell-row">
+                <b class="bell-title">上課鐘 {clock(bell.seconds)}</b>
+                <span class="bell-track">
+                  <i style={{ width: `${Math.round((1 - bell.progress) * 100)}%` }} />
+                </span>
+              </div>
+              <small>
+                學生 {bell.students} · 攤位 {bell.stall}/{bell.cap}
+              </small>
+            </>
+          ) : (
+            <>
+              <b class="bell-title">
+                {bell.seconds > 0 && bell.wave < (level.bell?.atSec.length ?? 0)
+                  ? `上課鐘 ${clock(bell.seconds)} 後`
+                  : '上課鐘已打完'}
+              </b>
+              <small>
+                攤位 {bell.stall}/{bell.cap} · 備餐 {bell.prep}
+              </small>
+            </>
+          )}
+        </div>
+      )}
 
       {held && (
         <Button

@@ -44,17 +44,22 @@ export const signatureOf = (venue: VenueId): string => {
 export function heldPic(item: Item, level: LevelDef): string {
   if (item.t === 'food') {
     if (item.p === BURNT) return BURNT_PIC;
+    if (item.p.startsWith('box:')) return rawPic(item.p);
     const inner = parsePart(item.p).item;
     // 要沾粉的料：生的、切好的、沾好粉的、炸好的各拍一張，手上拿的是哪一步一看就知道（問題 23、31）
     if (breadStages(level).includes(item.p)) return rawPic(item.p);
     // 先組合再烤的（餅皮＋料）用底料的圖
     return rawPic(ingredientOf(splitMix(inner)[0]!));
   }
-  const ware = warePic(level.container ?? 'plate');
-  if (item.d) return dirtyPic(level.container ?? 'plate');
-  if (item.c.length === 0) return ware;
+  if (item.t === 'bundle') return item.r[0] ?? warePic('bag');
+  const ware =
+    item.k === 'bowl' || (item.d !== undefined && item.db === item.d && item.d > 0)
+      ? 'bowl'
+      : (level.container ?? 'plate');
+  if (item.d) return dirtyPic(ware);
+  if (item.c.length === 0) return warePic(ware);
   const has = (id: string) => item.c.every((p) => recipeOf(id).parts.includes(p));
-  return menuOf(level).find(has) ?? ware;
+  return menuOf(level).find(has) ?? warePic(ware);
 }
 
 /** 這一關要沾粉的料，從生的到炸好的每一步 */
@@ -72,12 +77,16 @@ const breadStages = (level: LevelDef): string[] =>
 export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => {
   const menu = menuOf(level);
   const parts = menu.flatMap(partSteps);
+  const hasBowl = menu.some((id) => recipeOf(id).container === 'bowl');
+  const boxes = (level.stock?.pairs ?? []).map((p) => rawPic(`box:${p.item}`));
   return [
     ...menu,
     ...parts.flatMap((p) => [rawPic(p.item), partPic(p), ...p.steps.map(toolPic)]),
     ...breadStages(level).map(rawPic),
+    ...boxes,
     warePic(level.container ?? 'plate'),
     dirtyPic(level.container ?? 'plate'),
+    ...(hasBowl ? [warePic('bowl'), dirtyPic('bowl')] : []),
     BURNT_PIC,
     COIN,
     starPic(true),

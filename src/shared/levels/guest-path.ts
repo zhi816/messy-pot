@@ -47,8 +47,12 @@ export function pathDistance(path: readonly Point2[]): number {
 /** 桌邊／自助餐：從門 E 只走外場地板（,）到指定椅子的最短路線，同長固定右→左→下→上 */
 export function guestPathToChair(map: LevelMap, chair: Station): readonly Point2[] {
   if (map.entrance === undefined) return [[chair.x, chair.y]];
-  const { grid, floor, entrance } = map;
-  const start = entrance.cell;
+  return guestPathFromCellToChair(map, map.entrance.cell, chair);
+}
+
+/** 從指定可走格（例如候位格 H 或大門 E）只走外場地板到指定椅子的最短路線 */
+export function guestPathFromCellToChair(map: LevelMap, start: number, chair: Station): readonly Point2[] {
+  const { grid, floor } = map;
   const seen = new Uint8Array(grid.w * grid.h);
   const parent = new Int32Array(grid.w * grid.h).fill(-1);
   const queue: number[] = [start];
@@ -221,6 +225,19 @@ export function pickBuffetSpot(
     return cellOf(grid, last[0], last[1]);
   }
   return candidates[0];
+}
+
+/** 校門口學生從 gate（E）沿外場地板走到 queue[slot] 的路徑（伺服器與客戶端共用） */
+export function studentPathToSlot(map: LevelMap, gate: Point2, queueSlot: Point2): readonly Point2[] {
+  const gateCell = cellOf(map.grid, gate[0], gate[1]);
+  const gateStation = map.byCell.get(gateCell);
+  const start =
+    gateStation && diningBeside(map, gateStation).length > 0 ? diningBeside(map, gateStation) : [gateCell];
+  const targetCell = cellOf(map.grid, queueSlot[0], queueSlot[1]);
+  const found = diningPath(map, start, new Set([targetCell]));
+  if (!found) return [gate, queueSlot];
+  if (found[0]![0] !== gate[0] || found[0]![1] !== gate[1]) found.unshift(gate);
+  return found;
 }
 
 /** 自己夾菜的客人：指定起訖站位格時，座位、餐檯之間怎麼走（伺服器算時間與客戶端畫路線共用） */

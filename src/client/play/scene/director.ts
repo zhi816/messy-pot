@@ -20,6 +20,7 @@ import {
   type ScreenLayout,
   screenAfterReconnect,
 } from '../model/screens.ts';
+import { hostGroupsOf, tableSeatInfos } from '../model/seating.ts';
 import { standsIn, wholeMap } from '../model/seats.ts';
 import { mayReveal, ShopLoader, type ShopState } from '../model/shop-load.ts';
 import {
@@ -31,6 +32,7 @@ import {
   type Point,
   pick,
   project,
+  REDESIGN_SHOPS,
   SHOP_LEVELS,
   type View,
   worldX,
@@ -134,6 +136,8 @@ export class Director {
   private layout: ScreenLayout | null = null;
   private screenIndex = 0;
   private prevLink: LinkState | null = null;
+  /** 本機帶位選取的候位組 ID（不送給別人） */
+  private selectedGroupId: number | null = null;
   private readonly pictures = new Map<string, HTMLImageElement>();
   private readonly queue = new PhotoQueue();
   /** 食物和工具的小圖是用哪間店拍的；'' 是沒有新店面的樣子 */
@@ -263,6 +267,7 @@ export class Director {
     const { layout } = this;
     const { grid } = this.play.map;
     if (layout?.split && this.overlay.hitAlert(at)) {
+      this.selectedGroupId = null;
       const me = s.session.me.peek();
       const mine = s.session.chefs().find((c) => c.seat === me);
       const from = mine
@@ -275,8 +280,46 @@ export class Director {
         return true;
       }
     }
+    if (s.level.seating?.mode === 'player') {
+      const gid = this.overlay.hitHostGroup(at);
+      if (gid !== null) {
+        this.selectedGroupId = this.selectedGroupId === gid ? null : gid;
+        return true;
+      }
+    }
     const hit = pick(this.view, this.play.map, at, layout?.doorTapSet);
-    if (!hit) return false;
+    if (!hit) {
+      this.selectedGroupId = null;
+      return false;
+    }
+    if (s.level.seating?.mode === 'player' && this.selectedGroupId !== null) {
+      const gid = this.selectedGroupId;
+      const selected = hostGroupsOf(s.session.entities, s.level, s.session.tick()).find((g) => g.gid === gid);
+      if (
+        selected &&
+        hit.do === 'use' &&
+        (hit.station.kind === 'table' || hit.station.kind === 'chair') &&
+        hit.station.table !== undefined
+      ) {
+        const info = tableSeatInfos(s.level, this.play.map, s.session.entities, selected.sz).find(
+          (t) => t.tid === hit.station.table,
+        );
+        if (info?.highlight === 'exact' || info?.highlight === 'fit') {
+          s.session.seatGroup(gid, info.tid);
+          this.selectedGroupId = null;
+          return true;
+        }
+        if (info?.highlight === 'dirty') {
+          this.selectedGroupId = null;
+          s.session.interact(hit.station.id);
+          return true;
+        }
+        const me = s.session.me.peek();
+        const holding = (s.session.entities.get(`c${me}`) as unknown as ChefWire | undefined)?.h;
+        if (!holding) return true;
+      }
+      this.selectedGroupId = null;
+    }
     if (hit.do === 'use') {
       if (layout?.split && !isStationInScreen(layout, this.screenIndex, hit.station)) return false;
       s.session.interact(hit.station.id);
@@ -306,11 +349,13 @@ export class Director {
     this.tidy();
   }
 
-  /** 介面用：這一關的店面好了沒（沒有新店面的關卡一直是 ready） */
+  /** 介面用：這一關的店面好了沒（沒有新店面的關卡一直是 ready；重設計店面失敗時退回簡單畫面照玩） */
   shopState(level: string): ShopState {
     void this.shopTick.value;
     if (!SHOP_LEVELS.has(level)) return 'ready';
-    return this.shops.state(level) ?? 'loading';
+    const state = this.shops.state(level) ?? 'loading';
+    if (REDESIGN_SHOPS.has(level) && state === 'failed') return 'ready';
+    return state;
   }
 
   /** 介面用：抓了幾個檔，給真的進度條 */
@@ -450,8 +495,9 @@ export class Director {
     if (SHOP_LEVELS.has(s.level.id)) {
       this.shops.want(s.level.id);
       theme = this.shops.get(s.level.id);
-      // 店面還沒到：什麼都不畫，下載好了 shopChanged 會再進來一次
-      if (!theme) {
+      const failedFallback = REDESIGN_SHOPS.has(s.level.id) && this.shops.state(s.level.id) === 'failed';
+      // 店面還沒到：什麼都不畫，下載好了 shopChanged 會再進來一次；重設計店面若失敗則退回簡單畫面照常遊玩
+      if (!theme && !failedFallback) {
         this.endPlay();
         this.cover(true);
         this.overlay.clear();
@@ -523,6 +569,7 @@ export class Director {
     this.localView = null;
     this.screenIndex = 0;
     this.prevLink = null;
+    this.selectedGroupId = null;
     this.cues.reset();
     this.audio.ambience({ chopping: 0, washing: 0, pan: 0, oven: 0, fryer: 0, fire: 0 });
   }
@@ -600,9 +647,13 @@ export class Director {
         const next = resolveScreen(this.layout, { x: mine.x, y: mine.y }, this.screenIndex);
         if (next !== this.screenIndex) {
           this.screenIndex = next;
+          this.selectedGroupId = null;
           this.fit();
         }
       }
+    }
+    if (this.selectedGroupId !== null && !session.entities.has(`h${this.selectedGroupId}`)) {
+      this.selectedGroupId = null;
     }
     play.update({
       dt,
@@ -646,6 +697,7 @@ export class Director {
       alerts,
       hold,
       away: play.awayGuests,
+      selectedGroupId: this.selectedGroupId,
       level: s.level,
       map: play.map,
       entities,

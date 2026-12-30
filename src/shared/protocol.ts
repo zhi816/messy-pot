@@ -26,7 +26,8 @@ export type Intent =
   | { t: 'mv'; s: number; k: number; c: number }
   | { t: 'it'; s: number; k: number; id: string }
   | { t: 'ac'; s: number; k: number; on: boolean }
-  | { t: 'drop'; s: number; k: number };
+  | { t: 'drop'; s: number; k: number }
+  | { t: 'seat'; s: number; k: number; gid: number; tid: number };
 
 export type LobbyMsg =
   /** look 是 null：更新前就開著的頁面送來拿掉的舊角色，房間保留原本的樣子 */
@@ -260,6 +261,10 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
       return seqOk && bool ? { t: 'ac', s, k, on } : null;
     case 'drop':
       return seqOk ? { t: 'drop', s, k } : null;
+    case 'seat':
+      return seqOk && isInt(m.gid, 1, MAX_SEQ) && isInt(m.tid, 0, 63)
+        ? { t: 'seat', s, k, gid: m.gid, tid: m.tid }
+        : null;
     case 'look': {
       const name = parseName(m.name);
       return name ? { t: 'look', name, look: parseLook(m.look) } : null;

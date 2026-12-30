@@ -15,7 +15,14 @@ import { menuOf } from '../../../src/client/play/model/hud.ts';
 import { CHARACTERS, LOOKS } from '../../../src/client/play/model/looks.ts';
 import { facePic } from '../../../src/client/play/model/pictures.ts';
 import { standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
-import { fitScreen, GUEST, project, SHOP_LEVELS, TILE } from '../../../src/client/play/model/view.ts';
+import {
+  fitScreen,
+  GUEST,
+  project,
+  REDESIGN_SHOPS,
+  SHOP_LEVELS,
+  TILE,
+} from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import { Cast, type Doll, type DollBook } from '../../../src/client/play/scene/cast.ts';
 import { Chef } from '../../../src/client/play/scene/chef.ts';
@@ -368,7 +375,7 @@ describe('第一間新店面（4-1）', () => {
   });
 });
 
-const TWO_SCREEN_IDS = ['1-5', '1-6', '3-6', '4-5', '4-6', '5-5'] as const;
+const TWO_SCREEN_IDS = ['3-6', '4-5', '4-6', '5-5'] as const;
 
 function makeHeadlessStage(): Stage {
   const paint = new MeshBasicMaterial();
@@ -381,7 +388,7 @@ function makeHeadlessStage(): Stage {
   });
 }
 
-describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）', () => {
+describe('W47：雙畫面新店面（3-6、4-5、4-6、5-5；1-5／1-6 暫停接舊店面）', () => {
   let baseKit: Kit;
   let sharedDining: Part[];
   let sharedGuests: Part[];
@@ -462,10 +469,6 @@ describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）'
       if (id === '3-6') {
         expect(built.zones[0]!.door).toBeNull();
         expect(built.zones[1]!.door).toBeNull();
-      } else if (id === '1-5') {
-        expect(built.zones[0]!.door).toBeNull();
-        expect(built.zones[1]!.door).not.toBeNull();
-        expect(built.zones[1]!.door!.yaw).toBeCloseTo(Math.PI / 2, 5);
       } else {
         expect(built.zones[0]!.door).not.toBeNull();
         expect(built.zones[0]!.door!.yaw).toBeCloseTo(0, 5);
@@ -493,8 +496,8 @@ describe('W47：六間雙畫面新店面（1-5、1-6、3-6、4-5、4-6、5-5）'
         }
         return sum;
       };
-      if (['1-5', '1-6', '3-6', '5-5'].includes(id)) {
-        const kZone = id === '1-5' || id === '3-6' ? 0 : 1;
+      if (['3-6', '5-5'].includes(id)) {
+        const kZone = id === '3-6' ? 0 : 1;
         expect(expectedExtra(kZone), `${id} zone ${kZone} 應包含爐子或輸送帶零件`).toBeGreaterThan(0);
       } else {
         // 4-5、4-6 只有披薩烤爐（已烘焙在店面 GLB 裡），不應重複補放
@@ -691,5 +694,103 @@ describe('4-4 披薩招牌不被時間牌擋住（問題 51，宇 2026-12-26 20:
       expect(cover(box, pause!), `${w}×${h} 暫停`).toBe(0);
       expect(box.y - (clock!.y + clock!.h), `${w}×${h} 間距`).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+describe('1、2 主題重設計 12 間新店面（df565b6）', () => {
+  const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '2-1', '2-2', '2-3', '2-4', '2-5', '2-6'] as const;
+  const DUAL = new Set(['1-5', '1-6', '2-6']);
+  let baseKit: Kit;
+  let sharedDining: Part[];
+  let sharedGuests: Part[];
+  let sharedTools: Part[];
+  let sharedTables: Part[];
+  let tablesBook: Book;
+
+  beforeAll(async () => {
+    const [kitchen, items, chef, f, d, c, g, t, tb] = await Promise.all(
+      [
+        'kitchen/kitchen-kit-lite.glb',
+        'ingredients/items.glb',
+        'guests/old-guests.glb',
+        'ingredients/foods-lite.glb',
+        'dining/dining-lite.glb',
+        'characters/dolls-lite.glb',
+        'guests/guests-lite.glb',
+        'shops/tools.glb',
+        'shops/tables-lite.glb',
+      ].map(read),
+    );
+    baseKit = new Kit([
+      kitchen!,
+      items!,
+      chef!,
+      manifest as unknown as Manifest,
+      { parts: f!, book: foods as unknown as FoodBook },
+      new Cast({ parts: c!, book: dolls as unknown as DollBook }),
+    ]);
+    sharedDining = d!;
+    sharedGuests = g!;
+    sharedTools = t!;
+    sharedTables = tb!;
+    tablesBook = JSON.parse(
+      readFileSync(new URL('../../../assets/glb/shops/tables.json', import.meta.url), 'utf8'),
+    ) as Book;
+  });
+
+  it.each(IDS)('%s：地圖一致、無缺色、雙層順序對齊 screens、PlayView 正常掛載與卸載', async (id) => {
+    expect(SHOP_LEVELS.has(id)).toBe(true);
+    expect(REDESIGN_SHOPS.has(id)).toBe(true);
+    const lv = levelById(id)!;
+    const map = parseLevel(lv);
+    const raw = JSON.parse(
+      readFileSync(new URL(`../../../assets/glb/shops/${id}.json`, import.meta.url), 'utf8'),
+    ) as Book & { shops: Record<string, ShopPlan> };
+    const shopPlan = raw.shops[id]!;
+    expect(shopPlan.map).toEqual(lv.map);
+    const shopParts = await read(`shops/${id}-lite.glb`);
+    const isDual = DUAL.has(id);
+    const theme = new Theme(baseKit, id, shopPlan, {
+      shop: { parts: shopParts, book: raw },
+      dining: { parts: sharedDining, book: dining as unknown as Book },
+      ...(isDual
+        ? { tables: { parts: sharedTables, book: tablesBook } }
+        : { tools: { parts: sharedTools, book: tools as unknown as Book } }),
+      guests: { parts: sharedGuests, book: guests as unknown as Sources['guests']['book'] },
+    });
+    const built = theme.build(lv, map);
+    expect(built.zones).toHaveLength(isDual ? 2 : 1);
+    for (const [k, zone] of built.zones.entries()) {
+      expect(triangles(zone.still), `${id} zone ${k} still`).toBeGreaterThan(0);
+      expect(zone.still.p.every(Number.isFinite)).toBe(true);
+      expect(lost(zone.still), `${id} zone ${k} still 無缺色`).toBe(0);
+      expect(lost(zone.walls), `${id} zone ${k} walls 無缺色`).toBe(0);
+    }
+    if (isDual) {
+      // 雙層樓 zones[0] 必須對應 screens[0]（2F，z 較小／負方向），zones[1] 對應 1F（z 較大／正方向）
+      const avgZ = (s: Shape) => {
+        let sum = 0;
+        let cnt = 0;
+        for (let i = 2; i < s.p.length; i += 3) {
+          sum += s.p[i]!;
+          cnt++;
+        }
+        return sum / Math.max(1, cnt);
+      };
+      expect(avgZ(built.zones[0]!.walls), `${id} 2F 應在 1F 後方（-z）`).toBeLessThan(
+        avgZ(built.zones[1]!.walls),
+      );
+    }
+    const stage = makeHeadlessStage();
+    const view = new PlayView(stage, baseKit, lv, map, theme);
+    if (isDual) {
+      expect(view.zoneGroups).toHaveLength(2);
+      view.showZone(0);
+      expect(view.zoneGroups.map((g) => g.visible)).toEqual([true, false]);
+      view.showZone(1);
+      expect(view.zoneGroups.map((g) => g.visible)).toEqual([false, true]);
+    }
+    view.update({ dt: 0.016, tick: 1, chefs: [], entities: new Map(), terrain: null, me: 0 });
+    view.dispose();
   });
 });

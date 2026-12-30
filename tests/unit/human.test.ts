@@ -13,8 +13,8 @@ describe('真人模擬器（W8）', () => {
     expect(b.stats).toEqual(a.stats);
   });
 
-  it('新手團在會著火的關卡（1-4、2-4、3-4）：容器不洩漏且分數帳目正確', () => {
-    for (const id of ['1-4', '2-4', '3-4']) {
+  it('新手團在會著火的關卡（1-5、2-4、3-4）：容器不洩漏且分數帳目正確', () => {
+    for (const id of ['1-5', '2-4', '3-4']) {
       const level = levelById(id)!;
       const res = playHuman(level, 3, {
         profile: 'novice',
@@ -34,7 +34,7 @@ describe('真人模擬器（W8）', () => {
 
   it('四種人類失誤（猶豫、拿錯、忘記鍋子、撞工）都會真實觸發', () => {
     const l12 = levelById('1-2')!;
-    const l14 = levelById('1-4')!;
+    const l15 = levelById('1-5')!;
 
     // 猶豫且分數低於完美機器人
     const bot = play(l12, 2);
@@ -42,15 +42,15 @@ describe('真人模擬器（W8）', () => {
     expect(casual.stats.hesitations).toBeGreaterThan(0);
     expect(casual.summary.score).toBeLessThan(bot.summary.score);
 
-    // 拿錯與撞工
-    const novice12 = playHuman(l12, 3, { profile: 'novice', seed: 13 });
-    expect(novice12.stats.wrongItems).toBeGreaterThan(0);
-    expect(novice12.stats.overlaps).toBeGreaterThan(0);
+    // 拿錯與撞工（新 1-2 只有 2 箱食材箱，改測 3 箱＋冷藏＋飲料機的新 1-3）
+    const novice13 = playHuman(levelById('1-3')!, 3, { profile: 'novice', seed: 13 });
+    expect(novice13.stats.wrongItems).toBeGreaterThan(0);
+    expect(novice13.stats.overlaps).toBeGreaterThan(0);
 
     // 忘記鍋子且真的造成燒焦扣分
-    const eval14 = evaluateLevel(l14, 2, 'novice', [1, 2, 3, 4, 5, 6]);
-    expect(eval14.avgStats.forgottenPots).toBeGreaterThan(0);
-    expect(eval14.avgBurns).toBeGreaterThan(0);
+    const eval15 = evaluateLevel(l15, 2, 'novice', [1, 2, 3, 4, 5, 6]);
+    expect(eval15.avgStats.forgottenPots).toBeGreaterThan(0);
+    expect(eval15.avgBurns).toBeGreaterThan(0);
   });
 
   it('18 關 × 2 人：三種程度平均分數與星數遞增，且一般團不會幾乎全三星', () => {

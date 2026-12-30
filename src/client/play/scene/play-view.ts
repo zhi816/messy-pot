@@ -6,6 +6,7 @@ import { cookedPart, RECIPES, recipeOf } from '../../../shared/recipes.ts';
 import { heatState } from '../../../shared/sim/cooking.ts';
 import { RULES } from '../../../shared/sim/rules.ts';
 import {
+  type BellWire,
   BURNT,
   type ChefWire,
   type Item,
@@ -19,6 +20,7 @@ import { stepAside } from '../model/crowd.ts';
 import { GuestTracker, nudgeGuestsFromChefs } from '../model/guests.ts';
 import { seatColor } from '../model/looks.ts';
 import { layoutTableExtras, layoutTablePlates, type PlateSpot, type TableExtras } from '../model/plates.ts';
+import { hostGroupsOf } from '../model/seating.ts';
 import {
   facing,
   isStand,
@@ -79,14 +81,14 @@ class Shelf {
 const STACKED = 0.85;
 /** 新店面盤架內凹（底 0.526、框緣 0.554），放大後的盤子墊高到框緣之上避免穿模 */
 
-/** 廚房格位上盤子的縮放倍率；客人桌與非盤子容器維持原比例（客人桌另由 model/plates.ts 計算） */
+/** 廚房格位上容器（盤／碗／紙盒／防油紙／鐵盤）的縮放倍率；客人桌另由 model/plates.ts 計算 */
 export function kitchenPlateScale(
   s: Pick<Station, 'kind'>,
-  ware: Ware,
+  _ware: Ware,
   dirty: boolean,
   theme?: Pick<Theme, 'stack'>,
 ): number {
-  if (ware !== 'plate' || s.kind === 'chair' || s.kind === 'table') return 1;
+  if (s.kind === 'chair' || s.kind === 'table') return 1;
   if (s.kind === 'sink') return theme?.stack(s as Station, dirty) ?? STACKED;
   return theme?.stack(s as Station, dirty) ?? KITCHEN_PLATE_SCALE;
 }
@@ -98,11 +100,10 @@ const COUNTER_DRINK_PARTS = new Set<string>(
     .flatMap((r) => (r.dispense ? [r.dispense.item, ...r.parts] : r.parts)),
 );
 
-/** 廚房格位上單一物品（spot.item）的縮放倍率：非客人桌上的盤子放大 1.3x、飲料／冰淇淋放大 1.8x；客人桌維持 1 */
-export function kitchenItemScale(s: Pick<Station, 'kind'>, ware: Ware, item: Item | undefined): number {
+/** 廚房格位上單一物品（spot.item）的縮放倍率：非客人桌上的容器（盤／碗／袋／盒／鐵盤）放大 1.3x、飲料／冰淇淋放大 1.8x；客人桌維持 1 */
+export function kitchenItemScale(s: Pick<Station, 'kind'>, _ware: Ware, item: Item | undefined): number {
   if (s.kind === 'chair' || s.kind === 'table' || !item) return 1;
   if (item.t === 'food' && COUNTER_DRINK_PARTS.has(item.p)) return KITCHEN_DRINK_SCALE;
-  if (ware !== 'plate') return 1;
   return item.t === 'plate' ? KITCHEN_PLATE_SCALE : 1;
 }
 
@@ -396,6 +397,8 @@ export class PlayView {
       plate: readonly Part[] | undefined;
     }
   >();
+  /** 候位區站在地墊上的客人模型（h<gid>） */
+  private readonly hostGuests = new Map<string, Guest[]>();
   /** ax、ay：和別人站在一起時，畫面上往旁邊讓了多少（格） */
   private readonly chefs = new Map<
     number,
@@ -522,23 +525,95 @@ export class PlayView {
     (station.mover ? this.movers.get(station.mover)! : this.root).add(group);
     const slot = () => new Slot(this.shelf, this.stage, group, this.paint);
     const isSeat = station.kind === 'chair' || station.kind === 'table';
+    const wholeTable =
+      Boolean(this.level.seating?.ordersPerTable) &&
+      station.kind === 'chair' &&
+      station.table !== undefined &&
+      this.level.tables?.[station.table] !== undefined;
     const center: PlateSpot = { x: 0, z: 0, scale: 0.95 };
-    const dishLayouts: readonly (readonly PlateSpot[])[] = isSeat
-      ? [
-          [],
-          layoutTablePlates(this.level, this.map, station, 1),
-          layoutTablePlates(this.level, this.map, station, 2),
-          layoutTablePlates(this.level, this.map, station, 3),
-        ]
-      : [[], [center], [center, center], [center, center, center]];
-    const fallbackExtras: TableExtras = { dirty: { x: 0, z: 0, scale: STACKED }, tip: { x: 0, z: 0 } };
-    const dirtyExtras: Record<1 | 2 | 3, TableExtras> = isSeat
-      ? {
-          1: layoutTableExtras(this.level, this.map, station, 1),
-          2: layoutTableExtras(this.level, this.map, station, 2),
-          3: layoutTableExtras(this.level, this.map, station, 3),
-        }
-      : { 1: fallbackExtras, 2: fallbackExtras, 3: fallbackExtras };
+    let dishLayouts: readonly (readonly PlateSpot[])[];
+    let dirtyExtras: Record<1 | 2 | 3, TableExtras>;
+    if (wholeTable) {
+      const def = this.level.tables![station.table!]!;
+      const [tw, th] = def.size;
+      const cx = (def.at[0] + (tw - 1) / 2 - station.x) * TILE;
+      const cz = (def.at[1] + (th - 1) / 2 - station.y) * TILE;
+      const wide = tw >= 3;
+      const mid = tw >= 2;
+      dishLayouts = [
+        [],
+        [{ x: cx, z: cz, scale: 0.92 }],
+        [
+          { x: cx - (mid ? 0.28 : 0.17), z: cz, scale: mid ? 0.82 : 0.72 },
+          { x: cx + (mid ? 0.28 : 0.17), z: cz, scale: mid ? 0.82 : 0.72 },
+        ],
+        mid
+          ? [
+              { x: cx - (wide ? 0.48 : 0.34), z: cz, scale: wide ? 0.76 : 0.68 },
+              { x: cx, z: cz, scale: wide ? 0.76 : 0.68 },
+              { x: cx + (wide ? 0.48 : 0.34), z: cz, scale: wide ? 0.76 : 0.68 },
+            ]
+          : [
+              { x: cx - 0.16, z: cz - 0.11, scale: 0.66 },
+              { x: cx + 0.16, z: cz - 0.11, scale: 0.66 },
+              { x: cx, z: cz + 0.13, scale: 0.66 },
+            ],
+        wide
+          ? [
+              { x: cx - 0.56, z: cz, scale: 0.72 },
+              { x: cx - 0.19, z: cz, scale: 0.72 },
+              { x: cx + 0.19, z: cz, scale: 0.72 },
+              { x: cx + 0.56, z: cz, scale: 0.72 },
+            ]
+          : [
+              { x: cx - 0.22, z: cz - 0.15, scale: 0.66 },
+              { x: cx + 0.22, z: cz - 0.15, scale: 0.66 },
+              { x: cx - 0.22, z: cz + 0.15, scale: 0.66 },
+              { x: cx + 0.22, z: cz + 0.15, scale: 0.66 },
+            ],
+      ];
+      const off = (dScale: number) => dirtyTipOffsets({ x: cx, z: cz }, true, true, { baseScale: dScale });
+      const e1 = off(0.85);
+      const e2 = off(0.8);
+      const e3 = off(0.76);
+      dirtyExtras = {
+        1: { dirty: { x: e1.dirty.x, z: e1.dirty.z, scale: e1.dirtyScale }, tip: e1.tip },
+        2: { dirty: { x: e2.dirty.x, z: e2.dirty.z, scale: e2.dirtyScale }, tip: e2.tip },
+        3: { dirty: { x: e3.dirty.x, z: e3.dirty.z, scale: e3.dirtyScale }, tip: e3.tip },
+      };
+    } else {
+      dishLayouts = isSeat
+        ? [
+            [],
+            layoutTablePlates(this.level, this.map, station, 1),
+            layoutTablePlates(this.level, this.map, station, 2),
+            layoutTablePlates(this.level, this.map, station, 3),
+          ]
+        : station.kind === 'prep' || station.kind === 'stall'
+          ? [
+              [],
+              [{ x: 0, z: 0, scale: 1 }],
+              [
+                { x: -0.16, z: 0.02, scale: 0.9 },
+                { x: 0.16, z: 0.02, scale: 0.9 },
+              ],
+              [
+                { x: -0.17, z: 0.12, scale: 0.86 },
+                { x: 0.17, z: 0.12, scale: 0.86 },
+                { x: 0, z: -0.12, scale: 0.86 },
+              ],
+            ]
+          : [[], [center], [center, center], [center, center, center]];
+      const fallbackExtras: TableExtras = { dirty: { x: 0, z: 0, scale: STACKED }, tip: { x: 0, z: 0 } };
+      dirtyExtras = isSeat
+        ? {
+            1: layoutTableExtras(this.level, this.map, station, 1),
+            2: layoutTableExtras(this.level, this.map, station, 2),
+            3: layoutTableExtras(this.level, this.map, station, 3),
+          }
+        : { 1: fallbackExtras, 2: fallbackExtras, 3: fallbackExtras };
+    }
+    const maxDishSlots = wholeTable ? 4 : 3;
     const spot: Spot = {
       station,
       group,
@@ -547,8 +622,8 @@ export class PlayView {
       clean: slot(),
       dirty: slot(),
       extra: slot(),
-      dishes: [slot(), slot(), slot()],
-      dishFood: [slot(), slot(), slot()],
+      dishes: Array.from({ length: maxDishSlots }, () => slot()),
+      dishFood: Array.from({ length: maxDishSlots }, () => slot()),
       dishLayouts,
       dirtyExtras,
     };
@@ -650,6 +725,7 @@ export class PlayView {
     }
 
     this.seat(f);
+    this.drawHostQueue(f);
     for (const spot of this.spots) this.place(spot, f);
 
     const seen = new Set<number>();
@@ -700,7 +776,7 @@ export class PlayView {
       here.add(p.key);
       const old = this.guests.get(p.key);
       const guest = old?.guest ?? new Guest(this.shelf, this.stage, this.root, this.kit, this.theme);
-      if (p.moving || p.away) {
+      if (p.moving || p.away || p.key.startsWith('stu')) {
         if (this.map.entrance && Math.hypot(p.x - this.map.entrance.x, p.y - this.map.entrance.y) < 1.1) {
           this.doorOpen = Math.max(this.doorOpen, 0.85);
         }
@@ -771,12 +847,70 @@ export class PlayView {
     }
   }
 
-  private hold(slot: Slot, item: Item | undefined): void {
-    if (item) slot.show(this.keyOf(item), () => itemShape(this.kit, this.ware, item));
-    else slot.hide();
+  /** 候位區地墊上站著等待帶位的客組：1 人 1 位、2 人 2 位、4/6 人緊湊 3 位 */
+  private drawHostQueue(f: Frame): void {
+    const groups = hostGroupsOf(f.entities, this.level, f.tick);
+    const alive = new Set<string>();
+    const { w, h } = this.map.grid;
+    const offsets: readonly (readonly [number, number])[][] = [
+      [[0, 0]],
+      [
+        [-0.08, -0.14],
+        [0.08, 0.14],
+      ],
+      [
+        [-0.14, -0.16],
+        [0.12, 0],
+        [-0.1, 0.18],
+      ],
+    ];
+    for (const g of groups) {
+      const key = `h${g.gid}`;
+      alive.add(key);
+      const count = g.sz <= 1 ? 1 : g.sz === 2 ? 2 : 3;
+      let list = this.hostGuests.get(key);
+      if (!list) {
+        list = [];
+        this.hostGuests.set(key, list);
+      }
+      while (list.length < count) {
+        list.push(new Guest(this.shelf, this.stage, this.root, this.kit, this.theme));
+      }
+      const layout = offsets[count - 1]!;
+      list.forEach((guest, idx) => {
+        const [ox, oz] = layout[idx]!;
+        const at: Seat = { x: worldX(w, g.x) + ox, y: 0, z: worldZ(h, g.y) + oz, ry: -Math.PI / 2 };
+        guest.update(f.dt, this.time, at, true, g.gid * 17 + idx + 1, true, false, false);
+        guest.slot.mesh.scale.multiplyScalar(count >= 3 ? 0.78 : count === 2 ? 0.88 : 0.96);
+        guest.carry(f.dt, at, undefined);
+      });
+    }
+    for (const [key, list] of this.hostGuests) {
+      if (alive.has(key)) continue;
+      for (const guest of list) {
+        guest.slot.mesh.removeFromParent();
+        guest.plate.mesh.removeFromParent();
+      }
+      this.hostGuests.delete(key);
+    }
   }
-  private keyOf(item: Item): string {
-    return item.t === 'food' ? item.p : `${this.ware}${item.d ?? ''}:${item.c.join('/')}:${item.n ?? ''}`;
+
+  private hold(slot: Slot, item: Item | undefined): void {
+    if (item) {
+      const ware = this.wareOfItem(item);
+      slot.show(this.keyOf(item, ware), () => itemShape(this.kit, ware, item));
+    } else slot.hide();
+  }
+  private wareOfItem(item: Item): Ware {
+    return item.t === 'plate' &&
+      (item.k === 'bowl' || (item.d !== undefined && item.db === item.d && item.d > 0))
+      ? 'bowl'
+      : this.ware;
+  }
+  private keyOf(item: Item, ware: Ware = this.wareOfItem(item)): string {
+    if (item.t === 'food') return item.p;
+    if (item.t === 'bundle') return `bundle:${item.r.join(',')}`;
+    return `${ware}${item.d ?? ''}:${item.db ?? 0}:${item.c.join('/')}:${item.n ?? ''}`;
   }
 
   private place(spot: Spot, f: Frame): void {
@@ -814,17 +948,17 @@ export class PlayView {
     } else spot.cook.hide();
 
     const clean = wire.n ?? 0;
-    if (clean > 0 && (s.kind === 'plates' || s.kind === 'sink')) {
-      const n = Math.min(clean, 5);
-      spot.clean.show(`stack${n}`, () => stackShape(this.kit, this.ware, n));
-      spot.clean.size =
-        this.ware === 'plate'
-          ? kitchenPlateScale(s, this.ware, false, this.theme)
-          : s.kind === 'sink' && this.theme
-            ? this.theme.stack(s, false)
-            : STACKED;
+    const cleanBowls = wire.nb ?? 0;
+    const cleanWare: Ware =
+      s.kind === 'bowls' || (s.kind === 'sink' && clean === 0 && cleanBowls > 0) ? 'bowl' : this.ware;
+    const cleanCount = s.kind === 'sink' && clean === 0 ? cleanBowls : clean;
+    if (cleanCount > 0 && (s.kind === 'plates' || s.kind === 'bowls' || s.kind === 'sink')) {
+      const n = Math.min(cleanCount, 5);
+      spot.clean.show(`${cleanWare}:stack${n}`, () => stackShape(this.kit, cleanWare, n));
+      spot.clean.size = kitchenPlateScale(s, cleanWare, false, this.theme);
     } else spot.clean.hide();
     const dirty = wire.d ?? 0;
+    const dirtyWare: Ware = dirty > 0 && wire.db === dirty ? 'bowl' : this.ware;
     const hasTip = Boolean(wire.tip && !wire.eat);
     const single = spot.dishLayouts[1]![0] ?? { x: 0, z: 0, scale: 0.95 };
     const ex = spot.dirtyExtras[Math.min(3, Math.max(1, dirty)) as 1 | 2 | 3];
@@ -836,18 +970,13 @@ export class PlayView {
     const tipAt = isTable ? (dirty > 0 ? ex.tip : { x: single.x, z: single.z }) : { x: 0, z: 0 };
     if (dirty > 0) {
       const n = Math.min(dirty, 4);
-      spot.dirty.show(`dirty${n}`, () => dirtyShape(this.kit, this.ware, n));
+      spot.dirty.show(`${dirtyWare}:dirty${n}`, () => dirtyShape(this.kit, dirtyWare, n));
       if (dirtyAt) {
         spot.dirty.size = dirtyAt.scale;
         spot.dirty.mesh.position.x = dirtyAt.x;
         spot.dirty.mesh.position.z = dirtyAt.z;
       } else {
-        spot.dirty.size =
-          this.ware === 'plate'
-            ? kitchenPlateScale(s, this.ware, true, this.theme)
-            : s.kind === 'sink' && this.theme
-              ? this.theme.stack(s, true)
-              : STACKED;
+        spot.dirty.size = kitchenPlateScale(s, dirtyWare, true, this.theme);
       }
     } else spot.dirty.hide();
 
@@ -862,7 +991,36 @@ export class PlayView {
     spot.extra.mesh.position.x = tip ? tipAt.x : 0;
     spot.extra.mesh.position.z = tip ? tipAt.z : 0;
 
-    if (s.kind === 'buffet') {
+    if (s.kind === 'prep' || s.kind === 'stall') {
+      const bellWire = f.entities.get('b') as unknown as BellWire | undefined;
+      const list =
+        s.kind === 'prep'
+          ? (bellWire?.prep ?? [])
+          : this.level.bell
+            ? (() => {
+                const idx = this.level.bell.stall.findIndex(([sx, sy]) => sx === s.x && sy === s.y);
+                const all = bellWire?.stall ?? [];
+                return idx === 0 ? all.slice(0, 3) : idx === 1 ? all.slice(3, 6) : all.slice(0, 3);
+              })()
+            : [];
+      const shown = list.slice(0, 3);
+      const layout = spot.dishLayouts[Math.min(spot.dishes.length, shown.length)]!;
+      spot.dishes.forEach((slot, i) => {
+        const foodSlot = spot.dishFood[i]!;
+        const id = shown[i];
+        if (!id) {
+          slot.hide();
+          foodSlot.hide();
+          return;
+        }
+        const pos = layout[i] ?? single;
+        const r = recipeOf(id);
+        slot.show(`bell:${id}`, () => dishShape(this.kit, r.container, r.parts));
+        slot.mesh.position.set(pos.x, topHeight(s) + 0.055, pos.z);
+        slot.size = pos.scale * 1.15;
+        foodSlot.hide();
+      });
+    } else if (s.kind === 'buffet') {
       const buf = wire.buf;
       if (buf && buf.stock > 0) {
         const r = recipeOf(buf.dish);
@@ -911,7 +1069,7 @@ export class PlayView {
           entries.push({ kind: 'dish', id, container: r.container, parts: r.parts });
         }
       }
-      const layout = spot.dishLayouts[Math.min(3, entries.length)]!;
+      const layout = spot.dishLayouts[Math.min(spot.dishes.length, entries.length)]!;
       spot.dishes.forEach((slot, i) => {
         const foodSlot = spot.dishFood[i]!;
         const entry = entries[i];
@@ -988,6 +1146,13 @@ export class PlayView {
       if ('geometry' in c) (c as Mesh).geometry.dispose();
     }
     this.doorGlow?.geometry.dispose();
+    for (const list of this.hostGuests.values()) {
+      for (const guest of list) {
+        guest.slot.mesh.removeFromParent();
+        guest.plate.mesh.removeFromParent();
+      }
+    }
+    this.hostGuests.clear();
     for (const m of this.extra) m.geometry.dispose();
   }
 }

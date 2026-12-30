@@ -90,10 +90,6 @@ const SINGLE_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
     url: shop25Url,
     loadBook: () => import('../../../../assets/glb/shops/2-5.json', { with: { type: 'json' } }),
   },
-  '2-6': {
-    url: shop26Url,
-    loadBook: () => import('../../../../assets/glb/shops/2-6.json', { with: { type: 'json' } }),
-  },
   '4-1': {
     url: shop41Url,
     loadBook: () => import('../../../../assets/glb/shops/4-1.json', { with: { type: 'json' } }),
@@ -136,6 +132,10 @@ const TWO_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
   '1-6': {
     url: shop16Url,
     loadBook: () => import('../../../../assets/glb/shops/1-6.json', { with: { type: 'json' } }),
+  },
+  '2-6': {
+    url: shop26Url,
+    loadBook: () => import('../../../../assets/glb/shops/2-6.json', { with: { type: 'json' } }),
   },
   '3-6': {
     url: shop36Url,

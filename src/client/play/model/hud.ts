@@ -8,15 +8,18 @@ import {
   type Container,
   INGREDIENTS,
   ingredientOf,
+  isAssembled,
   isBreaded,
   isCut,
   parsePart,
+  recipeById,
   recipeOf,
   splitMix,
 } from '../../../shared/recipes.ts';
 import { type Mood, RULES } from '../../../shared/sim/rules.ts';
 import type { Process } from '../../../shared/sim/types.ts';
 import {
+  type BellWire,
   type BoardWire,
   BURNT,
   type CallWire,
@@ -42,6 +45,7 @@ const COOKED = { boil: '煮好的', stirfry: '炒好的', grill: '煎好的', fr
 const pieceName = (p: Part): string => {
   const name = INGREDIENTS[ingredientOf(p)] ?? p;
   if (isBreaded(p)) return `裹粉的${isCut(p) ? '切好的' : ''}${name}`;
+  if (isAssembled(p)) return `包好的${name}`;
   return isCut(p) ? `切好的${name}` : name;
 };
 
@@ -55,14 +59,24 @@ export function partName(part: Part): string {
   const name = INGREDIENTS[ingredientOf(item)] ?? item;
   if (process === 'pour') return '奶茶';
   if (process) return COOKED[process] + name;
-  return isBreaded(item) || isCut(item) ? pieceName(item) : name;
+  return isBreaded(item) || isAssembled(item) || isCut(item) ? pieceName(item) : name;
 }
 
 export const itemName = (item: Item): string => {
-  if (item.t === 'food') return partName(item.p);
-  if (item.d) return '用過的盤子';
-  if (item.n) return `乾淨盤子 ×${item.n}`;
-  return item.c.length === 0 ? '空盤' : item.c.map(partName).join('＋');
+  if (item.t === 'food') {
+    if (item.p.startsWith('box:')) {
+      const dish = recipeById(item.p.slice(4))?.name;
+      return dish ? `${dish}補貨箱` : '補貨箱';
+    }
+    return partName(item.p);
+  }
+  if (item.t === 'bundle') {
+    return item.r.length === 1 ? (recipeById(item.r[0]!)?.name ?? item.r[0]!) : `備餐 ×${item.r.length}`;
+  }
+  const bowl = item.k === 'bowl' || (item.d !== undefined && item.db === item.d && item.d > 0);
+  if (item.d) return bowl ? '用過的碗' : '用過的盤子';
+  if (item.n) return bowl ? `乾淨碗 ×${item.n}` : `乾淨盤子 ×${item.n}`;
+  return item.c.length === 0 ? (bowl ? '空碗' : '空盤') : item.c.map(partName).join('＋');
 };
 
 // ───────── 做法 ─────────
@@ -75,7 +89,7 @@ const WHERE = {
   pour: '飲料機',
   bake: '烤箱',
 } as const;
-const WARE = { plate: '盤子', bag: '紙袋', pan: '鐵盤', box: '披薩盒' } as const;
+const WARE = { plate: '盤子', bowl: '碗', bag: '紙袋', pan: '鐵盤', box: '披薩盒' } as const;
 
 export interface PartStep {
   /** 食材箱裡的樣子，拿來找小圖 */
@@ -101,8 +115,9 @@ export const partSteps = (recipe: string): PartStep[] => {
       };
     });
   }
-  // 汽水機點一下就拿到：畫機器才知道去哪裡拿，杯子在成品圖上已經有了（問題 36）
-  const tap = def.dispense?.tile === 'L' ? { tap: '飲料機' } : {};
+  // 汽水機／紅茶機點一下就拿到：畫機器才知道去哪裡拿，杯子在成品圖上已經有了（問題 36）
+  const tap =
+    def.dispense?.tile === 'L' ? { tap: '飲料機' } : def.dispense?.tile === 'M' ? { tap: '飲料機' } : {};
   return def.parts.map((part) => {
     const { process, item } = parsePart(part);
     const raw = ingredientOf(item);
@@ -111,6 +126,7 @@ export const partSteps = (recipe: string): PartStep[] => {
       name: INGREDIENTS[raw] ?? raw,
       steps: [
         ...(isCut(item) ? ['切'] : []),
+        ...(isAssembled(item) ? ['包'] : []),
         ...(isBreaded(item) ? ['沾粉'] : []),
         ...(process ? [STEPS[process]] : []),
       ],
@@ -243,16 +259,25 @@ export const showsCoach = (level: LevelDef): boolean =>
  * 今日菜單也沒提點門去另一區。只看場上狀態：人還在出生那一區、第一道菜還沒送出時說；
  * 自己走過門墊到另一區就學會了，不再說（照教學提示的消失規則：淡掉、卡住再出現）。
  */
+/** 雙畫面關卡是否靠樓梯換層（1-5、1-6、2-6），而非門墊 */
+const hasStairs = (level: LevelDef): boolean => level.map.some((row) => row.includes('X'));
+
+/** 空間較密的雙畫面關卡使用短句換區提示，避免蓋住時鐘、候位客人、工作檯或玩家 */
+export const SHORT_COACH_LEVELS: ReadonlySet<string> = new Set(['1-4', '1-5', '1-6', '2-6']);
+
 function zoneCoach(level: LevelDef, chef: ChefWire, me: number): string | null {
   const screens = level.screens;
   if (!screens || screens.length < 2) return null;
+  const tool = hasStairs(level) ? '樓梯' : '門墊';
+  const short = SHORT_COACH_LEVELS.has(level.id);
+  const tail = short ? '' : '，兩區換著做';
   const [a, b] = [screens[0]!, screens[1]!];
   // 兩區共用的那一排／欄就是門墊排；座標在共用排上還沒換過去
   const seamY = Math.max(a[1], b[1]);
   const seamX = Math.max(a[0], b[0]);
   const stacked = seamY === Math.min(a[1] + a[3] - 1, b[1] + b[3] - 1);
   const sideBySide = seamX === Math.min(a[0] + a[2] - 1, b[0] + b[2] - 1);
-  if (!stacked && !sideBySide) return '點門墊去另一區，兩區換著做';
+  if (!stacked && !sideBySide) return `點${tool}去另一區${tail}`;
   const seam = stacked ? seamY : seamX;
   const low = stacked ? (a[1] < b[1] ? 0 : 1) : a[0] < b[0] ? 0 : 1;
   const side = (x: number, y: number): number | null => {
@@ -265,7 +290,7 @@ function zoneCoach(level: LevelDef, chef: ChefWire, me: number): string | null {
   if (from !== null && now !== null && now !== from) return null;
   const other = 1 - (now ?? from ?? low);
   const zone = level.zones?.find((z) => side(z.cell[0], z.cell[1]) === other)?.name;
-  return zone ? `點門墊去${zone}，兩區換著做` : '點門墊去另一區，兩區換著做';
+  return zone ? `點${tool}去${zone}${tail}` : `點${tool}去另一區${tail}`;
 }
 
 /**
@@ -321,6 +346,7 @@ export function coachLine(entities: Entities, level: LevelDef, me: number): stri
   if (dish) return `點裝好的${ware ?? '餐點'}，再${send}`;
   if ((cooked || cooking) && ware) return `煮好前先去拿一個${ware}`;
   if (cut) return `點砧板，拿起切好的${raw}`;
+  if (recipeOf(recipe).dispense) return `點${raw}機，拿一份${raw}`;
   return `點${raw}箱，拿一份${raw}`;
 }
 
@@ -428,10 +454,60 @@ export function boardView(entities: Entities, tick: number, level?: LevelDef): B
 export const marksOf = (entities: Entities): readonly number[] | null =>
   read<BoardWire>(entities, 'g')?.marks ?? null;
 
+/** 校門口上課鐘狀態（2-5：店面與校門口兩個畫面都顯示） */
+export interface BellView {
+  wave: number;
+  active: boolean;
+  ringing: boolean;
+  urgent: boolean;
+  /** 倒數中＝距離打鐘剩幾秒；等待中＝距離下次倒數剩幾秒 */
+  seconds: number;
+  /** 倒數進度 0–1 */
+  progress: number;
+  total: number;
+  got: number;
+  lost: number;
+  students: number;
+  prep: number;
+  stall: number;
+  cap: number;
+}
+
+export function bellView(entities: Entities, tick: number): BellView | null {
+  const b = read<BellWire>(entities, 'b');
+  if (!b) return null;
+  const ringing = b.ring !== undefined && tick - b.ring < 3 * TICK_HZ;
+  const leftSec = Math.max(0, Math.ceil((b.at - tick) / TICK_HZ));
+  const nextWarnSec = Math.max(0, Math.ceil((b.warn - tick) / TICK_HZ));
+  const span = Math.max(1, b.at - b.warn);
+  const progress = b.active ? Math.min(1, Math.max(0, (tick - b.warn) / span)) : 0;
+  return {
+    wave: b.wave,
+    active: b.active,
+    ringing,
+    urgent: b.active && leftSec <= 10,
+    seconds: b.active ? leftSec : nextWarnSec,
+    progress,
+    total: b.total,
+    got: b.got,
+    lost: b.lost,
+    students: b.students.length,
+    prep: b.prep.length,
+    stall: b.stall.length,
+    cap: b.cap,
+  };
+}
+
 /** 這一關怎麼做生意，一句話。單數位置（第 2、4…段）是要加粗的動作 */
 export const howTo = (level: LevelDef): string[] => {
   let base: string[];
-  if (level.service === 'table') base = ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子'];
+  if (level.bell) {
+    base = ['做好飯糰、豆漿、三明治放', '備餐檯', '，一次端', '3份', '搬到', '攤位', '給學生自取'];
+  } else if (level.seating?.mode === 'player') {
+    base = ['點候位客', '帶位', '，', '剛好坐滿', '小費多三成，吃完', '收碗盤'];
+  } else if (level.flow?.window) {
+    base = ['外帶', '送到窗口', '，內用走到桌邊', '點餐', '，做好', '端過去'];
+  } else if (level.service === 'table') base = ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子'];
   else if (level.service === 'buffet') {
     const drinks = menuOf(level).some((id) => recipeOf(id).container === null);
     const own = level.guestPlate
@@ -443,8 +519,10 @@ export const howTo = (level: LevelDef): string[] => {
     const pack = container === 'bag' || container === 'box' ? `，做好裝進${WARE[container]}，` : '，做好';
     base = ['看客人', '頭上的單', pack, '端到出餐口'];
   }
-  // 今日菜單也要先講換區（試玩問題 53）：雙畫面關補一句點門墊，單畫面關不出現
-  return (level.screens?.length ?? 0) >= 2 ? [...base, '；點門墊', '換區'] : base;
+  // 今日菜單也要先講換區（試玩問題 53）：雙畫面關補一句點門墊或樓梯，單畫面關不出現
+  return (level.screens?.length ?? 0) >= 2
+    ? [...base, hasStairs(level) ? '；點樓梯' : '；點門墊', '換區']
+    : base;
 };
 
 /** 載入時看的提示，挑一句 */
@@ -499,6 +577,11 @@ const NOPE: Readonly<Record<EventMap['nope']['why'], string>> = {
   plate: '先給他一個空盤',
   self: '這道放到餐檯，客人自己夾',
   thinking: '他還在看菜單',
+  small: '這桌位子不夠坐',
+  dirty: '桌子還沒收，先收碗盤再帶位',
+  empty: '沒貨了，去倉庫搬箱補貨',
+  'need-bowl': '這道要用碗裝',
+  'need-plate': '這道要用盤子裝',
 };
 
 const detail = (e: GameEvent): Record<string, unknown> =>
@@ -523,6 +606,10 @@ export function toastOf(e: GameEvent, me: number, nameOf: (seat: number) => stri
     }
     case 'call':
       return !mine && e.seat !== undefined ? `客人叫 ${nameOf(e.seat)} 去結帳` : null;
+    case 'bell':
+      return x.kind === 'warn'
+        ? '上課鐘快響了！快把備餐搬到攤位'
+        : `打鐘了！沒拿到的學生離開（${Number(x.lost ?? 0)} 位）`;
     default:
       return null;
   }
