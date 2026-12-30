@@ -679,6 +679,183 @@ def shop_2_5_unified():
     return s
 
 
+# ------------------------------------------------------------------ 2-6 Bespoke Brunch Cafe Wall Decor (UNIQUE, ZERO copy-paste, ZERO text!)
+def _hanging_ceramic_plate(r=0.14, rim_slot="wain", art_kind=0):
+    """Hand-painted café ceramic wall plate in K.hang() frame (x=along, y=UP, z=outward)."""
+    out = [
+        S.dot(rim_slot, (0, 0), r, 0.016, 16, 0.04),
+        S.dot("trim", (0, 0), r * 0.80, 0.022, 16, 0.01),
+    ]
+    if art_kind == 0:  # sunny-side-up egg
+        out.append(S.dot("gold", (0.01, 0.0), r * 0.34, 0.027, 12, 0.0))
+        out.append(S.dot("foam", (-0.02, 0.02), r * 0.10, 0.030, 8, 0.0))
+    elif art_kind == 1:  # botanical leaf medallion
+        out += [
+            S.dot("grass", (-r * 0.20, 0.0), r * 0.22, 0.026, 8, 0.02),
+            S.dot("leafB", (r * 0.20, 0.0), r * 0.22, 0.026, 8, 0.02),
+            S.dot("red", (0.0, r * 0.16), r * 0.14, 0.029, 8, 0.0),
+        ]
+    elif art_kind == 2:  # warm morning stripes
+        for ky, sl in ((-0.32, "gold"), (0.0, "red"), (0.32, "wain")):
+            out += B2.wbox(sl, r * 1.15, r * 0.18, 0.012, 0, r * ky, 0.025, 0.02)
+    else:  # sunburst dots
+        out.append(S.dot("gold", (0, 0), r * 0.24, 0.027, 10, 0.0))
+        for k in range(6):
+            a = k * math.tau / 6
+            out.append(S.dot("red" if k % 2 else "wain", (math.cos(a) * r * 0.48, math.sin(a) * r * 0.48), r * 0.11, 0.027, 8, 0.0))
+    return out
+
+
+def brunch_plate_cluster_26(seed=0):
+    """Asymmetrical trio of hand-painted café ceramic wall plates."""
+    return [
+        *move(_hanging_ceramic_plate(0.16, "wain", seed % 4), np.eye(3), (-0.18, 0.10, 0.0)),
+        *move(_hanging_ceramic_plate(0.13, "gold", (seed + 1) % 4), np.eye(3), (0.14, 0.20, 0.0)),
+        *move(_hanging_ceramic_plate(0.11, "red", (seed + 2) % 4), np.eye(3), (0.10, -0.14, 0.0)),
+    ]
+
+
+def brunch_arched_mirror_26(w=0.68, h=0.92):
+    """Brass-framed arched café wall mirror with soft sky glass reflection & tiny ivy sprig."""
+    out = [
+        *B2.wbox_b("gold", w + 0.08, h * 0.72, 0.036, 0, -h * 0.14, 0.018, 0.04),
+        *move([S.dot("gold", (0, 0), (w + 0.08) * 0.5, 0.036, 18, 0.04)], np.eye(3), (0, h * 0.22, 0.0)),
+        *B2.wbox("glass", w - 0.04, h * 0.66, 0.042, 0, -h * 0.14, 0.022, 0.0),
+        *move([S.dot("glass", (0, 0), (w - 0.04) * 0.5, 0.042, 18, 0.0)], np.eye(3), (0, h * 0.22, 0.0)),
+        # Diagonal sunlit sheen streaks across mirror glass
+        *move(B2.wbox("shine", 0.08, h * 0.62, 0.046, 0, 0, 0.024, 0.0), turn(math.radians(24)), (-0.10, -0.04, 0.0)),
+        *move(B2.wbox("shine", 0.04, h * 0.42, 0.046, 0, 0, 0.024, 0.0), turn(math.radians(24)), (0.10, 0.06, 0.0)),
+    ]
+    return out
+
+
+def brunch_gallery_wall_26():
+    """2-6 2F HERO asymmetrical café gallery wall: 5 varied wood-framed graphic brunch/botanical art prints!"""
+    def frame(w, h, fg, bg, kind):
+        p = [
+            *B2.wbox_b(fg, w + 0.07, h + 0.07, 0.032, 0, 0, 0.016, 0.06),
+            *B2.wbox(bg, w, h, 0.038, 0, 0, 0.020, 0.02),
+        ]
+        z = 0.040
+        if kind == "egg":
+            p += [S.dot("iron", (0, -0.02), min(w, h) * 0.34, z, 14, 0.04), S.dot("foam", (0, -0.02), min(w, h) * 0.24, z + 0.004, 12, 0.0), S.dot("gold", (0.02, 0.0), min(w, h) * 0.12, z + 0.008, 10, 0.0)]
+        elif kind == "cup":
+            p += [*B2.wbox("trim", 0.18, 0.20, 0.014, 0, -0.04, z, 0.02), *B2.wbox("wain", 0.19, 0.08, 0.018, 0, -0.04, z + 0.002, 0.02), S.line("foam", [(-0.04, 0.10), (-0.01, 0.16), (-0.04, 0.21)], 0.016, z + 0.004), S.line("foam", [(0.05, 0.10), (0.08, 0.16), (0.05, 0.21)], 0.016, z + 0.004)]
+        elif kind == "croissant":
+            p += [S.dot("gold", (0, -0.02), 0.16, z, 12, 0.02), S.dot(bg, (0, 0.06), 0.12, z + 0.004, 10, 0.0)]
+        elif kind == "leaf":
+            p += [S.line("grassDeep", [(0, -0.14), (0, 0.14)], 0.014, z + 0.002)]
+            for oy, ox in ((-0.06, -0.08), (-0.02, 0.08), (0.05, -0.07), (0.09, 0.07)):
+                p.append(S.dot("grass", (ox, oy), 0.055, z + 0.004, 8, 0.02))
+        else:  # sunrise arch
+            p += [*B2.wbox("red", 0.26, 0.14, 0.012, 0, -0.06, z, 0.02), S.dot("gold", (0, 0.02), 0.11, z + 0.004, 12, 0.02)]
+        return p
+
+    return [
+        *move(frame(0.58, 0.44, "woodDark", "trim", "egg"), np.eye(3), (-0.68, 0.18, 0.0)),
+        *move(frame(0.42, 0.56, "wood", "petalB", "leaf"), np.eye(3), (-0.08, 0.12, 0.0)),
+        *move(frame(0.48, 0.36, "woodDark", "water", "cup"), np.eye(3), (0.48, 0.24, 0.0)),
+        *move(frame(0.40, 0.32, "wain", "trim", "croissant"), np.eye(3), (0.50, -0.18, 0.0)),
+        *move(frame(0.46, 0.30, "wood", "trim", "sunrise"), np.eye(3), (-0.64, -0.26, 0.0)),
+    ]
+
+
+def brunch_rose_trellis_26(w=2.15, h=1.08):
+    """2-6 2F HERO botanical wood trellis wrapped with pointed arched vine leaves & dainty coral/cream blossoms!"""
+    out = [
+        *B2.wbox_b("woodDark", w + 0.08, 0.055, 0.045, 0, h * 0.48, 0.022, 0.06),
+        *B2.wbox_b("woodDark", w + 0.08, 0.055, 0.045, 0, -h * 0.48, 0.022, 0.06),
+    ]
+    n_v = 7
+    for i in range(n_v):
+        vx = -w * 0.48 + i * (w * 0.96 / (n_v - 1))
+        out += B2.wbox("wood", 0.042, h * 0.96, 0.036, vx, 0.0, 0.020, 0.06)
+    for ry in (-h * 0.16, h * 0.16):
+        out += B2.wbox("wood", w * 0.96, 0.038, 0.042, 0.0, ry, 0.026, 0.06)
+    # Lush pointed vine rosettes + dainty 5-petal coral/cream/gold blooms (rotated upward in hang frame!)
+    spots = [
+        (-w * 0.38, -h * 0.24, "red"), (-w * 0.22, h * 0.08, "trim"), (-w * 0.04, h * 0.28, "gold"),
+        (w * 0.14, -h * 0.10, "red"), (w * 0.30, h * 0.18, "petalA"), (w * 0.40, -h * 0.26, "trim"),
+        (-w * 0.18, h * 0.34, "petalA"), (w * 0.06, -h * 0.30, "gold"),
+    ]
+    for k, (sx, sy, fc) in enumerate(spots):
+        t_part = V2.leafy_shrub_tuft(at=(0, 0, 0), r=0.18, h=0.17, n_outer=4, n_inner=2, flowers=(), seed=k * 1.1)
+        out += move(t_part, B2.rot_x(-90), (sx, sy, 0.062))
+        out += V2.star_flower(fc, (sx, sy, 0.115), r=0.072, n_petals=5, stem_bot=None, yaw0=k * 0.65, tilt=0.20, center_slot="trim" if fc == "gold" else "gold")
+    return out
+
+
+def brunch_coffee_shelf_bar_26(w=1.42):
+    """2-6 2F alcove step-wall café shelf: pour-over kettle, pastel ceramic mugs, jam jars & framed mini menu."""
+    out = [
+        *B2.wbox_b("woodDark", w, 0.048, 0.20, 0, -0.10, 0.10, 0.06),
+        *B2.wbox_b("woodDark", w * 0.84, 0.044, 0.18, 0, 0.26, 0.09, 0.06),
+        *B2.wbox("iron", 0.036, 0.50, 0.14, -w * 0.36, 0.08, 0.07, 0.14),
+        *B2.wbox("iron", 0.036, 0.50, 0.14, w * 0.36, 0.08, 0.07, 0.14),
+    ]
+    # Lower shelf: pour-over kettle + 3 varied mugs
+    lower = [
+        (-w * 0.30, S.lathe("gold", [(0, 0), (0.072, 0), (0.055, 0.14), (0.042, 0.17), (0, 0.17)], 12, (0, 0, 0))),
+        (-w * 0.08, S.lathe("wain", [(0, 0), (0.048, 0), (0.050, 0.095), (0, 0.095)], 10, (0, 0, 0))),
+        (w * 0.09, S.lathe("trim", [(0, 0), (0.048, 0), (0.050, 0.105), (0, 0.105)], 10, (0, 0, 0))),
+        (w * 0.26, S.lathe("water", [(0, 0), (0.046, 0), (0.048, 0.090), (0, 0.090)], 10, (0, 0, 0))),
+    ]
+    for ox, part in lower:
+        out += move([part], B2.rot_x(-90), (ox, -0.076, 0.11))
+    # Upper shelf: jars + leafy mini plant!
+    upper = [
+        (-w * 0.22, S.lathe("red", [(0, 0), (0.050, 0), (0.054, 0.11), (0.040, 0.15), (0, 0.15)], 10, (0, 0, 0))),
+        (0.0, S.lathe("gold", [(0, 0), (0.048, 0), (0.048, 0.13), (0.036, 0.16), (0, 0.16)], 10, (0, 0, 0))),
+        (w * 0.22, [S.lathe("pot", [(0, 0), (0.048, 0), (0.058, 0.07), (0, 0.07)], 10, (0, 0, 0)), *V2.leafy_shrub_tuft(at=(0, 0, 0.065), r=0.11, h=0.11, n_outer=4, n_inner=2, flowers=[(0.0, -0.02, 0.10, 0.034, "petalA")], seed=2)]),
+    ]
+    for ox, part in upper:
+        out += move(part if isinstance(part, list) else [part], B2.rot_x(-90), (ox, 0.282, 0.10))
+    return out
+
+
+def brunch_woven_tapestry_26(w=0.62, h=0.76):
+    """Warm hand-woven geometric wall tapestry (coral, mustard, sage & cream stripes + tassel)."""
+    out = [
+        *B2.wbox("woodDark", w + 0.14, 0.045, 0.045, 0, h * 0.48, 0.026, 0.06),
+        *B2.wbox("trim", w, h * 0.88, 0.028, 0, 0.02, 0.018, 0.02),
+        *B2.wbox("wain", w * 0.90, h * 0.20, 0.032, 0, h * 0.22, 0.020, 0.02),
+        *B2.wbox("gold", w * 0.90, h * 0.14, 0.032, 0, -h * 0.02, 0.020, 0.02),
+        *B2.wbox("grass", w * 0.90, h * 0.16, 0.032, 0, -h * 0.22, 0.020, 0.02),
+        S.dot("red", (0, -h * 0.02), 0.068, 0.040, 10, 0.0),
+    ]
+    for k in range(5):
+        tx = -w * 0.36 + k * (w * 0.72 / 4)
+        out += B2.wbox("woodPale" if k % 2 else "gold", 0.044, 0.14, 0.022, tx, -h * 0.46, 0.020, 0.02)
+    return out
+
+
+def brunch_parapet_box_varied_26(idx=0):
+    """Each of the 6 2F terrace parapet flower boxes has its OWN size, pot color, flowers & charm (ZERO copy-paste!)."""
+    configs = [
+        (0.76, "pot", "red", 0.17, "pinwheel"),
+        (0.96, "woodDark", "gold", 0.21, None),
+        (0.84, "wain", "trim", 0.19, "vine"),
+        (1.02, "pot", "petalA", 0.22, None),
+        (0.78, "wood", "red", 0.18, "vine"),
+        (0.92, "wain", "gold", 0.20, "pinwheel"),
+    ]
+    w, pslot, fslot, rh, extra = configs[idx % len(configs)]
+    out = [
+        *B2.wbox_b(pslot, w, 0.26, 0.20, 0, 0, 0.10, 0.06),
+        *B2.wbox_b(pslot, w + 0.06, 0.30, 0.042, 0, 0, 0.21, 0.04),
+    ]
+    n_t = 3 if w < 0.86 else 4
+    pal_f = (fslot, "trim", "gold" if fslot != "gold" else "petalA")
+    for k in range(n_t):
+        ox = -w * 0.33 + k * (w * 0.66 / max(1, n_t - 1))
+        out += V2.leafy_shrub_tuft(at=(ox, 0.02 if k % 2 else -0.02, 0.215), r=rh, h=rh + (k % 2) * 0.03, n_outer=5, n_inner=2, flowers=[(0.02 if k % 2 else -0.02, -0.04, rh * 0.96, 0.048, pal_f[k % 3])], seed=idx * 3 + k)
+    if extra == "pinwheel":
+        out += [post("woodPale", (w * 0.28, 0, 0.22), (w * 0.28, 0, 0.48), 0.010, 0.010, 6, k=2), *move(V2.star_flower("gold", (0, 0, 0), r=0.075, n_petals=4, center_slot="red"), B2.rot_x(90), (w * 0.28, -0.02, 0.48))]
+    elif extra == "vine":
+        out += move(V2.leafy_shrub_tuft(at=(0, 0, 0), r=0.14, h=0.12, n_outer=4, n_inner=1, flowers=[(0, -0.02, 0.09, 0.038, fslot)], seed=idx + 5), B2.rot_x(115), (-w * 0.22, -0.15, 0.17))
+    return out
+
+
 # ------------------------------------------------------------------ 2-6 週末早午餐 (16x15, STAIRS AT x=4..8!)
 def shop_2_6_a():
     pts = [(-0.03, 6.97, 0), (16.03, 6.97, 0), (16.03, 15.03, 0), (-0.03, 15.03, 0)]
@@ -693,17 +870,29 @@ def shop_2_6_a():
     s.wall(p_b, holes=[h_st, h_bw], **wall_m)
     s.solid += hang(p_b, V2.win_french_flower_box(1.20, 1.00, "trim"), h_bw.u, 1.10, 0.02)
     s.solid += hang(p_b, S.gateway(h_st, "woodDark"), h_st.u)
+    # 1F Back-left enrichment (no blank space beside window/stairs!)
+    s.solid += hang(p_b, brunch_arched_mirror_26(0.60, 0.80), s.u(p_b, 0.72, 6.97), 1.18, d=0.020)
+    s.solid += hang(p_b, brunch_plate_cluster_26(0), s.u(p_b, 3.25, 6.97), 1.24, d=0.022)
+    V2.bunting_garland_wall(s, 1.18, 7.20, 3.85, 7.20, h=1.80, cols=("gold", "trim", "wain", "grass"))
+    # 1F Back-right hero griddle zone + flanking ceramic plates & tapestry accent!
     s.solid += hang(p_b, hero_egg_crepe_griddle_sign_26(), s.u(p_b, 11.4, 6.97), 1.24, d=0.028)
     s.solid += hang(p_b, S.menu_strips(4, 5, 0.42), s.u(p_b, 14.3, 6.97), 1.22, d=0.022)
     s.solid += hang(p_b, V2.jar_bottle_shelf_rich(1.00), s.u(p_b, 9.15, 6.97), 1.12, d=0.020)
+    s.solid += hang(p_b, brunch_plate_cluster_26(2), s.u(p_b, 15.25, 6.97), 1.22, d=0.022)
     s.solid += hang(p_b, V2.vintage_wall_sconce_goose("gold"), s.u(p_b, 13.05, 6.97), 1.38, d=0.020)
     V2.bunting_garland_wall(s, 8.2, 7.20, 15.6, 7.20, h=1.74, cols=("wain", "trim", "gold", "red"))
 
+    # 1F Right bakery wall (turn bare wall into cozy brunch gallery & shelf!)
     p_r = g(1)
     h_rw = Hole(s.u(p_r, 16.03, 11.2), 1.28, 0.58, 1.62, 0.0, glass=True)
     s.wall(p_r, holes=[h_rw], **wall_m)
     s.solid += hang(p_r, V2.win_french_flower_box(1.24, 1.00, "trim"), h_rw.u, 1.10, 0.02)
-    s.solid += hang(p_r, S.wall_fan(0.17), s.u(p_r, 16.03, 13.6), 1.24, d=0.022)
+    s.solid += hang(p_r, V2.wall_chalkboard_icon(0.84, 0.56, "breakfast"), s.u(p_r, 16.03, 8.65), 1.22, d=0.022)
+    s.solid += hang(p_r, V2.vintage_wall_sconce_goose("gold"), s.u(p_r, 16.03, 9.95), 1.38, d=0.020)
+    s.solid += hang(p_r, V2.vintage_wall_sconce_goose("gold"), s.u(p_r, 16.03, 12.18), 1.38, d=0.020)
+    s.solid += hang(p_r, V2.jar_bottle_shelf_rich(0.96), s.u(p_r, 16.03, 12.92), 1.08, d=0.020)
+    s.solid += hang(p_r, S.wall_fan(0.17), s.u(p_r, 16.03, 13.85), 1.28, d=0.022)
+    s.solid += hang(p_r, brunch_woven_tapestry_26(0.56, 0.68), s.u(p_r, 16.03, 7.62), 1.22, d=0.022)
 
     p_f = g(2)
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="wood")
@@ -734,7 +923,9 @@ def shop_2_6_a():
     s.glass.append(S.quad("shine", [(px_gl, py_gl - 0.12, 1.15), (px_gl, py_gl - 0.24, 1.15), (px_gl, py_gl - 0.44, 1.40), (px_gl, py_gl - 0.32, 1.40)], (-1, 0, 0), 0.0))
     s.solid += hang(p_l, S.awning(1.72, 0.38, 0.15, 7, ("wain", "trim", "gold", "trim")), h_pk.u, 1.54, 0.02)
     s.solid += hang(p_l, V2.jar_bottle_shelf_rich(0.92), s.u(p_l, -0.03, 8.65), 1.14, d=0.020)
+    s.solid += hang(p_l, brunch_plate_cluster_26(1), s.u(p_l, -0.03, 7.62), 1.24, d=0.022)
     s.solid += hang(p_l, V2.vintage_wall_sconce_goose("gold"), s.u(p_l, -0.03, 11.75), 1.40, d=0.020)
+    s.solid += hang(p_l, brunch_woven_tapestry_26(0.46, 0.58), s.u(p_l, -0.03, 9.52), 1.24, d=0.022)
     s.solid += hang(p_l, S.menu_strips(3, 1, 0.36), s.u(p_l, -0.03, 14.35), 1.22, d=0.022)
     s.put(V2.layered_shrub_planter(1.18, "petalA"), -0.62, 13.0, -0.009, 90, "out")
     s.band([p_b, p_r, p_l], 1.88, "woodDark")
@@ -785,17 +976,31 @@ def shop_2_6_b():
     s.wall(p_b, holes=[hw1, hw2], **wall_m)
     s.solid += hang(p_b, V2.win_french_flower_box(1.44, 1.12, "trim"), hw1.u, 1.09, 0.02)
     s.solid += hang(p_b, V2.win_french_flower_box(2.10, 1.20, "trim"), hw2.u, 1.10, 0.02)
-    s.solid += hang(p_b, S.picture(0.36, 0.26, 2), s.u(p_b, 11.0, -0.03), 1.32, d=0.022)
-    s.solid += hang(p_b, S.clock(0.16), s.u(p_b, 5.1, -0.03), 1.42, d=0.022)
+    # Back wall rich bespoke café curation (ZERO lonely tiny picture!):
+    s.solid += hang(p_b, brunch_arched_mirror_26(0.68, 0.86), s.u(p_b, 1.05, -0.03), 1.14, d=0.022)
+    s.solid += hang(p_b, S.clock(0.18), s.u(p_b, 5.10, -0.03), 1.46, d=0.022)
+    s.solid += hang(p_b, brunch_plate_cluster_26(3), s.u(p_b, 5.10, -0.03), 0.94, d=0.022)
+    s.solid += hang(p_b, brunch_gallery_wall_26(), s.u(p_b, 10.85, -0.03), 1.18, d=0.024)
+    s.solid += hang(p_b, V2.vintage_wall_sconce_goose("gold"), s.u(p_b, 9.25, -0.03), 1.40, d=0.020)
+    s.solid += hang(p_b, V2.vintage_wall_sconce_goose("gold"), s.u(p_b, 12.40, -0.03), 1.40, d=0.020)
 
+    # Alcove step wall p_s1 (x=13, z=0..3): tiered café coffee/mug display bar + sconce!
     p_s1 = g(1)
     s.wall(p_s1, **wall_m)
+    s.solid += hang(p_s1, brunch_coffee_shelf_bar_26(1.38), s.u(p_s1, 13.0, 1.48), 1.14, d=0.022)
+    # Alcove hero wall p_s2 (z=3, x=13..16, faces straight at camera!): botanical rose & vine trellis!
     p_s2 = g(2)
     s.wall(p_s2, **wall_m)
+    s.solid += hang(p_s2, brunch_rose_trellis_26(2.22, 0.98), s.u(p_s2, 14.50, 3.0), 1.13, d=0.024)
+    s.solid += hang(p_s2, V2.vintage_wall_sconce_goose("gold"), s.u(p_s2, 13.55, 3.0), 1.74, d=0.022)
+    s.solid += hang(p_s2, V2.vintage_wall_sconce_goose("gold"), s.u(p_s2, 15.45, 3.0), 1.74, d=0.022)
+
     p_r = g(3)
     h_rw = Hole(s.u(p_r, 16.03, 5.0), 1.28, 0.58, 1.62, 0.0, glass=True)
     s.wall(p_r, holes=[h_rw], **wall_m)
     s.solid += hang(p_r, V2.win_french_flower_box(1.24, 1.00, "trim"), h_rw.u, 1.10, 0.02)
+    s.solid += hang(p_r, brunch_plate_cluster_26(1), s.u(p_r, 16.03, 3.72), 1.24, d=0.022)
+    s.solid += hang(p_r, V2.wall_chalkboard_icon(0.76, 0.50, "breakfast"), s.u(p_r, 16.03, 6.28), 1.20, d=0.022)
 
     p_par_l = Line(np.array([*s.xy(4.0, 7.03)]), np.array([*s.xy(-0.03, 7.03)]))
     s.wall(p_par_l, None, base=False, outer="wain", tall=0.34, coping="wood")
@@ -805,6 +1010,13 @@ def shop_2_6_b():
     h_lw = Hole(s.u(p_l, -0.03, 2.2), 1.32, 0.58, 1.62, 0.0, glass=True)
     s.wall(p_l, holes=[h_lw], **wall_m)
     s.solid += hang(p_l, V2.win_french_flower_box(1.28, 1.00, "trim"), h_lw.u, 1.10, 0.02)
+    # Left wall rich brunch café curation (zero blank wall from z=3..7!)
+    s.solid += hang(p_l, brunch_woven_tapestry_26(0.66, 0.78), s.u(p_l, -0.03, 4.10), 1.22, d=0.022)
+    s.solid += hang(p_l, V2.wall_chalkboard_icon(0.84, 0.56, "breakfast"), s.u(p_l, -0.03, 5.45), 1.20, d=0.022)
+    s.solid += hang(p_l, brunch_plate_cluster_26(2), s.u(p_l, -0.03, 0.85), 1.22, d=0.022)
+    s.solid += hang(p_l, V2.vintage_wall_sconce_goose("gold"), s.u(p_l, -0.03, 3.30), 1.40, d=0.020)
+    s.solid += hang(p_l, V2.vintage_wall_sconce_goose("gold"), s.u(p_l, -0.03, 6.42), 1.40, d=0.020)
+    V2.bunting_garland_wall(s, 0.25, 3.2, 0.25, 6.75, h=1.74, cols=("gold", "trim", "wain", "red"))
     s.band([p_b, p_s1, p_s2, p_r, p_l], 1.88, "woodDark")
     ends(s, ((-0.08, 7.08), (16.08, 7.08)))
 
@@ -816,9 +1028,9 @@ def shop_2_6_b():
         for q in pts_b[1:-1]:
             s.solid.append(S.blob("bulb", (q[0], q[1], q[2] - 0.036), (0.042, 0.042, 0.044), 10, 8, mix=0.0))
 
-    # Front parapet PLANTER BOX RAILINGS (花台) + ROW OF LUSH POTTED PLANTS (成排盆栽)!
-    for px_f in (1.2, 2.8, 9.4, 11.4, 13.4, 15.0):
-        s.put(V2.herb_planter_trough(0.86), px_f, 7.04, 0.34)
+    # Varied, non-copy-pasted front parapet flower boxes (different widths, pot tones, flowers & accents!)
+    for idx_f, px_f in enumerate((1.2, 2.8, 9.4, 11.4, 13.4, 15.0)):
+        s.put(brunch_parapet_box_varied_26(idx_f), px_f, 7.04, 0.34)
     # Outdoor rooftop terrace deck (13..16, 0..3, top at z=+0.06) + lush pots & BIG corner striped parasols!
     s.out += B2.wbox_b("woodPale", 2.35, 2.35, 0.12, *s.xy(14.5, 1.5), 0.0, 0.08)
     s.put(brunch_parasol_big("wain", "trim", 0.72, 1.48), 14.5, 1.55, 0.06, 0, "out")
