@@ -7,6 +7,7 @@ import type {
   VenueId,
 } from '../../../shared/levels/types.ts';
 import { seatFacingYaw } from '../model/guests.ts';
+import { drawnRect } from '../model/screens.ts';
 import { facing } from '../model/seats.ts';
 import { PEOPLE, TOP, worldX, worldZ } from '../model/view.ts';
 import { type DollModel, type Gloss, jointed, painted } from './cast.ts';
@@ -497,15 +498,6 @@ const BELT_DIR = [Math.PI, Math.PI / 2, 0, -Math.PI / 2] as const;
 const inRect = ([rx, ry, rw, rh]: ScreenRect, x: number, y: number): boolean =>
   x >= rx && x < rx + rw && y >= ry && y < ry + rh;
 
-/** 第一區多畫 3 格進另一區，才看得到欄杆或出餐口後面的設備與桌椅 */
-function ownRectOf(rect: ScreenRect, index: number, w: number, h: number, stairs: boolean): ScreenRect {
-  if (stairs || index > 0) return rect;
-  const [ox, oy, rw, rh] = rect;
-  if (rh < h) return [ox, oy, rw, Math.min(h - oy, rh + 3)];
-  if (rw < w) return [ox, oy, Math.min(w - ox, rw + 3), rh];
-  return rect;
-}
-
 /** 廚房盤架／檯面上盤子的放大倍率（不動 kit.plate 1.2 與客人桌基準 1.0） */
 export const KITCHEN_PLATE_SCALE = 1.3;
 /** 工作檯上先備飲料／冰淇淋的放大倍率：1.8x 讓手機畫面一眼看得出檯面已備好，端回客人桌自動恢復原大小 */
@@ -860,7 +852,7 @@ export class Theme {
     const stairs = level.map.some((row) => row.includes('X'));
     const multi = zonePlans.length > 1;
     const zones = zonePlans.map((z, k): ShopZoneModel => {
-      const own = multi ? ownRectOf(z.rect, k, w, h, stairs) : ([0, 0, w, h] as const);
+      const own = multi ? drawnRect(z.rect, k, w, h, stairs) : ([0, 0, w, h] as const);
       const still = [shop.get(z.node), shop.get(`${z.node}_out`)];
       for (const [name, x, zz, yaw] of z.floor ?? [])
         still.push(put(hall.get(name), { x, z: zz, ry: (yaw * Math.PI) / 180 }));

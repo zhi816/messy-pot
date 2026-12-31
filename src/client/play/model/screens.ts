@@ -13,7 +13,18 @@ import type {
   Process,
   StationWire,
 } from '../../../shared/sim/types.ts';
-import { type Point, pick, type Tap, TILE, unproject, type View } from './view.ts';
+import {
+  type Point,
+  pick,
+  project,
+  type Tap,
+  TILE,
+  TOP,
+  unproject,
+  type View,
+  worldX,
+  worldZ,
+} from './view.ts';
 
 /**
  * 大場地雙畫面切換與邊緣提示的純數學模型（ADR-0043、ENTRANCE.md §2.8、UI_LAYOUT.md §3.2）。
@@ -257,6 +268,41 @@ export function isCellInScreen(layout: ScreenLayout, screenIndex: number, cell: 
 export const isStationInScreen = (layout: ScreenLayout, screenIndex: number, station: Station): boolean =>
   isCellInScreen(layout, screenIndex, station.cell);
 
+/**
+ * 分區建模的店面，某一區實際畫出哪一塊：第一區多畫 3 格進另一區，才看得到欄杆或出餐口後面的設備與桌椅。
+ * 樓梯是兩層樓，只畫自己那層。
+ */
+export function drawnRect(
+  rect: ScreenRect,
+  index: number,
+  w: number,
+  h: number,
+  stairs: boolean,
+): ScreenRect {
+  if (stairs || index > 0) return rect;
+  const [ox, oy, rw, rh] = rect;
+  if (rh < h) return [ox, oy, rw, Math.min(h - oy, rh + 3)];
+  if (rw < w) return [ox, oy, Math.min(w - ox, rw + 3), rh];
+  return rect;
+}
+
+/**
+ * 看著某一區時，畫面上畫得出來的範圍，這裡面的東西都點得到（問題 84）。
+ * zoned：店面是分區建模的。整間一個模型的店（和簡單畫面）另一區也畫出來，整張地圖都算。
+ */
+export function shownRect(layout: ScreenLayout, screen: number, zoned: boolean): ScreenRect {
+  const { w, h } = layout.map.grid;
+  if (!layout.split || !zoned) return [0, 0, w, h];
+  const stairs = layout.level.map.some((row) => row.includes('X'));
+  return drawnRect(layout.screens[screen]!, screen, w, h, stairs);
+}
+
+export function isCellShown(layout: ScreenLayout, [x, y, w, h]: ScreenRect, cell: number): boolean {
+  const cx = cellX(layout.map.grid, cell);
+  const cy = cellY(layout.map.grid, cell);
+  return cx >= x && cy >= y && cx < x + w && cy < y + h;
+}
+
 /** 從門墊直接跨到另一區的第一格（門墊上不能停） */
 export function stepAcrossMat(layout: ScreenLayout, matCell: number, currentScreen: number): number {
   const { split, map } = layout;
@@ -314,32 +360,159 @@ export function matForTapCell(
   return null;
 }
 
-/** 處理玩家點擊地板：點門墊或門墊前一格就走到對面第一格；點另一區不能直接走過去 */
+/** 處理玩家點擊地板：點門墊或門墊前一格就走到對面第一格；其他看得到的地板，哪一區都直接走過去 */
 export function resolveTapCell(
   layout: ScreenLayout,
   tappedCell: number,
   currentScreen: number,
+  shown: ScreenRect,
 ): number | null {
   const mat = matForTapCell(layout, tappedCell, currentScreen);
   if (mat !== null) return stepAcrossMat(layout, mat, currentScreen);
-  if (!isCellInScreen(layout, currentScreen, tappedCell)) return null;
-  return tappedCell;
+  return isCellShown(layout, shown, tappedCell) ? tappedCell : null;
 }
 
-/** 點下去要做的事，只算目前這一區的；點到牆、店外或另一區回 null */
-export function tapInScreen(v: View, layout: ScreenLayout, screen: number, at: Point): Tap {
+/**
+ * 樓梯（1-5、1-6、2-6）連扶手的立體外形，照店面模型量的：[z, y]，z 以樓梯那一排格子的中心為 0、往鏡頭為正。
+ * 樓下看到往後上的一段，樓上看到往前下的一段；扶手比樓梯那幾格左右各寬 STAIR_RAIL。
+ * tests/unit/play/stairs.test.ts 拿模型的三角面對照。
+ */
+const STAIR_UP = [
+  [1.1, 0],
+  [1.1, 0.42],
+  [0.45, 0.72],
+  [0.24, 2.34],
+  [-1.8, 2.34],
+  [-1.8, 0],
+] as const;
+const STAIR_DOWN = [
+  [-0.6, 0],
+  [-0.6, 0.62],
+  [1.62, 0.62],
+  [1.62, -1.14],
+] as const;
+const STAIR_RAIL = 0.2;
+/**
+ * 樓上那兩排扶手（照模型量的）：每側一根立柱、一根往下樓那頭伸的橫扶手。
+ * left、right 是桿子中心離樓梯口左右緣多遠，thick 是桿子半徑。
+ * 它們擋在後面地板和桌椅的前面，手指點在桿子上就是點樓梯。
+ */
+const RAIL = { left: -0.06, right: 0.02, thick: 0.1, height: 0.56, back: -0.5, front: 1.58 } as const;
+
+/** 凸包（逆時針或順時針都行，給 inside 用） */
+function hull(points: readonly Point[]): Point[] {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o: Point, a: Point, b: Point) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const half = (list: readonly Point[]) => {
+    const out: Point[] = [];
+    for (const p of list) {
+      while (out.length > 1 && cross(out.at(-2)!, out.at(-1)!, p) <= 0) out.pop();
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+}
+
+/** 這一層的樓梯在畫面上占的多邊形；沒有樓梯回 null */
+export function stairOutline(v: View, layout: ScreenLayout, screen: number): Point[] | null {
+  const { split, map, mats, level } = layout;
+  if (!split || mats.length === 0 || !level.map.some((row) => row.includes('X'))) return null;
+  const { grid } = map;
+  const cols = mats.map((m) => cellX(grid, m));
+  const half = TILE / 2 + STAIR_RAIL;
+  const sides = [worldX(grid.w, Math.min(...cols)) - half, worldX(grid.w, Math.max(...cols)) + half];
+  const z = worldZ(grid.h, split.seam);
+  const profile = screen === split.highIndex ? STAIR_UP : STAIR_DOWN;
+  return hull(sides.flatMap((x) => profile.map(([dz, y]) => project(v, x, y, z + dz))));
+}
+
+const inside = (poly: readonly Point[], { x, y }: Point): boolean => {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [a, b] = [poly[i]!, poly[j]!];
+    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) hit = !hit;
+  }
+  return hit;
+};
+
+/** 點到線段的距離（畫面像素） */
+function toSegment(at: Point, a: Point, b: Point): number {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const t = Math.max(0, Math.min(1, ((at.x - a.x) * dx + (at.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(at.x - a.x - t * dx, at.y - a.y - t * dy);
+}
+
+/** 手指是不是正點在樓上的扶手或立柱上（樓下那側扶手後面沒有要讓的東西） */
+function onStairRail(v: View, layout: ScreenLayout, screen: number, at: Point): boolean {
+  const { split, map, mats } = layout;
+  if (!split || screen === split.highIndex) return false;
+  const { grid } = map;
+  const cols = mats.map((m) => cellX(grid, m));
+  const z = worldZ(grid.h, split.seam);
+  return [
+    worldX(grid.w, Math.min(...cols)) - TILE / 2 + RAIL.left,
+    worldX(grid.w, Math.max(...cols)) + TILE / 2 + RAIL.right,
+  ].some((x) => {
+    const foot = project(v, x, 0, z + RAIL.back);
+    const top = project(v, x, RAIL.height, z + RAIL.back);
+    const end = project(v, x, RAIL.height, z + RAIL.front);
+    const reach = project(v, x + RAIL.thick, RAIL.height, z + RAIL.back).x - top.x;
+    return Math.min(toSegment(at, foot, top), toSegment(at, top, end)) <= reach;
+  });
+}
+
+/**
+ * 點在樓梯上（哪一階、哪邊扶手都算）：回傳那一道樓梯的格子，不是回 null。
+ * hit 是照平常算法點到的東西：手指同時正正按在這一層的工作檯或地板那一格上時以它們為準，
+ * 不讓樓梯搶走；只是靠得近（pick 給手指的寬容範圍）的不算。
+ */
+function stairAt(v: View, layout: ScreenLayout, screen: number, at: Point, hit: Tap): number | null {
+  const poly = stairOutline(v, layout, screen);
+  const rail = onStairRail(v, layout, screen, at);
+  if (!poly || !(rail || inside(poly, at))) return null;
+  const { grid } = layout.map;
+  if (hit && !rail) {
+    const cell = hit.do === 'use' ? hit.station.cell : hit.cell;
+    const floor = grid.walk[cell] === 1 && !layout.doorTapSet.has(cell);
+    const here = screenOfPoint(layout, cellX(grid, cell), cellY(grid, cell)) === screen;
+    const under = (height: number) => {
+      const p = unproject(v, at, height);
+      return (
+        Math.round(p.x / TILE + (grid.w - 1) / 2) === cellX(grid, cell) &&
+        Math.round(p.z / TILE + (grid.h - 1) / 2) === cellY(grid, cell)
+      );
+    };
+    if (here && (hit.do === 'use' || floor) && (under(0) || under(TOP))) return null;
+  }
+  // 四道樓梯裡挑畫面上離手指最近的那一道
+  const off = (m: number) =>
+    Math.abs(project(v, worldX(grid.w, cellX(grid, m)), 0, worldZ(grid.h, cellY(grid, m))).x - at.x);
+  return layout.mats.reduce((best, m) => (off(m) < off(best) ? m : best));
+}
+
+/** 點下去要做的事：畫面上畫出來的都算，另一區也是（問題 84）；點到牆、店外或沒畫出來的地方回 null */
+export function tapInScreen(
+  v: View,
+  layout: ScreenLayout,
+  screen: number,
+  at: Point,
+  shown: ScreenRect,
+): Tap {
   const hit = pick(v, layout.map, at, layout.doorTapSet);
+  const stair = stairAt(v, layout, screen, at, hit);
+  if (stair !== null) return { do: 'move', cell: stepAcrossMat(layout, stair, screen) };
   if (!hit) return null;
-  if (hit.do === 'use') return isStationInScreen(layout, screen, hit.station) ? hit : null;
-  const cell = resolveTapCell(layout, hit.cell, screen);
+  if (hit.do === 'use') return isCellShown(layout, shown, hit.station.cell) ? hit : null;
+  const cell = resolveTapCell(layout, hit.cell, screen, shown);
   return cell === null ? null : { do: 'move', cell };
 }
 
 /**
- * 點在不能站的地方：走到目前這一區裡離手指最近的可站格（問題 79）。
- * 門墊不算，手指點歪才不會換區。
+ * 點在不能站的地方：走到看得到的格子裡離手指最近的可站格（問題 79、84），手指在哪一區就去哪一區。
+ * 門墊不算，手指點歪才不會停在門口。
  */
-export function nearestStand(v: View, layout: ScreenLayout, screen: number, at: Point): number | null {
+export function nearestStand(v: View, layout: ScreenLayout, at: Point, shown: ScreenRect): number | null {
   const { grid } = layout.map;
   const floor = unproject(v, at, 0);
   const col = floor.x / TILE + (grid.w - 1) / 2;
@@ -347,7 +520,7 @@ export function nearestStand(v: View, layout: ScreenLayout, screen: number, at: 
   let best: number | null = null;
   let nearest = Number.POSITIVE_INFINITY;
   for (let c = 0; c < grid.walk.length; c++) {
-    if (grid.walk[c] !== 1 || layout.matSet.has(c) || !isCellInScreen(layout, screen, c)) continue;
+    if (grid.walk[c] !== 1 || layout.matSet.has(c) || !isCellShown(layout, shown, c)) continue;
     const d = Math.hypot(cellX(grid, c) - col, cellY(grid, c) - row);
     if (d < nearest) {
       nearest = d;

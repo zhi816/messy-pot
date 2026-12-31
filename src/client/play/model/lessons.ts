@@ -293,8 +293,6 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
     const prep = s.map.stations.filter((st) => st.kind === 'prep');
     const stall = s.map.stations.filter((st) => st.kind === 'stall');
     if (held?.t === 'bundle') {
-      const [first] = stall;
-      if (first && !together(s.level, s.chef, first.x, first.y)) return step('點門墊換區，放上攤位架');
       return step('放上攤位架，學生自己拿', stall);
     }
     if (!held && bell.prep.length > 0) return step('點備餐檯端餐，搬去攤位', prep);

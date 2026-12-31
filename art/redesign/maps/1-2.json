@@ -1,0 +1,155 @@
+{
+  "id": "1-2",
+  "venue": "alley-diner",
+  "index": 2,
+  "name": "麵攤開張",
+  "size": [
+    11,
+    7
+  ],
+  "grid": [
+    "#1C2S=CB=D#",
+    "S.........C",
+    "=.........T",
+    "###RL...=##",
+    "__U.......P",
+    "__U.......P",
+    "__###EPP###"
+  ],
+  "crates": {
+    "1": "wonton",
+    "2": "scallion"
+  },
+  "spawns": [
+    [
+      5,
+      1
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      5,
+      5
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      11,
+      7
+    ]
+  ],
+  "features": {
+    "wash": false,
+    "fire": false
+  },
+  "teaches": "小黃瓜從冷藏櫃拿出來切一下，冷藏櫃或冬瓜茶快沒了就去倉庫搬箱補。四人：一人煮湯、一人切蔥、一人拿小黃瓜並切、一人出餐兼補貨。差別：多了冷藏櫃和補貨。",
+  "shape": "上廚下櫃：後方廚房寬，前方櫃台往右縮，左下缺角",
+  "drinks": {
+    "L": "winter-melon-tea"
+  },
+  "orderCycle": [
+    [
+      "winter-melon-tea"
+    ],
+    [
+      "wonton-soup"
+    ],
+    [
+      "cucumber-salad"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "seating": {
+    "mode": "auto",
+    "merge": false,
+    "groups": {
+      "1": 1
+    }
+  },
+  "stock": {
+    "start": 3,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
+    "perBox": 3,
+    "pairs": [
+      {
+        "station": [
+          3,
+          3
+        ],
+        "item": "cucumber-salad",
+        "supply": [
+          2,
+          4
+        ]
+      },
+      {
+        "station": [
+          4,
+          3
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          2,
+          5
+        ]
+      }
+    ]
+  },
+  "sim": {
+    "levelSec": 180,
+    "arrivalIntervalSec": {
+      "1": 24,
+      "2": 13,
+      "3": 7.5,
+      "4": 6
+    },
+    "patienceSec": 60
+  },
+  "service": "counter",
+  "stars": {
+    "1": {
+      "thresholds": [
+        75,
+        125,
+        210
+      ],
+      "fullScore": 260
+    },
+    "2": {
+      "thresholds": [
+        150,
+        250,
+        425
+      ],
+      "fullScore": 500
+    },
+    "3": {
+      "thresholds": [
+        260,
+        435,
+        705
+      ],
+      "fullScore": 870
+    },
+    "4": {
+      "thresholds": [
+        330,
+        545,
+        920
+      ],
+      "fullScore": 1095
+    }
+  }
+}

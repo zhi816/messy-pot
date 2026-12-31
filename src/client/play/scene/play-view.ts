@@ -669,6 +669,11 @@ export class PlayView {
     return spot;
   }
 
+  /** 店面是分區建模的：另一區大部分沒畫出來（點擊要知道，見 shownRect） */
+  get zoned(): boolean {
+    return this.zoneGroups.length > 1;
+  }
+
   /** 雙畫面店面：只顯示鏡頭看著的那一區 */
   showZone(index: number): void {
     this.activeZone = index;

@@ -205,8 +205,11 @@ export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight):
 const guestsIn = ({ level, map, rect, tall = 0 }: Sight): Place[] =>
   placesOf(level, map, rect).map((p) => (isStand(p.id) ? p : { ...p, y: p.y + tall }));
 
-/** 外帶窗口的客人臉要完全露出來：泡泡放頭上或旁邊（站位間隔三格，旁邊放得下） */
-const WINDOW_LEVELS: ReadonlySet<string> = new Set(['4-4']);
+/**
+ * 外帶窗口的客人臉要完全露出來：泡泡放頭上或旁邊（站位間隔兩、三格，旁邊放得下）。
+ * 2-1 換了鏡頭後，放下巴底下的泡泡會把整個客人蓋掉（問題 88）
+ */
+const WINDOW_LEVELS: ReadonlySet<string> = new Set(['2-1', '4-4']);
 
 /** 每位客人的泡泡要多大、頭在哪裡 */
 export function asksOf(sight: Sight, places: readonly Place[] = guestsIn(sight)): Ask[] {

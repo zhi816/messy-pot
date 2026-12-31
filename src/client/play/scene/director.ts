@@ -20,6 +20,7 @@ import {
   resolveScreen,
   type ScreenLayout,
   screenAfterReconnect,
+  shownRect,
   tapInScreen,
 } from '../model/screens.ts';
 import { hostGroupsOf, tableSeatInfos } from '../model/seating.ts';
@@ -275,6 +276,23 @@ export class Director {
     });
   }
 
+  /** 走最近的門或樓梯到另一區（點另一區提示牌、點「點樓梯去2F」那行字） */
+  crossOver(): boolean {
+    const s = this.scene;
+    if (s.kind !== 'kitchen' || !this.play || !this.layout?.split || waits(s.session)) return false;
+    const me = s.session.me.peek();
+    const mine = s.session.chefs().find((c) => c.seat === me);
+    const { grid } = this.play.map;
+    const from = mine
+      ? cellOf(grid, Math.round(mine.x), Math.round(mine.y))
+      : (this.play.map.spawns[me] ?? 0);
+    const dest = crossViaNearestMat(this.layout, from, this.screenIndex);
+    if (dest === null) return false;
+    s.session.moveTo(dest);
+    this.play.tapped(dest);
+    return true;
+  }
+
   /** 手指點在畫布上的一點（相對畫布左上角）。回傳有沒有點到東西 */
   tap(at: Point): boolean {
     const s = this.scene;
@@ -282,25 +300,14 @@ export class Director {
     if (!this.kitchenReady.peek()) return false;
     const { layout } = this;
     const { grid } = this.play.map;
-    if (layout?.split && this.overlay.hitAlert(at)) {
-      const me = s.session.me.peek();
-      const mine = s.session.chefs().find((c) => c.seat === me);
-      const from = mine
-        ? cellOf(grid, Math.round(mine.x), Math.round(mine.y))
-        : (this.play.map.spawns[me] ?? 0);
-      const dest = crossViaNearestMat(layout, from, this.screenIndex);
-      if (dest !== null) {
-        s.session.moveTo(dest);
-        this.play.tapped(dest);
-        return true;
-      }
-    }
+    if (layout?.split && this.overlay.hitAlert(at) && this.crossOver()) return true;
     if (s.level.seating?.mode === 'player' && this.tapHost(s.session, s.level, at)) return true;
     if (!layout) return false;
-    const hit = tapInScreen(this.view, layout, this.screenIndex, at);
+    const shown = shownRect(layout, this.screenIndex, this.play.zoned);
+    const hit = tapInScreen(this.view, layout, this.screenIndex, at, shown);
     if (!hit) {
       // 其他情況一定要有反應：走到最近能站的地方（問題 79）
-      const cell = nearestStand(this.view, layout, this.screenIndex, at);
+      const cell = nearestStand(this.view, layout, at, shown);
       if (cell === null) return false;
       const me = s.session.me.peek();
       const mine = s.session.chefs().find((c) => c.seat === me);
@@ -584,7 +591,15 @@ export class Director {
     if (group === mine) {
       // 跟著走的時候，牌子底下如果是桌子或工作台，以桌子、工作台為準
       const under =
-        this.view && this.layout ? tapInScreen(this.view, this.layout, this.screenIndex, at) : null;
+        this.view && this.layout && this.play
+          ? tapInScreen(
+              this.view,
+              this.layout,
+              this.screenIndex,
+              at,
+              shownRect(this.layout, this.screenIndex, this.play.zoned),
+            )
+          : null;
       if (group.spots && under?.do === 'use') return false;
       session.lead(group.gid, false);
       return true;
