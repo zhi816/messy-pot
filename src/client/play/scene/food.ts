@@ -1,6 +1,7 @@
 import { type Container, parsePart } from '../../../shared/recipes.ts';
 import { RULES } from '../../../shared/sim/rules.ts';
 import type { Item, Part } from '../../../shared/sim/types.ts';
+import { restockShape } from './fixtures.ts';
 import type { Kit } from './kit.ts';
 import { ball, box, dice, disc, EMPTY, fuse, pill, put, recolor, ring, type Shape } from './shape.ts';
 
@@ -335,18 +336,6 @@ const FOOD: Readonly<Record<string, Build>> = {
     ),
 };
 
-/** 倉庫搬出的補貨箱：紙箱本體＋配對顏色的膠帶條 */
-function restockBoxShape(pairItem: string): Shape {
-  const stripe = pairItem === 'winter-melon-tea' ? '#c9822c' : '#4ea662';
-  const top = pairItem === 'winter-melon-tea' ? '#f6be58' : '#7ac982';
-  return fuse(
-    put(box(0.32, 0.22, 0.26, 0.022, '#c79458'), { y: 0.11 }),
-    put(box(0.33, 0.04, 0.065, 0.008, stripe), { y: 0.215 }),
-    put(box(0.065, 0.225, 0.268, 0.008, stripe), { y: 0.112 }),
-    put(disc(0.048, 0.014, top, 0.004, 0.048, 16), { y: 0.232 }),
-  );
-}
-
 const cache = new WeakMap<Kit, Map<string, Shape>>();
 function memo(kit: Kit, key: string, make: () => Shape): Shape {
   let all = cache.get(kit);
@@ -364,7 +353,8 @@ function memo(kit: Kit, key: string, make: () => Shape): Shape {
 
 export function foodShape(kit: Kit, part: Part): Shape {
   return memo(kit, part, () => {
-    if (part.startsWith('box:')) return restockBoxShape(part.slice(4));
+    // 倉庫搬出的補貨箱：和補貨檯、冷藏櫃上的是同一個模型
+    if (part.startsWith('box:')) return restockShape(part.slice(4));
     const own = kit.food(part);
     if (own) return own;
     const build = FOOD[part];

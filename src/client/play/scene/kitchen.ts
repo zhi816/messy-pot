@@ -4,9 +4,30 @@ import { seatFacingYaw } from '../model/guests.ts';
 import { seatTableWood, stockPairColor } from '../model/seating.ts';
 import { facing, standsIn, wholeMap } from '../model/seats.ts';
 import { TILE, TOP, worldX, worldZ } from '../model/view.ts';
+import {
+  assembleMat,
+  binShape,
+  coolerCabinet,
+  dispenserShape,
+  scooterShape,
+  supplyRack,
+} from './fixtures.ts';
 import { breadingShape, foodShape, stackShape, type Ware } from './food.ts';
 import type { Kit } from './kit.ts';
-import { ball, box, dice, disc, fuse, grounded, keepFaces, pill, put, ring, type Shape } from './shape.ts';
+import {
+  ball,
+  box,
+  dice,
+  disc,
+  EMPTY,
+  fuse,
+  grounded,
+  keepFaces,
+  pill,
+  put,
+  ring,
+  type Shape,
+} from './shape.ts';
 
 /**
  * 一關的廚房：地板、牆、設備合成一塊不動的模型，畫一次就好。
@@ -92,6 +113,9 @@ const soda = (): Shape =>
     put(box(0.6, 0.03, 0.26, 0.012, METAL), { y: 0.53, z: 0.11 }),
   );
 
+/** 這種飲料的機器；可樂（和認不得的）用店面那台的樣子 */
+const machineFor = (item: string | undefined): Shape => dispenserShape(item) ?? soda();
+
 /** 磚窯：磚拱、黑窯口、裡面的火光。食譜的「烤」是整片放進去，不能像煎台 */
 const brickOven = (): Shape =>
   fuse(
@@ -140,13 +164,31 @@ const MACHINES: Readonly<Record<string, () => Shape>> = {
   烤: brickOven,
 };
 
+/**
+ * 靠正面認的器材一律正面朝鏡頭：照走道方向轉的話，背對時出水口、杯子、玻璃門全看不到（問題 76）
+ */
+export const facesCamera = (s: Station): boolean =>
+  s.kind === 'dispenser' || s.kind === 'supply' || s.kind === 'cooler';
+
+/** 要補貨的飲料機：底下墊一塊配對色，和補貨檯同色 */
+export const pairPlate = (s: Station): Shape =>
+  s.stock
+    ? put(box(0.66, 0.045, 0.64, 0.01, stockPairColor(s.stock.item, s.stock.pairIdx).fill), { y: 0.52 })
+    : EMPTY;
+
 /** 一個步驟在哪種設備上做：整台，關卡縮圖用 */
 export const machineShape = (kit: Kit, step: string, venue: VenueId): Shape => {
   if (step === '煮') return kit.piece('stove_pot', venue);
   if (step === '沾粉') return fuse(kit.piece('counter', venue), put(breadingShape(kit), { y: TOP }));
   if (step === '包') return fuse(kit.piece('counter', venue), assembleMat());
-  const machine = MACHINES[step];
+  const machine = machineOf(step);
   return machine ? fuse(kit.piece('counter', venue), machine()) : kit.piece('board', venue);
+};
+
+/** 「飲料機:<品項>」是那一種飲料的機器，其他照步驟名 */
+const machineOf = (step: string): (() => Shape) | undefined => {
+  const [name, item] = step.split(':');
+  return item ? () => machineFor(item) : MACHINES[name!];
 };
 
 /** 食譜欄的廚具小圖：每個步驟用哪一樣，和廚房裡的是同一個模型 */
@@ -154,14 +196,21 @@ export const toolShape = (kit: Kit, step: string): Shape => {
   if (step === '煮') return above(kit.piece('stove_pot', 'alley-diner'), 0.53);
   if (step === '沾粉') return breadingShape(kit);
   if (step === '包') return put(assembleMat(), { y: -TOP });
-  const machine = MACHINES[step];
+  const machine = machineOf(step);
   return machine ? above(machine(), 0.5) : boardAndKnife();
 };
 
+/** 食材箱內容物墊多高：箱牆高到 0.70，太低會被前面的牆擋住 */
+const BIN_Y = 0.622;
+
+/** 認不出來的食材換成專屬的擺法（fixtures.ts），墊高到看得到 */
+export const binOnCrate = (bin: Shape): Shape =>
+  fuse(put(box(0.55, 0.05, 0.5, 0.008, '#8e5f36', false), { y: BIN_Y - 0.03 }), put(bin, { y: BIN_Y }));
+
 /** 木箱，裡面堆著看得到的食材 */
 export function crate(kit: Kit, item: string): Shape {
-  const food = foodShape(kit, item);
   const wood = '#c98f55';
+  const bin = binShape(item);
   const spots: [number, number, number][] = [
     [-0.13, 0.66, -0.1],
     [0.13, 0.66, -0.1],
@@ -177,7 +226,11 @@ export function crate(kit: Kit, item: string): Shape {
       put(box(0.04, 0.075, 0.54, 0.014, wood), { x: s * 0.31, y: 0.57 }),
       put(box(0.04, 0.06, 0.54, 0.014, '#dba66b'), { x: s * 0.31, y: 0.655 }),
     ]),
-    ...spots.map(([x, y, z], k) => put(food, { x, y: y - 0.07, z, ry: k * 1.3, s: k === 4 ? 1.25 : 1.1 })),
+    ...(bin
+      ? [binOnCrate(bin)]
+      : spots.map(([x, y, z], k) =>
+          put(foodShape(kit, item), { x, y: y - 0.07, z, ry: k * 1.3, s: k === 4 ? 1.25 : 1.1 }),
+        )),
   );
 }
 
@@ -207,53 +260,11 @@ const doorFrame = (): Shape =>
     put(box(0.72, 0.08, 0.1, 0.02, '#6b452a'), { y: 0.95 }),
   );
 
-/** 冷藏櫃替代模型（R）：淡藍白機身＋玻璃門＋配對色頂條，一眼看出是冰小菜的地方 */
-export function coolerCabinet(item: string | undefined, pairIdx = 0): Shape {
-  const pair = stockPairColor(item, pairIdx);
-  return fuse(
-    put(box(0.68, 0.94, 0.56, 0.04, '#d8ecf2'), { y: 0.47, z: -0.04 }),
-    put(box(0.68, 0.09, 0.58, 0.02, pair.fill), { y: 0.97, z: -0.03 }),
-    put(box(0.56, 0.46, 0.04, 0.02, '#9cd0e0'), { y: 0.68, z: 0.24 }),
-    put(box(0.46, 0.34, 0.02, 0.01, '#ebf8fc'), { y: 0.68, z: 0.23 }),
-    put(box(0.32, 0.06, 0.04, 0.012, pair.fill), { y: 0.72, z: 0.248 }),
-    put(box(0.32, 0.06, 0.04, 0.012, '#7ac982'), { y: 0.59, z: 0.248 }),
-    put(box(0.035, 0.22, 0.045, 0.012, METAL), { x: 0.23, y: 0.68, z: 0.27 }),
-    put(box(0.56, 0.06, 0.48, 0.015, pair.edge), { y: 0.03, z: -0.04 }),
-  );
-}
-
-/** 倉庫補貨箱架替代模型（U）：木頭貨架上放著配對顏色的紙箱 */
-export function supplyRack(item: string | undefined, pairIdx = 0): Shape {
-  const pair = stockPairColor(item, pairIdx);
-  const cargo = (x: number, y: number, z: number, s = 1) =>
-    fuse(
-      put(box(0.28 * s, 0.2 * s, 0.24 * s, 0.02, '#c79458'), { x, y, z }),
-      put(box(0.29 * s, 0.045 * s, 0.07 * s, 0.008, pair.fill), { x, y: y + 0.09 * s, z }),
-      put(box(0.06 * s, 0.205 * s, 0.25 * s, 0.008, pair.fill), { x, y, z }),
-    );
-  return fuse(
-    put(box(0.7, 0.05, 0.62, 0.015, '#9b6a42'), { y: 0.52 }),
-    put(box(0.7, 0.04, 0.62, 0.012, pair.fill), { y: 0.545 }),
-    cargo(-0.15, 0.66, -0.08, 1),
-    cargo(0.16, 0.66, 0.08, 0.92),
-    cargo(0, 0.85, -0.02, 0.85),
-  );
-}
-
 /** 候位區地墊（H，可走）：珊瑚橘歡迎地墊 */
 export const hostMat = (): Shape =>
   fuse(
     put(box(0.68, 0.016, 0.68, 0.02, '#e3966e'), { y: 0.008 }),
     put(box(0.56, 0.02, 0.56, 0.015, '#f5c7a2'), { y: 0.01 }),
-  );
-
-/** 組裝檯（A，2-5）：竹捲簾墊＋白飯海苔提示 */
-export const assembleMat = (): Shape =>
-  fuse(
-    put(box(0.62, 0.024, 0.56, 0.014, '#d9b574'), { y: TOP + 0.012 }),
-    put(box(0.46, 0.026, 0.1, 0.01, '#8c6632'), { y: TOP + 0.014, z: -0.18 }),
-    put(box(0.46, 0.026, 0.1, 0.01, '#8c6632'), { y: TOP + 0.014, z: 0.18 }),
-    put(box(0.24, 0.02, 0.2, 0.008, '#365038'), { y: TOP + 0.026 }),
   );
 
 /** 備餐檯（N，2-5）：橘金大托盤底，標示這裡可以暫存與一次端 3 份 */
@@ -281,16 +292,6 @@ const stairsFloor = (): Shape =>
     put(box(TILE * 0.96, 0.03, TILE * 0.22, 0.006, '#b0865a'), { y: 0.015, z: -0.06 }),
     put(box(TILE * 0.96, 0.03, TILE * 0.22, 0.006, '#a57c52'), { y: 0.015, z: 0.2 }),
     put(box(TILE * 0.96, 0.03, TILE * 0.22, 0.006, '#b0865a'), { y: 0.015, z: 0.4 }),
-  );
-
-/** 路邊機車剪影（不含底板，給已烘焙黃格線的新店面用） */
-export const scooterShape = (): Shape =>
-  fuse(
-    put(box(0.32, 0.26, 0.66, 0.05, '#e85f4b'), { y: 0.24, x: -0.04 }),
-    put(box(0.28, 0.14, 0.32, 0.03, '#33363b'), { y: 0.39, x: -0.04, z: -0.08 }),
-    put(box(0.46, 0.05, 0.06, 0.015, '#c4cad1'), { y: 0.48, x: -0.04, z: 0.24 }),
-    put(box(0.14, 0.18, 0.18, 0.03, '#222428'), { y: 0.12, x: -0.04, z: 0.24 }),
-    put(box(0.14, 0.18, 0.18, 0.03, '#222428'), { y: 0.12, x: -0.04, z: -0.24 }),
   );
 
 /** 路邊機車停車格＋簡易小機車（2-3） */
@@ -408,13 +409,8 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
         ];
         return fuse(piece('counter'), machine());
       }
-      case 'dispenser': {
-        if (s.stock) {
-          const pair = stockPairColor(s.stock.item, s.stock.pairIdx);
-          return fuse(piece('counter'), drinks(), put(box(0.64, 0.045, 0.62, 0.01, pair.fill), { y: 0.52 }));
-        }
-        return fuse(piece('counter'), drinks());
-      }
+      case 'dispenser':
+        return fuse(piece('counter'), machineFor(s.stock?.item ?? s.item), pairPlate(s));
       case 'cooler':
         return coolerCabinet(s.stock?.item ?? s.item, s.stock?.pairIdx ?? 0);
       case 'supply':
@@ -458,7 +454,7 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
         return piece('counter');
     }
   })();
-  return s.kind === 'belt' || s.kind === 'table' ? own : put(own, { ry: turn });
+  return s.kind === 'belt' || s.kind === 'table' || facesCamera(s) ? own : put(own, { ry: turn });
 }
 
 /** 人行道的一塊磚（之後由外場地板的模型取代） */
