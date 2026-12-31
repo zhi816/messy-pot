@@ -586,7 +586,7 @@ export class Theme {
       case 'board':
         return choppingBoard();
       case 'box': {
-        // 白白一團、顏色相近的那幾種換成專屬擺法，其他照舊堆食材（問題 76）
+        // 白白一團、顏色相近的那幾種換成專屬擺法，其他照舊堆食材（問題 81）
         const bin = binShape(s.item!);
         if (bin) return fuse(onTop('crate'), binOnCrate(bin));
         const food = foodShape(this.kit, s.item!);

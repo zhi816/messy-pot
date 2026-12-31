@@ -1,7 +1,7 @@
 import { type Container, parsePart } from '../../../shared/recipes.ts';
 import { RULES } from '../../../shared/sim/rules.ts';
 import type { Item, Part } from '../../../shared/sim/types.ts';
-import { restockShape } from './fixtures.ts';
+import { centuryEggTopping, restockShape } from './fixtures.ts';
 import type { Kit } from './kit.ts';
 import { ball, box, dice, disc, EMPTY, fuse, pill, put, recolor, ring, type Shape } from './shape.ts';
 
@@ -356,6 +356,8 @@ export function foodShape(kit: Kit, part: Part): Shape {
     // 倉庫搬出的補貨箱：和補貨檯、冷藏櫃上的是同一個模型
     if (part.startsWith('box:')) return restockShape(part.slice(4));
     const own = kit.food(part);
+    // 切好的豆腐只出現在皮蛋豆腐：補上皮蛋
+    if (part === 'tofu+') return fuse(own ?? FOOD[part]!(kit), centuryEggTopping());
     if (own) return own;
     const build = FOOD[part];
     if (build) return build(kit);

@@ -165,7 +165,7 @@ const MACHINES: Readonly<Record<string, () => Shape>> = {
 };
 
 /**
- * 靠正面認的器材一律正面朝鏡頭：照走道方向轉的話，背對時出水口、杯子、玻璃門全看不到（問題 76）
+ * 靠正面認的器材一律正面朝鏡頭：照走道方向轉的話，背對時出水口、杯子、玻璃門全看不到（問題 81）
  */
 export const facesCamera = (s: Station): boolean =>
   s.kind === 'dispenser' || s.kind === 'supply' || s.kind === 'cooler';
