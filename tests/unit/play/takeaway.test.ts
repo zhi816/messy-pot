@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { planBubbles, type Sight, takeoutSights } from '../../../src/client/play/model/bubble-plan.ts';
+import { BUBBLE, CHIP, cover, framed } from '../../../src/client/play/model/bubbles.ts';
 import { GuestTracker } from '../../../src/client/play/model/guests.ts';
 import { cameraSafe } from '../../../src/client/play/model/hold.ts';
 import { placesOf, standId, standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
@@ -257,4 +259,31 @@ describe('出餐口提示（問題 86）', () => {
     const dine = new Map<string, Json>([['o2', order({ at: chair.id }) as unknown as Json]]);
     expect(windowSigns(level, map, dine, holding('soy-milk'))).toEqual([]);
   });
+});
+
+describe('泡泡不蓋客人和窗口（問題 86 審查）', () => {
+  for (const id of TAKEOUT)
+    for (const [width, height] of SIZES)
+      it(`${id} ${width}×${height} 全部站位和座位都有人`, () => {
+        const { level, map } = of(id);
+        const rect = shopScreen(id);
+        const u = Math.min(1.8, Math.max(0.9, Math.min(width / 667, height / 375)));
+        const safe = { top: 0, right: 0, bottom: 0, left: 0 };
+        const sight: Sight = { level, map, view: cameraFor(id, width, height), u, safe, rect };
+        const plan = planBubbles(sight);
+        const sights = takeoutSights(sight);
+        // 5 位客人加上出餐口和它的牌子
+        expect(sights.length).toBeGreaterThanOrEqual(7);
+        const chips = [...plan.orders].map(([at, b]) => ({ at, b, box: framed(b, BUBBLE.edge * u) }));
+        for (const { at, box } of chips)
+          expect(
+            sights.reduce((sum, k) => sum + cover(box, k), 0),
+            `${at} 的泡泡蓋到客人或窗口`,
+          ).toBe(0);
+        for (const [i, a] of chips.entries())
+          for (const b of chips.slice(i + 1)) expect(cover(a.box, b.box), `${a.at}×${b.at}`).toBe(0);
+        const takeout = chips.filter((c) => c.at.startsWith('stand'));
+        expect(takeout).toHaveLength(5);
+        for (const { b } of takeout) expect(b.w).toBeCloseTo(CHIP * u);
+      });
 });

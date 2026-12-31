@@ -11,6 +11,7 @@ import {
   type Plan,
   planBubbles,
   restockTagBox,
+  SIGN,
   type Sight,
   sceneryOf,
   stockBadgeBox,
@@ -801,9 +802,9 @@ export class Overlay {
     const { w, h } = f.map.grid;
     const { u } = f;
     for (const { station: s, ready } of signs) {
-      const at = project(f.view, worldX(w, s.x), TOP, worldZ(h, s.y) + 0.34);
+      const at = project(f.view, worldX(w, s.x), TOP, worldZ(h, s.y) + SIGN.down);
       const text = ready ? '交這裡' : '外帶';
-      const [bw, bh] = [(ready ? 40 : 30) * u, 15 * u];
+      const [bw, bh] = [(ready ? SIGN.w : 30) * u, SIGN.h * u];
       this.capsule(at.x, at.y, bw, bh, ready ? MARK : CREAM, INK);
       this.text(text, at.x, at.y + 0.5 * u, 10 * u, INK);
     }
@@ -1239,8 +1240,19 @@ export class Overlay {
     c.fill();
   }
 
+  /** 外帶排隊的小圓泡泡：菜的圖，右下角耐心圓餅（問題 86） */
+  private chip(b: Box, pic: string, left: number, color: string, u: number): void {
+    this.picture(pic, b.x + b.w / 2, b.y + b.h / 2 - 0.5 * u, 26 * u, 24 * u);
+    this.patience(b.x + b.w - 4 * u, b.y + b.h - 4 * u, 6.5 * u, left, color);
+  }
+
   private order(b: Box, o: OrderView, dishes: OrderView['dishes'], u: number, ware: string): void {
     const y = b.y + b.h / 2;
+    const [first] = dishes;
+    if (b.w < BUBBLE.one * u - 1 && first) {
+      this.chip(b, first.id, o.left, MOOD[o.mood], u);
+      return;
+    }
     this.patience(b.x + 16 * u, y, 10 * u, o.left, MOOD[o.mood]);
     if (o.asking) {
       this.text('點餐', b.x + 46 * u, y + 0.5 * u, 15 * u, INK);
@@ -1279,8 +1291,14 @@ export class Overlay {
     const { c } = this;
     const { u } = f;
     const y = b.y + b.h / 2;
-    this.patience(b.x + 16 * u, y, 10 * u, call.left, MOOD[moodOf(call.left)]);
     const who = f.people.find((p) => p.seat === call.seat);
+    // 排隊的位子只放得下小圓泡泡：畫頭像（誰都可以就畫金幣）
+    if (b.w < BUBBLE.one * u - 1) {
+      const pic = who?.look ? facePic(who.look) : COIN;
+      this.chip(b, pic, call.left, MOOD[moodOf(call.left)], u);
+      return;
+    }
+    this.patience(b.x + 16 * u, y, 10 * u, call.left, MOOD[moodOf(call.left)]);
     const [x, r] = [b.x + 43 * u, 12 * u];
     if (who?.look) {
       c.save();

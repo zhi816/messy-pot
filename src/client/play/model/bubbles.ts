@@ -34,6 +34,8 @@ export interface Placed extends Box {
 
 /** 667×375 的 px，其他螢幕乘上介面倍率。edge：外框畫在泡泡外面多少 */
 export const BUBBLE = { h: 32, ask: 66, one: 62, more: 31, edge: 3 } as const;
+/** 外帶排隊的小圓泡泡（直徑，問題 86）：只放菜的圖和耐心小圓餅，才不會蓋住客人和窗口 */
+export const CHIP = 32;
 /** 泡泡和頭之間留給尖角的距離 */
 const TAIL = 6;
 /** 放在下巴底下時貼著脖子：蓋到的是他自己的身體 */

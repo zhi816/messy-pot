@@ -4,7 +4,9 @@ import {
   type Ask,
   type Box,
   BUBBLE,
+  CHIP,
   cover,
+  faceOf,
   framed,
   hudBoxes,
   orderSlots,
@@ -202,6 +204,40 @@ export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight):
   return { plates, door, stocks, tops };
 }
 
+/** 有外帶排隊的店（有 window 的關，問題 86） */
+export const takeoutQueue = (level: LevelDef): boolean => Boolean(level.window?.length && level.stand);
+
+/** 外帶牌子寬高（乘上介面倍率；「交這裡」那塊，scene/overlay.ts 的 drawWindows） */
+export const SIGN = { w: 40, h: 15, down: 0.34 } as const;
+
+/**
+ * 要讓玩家一直看得到的東西（問題 86，宇：「可以看得到那個窗口，也可以看得到客人」）：
+ * 每個站位上客人的身體，和每個出餐口連同「外帶」牌子。任何泡泡都不蓋。
+ */
+export function takeoutSights({ level, map, view, u, rect = wholeMap(map) }: Sight): Box[] {
+  if (!takeoutQueue(level)) return [];
+  const [ox, oy, w, h] = rect;
+  const half = cellPixels(view) * 0.3;
+  const guests = placesOf(level, map, rect)
+    .filter((p) => isStand(p.id))
+    .map((p) => {
+      const head = headOf(view, p);
+      const foot = project(view, p.x, p.y, p.z).y;
+      return { x: head.x - half, y: head.y, w: half * 2, h: foot - head.y };
+    });
+  const windows = map.stations
+    .filter((s) => s.kind === 'serve' && s.x >= ox && s.x < ox + w && s.y >= oy && s.y < oy + h)
+    .flatMap((s) => {
+      const [x, z] = [worldX(w, s.x - ox), worldZ(h, s.y - oy)];
+      const sign = project(view, x, TOP, z + SIGN.down);
+      return [
+        lying(view, x, z, TOP, 0.3, 0.3),
+        { x: sign.x - (SIGN.w / 2) * u, y: sign.y - (SIGN.h / 2) * u, w: SIGN.w * u, h: SIGN.h * u },
+      ];
+    });
+  return [...guests, ...windows];
+}
+
 const guestsIn = ({ level, map, rect, tall = 0 }: Sight): Place[] =>
   placesOf(level, map, rect).map((p) => (isStand(p.id) ? p : { ...p, y: p.y + tall }));
 
@@ -214,10 +250,11 @@ export function asksOf(sight: Sight, places: readonly Place[] = guestsIn(sight))
   const { level } = sight;
   const w = Math.max(orderWidth(mostSlots(level)), level.service === 'counter' ? 0 : BUBBLE.ask) * u;
   const window = WINDOW_LEVELS.has(level.id);
+  const queue = takeoutQueue(level);
   return places.map((p) => ({
     id: p.id,
     ...headOf(view, p),
-    w,
+    w: queue && isStand(p.id) ? CHIP * u : w,
     h: BUBBLE.h * u,
     toward: p.toward,
     clear: window && isStand(p.id),
@@ -251,7 +288,13 @@ export function aroundOf(sight: Sight, more: readonly Box[] = []): Around {
   };
   return {
     area: areaOf(sight),
-    keep: [...hudBoxes(view.width, u, safe), ...(door ? [door] : []), ...(stacked ? [news] : []), ...more],
+    keep: [
+      ...hudBoxes(view.width, u, safe),
+      ...(door ? [door] : []),
+      ...(stacked ? [news] : []),
+      ...takeoutSights(sight),
+      ...more,
+    ],
     // 「放下」與自助餐數量牌盡量讓開；菜盤／出餐口墊子放進 tops（有空位就讓，寧可蓋到也不拉長尾巴，問題 69）
     marks: [...stocks, holdKeep(sight.level, view, u, safe)],
     tops: [...tops, ...plates.map((p) => p.box)],
@@ -294,6 +337,10 @@ export function planBubbles(sight: Sight, more: readonly Box[] = [], only?: read
       .find((b) => b && gapOf(b, own) <= NEAR * u);
     pays.set(ask.id, pay ?? own);
     if (!isStand(ask.id)) continue;
+    if (takeoutQueue(sight.level)) {
+      spares.set(ask.id, besideOwn(sight, ask, asks, orders, headOf(view, shifted(places[k]!))));
+      continue;
+    }
     const moved = { ...ask, w: BUBBLE.one * u, ...headOf(view, shifted(places[k]!)) };
     const all = boxes.map((b) => b.box);
     const spare =
@@ -305,4 +352,48 @@ export function planBubbles(sight: Sight, more: readonly Box[] = [], only?: read
   }
   return { places: new Map(places.map((p) => [p.id, p])), orders, pays, spares };
 }
+/**
+ * 外帶排隊站滿、兩位站同一格時（問題 86）：小圓泡泡四周只剩客人和窗口，多一顆一定會壓到一點東西。
+ * 在自己訂單泡泡附近一格一格試：不蓋按鈕和別人的臉、尾巴短、和哪一顆訂單泡泡都不超過一半多，
+ * 其中蓋到客人、窗口和別顆泡泡最少的那個位置
+ */
+function besideOwn(
+  sight: Sight,
+  ask: Ask,
+  asks: readonly Ask[],
+  orders: ReadonlyMap<string, Placed>,
+  moved: { x: number; y: number; chin: number },
+): Placed {
+  const { view, u, safe } = sight;
+  const own = orders.get(ask.id)!;
+  const hud = hudBoxes(view.width, u, safe);
+  const faces = asks.filter((o) => o.id !== ask.id).map((o) => faceOf(o, u));
+  const sights = takeoutSights(sight);
+  const chips = [...orders.values()].map((b) => framed(b, BUBBLE.edge * u));
+  const area = areaOf(sight);
+  let [best, least] = [own, Number.POSITIVE_INFINITY];
+  for (let dx = -32; dx <= 32; dx += 2) {
+    for (let dy = -32; dy <= 32; dy += 2) {
+      const b = { ...own, x: own.x + dx * u, y: own.y + dy * u };
+      if (b.x < area.x || b.y < area.y || b.x + b.w > area.x + area.w || b.y + b.h > area.y + area.h)
+        continue;
+      // 泡泡邊緣到自己頭和下巴框的距離（問題 69 的短尾巴）
+      const away = Math.hypot(
+        Math.max(b.x - moved.x - 12 * u, moved.x - 12 * u - b.x - b.w, 0),
+        Math.max(b.y - moved.chin, moved.y - b.y - b.h, 0),
+      );
+      if (away > NEAR_HEAD * u) continue;
+      const box = framed(b, BUBBLE.edge * u);
+      if ([...hud, ...faces].some((k) => cover(box, k) > 0)) continue;
+      const worst = Math.max(...chips.map((c) => cover(box, c))) / (box.w * box.h);
+      const under = [...sights, ...chips].reduce((sum, k) => sum + cover(box, k), 0);
+      const cost = (worst > 0.55 ? 1e6 * worst : 0) + under + away;
+      if (cost < least) [best, least] = [b, cost];
+    }
+  }
+  return best;
+}
+/** 短尾巴：泡泡離頭最多多遠（問題 69） */
+const NEAR_HEAD = 24;
+
 const gapOf = (a: Box, b: Box): number => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y - b.y);
