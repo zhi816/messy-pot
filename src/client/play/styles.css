@@ -2599,6 +2599,12 @@ main.today {
   opacity: 0;
   visibility: hidden;
 }
+/* 按得到的換樓層提示：長得和一般提示一樣 */
+.coach.go {
+  padding: 0;
+  border: 0;
+  background: none;
+}
 /* 中途才來：上緣中間（model/bubbles.ts 的 waitingBox 要對齊），泡泡會避開 */
 .meanwhile {
   position: absolute;
