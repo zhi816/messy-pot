@@ -630,7 +630,7 @@
 - 教學改成「點客人去接 → 帶到桌邊 → 點桌子入座」（1-6 是「帶到大桌邊 → 點大桌入座」）。
 - 通訊協定多一個帶位訊息，版本 2→3：上線當下開著舊版的人要重新整理。
 
-狀態：**修好了，等 Claude 審（未合併、未部署）**。真手機未試。測試 `tests/unit/escort.test.ts`、`tests/server/seating-1-4.test.ts`。
+狀態：**修好了，等 Claude 審（未合併、未部署）**。真手機未試。測試 `tests/unit/escort.test.ts`、`tests/server/seating-1-4.test.ts`、`tests/unit/net/escort-weak.test.ts`（模擬「差」「很差」網路，含帶到一半斷線換人接）。
 
 實拍（1-5，本機正式建置）：[667×325](playtest/2026-12-31-escort-667.jpg)、[844×390](playtest/2026-12-31-escort-844.jpg)。
 

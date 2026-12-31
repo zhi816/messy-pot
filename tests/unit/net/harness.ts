@@ -200,6 +200,8 @@ export class FakeServer {
       case 'it':
       case 'ac':
       case 'drop':
+      case 'lead':
+      case 'seat':
         this.intent(seat, msg);
         break;
     }
@@ -243,6 +245,8 @@ export class FakeServer {
     if (msg.t === 'it') this.game.interact(seat.i, msg.id, msg.k);
     if (msg.t === 'ac') this.game.act(seat.i, msg.on);
     if (msg.t === 'drop') this.game.drop(seat.i, msg.k);
+    if (msg.t === 'lead') this.game.lead(seat.i, msg.gid, msg.on);
+    if (msg.t === 'seat') this.game.seatGroup(seat.i, msg.gid, msg.tid);
   }
 
   play(): void {
