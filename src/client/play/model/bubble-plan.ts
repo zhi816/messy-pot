@@ -4,6 +4,7 @@ import {
   type Ask,
   type Box,
   BUBBLE,
+  cover,
   framed,
   hudBoxes,
   orderSlots,
@@ -124,6 +125,48 @@ export function stockBadgeBox(
   const h = 20 * u;
   return { x: p.x - w / 2, y: p.y - 6 * u - h / 2, w, h };
 }
+
+/** 食材牌的尖角指哪一邊（指回它的補貨檯） */
+export type TagPoint = 'down' | 'up' | 'left' | 'right';
+
+/**
+ * 補貨檯的食材牌放哪裡（問題 82）。預設在箱子正上方；會蓋到別的箱子時往走道側挪
+ *（上下相鄰的兩個補貨檯，或正上方是分數、時間列）；最上排沒地方往旁邊挪、又會頂出畫面的放到下面。
+ */
+export function restockTagBox(
+  view: View,
+  map: LevelMap,
+  s: Station,
+  u: number,
+  at: readonly [number, number],
+  safe: Insets,
+): Box & { point: TagPoint } {
+  const { w, walk } = map.grid;
+  const beside = ([1, -1] as const).find((dx) => walk[s.y * w + s.x + dx]) ?? 0;
+  const size = RESTOCK_TAG * u;
+  const box = (p: { x: number; y: number }, lift: number) => ({
+    x: p.x - size / 2,
+    y: p.y - lift - size / 2,
+    w: size,
+    h: size,
+  });
+  // 放正上方的要整個高過堆起來的箱子
+  const above = box(project(view, at[0], TOP + 0.5, at[1] - 0.33), size / 2 + 3 * u);
+  const stacked = map.stations.some((o) => o.x === s.x && Math.abs(o.y - s.y) === 1);
+  const blocked = hudBoxes(view.width, u, safe).some((hud) => cover(above, hud) > 0);
+  const offTop = above.y < safe.top + 3 * u;
+  if (beside !== 0 && (stacked || blocked || offTop)) {
+    // 往旁邊挪的放低一點，才不會頂到上一列的存量牌
+    const side = box(project(view, at[0] + beside * 0.68, TOP - 0.34, at[1]), 0);
+    return { ...side, point: beside > 0 ? 'left' : 'right' };
+  }
+  if (!offTop) return { ...above, point: 'down' };
+  // 箱子前面的墊板上：尖角朝上指著箱子
+  return { ...box(project(view, at[0], TOP - 0.25, at[1] + 0.45), -4 * u), point: 'up' };
+}
+
+/** 食材牌邊長（乘上介面倍率） */
+export const RESTOCK_TAG = 28;
 
 export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight): Scenery {
   const [ox, oy, w, h] = rect;

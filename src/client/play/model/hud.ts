@@ -116,9 +116,11 @@ export const partSteps = (recipe: string): PartStep[] => {
       };
     });
   }
-  // 汽水機／紅茶機點一下就拿到：畫機器才知道去哪裡拿，杯子在成品圖上已經有了（問題 36）
+  // 汽水機／紅茶機點一下就拿到：畫機器才知道去哪裡拿，杯子在成品圖上已經有了（問題 36）。
+  // 每種飲料的機器長得不一樣，小圖畫的是那一台（問題 81）
+  const d = def.dispense;
   const tap =
-    def.dispense?.tile === 'L' ? { tap: '飲料機' } : def.dispense?.tile === 'M' ? { tap: '飲料機' } : {};
+    d?.tile === 'L' || d?.tile === 'M' ? { tap: d.item === 'cola' ? '飲料機' : `飲料機:${d.item}` } : {};
   return def.parts.map((part) => {
     const { process, item } = parsePart(part);
     const raw = ingredientOf(item);

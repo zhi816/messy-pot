@@ -12,6 +12,7 @@
 | 檔案 | 類型 | 來源／作者 | 授權 | 用了 AI？ | 備註 |
 |---|---|---|---|---|---|
 | `src/client/render/models/**` | 3D 模型（廚師、帽子、食材、鍋具、工作站、場景） | 用程式碼拼出的幾何形狀，本專案製作 | 本專案所有 | 是：Claude Code 撰寫程式碼 | 暫代品，等 Blender 模型（分支 `art/3d-base`）完成後可直接替換 |
+| `src/client/play/scene/fixtures.ts` | 3D 模型（補貨箱、補貨檯、冷藏櫃、飲料機、部分食材箱內容、爐台配件、砧板、組裝墊、外送機車） | 用程式碼拼出的幾何形狀，本專案製作 | 本專案所有 | 是：Claude Code 撰寫程式碼 | 不多下載模型檔；畫面裡和店面合併成一塊（問題 81） |
 | `src/client/ui/**`、`public/**` 的圖示 | 介面圖示、網站圖示 | 用程式碼畫的 SVG，本專案製作 | 本專案所有 | 是：Claude Code 撰寫 | |
 | `src/client/audio/sfx.ts` | 音效 | Web Audio 即時合成，沒有錄音或取樣，本專案製作 | 本專案所有 | 是：Claude Code 撰寫 | 沒有參考 `game-audio` skill |
 | `src/client/audio/sfx.ts`（`bread`、`stock`、`pick`、`drink`、`iceCream`） | 音效（W17a 新增） | Web Audio 即時合成（`voices.ts`），沒有錄音或取樣，本專案製作 | 本專案所有 | 是：Gemini 撰寫 | 沒有參考 `game-audio` skill |

@@ -7,23 +7,31 @@ import type {
   VenueId,
 } from '../../../shared/levels/types.ts';
 import { seatFacingYaw } from '../model/guests.ts';
-import { stockPairColor } from '../model/seating.ts';
 import { facing } from '../model/seats.ts';
 import { PEOPLE, TOP, worldX, worldZ } from '../model/view.ts';
 import { type DollModel, type Gloss, jointed, painted } from './cast.ts';
 import type { Limb } from './chef-model.ts';
+import {
+  assembleMat,
+  binShape,
+  choppingBoard,
+  coolerCabinet,
+  dispenserShape,
+  scooterShape,
+  stoveTrim,
+  supplyRack,
+} from './fixtures.ts';
 import { breadingShape, foodShape } from './food.ts';
 import { Kit, type Palette, type Part } from './kit.ts';
 import {
-  assembleMat,
-  coolerCabinet,
+  binOnCrate,
   drinks,
+  facesCamera,
   hostMat,
   multiTableShape,
+  pairPlate,
   prepTray,
-  scooterShape,
   stallRack,
-  supplyRack,
 } from './kitchen.ts';
 import { type ColorBook, type Colors, Library, type Source, type Triple } from './library.ts';
 import { box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
@@ -714,8 +722,11 @@ export class Theme {
     const onTop = (name: string) => keepFaces(piece(name), (low, high) => low >= 0.5185 && high > 0.525);
     switch (s.kind) {
       case 'board':
-        return onTop('board');
+        return choppingBoard();
       case 'box': {
+        // 白白一團、顏色相近的那幾種換成專屬擺法，其他照舊堆食材（問題 81）
+        const bin = binShape(s.item!);
+        if (bin) return fuse(onTop('crate'), binOnCrate(bin));
         const food = foodShape(this.kit, s.item!);
         const pile = this.tools ? PILE : PILE_LITE;
         return fuse(
@@ -729,11 +740,10 @@ export class Theme {
       case 'bowls':
         return put(box(0.56, 0.026, 0.56, 0.015, '#c9dde6'), { y: 0.525 });
       case 'dispenser': {
-        if (s.stock) {
-          const pair = stockPairColor(s.stock.item, s.stock.pairIdx);
-          return fuse(drinks(), put(box(0.64, 0.045, 0.62, 0.01, pair.fill), { y: 0.52 }));
-        }
-        return drinks();
+        // 可樂機和冰淇淋機在店面模型裡已經擺好，再疊一台就穿模；其他飲料每種一台自己的樣子
+        const item = s.stock?.item ?? s.item;
+        const baked = item === 'cola' || item === 'ice-cream';
+        return fuse((!baked && dispenserShape(item)) || EMPTY, pairPlate(s));
       }
       case 'cooler':
         return coolerCabinet(s.stock?.item ?? s.item, s.stock?.pairIdx ?? 0);
@@ -752,6 +762,9 @@ export class Theme {
         return EMPTY;
       case 'breading':
         return put(breadingShape(this.kit), { y: TOP });
+      case 'serve':
+        // 出餐檯原本只是空檯面：放上和基本廚房同一組單架、鈴鐺和墊子
+        return keepFaces(this.kit.piece('pass_bell', venue), (low, high) => low >= 0.5185 && high > 0.525);
       case 'sink':
         return piece('sink');
       case 'trash':
@@ -766,7 +779,7 @@ export class Theme {
           grill: 'stove_grill',
           fry: 'stove_fry',
         }[s.item ?? ''];
-        return stove ? this.kit.piece(stove, venue) : EMPTY;
+        return stove ? fuse(this.kit.piece(stove, venue), stoveTrim(s.item!)) : EMPTY;
       }
       default:
         return EMPTY;
@@ -885,7 +898,11 @@ export class Theme {
           const eq = this.equipment(s, level.venue);
           if (eq.i.length === 0) continue;
           const ry =
-            s.kind === 'belt' ? BELT_DIR[s.dir ?? 2]! : s.kind === 'curb' ? 0 : facing(map, s.x, s.y);
+            s.kind === 'belt'
+              ? BELT_DIR[s.dir ?? 2]!
+              : s.kind === 'curb' || facesCamera(s)
+                ? 0
+                : facing(map, s.x, s.y);
           still.push(place(eq, s.x, s.y, ry));
         }
       }
