@@ -21,6 +21,20 @@ export const FOV = 30;
 /** 俯角 50°：看得到臉，一格的高度仍有寬度的 0.77 倍 */
 export const PITCH = (50 * Math.PI) / 180;
 
+/** 鏡頭的俯角（弧度）和垂直視角（度） */
+export interface Look {
+  pitch: number;
+  fov: number;
+}
+export const LOOK: Look = { pitch: PITCH, fov: FOV };
+/**
+ * 個別關卡的鏡頭（問題 88）。2-1 客人站在下面的街上：俯角高一點，看得到更多街面；
+ * 視角窄一點、退遠一點，兩側的牆才不會往外倒。其他關的泡泡和按鈕版面照 LOOK 排，不跟著換
+ */
+export const LEVEL_LOOK: Readonly<Record<string, Look>> = {
+  '2-1': { pitch: (55 * Math.PI) / 180, fov: 16 },
+};
+
 export interface Insets {
   top: number;
   right: number;
@@ -90,8 +104,15 @@ interface Spot {
 const spots = (...all: Spot['at'][]): Spot[] => all.map((at) => ({ at }));
 
 /** 讓這些點剛好放進扣掉邊距的畫面，置中 */
-function frame(width: number, height: number, pad: Insets, pitch: number, corners: readonly Spot[]): View {
-  const focal = height / 2 / Math.tan((FOV * Math.PI) / 360);
+function frame(
+  width: number,
+  height: number,
+  pad: Insets,
+  pitch: number,
+  corners: readonly Spot[],
+  fov = FOV,
+): View {
+  const focal = height / 2 / Math.tan((fov * Math.PI) / 360);
   const free = {
     w: Math.max(1, width - pad.left - pad.right),
     h: Math.max(1, height - pad.top - pad.bottom),
@@ -218,9 +239,10 @@ export function fitKitchen(
   u: number,
   safe: Insets,
   [w, h]: readonly [number, number],
-  stands: readonly { x: number; y: number }[] = [],
+  stands: readonly { x: number; y: number; look?: Look }[] = [],
   snug = false,
 ): View {
+  const look = stands.find((s) => s.look)?.look ?? LOOK;
   const pad = kitchenPad(height, u, safe);
   // 9 排深的廚房也要靠近一點，不然小手機上一格不到 40 px
   if (stands.length === 0) return fitView(width, height, pad, w, h, snug || h > 8);
@@ -240,7 +262,7 @@ export function fitKitchen(
       left: left ? safe.left + beside * u : pad.left,
       right: right ? safe.right + beside * u : pad.right,
     };
-    return frame(width, height, { ...pad, ...sides }, PITCH, corners);
+    return frame(width, height, { ...pad, ...sides }, look.pitch, corners, look.fov);
   };
   let best = view(ROOM.under[0], ROOM.beside[0]);
   // 格子本來就大的關卡，縮一點點沒關係
@@ -394,7 +416,7 @@ export function fitScreen(
   safe: Insets,
   mapSize: readonly [number, number],
   rect: ScreenRect,
-  stands: readonly { x: number; y: number }[] = [],
+  stands: readonly { x: number; y: number; look?: Look }[] = [],
   snug = false,
 ): { local: View; world: View } {
   const local = fitKitchen(width, height, u, safe, [rect[2], rect[3]], stands, snug);
