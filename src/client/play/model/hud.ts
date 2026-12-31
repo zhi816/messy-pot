@@ -32,6 +32,7 @@ import {
 } from '../../../shared/sim/types.ts';
 import type { LevelRecord } from '../../contract.ts';
 import { groupDishes } from './bubbles.ts';
+import { LESSONS } from './lessons.ts';
 
 /** 把遊戲狀態換成畫面要顯示的內容。純函式，不碰 DOM；玩家看到的字都在這裡或 ui/ */
 
@@ -250,9 +251,9 @@ function coachBuffet(entities: Entities, held: Item | undefined): string {
   return next ? `點${next.food}箱，做${next.name}來補餐檯` : '看哪一格餐檯空了，先補那一道';
 }
 
-/** 哪些關卡畫面上要有教學提示框：教學關，和第一次分兩個畫面的關卡（試玩問題 53） */
+/** 哪些關卡畫面上要有教學提示框：教學關、分兩個畫面的關卡（試玩問題 53）、有新玩法的關卡（問題 83） */
 export const showsCoach = (level: LevelDef): boolean =>
-  level.teach === true || (level.screens?.length ?? 0) >= 2;
+  level.teach === true || (level.screens?.length ?? 0) >= 2 || level.id in LESSONS;
 
 /**
  * 雙畫面關開局先教換區（試玩問題 53）：4-5、4-6 不是教學關，以前開局完全沒提示，
@@ -519,6 +520,8 @@ export const howTo = (level: LevelDef): string[] => {
     const pack = container === 'bag' || container === 'box' ? `，做好裝進${WARE[container]}，` : '，做好';
     base = ['看客人', '頭上的單', pack, '端到出餐口'];
   }
+  // 第一次遇到補貨的那一關，今日菜單先講（問題 83）
+  if (LESSONS[level.id]?.includes('restock')) base = [...base, '；賣完要', '搬箱補貨'];
   // 今日菜單也要先講換區（試玩問題 53）：雙畫面關補一句點門墊或樓梯，單畫面關不出現
   return (level.screens?.length ?? 0) >= 2
     ? [...base, hasStairs(level) ? '；點樓梯' : '；點門墊', '換區']

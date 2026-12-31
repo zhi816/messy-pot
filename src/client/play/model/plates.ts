@@ -166,14 +166,23 @@ export function circleInsideTable(
   }
   const invRx = 1 / surface.rx;
   const invRz = 1 / surface.rz;
-  for (let i = 0; i < 36; i++) {
-    const a = (i / 36) * Math.PI * 2;
-    const px = (dx + Math.cos(a) * radius) * invRx;
-    const pz = (dz + Math.sin(a) * radius) * invRz;
+  // 圓的外接正方形整個在橢圓裡，36 點一定全部在裡面，不用逐點算
+  const qx = (Math.abs(dx) + radius) * invRx;
+  const qz = (Math.abs(dz) + radius) * invRz;
+  if (qx * qx + qz * qz <= 1) return true;
+  for (const [cos, sin] of RIM) {
+    const px = (dx + cos * radius) * invRx;
+    const pz = (dz + sin * radius) * invRz;
     if (px * px + pz * pz > 1 + eps) return false;
   }
   return true;
 }
+
+/** 圓周上 36 個檢查點的方向 */
+const RIM: readonly (readonly [number, number])[] = Array.from({ length: 36 }, (_, i) => {
+  const a = (i / 36) * Math.PI * 2;
+  return [Math.cos(a), Math.sin(a)] as const;
+});
 
 /** 把圓心夾回桌面內（對矩形為精確夾取，對橢圓縮到使整顆圓周都在內） */
 function clampCircleIntoTable(
@@ -523,6 +532,7 @@ function solveSeatPlates(
   allBases: readonly SeatBasis[],
   count: number,
 ): { spots: { x: number; z: number }[]; scale: number } {
+  solves++;
   const adjacent = isAdjacentCornerPair(surface, allBases);
   const tight = isTightSmallRound(surface, allBases.length) || adjacent;
   const candidates =
@@ -610,6 +620,7 @@ function solveSeatExtras(
   allBases: readonly SeatBasis[],
   dirtyCount = 1,
 ): { dirty: { x: number; z: number }; tip: { x: number; z: number }; scale: number } {
+  solves++;
   const adjacent = isAdjacentCornerPair(surface, allBases);
   const tight =
     isTightSmallRound(surface, allBases.length) ||
@@ -713,6 +724,53 @@ function solveSeatExtras(
 }
 
 /**
+ * 求解結果只看「桌形＋整桌座位的相對位置＋誰＋幾道」，和桌子在地圖哪裡無關，所以算一次記起來。
+ * 泡泡避讓每一格畫面都要問每張椅子，不記的話手機上一格要算好幾百毫秒（問題 76）。
+ */
+const solutions = new Map<string, unknown>();
+let solves = 0;
+
+/** 求解器真的跑了幾次（測試用：同樣的桌位再問不可以重算） */
+export const plateSolves = (): number => solves;
+
+function solveOnce<T>(
+  kind: string,
+  surface: TableSurface,
+  owner: SeatBasis,
+  allBases: readonly SeatBasis[],
+  count: number,
+  solve: () => T,
+): T {
+  const rel = (v: number) => v.toFixed(5);
+  const seats = allBases
+    .map(
+      (b) =>
+        [b.sx - surface.cx, b.sz - surface.cz, b.ex - surface.cx, b.ez - surface.cz].map(rel).join(',') +
+        `,${b.nx},${b.nz}`,
+    )
+    .join(';');
+  const shape = `${surface.kind},${rel(surface.rx)},${rel(surface.rz)}`;
+  const key = `${kind}|${shape}|${seats}|${allBases.indexOf(owner)}|${count}`;
+  let found = solutions.get(key) as T | undefined;
+  if (found === undefined) {
+    found = solve();
+    solutions.set(key, found);
+  }
+  return found;
+}
+
+/** 解出來的盤子位置，記成相對桌子中心 */
+function platesOf(surface: TableSurface, owner: SeatBasis, allBases: readonly SeatBasis[], count: number) {
+  return solveOnce('plates', surface, owner, allBases, count, () => {
+    const solved = solveSeatPlates(surface, owner, allBases, count);
+    return {
+      scale: solved.scale,
+      spots: solved.spots.map((p) => ({ x: p.x - surface.cx, z: p.z - surface.cz })),
+    };
+  });
+}
+
+/**
  * 計算這張座位上 `count` 道菜的擺放位置與縮放。
  * 只在該座位的固定分區（V_i ∩ T）內計算，不依賴鄰座現在點了幾道或是否在吃／吃完。
  */
@@ -725,10 +783,10 @@ export function layoutTablePlates(level: LevelDef, map: LevelMap, seat: Station,
     0,
     seats.findIndex((s) => s.id === seat.id),
   );
-  const solved = solveSeatPlates(surface, bases[seatIndex]!, bases, count);
-  const sx = seat.x * TILE;
-  const sz = seat.y * TILE;
-  return solved.spots.map((p) => ({ x: p.x - sx, z: p.z - sz, scale: solved.scale }));
+  const solved = platesOf(surface, bases[seatIndex]!, bases, count);
+  const ox = surface.cx - seat.x * TILE;
+  const oz = surface.cz - seat.y * TILE;
+  return solved.spots.map((p) => ({ x: p.x + ox, z: p.z + oz, scale: solved.scale }));
 }
 
 /**
@@ -751,12 +809,12 @@ export function layoutFullTablePlates(
   const bases = seats.map((s) => seatBasis(map, surface, s));
   for (let si = 0; si < seats.length; si++) {
     const s = seats[si]!;
-    const solved = solveSeatPlates(surface, bases[si]!, bases, countPerSeat);
-    const sx = s.x * TILE;
-    const sz = s.y * TILE;
+    const solved = platesOf(surface, bases[si]!, bases, countPerSeat);
+    const ox = surface.cx - s.x * TILE;
+    const oz = surface.cz - s.y * TILE;
     result.set(
       s.id,
-      solved.spots.map((p) => ({ x: p.x - sx, z: p.z - sz, scale: solved.scale })),
+      solved.spots.map((p) => ({ x: p.x + ox, z: p.z + oz, scale: solved.scale })),
     );
   }
   return result;
@@ -803,12 +861,20 @@ export function layoutTableExtras(
     0,
     seats.findIndex((s) => s.id === seat.id),
   );
-  const solved = solveSeatExtras(surface, bases[seatIndex]!, bases, dirtyCount);
-  const sx = seat.x * TILE;
-  const sz = seat.y * TILE;
+  const owner = bases[seatIndex]!;
+  const solved = solveOnce('extras', surface, owner, bases, dirtyCount, () => {
+    const raw = solveSeatExtras(surface, owner, bases, dirtyCount);
+    return {
+      scale: raw.scale,
+      dirty: { x: raw.dirty.x - surface.cx, z: raw.dirty.z - surface.cz },
+      tip: { x: raw.tip.x - surface.cx, z: raw.tip.z - surface.cz },
+    };
+  });
+  const ox = surface.cx - seat.x * TILE;
+  const oz = surface.cz - seat.y * TILE;
   return {
-    dirty: { x: solved.dirty.x - sx, z: solved.dirty.z - sz, scale: solved.scale },
-    tip: { x: solved.tip.x - sx, z: solved.tip.z - sz },
+    dirty: { x: solved.dirty.x + ox, z: solved.dirty.z + oz, scale: solved.scale },
+    tip: { x: solved.tip.x + ox, z: solved.tip.z + oz },
   };
 }
 

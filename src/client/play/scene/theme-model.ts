@@ -506,6 +506,144 @@ export const KITCHEN_DRINK_SCALE = 1.8;
 export const SINK_CLEAN_SCALE = 0.59;
 export const SINK_DIRTY_SCALE = 0.68;
 
+/**
+ * 面向鏡頭的缺角牆（1-2、1-6、2-4）和 2-3 的店內外隔牆做成和後牆一樣高，
+ * 鏡頭由上往下看，後面的地板、角色和工作檯整個看不到（問題 77）。
+ * 不重做模型：載入時把這一塊壓成和牆裙一樣的 0.6 公尺，上面的窗和遮棚拿掉。
+ * cols／rows 是地圖格座標的範圍，tall 是原本牆頂裝飾條的下緣高度。
+ */
+export interface LowWall {
+  cols: readonly [number, number];
+  rows: readonly [number, number];
+  tall: number;
+}
+export const LOW_WALL = 0.6;
+export const LOW_WALLS: Readonly<Record<string, LowWall>> = {
+  '1-2': { cols: [-1.5, 3], rows: [2.1, 7.5], tall: 2.25 },
+  '1-6': { cols: [-1.5, 2], rows: [10.1, 15.5], tall: 2.25 },
+  '2-3': { cols: [1.7, 2.8], rows: [-0.9, 8.6], tall: 2.05 },
+  '2-4': { cols: [-1.5, 3], rows: [3.9, 8.5], tall: 2.25 },
+};
+
+/**
+ * 地圖上兩邊走得過、模型卻有隔牆的地方，人會直接穿過去（問題 78）。
+ * 這幾段地面以上整個裁掉，地板保留。rows 是要開的每一段。
+ */
+export interface Opening {
+  cols: readonly [number, number];
+  rows: readonly (readonly [number, number])[];
+}
+export const OPENINGS: Readonly<Record<string, Opening>> = {
+  '2-3': {
+    cols: [1.7, 2.9],
+    rows: [
+      [1.5, 2.5],
+      [4.5, 5.5],
+    ],
+  },
+  '2-4': { cols: [8.2, 8.8], rows: [[0.5, 3.5]] },
+};
+
+/** 一個頂點：位置、法線、顏色、亮度 */
+type Vertex = number[];
+const vertexOf = (s: Shape, v: number): Vertex => [
+  s.p[v * 3]!,
+  s.p[v * 3 + 1]!,
+  s.p[v * 3 + 2]!,
+  s.n[v * 3]!,
+  s.n[v * 3 + 1]!,
+  s.n[v * 3 + 2]!,
+  s.c[v * 3]!,
+  s.c[v * 3 + 1]!,
+  s.c[v * 3 + 2]!,
+  s.g?.[v] ?? 0,
+];
+
+/** 只留多邊形在 z = at 某一側的部分 */
+function clip(poly: readonly Vertex[], at: number, side: 1 | -1): Vertex[] {
+  const out: Vertex[] = [];
+  for (let k = 0; k < poly.length; k++) {
+    const a = poly[k]!;
+    const b = poly[(k + 1) % poly.length]!;
+    const da = (a[2]! - at) * side;
+    const db = (b[2]! - at) * side;
+    if (da >= 0) out.push(a);
+    if (da >= 0 !== db >= 0) {
+      const t = da / (da - db);
+      out.push(a.map((v, i) => v + (b[i]! - v) * t));
+    }
+  }
+  return out;
+}
+
+/** 重建形狀：每個三角形交給 each，回傳要畫哪些三角形（用原頂點編號或新頂點） */
+function rebuilt(shape: Shape, each: (tri: number[]) => (number | Vertex)[][]): Shape {
+  const p = Array.from(shape.p);
+  const n = Array.from(shape.n);
+  const c = Array.from(shape.c);
+  const g = shape.g ? Array.from(shape.g) : null;
+  const i: number[] = [];
+  const add = (v: Vertex): number => {
+    const at = p.length / 3;
+    p.push(v[0]!, v[1]!, v[2]!);
+    n.push(v[3]!, v[4]!, v[5]!);
+    c.push(v[6]!, v[7]!, v[8]!);
+    g?.push(v[9]!);
+    return at;
+  };
+  for (let k = 0; k < shape.i.length; k += 3) {
+    for (const tri of each([shape.i[k]!, shape.i[k + 1]!, shape.i[k + 2]!])) {
+      i.push(...tri.map((v) => (typeof v === 'number' ? v : add(v))));
+    }
+  }
+  return {
+    p: new Float32Array(p),
+    n: new Float32Array(n),
+    c: new Float32Array(c),
+    ...(g ? { g: new Float32Array(g) } : {}),
+    i: new Uint32Array(i),
+  };
+}
+
+/** 整個在範圍裡的三角形才壓低；跨出範圍的（長牆的其他段）原樣保留 */
+function lowered(shape: Shape, wall: LowWall, w: number, h: number): Shape {
+  const inside = (v: number): boolean => {
+    const x = shape.p[v * 3]!;
+    const z = shape.p[v * 3 + 2]!;
+    const [c0, c1] = wall.cols;
+    const [r0, r1] = wall.rows;
+    return x >= worldX(w, c0) && x <= worldX(w, c1) && z >= worldZ(h, r0) && z <= worldZ(h, r1);
+  };
+  return rebuilt(shape, (tri) => {
+    if (!tri.every(inside)) return [tri];
+    const ys = tri.map((v) => shape.p[v * 3 + 1]!);
+    // 整片都在矮牆上面、又不是牆頂的：高牆的上半截、窗、遮棚，拿掉
+    if (ys.every((y) => y >= LOW_WALL - 0.001 && y < wall.tall)) return [];
+    return [
+      tri.map((v) => {
+        const to = vertexOf(shape, v);
+        to[1] = to[1]! >= wall.tall ? to[1]! - wall.tall + LOW_WALL : Math.min(to[1]!, LOW_WALL);
+        return to;
+      }),
+    ];
+  });
+}
+
+/** 範圍裡地面以上的幾何裁掉；跨在邊界上的切開，外面那段留著 */
+function opened(shape: Shape, opening: Opening, w: number, h: number): Shape {
+  const [x0, x1] = opening.cols.map((c) => worldX(w, c));
+  return rebuilt(shape, (tri) => {
+    const thin = tri.every((v) => shape.p[v * 3]! >= x0! && shape.p[v * 3]! <= x1!);
+    if (!thin || tri.every((v) => shape.p[v * 3 + 1]! <= 0.04)) return [tri];
+    let polys = [tri.map((v) => vertexOf(shape, v))];
+    for (const [r0, r1] of opening.rows) {
+      const [z0, z1] = [worldZ(h, r0), worldZ(h, r1)];
+      polys = polys.flatMap((poly) => [clip(poly, z0, -1), clip(poly, z1, 1)]).filter((q) => q.length >= 3);
+    }
+    return polys.flatMap((poly) => poly.slice(2).map((v, k) => [poly[0]!, poly[k + 1]!, v]));
+  });
+}
+
 export class Theme {
   readonly kit: Kit;
   readonly people = PEOPLE;
@@ -760,10 +898,14 @@ export class Theme {
         }
       }
       const fade = shop.raw(`${z.node}_shade`);
+      const low = LOW_WALLS[id];
+      const gap = OPENINGS[id];
+      const open = (part: Shape): Shape => (gap ? opened(part, gap, w, h) : part);
+      const cut = (part: Shape): Shape => (low ? lowered(open(part), low, w, h) : open(part));
       return {
-        still: fuse(...still),
-        walls: shop.get(`${z.node}_walls`),
-        glass: shop.get(`${z.node}_glass`),
+        still: open(fuse(...still)),
+        walls: cut(shop.get(`${z.node}_walls`)),
+        glass: cut(shop.get(`${z.node}_glass`)),
         shade: fade
           ? {
               p: fade.p,
