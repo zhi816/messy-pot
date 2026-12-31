@@ -1,0 +1,187 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import dolls from '../../../assets/glb/characters/dolls.json' with { type: 'json' };
+import dining from '../../../assets/glb/dining/dining.json' with { type: 'json' };
+import guests from '../../../assets/glb/guests/guests.json' with { type: 'json' };
+import foods from '../../../assets/glb/ingredients/foods.json' with { type: 'json' };
+import manifest from '../../../assets/glb/manifest.json' with { type: 'json' };
+import tools from '../../../assets/glb/shops/tools.json' with { type: 'json' };
+import { hudBoxes } from '../../../src/client/play/model/bubbles.ts';
+import { cameraSafe } from '../../../src/client/play/model/hold.ts';
+import { standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
+import {
+  fitScreen,
+  project,
+  railHeight,
+  SHOP_LEVELS,
+  worldX,
+  worldZ,
+} from '../../../src/client/play/model/view.ts';
+import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
+import { Cast, type DollBook } from '../../../src/client/play/scene/cast.ts';
+import { type FoodBook, Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
+import type { Shape } from '../../../src/client/play/scene/shape.ts';
+import { type Book, type ShopPlan, type Sources, Theme } from '../../../src/client/play/scene/theme-model.ts';
+import { LEVELS } from '../../../src/shared/levels/index.ts';
+import { parseLevel } from '../../../src/shared/levels/parse.ts';
+import { isSoon } from '../../../src/shared/levels/release.ts';
+
+/**
+ * 問題 87、88：站在店外的客人，頭和上半身要整個看得到。
+ * 用遊戲組出來的店面模型，從鏡頭往每個站位打視線：不能被牆、櫃檯、裝潢擋住，
+ * 要在畫面內、在食譜欄上面、不被分數和時間牌蓋住。
+ */
+const read = async (path: string): Promise<Part[]> => {
+  const file = readFileSync(new URL(`../../../assets/glb/${path}`, import.meta.url));
+  const data = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer;
+  return partsOf((await glbLoader().parseAsync(data, '')).scene);
+};
+const json = (path: string) =>
+  JSON.parse(readFileSync(new URL(`../../../assets/glb/${path}`, import.meta.url), 'utf8'));
+
+/** 客人身上要看得到的點（公尺）：左右 ±0.17，從腰到頭頂 */
+const BODY = [0.3, 0.46, 0.64, 0.82].flatMap((y) => [-0.17, 0, 0.17].map((x) => [x, y] as const));
+const SCREENS = [
+  { w: 667, h: 325, u: 0.9 },
+  { w: 844, h: 390, u: 1.04 },
+] as const;
+const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
+
+type Vec = [number, number, number];
+/** 線段 from→to 有沒有穿過任何三角形（Möller–Trumbore） */
+function blocked(shapes: readonly Shape[], from: Vec, to: Vec): Vec | null {
+  const d: Vec = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  for (const s of shapes) {
+    for (let k = 0; k < s.i.length; k += 3) {
+      const [a, b, c] = [s.i[k]!, s.i[k + 1]!, s.i[k + 2]!];
+      const p = s.p;
+      const e1: Vec = [p[b * 3]! - p[a * 3]!, p[b * 3 + 1]! - p[a * 3 + 1]!, p[b * 3 + 2]! - p[a * 3 + 2]!];
+      const e2: Vec = [p[c * 3]! - p[a * 3]!, p[c * 3 + 1]! - p[a * 3 + 1]!, p[c * 3 + 2]! - p[a * 3 + 2]!];
+      const q: Vec = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]];
+      const det = e1[0] * q[0] + e1[1] * q[1] + e1[2] * q[2];
+      if (Math.abs(det) < 1e-12) continue;
+      const t: Vec = [from[0] - p[a * 3]!, from[1] - p[a * 3 + 1]!, from[2] - p[a * 3 + 2]!];
+      const u = (t[0] * q[0] + t[1] * q[1] + t[2] * q[2]) / det;
+      if (u < 0 || u > 1) continue;
+      const r: Vec = [t[1] * e1[2] - t[2] * e1[1], t[2] * e1[0] - t[0] * e1[2], t[0] * e1[1] - t[1] * e1[0]];
+      const v = (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / det;
+      if (v < 0 || u + v > 1) continue;
+      const along = (e2[0] * r[0] + e2[1] * r[1] + e2[2] * r[2]) / det;
+      if (along > 0.001 && along < 0.999)
+        return [from[0] + d[0] * along, from[1] + d[1] * along, from[2] + d[2] * along];
+    }
+  }
+  return null;
+}
+
+const [kitchen, items, oldGuests, shared, cast, hall, crowd, kitchenTools, tables] = await Promise.all(
+  [
+    'kitchen/kitchen-kit-lite.glb',
+    'ingredients/items.glb',
+    'guests/old-guests.glb',
+    'ingredients/foods-lite.glb',
+    'characters/dolls-lite.glb',
+    'dining/dining-lite.glb',
+    'guests/guests-lite.glb',
+    'shops/tools.glb',
+    'shops/tables-lite.glb',
+  ].map(read),
+);
+const kit = new Kit([
+  kitchen!,
+  items!,
+  oldGuests!,
+  manifest as unknown as Manifest,
+  { parts: shared!, book: foods as unknown as FoodBook },
+  new Cast({ parts: cast!, book: dolls as unknown as DollBook }),
+]);
+
+/** 這一關遊戲裡組出來的店面（和 theme.ts 用一樣的材料） */
+async function shopOf(id: string) {
+  const level = LEVELS.find((l) => l.id === id)!;
+  const raw = json(`shops/${id}.json`) as Book & { shops: Record<string, ShopPlan> };
+  const plan = raw.shops[id]!;
+  const sources = {
+    shop: { parts: await read(`shops/${id}-lite.glb`), book: raw },
+    dining: { parts: hall!, book: dining },
+    guests: { parts: crowd!, book: guests },
+    ...(plan.zones
+      ? { tables: { parts: tables!, book: json('shops/tables.json') } }
+      : { tools: { parts: kitchenTools!, book: tools } }),
+  } as unknown as Sources;
+  return { plan, model: new Theme(kit, id, plan, sources).build(level, parseLevel(level)) };
+}
+
+/** 有站位又有新店面的關卡。3-1～3-5 還鎖著、沒有店面模型，不在這裡 */
+const STANDS = LEVELS.filter((l) => (l.stand?.length ?? 0) > 0 && SHOP_LEVELS.has(l.id));
+
+/**
+ * 量到還被店面模型擋住、這次沒有改的站位（畫面座標的站位序號）。修好的人把那一行拿掉。
+ * 這裡只放過「被模型擋住」，出畫面、被食譜欄或牌子蓋住一樣會失敗
+ */
+const WAITING: Readonly<Record<string, readonly number[]>> = {
+  // 4-4 站位 4 腰部左側被一個約半公尺高的東西擋住 3/12 點，問題 87 之前就這樣
+  '4-4': [4],
+};
+
+describe('站在店外的客人看得到（問題 87、88）', () => {
+  it('沒有店面模型的站位關卡只有還沒開放的 3-x', () => {
+    const skipped = LEVELS.filter((l) => (l.stand?.length ?? 0) > 0 && !SHOP_LEVELS.has(l.id));
+    expect(skipped.filter((l) => !isSoon(l.id)).map((l) => l.id)).toEqual([]);
+  });
+
+  it.each(STANDS.map((l) => [l.id, l] as const))('%s 每個站位的頭和上半身', async (id, level) => {
+    const map = parseLevel(level);
+    const { w, h } = map.grid;
+    const { plan, model } = await shopOf(id);
+    const problems: string[] = [];
+    let seen = 0;
+    for (const rect of level.screens ?? [wholeMap(map)]) {
+      const stands = standsIn(level, rect);
+      if (stands.length === 0) continue;
+      // 分區的店：畫面 k 用 zones[k]（theme.build 已照 screens 排好）
+      const zone = model.zones[plan.zones ? (level.screens ?? []).indexOf(rect) : 0]!;
+      const solid = [zone.walls, zone.still];
+      for (const { w: width, h: height, u } of SCREENS) {
+        const { world } = fitScreen(
+          width,
+          height,
+          u,
+          cameraSafe(level, width, height, u, NONE),
+          [w, h],
+          rect,
+          stands,
+          SHOP_LEVELS.has(id),
+        );
+        const eye: Vec = [world.eye.x, world.eye.y, world.eye.z];
+        const huds = hudBoxes(width, u, NONE);
+        for (const { k, x, y } of stands) {
+          seen++;
+          const [gx, gz] = [worldX(w, x + rect[0]), worldZ(h, y + rect[1])];
+          const bad: Record<string, string[]> = {};
+          const note = (why: string, detail: string) => {
+            bad[why] ??= [];
+            bad[why].push(detail);
+          };
+          for (const [dx, up] of BODY) {
+            const at: Vec = [gx + dx, up, gz];
+            const p = project(world, ...at);
+            if (p.x < 0 || p.x > width || p.y < 0 || p.y > height - railHeight(u))
+              note('出畫面或被食譜欄蓋住', `${up}/${dx} 在畫面 ${p.x.toFixed(0)},${p.y.toFixed(0)}`);
+            if (huds.some((b) => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h))
+              note('被畫面上的牌子蓋住', `${up}/${dx}`);
+            const hit = blocked(solid, eye, at);
+            if (hit) note('被模型擋住', `${up}/${dx} 擋點 ${hit.map((v) => v.toFixed(2)).join(',')}`);
+          }
+          if (WAITING[id]?.includes(k)) delete bad['被模型擋住'];
+          for (const [why, list] of Object.entries(bad))
+            problems.push(
+              `${width}×${height} 站位 ${k} (${x},${y}) ${why} ${list.length}/${BODY.length} 點（高/偏 ${list[0]}；${list.at(-1)}）`,
+            );
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+    expect(problems).toEqual([]);
+  });
+});

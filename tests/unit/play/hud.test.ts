@@ -196,16 +196,20 @@ describe('教學提示', () => {
       const stairs = level.map.some((row) => row.includes('X'));
       const tool = stairs ? '樓梯' : '門墊';
       const short = ['1-4', '1-5', '1-6', '2-6'].includes(level.id);
+      // 1-4、2-5 整間一個模型，另一區看得到，直接點那邊走過去（問題 84）
+      const open = ['1-4', '2-5'].includes(level.id);
       expect(showsCoach(level), level.id).toBe(level.teach === true || dual || level.id in LESSONS);
-      expect(howTo(level).join('').includes(`點${tool}換區`), `${level.id} 今日菜單`).toBe(dual);
+      const menu = open ? '點另一邊換區' : `點${tool}換區`;
+      expect(howTo(level).join('').includes(menu), `${level.id} 今日菜單`).toBe(dual);
       if (dual) {
-        const pattern = short ? new RegExp(`^點${tool}去.+$`) : new RegExp(`^點${tool}去.+，兩區換著做$`);
+        const say = open ? '點.+那邊' : `點${tool}去.+`;
+        const pattern = short ? new RegExp(`^${say}$`) : new RegExp(`^${say}，兩區換著做$`);
         expect(at(level, 0), level.id).toMatch(pattern);
       } else if (!level.teach) expect(at(level, 0), level.id).toBeNull();
     }
     // 1-4、1-5、1-6、2-6 空間密集，改用短句避開時鐘、候位客人、工作站與玩家
-    expect(at(levelById('1-4')!, 0)).toBe('點門墊去內用');
-    expect(at(levelById('1-4')!, 1)).toBe('點門墊去廚房');
+    expect(at(levelById('1-4')!, 0)).toBe('點內用那邊');
+    expect(at(levelById('1-4')!, 1)).toBe('點廚房那邊');
     // 1-5、1-6、2-6 走樓梯換層，改提示「點樓梯」；其他雙畫面門墊關不變
     for (const id of ['1-5', '1-6', '2-6']) {
       const lv = levelById(id)!;

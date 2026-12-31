@@ -1,0 +1,560 @@
+{
+  "id": "1-5",
+  "venue": "alley-diner",
+  "index": 5,
+  "name": "樓中樓",
+  "size": [
+    16,
+    15
+  ],
+  "grid": [
+    "____#=###=######",
+    "##U#U,hth,hth,,U",
+    "#,,,,,,,,,,,,,,#",
+    "C,hhh,hh,hh,h,,#",
+    "R,ttt,tt,tt,t,,#",
+    "C,hhh,hh,hh,h,,L",
+    "R,,,,,,,,,,,,,,#",
+    "#VV########XXXX#",
+    "T..WBD.=,,,,,,,#",
+    "C......,,h,th,,U",
+    "5..CS..=,t,,h,H#",
+    "S......=,h,,t,H#",
+    "4..SC..,,,,,h,H#",
+    "S......=th,,,,H#",
+    "#1C2S3####L##E##"
+  ],
+  "crates": {
+    "1": "wonton",
+    "2": "scallion",
+    "3": "noodle",
+    "4": "rice",
+    "5": "braised-pork"
+  },
+  "spawns": [
+    [
+      5,
+      11
+    ],
+    [
+      11,
+      10
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      6,
+      2
+    ]
+  ],
+  "screens": [
+    [
+      0,
+      0,
+      16,
+      8
+    ],
+    [
+      0,
+      7,
+      16,
+      8
+    ]
+  ],
+  "doors": [
+    [
+      11,
+      7
+    ],
+    [
+      12,
+      7
+    ],
+    [
+      13,
+      7
+    ],
+    [
+      14,
+      7
+    ]
+  ],
+  "zones": [
+    {
+      "name": "1F",
+      "cell": [
+        13,
+        11
+      ]
+    },
+    {
+      "name": "2F",
+      "cell": [
+        11,
+        4
+      ]
+    }
+  ],
+  "features": {
+    "wash": true,
+    "fire": false
+  },
+  "teaches": "樓上樓下都有桌，帶位要決定往上還往下送。四人：一人樓下帶位、一人樓上收桌送冷盤、兩人樓下煮。差別：多了上下樓與菜梯。",
+  "floors": [
+    {
+      "name": "1F",
+      "screen": 1
+    },
+    {
+      "name": "2F",
+      "screen": 0
+    }
+  ],
+  "sharedSeam": {
+    "shared": "列 y=7",
+    "cells": [
+      {
+        "at": [
+          0,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          1,
+          7
+        ],
+        "symbol": "V",
+        "role": "送菜梯"
+      },
+      {
+        "at": [
+          2,
+          7
+        ],
+        "symbol": "V",
+        "role": "送菜梯"
+      },
+      {
+        "at": [
+          3,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          4,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          5,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          6,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          7,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          8,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          9,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          10,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      },
+      {
+        "at": [
+          11,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          12,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          13,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          14,
+          7
+        ],
+        "symbol": "X",
+        "role": "樓梯"
+      },
+      {
+        "at": [
+          15,
+          7
+        ],
+        "symbol": "#",
+        "role": "牆"
+      }
+    ]
+  },
+  "shape": "兩層樓：1F 左廚右小桌，2F 大桌為主，樓梯在右。2F 在上半、1F 在下半",
+  "drinks": {
+    "L": "winter-melon-tea"
+  },
+  "orderCycle": [
+    [
+      "winter-melon-tea"
+    ],
+    [
+      "wonton-soup"
+    ],
+    [
+      "cucumber-salad"
+    ],
+    [
+      "dry-noodles"
+    ],
+    [
+      "braised-pork-rice"
+    ],
+    [
+      "century-egg-tofu"
+    ]
+  ],
+  "menu": {
+    "max": 6
+  },
+  "tables": [
+    {
+      "kind": "long",
+      "at": [
+        2,
+        4
+      ],
+      "size": [
+        3,
+        1
+      ],
+      "seats": 6,
+      "floor": "2F"
+    },
+    {
+      "kind": "long",
+      "at": [
+        6,
+        4
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4,
+      "floor": "2F"
+    },
+    {
+      "kind": "long",
+      "at": [
+        9,
+        4
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "seats": 4,
+      "floor": "2F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        7,
+        1
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "2F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        11,
+        1
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "2F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        12,
+        4
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "2F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        9,
+        10
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "1F"
+    },
+    {
+      "kind": "round",
+      "at": [
+        12,
+        11
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 2,
+      "floor": "1F"
+    },
+    {
+      "kind": "solo",
+      "at": [
+        11,
+        9
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1,
+      "floor": "1F"
+    },
+    {
+      "kind": "solo",
+      "at": [
+        8,
+        13
+      ],
+      "size": [
+        1,
+        1
+      ],
+      "seats": 1,
+      "floor": "1F"
+    }
+  ],
+  "seating": {
+    "mode": "player",
+    "merge": false,
+    "host": [
+      [
+        14,
+        13
+      ],
+      [
+        14,
+        12
+      ],
+      [
+        14,
+        11
+      ],
+      [
+        14,
+        10
+      ]
+    ],
+    "groups": {
+      "1": 0.25,
+      "2": 0.4,
+      "4": 0.23,
+      "6": 0.12
+    },
+    "queueMax": 4,
+    "maxGroups": [
+      6,
+      9,
+      12,
+      14
+    ],
+    "fitTipBonus": 0.6,
+    "dirtyLocks": true,
+    "ordersPerTable": {
+      "1": [
+        1
+      ],
+      "2": [
+        1,
+        1,
+        2
+      ],
+      "4": [
+        2,
+        2,
+        3
+      ],
+      "6": [
+        3,
+        3,
+        4
+      ]
+    }
+  },
+  "stock": {
+    "start": 3,
+    "cap": 3,
+    "soloStart": 6,
+    "soloCap": 6,
+    "perBox": 3,
+    "pairs": [
+      {
+        "station": [
+          10,
+          14
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          15,
+          9
+        ]
+      },
+      {
+        "station": [
+          0,
+          6
+        ],
+        "item": "cucumber-salad",
+        "supply": [
+          2,
+          1
+        ]
+      },
+      {
+        "station": [
+          0,
+          4
+        ],
+        "item": "century-egg-tofu",
+        "supply": [
+          4,
+          1
+        ]
+      },
+      {
+        "station": [
+          15,
+          5
+        ],
+        "item": "winter-melon-tea",
+        "supply": [
+          15,
+          1
+        ]
+      }
+    ]
+  },
+  "soloRelief": true,
+  "sim": {
+    "levelSec": 240,
+    "arrivalIntervalSec": {
+      "1": 26,
+      "2": 16,
+      "3": 11.5,
+      "4": 8.5
+    },
+    "patienceSec": 115,
+    "eatSec": 65
+  },
+  "service": "table",
+  "stars": {
+    "1": {
+      "thresholds": [
+        150,
+        235,
+        330
+      ]
+    },
+    "2": {
+      "thresholds": [
+        225,
+        380,
+        575
+      ]
+    },
+    "3": {
+      "thresholds": [
+        390,
+        585,
+        845
+      ]
+    },
+    "4": {
+      "thresholds": [
+        535,
+        760,
+        1045
+      ]
+    }
+  }
+}

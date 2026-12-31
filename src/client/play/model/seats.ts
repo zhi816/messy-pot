@@ -1,7 +1,7 @@
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import type { Side } from './bubbles.ts';
 import { queueYaw, standFacingYaw } from './guests.ts';
-import { TILE, worldX, worldZ } from './view.ts';
+import { LEVEL_LOOK, type Look, TILE, worldX, worldZ } from './view.ts';
 
 /**
  * 客人在哪裡、菜放在哪裡。純計算，不碰 three.js。
@@ -76,13 +76,19 @@ export const wholeMap = (map: LevelMap): ScreenRect => [0, 0, map.grid.w, map.gr
 export const guestsBelow = (level: Pick<LevelDef, 'stand' | 'map'>): boolean =>
   (level.stand ?? []).some(([, y]) => y >= level.map.length);
 
-/** 這個畫面看得到的站位（以畫面左上角那一格為 0,0）。站在畫面的轉角外面不算 */
-export function standsIn(level: LevelDef, [ox, oy, w, h]: ScreenRect): { k: number; x: number; y: number }[] {
+/** 這個畫面看得到的站位（以畫面左上角那一格為 0,0）。站在畫面的轉角外面不算。look：這一關自己的鏡頭 */
+export function standsIn(
+  level: LevelDef,
+  [ox, oy, w, h]: ScreenRect,
+): { k: number; x: number; y: number; look?: Look }[] {
+  const look = LEVEL_LOOK[level.id];
   return (level.stand ?? []).flatMap(([sx, sy], k) => {
     const [x, y] = [sx - ox, sy - oy];
     const inX = x >= -0.5 && x <= w - 0.5;
     const inY = y >= -0.5 && y <= h - 0.5;
-    return (inX && y >= -1 && y <= h) || (inY && x >= -1 && x <= w) ? [{ k, x, y }] : [];
+    return (inX && y >= -1 && y <= h) || (inY && x >= -1 && x <= w)
+      ? [{ k, x, y, ...(look && { look }) }]
+      : [];
   });
 }
 

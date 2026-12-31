@@ -2,13 +2,16 @@
  * 問題 79：12 關每一區都要點得動。
  * 畫面上任何一點都有事做；每個可站格都點得到；每個工作檯點檯面中心就用它。
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cameraSafe } from '../../../src/client/play/model/hold.ts';
 import {
   createScreenLayout,
   isCellInScreen,
+  isCellShown,
   isStationInScreen,
   nearestStand,
+  shownRect,
   tapInScreen,
 } from '../../../src/client/play/model/screens.ts';
 import { standsIn } from '../../../src/client/play/model/seats.ts';
@@ -30,6 +33,10 @@ const SIZES = [
   [667, 325],
   [844, 390],
 ] as const;
+
+/** 店面檔有分區的才是分區建模 */
+const zoned = (id: string): boolean =>
+  (JSON.parse(readFileSync(`assets/glb/shops/${id}.json`, 'utf8')).shops[id].zones?.length ?? 0) > 1;
 
 function screensOf(id: string) {
   const level = levelById(id)!;
@@ -64,17 +71,18 @@ describe('點了一定有反應（問題 79）', () => {
       const wrong: string[] = [];
       for (const { zone, width, height, world } of views) {
         const where = `區${zone} ${width}`;
+        const shown = shownRect(layout, zone, zoned(id));
         for (let y = 3; y < height; y += 12)
           for (let x = 3; x < width; x += 12) {
             const at = { x, y };
-            const hit = tapInScreen(world, layout, zone, at);
+            const hit = tapInScreen(world, layout, zone, at, shown);
             if (hit) continue;
-            const cell = nearestStand(world, layout, zone, at);
+            const cell = nearestStand(world, layout, at, shown);
             if (
               cell === null ||
               grid.walk[cell] !== 1 ||
               layout.matSet.has(cell) ||
-              !isCellInScreen(layout, zone, cell)
+              !isCellShown(layout, shown, cell)
             )
               wrong.push(`${where} 畫面(${x},${y}) → ${cell}`);
           }
@@ -89,6 +97,7 @@ describe('點了一定有反應（問題 79）', () => {
                 layout,
                 zone,
                 project(world, worldX(grid.w, gx + dx), 0, worldZ(grid.h, gy + dy)),
+                shown,
               );
             let reach = 0;
             for (let i = -4; i <= 4; i++)
@@ -113,6 +122,7 @@ describe('點了一定有反應（問題 79）', () => {
             layout,
             zone,
             project(world, worldX(grid.w, s.x), TOP, worldZ(grid.h, s.y)),
+            shown,
           );
           if (hit?.do !== 'use' || hit.station !== s) wrong.push(`${where} ${s.kind}(${s.x},${s.y}) 點不到`);
         }

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { planBubbles } from '../../../src/client/play/model/bubble-plan.ts';
+import { BUBBLE, framed } from '../../../src/client/play/model/bubbles.ts';
+import { cameraSafe } from '../../../src/client/play/model/hold.ts';
 import { standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
 import {
   billSpots,
@@ -8,6 +11,8 @@ import {
   fitScreen,
   fitView,
   kitchenPad,
+  LEVEL_LOOK,
+  LOOK,
   ledgePad,
   lineOrder,
   pick,
@@ -95,6 +100,64 @@ describe.each(SCREENS)('鏡頭：$name', ({ w, h, u, cell }) => {
         else expect(hit).toEqual({ do: 'move', cell: c });
       }
     }
+  });
+});
+
+describe('2-1 自己的鏡頭（問題 88）', () => {
+  const level = levelById('2-1')!;
+  const map = parseLevel(level);
+  const stands = standsIn(level, wholeMap(map));
+  const size = [map.grid.w, map.grid.h] as const;
+
+  it('只有 2-1 換鏡頭，其他關照舊', () => {
+    expect(Object.keys(LEVEL_LOOK)).toEqual(['2-1']);
+    for (const other of LEVELS) {
+      if (other.id === '2-1') continue;
+      const m = parseLevel(other);
+      for (const rect of other.screens ?? [wholeMap(m)])
+        for (const s of standsIn(other, rect)) expect(s.look, other.id).toBeUndefined();
+    }
+  });
+
+  it.each([
+    [667, 325, 0.9],
+    [844, 390, 1.04],
+  ])('%d×%d 俯角高一點，兩側的牆比較直、每一排比較高，格子寬度縮不到 5%%', (w, h, u) => {
+    const fit = (seats: typeof stands) => fitKitchen(w, h, u, none, size, seats, true);
+    const before = fit(stands.map(({ x, y, k }) => ({ x, y, k })));
+    const after = fit(stands);
+    expect(before.pitch).toBe(LOOK.pitch);
+    expect(after.pitch).toBeGreaterThan(LOOK.pitch);
+    // 廚房最右邊一根直立的邊，在畫面上歪幾度
+    const lean = (v: typeof after) => {
+      const x = (size[0] / 2) * TILE;
+      const [low, high] = [project(v, x, 0, 0), project(v, x, wallShown(h), 0)];
+      return (Math.atan(Math.abs(high.x - low.x) / Math.abs(low.y - high.y)) * 180) / Math.PI;
+    };
+    expect(lean(after)).toBeLessThan(lean(before) * 0.7);
+    const rows = (v: typeof after) =>
+      project(v, 0, 0, worldZ(size[1], 0) + TILE / 2).y - project(v, 0, 0, worldZ(size[1], 0) - TILE / 2).y;
+    expect(rows(after)).toBeGreaterThan(rows(before) * 1.1);
+    expect(cellPixels(after)).toBeGreaterThan(cellPixels(before) * 0.95);
+  });
+
+  it.each([
+    [667, 325, 0.9],
+    [844, 390, 1.04],
+  ])('%d×%d 客人同時點餐時，訂單泡泡不蓋住任何客人的臉和上半身', (w, h, u) => {
+    // 和遊戲一樣：上面的牌子會蓋到工作站時，鏡頭往下讓
+    const view = fitKitchen(w, h, u, cameraSafe(level, w, h, u, none), size, stands, true);
+    const plan = planBubbles({ level, map, view, u, safe: none, rect: wholeMap(map) });
+    const bubbles = [...plan.orders.values()].map((b) => framed(b, BUBBLE.edge * u));
+    expect(bubbles.length).toBeGreaterThanOrEqual(stands.length);
+    const covered = stands.flatMap(({ k, x, y }) =>
+      [0.3, 0.46, 0.64, 0.82].flatMap((up) => {
+        const at = project(view, worldX(size[0], x), up, worldZ(size[1], y));
+        const on = bubbles.some((b) => at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h);
+        return on ? [`站位 ${k} 高 ${up}`] : [];
+      }),
+    );
+    expect(covered).toEqual([]);
   });
 });
 

@@ -11,6 +11,7 @@ import {
   resolveScreen,
   resolveTapCell,
   screenAfterReconnect,
+  shownRect,
   stepAcrossMat,
 } from '../../../src/client/play/model/screens.ts';
 import type { Json } from '../../../src/shared/entities.ts';
@@ -110,19 +111,21 @@ describe('雙畫面模型（model/screens.ts）', () => {
     expect(screenAfterReconnect(layout, { x: 15, y: 2 })).toBe(1);
   });
 
-  it('門墊不能停：點門墊回對面第一格且可走；點另一區回 null；共用排兩邊都看得到也點得到', () => {
+  it('門墊不能停：點門墊回對面第一格且可走；沒畫出來的另一層回 null；共用排兩邊都看得到也點得到', () => {
     const l16 = levelById('1-6')!;
     const map = parseLevel(l16);
     const layout = createScreenLayout(l16, map);
 
     const mat = cellOf(map.grid, 11, 7);
     expect(isDoorMat(layout, mat)).toBe(true);
+    // 1-6 兩層樓分區建模：看著某一層，只有那一層畫得出來
+    const floor = (screen: number) => shownRect(layout, screen, true);
     // 從 1F（1）點樓梯門墊 → 走到 2F 第一格（11, 6）
-    const toHall = resolveTapCell(layout, mat, 1);
+    const toHall = resolveTapCell(layout, mat, 1, floor(1));
     expect(toHall).toBe(cellOf(map.grid, 11, 6));
     expect(map.grid.walk[toHall!]).toBe(1);
     // 從 2F（0）點樓梯門墊 → 走到 1F 第一格（11, 8）
-    const toKitchen = resolveTapCell(layout, mat, 0);
+    const toKitchen = resolveTapCell(layout, mat, 0, floor(0));
     expect(toKitchen).toBe(cellOf(map.grid, 11, 8));
     expect(map.grid.walk[toKitchen!]).toBe(1);
 
@@ -131,9 +134,18 @@ describe('雙畫面模型（model/screens.ts）', () => {
     expect(isCellInScreen(layout, 0, sharedCounter)).toBe(true);
     expect(isCellInScreen(layout, 1, sharedCounter)).toBe(true);
 
-    // 另一區非共用排不可直接點
-    expect(resolveTapCell(layout, cellOf(map.grid, 6, 3), 1)).toBeNull();
-    expect(resolveTapCell(layout, cellOf(map.grid, 6, 10), 0)).toBeNull();
+    // 另一層沒畫出來，不可直接點
+    expect(resolveTapCell(layout, cellOf(map.grid, 6, 3), 1, floor(1))).toBeNull();
+    expect(resolveTapCell(layout, cellOf(map.grid, 6, 10), 0, floor(0))).toBeNull();
+
+    // 整間一個模型的雙畫面店（1-4）：另一區看得到，直接走過去（問題 84）
+    const l14 = levelById('1-4')!;
+    const map14 = parseLevel(l14);
+    const layout14 = createScreenLayout(l14, map14);
+    const hall = cellOf(map14.grid, 12, 3);
+    expect(resolveTapCell(layout14, hall, 0, shownRect(layout14, 0, false))).toBe(hall);
+    const cook = cellOf(map14.grid, 2, 3);
+    expect(resolveTapCell(layout14, cook, 1, shownRect(layout14, 1, false))).toBe(cook);
 
     // 3-6 點最近門墊並跨過去
     const l36 = levelById('3-6')!;
@@ -151,28 +163,32 @@ describe('雙畫面模型（model/screens.ts）', () => {
     const l16 = levelById('1-6')!;
     const map = parseLevel(l16);
     const layout = createScreenLayout(l16, map);
+    const floor = (screen: number) => shownRect(layout, screen, true);
     // 從 2F（0）點門墊前一格 (11,6) → 跨到 1F 第一格 (11,8)，不是只走到 (11,6)
-    expect(resolveTapCell(layout, cellOf(map.grid, 11, 6), 0)).toBe(cellOf(map.grid, 11, 8));
+    expect(resolveTapCell(layout, cellOf(map.grid, 11, 6), 0, floor(0))).toBe(cellOf(map.grid, 11, 8));
     // 從 1F（1）點門墊前一格 (11,8) → 跨回 2F 第一格 (11,6)
-    expect(resolveTapCell(layout, cellOf(map.grid, 11, 8), 1)).toBe(cellOf(map.grid, 11, 6));
+    expect(resolveTapCell(layout, cellOf(map.grid, 11, 8), 1, floor(1))).toBe(cellOf(map.grid, 11, 6));
     // 對面那一格不是自己這側的前一格，點不到
-    expect(resolveTapCell(layout, cellOf(map.grid, 11, 8), 0)).toBeNull();
-    expect(resolveTapCell(layout, cellOf(map.grid, 11, 6), 1)).toBeNull();
+    expect(resolveTapCell(layout, cellOf(map.grid, 11, 8), 0, floor(0))).toBeNull();
+    expect(resolveTapCell(layout, cellOf(map.grid, 11, 6), 1, floor(1))).toBeNull();
     // 不是門口前一格的普通地板照舊只走過去
-    expect(resolveTapCell(layout, cellOf(map.grid, 2, 6), 0)).toBe(cellOf(map.grid, 2, 6));
-    expect(resolveTapCell(layout, cellOf(map.grid, 2, 8), 1)).toBe(cellOf(map.grid, 2, 8));
+    expect(resolveTapCell(layout, cellOf(map.grid, 2, 6), 0, floor(0))).toBe(cellOf(map.grid, 2, 6));
+    expect(resolveTapCell(layout, cellOf(map.grid, 2, 8), 1, floor(1))).toBe(cellOf(map.grid, 2, 8));
     // 相鄰兩格樓梯 (12,7)、(13,7) 各自的前一格跨到各自對面
-    expect(resolveTapCell(layout, cellOf(map.grid, 12, 6), 0)).toBe(cellOf(map.grid, 12, 8));
-    expect(resolveTapCell(layout, cellOf(map.grid, 13, 8), 1)).toBe(cellOf(map.grid, 13, 6));
+    expect(resolveTapCell(layout, cellOf(map.grid, 12, 6), 0, floor(0))).toBe(cellOf(map.grid, 12, 8));
+    expect(resolveTapCell(layout, cellOf(map.grid, 13, 8), 1, floor(1))).toBe(cellOf(map.grid, 13, 6));
 
     // 3-6 左右兩區，門墊 (11,1)
     const l36 = levelById('3-6')!;
     const map36 = parseLevel(l36);
     const layout36 = createScreenLayout(l36, map36);
-    expect(resolveTapCell(layout36, cellOf(map36.grid, 10, 1), 0)).toBe(cellOf(map36.grid, 12, 1));
-    expect(resolveTapCell(layout36, cellOf(map36.grid, 12, 1), 1)).toBe(cellOf(map36.grid, 10, 1));
-    expect(resolveTapCell(layout36, cellOf(map36.grid, 12, 6), 0)).toBeNull();
-    expect(resolveTapCell(layout36, cellOf(map36.grid, 9, 1), 0)).toBe(cellOf(map36.grid, 9, 1));
+    const room = (screen: number) => shownRect(layout36, screen, true);
+    expect(resolveTapCell(layout36, cellOf(map36.grid, 10, 1), 0, room(0))).toBe(cellOf(map36.grid, 12, 1));
+    expect(resolveTapCell(layout36, cellOf(map36.grid, 12, 1), 1, room(1))).toBe(cellOf(map36.grid, 10, 1));
+    expect(resolveTapCell(layout36, cellOf(map36.grid, 12, 6), 0, room(0))).toBe(cellOf(map36.grid, 12, 6));
+    // 多畫的 3 格以外沒畫出來
+    expect(resolveTapCell(layout36, cellOf(map36.grid, 16, 3), 0, room(0))).toBeNull();
+    expect(resolveTapCell(layout36, cellOf(map36.grid, 9, 1), 0, room(0))).toBe(cellOf(map36.grid, 9, 1));
   });
 
   it('邊緣提示 offScreenAlerts：四種事件、同類合併、忽略共用排、自己被點名排最前', () => {
