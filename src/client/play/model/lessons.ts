@@ -247,8 +247,8 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
     if (takeout.length === 0) return null;
     const counters = s.map.stations.filter((st) => st.kind === 'serve');
     return takeout.some((o) => serves(s.chef.h, o.r))
-      ? step('外帶客人，點出餐口交給他', counters)
-      : step('窗口有外帶，做好點出餐口', counters);
+      ? step('點窗外客人，把餐交給他', counters)
+      : step('窗外客人要外帶，做好點他交餐', counters);
   },
 
   assemble: (s) => {

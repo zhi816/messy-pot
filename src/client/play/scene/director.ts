@@ -4,7 +4,7 @@ import { levelById } from '../../../shared/levels/index.ts';
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
 import type { GameEvent } from '../../../shared/protocol.ts';
-import type { ChefWire, StationWire } from '../../../shared/sim/types.ts';
+import type { ChefWire, OrderWire, StationWire } from '../../../shared/sim/types.ts';
 import { type GameAudio, KitchenCueTracker } from '../../audio/index.ts';
 import type { LinkState, Session } from '../../contract.ts';
 import { cameraSafe, holdBox, holdShape } from '../model/hold.ts';
@@ -24,6 +24,7 @@ import {
 import { hostGroupsOf, tableSeatInfos } from '../model/seating.ts';
 import { standsIn, wholeMap } from '../model/seats.ts';
 import { mayReveal, ShopLoader, type ShopState } from '../model/shop-load.ts';
+import { guestAt, guestStation, guestWins } from '../model/takeaway.ts';
 import {
   fitChefs,
   fitScreen,
@@ -275,6 +276,29 @@ export class Director {
     });
   }
 
+  /** 點到客人本人或他的泡泡：走去他那裡（外帶走到出餐口），不要當成點後面的地板（問題 86） */
+  private tapGuest(at: Point): boolean {
+    const s = this.scene;
+    if (s.kind !== 'kitchen' || !this.play || !this.view || !this.layout) return false;
+    const { map } = this.play;
+    const { entities } = s.session;
+    const under = tapInScreen(this.view, this.layout, this.screenIndex, at);
+    if (!guestWins(under?.do === 'use' ? under.station.kind : undefined)) return false;
+    const key = this.overlay.hitBubble(at);
+    // 訂單泡泡的鍵是 o<id>；結帳泡泡是 pay，客人在 n
+    const wireKey = key === 'pay' ? 'n' : key?.startsWith('o') ? key : null;
+    const order = wireKey ? (entities.get(wireKey) as unknown as OrderWire | undefined) : undefined;
+    const rect = this.layout.screens[this.screenIndex] ?? wholeMap(map);
+    const id = order
+      ? guestStation(s.level, map, order)
+      : key === null
+        ? guestAt(this.view, s.level, map, rect, entities, at)
+        : null;
+    if (!id) return false;
+    s.session.interact(id);
+    return true;
+  }
+
   /** 手指點在畫布上的一點（相對畫布左上角）。回傳有沒有點到東西 */
   tap(at: Point): boolean {
     const s = this.scene;
@@ -303,6 +327,7 @@ export class Director {
         return true;
       }
     }
+    if (this.selectedGroupId === null && this.tapGuest(at)) return true;
     if (!layout) return false;
     const hit = tapInScreen(this.view, layout, this.screenIndex, at);
     if (!hit) {

@@ -1,6 +1,6 @@
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import type { Side } from './bubbles.ts';
-import { standFacingYaw } from './guests.ts';
+import { queueYaw, standFacingYaw } from './guests.ts';
 import { TILE, worldX, worldZ } from './view.ts';
 
 /**
@@ -97,7 +97,7 @@ export function placesOf(level: LevelDef, map: LevelMap, rect: ScreenRect = whol
       return { id: s.id, x, y: at.y, z, ry: at.ry, toward: sideOf(at.ry) };
     });
   const standing = standsIn(level, rect).map(({ k, x, y }): Place => {
-    const ry = standFacingYaw(map, [x + ox, y + oy]);
+    const ry = (level.window ? queueYaw : standFacingYaw)(map, [x + ox, y + oy]);
     return { id: standId(k), x: worldX(w, x), y: 0, z: worldZ(h, y), ry, toward: outer(x, y, w, h) };
   });
   return [...sitting, ...standing];

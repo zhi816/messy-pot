@@ -349,6 +349,12 @@ export interface GameSummary {
 }
 
 const BACKDATE_TICKS = Math.floor(NET.backdateMaxMs / TICK_MS);
+/** 0 到 count-1 裡最前面的空位 */
+function firstFree(count: number, taken: ReadonlySet<number>): number | undefined {
+  for (let i = 0; i < count; i++) if (!taken.has(i)) return i;
+  return undefined;
+}
+
 /** 所有單都處理完後，留一點時間看完最後的金幣動畫再結束 */
 const WRAP_UP_TICKS = Math.round(2000 / TICK_MS);
 export class Game {
@@ -767,6 +773,7 @@ export class Game {
     this.stepShorthanded();
     this.stepCall();
     this.stepOrders();
+    this.closeUpQueue();
     this.stepBell();
     this.stepClock();
   }
@@ -2133,20 +2140,45 @@ export class Game {
     this.short[this.pace] = (this.short[this.pace] ?? 0) + ticks;
   }
 
-  /** 櫃檯關：離門最遠的空站位索引；先避開等結帳的客人，全滿才退回照舊不減少客人 */
+  /**
+   * 櫃檯關的空站位：有外帶窗口的關卡，站位表就是排隊順序（第一個在出餐口正前方），挑最前面的空位；
+   * 其他櫃檯關挑離門最遠的。先避開等結帳的客人，全滿才退回照舊不減少客人
+   */
   private freeStand(): number | undefined {
-    const { lane, stand } = this.level;
+    const { lane, stand, window } = this.level;
     if (!lane || !stand) return undefined;
+    const pick = (taken: ReadonlySet<number>): number | undefined =>
+      window?.length ? firstFree(stand.length, taken) : farthestFreeStand(lane, stand, taken);
     const used = new Set<number>();
     for (const o of this.orders) if (o.stand !== undefined) used.add(o.stand);
     for (const a of this.arrivals) if (a.stand !== undefined) used.add(a.stand);
     if (this.call?.stand !== undefined && !used.has(this.call.stand)) {
       const withCall = new Set(used);
       withCall.add(this.call.stand);
-      const preferred = farthestFreeStand(lane, stand, withCall);
+      const preferred = pick(withCall);
       if (preferred !== undefined) return preferred;
     }
-    return farthestFreeStand(lane, stand, used);
+    return pick(used);
+  }
+
+  /** 外帶排隊：前面的人走了，後面照原本順序往前補。等結帳的客人留在原地（問題 86） */
+  private closeUpQueue(): void {
+    const { window, stand } = this.level;
+    if (!window?.length || !stand) return;
+    const queue = [...this.orders, ...this.arrivals]
+      .filter((o): o is typeof o & { stand: number } => o.stand !== undefined)
+      .sort((a, b) => a.stand - b.stand || a.id - b.id);
+    const taken = new Set<number>();
+    if (this.call?.stand !== undefined) taken.add(this.call.stand);
+    for (const guest of queue) {
+      const next = firstFree(stand.length, taken);
+      if (next === undefined || next > guest.stand) {
+        taken.add(guest.stand);
+        continue;
+      }
+      guest.stand = next;
+      taken.add(next);
+    }
   }
 
   private get hasEntrance(): boolean {

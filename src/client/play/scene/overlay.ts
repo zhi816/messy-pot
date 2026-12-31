@@ -3,7 +3,7 @@ import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/le
 import type { Look } from '../../../shared/look.ts';
 import { recipeOf } from '../../../shared/recipes.ts';
 import { cookTicks, heatState, workDone } from '../../../shared/sim/cooking.ts';
-import type { BellWire, Process, StationWire } from '../../../shared/sim/types.ts';
+import type { BellWire, ChefWire, Process, StationWire } from '../../../shared/sim/types.ts';
 import {
   areaOf,
   aroundOf,
@@ -61,6 +61,7 @@ import {
 } from '../model/seating.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
 import { boardTops, bodyBox, leaderOf, placeHeld, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
+import { windowSigns } from '../model/takeaway.ts';
 import {
   cellPixels,
   type Insets,
@@ -253,6 +254,13 @@ export class Overlay {
   hitAlert(at: Point): boolean {
     return this.alertBoxes.some((b) => at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h);
   }
+  /** 點在哪一張單（或結帳）的泡泡上 */
+  hitBubble(at: Point): string | null {
+    for (const [key, { box }] of this.now) {
+      if (at.x >= box.x && at.x <= box.x + box.w && at.y >= box.y && at.y <= box.y + box.h) return key;
+    }
+    return null;
+  }
   /** 點在畫布上的座標是否落在候位客人（或頭上人數牌）上 */
   hitHostGroup(at: Point): number | null {
     return hitHostGroupBox(this.hostBadges, at);
@@ -300,6 +308,7 @@ export class Overlay {
       if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell, f);
     }
     this.drawMarks(f, rect);
+    this.drawWindows(f, rect);
     // 剛開工的客人還在走進來，坐好了泡泡才出來
     const orders = orderViews(f.entities, f.tick).filter(
       (o) =>
@@ -778,6 +787,25 @@ export class Overlay {
       c.lineWidth = 2.6 * f.u;
       c.strokeStyle = MARK;
       c.stroke();
+    }
+  }
+
+  /** 外帶窗口掛「外帶」牌；手上的東西有外帶客人在等，整格框起來寫「交這裡」（問題 86） */
+  private drawWindows(f: OverlayFrame, [ox, oy, rw, rh]: ScreenRect): void {
+    const chef = f.entities.get(`c${f.me}`) as unknown as ChefWire | undefined;
+    const signs = windowSigns(f.level, f.map, f.entities, chef?.h).filter(
+      ({ station: s }) => s.x >= ox && s.x <= ox + rw - 1 && s.y >= oy && s.y <= oy + rh - 1,
+    );
+    if (signs.length === 0) return;
+    this.drawMarks({ ...f, marks: signs.filter((w) => w.ready).map((w) => w.station) }, [ox, oy, rw, rh]);
+    const { w, h } = f.map.grid;
+    const { u } = f;
+    for (const { station: s, ready } of signs) {
+      const at = project(f.view, worldX(w, s.x), TOP, worldZ(h, s.y) + 0.34);
+      const text = ready ? '交這裡' : '外帶';
+      const [bw, bh] = [(ready ? 40 : 30) * u, 15 * u];
+      this.capsule(at.x, at.y, bw, bh, ready ? MARK : CREAM, INK);
+      this.text(text, at.x, at.y + 0.5 * u, 10 * u, INK);
     }
   }
 
