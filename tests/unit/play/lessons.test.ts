@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { COACH, coachParts, coachSlot } from '../../../src/client/play/model/coach.ts';
 import { howTo } from '../../../src/client/play/model/hud.ts';
 import { LESSONS, type LessonKey, learnedFrom, lessonStep } from '../../../src/client/play/model/lessons.ts';
+import { Q } from '../../../src/shared/config.ts';
 import type { Json } from '../../../src/shared/entities.ts';
 import { levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
+import { Terrain } from '../../../src/shared/levels/terrain.ts';
 import type { LevelDef } from '../../../src/shared/levels/types.ts';
+import { recipeOf } from '../../../src/shared/recipes.ts';
 import { play } from '../../helpers/play.ts';
 
 /** 每種新玩法在第一次出現的那一關要有教學，照實際做到哪一步講（問題 83） */
@@ -127,8 +130,34 @@ describe('新玩法教學（問題 83）', () => {
     ]);
     for (const s of map.stations) if (s.kind === 'supply') entities.set(s.id, { pair: s.stock!.pairIdx });
     const scene = { entities, level, map, me: 0, selected: null };
-    expect(lessonStep({ ...scene, learned: new Set() })?.text).toBe('飲料小菜賣完，要去搬箱子');
+    expect(lessonStep({ ...scene, learned: new Set() })?.text).toBe('賣完時，來搬箱子補貨');
     expect(lessonStep({ ...scene, learned: new Set<LessonKey>(['restock']) })).toBeNull();
+  });
+
+  it('送菜梯：要這道菜的客人在另一層才提示', () => {
+    const level = levelById('1-5')!;
+    const { map } = new Terrain(level);
+    const [first, second] = level.screens!;
+    const inside = ([x, y, w, h]: readonly [number, number, number, number], s: { x: number; y: number }) =>
+      s.x >= x && s.x < x + w && s.y >= y && s.y < y + h;
+    const chairOn = (screen: typeof first) =>
+      map.stations.find((s) => s.table !== undefined && s.kind !== 'box' && inside(screen!, s))!;
+    const [here, there] = [chairOn(first), chairOn(second)];
+    const dish = level.cycle.flat().find((id) => recipeOf(id).parts.length === 1)!;
+    const held = { t: 'food', p: recipeOf(dish).parts[0]! };
+    const said = (at: readonly string[], ask = false) => {
+      const entities = new Map<string, Json>([
+        ['c0', { x: here.x * Q, y: here.y * Q, h: held }],
+        ['g', { served: 0 }],
+        ...at.map((id, i): [string, Json] => [`o${i}`, { at: id, r: [dish], ...(ask ? { ask: 1 } : {}) }]),
+      ]);
+      return lessonStep({ entities, level, map, me: 0, selected: null, learned: new Set<LessonKey>() })?.text;
+    };
+    expect(said([there.id])).toBe('放上送菜梯');
+    expect(said([here.id]), '同一層的客人直接端過去').toBeUndefined();
+    expect(said([there.id, here.id]), '同一層也有人要').toBeUndefined();
+    expect(said([]), '沒有人要這道菜').toBeUndefined();
+    expect(said([there.id], true), '還沒點餐').toBeUndefined();
   });
 
   it('第一次補貨的那一關，今日菜單先講', () => {

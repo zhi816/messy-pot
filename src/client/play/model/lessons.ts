@@ -158,7 +158,7 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
     if (low) return step('快賣完了，去搬框起來的那箱', boxesFor(low[1].stk!.idx));
     if (s.board.served > 0) return null;
     return step(
-      '飲料小菜賣完，要去搬箱子',
+      '賣完時，來搬箱子補貨',
       s.wires.filter(([st]) => st.kind === 'supply').map(([st]) => st),
     );
   },
@@ -204,13 +204,17 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
       : null;
   },
 
-  dumbwaiter: (s) =>
-    finished(s.chef.h, s.level)
+  dumbwaiter: (s) => {
+    // 要這道菜的客人全在另一層才教；同一層有人要，直接端過去就好
+    const wanting = s.orders.filter((o) => !o.ask && o.at && serves(s.chef.h, o.r));
+    const across = chairs(s, wanting).every((c) => !together(s.level, s.chef, c.x, c.y));
+    return wanting.length > 0 && across
       ? step(
           '放上送菜梯',
           s.map.stations.filter((st) => st.kind === 'dumbwaiter'),
         )
-      : null,
+      : null;
+  },
 
   feast: (s) => {
     const waiting = [...s.entities]
