@@ -93,32 +93,41 @@ function Signal({ session }: { session: Session }) {
   );
 }
 
-/** 教學提示：放在這一關找好的空位，說完幾秒就淡掉，換下一步或卡住了才再出現。不擋點擊 */
-function Coach({ text, box }: { text: string | null; box: Box }) {
+/**
+ * 教學提示：放在這一關找好的空位，說完幾秒就淡掉，換下一步或卡住了才再出現。不擋點擊；
+ * 「點樓梯去2F」這種換樓層提示例外，按它就上下樓（問題 84）
+ */
+function Coach({ text, box, onTap }: { text: string | null; box: Box; onTap?: () => void }) {
   const said = useRef({ text, at: performance.now() });
   if (said.current.text !== text) said.current = { text, at: performance.now() };
   const on = text !== null && coachSeen((performance.now() - said.current.at) / 1000);
   // 淡掉的時候還要看得到剛才那一句
   const last = useRef('');
   if (text) last.current = text;
+  const style = { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` };
+  const words = (
+    <span>
+      {coachParts(last.current).map((clause) => (
+        <i key={clause.join('')}>
+          {clause.map((part, i) => (
+            <Fragment key={`${i}${part}`}>
+              {i > 0 && <wbr />}
+              {part}
+            </Fragment>
+          ))}
+        </i>
+      ))}
+    </span>
+  );
+  if (onTap)
+    return (
+      <button type="button" class={on ? 'coach go' : 'coach go off'} style={style} onClick={onTap}>
+        {words}
+      </button>
+    );
   return (
-    <p
-      class={on ? 'coach' : 'coach off'}
-      style={{ left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` }}
-      role="status"
-    >
-      <span>
-        {coachParts(last.current).map((clause) => (
-          <i key={clause.join('')}>
-            {clause.map((part, i) => (
-              <Fragment key={`${i}${part}`}>
-                {i > 0 && <wbr />}
-                {part}
-              </Fragment>
-            ))}
-          </i>
-        ))}
-      </span>
+    <p class={on ? 'coach' : 'coach off'} style={style} role="status">
+      {words}
     </p>
   );
 }
@@ -260,7 +269,13 @@ export function Hud({ store, session, room }: Props) {
       <p class="spoken" role="status">
         {call?.seat === me ? '客人叫你收錢' : call?.seat === null ? '客人等著結帳，誰都可以收' : ''}
       </p>
-      {showsCoach(level) && <Coach text={coach} box={inHud(coachSlot(level, w, h, u, safe), safe)} />}
+      {showsCoach(level) && (
+        <Coach
+          text={coach}
+          box={inHud(coachSlot(level, w, h, u, safe), safe)}
+          onTap={coach?.startsWith('點樓梯') ? () => store.director.crossOver() : undefined}
+        />
+      )}
       <div class="news">
         {link === 'reconnecting' && <p class="bad">重新連線中，朋友會先繼續玩…</p>}
         {board?.half && level.change && (
