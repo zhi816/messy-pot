@@ -43,6 +43,7 @@ import {
   orderViews,
   showsCoach,
 } from '../model/hud.ts';
+import type { Mark } from '../model/lessons.ts';
 import { seatColor } from '../model/looks.ts';
 import { type PartySignView, type PartySpotCache, partySignViews } from '../model/party.ts';
 import { COIN, facePic, warePic } from '../model/pictures.ts';
@@ -155,6 +156,8 @@ export interface OverlayFrame {
   away?: ReadonlyMap<string, Walker>;
   /** 自己目前選取的候位組 ID（只有自己看得到，不送給別人） */
   selectedGroupId?: number | null;
+  /** 教學要框起來的格子（問題 83） */
+  marks?: readonly Mark[];
 }
 
 /** 上緣中間那一條字：等下一關的人看到還剩多久，教學關看到下一步 */
@@ -164,6 +167,9 @@ const topNotes = ({ waits, u, safe }: OverlayFrame, width: number): Box[] =>
 /** 教學提示的框（model/coach.ts 挑的，本來就避開客人的泡泡）：名牌和喊話也讓開 */
 const coachNotes = ({ waits, level, u, safe }: OverlayFrame, { width, height }: View): Box[] =>
   !waits && showsCoach(level) ? [coachSlot(level, width, height, u, safe)] : [];
+
+/** 教學框選的顏色 */
+const MARK = '#ffd34d';
 
 /** 剛送到的菜保留綠勾幾秒後再從泡泡移出（問題 67） */
 const DONE_FLASH_SEC = 0.6;
@@ -291,6 +297,7 @@ export class Overlay {
       const wire = f.entities.get(s.id) as StationWire | undefined;
       if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell, f);
     }
+    this.drawMarks(f, rect);
     // 剛開工的客人還在走進來，坐好了泡泡才出來
     const orders = orderViews(f.entities, f.tick).filter(
       (o) =>
@@ -720,6 +727,37 @@ export class Overlay {
       const size = 24 * u;
       this.capsule(head.x, head.y - 16 * u, size + 6 * u, size, CREAM, urgent ? MOOD.red : MOOD.green);
       this.picture(s.r, head.x, head.y - 16 * u, 20 * u, 20 * u);
+    }
+  }
+
+  /** 教學框選：一圈會呼吸的黃框，只畫框不蓋住東西（問題 83） */
+  private drawMarks(f: OverlayFrame, [ox, oy, rw, rh]: ScreenRect): void {
+    const { c } = this;
+    const { w, h } = f.map.grid;
+    const half = (TILE / 2) * (0.92 + 0.06 * Math.sin(this.t * 5));
+    for (const m of f.marks ?? []) {
+      if (m.x < ox || m.x > ox + rw - 1 || m.y < oy || m.y > oy + rh - 1) continue;
+      const [x, z] = [worldX(w, m.x), worldZ(h, m.y)];
+      const height = m.floor ? 0.03 : TOP;
+      const corners = [
+        [-half, -half],
+        [half, -half],
+        [half, half],
+        [-half, half],
+      ].map(([dx, dz]) => project(f.view, x + dx!, height, z + dz!));
+      c.beginPath();
+      for (const [i, p] of corners.entries()) {
+        if (i === 0) c.moveTo(p.x, p.y);
+        else c.lineTo(p.x, p.y);
+      }
+      c.closePath();
+      c.lineJoin = 'round';
+      c.lineWidth = 5 * f.u;
+      c.strokeStyle = INK;
+      c.stroke();
+      c.lineWidth = 2.6 * f.u;
+      c.strokeStyle = MARK;
+      c.stroke();
     }
   }
 

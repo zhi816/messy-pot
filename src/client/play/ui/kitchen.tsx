@@ -137,7 +137,8 @@ export function Hud({ store, session, room }: Props) {
   const call = callView(entities, tick);
   const chef = entities.get(`c${me}`) as unknown as ChefWire | undefined;
   const held = chef?.h;
-  const coach = coachLine(entities, level, me);
+  // 新玩法的步驟比開局的換區提示優先（問題 83）
+  const coach = store.director.lesson()?.text ?? coachLine(entities, level, me);
   const link = session.link.value;
   const menu = menuOf(level);
   const look = room.seats.find((s) => s.i === me)?.look;

@@ -20,6 +20,7 @@ import {
   toastOf,
   wareName,
 } from '../../../src/client/play/model/hud.ts';
+import { LESSONS } from '../../../src/client/play/model/lessons.ts';
 import type { Json } from '../../../src/shared/entities.ts';
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { RELEASE } from '../../../src/shared/levels/release.ts';
@@ -195,7 +196,7 @@ describe('教學提示', () => {
       const stairs = level.map.some((row) => row.includes('X'));
       const tool = stairs ? '樓梯' : '門墊';
       const short = ['1-4', '1-5', '1-6', '2-6'].includes(level.id);
-      expect(showsCoach(level), level.id).toBe(level.teach === true || dual);
+      expect(showsCoach(level), level.id).toBe(level.teach === true || dual || level.id in LESSONS);
       expect(howTo(level).join('').includes(`點${tool}換區`), `${level.id} 今日菜單`).toBe(dual);
       if (dual) {
         const pattern = short ? new RegExp(`^點${tool}去.+$`) : new RegExp(`^點${tool}去.+，兩區換著做$`);

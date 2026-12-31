@@ -9,6 +9,7 @@ import { type GameAudio, KitchenCueTracker } from '../../audio/index.ts';
 import type { LinkState, Session } from '../../contract.ts';
 import { cameraSafe, holdBox, holdShape } from '../model/hold.ts';
 import { floatOf } from '../model/hud.ts';
+import { type Lesson, type LessonKey, learnedFrom, lessonStep } from '../model/lessons.ts';
 import { COIN, heldPic, layOut, levelPics, PhotoQueue, photoSize } from '../model/pictures.ts';
 import {
   createScreenLayout,
@@ -137,6 +138,8 @@ export class Director {
   private prevLink: LinkState | null = null;
   /** 本機帶位選取的候位組 ID（不送給別人） */
   private selectedGroupId: number | null = null;
+  /** 這次開著遊戲、自己親手做過的玩法：教學不再講（問題 83） */
+  private readonly learned = new Set<LessonKey>();
   private readonly pictures = new Map<string, HTMLImageElement>();
   private readonly queue = new PhotoQueue();
   /** 食物和工具的小圖是用哪間店拍的；'' 是沒有新店面的樣子 */
@@ -256,6 +259,20 @@ export class Director {
       this.view = world;
       this.stage.look(world, Math.hypot(grid.w, grid.h) * 0.42);
     }
+  }
+
+  /** 現在該教哪一步（問題 83）；畫面上的提示字和框選都看這個 */
+  lesson(): Lesson | null {
+    const s = this.scene;
+    if (s.kind !== 'kitchen' || !this.play || waits(s.session)) return null;
+    return lessonStep({
+      entities: s.session.entities,
+      level: s.level,
+      map: this.play.map,
+      me: s.session.me.peek(),
+      learned: this.learned,
+      selected: this.selectedGroupId,
+    });
   }
 
   /** 手指點在畫布上的一點（相對畫布左上角）。回傳有沒有點到東西 */
@@ -588,6 +605,8 @@ export class Director {
     if (!play || !this.playing) return;
     const s = e.id ? play.map.byId.get(e.id) : undefined;
     this.cues.noteEvent(e);
+    const known = learnedFrom(e, s, this.playing.session.me.peek(), play.level);
+    if (known) this.learned.add(known);
     this.audio.event(e, this.playing.session.me.peek(), {
       ...(s ? { stationKind: s.kind, ...(s.item ? { stationItem: s.item } : {}) } : {}),
       container: play.level.container,
@@ -707,6 +726,7 @@ export class Director {
       hold,
       away: play.awayGuests,
       selectedGroupId: this.selectedGroupId,
+      marks: this.lesson()?.marks ?? [],
       level: s.level,
       map: play.map,
       entities,

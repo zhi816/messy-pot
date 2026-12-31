@@ -5,6 +5,7 @@ import { BUBBLE, cover, faceOf, framed, hudBoxes } from '../../../src/client/pla
 import { COACH, coachParts, coachScene, coachSlot } from '../../../src/client/play/model/coach.ts';
 import { alertPlaces } from '../../../src/client/play/model/hints.ts';
 import { bellBarBox, cameraSafe, holdKeep } from '../../../src/client/play/model/hold.ts';
+import { LESSONS } from '../../../src/client/play/model/lessons.ts';
 import { createScreenLayout } from '../../../src/client/play/model/screens.ts';
 import { layoutHostBadges } from '../../../src/client/play/model/seating.ts';
 import { standsIn } from '../../../src/client/play/model/seats.ts';
@@ -31,7 +32,8 @@ const SCREENS = [
   [844, 390, { top: 0, right: 0, bottom: 0, left: 24 }],
 ] as const;
 /** 鎖著、還是舊店面的 3-3 四位客人擠在最上面一排，等它換新店面時一起排 */
-const teaching = LEVELS.filter((l) => l.teach && l.id !== '3-3');
+/** 有新玩法教學的單畫面關也會出提示框（問題 83） */
+const teaching = LEVELS.filter((l) => (l.teach || (l.id in LESSONS && !l.screens)) && l.id !== '3-3');
 
 describe('教學提示自己找空的地方（試玩問題 4）', () => {
   it.each(teaching.map((l) => [l.id, l] as const))(
