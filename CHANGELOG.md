@@ -3,6 +3,10 @@
 > 摘要：記錄每個版本的重要改動，格式依 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依 [語意化版本](https://semver.org/lang/zh-TW/)。
 
 ## [Unreleased]
+### Added
+- 店面建模腳本和共用工具收進 `art/blender/`（來源和版本選擇見 [art/blender/README.md](art/blender/README.md)）；新增 `compare_live.py` 對照線上模型。不改任何 GLB 和遊戲程式
+- 新增做店面的做法（`.claude/skills/shop-modeling`）、[程式寫法](docs/tech/CODE_STYLE.md)、[重構清單](docs/tech/REFACTOR_PLAN.md)；更新 [3D 分工](docs/art/MODELLING_TEAM.md)
+
 ### Changed
 - 接入 12 間重設計新店面（`1-1`～`1-6`、`2-1`～`2-5` 取自 `df565b6`，`2-6` 取自花盆修正版 `e59d8ff`）並重拍選關縮圖；依宇決定調高 `SHOP_EACH` 至 250 KB（合計上限維持 3 MB，[ADR-0062](docs/decisions/0062-shop-glb-size-budget.md)）；`REDESIGN_SHOPS` 下載失敗時退回簡單畫面不卡「再試一次」
 - `2-2` 3 人出客間隔調為 `5.4s`、外帶窗耐心調為 `70s`，重算星線 `[235, 520, 940]`；`2-6` 4 人出客間隔調為 `8.6s`，重算星線 `[310, 640, 1175]`；`2-3`、`2-4` 外帶站位拉開至間隔 ≥1.5 格並移除泡泡測試例外；`1-5`、`1-6`、`2-6` 換區提示與今日菜單「點門墊」改為「點樓梯」
