@@ -13,12 +13,12 @@ import { COIN, heldPic, layOut, levelPics, PhotoQueue, photoSize } from '../mode
 import {
   createScreenLayout,
   crossViaNearestMat,
-  isStationInScreen,
+  nearestStand,
   offScreenAlerts,
   resolveScreen,
-  resolveTapCell,
   type ScreenLayout,
   screenAfterReconnect,
+  tapInScreen,
 } from '../model/screens.ts';
 import { hostGroupsOf, tableSeatInfos } from '../model/seating.ts';
 import { standsIn, wholeMap } from '../model/seats.ts';
@@ -30,7 +30,6 @@ import {
   LINE_UP,
   PEOPLE,
   type Point,
-  pick,
   project,
   REDESIGN_SHOPS,
   SHOP_LEVELS,
@@ -287,10 +286,24 @@ export class Director {
         return true;
       }
     }
-    const hit = pick(this.view, this.play.map, at, layout?.doorTapSet);
+    if (!layout) return false;
+    const hit = tapInScreen(this.view, layout, this.screenIndex, at);
     if (!hit) {
-      this.selectedGroupId = null;
-      return false;
+      // 選了客人又點空白：只取消選取
+      if (this.selectedGroupId !== null) {
+        this.selectedGroupId = null;
+        return false;
+      }
+      // 其他情況一定要有反應：走到最近能站的地方（問題 79）
+      const cell = nearestStand(this.view, layout, this.screenIndex, at);
+      if (cell === null) return false;
+      const me = s.session.me.peek();
+      const mine = s.session.chefs().find((c) => c.seat === me);
+      // 本來就站在那裡：不再送一次，免得打斷手上在做的事
+      const there = mine && !mine.moving && cellOf(grid, Math.round(mine.x), Math.round(mine.y)) === cell;
+      if (!there) s.session.moveTo(cell);
+      this.play.tapped(cell);
+      return true;
     }
     if (s.level.seating?.mode === 'player' && this.selectedGroupId !== null) {
       const gid = this.selectedGroupId;
@@ -320,14 +333,10 @@ export class Director {
       }
       this.selectedGroupId = null;
     }
-    if (hit.do === 'use') {
-      if (layout?.split && !isStationInScreen(layout, this.screenIndex, hit.station)) return false;
-      s.session.interact(hit.station.id);
-    } else {
-      const dest = layout ? resolveTapCell(layout, hit.cell, this.screenIndex) : hit.cell;
-      if (dest === null) return false;
-      s.session.moveTo(dest);
-      this.play.tapped(dest);
+    if (hit.do === 'use') s.session.interact(hit.station.id);
+    else {
+      s.session.moveTo(hit.cell);
+      this.play.tapped(hit.cell);
     }
     return true;
   }

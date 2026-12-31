@@ -96,6 +96,11 @@
 | 73 | 湯類與滷肉飯改碗、碗維持盤子 0.75～0.85 倍且要洗 | `tests/unit/play/container-scale.test.ts`、`tests/unit/redesign-basic.test.ts` | 全關卡檢查手拿與檯面 `bowl` 寬度為同場合盤子 0.75～0.85 倍、1-1/1-2/要洗關卡碗數守恆 | 已守（已合併 mac/browser-test，等上線，真手機未試） |
 | 74 | 出餐後用碗裝的菜被還成盤子，無水槽關卡最後拿不到碗 | `tests/unit/redesign-basic.test.ts` | 1-1、1-2 連續出 20 碗餛飩湯驗證碗總數守恆且盤數不增加；要洗關卡驗證碗出餐後經 `returningBowls` → `toSink(1, 1)` 進 `dirtyBowls` 並正確 save/load | 已守（已合併 mac/browser-test，等上線） |
 | 75 | 雙畫面關換區提示擋住時鐘、候位客人、泡泡、工作站與玩家 | `tests/unit/play/coach.test.ts`、`tests/unit/play/hud.test.ts` | 10 個雙畫面關 × 852×393／844×390／667×325 獨立用 `local`／`world` 嚴驗時間分數按鈕、客人、泡泡、出生點與 1～3 顆邊緣提示為 0；`1-4`～`1-6`、`2-5`、`2-6` 零例外 | 已守（已合併 mac/browser-test，等上線，真手機未試） |
+| 76 | 1-4～1-6 某一區、某一層非常卡（盤子擺位每格畫面重算） | `tests/unit/play/plates-cache.test.ts` | 整桌點菜關重複排場景不再重算盤位 | 已守（真 iPhone 未量） |
+| 77 | 1-2、1-6、2-3、2-4 的牆擋住地板、角色和工作檯 | `tests/unit/play/shop-walls.test.ts` | 12 關每個可站格、工作檯、椅子打視線，667×325／844×390 | 已守 |
+| 78 | 2-3、2-4 角色走路穿過隔牆 | `tests/unit/play/shop-walls.test.ts` | 12 關相鄰可站格之間沒有東西（樓梯除外） | 已守 |
+| 79 | 畫面很多地方點了沒反應；點椅子後面的地板變成點椅子 | `tests/unit/play/taps.test.ts` | 12 關每一區全畫面點擊、每個可站格與工作檯，667×325／844×390 | 已守（真 iPhone 未試） |
+| 80 | 前角木柱、2-4 店外深灰空地、金幣牌蓋住隔壁區爐台 |  | 無 | 待補：外觀問題，等宇和 Claude 決定要不要改模型或版面，改了再補測試 |
 
 ## 情境覆蓋總覽
 

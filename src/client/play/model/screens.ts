@@ -13,6 +13,7 @@ import type {
   Process,
   StationWire,
 } from '../../../shared/sim/types.ts';
+import { type Point, pick, type Tap, TILE, unproject, type View } from './view.ts';
 
 /**
  * 大場地雙畫面切換與邊緣提示的純數學模型（ADR-0043、ENTRANCE.md §2.8、UI_LAYOUT.md §3.2）。
@@ -323,6 +324,37 @@ export function resolveTapCell(
   if (mat !== null) return stepAcrossMat(layout, mat, currentScreen);
   if (!isCellInScreen(layout, currentScreen, tappedCell)) return null;
   return tappedCell;
+}
+
+/** 點下去要做的事，只算目前這一區的；點到牆、店外或另一區回 null */
+export function tapInScreen(v: View, layout: ScreenLayout, screen: number, at: Point): Tap {
+  const hit = pick(v, layout.map, at, layout.doorTapSet);
+  if (!hit) return null;
+  if (hit.do === 'use') return isStationInScreen(layout, screen, hit.station) ? hit : null;
+  const cell = resolveTapCell(layout, hit.cell, screen);
+  return cell === null ? null : { do: 'move', cell };
+}
+
+/**
+ * 點在不能站的地方：走到目前這一區裡離手指最近的可站格（問題 79）。
+ * 門墊不算，手指點歪才不會換區。
+ */
+export function nearestStand(v: View, layout: ScreenLayout, screen: number, at: Point): number | null {
+  const { grid } = layout.map;
+  const floor = unproject(v, at, 0);
+  const col = floor.x / TILE + (grid.w - 1) / 2;
+  const row = floor.z / TILE + (grid.h - 1) / 2;
+  let best: number | null = null;
+  let nearest = Number.POSITIVE_INFINITY;
+  for (let c = 0; c < grid.walk.length; c++) {
+    if (grid.walk[c] !== 1 || layout.matSet.has(c) || !isCellInScreen(layout, screen, c)) continue;
+    const d = Math.hypot(cellX(grid, c) - col, cellY(grid, c) - row);
+    if (d < nearest) {
+      nearest = d;
+      best = c;
+    }
+  }
+  return best;
 }
 
 /** 離指定格子最近的門墊（曼哈頓距離） */

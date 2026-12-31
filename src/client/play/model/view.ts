@@ -315,6 +315,12 @@ export const cellPixels = (v: View): number =>
 const NO_MATS: ReadonlySet<number> = new Set();
 /** 檯面中心往後超過這麼多格的那一段讓給門墊：兩邊都還有六成以上點得到 */
 const MAT_SHARE = 0.16;
+/**
+ * 椅子、桌子、垃圾桶比一格小，後面那格地板的正中央在檯面高度上卻落在它們身上。
+ * 檯面中心往後超過這麼多格的那一段讓給地板，坐著的客人身體還是點得到（問題 79）
+ */
+const LOW_SHARE = 0.24;
+const LOW_KINDS: ReadonlySet<Station['kind']> = new Set(['chair', 'table', 'trash']);
 export type Tap = { do: 'move'; cell: number } | { do: 'use'; station: Station } | null;
 
 /**
@@ -339,8 +345,14 @@ export function pick(v: View, map: LevelMap, at: Point, mats: ReadonlySet<number
   const floor = spot(0);
   const station = map.byCell.get(cell(top)) ?? map.byCell.get(cell(floor));
   const ground = cell(floor);
-  if (station && !(mats.has(ground) && station.y - top.row > MAT_SHARE)) return { do: 'use', station };
-  if (ground >= 0 && grid.walk[ground]) return { do: 'move', cell: ground };
+  const walk = ground >= 0 && grid.walk[ground] === 1;
+  const share = mats.has(ground)
+    ? MAT_SHARE
+    : station && walk && LOW_KINDS.has(station.kind)
+      ? LOW_SHARE
+      : null;
+  if (station && !(share !== null && station.y - top.row > share)) return { do: 'use', station };
+  if (walk) return { do: 'move', cell: ground };
 
   let best: Tap = null;
   let nearest = 0.95;
