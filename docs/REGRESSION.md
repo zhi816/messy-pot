@@ -105,7 +105,7 @@
 | 82 | 補貨泡泡和份數牌只有顏色圓點 | `tests/unit/play/restock-tags.test.ts` | 兩種尺寸畫 1-2～1-6：每個補貨檯和份數牌都畫出自己那一樣的小圖、牌子整個在畫面內、份數牌彼此不碰、小圖不壓數字、泡泡蓋住箱子不到兩成；小黃瓜小圖大部分是綠的；皮蛋豆腐看得到皮蛋。小圖好不好認只能看畫面 | 已守（未合併、未部署，真手機未試） |
 | 83 | 新玩法沒有教學 | `tests/unit/play/lessons.test.ts`、`tests/unit/play/coach.test.ts` | 每項教在第一次出現的關卡；機器人實際玩一局每步都出現、事件算學會；提示框不蓋東西 | 已守（真 iPhone 未試） |
 | 84 | 點另一區的東西（`claude/tap-other-zone` 處理中） |  | 無 | 待補：另一條分支正在修，合併時換成它的那一列 |
-| 85 | 帶位不用走路，上下樓、兩區不合理 | `tests/unit/escort.test.ts`、`tests/server/seating-1-4.test.ts`、`tests/unit/net/escort-weak.test.ts` | 遠了拒絕、走到才跟、一人一組、搶同一組或同一桌、取消／斷線／離開放回、耐心用完、名額保留、上下樓與兩區、辦桌、1-4～1-6 每張桌子、存檔與重連一致、差／很差網路下兩支手機一致 | 已守（未合併、未部署，真手機未試） |
+| 85 | 帶位不用走路，上下樓、兩區不合理 | `tests/unit/escort.test.ts`、`tests/server/seating-1-4.test.ts`、`tests/unit/net/escort-weak.test.ts`、`tests/unit/play/seat-prompt-tags.test.ts` | 入座提示不蓋隊友名牌、遠了拒絕、走到才跟、一人一組、搶同一組或同一桌、取消／斷線／離開放回、耐心用完、名額保留、上下樓與兩區、辦桌、1-4～1-6 每張桌子、存檔與重連一致、差／很差網路下兩支手機一致 | 已守（未合併、未部署，真手機未試） |
 
 ## 情境覆蓋總覽
 

@@ -216,6 +216,8 @@ export class Overlay {
   private alertBoxes: Box[] = [];
   /** 候位客人人數牌與互不重疊的點擊熱區 */
   private seatPrompts: { tid: number; box: Box }[] = [];
+  /** 畫出來的帶位提示（含「先收碗盤」「坐不下」）：名牌、手持物和喊話讓開 */
+  private promptBoxes: Box[] = [];
   private hostBadges: HostBadgeLayout[] = [];
   /** 大桌預告牌子與快取位置（跟著 arrange 的 key 重算） */
   private partySigns: readonly PartySignView[] = [];
@@ -286,6 +288,7 @@ export class Overlay {
     this.alertBoxes = [];
     this.hostBadges = [];
     this.seatPrompts = [];
+    this.promptBoxes = [];
     this.partySigns = [];
     this.partySpots.clear();
     this.c.setTransform(1, 0, 0, 1, 0, 0);
@@ -297,6 +300,7 @@ export class Overlay {
     this.alertBoxes = [];
     this.hostBadges = [];
     this.seatPrompts = [];
+    this.promptBoxes = [];
     const { w, h } = f.map.grid;
     const rect = f.rect ?? wholeMap(f.map);
     const [ox, oy, rw, rh] = rect;
@@ -496,9 +500,13 @@ export class Overlay {
       c.globalAlpha = info.highlight === 'dim' ? 0.72 : 1;
       this.capsule(midX, by, bw, bh, tagFill, tagColor);
       this.text(label, midX + icon / 2, by + 0.5 * u, size, tagColor);
-      if (prompt) this.promptIcon(prompt[0], midX - bw / 2 + 7 * u + icon / 2 - 2 * u, by, 4 * u, tagColor);
+      const box = { x: midX - bw / 2, y: by - bh / 2, w: bw, h: bh };
+      if (prompt) {
+        this.promptIcon(prompt[0], box.x + 7 * u + icon / 2 - 2 * u, by, 4 * u, tagColor);
+        this.promptBoxes.push(box);
+      }
       if (info.highlight === 'exact' || info.highlight === 'fit') {
-        this.seatPrompts.push({ tid: info.tid, box: { x: midX - bw / 2, y: by - bh / 2, w: bw, h: bh } });
+        this.seatPrompts.push({ tid: info.tid, box });
       }
       c.restore();
     }
@@ -1555,6 +1563,7 @@ export class Overlay {
     return [
       ...[...this.now.values()].flatMap(({ box, head }) => [framed(box, BUBBLE.edge * u), faceOf(head, u)]),
       ...this.partySigns.map((s) => framed(s.box, BUBBLE.edge * u)),
+      ...this.promptBoxes.map((box) => framed(box, 2 * u)),
       ...(this.strip ? [this.strip] : []),
       ...hudBoxes(view.width, u, f.safe),
       ...(f.hold ? [f.hold] : []),
