@@ -37,8 +37,8 @@
 | `assets/glb/shops/tools.glb`、`tools.json` | 3D 模型（水槽、食材箱、砧板、盤架、垃圾桶） | Claude（AI）用 `art/blender/` 的 Python 程式在 Blender 建模（原始檔還在建模的工作分支），本專案製作 | 本專案所有 | 是：Claude Code 建模 | 目前只有 4-1 用；從第二版廚具檔挑出這五件，形狀沒改 |
 | `assets/glb/kitchen/kitchen-kit-lite.glb` | 3D 模型（輕量版廚房設備，35 件） | Claude（AI）用 `art/blender/kit_lite.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 取代舊的 `kitchen-kit.glb`（223 KB → 147 KB），補齊炒鍋爐、煎台、炸爐、輸送帶、木箱等 15 件，並更新 `manifest.json` 到 57 色 |
 | `assets/glb/shops/tables-lite.glb`、`tables.json` | 3D 模型（雙畫面大桌：`table_long5`、`table_big_round`、`table_big_deck`） | Claude（AI）用 `art/blender/shop_tables.py` 在 Blender／Python 製作（來源 `cdc57ce`），本專案製作 | 本專案所有 | 是：Claude Code 建模 | W47 接進 1-6、4-6、5-5 雙畫面店面 |
-| `assets/glb/shops/1-1-lite.glb`、`1-1.json` | 3D 模型（1-1 第一碗湯新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 1-1 店面，進 1-1 才下載 |
-| `assets/glb/shops/1-2-lite.glb`、`1-2.json` | 3D 模型（1-2 麵攤開張新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 1-2 店面，進 1-2 才下載 |
+| `assets/glb/shops/1-1-lite.glb`、`1-1.json` | 3D 模型（1-1 第一碗湯新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 1-1 店面，進 1-1 才下載；2027-01-01 Claude Code 改 `art/blender/shops_redesign_alley.py` 重建，gltfpack 1.3.0 壓縮（問題 87，出餐段改成窗口） |
+| `assets/glb/shops/1-2-lite.glb`、`1-2.json` | 3D 模型（1-2 麵攤開張新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 1-2 店面，進 1-2 才下載；2027-01-01 Claude Code 改 `art/blender/shops_redesign_alley.py` 重建，gltfpack 1.3.0 壓縮（問題 87，出餐段改成窗口） |
 | `assets/glb/shops/1-3-lite.glb`、`1-3.json` | 3D 模型（1-3 坐滿了新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 1-3 店面，進 1-3 才下載 |
 | `assets/glb/shops/1-4-lite.glb`、`1-4.json` | 3D 模型（1-4 後巷廚房新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 1-4 店面（雙區），進 1-4 才下載 |
 | `assets/glb/shops/2-1-lite.glb`、`2-1.json` | 3D 模型（2-1 鐵門拉開新店面） | Antigravity（AI）於 `antigravity/redesign-shops`（`df565b6`）製作 | 本專案所有 | 是：AI 建模 | 取代舊 2-1 店面，進 2-1 才下載 |

@@ -268,7 +268,7 @@ describe('雙畫面關的換區提示不擋工作檯和門墊（試玩問題 53�
   );
 
   it('短句提示（1-4、1-5、1-6、2-6）在對應精簡框放得下且不拆詞', () => {
-    const shortTexts = ['點門墊去內用', '點門墊去廚房', '點樓梯去2F', '點樓梯去1F'];
+    const shortTexts = ['點內用那邊', '點廚房那邊', '點樓梯去2F', '點樓梯去1F'];
     for (const text of shortTexts) {
       const parts = coachParts(text).flat();
       expect(parts.join('')).toBe(text);
@@ -276,7 +276,7 @@ describe('雙畫面關的換區提示不擋工作檯和門墊（試玩問題 53�
     }
     for (const id of ['1-4', '1-5', '1-6', '2-6']) {
       const lv = LEVELS.find((l) => l.id === id)!;
-      const sample = id === '1-4' ? '點門墊去內用' : '點樓梯去2F';
+      const sample = id === '1-4' ? '點內用那邊' : '點樓梯去2F';
       const ems = [...sample].reduce((sum, ch) => sum + (/[\u2e80-\uffef]/.test(ch) ? 1 : 0.65), 0);
       for (const [w, h] of [
         [852, 393],

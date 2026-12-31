@@ -91,7 +91,7 @@ describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
           const crosses = (p: Point) => {
             const hit = pick(v, map, p, layout.doorTapSet);
             if (!shown(p) || hit?.do !== 'move') return false;
-            const dest = resolveTapCell(layout, hit.cell, screen);
+            const dest = resolveTapCell(layout, hit.cell, screen, layout.screens[screen]!);
             return dest !== null && dest !== hit.cell;
           };
           expect(share(v, x, z, 0, at, crosses), `門墊 ${at} 畫面 ${screen}`).toBeGreaterThanOrEqual(0.6);
@@ -188,7 +188,8 @@ describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
             const mat = nearestDoorMat(layout, from)!;
             const p = project(v, worldX(grid.w, cellX(grid, mat)), 0, worldZ(grid.h, cellY(grid, mat)));
             const hit = pick(v, map, p, layout.doorTapSet);
-            const dest = hit?.do === 'move' ? resolveTapCell(layout, hit.cell, screen) : null;
+            const dest =
+              hit?.do === 'move' ? resolveTapCell(layout, hit.cell, screen, layout.screens[screen]!) : null;
             if (!shown(p) || dest === null || dest !== crossViaNearestMat(layout, from, screen)) {
               missed.push(`門墊 ${mat}`);
             } else if (game.move(s, dest, game.tick)) crossed++;
@@ -209,7 +210,8 @@ describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
           const mat = nearestDoorMat(layout, from)!;
           const p = project(v, worldX(grid.w, cellX(grid, mat)), 0, worldZ(grid.h, cellY(grid, mat)));
           const hit = pick(v, map, p, layout.doorTapSet);
-          const dest = hit?.do === 'move' ? resolveTapCell(layout, hit.cell, screen) : null;
+          const dest =
+            hit?.do === 'move' ? resolveTapCell(layout, hit.cell, screen, layout.screens[screen]!) : null;
           if (!shown(p) || dest === null || dest !== crossViaNearestMat(layout, from, screen)) {
             missed.push(`門墊 ${mat}`);
           } else if (game.move(s, dest, game.tick)) crossed++;
