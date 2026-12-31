@@ -289,6 +289,29 @@ def hero_banquet_round_emblem_16(r=0.88):
     return V2.hero_true_double_xi(r)
 
 
+# ------------------------------------------------------------------ 出餐窗口（問題 87）
+# 客人站在店外：那段牆只留 SILL 高當窗台，櫃檯擺在上面；樑架到 BEAM 高、雨棚朝街上伸，
+# 鏡頭到客人頭和上半身（0.3 公尺以上）的視線才不會被擋住
+BEAM = 2.24
+SILL = 0.26
+
+
+def beam(s, *cells, h=BEAM, slot="woodDark"):
+    for a, b in zip(cells, cells[1:]):
+        s.solid.append(post(slot, (*s.xy(*a), h), (*s.xy(*b), h), 0.035, 0.035, 8, k=2))
+
+
+def street_side(line):
+    """the same stretch seen from the street: d > 0 is out of the shop"""
+    out = -line.n * TH
+    return Line(line.b + out, line.a + out)
+
+
+def canopy(s, line, slots=("wain", "trim", "wainB", "trim"), depth=0.52, fall=0.22):
+    o = street_side(line)
+    s.solid += hang(o, S.awning(o.L, depth, fall, None, slots), o.L / 2, BEAM)
+
+
 # ------------------------------------------------------------------ 1-1 第一碗湯 (10x6 街角湯攤)
 def shop_1_1_redesign():
     pts = [(0, 0, 0), (7.0, 0, 0), (7.0, 2.0, 0), (10.03, 2.0, 0), (10.03, 6.03, 0), (0, 6.03, 0)]
@@ -310,18 +333,18 @@ def shop_1_1_redesign():
     p_rc = g(1)
     s.wall(p_rc, **wall_m)
     s.solid += hang(p_rc, S.shelf(0.68, [(-0.20, S.jar(0.04, 0.08, fill="gold")), (0.04, S.jar(0.04, 0.09, fill="red")), (0.24, S.bowls(4, 0.05, "trim"))]), s.u(p_rc, 7.0, 1.0), 0.94)
-    p_t2 = g(2)
-    h_p0 = Hole(s.u(p_t2, 8.5, 2.0), 0.88, 0.58, 1.42, 0.10, (2, 1), "trim")
-    s.wall(p_t2, holes=[h_p0], **wall_m)
-    # BIG forest-green striped canvas stall canopy awning framing the street corner!
-    s.solid += hang(p_t2, S.awning(2.05, 0.62, 0.22, 7, ("wain", "trim", "wainB", "trim")), s.u(p_t2, 8.5, 2.0), 1.62, 0.02)
-
-    # Right pickup wall (x=10.03, z=2..6): open pickup hatches at P(9,3),(9,4) + forest canvas!
-    p_r = g(3)
-    h_p1 = Hole(s.u(p_r, 10.03, 4.0), 1.56, 0.56, 1.42, 0.10, glass=False)
-    s.wall(p_r, holes=[h_p1], **wall_m)
-    s.solid += hang(p_r, S.awning(2.25, 0.50, 0.18, 7, ("wain", "trim", "wainB", "trim")), s.u(p_r, 10.03, 4.0), 1.62, 0.02)
-    s.solid += hang(p_r, S.noren(1.48, 0.28, 3, "wain"), h_p1.u, 1.42, 0.02)
+    # 街角出餐窗口：凹口和右邊兩段只留窗台高，上面是樑和朝街上伸的條紋雨棚
+    window_m = dict(base=False, outer="brick", tall=SILL, coping="cap")
+    p_t2, p_r = g(2), g(3)
+    for p in (p_t2, p_r):
+        s.wall(p, None, **window_m)
+        canopy(s, p)
+    o = street_side(p_r)
+    s.solid += hang(o, S.noren(1.48, 0.28, 3, "wain"), o.L / 2, BEAM - 0.04)
+    s.put(S.pillar(HIGH + 0.06, 0.16, "wood", foot=False), 7.0, 2.0)
+    s.put(S.pillar(BEAM, 0.07, "wood", foot=False), 10.9, 2.0)
+    beam(s, (7.0, 2.0), (10.03, 2.0), (10.9, 2.0))
+    beam(s, (10.03, 2.0), (10.03, 6.03))
 
     # Front low wall r5 (with entrance mat at E(7,5))
     p_f = g(4)
@@ -335,7 +358,7 @@ def shop_1_1_redesign():
     s.wall(p_l, holes=[h_lw], **wall_m)
     s.solid += hang(p_l, S.wall_fan(0.17), s.u(p_l, 0, 4.35), 1.24, d=0.022)
     s.solid += hang(p_l, S.rail(0.68, [(-0.22, S.tool("ladle")), (0.04, S.tool("turner", 0.22)), (0.24, S.tool("whisk", 0.22))]), s.u(p_l, 0, 1.05), 1.12, d=0.022)
-    s.band([p_b, p_rc, p_t2, p_r, p_l], 1.88, "woodDark")
+    s.band([p_b, p_rc, p_l], 1.88, "woodDark")
     ends(s, ((-0.08, 6.08), (10.08, 6.08)))
 
     # Hanging industrial forest-green enamel shade bulbs
@@ -380,7 +403,7 @@ def shop_1_1_redesign():
 
 # ------------------------------------------------------------------ 1-2 麵攤開張 (11x7 磚紅與奶茶色)
 def shop_1_2_redesign():
-    pts = [(0, 0, 0), (11.03, 0, 0), (11.03, 7.03, 0), (2.0, 7.03, 0), (2.0, 4.0, 0), (0, 4.0, 0)]
+    pts = [(0, 0, 0), (11.03, 0, 0), (11.03, 3.9, 0), (11.03, 7.03, 0), (2.0, 7.03, 0), (2.0, 4.0, 0), (0, 4.0, 0)]
     s = Shop("1-2", ALLEY, M12, pts, lambda x, z: np.full(np.shape(z), HIGH), None, dict(plates=[], wash=None, washed=None), PAL_12)
     s.prims, who = K.outline([(*s.xy(x, z), r * T) for x, z, r in pts], closed=True)
     s.seg = {k: p for k, p in zip(who, s.prims)}
@@ -399,23 +422,28 @@ def shop_1_2_redesign():
     s.solid += hang(p_b, S.rail(0.76, [(-0.26, S.tool("ladle")), (0.0, S.tool("turner", 0.24)), (0.26, S.tool("whisk", 0.22))]), s.u(p_b, 7.85, 0), 1.16, d=0.022)
 
     p_r = g(1)
-    h_pr = Hole(s.u(p_r, 11.03, 4.6), 1.28, 0.58, 1.44, 0.08, glass=False)
-    s.wall(p_r, holes=[h_pr], **wall_m)
-    s.solid += hang(p_r, S.awning(1.85, 0.40, 0.14, 7, ("wain", "trim", "wainB", "trim")), h_pr.u, 1.56, 0.02)
+    s.wall(p_r, **wall_m)
     s.solid += hang(p_r, S.wall_fan(0.17), s.u(p_r, 11.03, 2.2), 1.24, d=0.022)
+    # 右邊出餐窗口：前半段只留窗台高
+    p_w = g(2)
+    s.wall(p_w, None, base=False, outer="wain", tall=SILL, coping="cap")
+    canopy(s, p_w)
+    s.put(S.pillar(HIGH + 0.06, 0.16, "wood", foot=False), 11.08, 3.9)
+    s.put(S.pillar(BEAM, 0.07, "wood", foot=False), 11.95, 7.08)
+    beam(s, (11.03, 3.9), (11.03, 7.03), (11.95, 7.08))
 
-    p_f = g(2)
+    p_f = g(3)
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="cap")
     ex, ey = s.xy(5.5, 6.5)
     s.solid += B2.wbox_b("wain", 0.90, 0.52, 0.018, ex, ey, 0.009, 0.04)
 
-    p_l2 = g(3)
+    p_l2 = g(4)
     s.wall(p_l2, **wall_m)
     s.solid += hang(p_l2, V2.jar_bottle_shelf_rich(0.92), s.u(p_l2, 2.0, 5.5), 1.04)
-    p_s = g(4)
+    p_s = g(5)
     s.wall(p_s, **wall_m)
     s.solid += hang(p_s, V2.wall_chalkboard_icon(0.76, 0.50, "noodle"), s.u(p_s, 1.0, 4.0), 1.18, d=0.022)
-    p_l = g(5)
+    p_l = g(6)
     h_lw = Hole(s.u(p_l, 0, 1.85), 1.14, 0.66, 1.48, 0.0, glass=True)
     s.wall(p_l, holes=[h_lw], **wall_m)
     s.solid += hang(p_l, V2.win_sliding_louver(1.10, 0.80, "wood", "woodPale"), h_lw.u, 1.07, 0.02)
@@ -424,7 +452,7 @@ def shop_1_2_redesign():
     V2.bunting_garland_wall(s, 0.6, 0.20, 3.8, 0.20, h=1.74, cols=("red", "gold", "trim", "wain"))
     V2.bunting_garland_wall(s, 7.3, 0.20, 10.6, 0.20, h=1.74, cols=("wain", "trim", "gold", "red"))
     s.band([p_b, p_r, p_l2, p_s, p_l], 1.88, "woodDark")
-    ends(s, ((-0.08, 4.05), (2.0, 7.08), (11.08, 7.08)))
+    ends(s, ((-0.08, 4.05), (2.0, 7.08)))
 
     # Keep wall-bracket bamboo lamps flanking the 3D noodle rack (NEVER blocking center noodles!)
     for lx, lz in ((2.6, 0.42), (8.5, 0.42)):
@@ -466,7 +494,7 @@ def shop_1_2_redesign():
     s.put(S.moped("gold"), 0.85, 5.5, z, 18, "out")
     s.put(S.drink_crates(2, ("red", "gold")), 1.25, 6.45, z, -8, "out")
     s.put(S.street_lamp(1.52), 11.7, 7.2, z, 0, "out")
-    s.put(S.pot_row(1.4, 2), 9.6, 7.55, z, 0, "out")
+    s.put(S.pot_row(1.4, 2), 10.9, 7.55, z, 0, "out")  # 不擋站在 (9,7) 的客人
     s.floor = []
     return s
 
