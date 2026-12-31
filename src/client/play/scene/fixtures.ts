@@ -280,6 +280,40 @@ export const centuryEggTopping = (): Shape =>
     ).map(([x, z, tilt]) => put(centuryHalf(), { x, y: 0.082, z, rz: tilt, s: 0.82 })),
   );
 
+/**
+ * 補貨泡泡和份數牌上的小圖（問題 82）：只有食材、不帶白盤子，縮到 20 px 還認得出顏色和形狀。
+ * 沒列在這裡的（冬瓜茶）用那道菜的小圖。
+ */
+const STOCK_ICONS: Readonly<Record<string, () => Shape>> = {
+  // 斜躺的三根小黃瓜加兩片切面
+  'cucumber-salad': () =>
+    fuse(
+      put(cucumber(0.3), { x: -0.06, y: 0.05, z: -0.045, ry: 0.7 }),
+      put(cucumber(0.32), { x: 0.02, y: 0.05, z: 0.02, ry: 0.7 }),
+      put(cucumber(0.28), { x: -0.02, y: 0.12, z: -0.015, ry: 0.7 }),
+      put(cucumberSlice(0.062), { x: 0.07, y: 0.085, z: 0.095, rx: 0.75 }),
+      put(cucumberSlice(0.054), { x: 0.13, y: 0.065, z: 0.03, rx: 0.65 }),
+    ),
+  // 和補貨箱一樣的藍邊盤：有蔥花的豆腐、切開的皮蛋、一顆整的。沒有藍邊的話白豆腐在白牌子上看不見
+  'century-egg-tofu': () =>
+    fuse(
+      put(slab(0.32, 0.03, 0.22, 0.012, '#3f6d8c'), { y: 0.015 }),
+      put(slab(0.27, 0.012, 0.17, 0.005, '#e8f1f5'), { y: 0.032 }),
+      put(tofu(), { x: -0.07, y: 0.036, s: 0.95 }),
+      ...[
+        [-0.11, -0.035],
+        [-0.06, 0.02],
+        [-0.035, -0.045],
+        [-0.095, 0.045],
+      ].map(([x, z]) => put(slab(0.028, 0.012, 0.028, 0.004, '#5fa954'), { x: x!, y: 0.138, z: z! })),
+      put(centuryHalf(), { x: 0.05, y: 0.085, z: 0.04, rx: 0.55, s: 1.15 }),
+      put(centuryEgg(), { x: 0.07, y: 0.038, z: -0.055, s: 1.15 }),
+      put(centuryEgg(), { x: 0.125, y: 0.038, z: 0.02, s: 1.15 }),
+    ),
+};
+
+export const stockShape = (item: string): Shape | null => STOCK_ICONS[item]?.() ?? null;
+
 /** 藍邊方盤：一塊嫩豆腐、兩顆皮蛋和切開的一顆 */
 const tofuTray = (): Shape =>
   fuse(

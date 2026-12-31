@@ -24,6 +24,9 @@ export const bodyPic = (look: Look): string => `body:${look.who}`;
 export const scenePic = (level: LevelDef): string => `scene:${level.id}`;
 export const starPic = (on: boolean): string => (on ? 'star:on' : 'star:off');
 export const COIN = 'coin';
+/** 補貨泡泡和份數牌畫哪一張（問題 82）：盤裝菜縮小只剩白盤子，改畫食材本身（scene/fixtures.ts） */
+export const stockPic = (item: string): string =>
+  item === 'cucumber-salad' || item === 'century-egg-tofu' ? `stock:${item}` : item;
 export const BURNT_PIC = 'burnt';
 
 /** 一樣料的小圖：食材箱裡的樣子；機器上拿的畫機器 */
@@ -78,7 +81,7 @@ export const levelPics = (level: LevelDef, looks: readonly Look[]): string[] => 
   const menu = menuOf(level);
   const parts = menu.flatMap(partSteps);
   const hasBowl = menu.some((id) => recipeOf(id).container === 'bowl');
-  const boxes = (level.stock?.pairs ?? []).map((p) => rawPic(`box:${p.item}`));
+  const boxes = (level.stock?.pairs ?? []).flatMap((p) => [rawPic(`box:${p.item}`), stockPic(p.item)]);
   return [
     ...menu,
     ...parts.flatMap((p) => [rawPic(p.item), partPic(p), ...p.steps.map(toolPic)]),

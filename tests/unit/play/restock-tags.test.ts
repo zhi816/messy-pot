@@ -4,10 +4,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Box, cover } from '../../../src/client/play/model/bubbles.ts';
 import { cameraSafe } from '../../../src/client/play/model/hold.ts';
-import { levelPics } from '../../../src/client/play/model/pictures.ts';
+import { levelPics, stockPic } from '../../../src/client/play/model/pictures.ts';
 import { createScreenLayout } from '../../../src/client/play/model/screens.ts';
 import { standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
 import { fitScreen, project, SHOP_LEVELS, TOP, worldX, worldZ } from '../../../src/client/play/model/view.ts';
+import { stockShape } from '../../../src/client/play/scene/fixtures.ts';
 import { foodShape } from '../../../src/client/play/scene/food.ts';
 import type { Kit } from '../../../src/client/play/scene/kit.ts';
 import { type Icons, Overlay } from '../../../src/client/play/scene/overlay.ts';
@@ -25,9 +26,13 @@ const stocked = LEVELS.filter((l) => l.stock);
 
 /** 只記下畫了哪幾張小圖、哪些圓角框、哪些字 */
 function fakeCanvas() {
-  const images: { id: string; x: number; y: number }[] = [];
+  const images: { id: string; x: number; y: number; w: number }[] = [];
   const frames: Box[] = [];
   const words: string[] = [];
+  const texts: { text: string; x: number; y: number; w: number }[] = [];
+  // 粗體數字大約是字級的 0.6 倍寬
+  const widthOf = (text: string, font: unknown) =>
+    text.length * Number.parseFloat(String(font).split(' ')[1]!) * 0.6;
   const context = new Proxy({} as Record<string, unknown>, {
     get: (own, key: string) => {
       if (key in own) return own[key];
@@ -36,10 +41,15 @@ function fakeCanvas() {
       }
       if (key === 'drawImage') {
         return (img: { _id: string }, x: number, y: number, w: number, h: number) =>
-          images.push({ id: img._id, x: x + w / 2, y: y + h / 2 });
+          images.push({ id: img._id, x: x + w / 2, y: y + h / 2, w });
       }
-      if (key === 'fillText') return (text: string) => words.push(text);
-      if (key === 'measureText') return (text: string) => ({ width: text.length * 10 });
+      if (key === 'fillText') {
+        return (text: string, x: number, y: number) => {
+          words.push(text);
+          texts.push({ text, x, y, w: widthOf(text, own.font) });
+        };
+      }
+      if (key === 'measureText') return (text: string) => ({ width: widthOf(text, own.font) });
       return () => {};
     },
     set: (own, key: string, value: unknown) => {
@@ -48,7 +58,7 @@ function fakeCanvas() {
     },
   });
   const canvas = { width: 0, height: 0, getContext: () => context };
-  return { canvas: canvas as unknown as HTMLCanvasElement, images, frames, words };
+  return { canvas: canvas as unknown as HTMLCanvasElement, images, frames, words, texts };
 }
 
 /** 一個畫面範圍：畫一張只有補貨檯和存量的畫面 */
@@ -84,8 +94,13 @@ function draw(level: (typeof LEVELS)[number], width: number, height: number) {
     const overlay = new Overlay(seen.canvas);
     overlay.icons = new Map(
       level.stock!.pairs.map((p) => [
-        p.item,
-        { _id: p.item, complete: true, naturalWidth: 32, naturalHeight: 32 } as unknown as HTMLImageElement,
+        stockPic(p.item),
+        {
+          _id: stockPic(p.item),
+          complete: true,
+          naturalWidth: 32,
+          naturalHeight: 32,
+        } as unknown as HTMLImageElement,
       ]),
     ) as Icons;
     overlay.draw({
@@ -121,7 +136,7 @@ describe('補貨檯和存量牌畫出是什麼食材（問題 82）', () => {
 
   it.each(stocked.map((l) => [l.id, l] as const))('%s 每一種補貨食材的小圖開局前就拍好', (_id, level) => {
     const pics = levelPics(level, []);
-    for (const pair of level.stock!.pairs) expect(pics).toContain(pair.item);
+    for (const pair of level.stock!.pairs) expect(pics).toContain(stockPic(pair.item));
   });
 
   describe.each(SIZES)('%i×%i', (width, height) => {
@@ -129,7 +144,7 @@ describe('補貨檯和存量牌畫出是什麼食材（問題 82）', () => {
       '%s 每個補貨檯和存量牌都有自己那一樣的小圖，牌子彼此不重疊',
       (_id, level) => {
         for (const { here, images, words, frames, u } of draw(level, width, height)) {
-          expect(images.map((i) => i.id).sort()).toEqual(here.map((s) => s.stock!.item).sort());
+          expect(images.map((i) => i.id).sort()).toEqual(here.map((s) => stockPic(s.stock!.item)).sort());
           expect(words.filter((w) => w === '3/6')).toHaveLength(
             here.filter((s) => s.kind !== 'supply').length,
           );
@@ -139,9 +154,29 @@ describe('補貨檯和存量牌畫出是什麼食材（問題 82）', () => {
             tags.slice(i + 1).filter((b) => cover(a, b) > 0.2 * Math.min(a.w * a.h, b.w * b.h)),
           );
           expect(touching).toEqual([]);
+          // 兩塊份數牌完全不能碰在一起，不然後畫的那塊壓掉前一塊的數字
+          const pills = tags.filter((f) => Math.abs(f.w - f.h) >= 0.5);
+          expect(pills.flatMap((a, i) => pills.slice(i + 1).filter((b) => cover(a, b) > 0))).toEqual([]);
         }
       },
     );
+
+    it.each(stocked.map((l) => [l.id, l] as const))('%s 牌子整個在畫面裡，份數不被小圖壓到', (_id, level) => {
+      for (const { frames, images, texts, u } of draw(level, width, height)) {
+        // 外框線寬 3，一半畫在框外
+        const out = frames.filter(
+          (f) => f.x < 1.5 || f.y < 1.5 || f.x + f.w > width - 1.5 || f.y + f.h > height - 1.5,
+        );
+        expect(out).toEqual([]);
+        for (const t of texts.filter((t) => t.text === '3/6')) {
+          // 同一塊牌子的小圖：同一列、在數字左邊最近的那張
+          const pic = images
+            .filter((i) => i.x < t.x && Math.abs(i.y - t.y) < 4)
+            .sort((a, b) => b.x - a.x)[0]!;
+          expect(t.x - t.w / 2 - (pic.x + pic.w / 2)).toBeGreaterThan(u);
+        }
+      }
+    });
 
     it.each(stocked.map((l) => [l.id, l] as const))('%s 泡泡不蓋住補貨檯上的箱子', (_id, level) => {
       for (const { map, here, view, frames, u } of draw(level, width, height)) {
@@ -165,6 +200,19 @@ describe('補貨檯和存量牌畫出是什麼食材（問題 82）', () => {
         }
       }
     });
+  });
+
+  it('盤裝的兩樣用只有食材的專用小圖，不是一個白盤子；冬瓜茶用那杯茶', () => {
+    expect(['cucumber-salad', 'century-egg-tofu', 'winter-melon-tea'].map(stockPic)).toEqual([
+      'stock:cucumber-salad',
+      'stock:century-egg-tofu',
+      'winter-melon-tea',
+    ]);
+    // 小黃瓜那張大部分是綠的
+    const c = stockShape('cucumber-salad')!.c;
+    let green = 0;
+    for (let k = 0; k < c.length; k += 3) if (c[k + 1]! > c[k]! && c[k + 1]! > c[k + 2]!) green++;
+    expect(green / (c.length / 3)).toBeGreaterThan(0.9);
   });
 
   it('皮蛋豆腐看得到皮蛋：切好的豆腐上有深色的切塊，不是一坨白', () => {
