@@ -3,6 +3,7 @@ import type { Json } from '../../../shared/entities.ts';
 import type { LevelDef, LevelMap, Station } from '../../../shared/levels/types.ts';
 import type { GameEvent } from '../../../shared/protocol.ts';
 import { recipeOf } from '../../../shared/recipes.ts';
+import { besideTable } from '../../../shared/sim/escort.ts';
 import type {
   BellWire,
   BoardWire,
@@ -13,6 +14,7 @@ import type {
   SeatedGroupWire,
   StationWire,
 } from '../../../shared/sim/types.ts';
+import { tableSeatInfos } from './seating.ts';
 
 /**
  * 新玩法的教學（問題 83）：每種玩法在第一次出現的那一關教，照玩家現在做到哪一步講下一步，
@@ -55,8 +57,6 @@ export interface LessonScene {
   map: LevelMap;
   me: number;
   learned: ReadonlySet<LessonKey>;
-  /** 自己選了哪一組候位客人 */
-  selected: number | null;
 }
 
 /** 這個事件代表自己學會了哪一項；不是自己做的、和教學無關的回 null */
@@ -135,6 +135,31 @@ const step = (text: string, marks: readonly Station[] | readonly Mark[] = []): S
 const chairs = (s: State, orders: readonly OrderWire[]): Station[] =>
   orders.flatMap((o) => (o.at ? (s.map.byId.get(o.at) ?? []) : []));
 
+const hostWaiting = (s: State): HostGroupWire[] =>
+  [...s.entities].filter(([key]) => key[0] === 'h').map(([, v]) => v as unknown as HostGroupWire);
+
+const hostMark = (s: State, g: HostGroupWire): Mark[] => {
+  const cell = s.level.seating?.host?.[g.slot];
+  return cell ? [{ x: cell[0], y: cell[1], floor: true }] : [];
+};
+
+/** 正在帶這一組：去接 → 帶到桌邊 → 點桌子入座 */
+function escortStep(s: State, g: HostGroupWire): Step {
+  if (!g.tr) return step('走過去接人', hostMark(s, g));
+  const infos = tableSeatInfos(s.level, s.map, s.entities, g.sz).filter(
+    (t) => !g.feast || t.tid === s.level.feast?.table,
+  );
+  const open = infos.filter((t) => t.highlight === 'exact' || t.highlight === 'fit');
+  if (open.length === 0) {
+    const dirty = infos.filter((t) => t.highlight === 'dirty').flatMap((t) => t.chairs);
+    return dirty.length > 0 ? step('先收碗盤', dirty) : null;
+  }
+  // 桌子上已經有「帶到這裡」的提示，不再把每張椅子框起來
+  const near = open.some((t) => besideTable(s.map, s.chef.x / Q, s.chef.y / Q, t.tid));
+  if (near) return step(g.feast ? '點大桌入座' : '點桌子入座');
+  return step(g.feast ? '帶到大桌邊' : '帶到桌邊');
+}
+
 const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
   restock: (s) => {
     const held = s.chef.h;
@@ -164,20 +189,15 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
   },
 
   seat: (s) => {
-    const groups = [...s.entities]
-      .filter(([key]) => key[0] === 'h')
-      .map(([, v]) => v as unknown as HostGroupWire)
-      .filter((g) => !g.feast);
+    const groups = hostWaiting(s).filter((g) => !g.feast);
     if (groups.length === 0) return null;
-    if (s.selected !== null && groups.some((g) => g.gid === s.selected)) return step('點桌子帶位');
-    const cells = groups.flatMap((g) => {
-      const cell = s.level.seating?.host?.[g.slot];
-      return cell ? [{ x: cell[0], y: cell[1], floor: true }] : [];
-    });
+    const mine = groups.find((g) => g.by === s.me);
+    if (mine) return escortStep(s, mine);
+    const cells = groups.flatMap((g) => (g.by === undefined ? hostMark(s, g) : []));
     const [first] = cells;
     if (!first) return null;
     if (!together(s.level, s.chef, first.x, first.y)) return step('去內用帶位');
-    return step('點客人帶位', cells);
+    return step('點客人去接', cells);
   },
 
   table: (s) => {
@@ -217,16 +237,13 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
   },
 
   feast: (s) => {
-    const waiting = [...s.entities]
-      .filter(([key]) => key[0] === 'h')
-      .map(([, v]) => v as unknown as HostGroupWire)
-      .find((g) => g.feast);
+    const waiting = hostWaiting(s).find((g) => g.feast);
     if (waiting) {
-      if (s.selected === waiting.gid) return step('點大桌入座');
-      const cell = s.level.seating?.host?.[waiting.slot];
+      if (waiting.by === s.me) return escortStep(s, waiting);
+      const [cell] = waiting.by === undefined ? hostMark(s, waiting) : [];
       if (!cell) return null;
-      if (!together(s.level, s.chef, cell[0], cell[1])) return step('去帶辦桌客');
-      return step('帶客人入座', [{ x: cell[0], y: cell[1], floor: true }]);
+      if (!together(s.level, s.chef, cell.x, cell.y)) return step('去帶辦桌客');
+      return step('接辦桌客', [cell]);
     }
     const seated = [...s.entities]
       .filter(([key]) => key[0] === 'q')

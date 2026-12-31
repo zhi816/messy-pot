@@ -7,6 +7,7 @@ import { cookTicks } from '../../src/shared/sim/cooking.ts';
 import { Game, type GameSummary } from '../../src/shared/sim/game.ts';
 import type { CallWire, ChefWire, Process, StationWire } from '../../src/shared/sim/types.ts';
 import { Bot } from './bot.ts';
+import { doHost, walking } from './escort.ts';
 
 /**
  * 真人模擬器：包住既有的 `Bot`，在不改 `src/shared/sim/` 的前提下模擬四種常見人類失誤
@@ -229,7 +230,7 @@ export function playHuman(level: LevelDef, crew: number, options: HumanRunOption
         }
       }
 
-      if (chef.goal || chef.job) {
+      if (chef.goal || chef.job || walking(game, actor.seat)) {
         actor.wasBusy = true;
         continue;
       }
@@ -306,10 +307,13 @@ export function playHuman(level: LevelDef, crew: number, options: HumanRunOption
         if (tick < noticeAt) viewEntities.delete('n');
       }
 
-      const seatPick = actor.bot.thinkSeat({ level, map: game.map, tick, entities: viewEntities });
-      if (seatPick) {
-        game.seatGroup(actor.seat, seatPick.gid, seatPick.tid);
+      const host = actor.bot.thinkSeat({ level, map: game.map, tick, entities: viewEntities });
+      if (host) {
+        doHost(game, actor.seat, host);
         dirty = true;
+        actor.wasBusy = false;
+        actor.ready = tick + Math.round(nextPause() * actor.speed);
+        continue;
       }
       let pick = actor.bot.think({ level, map: game.map, tick, entities: viewEntities });
       if (!pick) {

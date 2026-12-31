@@ -27,6 +27,7 @@ import { LEVELS } from '../../../src/shared/levels/index.ts';
 import type { LevelDef } from '../../../src/shared/levels/types.ts';
 import { Game } from '../../../src/shared/sim/game.ts';
 import { Bot } from '../../helpers/bot.ts';
+import { doHost } from '../../helpers/escort.ts';
 
 // 大場地分兩個畫面，要點門墊才走得到另一區。門墊點不到就整關卡住，所以這裡照手指點的位置一格一格量
 const none = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -163,24 +164,35 @@ describe.each(PHONES)('門墊點得到（%i×%i）', (w, h) => {
           const v = views[screen]!;
           const seatCmd = b.bot.thinkSeat({ level, map, tick: game.tick, entities });
           if (seatCmd) {
-            const chair = map.stations.find((st) => st.table === seatCmd.tid);
-            const hKey = entities.get(`h${seatCmd.gid}`) as { slot: number } | undefined;
-            const hostXY = hKey ? level.seating?.host?.[hKey.slot] : undefined;
-            if (chair && hostXY && isStationInScreen(layout, screen, chair)) {
-              // 跨樓層帶位（1-5／1-6）：候位區在 1F、桌子可能在 2F；分別在各自畫面確認點得到
-              const hostCell = cellOf(grid, hostXY[0], hostXY[1]);
-              const hostScreen = layout.screens.findIndex(
-                ([ox, oy, sw, sh]) =>
-                  hostXY[0] >= ox && hostXY[0] < ox + sw && hostXY[1] >= oy && hostXY[1] < oy + sh,
-              );
-              const hv = views[hostScreen >= 0 ? hostScreen : screen]!;
-              const hp = project(hv, worldX(grid.w, hostXY[0]), 0.6, worldZ(grid.h, hostXY[1]));
-              const tp = project(v, worldX(grid.w, chair.x), TOP, worldZ(grid.h, chair.y));
-              const thit = pick(v, map, tp, layout.doorTapSet);
-              void hostCell;
-              if (shown(hp) && shown(tp) && thit?.do === 'use' && thit.station.table === seatCmd.tid) {
-                game.seatGroup(s, seatCmd.gid, seatCmd.tid);
-              } else missed.push(`帶位 h${seatCmd.gid}->t${seatCmd.tid}`);
+            // 帶位（問題 85）：要點的東西（客人、桌子）在這個畫面就點，不在就先換區
+            if (seatCmd.do === 'wait' || (seatCmd.do === 'lead' && !seatCmd.on)) {
+              doHost(game, s, seatCmd);
+              b.ready = game.tick + 6;
+              continue;
+            }
+            const inside = (x: number, y: number) => {
+              const [ox, oy, sw, sh] = layout.screens[screen]!;
+              return x >= ox && x < ox + sw && y >= oy && y < oy + sh;
+            };
+            let target: { x: number; y: number; at: number } | undefined;
+            if (seatCmd.do === 'lead') {
+              const h = entities.get(`h${seatCmd.gid}`) as { slot: number };
+              const [x, y] = level.seating!.host![h.slot]!;
+              target = { x, y, at: 0.6 };
+            } else if (seatCmd.do === 'walk') {
+              target = { x: cellX(grid, seatCmd.cell), y: cellY(grid, seatCmd.cell), at: 0 };
+            } else {
+              const chairs = map.stations.filter((st) => st.table === seatCmd.tid);
+              const chair = chairs.find((st) => inside(st.x, st.y)) ?? chairs[0]!;
+              target = { x: chair.x, y: chair.y, at: TOP };
+            }
+            if (inside(target.x, target.y)) {
+              const p = project(v, worldX(grid.w, target.x), target.at, worldZ(grid.h, target.y));
+              const hit = seatCmd.do === 'seat' ? pick(v, map, p, layout.doorTapSet) : null;
+              const tappable =
+                seatCmd.do !== 'seat' || (hit?.do === 'use' && hit.station.table === seatCmd.tid);
+              if (shown(p) && tappable) doHost(game, s, seatCmd);
+              else missed.push(`帶位 ${seatCmd.do} ${target.x},${target.y}`);
               b.ready = game.tick + 6;
               continue;
             }

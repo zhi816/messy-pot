@@ -7,6 +7,7 @@ import { Game } from '../../src/shared/sim/game.ts';
 import { orderInterval, patienceSeconds } from '../../src/shared/sim/orders.ts';
 import type { HostGroupWire, OrderWire } from '../../src/shared/sim/types.ts';
 import { plateCount } from '../helpers/count.ts';
+import { escort } from '../helpers/escort.ts';
 import { Bench } from '../helpers/kitchen.ts';
 
 const ordersOf = (g: Game): OrderWire[] =>
@@ -81,7 +82,7 @@ describe('1-5、1-6、2-3、2-4、2-6 重設計規則驗證', () => {
     expect(g2.seatGroup(0, 99, 0)).toBe(false);
     // 辦桌客只能坐 table 0
     expect(g2.seatGroup(0, feast1!.gid, 1)).toBe(false);
-    expect(g2.seatGroup(0, feast1!.gid, 0)).toBe(true);
+    expect(escort(g2, 0, feast1!.gid, 0)).toBe(true);
 
     // 推進到辦桌入座並依序送完三道（每道吃 6s、清盤後出下一道）
     for (let t = 0; t < 300 && !ordersOf(g2).some((o) => o.feast === 1); t++) g2.step();

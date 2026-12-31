@@ -17,10 +17,20 @@ import {
 import { atStation, canReach, planToStation } from '../levels/parse.ts';
 import { Terrain } from '../levels/terrain.ts';
 import type { LevelDef, LevelMap, Station } from '../levels/types.ts';
-import { cellAt, type Motion, motionAtCell, pathClear, planMove, poseAt, settle } from '../motion.ts';
+import {
+  arrivalTick,
+  cellAt,
+  type Motion,
+  motionAtCell,
+  pathClear,
+  planMove,
+  poseAt,
+  settle,
+} from '../motion.ts';
 import type { ChefStats, GameEvent, ScoreLines } from '../protocol.ts';
 import { cookedPart, priceOf, REUSABLE, recipeOf } from '../recipes.ts';
 import { cookTicks } from './cooking.ts';
+import { besideTable, nearHost, REACH_SLACK, TABLE_REACH, TRAIL_MAX } from './escort.ts';
 import { cleanStack, Kitchen, type StationState } from './kitchen.ts';
 import {
   cycleOf,
@@ -179,6 +189,9 @@ interface HostGroupState {
   n: number;
   dishes: string[];
   feast?: true;
+  /** 正在帶這一組的廚師座位；trail 有值 = 已經接到、客人跟著走 */
+  by?: number;
+  trail?: number[];
 }
 
 /** 已入座（或正在走往桌子）的一組客人 */
@@ -463,6 +476,7 @@ export class Game {
   removeChef(seat: number): void {
     const chef = this.chefs.get(seat);
     if (!chef) return;
+    this.releaseEscort(seat);
     this.leaveJob(chef);
     this.dropNow(chef);
     this.salvage(chef);
@@ -491,6 +505,7 @@ export class Game {
     const k = this.startTick(chef, claimed);
     const m = planMove(this.map.grid, chef.m, cell, k);
     if (!m) return false;
+    this.releaseEscort(seat, true);
     this.leaveJob(chef);
     chef.m = m;
     chef.goal = null;
@@ -507,6 +522,7 @@ export class Game {
     const k = this.startTick(chef, claimed);
     const plan = planToStation(this.map.grid, chef.m, station, k);
     if (!plan) return false;
+    this.releaseEscort(seat, true);
     this.leaveJob(chef);
     chef.m = plan.m;
     chef.goal = {
@@ -589,17 +605,89 @@ export class Game {
       this.emit('nope', { why: 'dirty' }, { seat, id: chairs[0]!.id });
       return false;
     }
-    const hostXY = seating.host?.[group.slot] ?? seating.host?.[0];
-    if (!hostXY) {
-      this.emit('nope', { why: 'wrong' }, { seat, id: chairs[0]!.id });
+    // 要自己帶著客人走到桌邊（問題 85）
+    const here = poseAt(chef.m, this.tick);
+    const near = besideTable(this.map, here.x / Q, here.y / Q, tid, TABLE_REACH + REACH_SLACK);
+    if (group.by !== seat || !group.trail || !near) {
+      const why = group.by !== undefined && group.by !== seat ? 'led' : 'near';
+      this.emit('nope', { why }, { seat, id: chairs[0]!.id });
       return false;
     }
     this.hostQueue.splice(gIdx, 1);
     const fit = seats === group.sz;
-    const fromCell = cellOf(this.map.grid, hostXY[0], hostXY[1]);
+    const fromCell = cellAt(this.map.grid, chef.m, this.tick);
     this.assignGroupToTable(group, tid, chairs, fromCell, fit);
     this.emit('seat', { gid, tid, fit }, { seat, id: chairs[0]!.id });
     return true;
+  }
+
+  /**
+   * 帶位：認下一組候位客人（on = false 是放掉）。廚師用平常的走路意圖走過去，
+   * 走到旁邊客人才開始跟；一位廚師一次一組，一組只能被一個人帶。
+   */
+  lead(seat: number, gid: number, on: boolean): boolean {
+    const chef = this.chefs.get(seat);
+    if (!this.isPlayerSeating || !chef || this.over) return false;
+    const group = this.hostQueue.find((g) => g.gid === gid);
+    if (!group) {
+      this.emit('nope', { why: 'taken' }, { seat });
+      return false;
+    }
+    if (group.by !== undefined && group.by !== seat) {
+      this.emit('nope', { why: 'led' }, { seat });
+      return false;
+    }
+    if (!on) {
+      if (group.by === seat) this.letGo(group);
+      return true;
+    }
+    if (group.by === seat) return true;
+    this.releaseEscort(seat);
+    group.by = seat;
+    this.stepEscort();
+    return true;
+  }
+
+  /** 放掉這位廚師正在帶（pendingOnly：只放還沒接到）的那一組 */
+  private releaseEscort(seat: number, pendingOnly = false): void {
+    for (const g of this.hostQueue) {
+      if (g.by === seat && !(pendingOnly && g.trail)) this.letGo(g);
+    }
+  }
+
+  private letGo(group: HostGroupState): void {
+    const seat = group.by;
+    if (group.trail && seat !== undefined) this.emit('unfollow', { gid: group.gid }, { seat });
+    delete group.by;
+    delete group.trail;
+  }
+
+  /** 廚師走到旁邊就開始跟；跟著的時候記下廚師走過的格子 */
+  private stepEscort(): void {
+    for (const g of this.hostQueue) {
+      if (g.by === undefined) continue;
+      const chef = this.chefs.get(g.by);
+      if (!chef) {
+        this.letGo(g);
+        continue;
+      }
+      const cell = cellAt(this.map.grid, chef.m, this.tick);
+      if (g.trail) {
+        if (g.trail[g.trail.length - 1] !== cell) g.trail = [...g.trail, cell].slice(-TRAIL_MAX);
+        continue;
+      }
+      const host = this.level.seating?.host?.[g.slot];
+      if (!host) continue;
+      const pose = poseAt(chef.m, this.tick);
+      if (nearHost(pose.x / Q, pose.y / Q, host[0], host[1])) {
+        const from = cellOf(this.map.grid, host[0], host[1]);
+        g.trail = from === cell ? [cell] : [from, cell];
+        this.emit('follow', { gid: g.gid }, { seat: g.by });
+      } else if (!chef.m.w || this.tick >= arrivalTick(chef.m.w)) {
+        // 停下來了卻沒走到客人旁邊：不要一直佔著
+        this.letGo(g);
+      }
+    }
   }
 
   private chairsOfTable(tid: number): Station[] {
@@ -715,6 +803,7 @@ export class Game {
   halt(seat: number): void {
     const chef = this.chefs.get(seat);
     if (!chef) return;
+    this.releaseEscort(seat);
     this.leaveJob(chef);
     const pose = poseAt(chef.m, this.tick);
     chef.m = { x: Math.round(pose.x), y: Math.round(pose.y), f: chef.m.f, w: null };
@@ -2288,6 +2377,7 @@ export class Game {
         { id: `s${cellOf(this.map.grid, spot[0], spot[1])}` },
       );
     }
+    this.stepEscort();
     const now = this.tick - this.start;
     if (this.tick < this.nextArrivalTick || this.tooLate(now)) return;
     if (this.hostQueue.length >= queueMax) {
@@ -3139,6 +3229,8 @@ export class Game {
         d: g.d,
         n: g.n,
         ...(g.feast ? { feast: 1 as const } : {}),
+        ...(g.by !== undefined ? { by: g.by } : {}),
+        ...(g.trail ? { tr: [...g.trail] } : {}),
       };
     }
     for (const g of this.seatedGroups) {

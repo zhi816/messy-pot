@@ -1,5 +1,8 @@
 import type { Group, Material, Mesh } from 'three';
+import { MOTION } from '../../../shared/config.ts';
 import type { Json } from '../../../shared/entities.ts';
+import { cellOf } from '../../../shared/grid.ts';
+import { diningPath } from '../../../shared/levels/guest-path.ts';
 import type { Terrain } from '../../../shared/levels/terrain.ts';
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import { cookedPart, RECIPES, recipeOf } from '../../../shared/recipes.ts';
@@ -20,7 +23,7 @@ import { stepAside } from '../model/crowd.ts';
 import { GuestTracker, nudgeGuestsFromChefs } from '../model/guests.ts';
 import { seatColor } from '../model/looks.ts';
 import { layoutTableExtras, layoutTablePlates, type PlateSpot, type TableExtras } from '../model/plates.ts';
-import { hostGroupsOf } from '../model/seating.ts';
+import { figureCount, hostGroupsOf } from '../model/seating.ts';
 import {
   facing,
   isStand,
@@ -246,6 +249,24 @@ class Guest {
   }
 }
 
+interface HostFigure {
+  guest: Guest;
+  x: number;
+  z: number;
+}
+
+interface HostParty {
+  figures: HostFigure[];
+  following: boolean;
+  /** 帶位取消後走回候位區的路（世界座標） */
+  back: (readonly [number, number])[][];
+}
+
+/** 跟著走的客人比廚師快一點，落後了才追得上 */
+const FOLLOW_SPEED = MOTION.speed * TILE * 1.35;
+/** 一口氣差這麼遠（重連、剛進畫面）就直接放過去 */
+const SNAP = 2.5;
+
 const coins = (): Shape =>
   fuse(
     ...[0, 1, 2].map((k) =>
@@ -398,7 +419,8 @@ export class PlayView {
     }
   >();
   /** 候位區站在地墊上的客人模型（h<gid>） */
-  private readonly hostGuests = new Map<string, Guest[]>();
+  /** 候位客組的模型和他們現在站的位置（世界座標） */
+  private readonly hostGuests = new Map<string, HostParty>();
   /** ax、ay：和別人站在一起時，畫面上往旁邊讓了多少（格） */
   private readonly chefs = new Map<
     number,
@@ -849,7 +871,7 @@ export class PlayView {
 
   /** 候位區地墊上站著等待帶位的客組：1 人 1 位、2 人 2 位、4/6 人緊湊 3 位 */
   private drawHostQueue(f: Frame): void {
-    const groups = hostGroupsOf(f.entities, this.level, f.tick);
+    const groups = hostGroupsOf(f.entities, this.level, f.tick, this.map, f.chefs);
     const alive = new Set<string>();
     const { w, h } = this.map.grid;
     const offsets: readonly (readonly [number, number])[][] = [
@@ -867,32 +889,68 @@ export class PlayView {
     for (const g of groups) {
       const key = `h${g.gid}`;
       alive.add(key);
-      const count = g.sz <= 1 ? 1 : g.sz === 2 ? 2 : 3;
-      let list = this.hostGuests.get(key);
-      if (!list) {
-        list = [];
-        this.hostGuests.set(key, list);
+      const count = figureCount(g.sz);
+      let party = this.hostGuests.get(key);
+      if (!party) {
+        party = { figures: [], following: false, back: [] };
+        this.hostGuests.set(key, party);
       }
-      while (list.length < count) {
-        list.push(new Guest(this.shelf, this.stage, this.root, this.kit, this.theme));
-      }
+      const [hx, hy] = this.level.seating!.host![g.slot]!;
       const layout = offsets[count - 1]!;
-      list.forEach((guest, idx) => {
+      const stopped = party.following && !g.spots;
+      party.following = g.spots !== undefined;
+      if (g.spots) party.back = [];
+      for (let idx = 0; idx < count; idx++) {
         const [ox, oz] = layout[idx]!;
-        const at: Seat = { x: worldX(w, g.x) + ox, y: 0, z: worldZ(h, g.y) + oz, ry: -Math.PI / 2 };
-        guest.update(f.dt, this.time, at, true, g.gid * 17 + idx + 1, true, false, false);
+        const home: readonly [number, number] = [worldX(w, hx) + ox, worldZ(h, hy) + oz];
+        const spot = g.spots?.[idx];
+        const target: readonly [number, number] = spot ? [worldX(w, spot.x), worldZ(h, spot.y)] : home;
+        let figure = party.figures[idx];
+        if (!figure) {
+          const guest = new Guest(this.shelf, this.stage, this.root, this.kit, this.theme);
+          figure = { guest, x: target[0], z: target[1] };
+          party.figures[idx] = figure;
+        }
+        if (stopped) party.back[idx] = this.wayBack(figure, hx, hy);
+        const route = party.back[idx] ?? [];
+        while (route.length > 0 && Math.hypot(route[0]![0] - figure.x, route[0]![1] - figure.z) < 0.08) {
+          route.shift();
+        }
+        const [tx, tz] = route[0] ?? target;
+        const [dx, dz] = [tx - figure.x, tz - figure.z];
+        const far = Math.hypot(dx, dz);
+        const step = far > SNAP ? far : Math.min(far, FOLLOW_SPEED * f.dt);
+        if (far > 1e-4) {
+          figure.x += (dx / far) * step;
+          figure.z += (dz / far) * step;
+        }
+        const moving = far > 0.03;
+        const ry = moving ? Math.atan2(dx, dz) : -Math.PI / 2;
+        const at: Seat = { x: figure.x, y: 0, z: figure.z, ry };
+        const { guest } = figure;
+        guest.update(f.dt, this.time, at, true, g.gid * 17 + idx + 1, true, false, moving);
         guest.slot.mesh.scale.multiplyScalar(count >= 3 ? 0.78 : count === 2 ? 0.88 : 0.96);
         guest.carry(f.dt, at, undefined);
-      });
+      }
     }
-    for (const [key, list] of this.hostGuests) {
+    for (const [key, party] of this.hostGuests) {
       if (alive.has(key)) continue;
-      for (const guest of list) {
+      for (const { guest } of party.figures) {
         guest.slot.mesh.removeFromParent();
         guest.plate.mesh.removeFromParent();
       }
       this.hostGuests.delete(key);
     }
+  }
+
+  /** 從現在站的地方沿外場地板走回候位格 */
+  private wayBack(from: HostFigure, hx: number, hy: number): (readonly [number, number])[] {
+    const { grid } = this.map;
+    const [w, h] = [grid.w, grid.h];
+    const cx = Math.round(from.x / TILE + (w - 1) / 2);
+    const cy = Math.round(from.z / TILE + (h - 1) / 2);
+    const path = diningPath(this.map, [cellOf(grid, cx, cy)], new Set([cellOf(grid, hx, hy)]));
+    return path?.map(([x, y]) => [worldX(w, x), worldZ(h, y)] as const) ?? [];
   }
 
   private hold(slot: Slot, item: Item | undefined): void {
@@ -1146,8 +1204,8 @@ export class PlayView {
       if ('geometry' in c) (c as Mesh).geometry.dispose();
     }
     this.doorGlow?.geometry.dispose();
-    for (const list of this.hostGuests.values()) {
-      for (const guest of list) {
+    for (const { figures } of this.hostGuests.values()) {
+      for (const { guest } of figures) {
         guest.slot.mesh.removeFromParent();
         guest.plate.mesh.removeFromParent();
       }

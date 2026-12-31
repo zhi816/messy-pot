@@ -6,10 +6,11 @@ export type Draft =
   | { t: 'it'; id: string }
   | { t: 'ac'; on: boolean }
   | { t: 'drop' }
-  | { t: 'seat'; gid: number; tid: number };
+  | { t: 'seat'; gid: number; tid: number }
+  | { t: 'lead'; gid: number; on: boolean };
 
 /** 會讓角色改變路線的意圖。drop 也算：伺服器會讓角色走去空檯面 */
-export const steers = (d: { t: string }): boolean => d.t !== 'ac' && d.t !== 'seat';
+export const steers = (d: { t: string }): boolean => d.t !== 'ac' && d.t !== 'seat' && d.t !== 'lead';
 
 /** 排隊上限：離線亂點也不會在重連時一次湧出去，被伺服器當成洗版 */
 const MAX_WAITING = 8;
@@ -57,7 +58,11 @@ export class IntentLog {
 
   /** 排隊。改道會蓋掉還沒送出的舊改道與按鈕狀態（走開就等於放手）；帶位意圖各自保留 */
   hold(d: Draft): void {
-    const keep = steers(d) ? () => false : d.t === 'seat' ? () => true : (w: Draft) => w.t !== d.t;
+    const keep = steers(d)
+      ? () => false
+      : d.t === 'seat' || d.t === 'lead'
+        ? () => true
+        : (w: Draft) => w.t !== d.t;
     this.waiting = [...this.waiting.filter(keep), d].slice(-MAX_WAITING);
   }
 

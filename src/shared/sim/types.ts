@@ -197,6 +197,10 @@ export interface HostGroupWire {
   n: number;
   /** 1 = 辦桌客（1-6） */
   feast?: 1;
+  /** 正在帶這一組的廚師座位（問題 85） */
+  by?: number;
+  /** 廚師走過的格子（舊到新）；有這欄 = 客人已經跟著走，沒有 = 廚師還在過去接 */
+  tr?: number[];
 }
 
 /** 帶位模式：已入座（含正在走去座位）的一組客人 */
@@ -367,7 +371,7 @@ export interface EventMap {
    * busy 還在煮、none 沒有乾淨的容器了、call 客人叫的是別人、wait 這個窗口的客人還沒結帳、
    * incomplete 料還沒組齊，不能進烤箱、full 自助餐檯已經滿了、cut 要先切、bread 要先沾粉、
    * plate 客人在等空盤、self 這道要放餐檯讓客人自己夾、thinking 客人還在想要吃什麼、
-   * small 這桌坐不下、dirty 桌子還沒收、empty 缺貨要去倉庫補、need-bowl 要裝在碗裡、need-plate 要裝在盤子裡
+   * small 這桌坐不下、dirty 桌子還沒收、near 要先帶客人走到桌邊、led 別人正在帶這一組、empty 缺貨要去倉庫補、need-bowl 要裝在碗裡、need-plate 要裝在盤子裡
    */
   nope: {
     why:
@@ -390,10 +394,16 @@ export interface EventMap {
       | 'thinking'
       | 'small'
       | 'dirty'
+      | 'near'
+      | 'led'
       | 'empty'
       | 'need-bowl'
       | 'need-plate';
   };
+  /** 帶位：客人開始跟著走（事件的 seat 是帶位的廚師） */
+  follow: { gid: number };
+  /** 帶位取消或廚師斷線，客人走回候位區 */
+  unfollow: { gid: number };
   /** 半場變化：新區域開放、換菜 */
   half: null;
   /** 最後 30 秒 */
