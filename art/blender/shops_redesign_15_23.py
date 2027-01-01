@@ -1173,6 +1173,7 @@ def shop_2_3_redesign():
 def build_zone_or_shop(make_fn, is_zone: bool = False):
     LIGHT[0] = False
     s = make_fn()
+    TW.no_double_paving(s)
     t0 = time.time()
     block = [p for p in s.solid + s.out if p.slot not in ("line", "foam", "water", "bulb", "shine", "glass")]
     no_bpy_shim.bake_shop_ao(block, s.solid + s.out, rays=16, dist=0.62)

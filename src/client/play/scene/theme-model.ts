@@ -510,24 +510,6 @@ export const KITCHEN_DRINK_SCALE = 1.8;
 export const SINK_CLEAN_SCALE = 0.59;
 export const SINK_DIRTY_SCALE = 0.68;
 
-/**
- * 面向鏡頭的缺角牆（1-2、1-6）做成和後牆一樣高，鏡頭由上往下看，
- * 後面的地板、角色和工作檯整個看不到（問題 77）。
- * 載入時把這一塊壓成和牆裙一樣的 0.6 公尺，上面的窗和遮棚拿掉。
- * 2-3、2-4 的矮牆、走道開口和 2-2、2-3、2-4、2-6 的外帶窗直接做在模型裡（問題 99），不在這裡切。
- * cols／rows 是地圖格座標的範圍，tall 是原本牆頂裝飾條的下緣高度。
- */
-export interface LowWall {
-  cols: readonly [number, number];
-  rows: readonly [number, number];
-  tall: number;
-}
-export const LOW_WALL = 0.6;
-export const LOW_WALLS: Readonly<Record<string, LowWall>> = {
-  '1-2': { cols: [-1.5, 3], rows: [2.1, 7.5], tall: 2.25 },
-  '1-6': { cols: [-1.5, 2], rows: [10.1, 15.5], tall: 2.25 },
-};
-
 /** 一個頂點：位置、法線、顏色、亮度 */
 type Vertex = number[];
 const vertexOf = (s: Shape, v: number): Vertex => [
@@ -587,30 +569,6 @@ function rebuilt(shape: Shape, each: (tri: number[]) => (number | Vertex)[][]): 
     ...(g ? { g: new Float32Array(g) } : {}),
     i: new Uint32Array(i),
   };
-}
-
-/** 整個在範圍裡的三角形才壓低；跨出範圍的（長牆的其他段）原樣保留 */
-function lowered(shape: Shape, wall: LowWall, w: number, h: number): Shape {
-  const inside = (v: number): boolean => {
-    const x = shape.p[v * 3]!;
-    const z = shape.p[v * 3 + 2]!;
-    const [c0, c1] = wall.cols;
-    const [r0, r1] = wall.rows;
-    return x >= worldX(w, c0) && x <= worldX(w, c1) && z >= worldZ(h, r0) && z <= worldZ(h, r1);
-  };
-  return rebuilt(shape, (tri) => {
-    if (!tri.every(inside)) return [tri];
-    const ys = tri.map((v) => shape.p[v * 3 + 1]!);
-    // 整片都在矮牆上面、又不是牆頂的：高牆的上半截、窗、遮棚，拿掉
-    if (ys.every((y) => y >= LOW_WALL - 0.001 && y < wall.tall)) return [];
-    return [
-      tri.map((v) => {
-        const to = vertexOf(shape, v);
-        to[1] = to[1]! >= wall.tall ? to[1]! - wall.tall + LOW_WALL : Math.min(to[1]!, LOW_WALL);
-        return to;
-      }),
-    ];
-  });
 }
 
 /** 把 cols × rows 範圍裡高度在 floor 到 ceil 之間的部分切掉 */
@@ -1001,12 +959,10 @@ export class Theme {
         }
       }
       const fade = shop.raw(`${z.node}_shade`);
-      const low = LOW_WALLS[id];
-      const cut = (part: Shape): Shape => (low ? lowered(part, low, w, h) : part);
       return {
         still: body,
-        walls: cut(shop.get(`${z.node}_walls`)),
-        glass: cut(shop.get(`${z.node}_glass`)),
+        walls: shop.get(`${z.node}_walls`),
+        glass: shop.get(`${z.node}_glass`),
         shade: fade
           ? {
               p: fade.p,

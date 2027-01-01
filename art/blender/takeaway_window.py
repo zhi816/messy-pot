@@ -8,12 +8,13 @@
 from __future__ import annotations
 
 import copy
+from contextlib import contextmanager
 
 import numpy as np
 import shop_parts_5 as S
 import shopkit as K
 import shops_breakfast_v2 as B2
-from dining import cap, post
+from dining import T, cap, post
 from shopkit import TH, TOP, Hole, Line, hang, smoothstep
 
 BACK_SILL, SIDE_SILL = 0.445, 0.315  # 街邊那半窗台的下緣
@@ -155,3 +156,60 @@ def cloth(slots=("red", "trim"), w=0.60, h=0.24, n=5, point=0.05):
         hem = np.stack([c + np.cos(k) * (b - a) / 2, -h + point - np.sin(k) * point, k * 0], 1)
         out.append(cap(slots[i % len(slots)], np.vstack([[(a, 0, 0), (b, 0, 0)], hem]), (0, 0, 1), 0.04))
     return out
+
+
+def no_double_paving(s):
+    """Streets are laid as four courses of slabs at one height, so they cover each other at the street corners and flicker.
+    Take the corner out of the course that runs along the side; the one along the front or back keeps it."""
+
+    def box(p):
+        if len(p.v) != 4 or np.ptp(p.v[:, 2]) > 1e-6 or p.n[0][2] < 0.99:
+            return None
+        lo, hi = p.v.min(0), p.v.max(0)
+        square = all(min(abs(v[k] - lo[k]), abs(v[k] - hi[k])) < 1e-4 for v in p.v for k in (0, 1))
+        return (*lo[:2], *hi[:2], lo[2]) if square else None
+
+    boxes = [box(p) for p in s.out]
+    same = lambda a, b, ks: all(abs(a[k] - b[k]) < 1e-4 for k in ks)
+    rows, columns, i = [], [], 0
+    while i < len(boxes) - 1:
+        a, b = boxes[i], boxes[i + 1]
+        kind = None if a is None or b is None else (1, 3, 4) if same(a, b, (1, 3, 4)) else (0, 2, 4) if same(a, b, (0, 2, 4)) else None
+        j = i + 1
+        while kind and j < len(boxes) and boxes[j] is not None and same(a, boxes[j], kind):
+            j += 1
+        if kind and j - i > 2:
+            k = np.array(boxes[i:j])
+            (rows if kind[0] == 1 else columns).append((k[:, 0].min(), k[:, 1].min(), k[:, 2].max(), k[:, 3].max(), a[4], range(i, j)))
+        i = j
+    taken = {}
+    for x0, y0, x1, y1, z, slabs in columns:
+        for i in slabs:
+            a = boxes[i]
+            left = [(a[1], a[3])]
+            for r in rows:
+                if abs(r[4] - z) > 0.0012 or r[0] > a[2] or r[2] < a[0]:
+                    continue
+                left = [q for lo, hi in left for q in ((lo, min(hi, r[1] - 0.009)), (max(lo, r[3] + 0.009), hi)) if q[1] - q[0] > 0.02]
+            if left != [(a[1], a[3])]:
+                p = s.out[i]
+                taken[i] = [S.quad(p.slot, [(a[0], lo, z), (a[2], lo, z), (a[2], hi, z), (a[0], hi, z)], (0, 0, 1), float(p.mix[0])) for lo, hi in left]
+    s.out = [q for i, p in enumerate(s.out) for q in taken.get(i, [p])]
+
+
+@contextmanager
+def evenly_shaded(s):
+    """Shade is worked out at the corners of a face, so two big floor slabs laid side by side meet in a visible step.
+    Cut the slabs laid in here along the cell lines, then both sides share the same corners"""
+    n = len(s.solid)
+    yield
+    laid, s.solid[n:] = s.solid[n:], []
+    for p in laid:
+        lo, hi = p.v.min(0), p.v.max(0)
+        if len(p.v) != 4 or min(hi[0] - lo[0], hi[1] - lo[1]) < 1.5 * T:
+            s.solid.append(p)
+            continue
+        xs, ys = (np.linspace(lo[k], hi[k], int(round((hi[k] - lo[k]) / T)) + 1) for k in (0, 1))
+        for x0, x1 in zip(xs, xs[1:]):
+            for y0, y1 in zip(ys, ys[1:]):
+                s.solid.append(S.quad(p.slot, [(x0, y0, lo[2]), (x1, y0, lo[2]), (x1, y1, lo[2]), (x0, y1, lo[2])], (0, 0, 1), float(p.mix[0])))
