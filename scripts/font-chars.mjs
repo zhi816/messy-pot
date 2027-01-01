@@ -2,7 +2,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const ROOTS = ['src/client', 'src/shared', 'docs/levels/data', 'play.html'];
+// play.html 不算：裡面看得到的只有載入畫面，那時遊戲字型還沒下載，本來就用系統字型
+const ROOTS = ['src/client', 'src/shared', 'docs/levels/data'];
 
 const files = (path) =>
   statSync(path).isDirectory() ? readdirSync(path).flatMap((name) => files(join(path, name))) : [path];
@@ -17,7 +18,7 @@ export function uiChars() {
   const found = new Set();
   for (let c = 0x20; c < 0x7f; c++) found.add(String.fromCharCode(c));
   for (const file of ROOTS.flatMap(files)) {
-    if (!/\.(tsx?|json|html)$/.test(file)) continue;
+    if (!/\.(tsx?|json)$/.test(file)) continue;
     const text = readFileSync(file, 'utf8');
     // 表情符號交給系統字型畫
     for (const c of file.endsWith('.json') ? notes(text) : visible(text)) {
