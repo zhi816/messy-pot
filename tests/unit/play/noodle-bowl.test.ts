@@ -49,7 +49,7 @@ const painted = (shape: Shape, hex: string): boolean => {
 const SOUPS = ['#f3d08f', '#dd9f45', '#a8552f'];
 
 describe('問題 101：乾麵和餛飩湯分得出來', () => {
-  it('乾麵（含只放了麵的盤子）畫在盤子上、沒有湯，麵堆得起來', async () => {
+  it('乾麵（含只放了麵的盤子）畫在盤子上、沒有湯，鋪得比高的寬很多', async () => {
     const kit = await makeKit();
     const plate = dishBaseShape(kit, 'plate', ['cucumber+']);
     const dry = recipeOf('dry-noodles');
@@ -57,8 +57,14 @@ describe('問題 101：乾麵和餛飩湯分得出來', () => {
       expect(dishBaseShape(kit, dry.container, parts)).toBe(plate);
       const food = dishFoodShape(kit, dry.container, parts);
       for (const soup of SOUPS) expect(painted(food, soup), soup).toBe(false);
-      const ys = food.p.filter((_, i) => i % 3 === 1);
-      expect(Math.max(...ys)).toBeGreaterThan(0.1);
+      // 扁扁鋪開，不是一塊蛋糕那樣的圓柱；面數也不能無限長大
+      const span = (axis: number) => {
+        const v = food.p.filter((_, i) => i % 3 === axis);
+        return Math.max(...v) - Math.min(...v);
+      };
+      expect(span(1)).toBeGreaterThan(0.04);
+      expect(Math.min(span(0), span(2))).toBeGreaterThan(span(1) * 2.8);
+      expect(food.i.length / 3).toBeLessThan(5500);
     }
   });
 

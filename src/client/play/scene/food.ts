@@ -3,7 +3,7 @@ import { RULES } from '../../../shared/sim/rules.ts';
 import type { Item, Part } from '../../../shared/sim/types.ts';
 import { centuryEggTopping, restockShape } from './fixtures.ts';
 import type { Kit } from './kit.ts';
-import { ball, box, dice, disc, EMPTY, fuse, pill, put, recolor, ring, type Shape } from './shape.ts';
+import { ball, box, dice, disc, EMPTY, fuse, pill, put, recolor, ring, type Shape, tube } from './shape.ts';
 
 /**
  * 每一種食材、料理和容器的樣子。有新模型的（披薩、炸物、番茄、蛋…）從 foods-lite.glb 來，其他的在這裡畫。底部在 y=0、放在半徑約 0.12 公尺的圈裡。
@@ -414,34 +414,48 @@ const PLATE = 0.0165;
 const onPlate = (kit: Kit, parts: readonly Part[]): number =>
   parts.length > 1 ? 0.02 : (kit.foodLift(parts[0] ?? '') ?? PLATE);
 
-/** 乾麵：麵條一圈圈堆高，沒有湯；拌上蔥就淋一匙深色的醬。和碗裝的湯要一眼分得出來（問題 101） */
+/** 乾麵：麵條彎曲交錯、鋪成一個扁扁的小丘，沒有湯；拌上蔥就變醬色。不能像一塊蛋糕（問題 101） */
 function dryNoodles(parts: readonly Part[], y: number): Shape {
   const r = dice(71);
-  const loops = [0.108, 0.092, 0.078, 0.062, 0.046].flatMap((radius, layer) =>
-    [0, 1].map((k) =>
-      put(ring(radius * (k ? 0.72 : 1), 0.0105, (layer + k) % 2 ? '#f6c45a' : '#e59f35', 20), {
-        x: (r() - 0.5) * 0.034,
-        y: 0.01 + layer * 0.022 + k * 0.008,
-        z: (r() - 0.5) * 0.034,
-        rx: (r() - 0.5) * 0.34,
-        rz: (r() - 0.5) * 0.34,
-      }),
-    ),
-  );
-  const top = 0.118;
-  const dressing = parts.includes('scallion+')
+  const dressed = parts.includes('scallion+');
+  const colors = dressed ? ['#cf9147', '#e6b669', '#a96c30'] : ['#f3d890', '#e9c672', '#f8e5ac'];
+  /** 波浪麵：大致順著同一個方向拌開，每一條長長地彎幾下；少數幾條斜插過去 */
+  const strands = Array.from({ length: 17 }, (_, k) => {
+    const cross = k % 5 === 4;
+    const turn = (cross ? 1.35 : 0.3) + (r() - 0.5) * 0.24;
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    const side = (cross ? ((k - 9) / 5) * 0.04 : (k % 9) * 0.027 - 0.108) + (r() - 0.5) * 0.01;
+    const half = Math.sqrt(Math.max(0.004, 0.145 ** 2 - side * side));
+    const points = Array.from({ length: 21 }, (_, i): [number, number, number] => {
+      const along = (i / 20 - 0.5) * 2 * half * (0.9 + (k % 4) * 0.05);
+      const wave = side + Math.sin(i * 0.82 + k * 0.9) * 0.018;
+      const [x, z] = [cos * along - sin * wave, sin * along + cos * wave];
+      const dome = Math.max(0, 1 - (x * x + z * z) / 0.155 ** 2);
+      return [x, 0.01 + (0.012 + (k / 17) * 0.05) * dome, z];
+    });
+    return tube(points, 0.0095, colors[k % colors.length]!, 4);
+  });
+  const seasoning = dressed
     ? [
-        put(ball(0.066, '#6f3516', 14), { y: top - 0.004, s: [1.1, 0.34, 1] }),
-        scatter(6, 72, 0.038, (k) =>
-          put(ring(0.013, 0.006, k % 3 ? '#4f9f43' : '#a9d97e', 9), {
-            y: top + 0.018,
-            rx: (r() - 0.5) * 0.8,
+        // 盤底露出來的醬，形狀不規則、不發亮
+        ...[
+          [0.1, 0.05, 0.05],
+          [-0.07, 0.105, 0.04],
+          [-0.11, -0.045, 0.046],
+          [0.035, -0.115, 0.036],
+        ].map(([x, z, size]) =>
+          put(disc(size!, 0.004, '#8c4a1c', 0.002, size!, 9), { x: x!, y: 0.001, z: z!, s: [1.2, 1, 0.8] }),
+        ),
+        // 蔥花切小、撒開
+        scatter(11, 72, 0.115, (k) =>
+          put(ring(0.0085, 0.0042, k % 3 ? '#4f9f43' : '#a9d97e', 5), {
+            y: 0.03 + 0.056 * (1 - (k + 0.4) / 11),
+            rx: (r() - 0.5) * 1.2,
           }),
         ),
       ]
     : [];
-  const heap = fuse(put(ball(0.07, '#e59f35', 14), { y: 0.03, s: [1.2, 0.8, 1.2] }), ...loops, ...dressing);
-  return put(heap, { y, s: [1.22, 1.04, 1.22] });
+  return put(fuse(...strands, ...seasoning), { y });
 }
 
 /** 碗裡的餛飩湯：三顆大的浮在湯面上，中間看得到湯，幾粒蔥花（問題 101） */
