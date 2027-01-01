@@ -181,10 +181,8 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
     const [low] = stocks.filter(([, w]) => lowStock(w.stk!)).sort((a, b) => a[1].stk!.n - b[1].stk!.n);
     if (low) return step('快賣完了，去搬框起來的那箱', boxesFor(low[1].stk!.idx));
     if (s.board.served > 0) return null;
-    return step(
-      '賣完時，來搬箱子補貨',
-      s.wires.filter(([st]) => st.kind === 'supply').map(([st]) => st),
-    );
+    // 還不用補：只講，不框（問題 98，平常箱子上沒有框）
+    return step('賣完時，來搬箱子補貨');
   },
 
   seat: (s) => {
