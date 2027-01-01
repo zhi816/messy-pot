@@ -3,6 +3,7 @@ import { type Box, cover } from '../../../src/client/play/model/bubbles.ts';
 import { tableSeatInfos } from '../../../src/client/play/model/seating.ts';
 import { TAG_H } from '../../../src/client/play/model/tags.ts';
 import { fitScreen, worldX, worldZ } from '../../../src/client/play/model/view.ts';
+import { People } from '../../../src/client/play/scene/overlay/people.ts';
 import { Overlay } from '../../../src/client/play/scene/overlay.ts';
 import type { Json } from '../../../src/shared/entities.ts';
 import { cellOf } from '../../../src/shared/grid.ts';
@@ -53,7 +54,7 @@ describe('帶位提示和隊友名牌（問題 85）', () => {
     it(`${vw}×${vh}：隊友站在桌子周圍任何一格，名牌都不蓋到「帶到這裡」`, () => {
       const u = vh / 375;
       const tags: Box[] = [];
-      vi.spyOn(Overlay.prototype as unknown as { tag: (...a: unknown[]) => void }, 'tag').mockImplementation(
+      vi.spyOn(People.prototype as unknown as { tag: (...a: unknown[]) => void }, 'tag').mockImplementation(
         (x, y, _label, wide) => {
           tags.push({
             x: (x as number) - (wide as number) / 2,

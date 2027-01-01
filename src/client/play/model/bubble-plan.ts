@@ -76,7 +76,7 @@ export interface Scenery {
   /** 放菜的格子和出餐口，附上是哪一個，排不下時才說得出來 */
   plates: { id: string; box: Box }[];
   door: Box | null;
-  /** 自助餐檯上「還有幾份」的牌子（scene/overlay.ts 的 station） */
+  /** 自助餐檯上「還有幾份」的牌子（scene/overlay/stations.ts） */
   stocks: Box[];
   tops: Box[];
 }
@@ -176,7 +176,7 @@ export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight):
 /** 有外帶排隊的店（有 window 的關，問題 86） */
 export const takeoutQueue = (level: LevelDef): boolean => Boolean(level.window?.length && level.stand);
 
-/** 外帶牌子寬高（乘上介面倍率；「交這裡」那塊，scene/overlay.ts 的 drawWindows） */
+/** 外帶牌子寬高（乘上介面倍率；「交這裡」那塊，scene/overlay/marks.ts 的 drawWindows） */
 export const SIGN = { w: 40, h: 15, down: 0.34 } as const;
 
 /** 機器正中間留給手指的半徑（乘上介面倍率） */
