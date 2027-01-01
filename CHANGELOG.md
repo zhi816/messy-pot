@@ -6,6 +6,7 @@
 ### Added
 - 店面建模腳本和共用工具收進 `art/blender/`（來源和版本選擇見 [art/blender/README.md](art/blender/README.md)）；新增 `compare_live.py` 對照線上模型。不改任何 GLB 和遊戲程式
 - 新增做店面的做法（`.claude/skills/shop-modeling`）、[程式寫法](docs/tech/CODE_STYLE.md)、[重構清單](docs/tech/REFACTOR_PLAN.md)；更新 [3D 分工](docs/art/MODELLING_TEAM.md)
+- 做店 skill（`shop-modeling`）補上從地圖到接進遊戲的固定步驟、材質和顏色、接進遊戲後的檢查
 
 ### Changed
 - 備料箱、補貨檯、冷藏櫃、飲料機、部分食材箱和可以點的機器換成看得出是什麼的模型（問題 81，只改外觀）：補貨箱看得到小黃瓜／冬瓜茶桶／豆腐皮蛋，手上、檯面、補貨檯、冷藏櫃是同一個模型；冬瓜茶、豆漿、紅茶各一台自己的機器和食譜小圖；飲料機、補貨檯、冷藏櫃一律正面朝鏡頭；爐台加火口／擋板／炸籃，砧板、出餐檯、組裝檯、外送機車重做
