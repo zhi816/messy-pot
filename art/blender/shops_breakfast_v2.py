@@ -1455,19 +1455,20 @@ def egg_basket_wall_rack_23(w=.96, h=.64):
 
 
 def barrel_planter_23(seed=1):
-    """standing 2-3 老街木桶花台（替代盆栽！橡木桶＋鐵箍＋圓潤矮花灌叢）"""
+    """standing 2-3 老街木桶花台（橡木桶＋鐵箍＋尖葉矮花叢與五瓣小花）"""
+    import redesign_kit_v2 as V2
     out = [
         S.lathe('pot', [(0, .44), (.25, .44), (.285, .24), (.23, .01), (0, .01)], 24, mix=.10),
         S.lathe('iron', [(0, .38), (.278, .38), (.284, .34), (0, .34)], 24, mix=.18),
         S.lathe('iron', [(0, .14), (.272, .14), (.262, .10), (0, .10)], 24, mix=.18),
         S.dot('woodDark', (0, 0), .225, .442, 20, .20),
     ]
-    rr = np.random.default_rng(seed + 230)
-    for i in range(6):
-        a = i * math.tau / 6 + seed * .3
-        bx, by = math.cos(a) * .11, math.sin(a) * .11
-        out.append(S.blob(('leafDark', 'leaf', 'leafB')[i % 3], (bx, by, .52 + (i % 2) * .04), (.12, .12, .095), 12, 8, low=-.4, mix=.06))
-        out.append(S.blob(('petalB', 'red', 'foam')[i % 3], (bx * 1.15, by * 1.15, .61 + (i % 2) * .04), (.046, .046, .036), 10, 8, low=-.3, mix=.02))
+    out += V2.leafy_shrub_tuft(at=(0, 0, .435), r=.29, h=.28, n_outer=7, n_inner=4, flowers=[
+        (-.08, -.06, .27, .058, 'petalB'),
+        (.09, -.05, .24, .052, 'red'),
+        (.02, .09, .26, .055, 'foam'),
+        (-.06, .08, .22, .048, 'gold'),
+    ], seed=seed + 23)
     return out
 
 

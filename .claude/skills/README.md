@@ -36,6 +36,7 @@
 | 伺服器 | `workers-best-practices` | 寫或審 Workers 程式 | Cloudflare 官方（`632f781`） | Apache-2.0 |
 | 伺服器 | `workers-development` | 本機開發、除錯、看 log | Cloudflare 官方（`632f781`） | Apache-2.0 |
 | 部署 | `deploy-messy-pot` | 把測試版重新部署到 Cloudflare，或退回上一版；每次都要宇當場說可以。`.agents/skills/` 有一份指向它的短檔給 Antigravity | 本專案自己寫的 | 同本專案 |
+| 店面建模 | `shop-modeling` | 做、重做或修改任何店面之前：共用零件、尺寸、牆的規則、檔案大小、匯出和檢查、交件清單。`.agents/skills/` 有一份指向它的短檔 | 本專案自己寫的 | 同本專案 |
 | 文件 | `project-docs` | 讀寫任何 MD 之前：寫在哪一份、格式、封存、檢查程式。`.agents/skills/` 有一份指向它的短檔 | 本專案自己寫的 | 同本專案 |
 | 部署 | `cf-cli` | Cloudflare 官方 cf CLI：建專案、部署、D1 指令 | Cloudflare 官方（`632f781`） | Apache-2.0 |
 | 部署 | `wrangler` | 專案若用 wrangler 設定檔時 | Cloudflare 官方（`632f781`） | Apache-2.0 |
