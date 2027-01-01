@@ -370,9 +370,10 @@ export function foodShape(kit: Kit, part: Part): Shape {
 // ───────── 容器 ─────────
 export type Ware = Container;
 
-/** 湯湯水水和飯麵用碗，其他用盤子 */
+/** 湯湯水水和飯用碗，其他用盤子。麵只有牛肉麵是湯的；盤裝的麵是乾麵，不能畫成湯碗（問題 101） */
 const inBowl = (parts: readonly Part[]) =>
-  parts.some((p) => p === 'boil(tomato+)' || p === 'boil(noodle)' || p === 'boil(wonton)' || p === 'rice');
+  parts.some((p) => p === 'boil(tomato+)' || p === 'boil(wonton)' || p === 'rice') ||
+  (parts.includes('boil(noodle)') && parts.includes('boil(beef+)'));
 /** 鋪在最底下的料 */
 const BASE = ['boil(tomato+)', 'boil(noodle)', 'rice', 'grill(wrap)'];
 
@@ -413,6 +414,61 @@ const PLATE = 0.0165;
 const onPlate = (kit: Kit, parts: readonly Part[]): number =>
   parts.length > 1 ? 0.02 : (kit.foodLift(parts[0] ?? '') ?? PLATE);
 
+/** 乾麵：麵條一圈圈堆高，沒有湯；拌上蔥就淋一匙深色的醬。和碗裝的湯要一眼分得出來（問題 101） */
+function dryNoodles(parts: readonly Part[], y: number): Shape {
+  const r = dice(71);
+  const loops = [0.108, 0.092, 0.078, 0.062, 0.046].flatMap((radius, layer) =>
+    [0, 1].map((k) =>
+      put(ring(radius * (k ? 0.72 : 1), 0.0105, (layer + k) % 2 ? '#f6c45a' : '#e59f35', 20), {
+        x: (r() - 0.5) * 0.034,
+        y: 0.01 + layer * 0.022 + k * 0.008,
+        z: (r() - 0.5) * 0.034,
+        rx: (r() - 0.5) * 0.34,
+        rz: (r() - 0.5) * 0.34,
+      }),
+    ),
+  );
+  const top = 0.118;
+  const dressing = parts.includes('scallion+')
+    ? [
+        put(ball(0.066, '#6f3516', 14), { y: top - 0.004, s: [1.1, 0.34, 1] }),
+        scatter(6, 72, 0.038, (k) =>
+          put(ring(0.013, 0.006, k % 3 ? '#4f9f43' : '#a9d97e', 9), {
+            y: top + 0.018,
+            rx: (r() - 0.5) * 0.8,
+          }),
+        ),
+      ]
+    : [];
+  const heap = fuse(put(ball(0.07, '#e59f35', 14), { y: 0.03, s: [1.2, 0.8, 1.2] }), ...loops, ...dressing);
+  return put(heap, { y, s: [1.22, 1.04, 1.22] });
+}
+
+/** 碗裡的餛飩湯：三顆大的浮在湯面上，中間看得到湯，幾粒蔥花（問題 101） */
+function wontonBowl(parts: readonly Part[], y: number): Shape {
+  const pieces = [0, 1, 2].map((k) => {
+    const t = (k / 3) * Math.PI * 2 + 0.5;
+    return put(
+      fuse(
+        put(ball(0.043, '#fffaf0', 14), { s: [1.1, 0.82, 1] }),
+        put(ball(0.022, '#eea394', 10), { y: 0.026, s: [1, 0.5, 0.9] }),
+        ...[-1, 1].map((side) =>
+          put(box(0.05, 0.012, 0.052, 0.005, '#fbe9c4', false), {
+            x: side * 0.046,
+            y: 0.004,
+            rz: side * 0.5,
+          }),
+        ),
+      ),
+      { x: Math.cos(t) * 0.058, y: y + 0.012, z: Math.sin(t) * 0.058, ry: -t + Math.PI / 2 },
+    );
+  });
+  const scallion = parts.includes('scallion+')
+    ? [scatter(6, 73, 0.04, () => put(ring(0.012, 0.005, '#4f9f43', 8), { y: y + 0.01 }))]
+    : [];
+  return fuse(...pieces, ...scallion);
+}
+
 /** 客人正在吃飯時，食物縮放的下限（不能縮到像一塊污漬） */
 export const MIN_EAT_FOOD_SCALE = 0.45;
 
@@ -443,7 +499,10 @@ function bowlParts(kit: Kit, parts: readonly Part[], realBowl = false): { base: 
   const lift = useRiceBowl ? (parts.includes('rice') ? 0.148 : 0.105) : parts.includes('rice') ? 0.165 : 0.14;
   const soupY = useRiceBowl ? 0.102 : 0.11;
   const soupR = useRiceBowl ? 0.128 : 0.118;
-  const soup = hasSoup ? put(disc(soupR, 0.01, beef ? '#a8552f' : '#f3d08f', 0.004), { y: soupY }) : EMPTY;
+  const wonton = parts.includes('boil(wonton)');
+  const broth = beef ? '#a8552f' : wonton ? '#dd9f45' : '#f3d08f';
+  const soup = hasSoup ? put(disc(soupR, 0.01, broth, 0.004), { y: soupY }) : EMPTY;
+  if (wonton) return { base: cup, food: fuse(soup, wontonBowl(parts, soupY + 0.008)) };
   const food = fuse(
     soup,
     ...base.map((p) =>
@@ -478,10 +537,12 @@ function wareParts(kit: Kit, ware: Ware, parts: readonly Part[]): { base: Shape;
   if (ware === 'bowl') return bowlParts(kit, parts, true);
   if (ware === 'plate') {
     if (inBowl(parts)) return bowlParts(kit, parts, false);
-    return {
-      base: put(kit.item('ware_plate'), { s: kit.plate }),
-      food: parts.length > 0 ? spread(kit, parts, onPlate(kit, parts), 0.062, 0.75) : EMPTY,
-    };
+    const base = put(kit.item('ware_plate'), { s: kit.plate });
+    if (parts.length === 0) return { base, food: EMPTY };
+    const food = parts.includes('boil(noodle)')
+      ? dryNoodles(parts, PLATE)
+      : spread(kit, parts, onPlate(kit, parts), 0.062, 0.75);
+    return { base, food };
   }
   if (ware === 'bag' || ware === 'box') {
     // 攤開的防油紙，俯看才看得到裡面包了什麼；box 深化 Z 包住 0.33m 披薩，bag 保持俐落不超出圓桌
