@@ -1,6 +1,6 @@
 /*
  * 介面的顏色、字型、共用尺寸全部在這裡：換配色只改這一份（docs/design/UI_V2_SPEC.md §3）。
- * 畫布上的泡泡和名牌也讀這裡的變數（scene/overlay.ts），不要在別處寫死顏色。
+ * 畫布上的泡泡和名牌也讀這裡的變數（scene/overlay/pen.ts），不要在別處寫死顏色。
  */
 @import "./fonts/fonts.css";
 
