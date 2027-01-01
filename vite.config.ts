@@ -40,6 +40,22 @@ const playAtRoot: Plugin = {
   },
 };
 
+/**
+ * 樣式表不擋第一個畫面（問題 99）：打包後只先下載，main.tsx 執行時才套上，
+ * 寫在 play.html 的載入畫面一到就看得到。
+ */
+const styleAfterBoot: Plugin = {
+  name: 'style-after-boot',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html) =>
+      html.replace(
+        /<link rel="stylesheet"( crossorigin)? href="(\/assets\/[^"]+\.css)">/g,
+        '<link rel="preload" as="style"$1 href="$2" data-app-css>',
+      ),
+  },
+};
+
 /** 網站現在是哪一版。開著舊頁面的人靠它知道更新了（src/client/play/update.ts） */
 const versionFile: Plugin = {
   name: 'version-file',
@@ -59,7 +75,7 @@ const versionFile: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [playAtRoot, versionFile],
+  plugins: [styleAfterBoot, playAtRoot, versionFile],
   define: { __VERSION__: JSON.stringify(readVersion()), __NOTES__: JSON.stringify(readNotes()) },
   build: {
     outDir: 'dist/client',
