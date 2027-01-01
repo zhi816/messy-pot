@@ -1,11 +1,25 @@
 ---
 name: shop-modeling
-description: 「一鍋亂」messy-pot 做一間店面 3D 模型的做法：用哪些共用零件、尺寸和高度、牆不能擋人和穿插、檔案大小上限、建置、匯出、檢查和交件清單。要新做、重做或修改任何店面（art/blender/shops*.py、assets/glb/shops/）之前使用。Claude、Antigravity 都照這份做。
+description: 「一鍋亂」messy-pot 做一間店的固定步驟，從地圖到接進遊戲：用哪些共用零件和材質、尺寸和高度、牆不能擋人和穿插、檔案大小上限、建置、匯出、檢查和交件清單。要新做、重做或修改任何店面（art/blender/shops*.py、assets/glb/shops/）之前使用。Claude、Antigravity 都照這份做。
 ---
 
 # 怎麼做一間店
 
 > 摘要：蓋房子的方法大家用同一套（牆、窗、檯面、匯出、檢查），店長什麼樣子每間自己決定。顏色和造型不限制。先找現成零件，沒有才寫新的。
+
+## 固定步驟
+照順序做，細節在右欄。
+
+| 步 | 做什麼 | 看哪裡 |
+|---|---|---|
+| 1 | 讀需求，寫下理解的需求 | 第 0 節 |
+| 2 | 地圖：新關卡先做關卡資料並通過檢查；舊關卡直接讀現有的，不改 | [CODE_STYLE §3](../../../docs/tech/CODE_STYLE.md) 第 1～5 步；擺放限制看第 4 節 |
+| 3 | 挑共用模型和零件 | 第 2 節 |
+| 4 | 配材質和顏色 | 第 2.1 節 |
+| 5 | 寫店面腳本，輸出到 `art/blender/out/` | 第 3、5、6.1 節 |
+| 6 | 檢查 | 第 4、6.2、7 節 |
+| 7 | 交件，宇看圖 | 第 8 節 |
+| 8 | 宇看過才接進遊戲：壓縮進 `assets/`、登記、拍縮圖、跑測試 | 第 6.2、6.3 節；[CODE_STYLE §3](../../../docs/tech/CODE_STYLE.md) 第 6～12 步；第 8.1 節 |
 
 ## 0. 開工前
 1. 讀需求：`git fetch`，再讀 `git show origin/claude/multi-ai-handoff:docs/REQUIREMENTS.md`。和本文不同時以需求為準。要寫 MD 時另外讀 `project-docs`。
@@ -38,9 +52,16 @@ description: 「一鍋亂」messy-pot 做一間店面 3D 模型的做法：用�
 | 植物 | `S.pot_plant`／`planter`／`pot_row`／`tree`／`hedge` | 放在檯面上、一串綠球 |
 | 架子、畫框、時鐘、雜貨 | `S.*`，寫之前先搜 `def ` 找有沒有 | 同樣的東西再寫一份 |
 | 店外街景 | `shop_base.ground`／`slabs`／`paving`／`lawn` 加 `S.*` | 空地 |
-| 桌椅、食材、鍋具、煎台、水槽、冷藏櫃、盤子 | **不做進店面**。遊戲依地圖放 `dining.py`、`shop_tables.py`、`tools.glb` 等共用模型 | 在店面裡畫一套 |
+| 桌椅、食材、鍋具、煎台、水槽、盤子 | **不做進店面**。遊戲依地圖放 `dining.py`、`shop_tables.py`、`tools.glb` 等共用模型 | 在店面裡畫一套 |
+| 補貨箱、補貨檯、冷藏櫃、飲料機、食材箱 | **不做進店面**。程式畫的：`src/client/play/scene/fixtures.ts` | 在店面裡再疊一台（問題 81） |
 | 匯出 | `shops_redesign_15_23.export_shop_bundle` | 複製舊檔的 `build_standalone` |
 | 檢查 | 第 6 節的現成腳本 | 在店面腳本裡自己寫 `run_qa` |
+
+### 2.1 材質和顏色
+- 不用貼圖。每個零件指定一個色票名稱（slot，例如 `wall`、`wood`、`top`），顏色和光澤跟著名稱走。
+- 名稱只能用 [shops.py](../../../art/blender/shops.py) 的 `PAL` 裡有的（`SLOTS`），用別的匯出會報錯。
+- 場地共用色在同一檔的 `VENUES`，這間店自己的顏色放 `Shop` 的 `palette`（最後蓋上去的一層），照 `shops_redesign_alley.py` 的 `PAL_11` 寫法。
+- 不改 `PAL`、`VENUES`、`GLOSS` 現有的值，也不加新 slot：會動到所有舊店。
 
 **改共用零件會改到舊店的重建結果**。不要改現有函式的行為或參數，要新做法就加新函式。兩間店以上用得到的才放進共用檔，只有一間用的留在自己的腳本。
 
@@ -57,11 +78,12 @@ description: 「一鍋亂」messy-pot 做一間店面 3D 模型的做法：用�
 | 前面矮牆 | 0.34（`shop_base.LOW`） |
 | 高過 0.60 的零件 | 匯出時自動進 `_walls`（只接收陰影） |
 | 人佔的空間 | 走道格裡 0.02～1.12 高不能有東西；頭部（0.56～1.05）水平 0.36 m 內不能有東西 |
-| 鏡頭 | 俯角 50°、垂直視角 30°；手機 667×325、667×375、852×393、932×430 |
+| 鏡頭 | 俯角 50°、垂直視角 30°（2-1 例外：55°、16°，[ADR-0064](../../../docs/decisions/0064-level-camera-2-1.md)）；手機 667×325、667×375、844×390、852×393、932×430 |
 
 ## 4. 牆和擺放：不能擋人、不能穿插
 - 地圖只讀 `docs/levels/data/<關>.json`，不要在腳本裡抄一份（抄的那份會過期）。
 - 牆是連續的薄牆圍一圈，立在工作台後面；左、右、後要看得到厚度和牆角。
+- 客人站在店外時，那一段牆只留窗台高（0.26），臉和上半身要看得到（[問題 87](../../../docs/ISSUES.md#問題-87)，做法照 `shops_redesign_alley.py` 的 `SILL`、`BEAM`、`canopy`）。
 - 看起來是檯面的格子一定能放東西（`=` 和工作站底下都要有檯面）；`#` 不能畫成檯面，做成牆、窗、高櫃、柱子。
 - 走道、座位、出入口淨空；前景不擋人、工作台和泡泡。
 - 東西之間不互相穿過（招牌、遮棚、燈、柱子）；街上的東西不穿進牆；不留破洞；不讓兩個面疊在同一個位置（會閃）。
@@ -171,6 +193,11 @@ cp art/blender/out/<關>.json assets/glb/shops/<關>.json
 - [ ] [ASSET_REGISTER.md](../../../docs/art/ASSET_REGISTER.md) 登記
 
 接進遊戲是另一步，宇看過圖才做，改哪裡看 [CODE_STYLE.md](../../../docs/tech/CODE_STYLE.md) 第 3 節。
+
+### 8.1 接進遊戲後的檢查
+- `tests/unit/play/shop-walls.test.ts`：牆不擋角色和工作檯、不穿牆。新店要把關卡加進它的 `IDS`。
+- `tests/unit/play/guest-view.test.ts`：店外站位的客人看得到。有站位的店自動納入。
+- `npm run check`、`npm run test:e2e`。
 
 ## 9. 不能做的
 - 只改線上 GLB 或 JSON、不改腳本（下次重建就退回去）。

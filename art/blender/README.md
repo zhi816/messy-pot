@@ -9,8 +9,8 @@
 
 | 關 | 腳本 | 重建比對 |
 |---|---|---|
-| 1-1、1-3 | `shops_redesign_alley.py` | 店外少 92、184 個三角形，其他相同 |
-| 1-2、1-4、1-6 | `shops_redesign_alley.py` | 相同 |
+| 1-3 | `shops_redesign_alley.py` | 店外少 184 個三角形，其他相同 |
+| 1-1、1-2、1-4、1-6 | `shops_redesign_alley.py` | 相同 |
 | 1-5、2-3 | `shops_redesign_15_23.py` | 相同 |
 | 2-1 | `shops_redesign_breakfast.py` | 店外少 92 個，其他相同 |
 | 2-2、2-4、2-5、2-6 | `shops_redesign_breakfast.py` | 相同 |
@@ -24,6 +24,8 @@
 | 5-4 | `shops_10.py` | 店內多 47、店外多 6 個 |
 | 5-5 | `shops_4.py`（經 `shop_zones.py`） | 只有地圖資料可比 |
 | 5-6 | `shops_7.py`（經 `shop_zones.py`） | 只有地圖資料可比 |
+
+2027-01-01 接上 0.1.6.2 後全部重跑過：1-1 因為問題 87 用腳本版本重建過，現在相同；其他結果不變。
 
 多出的 23～52 個推測是相容層切面方式和 Blender 不同；店外少的 92、184 個原因沒查出。兩者都沒有用 Blender 證實。比對只看數量和地圖，**看不出顏色和位置有沒有不同**。
 
