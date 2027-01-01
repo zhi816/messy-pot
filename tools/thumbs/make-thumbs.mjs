@@ -2,10 +2,13 @@
 // 用測試伺服器（tests/e2e/serve.mjs，鎖住的關卡也開）逐關進去，
 // 在今日菜單那一刻把介面藏起來，拍下新店面本身，縮成 webp 放進 assets/thumbs/。
 // 店面模型改了就重跑這一支：node tools/thumbs/make-thumbs.mjs
-// 只拍 SHOP_LEVELS（src/client/play/model/view.ts）裡的關卡，名單從那個檔案讀，不另外維護一份。
+// 只拍 SHOP_LEVELS（src/client/play/model/view.ts）裡的關卡。名單直接匯入那一份，不從原始碼裡抓：
+// 用正規表示式抓會漏掉展開（...）進去的關卡，1-x、2-x 就這樣漏拍過。
+// 只想看會拍哪幾關：node tools/thumbs/make-thumbs.mjs --list
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { SHOP_LEVELS } from '../../src/client/play/model/view.ts';
 import { PLAYERS } from '../../tests/e2e/players.mjs';
 
 const PORT = 8797;
@@ -13,10 +16,11 @@ const OUT = 'assets/thumbs';
 const W = 450;
 const H = 300;
 
-const view = readFileSync('src/client/play/model/view.ts', 'utf8');
-const block = view.match(/SHOP_LEVELS[^=]*= new Set\(\[([^\]]+)\]\)/);
-if (!block) throw new Error('view.ts 裡找不到 SHOP_LEVELS');
-const levels = [...block[1].matchAll(/'(\d-\d)'/g)].map((m) => m[1]);
+const levels = [...SHOP_LEVELS];
+if (process.argv.includes('--list')) {
+  console.log(levels.join(' '));
+  process.exit(0);
+}
 const nameOf = (id) => JSON.parse(readFileSync(`docs/levels/data/${id}.json`, 'utf8')).name;
 console.log('要拍的店面：', levels.join(' '));
 
