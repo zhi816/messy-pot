@@ -21,7 +21,7 @@ description: 把「一鍋亂」messy-pot 的測試版重新部署到 Cloudflare�
 
 1. 看 PR #6 最近的留言，有人正在部署就停。
 2. 要部署的是 `mac/browser-test` 上的 commit。宇或 Claude 有指定就用那個；沒有指定就用最新的。
-3. 決定版本號：看 `docs/RELEASES.md` 最新一版，最後一碼加 1。`package.json` 和 `package-lock.json` 還不是這個號碼，就開一個只改版本號的 PR（`npm version <版本> --no-git-tag-version`，兩個檔案會一起改），照上面第 3 條合併後，部署那個 commit。改版本號的 PR 要同時寫好 `RELEASES.md` 的「更新內容」，不然 `notes.test.ts` 不會過。
+3. 決定版本號：看 `docs/RELEASES.md` 最新一版，最後一碼加 1。`package.json` 和 `package-lock.json` 還不是這個號碼，就開一個只改版本號的 PR（`npm version <版本> --no-git-tag-version`，兩個檔案會一起改），照上面第 3 條合併後，部署那個 commit。第 3 步的完整檢查可以先在這個版本號 PR 上跑（`npm run check:full`），合併後程式相同，部署時就不重跑。改版本號的 PR 要同時寫好 `RELEASES.md` 的「更新內容」，不然 `notes.test.ts` 不會過。
 4. 用三行內告訴宇：版本號、哪個 commit、和線上版差在哪些功能、有沒有新的資料表。再問：「要部署嗎？出嚴重問題時，我會直接退回上一版。」
 
 ## 2. 準備
@@ -45,9 +45,12 @@ npx wrangler deployments list --name messy-pot   # 記下最新的 Version ID，
 
 ## 3. 完整檢查
 ```bash
-npm run check:full（回歸防線：docs/REGRESSION.md 對照表有缺就不能部署；跑完回報總時間）
+npm run check:deploy
 ```
-單獨跑，不要同時跑別的工作。沒過就停，告訴宇哪一項沒過、花了幾秒，並在 PR #6 留言。
+- 這份程式在這台電腦完整通過過（`check:full`），它會印出哪時、哪個 commit、花幾秒，**不重跑**；直接做第 4 步，之後的紀錄比對和線上確認照做。
+- 沒有紀錄就自己跑完整檢查。要跑的時候單獨跑，不要同時跑別的工作。
+- 瀏覽器沒開起來的那一個，它只重跑那一個。真的測試失敗就停，不能靠重跑放行；告訴宇哪一項沒過、花了幾秒，並在 PR #6 留言。
+- 回歸防線照舊：`docs/REGRESSION.md` 對照表有缺就不能部署。各階段跑什麼寫在那一份。
 
 ## 4. 存一份紀錄清單
 ```bash

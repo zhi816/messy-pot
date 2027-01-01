@@ -45,7 +45,7 @@ test('4-4：雙樣單①送前→②綠勾→③消失變窄雙尺寸截圖', as
   const map = new Terrain(level).map;
   const colaId = map.stations.find((s) => s.kind === 'dispenser' && s.items?.includes('cola'))!.id;
   const passId = map.stations.find((s) => s.kind === 'serve')!.id;
-  const shotDir = process.env.FIX67_SHOT_DIR ?? 'docs/review-screenshots/fix-67';
+  const shotDir = process.env.FIX67_SHOT_DIR ?? 'test-results/shots/fix-67';
 
   const cookA = await Cook.open(
     await browser.newContext({ viewport: { width: 667, height: 325 }, deviceScaleFactor: 1 }),
@@ -108,7 +108,7 @@ test('4-4：④ 同時很多客人雙尺寸截圖', async ({ browser }) => {
   const map = new Terrain(level).map;
   const colaId = map.stations.find((s) => s.kind === 'dispenser' && s.items?.includes('cola'))!.id;
   const passId = map.stations.find((s) => s.kind === 'serve')!.id;
-  const shotDir = process.env.FIX67_SHOT_DIR ?? 'docs/review-screenshots/fix-67';
+  const shotDir = process.env.FIX67_SHOT_DIR ?? 'test-results/shots/fix-67';
 
   const cookA = await Cook.open(
     await browser.newContext({ viewport: { width: 667, height: 325 }, deviceScaleFactor: 1 }),

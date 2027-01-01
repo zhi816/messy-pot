@@ -35,6 +35,7 @@
 | `npm run preview` | 用正式建置在本機跑完整遊戲（<http://localhost:8787>）；可用 `PORT` 環境變數換埠 |
 | `npm run check` | 格式、型別、單元與伺服器測試、建置、大小檢查；提交前必跑 |
 | `npm run test:e2e` | 兩個瀏覽器實測同一房間（需要電腦上有 Google Chrome） |
+| `npm run check:level -- 2-3`、`check:merge`、`check:deploy` | 照階段跑，不重複測（[REGRESSION](docs/REGRESSION.md)「各階段跑什麼」） |
 | `npm run deploy` | 部署（要先照 [HANDOFF](docs/HANDOFF.md) 登入；只有宇能做） |
 
 ## 程式地圖
@@ -102,4 +103,4 @@
 
 ## 回歸防線（regression-guard）
 
-修一個問題就要加一個抓得到它的測試，並更新 [docs/REGRESSION.md](docs/REGRESSION.md) 對照表；對照表有缺就不能部署。快速測試進 npm run check，慢速進 npm run check:full，部署前必須跑完並回報總時間。
+修一個問題就要加一個抓得到它的測試，並更新 [docs/REGRESSION.md](docs/REGRESSION.md) 對照表；對照表有缺就不能部署。快速測試進 npm run check，慢速進 npm run check:full；部署前這份程式要完整通過過一次並回報總時間。改單一關卡、合併、部署各跑什麼，見那一份的「各階段跑什麼」。
