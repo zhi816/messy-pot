@@ -6,7 +6,13 @@ export class Node extends EventTarget {
   parentNode: Node | null = null;
   namespaceURI = 'http://www.w3.org/1999/xhtml';
   attributes = [];
-  style = { setProperty: () => {} };
+  /** 測試要看的：setAttribute 和 style 寫了什麼 */
+  attrs: Record<string, string> = {};
+  style: Record<string, unknown> & { setProperty: (name: string, value: string) => void } = {
+    setProperty: (name: string, value: string) => {
+      this.style[name] = value;
+    },
+  };
   data = '';
   value = '';
   constructor(
@@ -41,8 +47,18 @@ export class Node extends EventTarget {
   remove(): void {
     this.parentNode?.removeChild(this);
   }
-  setAttribute(): void {}
-  removeAttribute(): void {}
+  setAttribute(name: string, value: unknown): void {
+    this.attrs[name] = String(value);
+  }
+  removeAttribute(name: string): void {
+    delete this.attrs[name];
+  }
+  querySelector(): null {
+    return null;
+  }
+  contains(other: Node | null): boolean {
+    return other !== null && (other === this || this.childNodes.some((c) => c.contains(other)));
+  }
   blur(): void {
     if (this.ownerDocument.activeElement !== this) return;
     this.ownerDocument.activeElement = null;
