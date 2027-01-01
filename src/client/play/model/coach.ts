@@ -4,7 +4,6 @@ import { asksOf, planBubbles, type Sight, sceneryOf } from './bubble-plan.ts';
 import { type Box, BUBBLE, cover, faceOf, framed, hudBoxes } from './bubbles.ts';
 import { alertPlaces } from './hints.ts';
 import { bellBarBox, cameraSafe, holdKeep } from './hold.ts';
-import { SHORT_COACH_LEVELS } from './hud.ts';
 import { createScreenLayout } from './screens.ts';
 import { type HostGroupView, layoutHostBadges } from './seating.ts';
 import { standsIn, wholeMap } from './seats.ts';
@@ -64,7 +63,7 @@ const SIZES = [
   [103, 76],
 ] as const;
 
-/** 短句換區提示（SHORT_COACH_LEVELS，如「點樓梯去2F」「點門墊去內用」）用的精簡框尺寸 */
+/** 短句換區提示（關卡資料的 ui.shortZoneHint，如「點樓梯去2F」「點門墊去內用」）用的精簡框尺寸 */
 const SHORT_SIZES = [
   [96, 27],
   [88, 27],
@@ -220,7 +219,7 @@ export function coachSlot(level: LevelDef, width: number, height: number, u: num
   const key = [level.id, width, height, u, safe.top, safe.right, safe.bottom, safe.left].join(' ');
   let slot = slots.get(key);
   if (!slot) {
-    const sizes = SHORT_COACH_LEVELS.has(level.id) ? SHORT_SIZES : SIZES;
+    const sizes = level.ui?.shortZoneHint ? SHORT_SIZES : SIZES;
     slot = findSlot(coachScene(level, width, height, u, safe), width, u, safe, sizes);
     slots.set(key, slot);
   }

@@ -45,6 +45,8 @@
   "service": "table",
   "lane": [[-1, 10], [-1, 14]],
   "stand": [[-1, 13.25], [-1, 12.5], [-1, 11.75], [-1, 11], [-1, 14]],
+  "ui": {"shortZoneHint": true, "clearHold": true},
+  "lockedMap": "兩層樓早午餐（X 樓梯無菜梯、宇指定新版 2F 長桌連椅配置）、4 樣同時要做的菜（含三明治／飯糰／蛋餅／蘿蔔糕或豬排漢堡）",
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,

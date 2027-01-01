@@ -1,7 +1,7 @@
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import type { Side } from './bubbles.ts';
 import { queueYaw, standFacingYaw } from './guests.ts';
-import { GUEST, LEVEL_LOOK, type Look, TILE, worldX, worldZ } from './view.ts';
+import { cameraOf, GUEST, type Look, TILE, worldX, worldZ } from './view.ts';
 
 /**
  * 客人在哪裡、菜放在哪裡。純計算，不碰 three.js。
@@ -81,7 +81,7 @@ export function standsIn(
   level: LevelDef,
   [ox, oy, w, h]: ScreenRect,
 ): { k: number; x: number; y: number; look?: Look }[] {
-  const look = LEVEL_LOOK[level.id];
+  const look = cameraOf(level);
   return (level.stand ?? []).flatMap(([sx, sy], k) => {
     const [x, y] = [sx - ox, sy - oy];
     const inX = x >= -0.5 && x <= w - 0.5;

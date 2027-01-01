@@ -112,6 +112,9 @@
 | `patienceAdjust` | 這關個別調整耐心，依人數，寫法同 `loadAdjust`，例如 `{"1": 1.3}` 是單人耐心多三成。自助餐等空盤的 30 秒不受影響 |
 | `buffet` | 自助餐檯每一格的菜 `dish`、最多放幾份 `cap`、開店時先放幾份 `start`（沒寫是 0，不能超過 `cap`；半場換上來的菜一律從 0 開始） |
 | `starTune` | 這關的星線比例，依人數。由模擬算出 |
+| `ui` | 只有某幾關不一樣的畫面設定（鏡頭、鏡頭上方留白、換區提示、泡泡、教學名單），每一項的意思寫在 `src/shared/levels/types.ts` 的 `LevelUi`。規則不讀，不影響分數 |
+| `lockedMap` | 定案、不能改圖的地圖：`levels.py check` 放過它幾項地圖規則。值是理由，不會顯示在遊戲裡 |
+| `waitShop` | 地圖已重排、在等新店面：先不檢查「至少兩條路」。值是理由，換上新地圖時拿掉 |
 | `generated` | 工具算好的結果，遊戲直接讀，不要手改 |
 
 `generated.players["2"]` 是 2 人局：`intervalSec` 出單間隔、`orders` 預定訂單數、`fullScore` 全部綠色送達的分數、`stars` 三條星線。
