@@ -286,3 +286,26 @@ describe('店裡的桌子照地圖擺：方向和範圍一致（問題 44）', (
     }
   });
 });
+
+describe('載入店面時套用模型修正（問題 50 的紅線框、窯底、食材箱）', () => {
+  it('theme.ts 讀到的店面模型一定經過 withShopPropRepairs', async () => {
+    vi.resetModules();
+    const repaired: string[] = [];
+    const model = '../../../src/client/play/scene/theme-model.ts';
+    vi.doMock(model, async () => {
+      const actual =
+        await vi.importActual<typeof import('../../../src/client/play/scene/theme-model.ts')>(model);
+      return {
+        ...actual,
+        withShopPropRepairs: (...args: Parameters<typeof actual.withShopPropRepairs>) => {
+          repaired.push(args[0]);
+          return actual.withShopPropRepairs(...args);
+        },
+      };
+    });
+    const theme = await import('../../../src/client/play/scene/theme.ts');
+    expect(await theme.loadTheme(await makeBaseKit(), levelById('4-4')!)).not.toBeNull();
+    expect(repaired).toEqual(['4-4']);
+    vi.doUnmock(model);
+  });
+});

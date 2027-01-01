@@ -111,7 +111,21 @@ async function runFourPlayerLevel(levelId: string, withDisconnect: boolean) {
     await Promise.all(online.map((b) => b.c.ping()));
     for (const b of online) {
       if (over() || --b.wait > 0 || b.c.ack < b.seq) continue;
-      const id = b.bot.think({ level, map, tick: b.c.k, entities: b.c.entities });
+      const view = { level, map, tick: b.c.k, entities: b.c.entities };
+      // 帶位關（1-6）要有人帶位。少了這一步只有一人組會自動入座，整局沒抽到一人組就出 0 份
+      const act = b.bot.thinkSeat(view);
+      if (act) {
+        const k = b.c.k;
+        if (act.do === 'seat') b.c.send({ t: 'seat', s: ++b.seq, k, gid: act.gid, tid: act.tid });
+        else if (act.do === 'walk') b.c.send({ t: 'mv', s: ++b.seq, k, c: act.cell });
+        else if (act.do === 'lead') {
+          if (act.cell !== null) b.c.send({ t: 'mv', s: ++b.seq, k, c: act.cell });
+          b.c.send({ t: 'lead', s: ++b.seq, k, gid: act.gid, on: act.on });
+        }
+        b.wait = 2;
+        continue;
+      }
+      const id = b.bot.think(view);
       if (!id) continue;
       b.c.send({ t: 'it', s: ++b.seq, k: b.c.k, id });
       b.wait = 2;
@@ -176,7 +190,8 @@ describe('W36：後期關卡四人免費額度實測', () => {
     { timeout: 60_000 },
     async (levelId) => {
       const stats = await runFourPlayerLevel(levelId, false);
-      expect(stats.served).toBeGreaterThanOrEqual(1);
+      // 機器人要真的有在做事，量到的寫入和流量才算數。只靠自動入座時 1-6 最多 4 份
+      expect(stats.served).toBeGreaterThanOrEqual(5);
       expect(stats.doWrites).toBeGreaterThan(10);
       expect(stats.doWrites).toBeLessThan(150);
       expect(stats.runsDelta).toBe(1);
