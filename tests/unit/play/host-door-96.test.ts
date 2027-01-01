@@ -1,5 +1,5 @@
 /**
- * 問題 94：要帶位的關看得到門口。客人的門那一格一定有畫出來的門，
+ * 問題 96：要帶位的關看得到門口。客人的門那一格一定有畫出來的門，
  * 剛到的客人從門外走進門、再走到候位區。好不好看只能看畫面。
  */
 import { readFileSync } from 'node:fs';
@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { arrivalRoute, JUST_ARRIVED_TICKS } from '../../../src/client/play/model/guests.ts';
 import { createScreenLayout } from '../../../src/client/play/model/screens.ts';
 import { TILE, worldX, worldZ } from '../../../src/client/play/model/view.ts';
-import { cutawayDoor, type ShopPlan } from '../../../src/client/play/scene/theme-model.ts';
+import { box, put, rgb } from '../../../src/client/play/scene/shape.ts';
+import { cutawayDoor, gateway, type ShopPlan } from '../../../src/client/play/scene/theme-model.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
 import { Terrain } from '../../../src/shared/levels/terrain.ts';
 
@@ -17,7 +18,7 @@ const planOf = (id: string): ShopPlan =>
     id
   ];
 
-describe('帶位關的門口（問題 94）', () => {
+describe('帶位關的門口（問題 96）', () => {
   it('要帶位的是 1-4、1-5、1-6', () => {
     expect(HOSTED.map((l) => l.id)).toEqual(['1-4', '1-5', '1-6']);
   });
@@ -69,17 +70,47 @@ describe('帶位關的門口（問題 94）', () => {
     });
   }
 
-  it('剖面門口的窗台只跟著牆走：旁邊不是牆就不畫', () => {
-    const reach = (walls: readonly [number, number]) => {
-      const { p } = cutawayDoor(walls).front;
-      const xs = Array.from({ length: p.length / 3 }, (_, i) => p[i * 3]!);
-      return [Math.min(...xs), Math.max(...xs)];
-    };
-    const [left, right] = reach([0, 0]);
-    expect(right! - left!).toBeLessThan(TILE * 1.5);
-    const [wideLeft, wideRight] = reach([2, 2]);
-    expect(wideLeft!).toBeGreaterThanOrEqual(-TILE * 2.5);
-    expect(wideRight!).toBeLessThanOrEqual(TILE * 2.5);
-    expect(wideRight! - wideLeft!).toBeGreaterThan(TILE * 4);
+  it('靠鏡頭的門口是接在前緣上的矮門，跟著各店的顏色，不擋後面一排', () => {
+    const colors = { wain: '#123456', cap: '#654321', red: '#aa3535', lamp: '#c99c3c' };
+    const { front, leaf } = cutawayDoor(colors);
+    const points = (shape: typeof front) =>
+      Array.from({ length: shape.p.length / 3 }, (_, i) => [
+        shape.p[i * 3]!,
+        shape.p[i * 3 + 1]!,
+        shape.p[i * 3 + 2]!,
+      ]);
+    // 門片的座標從門軸算起
+    const swung = points(leaf.shape).map(([x, y, z]) => [x! + leaf.hinge[0]!, y!, z!]);
+    for (const [x, y, z] of [...points(front), ...swung]) {
+      expect(Math.abs(x!), '不往旁邊的格子伸').toBeLessThan(TILE);
+      expect(y!, '矮，不擋候位的客人').toBeLessThanOrEqual(0.75);
+      expect(z!, '不伸到後面一排').toBeGreaterThan(-TILE);
+    }
+    // 門口中間只有貼地的門檻和腳踏墊，客人走得過
+    for (const [x, y] of points(front)) if (Math.abs(x!) < 0.35) expect(y!).toBeLessThan(0.05);
+    const painted = new Set(
+      Array.from({ length: front.c.length / 3 }, (_, i) => front.c.slice(i * 3, i * 3 + 3).join()),
+    );
+    for (const hex of [colors.wain, colors.cap])
+      expect(painted.has(Float32Array.from(rgb(hex)).join()), hex).toBe(true);
+  });
+
+  it('前緣矮牆在門口斷開，門口以外和地面不動', () => {
+    const { w, h } = new Terrain(LEVELS.find((l) => l.id === '1-6')!).map.grid;
+    const cell = planOf('1-6').door!.cell;
+    const railZ = worldZ(h, cell[1]) + 0.48;
+    const rail = put(box(6, 0.38, 0.2, 0.01, '#5e2d2e'), { x: worldX(w, cell[0]), y: 0.19, z: railZ });
+    const { p, i } = gateway(rail, cell, w, h);
+    const middles = Array.from({ length: i.length / 3 }, (_, t) =>
+      [0, 1].map(
+        (axis) =>
+          (p[i[t * 3]! * 3 + axis]! + p[i[t * 3 + 1]! * 3 + axis]! + p[i[t * 3 + 2]! * 3 + axis]!) / 3,
+      ),
+    );
+    const doorX = worldX(w, cell[0]);
+    for (const [x, y] of middles) if (Math.abs(x! - doorX) < 0.4) expect(y!).toBeLessThan(0.05);
+    const xs = middles.map(([x]) => x!);
+    expect(Math.min(...xs)).toBeLessThan(doorX - 1);
+    expect(Math.max(...xs)).toBeGreaterThan(doorX + 1);
   });
 });

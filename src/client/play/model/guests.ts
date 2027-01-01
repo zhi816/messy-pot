@@ -761,7 +761,8 @@ export function arrivalRoute(
     entrance.x === 0 ? -1 : entrance.x === w - 1 ? 1 : 0,
     entrance.y === 0 ? -1 : entrance.y === h - 1 ? 1 : 0,
   ];
-  const back = TILE * (0.7 + idx * 0.6);
+  // 靠鏡頭那扇門開在格子前緣，起點要退到前緣外面
+  const back = TILE * ((oz > 0 ? 1.15 : 0.7) + idx * 0.6);
   return {
     from: [door[0] + ox * back, door[1] + oz * back],
     via: [door, ...path.slice(1, -1).map(([x, y]) => [worldX(w, x), worldZ(h, y)] as const)],

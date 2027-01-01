@@ -35,7 +35,7 @@ import {
   stallRack,
 } from './kitchen.ts';
 import { type ColorBook, type Colors, Library, type Source, type Triple } from './library.ts';
-import { box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
+import { ball, box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
 
 /**
  * 新一套模型的上色和組裝。檔案怎麼來見 theme.ts，這裡只有計算，單元測試可以直接用。
@@ -81,6 +81,8 @@ export interface ShopZonePlan {
   name: string;
   rect: ScreenRect;
   floor: readonly (readonly [string, number, number, number])[];
+  /** 這一層自己蓋在店面色票上面的顏色 */
+  palette?: Colors;
 }
 export interface ShopPlan {
   venue: string;
@@ -741,63 +743,60 @@ export function serveFrame(cut: ServeCut, w: number, h: number): Shape {
 }
 
 /**
- * 靠鏡頭那一排的門口：整面牆會擋住店內，改畫剖面。
- * 完整的門框和門片，兩側是看得穿的大窗台，柱頂都有收邊帽，不是缺一塊。
- * 兩側窗台只放在地圖本來就是牆的格子上（walls：左右各幾格），不擋任何能走的地方。
- * 座標以門口那一格的前半部為原點；門片的座標以門軸為原點，往店內開。
+ * 靠鏡頭那一排的門口：整面牆會擋住店內，店面前緣本來就是一道矮牆。
+ * 門直接開在這道矮牆上：矮牆在門口斷開，兩根矮門柱接住兩端，中間是半高的推門。
+ * 顏色用各店自己的色票。原點在門口那一格左右置中、前緣矮牆的中線上；
+ * 門片的座標以門軸為原點，往店內開。
  */
-export function cutawayDoor(walls: readonly [number, number]): {
+export function cutawayDoor(colors: Colors): {
   front: Shape;
   leaf: ShopDoorModel['leaves'][number];
 } {
-  const wood = '#b9793f';
-  const cream = '#f4e3bd';
-  const post = (x: number, high: number) =>
+  const { wain = '#82634b', cap = '#b57148', red = '#c4563a', lamp = '#cc9636' } = colors;
+  const post = (x: number) =>
     fuse(
-      put(box(0.12, high, 0.14, 0.02, wood), { x, y: high / 2 }),
-      put(box(0.18, 0.07, 0.2, 0.03, cream), { x, y: high + 0.03 }),
+      put(box(0.14, GATE_HIGH, 0.3, 0.025, wain), { x, y: GATE_HIGH / 2 }),
+      put(box(0.2, 0.07, 0.36, 0.025, cap), { x, y: GATE_HIGH + 0.035 }),
+      put(ball(0.07, lamp), { x, y: GATE_HIGH + 0.12 }),
     );
-  // 大窗台：矮牆、台面、窗框上緣和中柱，中間是空的，看得到外面
-  const sill = (side: -1 | 1, cells: number): Shape => {
-    if (cells <= 0) return EMPTY;
-    const length = cells * TILE - 0.18;
-    const x = side * (DOOR_POST + length / 2);
-    return fuse(
-      put(box(length, 0.3, 0.12, 0.02, '#e9dcc0'), { x, y: 0.15 }),
-      put(box(length, 0.06, 0.2, 0.02, wood), { x, y: 0.33 }),
-      put(box(length, 0.06, 0.08, 0.02, wood), { x, y: 0.72 }),
-      put(box(0.05, 0.4, 0.05, 0.01, cream), { x, y: 0.53 }),
-      post(side * (DOOR_POST + length), 0.76),
-    );
-  };
-  const wide = DOOR_POST * 2 - 0.14;
+  const wide = GATE_POST * 2 - 0.14;
   return {
     front: fuse(
-      put(box(DOOR_POST * 2, 0.04, 0.3, 0.015, '#cfc4ae'), { y: 0.02 }),
-      post(-DOOR_POST, DOOR_HIGH),
-      post(DOOR_POST, DOOR_HIGH),
-      put(box(DOOR_POST * 2 + 0.12, 0.1, 0.16, 0.03, wood), { y: DOOR_HIGH }),
-      sill(-1, walls[0]),
-      sill(1, walls[1]),
+      // 門檻蓋住矮牆斷開的地方，門內一塊腳踏墊
+      put(box(GATE_POST * 2, 0.03, 0.34, 0.01, cap), { y: 0.015 }),
+      put(box(0.74, 0.02, 0.4, 0.008, cap), { y: 0.01, z: -0.4 }),
+      put(box(0.62, 0.028, 0.28, 0.008, red), { y: 0.014, z: -0.4 }),
+      post(-GATE_POST),
+      post(GATE_POST),
     ),
     leaf: {
       shape: fuse(
-        put(box(wide, 0.2, 0.06, 0.015, wood), { x: wide / 2, y: 0.14 }),
-        put(box(0.08, 0.6, 0.06, 0.015, wood), { x: 0.04, y: 0.52 }),
-        put(box(0.08, 0.6, 0.06, 0.015, wood), { x: wide - 0.04, y: 0.52 }),
-        put(box(wide - 0.14, 0.54, 0.03, 0.01, '#bfe0e6'), { x: wide / 2, y: 0.51 }),
-        put(box(wide, 0.08, 0.07, 0.02, cream), { x: wide / 2, y: 0.84 }),
-        put(box(0.05, 0.05, 0.1, 0.02, '#e0a858'), { x: wide - 0.13, y: 0.48 }),
+        put(box(wide, 0.16, 0.06, 0.015, wain), { x: wide / 2, y: 0.12 }),
+        put(box(0.08, 0.3, 0.06, 0.015, wain), { x: 0.04, y: 0.34 }),
+        put(box(0.08, 0.3, 0.06, 0.015, wain), { x: wide - 0.04, y: 0.34 }),
+        put(box(wide - 0.14, 0.28, 0.03, 0.01, '#bfe0e6'), { x: wide / 2, y: 0.33 }),
+        put(box(wide, 0.07, 0.08, 0.02, cap), { x: wide / 2, y: 0.49 }),
+        put(box(0.05, 0.05, 0.1, 0.02, lamp), { x: wide - 0.13, y: 0.34 }),
       ),
-      hinge: [-DOOR_POST + 0.07, 0, 0],
+      hinge: [-GATE_POST + 0.07, 0, 0],
       open: Math.PI / 2,
     },
   };
 }
+/** 前緣矮牆的中線比門口那一格的中心靠鏡頭多少 */
+const RAIL_OFFSET = 0.48;
 /** 門柱中心離門口中線多遠 */
-const DOOR_POST = 0.42;
-/** 靠鏡頭那扇門的門框高度 */
-const DOOR_HIGH = 0.94;
+const GATE_POST = 0.47;
+/** 門柱高度（不含帽和燈），只比前緣矮牆高一點，不擋後面的候位格 */
+const GATE_HIGH = 0.52;
+
+/** 把前緣矮牆在門口那一段切掉，地面留著 */
+export function gateway(shape: Shape, cell: readonly [number, number], w: number, h: number): Shape {
+  const [cx, cy] = cell;
+  const half = GATE_POST / TILE;
+  const rail = cy + RAIL_OFFSET / TILE;
+  return boxCut(shape, [cx - half, cx + half], [rail - 0.23, rail + 0.19], 0.04, w, h);
+}
 
 export class Theme {
   readonly kit: Kit;
@@ -937,17 +936,11 @@ export class Theme {
     door: ShopDoorPlan,
     w: number,
     h: number,
-    rows: readonly string[],
+    colors: Colors,
   ): { front: Shape; model: ShopDoorModel } | null {
     if (door.front === 'cutaway') {
-      const [cx, cy] = door.cell;
-      const solid = (step: -1 | 1) => {
-        let n = 0;
-        while (n < 2 && rows[cy]?.[cx + step * (n + 1)] === '#') n++;
-        return n;
-      };
-      const built = cutawayDoor([solid(-1), solid(1)]);
-      const [x, z] = [worldX(w, cx), worldZ(h, cy)];
+      const built = cutawayDoor(colors);
+      const [x, z] = [worldX(w, door.cell[0]), worldZ(h, door.cell[1]) + RAIL_OFFSET];
       return {
         front: put(built.front, { x, z }),
         model: { x, z, yaw: 0, view: EMPTY, glow: EMPTY, leaves: [built.leaf] },
@@ -1073,10 +1066,12 @@ export class Theme {
         }
       }
       let doorModel: ShopDoorModel | null = null;
+      let body = fuse(...still);
       if (plan.door && (plan.door.zone ?? 0) === k) {
-        const builtDoor = this.doorOf(plan.door, w, h, level.map);
+        const builtDoor = this.doorOf(plan.door, w, h, { ...plan.palette, ...z.palette });
         if (builtDoor) {
-          still.push(builtDoor.front);
+          if (plan.door.front === 'cutaway') body = gateway(body, plan.door.cell, w, h);
+          body = fuse(body, builtDoor.front);
           doorModel = builtDoor.model;
         }
       }
@@ -1088,7 +1083,7 @@ export class Theme {
       const hatch = SERVE_CUTS[id];
       // 牆上掛的東西往店內多清半格；檯面和機器在 still，只清牆那一條
       const serve = (part: Shape, reach = 0): Shape => (hatch ? carved(part, hatch, w, h, reach) : part);
-      const fixed = serve(open(fuse(...still)));
+      const fixed = serve(open(body));
       const walls = serve(cut(shop.get(`${z.node}_walls`)), 0.4);
       // 窗台只放在畫得到那一段牆的區
       const [ox, oy, rw, rh] = own;
