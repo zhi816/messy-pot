@@ -808,11 +808,11 @@
      "waist": [],
      "gates": [],
      "light": {
-      "inside": 4206,
+      "inside": 4163,
       "walls": 3855,
       "out": 5732,
       "glass": 36,
-      "shade": 354
+      "shade": 346
      }
     },
     {
@@ -1532,11 +1532,11 @@
       ]
      ],
      "light": {
-      "inside": 4367,
-      "walls": 4201,
+      "inside": 4362,
+      "walls": 4203,
       "out": 4377,
       "glass": 6,
-      "shade": 556
+      "shade": 548
      }
     }
    ]

@@ -194,7 +194,7 @@ def inlay(s, x0, z0, x1, z1, slot='cloth', r=.085, z=.0016):
 
 
 def seam_46(s):
-    s.bench(3, 8, 10, 9, face='b', r=.06)
+    s.bench(3, 8, 9, 9, face='b', r=.06)
     for z in (9, 10, 11, 12):
         s.put(S.hearth(), .5, z + .5, 0, -90)
     s.bench(12, 9, 13, 10, 'r', 'l', r=.04); s.bench(12, 11, 13, 14, 'r', 'l', r=.04, cross=3); s.bench(0, 13, 1, 14, 'l', 'r', r=.05)
