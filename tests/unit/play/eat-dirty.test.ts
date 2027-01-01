@@ -97,11 +97,11 @@ describe('W43／W49：在吃、吃完、收走三種狀態與髒盤辨識', () =
     expect(d1.p.length).toBeGreaterThan(clean.p.length);
     expect(d2.p.length).toBeGreaterThan(d1.p.length);
 
-    // 乾淨白盤保持明亮，1–2 個髒盤平均顏色與亮度明顯拉開
+    // 乾淨盤子（奶白盤面＋咖啡色盤邊，問題 101）保持明亮，1–2 個髒盤平均顏色與亮度明顯拉開
     const cClean = avgColor(clean);
     const cD1 = avgColor(d1);
     const cD2 = avgColor(d2);
-    expect(luma(cClean)).toBeGreaterThan(0.9);
+    expect(luma(cClean)).toBeGreaterThan(0.5);
     expect(colorDist(cClean, cD1)).toBeGreaterThanOrEqual(0.25);
     expect(luma(cClean) - luma(cD1)).toBeGreaterThanOrEqual(0.25);
     expect(colorDist(cClean, cD2)).toBeGreaterThanOrEqual(0.25);

@@ -137,6 +137,45 @@ export function star(r: number, h: number, hex: string): Shape {
   return painted(p, n, idx, hex);
 }
 
+/**
+ * 沿著一串點走的細管（麵條）。r 粗細；flat < 1 壓扁成寬麵。兩端收尖，看不到洞。
+ */
+export function tube(
+  points: readonly (readonly [number, number, number])[],
+  r: number,
+  hex: string,
+  sides = 5,
+  flat = 1,
+): Shape {
+  const p: number[] = [];
+  const n: number[] = [];
+  const idx: number[] = [];
+  const last = points.length - 1;
+  points.forEach((at, k) => {
+    const [a, b] = [points[Math.max(0, k - 1)]!, points[Math.min(last, k + 1)]!];
+    const [tx, ty, tz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    // 側向 = 走向 × 向上；上 = 側向 × 走向
+    const len = Math.hypot(tx, tz) || 1;
+    const [sx, sz] = [-tz / len, tx / len];
+    const [ux, uy, uz] = [-sz * ty, sz * tx - sx * tz, sx * ty];
+    const up = Math.hypot(ux, uy, uz) || 1;
+    const thin = k === 0 || k === last ? 0.3 : 1;
+    for (let j = 0; j <= sides; j++) {
+      const t = (j / sides) * Math.PI * 2;
+      const [cos, sin] = [Math.cos(t), Math.sin(t) / up];
+      const out = [sx * cos + ux * sin, uy * sin, sz * cos + uz * sin];
+      p.push(at[0] + out[0]! * r * thin, at[1] + out[1]! * r * thin * flat, at[2] + out[2]! * r * thin);
+      const m = [out[0]!, out[1]! / flat, out[2]!];
+      const size = Math.hypot(...m) || 1;
+      n.push(m[0]! / size, m[1]! / size, m[2]! / size);
+      if (k === last || j === sides) continue;
+      const v = k * (sides + 1) + j;
+      idx.push(v, v + sides + 1, v + 1, v + 1, v + sides + 1, v + sides + 2);
+    }
+  });
+  return painted(p, n, idx, hex);
+}
+
 /** 躺在 y=0 平面上的圓環：R 大半徑、q 粗細 */
 export const ring = (R: number, q: number, hex: string, sides = 18): Shape =>
   lathe(arc(R, 0, q, -180, 180, 8), hex, sides);
