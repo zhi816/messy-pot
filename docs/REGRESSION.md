@@ -46,7 +46,7 @@
 | 22 | 旋轉後沒有全螢幕 | `tests/e2e/rough.spec.ts` | 直橫向切換 | 已守（只在 check:full；真 iPhone 另見手動清單） |
 | 23 | 沾粉地方看不出、圖示像砧板 | `tests/unit/play/breading.test.ts`、`tests/unit/classic-buffet.test.ts` | 沾粉盆辨識、差哪步說哪步 | 已守 |
 | 24 | 結算出菜數對不起來 | `tests/unit/play/result-count.test.ts` | 結帳單上下同一種數 | 已守 |
-| 25 | 4-1、4-2 縮圖還是舊廚房 | `tests/unit/play/shop-thumbs.test.ts`、`tests/unit/play/director.test.ts` | 每間新店面一張自己的縮圖、不多不少 | 已守 |
+| 25 | 4-1、4-2 縮圖還是舊廚房 | `tests/unit/play/shop-thumbs.test.ts`、`tests/unit/play/director.test.ts` | 每間新店面一張自己的縮圖、不多不少；重拍工具要拍的名單和它一致（1-x、2-x 曾漏拍） | 已守 |
 | 26 | 提示蓋到角色名字 | `tests/unit/play/toast.test.ts` | 操作提示位置 | 已守 |
 | 27 | 四人擠名牌互疊 | `tests/unit/play/tags.test.ts` | 擠成一團分得出誰是誰 | 已守 |
 | 28 | 舊頁面看不到更新提醒 | `tests/unit/play/update.test.ts`、`tests/e2e/update.spec.ts` | 舊頁面、首頁大廳提醒、玩時不吵 | 已守 |
