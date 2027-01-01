@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
 
 /**
@@ -5,6 +7,11 @@ import { defineConfig } from '@playwright/test';
  * 用電腦上已安裝的 Google Chrome，不另外下載瀏覽器；資料庫放在自己的資料夾，不影響平常試玩的紀錄。
  */
 const port = Number(process.env.E2E_PORT ?? 8790);
+/** macOS 走轉接腳本，避免開瀏覽器偶爾卡住（原因寫在腳本裡） */
+const macChrome =
+  process.platform === 'darwin' && existsSync('/Applications/Google Chrome.app')
+    ? fileURLToPath(new URL('tests/e2e/chrome-mac.sh', import.meta.url))
+    : undefined;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -18,7 +25,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     channel: 'chrome',
-    launchOptions: { args: ['--enable-gpu', '--mute-audio'] },
+    launchOptions: { args: ['--enable-gpu', '--mute-audio'], executablePath: macChrome },
     viewport: { width: 667, height: 375 },
     deviceScaleFactor: 2,
     isMobile: true,
