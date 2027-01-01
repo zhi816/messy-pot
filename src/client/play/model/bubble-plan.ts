@@ -139,6 +139,49 @@ export function stockBadgeBox(
   return { x: p.x - w / 2, y: p.y - 6 * u - h / 2, w, h };
 }
 
+/** 食材牌和箱子的關係：down 在箱子上面（尖角朝下）、up 在箱子下面（尖角朝上）、on 直接疊在箱子上 */
+export type TagPoint = 'down' | 'up' | 'on';
+
+/**
+ * 補貨檯的食材牌放哪裡（問題 82、90）。不佔走道：箱子上面是牆時放在箱子正上方；
+ * 上面是走道或另一個補貨檯、或正上方是分數、時間列時，直接疊在自己的箱子上；
+ * 最上排、正上方已經超出畫面時放在箱子下面的墊板上（1-6 二樓）。
+ */
+export function restockTagBox(
+  view: View,
+  map: LevelMap,
+  s: Station,
+  u: number,
+  at: readonly [number, number],
+  safe: Insets,
+): Box & { point: TagPoint } {
+  const { w, walk } = map.grid;
+  const size = RESTOCK_TAG * u;
+  const box = (p: { x: number; y: number }, lift: number) => ({
+    x: p.x - size / 2,
+    y: p.y - lift - size / 2,
+    w: size,
+    h: size,
+  });
+  // 放正上方的要整個高過堆起來的箱子
+  const above = box(project(view, at[0], TOP + 0.5, at[1] - 0.33), size / 2 + 3 * u);
+  const roadAbove = s.y > 0 && Boolean(walk[(s.y - 1) * w + s.x]);
+  const offTop = above.y < safe.top + 3 * u;
+  // 箱子前面的墊板上：尖角朝上指著箱子
+  if (offTop && !roadAbove) {
+    return { ...box(project(view, at[0], TOP - 0.25, at[1] + 0.45), -4 * u), point: 'up' };
+  }
+  const stacked = map.stations.some((o) => o.x === s.x && Math.abs(o.y - s.y) === 1);
+  const blocked = hudBoxes(view.width, u, safe).some((hud) => cover(above, hud) > 0);
+  if (roadAbove || stacked || blocked || offTop) {
+    return { ...box(project(view, at[0], TOP + 0.22, at[1]), 0), point: 'on' };
+  }
+  return { ...above, point: 'down' };
+}
+
+/** 食材牌邊長（乘上介面倍率） */
+export const RESTOCK_TAG = 28;
+
 export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight): Scenery {
   const [ox, oy, w, h] = rect;
   const here = map.stations.filter((s) => s.x >= ox && s.x < ox + w && s.y >= oy && s.y < oy + h);

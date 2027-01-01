@@ -11,11 +11,13 @@ import {
   headOf,
   type Plan,
   planBubbles,
+  restockTagBox,
   SIGN,
   type Sight,
   sceneryOf,
   seatedChairs,
   stockBadgeBox,
+  type TagPoint,
   tableBubbles,
 } from '../model/bubble-plan.ts';
 import {
@@ -325,7 +327,7 @@ export class Overlay {
     for (const s of f.map.stations) {
       if (!inRect(s.x, s.y)) continue;
       const wire = f.entities.get(s.id) as StationWire | undefined;
-      if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell);
+      if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell, f);
     }
     this.drawMarks(f, rect);
     this.drawWindows(f, rect);
@@ -876,8 +878,50 @@ export class Overlay {
     }
   }
 
-  private station(s: Station, wire: StationWire, tick: number, at: Point, u: number, cell: number): void {
-    // 補貨箱看得出裝什麼，上面不掛泡泡（問題 90）
+  /** 補貨檯的食材牌（問題 82：不能只靠顏色圓點）。配對色當框當輔助 */
+  private restockTagAt(f: OverlayFrame, s: Station): Box & { point: TagPoint } {
+    const { w, h } = f.map.grid;
+    const box = restockTagBox(f.view, f.map, s, f.u, [worldX(w, s.x), worldZ(h, s.y)], f.safe);
+    const c = clearOfHud({ x: box.x + box.w / 2, y: box.y + box.h / 2 }, f);
+    return { ...box, x: c.x - box.w / 2, y: c.y - box.h / 2 };
+  }
+
+  private restockTag(f: OverlayFrame, s: Station, pairIdx: number): void {
+    const { c } = this;
+    const { u } = f;
+    const pair = stockPairColor(s.stock?.item, pairIdx);
+    const box = this.restockTagAt(f, s);
+    const [x, y] = [box.x + box.w / 2, box.y + box.h / 2];
+    if (box.point === 'up') {
+      // 放在箱子下面的，尖角朝上指回箱子
+      const ey = y - box.h / 2;
+      c.beginPath();
+      c.moveTo(x - 5 * u, ey + u);
+      c.lineTo(x, ey - 6 * u);
+      c.lineTo(x + 5 * u, ey + u);
+      c.lineWidth = 3;
+      c.strokeStyle = pair.edge;
+      c.stroke();
+      c.fillStyle = pair.light;
+      c.fill();
+    }
+    this.capsule(x, y, box.w, box.h, pair.light, pair.edge, box.point === 'down' ? 5 * u : undefined);
+    if (s.stock) this.picture(stockPic(s.stock.item), x, y, box.w - 3 * u, box.h - 3 * u);
+  }
+
+  private station(
+    s: Station,
+    wire: StationWire,
+    tick: number,
+    at: Point,
+    u: number,
+    cell: number,
+    f: OverlayFrame,
+  ): void {
+    if (s.kind === 'supply' && wire.pair !== undefined) {
+      this.restockTag(f, s, wire.pair);
+      return;
+    }
     if (s.kind === 'buffet' && wire.buf) {
       const { stock, cap } = wire.buf;
       const empty = stock === 0;
@@ -1514,11 +1558,21 @@ export class Overlay {
     const out: Box[] = [];
     for (const s of map.stations) {
       const wire = entities.get(s.id) as StationWire | undefined;
-      if (!wire?.cook && !wire?.stk && !(s.kind === 'buffet' && wire?.buf) && !(wire && cleanOn(s, wire) > 1))
+      if (
+        !wire?.cook &&
+        !wire?.stk &&
+        !(s.kind === 'supply' && wire?.pair !== undefined) &&
+        !(s.kind === 'buffet' && wire?.buf) &&
+        !(wire && cleanOn(s, wire) > 1)
+      )
         continue;
       if (wire?.stk) {
         const p = this.stockPillAt(f, s);
         out.push({ x: p.x - 26 * f.u, y: p.y - 13 * f.u, w: 52 * f.u, h: 26 * f.u });
+        continue;
+      }
+      if (s.kind === 'supply' && wire?.pair !== undefined) {
+        out.push(framed(this.restockTagAt(f, s), 2));
         continue;
       }
       if (s.kind === 'buffet') {

@@ -177,12 +177,13 @@ describe('外帶窗口看得到客人（問題 86）', () => {
     }
   });
 
-  it('切牆只拿掉窗台以上、窗口範圍裡的部分', () => {
+  it('開窗只拿掉窗台到窗楣、窗口範圍裡的部分', () => {
     const [w, h] = [16, 8];
     const wall = put(box(16, 2, 0.1, 0, '#888888'), { x: 0, y: 1, z: worldZ(h, -0.5) });
     const out = carved(wall, SERVE_CUTS['2-4']!, w, h);
     const [x0, x1] = SERVE_CUTS['2-4']!.cols.map((c) => worldX(w, c));
     let above = 0;
+    let over = 0;
     let beside = 0;
     for (let k = 0; k < out.i.length; k += 3) {
       const v = [out.i[k]!, out.i[k + 1]!, out.i[k + 2]!];
@@ -190,10 +191,13 @@ describe('外帶窗口看得到客人（問題 86）', () => {
       const ys = v.map((i) => out.p[i * 3 + 1]!);
       const mid = xs.reduce((a, b) => a + b, 0) / 3;
       const inHatch = mid > x0! + 1e-4 && mid < x1! - 1e-4;
-      if (inHatch && ys.some((y) => y > SERVE_SILL + 1e-4)) above++;
+      const height = ys.reduce((a, b) => a + b, 0) / 3;
+      if (inHatch && height > SERVE_SILL + 1e-4 && height < SERVE_CUTS['2-4']!.lintel - 1e-4) above++;
+      if (inHatch && ys.some((y) => y > 1.9)) over++;
       if (!inHatch && ys.some((y) => y > 1.5)) beside++;
     }
     expect(above).toBe(0);
+    expect(over).toBeGreaterThan(0);
     expect(beside).toBeGreaterThan(0);
   });
 });

@@ -226,8 +226,9 @@ describe('外帶窗口切得完整（問題 93）', () => {
     expect(has(zone!.walls, grid, [0.45, 0.9], [-0.45, 0], [1.6, 1.8])).toBe(true);
     // 盆栽：一點都不剩
     expect(has(zone!.still, grid, [0.25, 1.15], [-1.4, -0.55], [0.08, 0.8])).toBe(false);
-    // 窗口裡窗台以上清空
+    // 窗洞裡清空，窗楣上面的牆還在
     const { cols } = SERVE_CUTS['2-3']!;
-    expect(has(zone!.walls, grid, [cols[0] + 1, cols[1] - 0.2], [-0.8, 0.2], [0.8, 2.4])).toBe(false);
+    expect(has(zone!.walls, grid, [cols[0] + 1, cols[1] - 0.2], [-0.8, -0.38], [0.8, 1.3])).toBe(false);
+    expect(has(zone!.walls, grid, [-0.8, 16], [-0.8, -0.38], [1.9, 2.4])).toBe(true);
   });
 });
