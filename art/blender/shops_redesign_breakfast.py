@@ -31,6 +31,7 @@ import shop_parts_5 as S
 import shopkit as K
 import shops_breakfast_v2 as B2
 import shops_redesign_15_23 as R
+import takeaway_window as TW
 from dining import T, cap, move, post, rope, turn
 from sdf import V
 from shop_base import HIGH, LOW, Shop, ground, slabs
@@ -327,6 +328,26 @@ def shop_2_1_redesign():
 
 
 # ------------------------------------------------------------------ 2-2 早八的隊伍 (13x8)
+def takeaway_22(s, wall, h):
+    """飯糰店的木窗：深色木框、捲起來的竹簾、竹片出餐檯，檯頭掛一塊飯糰布"""
+    s.solid += hang(wall, TW.serving_frame(h, "woodDark", "woodPale", "red"), h.u)
+    # 竹簾捲在窗頂上，兩條紅繩綁著
+    L = h.w + 0.10
+    roll = [post("woodPale", (-L / 2, 0, 0.075), (L / 2, 0, 0.075), 0.058, 0.058, 12, k=2)]
+    for x in (-L * 0.36, -L * 0.12, L * 0.12, L * 0.36):
+        roll += B2.wbox_b("red", 0.03, 0.13, 0.13, x, 0, 0.075, 0.05)
+    for sg in (-1, 1):
+        roll += B2.wbox_b("woodDark", 0.05, 0.17, 0.15, sg * L / 2, 0.01, 0.07, 0.06)
+    s.solid += hang(wall, roll, h.u, 2.09)
+    # 檯頭和檯側的布
+    onigiri = [*B2.wbox("red", 0.58, 0.27, 0.012, 0, -0.135, 0.004, 0.03), S.dot("trim", (0, -0.13), 0.10, 0.014, 18, 0.0), cap("trim", [(-0.085, -0.19, 0.016), (0.085, -0.19, 0.016), (0.0, -0.045, 0.016)], (0, 0, 1), 0.0), *B2.wbox("iron", 0.075, 0.05, 0.006, 0, -0.178, 0.018, 0.0)]
+    x1, y1 = s.xy(1.0, 7.0)
+    x0, _ = s.xy(0.0, 7.0)
+    s.solid += hang(Line(np.array([x0, y1 - 0.012]), np.array([x1, y1 - 0.012])), onigiri, T / 2, 0.475)
+    # 窗邊放提袋和吸管的矮架（# 格，不是檯面）
+    s.put([*TW.side_rack("woodDark", "woodPale", 0.50, 0.50, 0.28), *move(TW.paper_bags(3), np.eye(3), (0.0, 0.10, 0.31)), *move(TW.napkin_box("red"), np.eye(3), (-0.10, -0.13, 0.31)), *move(TW.straw_cup("trim"), np.eye(3), (0.13, -0.12, 0.31))], 0.46, 4.50)
+
+
 def shop_2_2_redesign():
     pts = [(0, 0, 0), (11.0, 0, 0), (11.0, 4.0, 0), (13.03, 4.0, 0), (13.03, 8.03, 0), (0, 8.03, 0)]
     s = Shop("2-2", VENUE, M22, pts, lambda x, z: np.full(np.shape(z), HIGH), None, dict(plates=[], wash=None, washed=None), PAL_22)
@@ -337,7 +358,7 @@ def shop_2_2_redesign():
 
     p_b = g(0)
     h_ent = Hole(s.u(p_b, 3.5, 0), 1.04, -0.012, 1.44, 0.14, glass=False)
-    s.wall(p_b, holes=[h_ent], **wall_m)
+    TW.wall_with_openings(s, p_b, [h_ent], coping="cap", **wall_m)
     s.solid += hang(p_b, S.gateway(h_ent, "woodDark"), h_ent.u)
     s.solid += hang(p_b, S.noren(0.96, 0.24, 3, "red"), h_ent.u, 1.38, 0.02)
     # HERO: HUGE 3D SCULPTED TAIWANESE RICE-BALL SIGN (with dark nori + golden pork-floss filling!)
@@ -360,11 +381,13 @@ def shop_2_2_redesign():
     p_f = g(4)
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="woodDark")
     p_l = g(5)
-    h_lw = Hole(s.u(p_l, 0, 2.5), 1.26, 0.64, 1.56, 0.0, glass=True)
-    s.wall(p_l, holes=[h_lw], **wall_m)
-    s.solid += hang(p_l, V2.win_vertical_bakery_slats(1.22, 0.90, "woodDark"), h_lw.u, 1.10, 0.02)
-    s.solid += hang(p_l, V2.jar_bottle_shelf_rich(1.06), s.u(p_l, 0, 5.3), 1.12, d=0.020)
-    s.solid += hang(p_l, V2.vintage_wall_sconce_goose("gold"), s.u(p_l, 0, 4.1), 1.38, d=0.020)
+    # 外帶窗 3 格寬（問題 99）：第 1～4 位站在窗外，第 5 位站在後面那扇落地展示窗外
+    h_tw = TW.span(s, p_l, 0, 4.50, 0, 7.48, TW.SIDE_SILL, TW.SIDE_TOP)
+    h_lw = TW.span(s, p_l, 0, 2.08, 0, 3.47, TW.SIDE_SILL, TW.SIDE_TOP)
+    TW.wall_with_openings(s, p_l, [h_tw, h_lw], **wall_m)
+    TW.display_window(s, p_l, h_lw, "woodDark", "woodPale")
+    takeaway_22(s, p_l, h_tw)
+    s.solid += hang(p_l, V2.jar_bottle_shelf_rich(0.54), s.u(p_l, 0, 3.96), 1.16, d=0.020)
     V2.bunting_garland_wall(s, 0.6, 0.22, 2.8, 0.22, h=1.76, cols=("red", "gold", "trim", "wain"))
     V2.bunting_garland_wall(s, 9.25, 0.22, 10.65, 0.22, h=1.78, cols=("gold", "wain", "red", "trim"))
     s.solid += hang(p_b, V2.wall_chalkboard_icon(0.84, 0.56, "breakfast"), s.u(p_b, 5.6, 0), 1.22, d=0.022)
@@ -381,7 +404,7 @@ def shop_2_2_redesign():
     B2.mount_doors(s, [(x + 0.5, 5 - 0.034 / T, 0, "drawers" if x % 2 else "double", 0.56) for x in range(2, 7)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
     B2.curved_counter_with_rim(s, [(8, 4, 0.08), (9, 4, 0.08), (9, 5, 0.08), (8, 5, 0.08)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(10, 4, 0.08), (11, 4, 0.08), (11, 5, 0.08), (10, 5, 0.08)], body="cab", top="top", rim="woodDark")
-    B2.curved_counter_with_rim(s, [(0, 5, 0.08), (1, 5, 0.08), (1, 7, 0.08), (0, 7, 0.08)], body="cab", top="top", rim="woodDark")
+    B2.curved_counter_with_rim(s, [(0, 5, 0), (1, 5, 0.08), (1, 7, 0.08), (0, 7, 0)], body="woodDark", top="woodPale", rim="red", slats_slot="top")
     B2.curved_counter_with_rim(s, [(12, 5, 0.08), (13.02, 5, 0), (13.02, 7, 0), (12, 7, 0.08)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(1, 7, 0.08), (11, 7, 0.08), (11, 8.02, 0), (1, 8.02, 0)], body="cab", top="top", rim="woodDark")
 
@@ -404,6 +427,28 @@ def shop_2_2_redesign():
 
 
 # ------------------------------------------------------------------ 2-4 前後場 (16x8)
+def takeaway_24(s, wall, h):
+    """不鏽鋼外帶窗：窗頂是捲起來的鐵捲門，出餐檯前面貼紅白格子磚"""
+    s.solid += hang(wall, TW.serving_frame(h, "metal", "metal", "metalDark"), h.u)
+    w = h.w + 0.22
+    box = [*B2.wbox_b("metalDark", w, 0.20, 0.13, 0, 0, 0.065, 0.06)]
+    for k in range(3):
+        box += B2.wbox_b("metal", w - 0.08, 0.040, 0.028, 0, -0.060 + k * 0.060, 0.138, 0.04)
+    for sg in (-1, 1):
+        box += B2.wbox_b("wain", 0.06, 0.24, 0.17, sg * w / 2, 0, 0.08, 0.06)
+    box += B2.wbox_b("red", 0.22, 0.045, 0.05, 0, -0.118, 0.11, 0.0)
+    s.solid += hang(wall, box, h.u, 1.72)
+    # 出餐檯前面：兩排紅白格子磚，上下壓不鏽鋼條
+    front = Line(s.xy(11.0, 1 - 0.034 / T), s.xy(13.0, 1 - 0.034 / T))
+    n, step = 14, (front.L - 0.10) / 14
+    face = [*B2.wbox_b("metal", front.L - 0.06, 0.345, 0.016, 0, 0.265, 0.0, 0.05), *B2.wbox_b("metalDark", front.L - 0.06, 0.03, 0.026, 0, 0.445, 0.004, 0.05), *B2.wbox_b("metalDark", front.L - 0.06, 0.03, 0.026, 0, 0.098, 0.004, 0.05)]
+    for r in range(3):
+        for k in range(n):
+            x = -front.L / 2 + 0.05 + step * (k + 0.5)
+            face.append(S.quad("red" if (k + r) % 2 else "trim", [(x - step / 2, 0.118 + r * 0.104, 0.0095), (x + step / 2, 0.118 + r * 0.104, 0.0095), (x + step / 2, 0.222 + r * 0.104, 0.0095), (x - step / 2, 0.222 + r * 0.104, 0.0095)], (0, 0, 1), 0.03))
+    s.solid += hang(front, face, front.L / 2)
+
+
 def shop_2_4_redesign():
     pts = [(0, 0, 0), (16.03, 0, 0), (16.03, 8.03, 0), (3.0, 8.03, 0), (3.0, 6.0, 0), (0, 6.0, 0)]
     s = Shop("2-4", VENUE, M24, pts, lambda x, z: np.full(np.shape(z), HIGH), None, dict(plates=[], wash=None, washed=None), PAL_24)
@@ -414,85 +459,64 @@ def shop_2_4_redesign():
 
     p_b = g(0)
     h_ent = Hole(s.u(p_b, 4.5, 0), 1.04, -0.012, 1.44, 0.14, glass=False)
-    h_bw = Hole(s.u(p_b, 2.2, 0), 1.28, 0.64, 1.54, 0.0, glass=True)
-    s.wall(p_b, holes=[h_ent, h_bw], **wall_m)
-    s.solid += hang(p_b, V2.win_steel_panoramic_3(1.24, 0.88, "metal"), h_bw.u, 1.09, 0.02)
+    # 外帶窗 2.5 格寬（問題 99）：前兩位站在廚房這扇窗外，再來兩位、最後一位站在用餐區兩扇低玻璃窗外
+    h_tw = TW.span(s, p_b, 10.75, 0, 13.25, 0, TW.BACK_SILL, TW.BACK_TOP)
+    h_dw = TW.span(s, p_b, 6.72, 0, 8.56, 0, TW.BACK_SILL, 1.50)
+    h_bw = TW.span(s, p_b, 1.35, 0, 3.05, 0, TW.BACK_SILL, 1.50)
+    TW.wall_with_openings(s, p_b, [h_bw, h_ent, h_dw, h_tw], **wall_m)
+    for h in (h_bw, h_dw):
+        TW.display_window(s, p_b, h, "metal", "trim", bars=(0.0,))
+    takeaway_24(s, p_b, h_tw)
     s.solid += hang(p_b, S.gateway(h_ent, "metalDark"), h_ent.u)
     s.solid += hang(p_b, S.noren(0.96, 0.24, 3, "wain"), h_ent.u, 1.38, 0.02)
-    s.solid += hang(p_b, hero_hanging_pans_rack_24(2.65), s.u(p_b, 12.6, 0), 1.28, d=0.024)
-    s.solid += hang(p_b, S.menu_strips(4, 3, 0.42), s.u(p_b, 6.8, 0), 1.24, d=0.022)
-    s.solid += hang(p_b, V2.jar_bottle_shelf_rich(1.06), s.u(p_b, 5.65, 0), 1.02, d=0.020)
-    s.solid += hang(p_b, V2.wall_chalkboard_icon(0.84, 0.56, "breakfast"), s.u(p_b, 7.95, 0), 1.24, d=0.022)
+    s.solid += hang(p_b, hero_hanging_pans_rack_24(1.50), s.u(p_b, 14.68, 0), 1.30, d=0.024)
+    s.solid += hang(p_b, V2.jar_bottle_shelf_rich(0.74), s.u(p_b, 5.93, 0), 1.02, d=0.020)
+    s.solid += hang(p_b, S.menu_strips(3, 3, 0.42), s.u(p_b, 9.55, 0), 1.24, d=0.022)
     s.solid += hang(p_b, V2.vintage_wall_sconce_goose("gold"), s.u(p_b, 0.72, 0), 1.38, d=0.020)
-    V2.bunting_garland_wall(s, 0.4, 0.20, 8.7, 0.20, h=1.74, cols=("wain", "trim", "gold", "red"))
+    V2.bunting_garland_wall(s, 0.4, 0.20, 8.9, 0.20, h=1.80, cols=("wain", "trim", "gold", "red"))
 
     p_r = g(1)
     h_rw = Hole(s.u(p_r, 16.03, 3.8), 1.28, 0.64, 1.54, 0.0, glass=True)
     s.wall(p_r, holes=[h_rw], **wall_m)
     s.solid += hang(p_r, V2.win_steel_panoramic_3(1.24, 0.88, "metal"), h_rw.u, 1.09, 0.02)
     s.solid += hang(p_r, S.wall_fan(0.17), s.u(p_r, 16.03, 6.2), 1.26, d=0.022)
+    s.solid += hang(p_r, V2.wall_chalkboard_icon(0.84, 0.56, "breakfast"), s.u(p_r, 16.03, 1.55), 1.24, d=0.022)
 
     p_f = g(2)
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="metal")
-    # BONUS: Cute window + poster + mini striped awning on the OUTER camera-facing (+Z) surface of blank wall p_s1!
-    p_s1 = g(3)
-    h_fw = Hole(s.u(p_s1, 1.5, 6.03), 1.24, 0.72, 1.48, 0.0, glass=True)
-    s.wall(p_s1, holes=[h_fw], **wall_m)
-    p_s1_out = Line(np.array([*s.xy(0.0, 6.03)]), np.array([*s.xy(3.0, 6.03)]))
-    u_fw_out = s.u(p_s1_out, 1.5, 6.03)
-    s.solid += hang(p_s1_out, V2.win_steel_panoramic_3(1.20, 0.74, "metal"), u_fw_out, 1.10, d=TH + 0.015)
-    s.solid += hang(p_s1_out, S.awning(1.48, 0.36, 0.15, 7, ("wain", "trim", "gold", "trim")), u_fw_out, 1.56, d=TH + 0.015)
-    s.solid += hang(p_s1_out, S.picture(0.38, 0.28, 1), s.u(p_s1_out, 0.48, 6.03), 1.12, d=TH + 0.018)
-    s.solid += hang(p_s1_out, S.menu_strips(3, 2, 0.36), s.u(p_s1_out, 2.52, 6.03), 1.12, d=TH + 0.018)
-    s.put(V2.layered_shrub_planter(1.18, "red"), 1.5, 6.45, -0.009, 0, "out")
-    p_s2 = g(4)
-    s.wall(p_s2, **wall_m)
-    p_l = g(5)
+    # 左下缺角朝鏡頭的三段做成半高牆，才看得到後面的座位（問題 77）；高牆、矮牆、轉角都收在柱子上
+    low_m = dict(low=("tile", 0.54), rail="metal", base="metalDark", outer="wain", coping="cap")
+    TW.low_wall(s, 3.0, 8.03, 3.0, 6.0, **low_m)
+    TW.low_wall(s, 3.0, 6.0, 0.0, 6.0, **low_m)
+    TW.low_wall(s, 0.0, 6.0, 0.0, 4.4, **low_m)
+    for nx, nz in ((2.893, 8.10), (2.893, 6.107), (-0.107, 6.107)):
+        TW.newel(s, nx, nz, "cap", "metal")
+    s.put(V2.layered_shrub_planter(1.18, "red"), 1.5, 6.62, -0.009, 0, "out")
+    # 缺角外面原本是一整片深灰空地（問題 80）：鋪成門口的小廣場
+    s.out += slabs(s, [(-0.09, 7.62), (2.79, 7.62)], 1.21, -0.007, 0.54, slots=("paveB", "trimDeep"), seed=36)
+    s.put(S.easel_2(0.46, 0.30, "lunch"), 2.25, 7.62, -0.007, -12, "out")
+    s.put(S.pot_plant("leafy", 1.0, 3), 0.35, 7.55, -0.007, 0, "out")
+
+    p_l = TW.part_of(g(5), s.u(g(5), 0, 4.4), g(5).L)
     h_lw = Hole(s.u(p_l, 0, 2.8), 1.28, 0.64, 1.54, 0.0, glass=True)
     s.wall(p_l, holes=[h_lw], **wall_m)
     s.solid += hang(p_l, V2.win_steel_panoramic_3(1.24, 0.88, "metal"), h_lw.u, 1.09, 0.02)
-    s.band([p_b, p_r, p_s1, p_s2, p_l], 1.88, "metalDark")
-    ends(s, ((-0.08, 6.05), (3.0, 8.08), (16.08, 8.08)))
+    s.band([p_b, p_r, p_l], 1.88, "metalDark")
+    ends(s, ((-0.10, 4.42), (16.08, 8.08)), slot="cap")
 
-    # HERO #2: OBVIOUS "後場的窗" partition separating dining & kitchen at x=9.0 (z=0.05..3.92)!
-    # Lower half: chunky mint-green tiled half-wall (0..0.56m) + wide cream-white tiled sill ledge!
-    # Upper half: THICK cream-white wooden window frames (trim) with crystal-clear glass panes on LEFT & RIGHT bays,
-    #             and a WIDE OPEN serving hatch in the center (z=1.42..2.64) — unmistakable at 667x325, zero blocking!
-    gx, gy0 = s.xy(9.0, 0.08)
-    _, gy1 = s.xy(9.0, 3.92)
-    len_y = abs(gy0 - gy1)
-    ym = (gy0 + gy1) / 2.0
-    # Chunky mint-green dado wall (0.24m thick) + crisp cream sill coping ledge (0.30m wide)
-    s.solid += B2.wbox_b("wain", 0.24, len_y, 0.54, gx, ym, 0.27, 0.06)
-    s.solid += B2.wbox_b("wainB", 0.26, len_y - 0.16, 0.12, gx, ym, 0.26, 0.08)  # subtle tiled relief band
-    s.solid += B2.wbox_b("trim", 0.32, len_y + 0.08, 0.075, gx, ym, 0.575, 0.04)  # bright wide serving sill!
-    # Thick cream-white upper window frame header & 4 sturdy posts (height capped at 1.48m so zero bubble blocking!)
-    s.solid += B2.wbox_b("trim", 0.20, len_y + 0.08, 0.09, gx, ym, 1.445, 0.04)   # thick white lintel header
-    s.solid += B2.wbox_b("wain", 0.24, len_y + 0.12, 0.07, gx, ym, 1.525, 0.06)   # mint roof-edge cap
-    post_zs = [0.16, 1.38, 2.66, 3.84]
-    for pz_f in post_zs:
-        _, py_f = s.xy(9.0, pz_f)
-        s.solid += B2.wbox_b("trim", 0.18, 0.12, 0.90, gx, py_f, 1.02, 0.04)
-    # Left & right bays have framed glass panes with crisp white sash bars + diagonal sheen; CENTER bay (1.38..2.66) is WIDE OPEN serving window!
-    for za, zb in ((0.16, 1.38), (2.66, 3.84)):
-        _, ya = s.xy(9.0, za)
-        _, yb = s.xy(9.0, zb)
-        by = (ya + yb) / 2.0
-        # Cross sash bar (horizontal rail inside window pane for instant window readability at 667x325!)
-        s.solid += B2.wbox_b("trim", 0.10, abs(ya - yb) - 0.06, 0.055, gx, by, 1.12, 0.02)
-        s.glass.append(S.quad("glass", [(gx, yb, 0.61), (gx, ya, 0.61), (gx, ya, 1.40), (gx, yb, 1.40)], (1, 0, 0), 0.0))
-        # Subtle white diagonal glass reflection glint strips
-        s.glass.append(S.quad("shine", [(gx + 0.01, yb + 0.12, 0.72), (gx + 0.01, yb + 0.22, 0.72), (gx + 0.01, yb + 0.50, 1.30), (gx + 0.01, yb + 0.40, 1.30)], (1, 0, 0), 0.0))
-    # Cute mini-awning hood ONLY above the open center serving hatch!
-    _, yo0 = s.xy(9.0, 2.02)
-    s.solid += move(S.awning(1.36, 0.24, 0.10, 5, ("red", "trim", "wain", "trim")), turn(math.radians(-90)), (gx - 0.12, yo0, 1.46))
+    # 用餐區和廚房中間走得過去（問題 78）：只在垃圾桶旁留一小段矮隔牆，地面用一條金屬壓條分開兩種地板
+    s.put([*B2.wbox("wain", 0.15, 0.66, 0.80, 0, 0, 0.40, 0.06), *B2.wbox_b("metal", 0.21, 0.70, 0.045, 0, 0, 0.82, 0.05)], 9.0, 0.45)
+    TW.newel(s, 9.0, 0.90, "cap", "metal", h=0.90)
+    _, seam0 = s.xy(9.0, 1.0)
+    seam_x, seam1 = s.xy(9.0, 8.0)
+    s.solid += B2.wbox("metal", 0.05, seam0 - seam1, 0.010, seam_x, (seam0 + seam1) / 2, 0.005, 0.1)
 
-    for lx, lz in ((6.2, 0.42), (10.5, 0.42)):
+    for lx, lz in ((3.42, 0.42), (10.16, 0.42)):
         s.put([S.lathe("metal", [(0.02, 0.14), (0.14, 0.02)], 12, (0, 0, 1.50)), S.blob("bulb", (0, 0, 1.44), (0.08, 0.08, 0.08), 12, 8, mix=0.0), post("metalDark", (0, 0, 1.64), (0, 0.28, 1.72), 0.012, 0.012, 6, k=2)], lx, lz, 0.0)
 
     # Counters: LPPGG(10..15,0) — T(9,0) OPEN ON FLOOR!, M6GD45(15,1..7), pass =(9..13,4), C(9,5), island GG(12..14,2), front 1C2A3(10..15,7)
     B2.curved_counter_with_rim(s, [(10, 0, 0.06), (15, 0, 0.06), (15, 1, 0.06), (10, 1, 0.06)], body="cab", top="top", rim="metalDark")
-    B2.mount_doors(s, [(x + 0.5, 1 - 0.034 / T, 0, "drawers" if x % 2 else "double", 0.56) for x in range(10, 15)], panel="cabDoor", frame="cab", accent="metal", metal="knob")
+    B2.mount_doors(s, [(x + 0.5, 1 - 0.034 / T, 0, "drawers" if x % 2 else "double", 0.56) for x in (10, 13, 14)], panel="cabDoor", frame="cab", accent="metal", metal="knob")
     B2.curved_counter_with_rim(s, [(15, 1, 0.06), (16.02, 1, 0), (16.02, 7, 0), (15, 7, 0.06)], body="cab", top="top", rim="metalDark")
     B2.curved_counter_with_rim(s, [(9, 4, 0.06), (13, 4, 0.06), (13, 5, 0.06), (9, 5, 0.06)], body="cab", top="top", rim="metalDark")
     B2.curved_counter_with_rim(s, [(9, 5, 0.06), (10, 5, 0.06), (10, 6, 0.06), (9, 6, 0.06)], body="cab", top="top", rim="metalDark")
@@ -858,6 +882,17 @@ def brunch_parapet_box_varied_26(idx=0):
 
 
 # ------------------------------------------------------------------ 2-6 週末早午餐 (16x15, STAIRS AT x=4..8!)
+def takeaway_26(s, wall, h):
+    """早午餐店的外帶窗：奶油色窗框、玫瑰色波浪遮棚、大理石色出餐檯，旁邊的矮架放提袋和小花"""
+    s.solid += hang(wall, TW.serving_frame(h, "trim", "wood", "gold"), h.u)
+    s.solid += hang(wall, S.awning(h.w + 0.30, 0.19, 0.10, 11, ("wain", "trim"), 0.045), h.u, 2.27, 0.01)
+    # 檯側的波浪短布
+    side = Line(s.xy(1 + 0.008 / T, 13.94), s.xy(1 + 0.008 / T, 12.06))
+    side = Line(side.b, side.a)
+    s.solid += hang(side, TW.cloth(("wain", "trim"), side.L, 0.13, 10, 0.04), side.L / 2, 0.465, 0.004)
+    s.put([*TW.side_rack("cab", "trim", 0.50, 0.52, 0.28), *move(TW.paper_bags(3, "trim", "red"), np.eye(3), (0.0, 0.11, 0.31)), *move(TW.napkin_box("wain"), np.eye(3), (-0.11, -0.13, 0.31)), *move(S.pot_plant("leafy", 0.42, 4), np.eye(3), (0.12, -0.12, 0.31))], 0.46, 11.50)
+
+
 def shop_2_6_a():
     pts = [(-0.03, 6.97, 0), (16.03, 6.97, 0), (16.03, 15.03, 0), (-0.03, 15.03, 0)]
     s = Zone("2-6_a", VENUE, M26, (0, 7, 16, 8), pts, True, PAL_26_1F)
@@ -897,38 +932,17 @@ def shop_2_6_a():
 
     p_f = g(2)
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="wood")
-    # 2-6 1F left wall: FIX doorway rail crossing h_ex! (rail=False, manual segmented rails on both sides of doorway!)
     p_l = g(3)
     h_ex = Hole(s.u(p_l, -0.03, 10.5), 1.02, -0.012, 1.44, 0.16, glass=False)
-    h_pk = Hole(s.u(p_l, -0.03, 13.0), 1.46, 0.56, 1.42, 0.0, glass=True)
-    s.wall(p_l, holes=[h_ex, h_pk], low=("board", 0.58), rail=False, base="woodDark")
-    # Clean segmented wood dado rails strictly OUTSIDE the doorway opening (z=7.0..9.96 and z=11.04..15.0)!
-    for za, zb in ((7.02, 9.96), (11.04, 15.0)):
-        px_r, ya_r = s.xy(-0.01, za)
-        _, yb_r = s.xy(-0.01, zb)
-        s.solid += B2.wbox_b("wood", 0.048, abs(ya_r - yb_r), 0.038, px_r, (ya_r + yb_r) * 0.5, 0.585, 0.04)
+    # 外帶窗 3 格寬（問題 99）：第 1～4 位站在窗外，門口讓出來，第 5 位站在門後面那扇落地窗外
+    h_tw = TW.span(s, p_l, -0.03, 11.65, -0.03, 14.55, TW.SIDE_SILL, TW.SIDE_TOP)
+    h_dw = TW.span(s, p_l, -0.03, 8.05, -0.03, 9.43, TW.SIDE_SILL, TW.SIDE_TOP)
+    TW.wall_with_openings(s, p_l, [h_tw, h_ex, h_dw], **wall_m)
+    TW.display_window(s, p_l, h_dw, "trim", "wood")
+    takeaway_26(s, p_l, h_tw)
     s.solid += hang(p_l, S.gateway(h_ex, "woodDark"), h_ex.u)
     s.solid += hang(p_l, S.noren(0.96, 0.24, 3, "wain"), h_ex.u, 1.38, 0.02)
-    # Chunky wood + cream pickup window frame + upper glass reflection transom + exterior striped awning + sill!
-    s.solid += hang(p_l, [
-        *B2.wbox_b("woodDark", 1.58, 0.09, 0.16, 0, -0.44, 0.04, 0.06),  # wide wooden sill shelf
-        *B2.wbox_b("trim", 1.54, 0.075, 0.11, 0, 0.44, 0.03, 0.04),     # cream header trim
-        *B2.wbox_b("trim", 0.075, 0.90, 0.11, -0.74, 0.0, 0.03, 0.04),  # left jamb
-        *B2.wbox_b("trim", 0.075, 0.90, 0.11, 0.74, 0.0, 0.03, 0.04),   # right jamb
-        *B2.wbox_b("trim", 0.05, 0.30, 0.09, -0.24, 0.28, 0.03, 0.04),  # upper transom mullions
-        *B2.wbox_b("trim", 0.05, 0.30, 0.09, 0.24, 0.28, 0.03, 0.04),
-        *B2.wbox_b("trim", 1.48, 0.055, 0.10, 0, 0.14, 0.03, 0.04),     # transom horizontal rail
-    ], h_pk.u, 0.99, 0.02)
-    px_gl, py_gl = s.xy(-0.04, 13.0)
-    s.glass.append(S.quad("shine", [(px_gl, py_gl + 0.56, 1.15), (px_gl, py_gl + 0.44, 1.15), (px_gl, py_gl + 0.24, 1.40), (px_gl, py_gl + 0.36, 1.40)], (-1, 0, 0), 0.0))
-    s.glass.append(S.quad("shine", [(px_gl, py_gl - 0.12, 1.15), (px_gl, py_gl - 0.24, 1.15), (px_gl, py_gl - 0.44, 1.40), (px_gl, py_gl - 0.32, 1.40)], (-1, 0, 0), 0.0))
-    s.solid += hang(p_l, S.awning(1.72, 0.38, 0.15, 7, ("wain", "trim", "gold", "trim")), h_pk.u, 1.54, 0.02)
-    s.solid += hang(p_l, V2.jar_bottle_shelf_rich(0.92), s.u(p_l, -0.03, 8.65), 1.14, d=0.020)
-    s.solid += hang(p_l, brunch_plate_cluster_26(1), s.u(p_l, -0.03, 7.62), 1.24, d=0.022)
-    s.solid += hang(p_l, V2.vintage_wall_sconce_goose("gold"), s.u(p_l, -0.03, 11.75), 1.40, d=0.020)
-    s.solid += hang(p_l, brunch_woven_tapestry_26(0.46, 0.58), s.u(p_l, -0.03, 9.52), 1.24, d=0.022)
-    s.solid += hang(p_l, S.menu_strips(3, 1, 0.36), s.u(p_l, -0.03, 14.35), 1.22, d=0.022)
-    s.put(V2.layered_shrub_planter(1.18, "petalA"), -0.62, 13.0, -0.009, 90, "out")
+    s.solid += hang(p_l, brunch_plate_cluster_26(1), s.u(p_l, -0.03, 7.50), 1.24, d=0.022)
     s.band([p_b, p_r, p_l], 1.88, "woodDark")
     ends(s, ((-0.08, 15.08), (16.08, 15.08)))
 
@@ -944,7 +958,8 @@ def shop_2_6_a():
     B2.curved_counter_with_rim(s, [(10, 12, 0.08), (13, 12, 0.08), (13, 13, 0.08), (10, 13, 0.08)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(1, 14, 0.08), (15, 14, 0.08), (15, 15.02, 0), (1, 15.02, 0)], body="cab", top="top", rim="woodDark")
     B2.mount_doors(s, [(x + 0.5, 14 + 0.034 / T, 180, "double" if x % 2 else "drawers", 0.56) for x in range(1, 15)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
-    B2.curved_counter_with_rim(s, [(0, 12, 0.08), (1, 12, 0.08), (1, 14, 0.08), (0, 14, 0.08)], body="cab", top="top", rim="woodDark")
+    B2.curved_counter_with_rim(s, [(0, 12, 0), (1, 12, 0.10), (1, 14, 0.10), (0, 14, 0)], body="cab", top="trim", rim="gold")
+    B2.mount_doors(s, [(1 - 0.034 / T, z + 0.5, 90, "double", 0.58) for z in (12, 13)], panel="trim", frame="cab", accent="gold", metal="knob")
 
     s.put(V2.flour_sacks_pair(), 15.48, 14.48, 0.0)
     s.put(V2.wooden_rice_barrel(), 0.48, 14.48, 0.0)

@@ -30,8 +30,8 @@
   "curb": {"cells": [[0, 2], [0, 4]], "patienceSec": 45, "items": [1, 2], "arcade": [1, 1, 2, 6]},
   "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 19, "2": 10, "3": 5.5, "4": 3.5}, "patienceSec": 65, "windowPatienceSec": {"1": 85, "2": 70, "3": 65, "4": 65}, "curbPatienceSec": {"1": 75, "2": 50, "3": 45, "4": 45}},
   "service": "table",
-  "lane": [[10, -1], [1, -1]],
-  "stand": [[4, -1], [6, -1], [2.5, -1], [7.25, -1], [1, -1]],
+  "lane": [[10, -1], [0, -1]],
+  "stand": [[3.8, -1], [6.15, -1], [5, -1], [1.8, -1], [0.85, -1]],
   "ui": {"lessons": ["curb"]},
   "lockedMap": "單畫面 16×8 路邊機車關（k 停車格＋騎樓交餐）、檯面 2 格、走道 5 格",
   "generated": {

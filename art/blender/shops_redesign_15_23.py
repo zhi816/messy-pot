@@ -35,6 +35,7 @@ import shop_parts_5 as S
 import shopkit as K
 import shops as SH
 import shops_breakfast_v2 as B2
+import takeaway_window as TW
 from chef_common import Part, write_glb
 from dining import LIGHT, P_, Q, T, cap, move, post, rect, rope, skin, slab, solid, turn
 from sdf import V, smoothstep, unit
@@ -967,15 +968,12 @@ def open_arcade_no_beam_23(s):
             *B2.wbox_b("trim", 0.20, 0.20, 0.96, 0, 0, 1.16, 0.05),
             *B2.wbox("cap", 0.28, 0.28, 0.08, 0, 0, 1.68, 0.06),
         ], 1.18, pz, 0.0)
-        # Short end cross-tie linking pillar back to shop wall ONLY at the very north/south ends!
-        px_l, py = s.xy(1.18, pz)
-        px_r, _ = s.xy(3.0, pz)
-        s.solid.append(post("cap", (px_l, py, 1.70), (px_r, py, 1.70), 0.034, 0.034, 8, k=2, mix=0.06))
+    # 橫桿只留後面那根，兩頭都接在柱子上；前面那根原本接的高牆已經是半高牆，會斷在半空
+    s.solid.append(post("cap", (*s.xy(1.18, 0.28), 1.70), (*s.xy(3.0, -0.02), 1.70), 0.034, 0.034, 8, k=2, mix=0.06))
 
-    # Festive glowing string lights running strictly along x=2.30 (inside arcade, well clear of bikes!)
-    px_s, py_0 = s.xy(2.30, 0.28)
-    _, py_1 = s.xy(2.30, 7.72)
-    pts = [(px_s, py_0 + (py_1 - py_0) * t, 1.68 - 0.14 * math.sin(t * math.pi * 2) ** 2) for t in np.linspace(0, 1, 18)]
+    # Festive glowing string lights from pillar to pillar: both ends are tied to something, and no guest stands behind them
+    (px_0, py_0), (px_1, py_1) = s.xy(1.18, 7.72), s.xy(1.18, 0.28)
+    pts = [(px_0 + (px_1 - px_0) * t, py_0 + (py_1 - py_0) * t, 1.68 - 0.14 * math.sin(t * math.pi * 2) ** 2) for t in np.linspace(0, 1, 18)]
     s.solid.append(rope("iron", np.array(pts), np.repeat(V(1, 0, 0)[None], len(pts), 0), 0.008, 6, False))
     for k in range(1, 17, 2):
         p_b = pts[k]
@@ -985,8 +983,7 @@ def open_arcade_no_beam_23(s):
     for pz in (0.28, 7.72):
         s.put([S.blob("bulb", (0, 0, 0.12), (0.11, 0.11, 0.11), 14, 10, mix=0.0), *B2.cyl_z("gold", 0.13, 0.06, 14, 0, 0, 0.0, 0.04)], 1.18, pz, 1.72, 0.0)
 
-    # Open ends: cute barrel planters outside walkway
-    s.put(B2.barrel_planter_23(1), 1.18, -0.45, 0.0, 14, "out")
+    # Open end: cute barrel planter outside the walkway (the far end is where the last two guests queue, keep it clear)
     s.put(B2.barrel_planter_23(2), 1.18, 8.42, 0.0, -20, "out")
 
 
@@ -1057,6 +1054,23 @@ def road_and_exterior_23_v3(s):
 
 
 # ------------------------------------------------------------------ 2-3 Main Shop
+def takeaway_23(s, wall, h):
+    """騎樓早餐店的外帶窗：奶油色窗框、紅白藍遮棚，檯前掛同色短布"""
+    s.solid += hang(wall, TW.serving_frame(h, "trim", "top", "red"), h.u)
+    s.solid += hang(wall, S.awning(h.w + 0.26, 0.27, 0.15, 13, ("red", "trim", "water", "trim"), 0.05), h.u, 1.88, 0.01)
+    front = Line(s.xy(4.10, 1 + 0.008 / T), s.xy(6.90, 1 + 0.008 / T))
+    s.solid += hang(front, TW.cloth(("red", "trim", "water", "trim"), front.L, 0.12, 13, 0.035), front.L / 2, 0.465, 0.004)
+    till = [
+        *B2.wbox("red", 0.24, 0.20, 0.09, 0, 0, 0.045, 0.06),
+        *B2.wbox("trim", 0.22, 0.10, 0.05, 0, 0.04, 0.115, 0.04),
+        *B2.wbox("iron", 0.12, 0.02, 0.07, 0, 0.06, 0.175, 0.02),
+        *[p for a in (-0.06, 0.0, 0.06) for p in B2.wbox("gold", 0.035, 0.035, 0.012, a, -0.05, 0.096, 0.0)],
+    ]
+    s.put(till, 5.30, 0.50, TOP)
+    s.put(TW.paper_bags(2, "woodPale", "red"), 5.76, 0.40, TOP)
+    s.put(TW.straw_cup("trim", ("red", "water", "gold")), 5.78, 0.72, TOP)
+
+
 def shop_2_3_redesign():
     pts = [(3.0, -0.03, 0), (16.03, -0.03, 0), (16.03, 8.03, 0), (3.0, 8.03, 0)]
     s = Shop("2-3", B2.VENUE, MAP_23, pts, lambda x, z: np.full(np.shape(z), B2.WALL_H + 0.04), None, dict(plates=[[4, 0], [6, 0]], wash=None, washed=None), PAL_23_V3)
@@ -1066,28 +1080,25 @@ def shop_2_3_redesign():
     g = lambda i: s.seg[(i, "line")]
     wall_2mat = dict(low=("board", 0.60), rail="red", base="trim")
 
-    # Back wall: spaced cleanly with >=0.19m gap between 2nd awning and scooter lightbox!
+    # Back wall: serving window, scooter lightbox, entrance
     # HERO: HUGE front-facing 3D soy-milk cup centered on back wall (10.65)!
     p_b = g(0)
-    h_p1 = Hole(s.u(p_b, 4.30, -0.03), 0.76, 0.56, 1.32, 0.14, (2, 1), "trim")
-    h_p2 = Hole(s.u(p_b, 6.05, -0.03), 0.76, 0.56, 1.32, 0.14, (2, 1), "trim")
+    # 外帶窗 3 格寬（問題 99）：前三位站在窗外，第 4、5 位站在左邊開放的騎樓
+    h_tw = TW.span(s, p_b, 4.0, -0.03, 7.0, -0.03, TW.BACK_SILL, TW.BACK_TOP)
     h_ent = Hole(s.u(p_b, 9.0, -0.03), 1.06, -0.012, 1.44, 0.14, glass=False)
     h_w1 = Hole(s.u(p_b, 15.05, -0.03), 1.02, 0.62, 1.54, 0.24, (2, 2), "trim")
-    s.wall(p_b, holes=[h_p1, h_p2, h_ent, h_w1], **wall_2mat)
-    for hx_p in (h_p1, h_p2):
-        s.solid += hang(p_b, B2.wbox_b("top", 0.84, 0.048, 0.26, 0, 0.54, 0.08, 0.06), hx_p.u)
-        s.solid += hang(p_b, S.awning(0.80, 0.26, 0.11, 7, ("red", "trim", "water", "trim")), hx_p.u, 1.42, 0.02)
+    TW.wall_with_openings(s, p_b, [h_tw, h_ent], [h_w1], **wall_2mat)
+    takeaway_23(s, p_b, h_tw)
     s.solid += hang(p_b, S.gateway(h_ent, "cap"), h_ent.u)
     s.solid += hang(p_b, S.noren(0.98, 0.26, 3, "red"), h_ent.u, 1.38, 0.03)
-    # Scooter lightbox at x=7.50 (left gap to 2nd awning = 0.287m, right gap to entrance = 0.195m — BOTH >= 0.15m!)
-    s.solid += hang(p_b, scooter_lightbox_sign(0.72, 0.48), s.u(p_b, 7.50, -0.03), 1.26, d=0.024)
+    # Scooter lightbox between the serving window and the entrance
+    s.solid += hang(p_b, scooter_lightbox_sign(0.72, 0.48), s.u(p_b, 7.66, -0.03), 1.26, d=0.024)
     # HERO #1: GIANT FRONT-FACING 3D SOY-MILK CUP SIGN on back wall center!
     s.solid += hang(p_b, giant_soy_milk_cup_wall_hero(), s.u(p_b, 10.65, -0.03), 1.22, d=0.026)
     s.solid += hang(p_b, breakfast_menu_chalkboard(1.16, 0.68), s.u(p_b, 12.40, -0.03), 1.24, d=0.022)
     s.solid += hang(p_b, move(graphic_license_plates_cluster(), np.diag([0.82, 0.82, 1.0]), (0, 0, 0)), s.u(p_b, 13.78, -0.03), 1.22, d=0.022)
     s.solid += hang(p_b, S.calendar(0.24, 0.34), s.u(p_b, 3.48, -0.03), 1.22, d=0.022)
-    for xs in (3.48, 5.20):
-        s.put(big_lantern_pendant(1.48, 0.12, "gold" if xs < 4 else "red"), xs, 0.42, 0.0)
+    s.put(big_lantern_pendant(1.48, 0.12, "gold"), 3.48, 0.42, 0.0)
 
     # Right wall: window + helmet display rack + license plates + vintage electric fan + lamps!
     p_r = g(1)
@@ -1103,26 +1114,22 @@ def shop_2_3_redesign():
     s.wall(g(2), None, base=False, outer="wain", tall=0.30, coping="gold")
     s.clad([g(2)], 0.0, 0.28, "tile", seed=23, slot="mortar")
 
-    # Arcade dividing wall: TWO clear exits + mini awnings & scooter lightbox mounted on OUTER arcade face (-X)!
-    p_a = g(3)
-    h_ex1 = Hole(s.u(p_a, 3.0, 2.5), 0.96 * T, -0.012, 1.46, 0.18, glass=False)
-    h_ex2 = Hole(s.u(p_a, 3.0, 5.5), 0.96 * T, -0.012, 1.46, 0.18, glass=False)
-    s.wall(p_a, holes=[h_ex1, h_ex2], **wall_2mat)
-    # Outward-facing line (normal = -X, toward arcade & scooters!) so awnings, sconces & lightbox face OUT!
-    p_a_out = Line(p_a.b, p_a.a)
-    for hx_e, z_door in ((h_ex1, 2.5), (h_ex2, 5.5)):
-        s.solid += hang(p_a, S.gateway(hx_e, "trim"), hx_e.u)
-        u_out = s.u(p_a_out, 3.0, z_door)
-        # Keep awning strictly narrower (0.76m) and higher (1.68m) — zero collision with lightbox at z=4.0, h=1.18!
-        s.solid += hang(p_a_out, S.awning(0.76, 0.24, 0.09, 5, ("red", "trim", "water", "trim")), u_out, 1.72, TH + 0.005)
-        s.solid += hang(p_a_out, [*B2.wbox("gold", 0.22, 0.06, 0.08, 0, 0, 0.05, 0.02), S.blob("bulb", (0, 0, 0.09), (0.048, 0.036, 0.036), 10, 6, mix=0.0)], u_out, 1.56, TH + 0.015)
-    # Scooter lightbox mounted flush on OUTER arcade wall, centered cleanly between both exits!
-    s.solid += hang(p_a_out, scooter_lightbox_sign(0.84, 0.56), s.u(p_a_out, 3.0, 4.0), 1.18, d=TH + 0.010)
+    # 騎樓和店內中間：半高牆，兩個走道口留空（問題 77、78），每一段的兩頭都收在柱子上
+    low_m = dict(low=("board", 0.54), rail="red", base="trim", coping="cap")
+    for z_far, z_near in ((6.0, 8.03), (3.0, 5.0), (0.0, 2.0)):
+        TW.low_wall(s, 3.0, z_near, 3.0, z_far, **low_m)
+        for z_p in (z_far + 0.11, min(z_near, 8.0) - 0.11):
+            if z_p > 0.5:
+                TW.newel(s, 2.893, z_p, "cap", "gold")
 
-    s.band([p_b, p_r, p_a], 1.94, "cap")
-    for cx_p, cz_p in ((3.0, -0.08), (16.10, -0.08), (16.10, 8.03), (3.0, 8.03)):
+    s.band([p_b, p_r], 1.94, "cap")
+    for cx_p, cz_p in ((3.0, -0.08), (16.10, -0.08), (16.10, 8.03)):
         hh = (B2.WALL_H + 0.08) if cz_p < 2 else 0.40
         s.put(B2.wbox("cap", 0.20, 0.20, hh, 0, 0, hh / 2, 0.06), cx_p, cz_p, 0.0)
+
+    # 出餐檯：兩個出餐口（4、6）底下原本沒有檯子。中間那格放收銀機和提袋，不是空檯面
+    B2.curved_counter_with_rim(s, [(4, 0, 0), (7, 0, 0), (7, 1, 0.14), (4, 1, 0.14)], body="cab", top="top", rim="red")
+    B2.mount_doors(s, [(4.5, 1 - 0.034 / T, 0, "double", 0.58), (5.5, 1 - 0.034 / T, 0, "drawers", 0.58), (6.5, 1 - 0.034 / T, 0, "double", 0.58)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
 
     # Connected stainless-topped sky-blue counters WITH drawers, doors & edge trim!
     B2.curved_counter_with_rim(s, [(8, 4, 0.14), (12, 4, 0.14), (12, 6, 0.14), (10, 6, 0.14), (10, 5, 0.08), (8, 5, 0.14)], body="cab", top="top", rim="red")
@@ -1153,10 +1160,8 @@ def shop_2_3_redesign():
     s.put(S.pot_plant("leafy", 0.95, 2), 3.45, 0.55, 0.002)
 
     draw_terrazzo_floor(s, 3.0, 0.0, 16.0, 8.0, base_slot="tile", chips=("wain", "gold", "red", "metalDark"), n_chips=620, seed=232)
-    for ez in (2, 5):
-        tx0, ty_f = s.xy(2.86, ez + 0.92)
-        tx1, ty_b = s.xy(3.16, ez + 0.08)
-        s.solid.append(S.quad("trim", [(tx0, ty_f, 0.0024), (tx1, ty_f, 0.0024), (tx1, ty_b, 0.0024), (tx0, ty_b, 0.0024)], (0, 0, 1), 0.04))
+    for ez in (2, 5):  # a threshold as thick as the wall, from post to post
+        s.put(B2.wbox_b("trim", TH + 0.02, 1.0 * T, 0.014, 0, 0, 0.007, 0.05), 2.893, ez + 0.5)
 
     open_arcade_no_beam_23(s)
     road_and_exterior_23_v3(s)

@@ -22,13 +22,7 @@ import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import { Cast, type DollBook } from '../../../src/client/play/scene/cast.ts';
 import { type FoodBook, Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
 import type { Shape } from '../../../src/client/play/scene/shape.ts';
-import {
-  type Book,
-  SERVE_CUTS,
-  type ShopPlan,
-  type Sources,
-  Theme,
-} from '../../../src/client/play/scene/theme-model.ts';
+import { type Book, type ShopPlan, type Sources, Theme } from '../../../src/client/play/scene/theme-model.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
 import { isSoon } from '../../../src/shared/levels/release.ts';
@@ -193,7 +187,7 @@ describe('站在店外的客人看得到（問題 87、88）', () => {
   });
 });
 
-describe('外帶窗口切得完整（問題 93）', () => {
+describe('2-3 騎樓和門完整（問題 93）', () => {
   /** 模型裡有沒有頂點落在這一塊（col、row 是地圖格，y 是公尺） */
   const has = (
     shape: Shape,
@@ -212,7 +206,7 @@ describe('外帶窗口切得完整（問題 93）', () => {
     return false;
   };
 
-  it('2-3：門和騎樓柱子整個留著，盆栽整個拿掉', async () => {
+  it('門和騎樓柱子整個留著，客人站的那頭沒有盆栽', async () => {
     const level = LEVELS.find((l) => l.id === '2-3')!;
     const { w, h } = parseLevel(level).grid;
     const { model } = await shopOf('2-3');
@@ -226,9 +220,54 @@ describe('外帶窗口切得完整（問題 93）', () => {
     expect(has(zone!.walls, grid, [0.45, 0.9], [-0.45, 0], [1.6, 1.8])).toBe(true);
     // 盆栽：一點都不剩
     expect(has(zone!.still, grid, [0.25, 1.15], [-1.4, -0.55], [0.08, 0.8])).toBe(false);
-    // 窗洞裡清空，窗楣上面的牆還在
-    const { cols } = SERVE_CUTS['2-3']!;
-    expect(has(zone!.walls, grid, [cols[0] + 1, cols[1] - 0.2], [-0.8, -0.38], [0.8, 1.3])).toBe(false);
-    expect(has(zone!.walls, grid, [-0.8, 16], [-0.8, -0.38], [1.9, 2.4])).toBe(true);
+  });
+});
+
+describe('外帶窗口是牆上的一扇窗（問題 99）', () => {
+  // 2-1、2-5 的出餐口在鏡頭這一側，前面沒有牆
+  it.each(['2-2', '2-3', '2-4', '2-6'])('%s：2 到 3 格寬，兩邊、上面、下面都有牆', async (id) => {
+    const level = LEVELS.find((l) => l.id === id)!;
+    const map = parseLevel(level);
+    const { w, h } = map.grid;
+    const serve = map.stations.filter((s) => s.kind === 'serve');
+    const side = serve.every((s) => s.x === 0);
+    const { model } = await shopOf(id);
+    const zone =
+      model.zones[
+        Math.max(
+          0,
+          (level.screens ?? []).findIndex(([, y, , d]) => serve[0]!.y >= y && serve[0]!.y < y + d),
+        )
+      ]!;
+    /** 沿牆第 at 格、離地 up 公尺的地方，從店內往外看是不是實心的 */
+    const solid = (at: number, up: number) => {
+      const [x, z] = side ? [-0.35, at] : [at, -0.35];
+      const [ox, oz] = side ? [-0.95, at] : [at, -0.95];
+      return (
+        blocked(
+          [zone.walls, zone.still],
+          [worldX(w, x), up, worldZ(h, z)],
+          [worldX(w, ox), up, worldZ(h, oz)],
+        ) !== null
+      );
+    };
+    const spots = serve.map((s) => (side ? s.y : s.x));
+    const STEP = 0.05;
+    const edge = (from: number, way: 1 | -1) => {
+      let at = from;
+      while (!solid(at + way * STEP, 1) && Math.abs(at - from) < 8) at += way * STEP;
+      return at;
+    };
+    const [lo, hi] = [edge(Math.min(...spots), -1), edge(Math.max(...spots), 1)];
+    expect(hi - lo, '窗寬（格）').toBeGreaterThan(2);
+    expect(hi - lo, '窗寬（格）').toBeLessThanOrEqual(3.1);
+    for (let at = lo; at <= hi; at += STEP * 4) {
+      expect(solid(at, 0.25), `窗台 ${at.toFixed(2)}`).toBe(true);
+      expect(solid(at, 1), `窗口 ${at.toFixed(2)}`).toBe(false);
+      expect(solid(at, 1.95), `窗頂 ${at.toFixed(2)}`).toBe(true);
+    }
+    for (const at of [lo - 0.1, lo - 0.3, hi + 0.1, hi + 0.3])
+      for (const up of [0.25, 1, 1.95])
+        expect(solid(at, up), `旁邊的牆 ${at.toFixed(2)} 高 ${up}`).toBe(true);
   });
 });
