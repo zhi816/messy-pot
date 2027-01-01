@@ -1,0 +1,266 @@
+{
+  "v": 14,
+  "level": "1-6",
+  "crew": 2,
+  "tick": 2000,
+  "start": 0,
+  "chefs": [
+    {
+      "seat": 0,
+      "m": { "x": 2816, "y": 2816, "f": 1, "w": null },
+      "goal": null,
+      "hold": null,
+      "job": null,
+      "acting": false,
+      "fence": 4267,
+      "off": null,
+      "stats": { "cut": 4, "cooked": 6, "plated": 6, "served": 8, "washed": 5, "fires": 0 }
+    },
+    {
+      "seat": 1,
+      "m": {
+        "x": 2560,
+        "y": 2816,
+        "f": 3,
+        "w": { "k": 4279, "p": [2560, 2816, 2560, 3072, 2048, 3072, 1792, 2816, 512, 2816, 256, 2560] }
+      },
+      "goal": { "id": "s160", "at": 4331, "had": true },
+      "hold": { "t": "plate", "c": [], "d": 1, "db": 1 },
+      "job": null,
+      "acting": false,
+      "fence": 4279,
+      "off": null,
+      "stats": { "cut": 9, "cooked": 3, "plated": 11, "served": 5, "washed": 2, "fires": 0 }
+    }
+  ],
+  "stations": [
+    [
+      "s1",
+      {
+        "i": null,
+        "w": null,
+        "cook": null,
+        "fire": false,
+        "dirty": 0,
+        "stk": { "item": "cucumber-salad", "n": 1, "cap": 3, "idx": 1 }
+      }
+    ],
+    ["s2", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    [
+      "s3",
+      {
+        "i": null,
+        "w": null,
+        "cook": null,
+        "fire": false,
+        "dirty": 0,
+        "stk": { "item": "century-egg-tofu", "n": 1, "cap": 3, "idx": 2 }
+      }
+    ],
+    ["s4", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    [
+      "s6",
+      {
+        "i": null,
+        "w": null,
+        "cook": null,
+        "fire": false,
+        "dirty": 0,
+        "stk": { "item": "winter-melon-tea", "n": 2, "cap": 3, "idx": 3 }
+      }
+    ],
+    ["s8", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s9", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s10", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s50", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s51", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s53", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s54", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s55", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s57", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s58", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s60", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s62", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s66", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s67", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s69", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s70", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s71", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s73", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s74", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s76", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s78", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s82", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s83", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s85", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s86", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s87", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s89", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s90", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s113", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s114", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s128", { "i": { "t": "plate", "c": [], "n": 2 }, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s132", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s133", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s134", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    [
+      "s135",
+      {
+        "i": null,
+        "w": null,
+        "cook": null,
+        "fire": false,
+        "dirty": 0,
+        "on": ["wonton-soup", "century-egg-tofu"],
+        "eat": 5183,
+        "guest": 14
+      }
+    ],
+    ["s136", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s137", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0, "eat": 5183, "guest": 15 }],
+    ["s144", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s146", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s153", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s159", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s160", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0, "doneBowls": 3 }],
+    ["s163", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s164", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s169", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s172", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0, "eat": 5567, "guest": 17 }],
+    ["s173", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s175", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s176", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s185", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s188", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s189", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s194", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s198", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    [
+      "s204",
+      {
+        "i": null,
+        "w": null,
+        "cook": null,
+        "fire": false,
+        "dirty": 0,
+        "on": ["beef-noodles", "cucumber-salad"],
+        "eat": 5567,
+        "guest": 16
+      }
+    ],
+    ["s205", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s210", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s214", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s227", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s228", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s229", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    ["s234", { "i": null, "w": null, "cook": null, "fire": false, "dirty": 0 }],
+    [
+      "s238",
+      {
+        "i": null,
+        "w": null,
+        "cook": null,
+        "fire": false,
+        "dirty": 0,
+        "stk": { "item": "winter-melon-tea", "n": 3, "cap": 3, "idx": 0 }
+      }
+    ]
+  ],
+  "clean": 9,
+  "cleanBowls": 7,
+  "coolerPlates": 2,
+  "orders": [
+    {
+      "id": 11,
+      "r": ["century-egg-tofu"],
+      "got": 1,
+      "b": 1802,
+      "d": 5442,
+      "n": 3640,
+      "held": 0,
+      "at": "s76",
+      "gid": 5,
+      "since": 2098
+    },
+    {
+      "id": 9020,
+      "r": ["dry-noodles"],
+      "got": 1,
+      "b": 1962,
+      "d": 3362,
+      "n": 1400,
+      "held": 0,
+      "at": "s53",
+      "gid": 3,
+      "feast": true,
+      "since": 2699
+    }
+  ],
+  "arrivals": [
+    {
+      "id": 12,
+      "at": "s185",
+      "open": 2655,
+      "seat": 2660,
+      "group": { "gid": 6, "dishes": ["wonton-soup"], "b": 2597, "d": 5197, "n": 2600, "from": 184 }
+    },
+    {
+      "id": 13,
+      "at": "s153",
+      "open": 2655,
+      "seat": 2670,
+      "group": { "gid": 6, "b": 2597, "d": 5197, "n": 2600, "from": 184 }
+    }
+  ],
+  "hostQueue": [],
+  "seatedGroups": [
+    {
+      "gid": 5,
+      "tid": 3,
+      "sz": 1,
+      "fit": true,
+      "chairs": ["s76"],
+      "ids": [11],
+      "expectedOrders": 1,
+      "served": 1,
+      "paid": 15,
+      "minLeft": 0.9203296703296703
+    },
+    {
+      "gid": 3,
+      "tid": 0,
+      "sz": 6,
+      "fit": true,
+      "chairs": ["s53", "s54", "s55", "s85", "s86", "s87"],
+      "ids": [9020, 9021, 9022, 9023, 9024, 9025],
+      "expectedOrders": 1,
+      "served": 1,
+      "paid": 30,
+      "minLeft": 0.47785714285714287,
+      "feast": true
+    }
+  ],
+  "nextGroupId": 6,
+  "nextArrivalTick": 2597,
+  "seed": 2220751388,
+  "rng": 3292599137,
+  "feastState": { "phase": "done", "course": 2, "totalPaid": 75, "gid": 3, "totalTip": 85 },
+  "score": 155,
+  "lines": { "dishes": 330, "tips": 410, "left": 0, "burnt": 0, "late": 0 },
+  "queue": { "next": 18, "shift": 0, "lowSince": null, "taken": [0, 0] },
+  "party": { "next": 0, "now": null },
+  "credits": [],
+  "short": {},
+  "shortSince": null,
+  "served": 5,
+  "portions": 6,
+  "missed": 0,
+  "returning": [],
+  "idleSince": null,
+  "terrain": { "door": 0, "g": {} },
+  "half": false,
+  "call": null,
+  "lastCall": null,
+  "over": false
+}

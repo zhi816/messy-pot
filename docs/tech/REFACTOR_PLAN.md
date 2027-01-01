@@ -62,11 +62,13 @@
 
 ## 6. 拆 `sim/game.ts`（約 3,380 行）
 一次搬一塊、各一個 PR，從最獨立的開始：
-1. 型別和存檔形狀（開頭約 290 行）→ `sim/state.ts`
+1. 型別和存檔形狀（開頭約 290 行）→ `sim/state.ts`（已做，分支 `claude/refactor-6-sim`）
 2. 移動檯面和輸送帶（`stepTerrain`、`stepBelts`）
 3. 上課鐘、攤位架、備餐檯（`stepBell`、`visitStall`、`visitPrep`）
 4. 自助餐（`visitBuffetTable`、`serveBuffet`、`stepBuffet` 一帶）
 5. 出餐和收錢（`serve`、`deliver`、`settleCall`、`collect`）
 6. 帶位、整桌、辦桌（`stepSeating`、`stepParty`、`stepFeast`）
+
+第 1 塊的確認方式：30 關、1 人和 4 人的機器人完整局，拆前拆後的快照和存檔指紋 60 局全部相同；拆前存的三份存檔放在 `tests/fixtures/saves/`，`tests/unit/save-compat.test.ts` 確認讀得回來。下一塊照同樣做法。
 
 風險：結果必須逐 tick 相同，舊房間的存檔要讀得回來。每塊都跑全部單元和伺服器測試、機器人完整局，加一個「拆前存檔、拆後讀回」的測試；`SAVE_VERSION` 不應該因為搬檔案而改。
