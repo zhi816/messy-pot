@@ -247,8 +247,8 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
     if (takeout.length === 0) return null;
     const counters = s.map.stations.filter((st) => st.kind === 'serve');
     return takeout.some((o) => serves(s.chef.h, o.r))
-      ? step('外帶客人，點出餐口交給他', counters)
-      : step('窗口有外帶，做好點出餐口', counters);
+      ? step('點窗外客人，把餐交給他', counters)
+      : step('窗外客人要外帶，做好點他交餐', counters);
   },
 
   assemble: (s) => {
@@ -263,9 +263,16 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
     );
   },
 
+  // 講最急的那一台要什麼、看哪裡（問題 89）
   curb: (s) => {
-    const riders = s.orders.filter((o) => o.curb && o.at);
-    return riders.length > 0 ? step('機車在路邊等，做好送給他', chairs(s, riders)) : null;
+    const due = (o: OrderWire) => o.d ?? o.b + o.n;
+    const rider = s.orders.filter((o) => o.curb && o.at).sort((a, b) => due(a) - due(b))[0];
+    if (!rider) return null;
+    const missing = rider.r.filter((_, i) => !((rider.got >> i) & 1));
+    const wanted = [...new Set(missing.map((id) => recipeOf(id).name))].join('和');
+    return serves(s.chef.h, missing)
+      ? step('點路邊機車，把餐交給他', chairs(s, [rider]))
+      : step(`機車要${wanted}，看車上泡泡`, chairs(s, [rider]));
   },
 
   bell: (s) => {

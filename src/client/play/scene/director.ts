@@ -25,6 +25,7 @@ import {
 import { hostGroupsOf, tableSeatInfos } from '../model/seating.ts';
 import { standsIn, wholeMap } from '../model/seats.ts';
 import { mayReveal, ShopLoader, type ShopState } from '../model/shop-load.ts';
+import { tapStation } from '../model/takeaway.ts';
 import {
   fitChefs,
   fitScreen,
@@ -276,6 +277,30 @@ export class Director {
     });
   }
 
+  /** 點到客人本人或他的泡泡：走去他那裡（外帶走到出餐口），不要當成點後面的地板（問題 86） */
+  private tapGuest(at: Point): boolean {
+    const s = this.scene;
+    if (s.kind !== 'kitchen' || !this.play || !this.view || !this.layout) return false;
+    const { map } = this.play;
+    const { entities } = s.session;
+    const shown = shownRect(this.layout, this.screenIndex, this.play.zoned);
+    const under = tapInScreen(this.view, this.layout, this.screenIndex, at, shown);
+    const rect = this.layout.screens[this.screenIndex] ?? wholeMap(map);
+    const id = tapStation(
+      this.view,
+      s.level,
+      map,
+      rect,
+      entities,
+      at,
+      under?.do === 'use' ? under.station : undefined,
+      this.overlay.hitBubble(at),
+    );
+    if (!id) return false;
+    s.session.interact(id);
+    return true;
+  }
+
   /** 走最近的門或樓梯到另一區（點另一區提示牌、點「點樓梯去2F」那行字） */
   crossOver(): boolean {
     const s = this.scene;
@@ -309,6 +334,7 @@ export class Director {
         return true;
       }
     }
+    if (this.selectedGroupId === null && this.tapGuest(at)) return true;
     if (!layout) return false;
     const shown = shownRect(layout, this.screenIndex, this.play.zoned);
     const hit = tapInScreen(this.view, layout, this.screenIndex, at, shown);

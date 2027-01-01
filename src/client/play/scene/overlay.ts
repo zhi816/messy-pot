@@ -3,7 +3,7 @@ import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/le
 import type { Look } from '../../../shared/look.ts';
 import { recipeOf } from '../../../shared/recipes.ts';
 import { cookTicks, heatState, workDone } from '../../../shared/sim/cooking.ts';
-import type { BellWire, Process, StationWire } from '../../../shared/sim/types.ts';
+import type { BellWire, ChefWire, Process, StationWire } from '../../../shared/sim/types.ts';
 import {
   areaOf,
   aroundOf,
@@ -11,6 +11,7 @@ import {
   type Plan,
   planBubbles,
   restockTagBox,
+  SIGN,
   type Sight,
   sceneryOf,
   stockBadgeBox,
@@ -61,6 +62,7 @@ import {
 } from '../model/seating.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
 import { boardTops, bodyBox, leaderOf, placeHeld, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
+import { windowSigns } from '../model/takeaway.ts';
 import {
   cellPixels,
   type Insets,
@@ -253,6 +255,13 @@ export class Overlay {
   hitAlert(at: Point): boolean {
     return this.alertBoxes.some((b) => at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h);
   }
+  /** 點在哪一張單（或結帳）的泡泡上 */
+  hitBubble(at: Point): string | null {
+    for (const [key, { box }] of this.now) {
+      if (at.x >= box.x && at.x <= box.x + box.w && at.y >= box.y && at.y <= box.y + box.h) return key;
+    }
+    return null;
+  }
   /** 點在畫布上的座標是否落在候位客人（或頭上人數牌）上 */
   hitHostGroup(at: Point): number | null {
     return hitHostGroupBox(this.hostBadges, at);
@@ -300,6 +309,7 @@ export class Overlay {
       if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell, f);
     }
     this.drawMarks(f, rect);
+    this.drawWindows(f, rect);
     // 剛開工的客人還在走進來，坐好了泡泡才出來
     const orders = orderViews(f.entities, f.tick).filter(
       (o) =>
@@ -781,6 +791,25 @@ export class Overlay {
     }
   }
 
+  /** 外帶窗口掛「外帶」牌；手上的東西有外帶客人在等，整格框起來寫「交這裡」（問題 86） */
+  private drawWindows(f: OverlayFrame, [ox, oy, rw, rh]: ScreenRect): void {
+    const chef = f.entities.get(`c${f.me}`) as unknown as ChefWire | undefined;
+    const signs = windowSigns(f.level, f.map, f.entities, chef?.h).filter(
+      ({ station: s }) => s.x >= ox && s.x <= ox + rw - 1 && s.y >= oy && s.y <= oy + rh - 1,
+    );
+    if (signs.length === 0) return;
+    this.drawMarks({ ...f, marks: signs.filter((w) => w.ready).map((w) => w.station) }, [ox, oy, rw, rh]);
+    const { w, h } = f.map.grid;
+    const { u } = f;
+    for (const { station: s, ready } of signs) {
+      const at = project(f.view, worldX(w, s.x), TOP, worldZ(h, s.y) + SIGN.down);
+      const text = ready ? '交這裡' : '外帶';
+      const [bw, bh] = [(ready ? SIGN.w : 30) * u, SIGN.h * u];
+      this.capsule(at.x, at.y, bw, bh, ready ? MARK : CREAM, INK);
+      this.text(text, at.x, at.y + 0.5 * u, 10 * u, INK);
+    }
+  }
+
   /** 補貨檯的食材牌（問題 82：不能只靠顏色圓點）。配對色當框當輔助 */
   private restockTagAt(f: OverlayFrame, s: Station): Box & { point: TagPoint } {
     const { w, h } = f.map.grid;
@@ -1211,8 +1240,19 @@ export class Overlay {
     c.fill();
   }
 
+  /** 外帶排隊的小圓泡泡：菜的圖，右下角耐心圓餅（問題 86） */
+  private chip(b: Box, pic: string, left: number, color: string, u: number): void {
+    this.picture(pic, b.x + b.w / 2, b.y + b.h / 2 - 0.5 * u, 26 * u, 24 * u);
+    this.patience(b.x + b.w - 4 * u, b.y + b.h - 4 * u, 6.5 * u, left, color);
+  }
+
   private order(b: Box, o: OrderView, dishes: OrderView['dishes'], u: number, ware: string): void {
     const y = b.y + b.h / 2;
+    const [first] = dishes;
+    if (b.w < BUBBLE.one * u - 1 && first) {
+      this.chip(b, first.id, o.left, MOOD[o.mood], u);
+      return;
+    }
     this.patience(b.x + 16 * u, y, 10 * u, o.left, MOOD[o.mood]);
     if (o.asking) {
       this.text('點餐', b.x + 46 * u, y + 0.5 * u, 15 * u, INK);
@@ -1251,8 +1291,14 @@ export class Overlay {
     const { c } = this;
     const { u } = f;
     const y = b.y + b.h / 2;
-    this.patience(b.x + 16 * u, y, 10 * u, call.left, MOOD[moodOf(call.left)]);
     const who = f.people.find((p) => p.seat === call.seat);
+    // 排隊的位子只放得下小圓泡泡：畫頭像（誰都可以就畫金幣）
+    if (b.w < BUBBLE.one * u - 1) {
+      const pic = who?.look ? facePic(who.look) : COIN;
+      this.chip(b, pic, call.left, MOOD[moodOf(call.left)], u);
+      return;
+    }
+    this.patience(b.x + 16 * u, y, 10 * u, call.left, MOOD[moodOf(call.left)]);
     const [x, r] = [b.x + 43 * u, 12 * u];
     if (who?.look) {
       c.save();
