@@ -272,18 +272,13 @@ const guestsIn = ({ level, map, rect, tall = 0 }: Sight): Place[] => [
   ...curbsOf(map, rect),
 ];
 
-/**
- * 外帶窗口的客人臉要完全露出來：泡泡放頭上或旁邊（站位間隔兩、三格，旁邊放得下）。
- * 2-1 換了鏡頭後，放下巴底下的泡泡會把整個客人蓋掉（問題 88）
- */
-const WINDOW_LEVELS: ReadonlySet<string> = new Set(['2-1', '4-4']);
-
 /** 每位客人的泡泡要多大、頭在哪裡 */
 export function asksOf(sight: Sight, places: readonly Place[] = guestsIn(sight)): Ask[] {
   const { view, u } = sight;
   const { level } = sight;
   const w = Math.max(orderWidth(mostSlots(level)), level.service === 'counter' ? 0 : BUBBLE.ask) * u;
-  const window = WINDOW_LEVELS.has(level.id);
+  // 排隊客人的臉要完全露出來（站位間隔兩、三格，泡泡放旁邊放得下）
+  const clearStand = level.ui?.clearStand === true;
   const queue = takeoutQueue(level);
   // 機車一次點的樣數和內用不同（2-3 最多兩樣），照它自己的留位子
   const curbs = new Set(curbsOf(sight.map, sight.rect).map((p) => p.id));
@@ -294,7 +289,7 @@ export function asksOf(sight: Sight, places: readonly Place[] = guestsIn(sight))
     w: curbs.has(p.id) ? curbWidth : queue && isStand(p.id) ? CHIP * u : w,
     h: BUBBLE.h * u,
     toward: p.toward,
-    clear: window && isStand(p.id),
+    clear: clearStand && isStand(p.id),
   }));
 }
 

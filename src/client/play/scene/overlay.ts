@@ -1225,7 +1225,7 @@ export class Overlay {
     c.translate(-cx, -cy);
     // 沒地方可放、會蓋到客人時只淡掉底色，菜的圖和耐心照常畫
     if (faded) c.globalAlpha = FADED;
-    this.shell(box, box.side, head, edge, tone === 'pay' ? PAPER : CREAM, u, f.level.id === '1-4');
+    this.shell(box, box.side, head, edge, tone === 'pay' ? PAPER : CREAM, u, f.level.ui?.shortTail === true);
     c.globalAlpha = 1;
     inside(box);
     c.restore();

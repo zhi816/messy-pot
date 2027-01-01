@@ -1,5 +1,5 @@
 import { cellX, cellY } from '../../../shared/grid.ts';
-import type { LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
+import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 
 /**
  * 鏡頭與點擊的換算。都是純數學，不碰 three.js，所以單元測試可以直接驗證
@@ -28,12 +28,13 @@ export interface Look {
 }
 export const LOOK: Look = { pitch: PITCH, fov: FOV };
 /**
- * 個別關卡的鏡頭（問題 88）。2-1 客人站在下面的街上：俯角高一點，看得到更多街面；
+ * 這一關自己的鏡頭（關卡資料的 ui.camera），沒寫就是 undefined。
  * 視角窄一點、退遠一點，兩側的牆才不會往外倒。其他關的泡泡和按鈕版面照 LOOK 排，不跟著換
  */
-export const LEVEL_LOOK: Readonly<Record<string, Look>> = {
-  '2-1': { pitch: (55 * Math.PI) / 180, fov: 16 },
-};
+export function cameraOf(level: Pick<LevelDef, 'ui'>): Look | undefined {
+  const own = level.ui?.camera;
+  return own && { pitch: (own.pitch * Math.PI) / 180, fov: own.fov };
+}
 
 export interface Insets {
   top: number;

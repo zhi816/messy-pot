@@ -25,6 +25,7 @@
   "lane": [[0, 8], [12, 8]],
   "stand": [[0, 8], [3, 8], [6, 8], [9, 8], [12, 8]],
   "container": "box",
+  "ui": {"headroom": 44, "clearStand": true},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,

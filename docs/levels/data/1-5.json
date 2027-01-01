@@ -40,6 +40,8 @@
   "soloRelief": true,
   "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 25, "2": 20.5, "3": 15.5, "4": 11.5}, "patienceSec": 115, "eatSec": 65},
   "service": "table",
+  "ui": {"shortZoneHint": true, "lessons": ["dumbwaiter"]},
+  "lockedMap": "兩層樓（V 送菜梯雙向傳遞、X 樓梯客人上下樓）、6 樣同時在賣（企劃 §1.1）、共用排無一般檯面改由 V 傳遞",
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,
