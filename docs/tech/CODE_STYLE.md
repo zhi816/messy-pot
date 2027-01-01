@@ -43,7 +43,7 @@
 
 10. 測試：`tests/unit/levels.test.ts`（關卡數和名單）、`tests/unit/play/theme.test.ts`、`shop-thumbs.test.ts`。
 11. 文件：`docs/levels/README.md`、`docs/art/ASSET_REGISTER.md`、`CHANGELOG.md`。
-12. `npm run check`，再跑 `npm run test:e2e`。
+12. 照階段跑測試：只動這一關的資料和模型用 `npm run check:level -- <關卡>`，合併用 `npm run check:merge -- <關卡>`（[REGRESSION](../REGRESSION.md)「各階段跑什麼」）。
 
 ## 4. 不可以為單一關卡寫補丁
 程式裡不要再新增這些寫法：

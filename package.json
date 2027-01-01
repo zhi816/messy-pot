@@ -26,7 +26,10 @@
     "test:e2e": "playwright test",
     "check:docs": "node scripts/check-docs.mjs",
     "check": "npm run check:docs && npm run lint && npm run typecheck && npm run test && npm run build",
-    "check:full": "npm run check && time npm run test:e2e"
+    "check:level": "node scripts/test-stage.mjs level",
+    "check:merge": "node scripts/test-stage.mjs merge",
+    "check:full": "node scripts/test-stage.mjs full",
+    "check:deploy": "node scripts/test-stage.mjs deploy"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
