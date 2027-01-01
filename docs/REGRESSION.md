@@ -36,7 +36,7 @@
 | 12 | 等所有人按才開始 | `tests/server/room.test.ts`、`tests/unit/party.test.ts`、`tests/server/play.test.ts` | 全員看好才開工 | 已守 |
 | 13 | 客人一開始就進來沒備料時間 | `tests/unit/crew-timetable.test.ts` | 照人數與難度備料、第一批備料後才進門、批次間隔 | 已守 |
 | 14 | 今日菜單步驟跑出卡片 | `tests/unit/play/menu-fit.test.ts` | 全部關卡菜單放得下 | 已守 |
-| 15 | 5-6 店面太樸素 | `tests/unit/play/theme.test.ts`、`tests/unit/play/theme-release.test.ts`、`tests/unit/play/director.test.ts` | 店面接線、桌椅對地圖 | 已守（美感靠截圖審） |
+| 15 | 5-6 店面太樸素 | `tests/unit/play/theme.test.ts`、`tests/unit/play/theme-release.test.ts`、`tests/unit/play/shop-thumbs.test.ts` | 店面接線、桌椅對地圖 | 已守（美感靠截圖審） |
 | 16 | 小手機店名超出卡片 | `tests/unit/play/menu-fit.test.ts`、`tests/unit/play/ui.test.ts`、`tests/unit/play/screen-wiring.test.ts` | 小尺寸文字寬度 | 已守 |
 | 17 | 顯示目前版本 | `tests/unit/play/notes.test.ts`、`tests/unit/play/update.test.ts`、`tests/unit/play/screen-wiring.test.ts` | 版本號與更新說明 | 已守 |
 | 18 | 廚房盤子太小找不到 | `tests/unit/play/kitchen-plates.test.ts` | 盤子放大、不動客人桌盤 | 已守 |
@@ -85,7 +85,7 @@
 | 61 | 客人走太快 | `tests/unit/guest-walk-61.test.ts`、`tests/unit/w5-entrance.test.ts`、`tests/e2e/guest-walk-61.spec.ts` | 客人 4 格/秒（玩家 4.2）拿掉整段 2.5 秒上限：20 格走 5 秒、開放 12 關最長路線逐關秒數（5-6 19 格 2.5→4.75 秒）、5-6 去餐檯超過 2.5 秒耐心截止往後延超過段不提早生氣不卡住、開場客人照距離走不固定 2 秒、5-1 真瀏覽器客人走去餐檯 tick 照距離換算、667×325／844×390 走路截圖 | 已守（未部署，真手機未試） |
 | 62 | 補三個變簡單需加客人平衡 | `tests/unit/star-lines-57-62.test.ts`、`tests/unit/buffet-restock-60.test.ts` | 補菜一次 3 份與新星線同版：24 列星線核對（不加客人、不改 loadAdjust／耐心／同時在場／每關時間，120 局模擬重算） | 已守（未部署，真手機未試） |
 | 63 | 結算沒有下一關、回選關停舊關 | `tests/server/next-level.test.ts`、`tests/unit/levels.test.ts`、`tests/e2e/next-level.spec.ts` | 伺服器一次換關＋開始、連點／別人按／舊訊息重送只前進一關、4-6／5-6 無下一關、下一關鎖著不跳關、雙瀏覽器 4-1→4-2、667×325／844×390 結算截圖 | 已守（未部署，真手機未試） |
-| 64 | 暫停時只有房主能回選關 | `tests/server/pause-quit.test.ts`、`tests/e2e/pause-quit.spec.ts`、`tests/unit/play/screen-wiring.test.ts` | 非房主暫停回選關全部人一起回、座位保留、不記成績、選關仍房主、等待者按不動、沒暫停非房主按不動、雙瀏覽器各按一次、667×325／844×390 暫停與確認截圖 | 已守（未部署，真手機未試） |
+| 64 | 暫停時只有房主能回選關 | `tests/server/pause-quit.test.ts`、`tests/e2e/pause-quit.spec.ts` | 非房主暫停回選關全部人一起回、座位保留、不記成績、選關仍房主、等待者按不動、沒暫停非房主按不動、雙瀏覽器各按一次、667×325／844×390 暫停與確認截圖 | 已守（未部署，真手機未試） |
 | 65 | 收完錢，「客人叫你收錢」還留在畫面上 | `tests/unit/play/pay-strip.test.ts` | 開放的 12 關、667×325 和 844×390：叫到自己才出現，收完就消失，換叫別人或變成誰都可以收也消失，下一位再叫到自己會再出現 | 已守（2026-12-28 修） |
 | 66 | 5-6 坐著等飲料的客人，盤子還拿在身體前面 | `tests/unit/buffet-sit-plate-66.test.ts`、`tests/e2e/buffet-sit-plate-66.spec.ts` | 自助餐 `buf.s === sit` 坐下等飲料時 `plateParts` 回傳 `undefined`（不拿胸前）、`buffetTableDishes` 將已夾盤裝菜擺上桌並與飲料並排，送完飲料正常開動與收盤、盤數守恆；5-1～5-5 拿盤／走路／坐下／吃完收盤不變；5-6 真瀏覽器 667×325／844×390 修改前後截圖 | 已守（2026-12-28 修，未部署） |
 | 67 | 送到的菜先閃 0.6 秒綠勾後移出泡泡並變窄 | `tests/unit/play/order-done-flash-67.test.ts` | 三樣送一樣閃 0.6s 綠勾後消失並變窄且後項往前補、同菜兩份送一份只消一份、×N 倒數至送完才消、重連／中途加入不重閃、最後一樣不留空泡泡、其他泡泡與急不變 | 已守（2026-12-28 修） |
@@ -104,13 +104,13 @@
 | 80 | 前角木柱、2-4 店外深灰空地、金幣牌蓋住隔壁區爐台 |  | 無 | 待補：外觀問題，等宇和 Claude 決定要不要改模型或版面，改了再補測試 |
 | 81 | 備料箱、補貨檯、飲料機、食材箱看不出裡面是什麼 | `tests/unit/play/fixtures.test.ts` | 每種補貨有自己的箱子且手上／補貨檯／冷藏櫃同一模型；三種飲料機與小圖都不同；把店面組出來確認每格擺的就是新模型、背對走道的機器仍正面朝鏡頭、已有冰淇淋機的店不疊第二台；面數上限與沒有翻面。好不好認只能看畫面 | 已守（未合併、未部署，真手機未試） |
 | 82 | 補貨泡泡和份數牌只有顏色圓點 | `tests/unit/play/restock-tags.test.ts` | 兩種尺寸畫 1-2～1-6：每個補貨檯和份數牌都畫出自己那一樣的小圖、牌子整個在畫面內、份數牌彼此不碰、小圖不壓數字、泡泡蓋住箱子不到兩成；小黃瓜小圖大部分是綠的；皮蛋豆腐看得到皮蛋。小圖好不好認只能看畫面 | 已守（未合併、未部署，真手機未試） |
-| 83 | 新玩法沒有教學 | `tests/unit/play/lessons.test.ts`、`tests/unit/play/coach.test.ts`、`tests/unit/play/director.test.ts`、`tests/unit/play/screen-wiring.test.ts` | 每項教在第一次出現的關卡；機器人實際玩一局每步都出現、事件算學會；提示框不蓋東西 | 已守（真 iPhone 未試） |
-| 84 | 看得到卻點不到（另一區、樓梯） | `tests/unit/play/cross-zone.test.ts`、`tests/unit/play/stairs.test.ts`、`tests/e2e/cross-zone.spec.ts`、`tests/e2e/stairs-tap.spec.ts`、`tests/unit/play/coach-button.test.ts`、`tests/unit/play/director.test.ts`、`tests/unit/play/screen-wiring.test.ts` | 每個雙畫面關露出的另一區地板逐格走到；模型樓梯畫到的地方每 4 像素點一下都有反應、九成以上上下樓；工作檯和地板不被搶走；瀏覽器真的點 | 已守（真 iPhone 未試） |
+| 83 | 新玩法沒有教學 | `tests/unit/play/lessons.test.ts`、`tests/unit/play/coach.test.ts`、`tests/unit/play/director.test.ts`、`tests/e2e/takeaway-tap.spec.ts` | 每項教在第一次出現的關卡；機器人實際玩一局每步都出現、事件算學會；提示框不蓋東西 | 已守（真 iPhone 未試） |
+| 84 | 看得到卻點不到（另一區、樓梯） | `tests/unit/play/cross-zone.test.ts`、`tests/unit/play/stairs.test.ts`、`tests/e2e/cross-zone.spec.ts`、`tests/e2e/stairs-tap.spec.ts`、`tests/unit/play/coach-button.test.ts` | 每個雙畫面關露出的另一區地板逐格走到；模型樓梯畫到的地方每 4 像素點一下都有反應、九成以上上下樓；工作檯和地板不被搶走；瀏覽器真的點 | 已守（真 iPhone 未試） |
 | 85 | 帶位不用走路，上下樓、兩區不合理 | `tests/unit/escort.test.ts`、`tests/server/seating-1-4.test.ts`、`tests/unit/net/escort-weak.test.ts`、`tests/unit/play/seat-prompt-tags.test.ts`、`tests/unit/play/director.test.ts` | 入座提示不蓋隊友名牌、遠了拒絕、走到才跟、一人一組、搶同一組或同一桌、取消／斷線／離開放回、耐心用完、名額保留、上下樓與兩區、辦桌、1-4～1-6 每張桌子、存檔與重連一致、差／很差網路下兩支手機一致 | 已守（未合併、未部署，真手機未試） |
-| 86 | 外帶客人被擋住、離出餐口很遠，點客人走到別的地方 | `tests/unit/play/takeaway.test.ts`、`tests/e2e/takeaway-tap.spec.ts`、`tests/unit/play/director.test.ts` | 2-1～2-6 排隊第一位在出餐口前；整局模擬每格都往前補滿（拿掉會失敗）；擋住的牆有切開；兩種尺寸點客人的頭和身體走到出餐口或椅子；出餐口提示；兩種尺寸站位和座位全滿時沒有泡泡蓋到客人、窗口、牌子（拿掉不可蓋區域會失敗）。客人實際看不看得清楚只能看畫面；2-1～2-6 兩種尺寸五個站位的身體和泡泡都走到出餐口、站在機器前面的客人算客人、機器正中間仍點得到機器、等結帳的客人點得到；瀏覽器實點 2-1、2-3、2-5、2-6 排隊前三位並往前移後交到自己的單（每一項拿掉都有測試失敗） | 已守（真 iPhone 未試） |
+| 86 | 外帶客人被擋住、離出餐口很遠，點客人走到別的地方 | `tests/unit/play/takeaway.test.ts`、`tests/e2e/takeaway-tap.spec.ts` | 2-1～2-6 排隊第一位在出餐口前；整局模擬每格都往前補滿（拿掉會失敗）；擋住的牆有切開；兩種尺寸點客人的頭和身體走到出餐口或椅子；出餐口提示；兩種尺寸站位和座位全滿時沒有泡泡蓋到客人、窗口、牌子（拿掉不可蓋區域會失敗）。客人實際看不看得清楚只能看畫面；2-1～2-6 兩種尺寸五個站位的身體和泡泡都走到出餐口、站在機器前面的客人算客人、機器正中間仍點得到機器、等結帳的客人點得到；瀏覽器實點 2-1、2-3、2-5、2-6 排隊前三位並往前移後交到自己的單（每一項拿掉都有測試失敗） | 已守（真 iPhone 未試） |
 | 87 | 店面擋住外面的客人（1-1、1-2） | `tests/unit/play/guest-view.test.ts` | 用遊戲組出來的店面，兩種尺寸從鏡頭往每個站位的頭和上半身打視線：不被模型擋、在畫面內、在食譜欄上面、不被牌子蓋住；2-1～2-6 外帶站位也一起量（問題 86）；還擋著的 4-4 站位 4 明列在測試裡 | 已守（真手機未試；檯面上的機器和食材不在視線計算裡，靠截圖看） |
 | 88 | 2-1 鏡頭取景很怪（牆往外倒、客人那排很擠） | `tests/unit/play/view.test.ts` | 兩種尺寸：2-1 俯角比原本高、廚房邊緣直立線的傾斜少三成以上、格寬少不到 5%；同時點餐時泡泡不蓋住客人的臉和上半身；只有 2-1 換鏡頭；逐格點擊沿用同檔既有測試 | 已守（真手機未試） |
-| 89 | 2-3 機車在路邊等，看不出要送什麼 | `tests/unit/play/order-bubbles-89.test.ts`、`tests/e2e/takeaway-tap.spec.ts`、`tests/unit/play/director.test.ts` | 每個已開放的關、每一種點單位置（座位、外帶站位、路邊停靠格）兩種尺寸都有畫得出來、不藏在分數或食譜欄後面的泡泡；2-3 兩台機車的泡泡不蓋車和別顆泡泡、尾巴短；點泡泡走到那一格；教學字寫出要什麼；瀏覽器實點兩台的泡泡和車並交餐（拿掉停靠格的泡泡位置會失敗） | 已守（真手機未試） |
+| 89 | 2-3 機車在路邊等，看不出要送什麼 | `tests/unit/play/order-bubbles-89.test.ts`、`tests/e2e/takeaway-tap.spec.ts` | 每個已開放的關、每一種點單位置（座位、外帶站位、路邊停靠格）兩種尺寸都有畫得出來、不藏在分數或食譜欄後面的泡泡；2-3 兩台機車的泡泡不蓋車和別顆泡泡、尾巴短；點泡泡走到那一格；教學字寫出要什麼；瀏覽器實點兩台的泡泡和車並交餐（拿掉停靠格的泡泡位置會失敗） | 已守（真手機未試） |
 | 94 | 四個人擠在一起喊話，泡泡蓋到隊友名字（1-5、1-6、2-5） | `tests/unit/play/overlay-wiring.test.ts` | 每個開放關卡、兩種尺寸，喊話不蓋名牌；這三關記目前蓋掉的上限，不能更糟 | 未修（[問題 94](ISSUES.md#問題-94)）；測試只擋惡化 |
 | 95 | 2-5 開局「攤位」牌子蓋住隊友名字 | 無 | — | 待補：未修（[問題 95](ISSUES.md#問題-95)），修的時候加「名牌和場內牌子不重疊」的測試 |
 
@@ -123,11 +123,11 @@
 | 已開啟的舊頁面 | `tests/unit/play/update.test.ts`、`tests/e2e/update.spec.ts` |
 | 直向／橫向 | `tests/e2e/rough.spec.ts`、`tests/e2e/scroll.spec.ts`、`tests/unit/play/screens.test.ts` |
 | 667×325、844×390 | `tests/unit/play/taps.test.ts`（每個開放關卡）、`tests/unit/play/overlay-wiring.test.ts`、`tests/unit/play/coach.test.ts`、`tests/unit/play/hints.test.ts`、`tests/unit/play/mats.test.ts`、`tests/unit/regression.test.ts` |
-| 1–4 人 | `tests/unit/bots.test.ts`（每一關）、`tests/unit/reload-levels.test.ts`、`tests/unit/human.test.ts`、`tests/unit/levels.test.ts`、`tests/server/full-level.test.ts` |
+| 1–4 人 | `tests/unit/bots.test.ts`（每一關）、`tests/unit/human.test.ts`、`tests/unit/levels.test.ts`、`tests/server/full-level.test.ts` |
 | 弱網路 | `tests/unit/net/weak.test.ts`、`tests/unit/net/weak-gaps.test.ts`、`tests/server/weak-network.test.ts` |
-| 斷線重連 | `tests/unit/reload-levels.test.ts`（每個開放關卡玩到一半存檔再載入）、`tests/unit/net/connection.test.ts`、`tests/unit/net/session.test.ts`、`tests/server/weak-network.test.ts` |
+| 斷線重連 | `tests/unit/mash.test.ts`（每一關、四人、玩的中途反覆存檔再載入）、`tests/unit/net/connection.test.ts`、`tests/unit/net/session.test.ts`、`tests/server/weak-network.test.ts` |
 | 首頁兩尺寸（問題 54） | `tests/e2e/home.spec.ts`（667×325、844×390、852×393，check:full） |
-| 每個開放關卡 | `tests/unit/bots.test.ts`、`tests/unit/play/taps.test.ts`、`tests/unit/reload-levels.test.ts`、`tests/unit/play/overlay-wiring.test.ts`、`tests/unit/levels.test.ts`、`tests/unit/regression.test.ts`（開放名單自動納入） |
+| 每個開放關卡 | `tests/unit/bots.test.ts`、`tests/unit/play/taps.test.ts`、`tests/unit/mash.test.ts`、`tests/unit/play/overlay-wiring.test.ts`（和 `tests/unit/play/tags.test.ts` 分工）、`tests/unit/levels.test.ts`、`tests/unit/regression.test.ts`（開放名單自動納入） |
 
 ## 真 iPhone 手動檢查清單（1 分鐘）
 

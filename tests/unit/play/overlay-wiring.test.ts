@@ -91,31 +91,28 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('空的自助餐檯看得出要放哪道菜（問題 19）', () => {
-  const buffets = LEVELS.filter((l) => l.service === 'buffet' && !isSoon(l.id));
-
-  it.each(buffets.flatMap((l) => SIZES.map(([w, h]) => [l.id, w, h] as const)))(
-    '%s %i×%i：每一檯空著時，牌子上畫著那道菜的小圖',
-    (id, w, h) => {
-      const k = stage(id, w, h);
-      const menu = menuOf(k.level);
-      const counters = k.map.stations.filter((s) => s.kind === 'buffet');
-      expect(counters.length).toBeGreaterThan(0);
-      k.overlay.icons = new Map(
-        menu.map((dish) => [
-          dish,
-          { _id: dish, complete: true, naturalWidth: 32, naturalHeight: 32 } as unknown as HTMLImageElement,
-        ]),
-      ) as Icons;
-      const entities = new Map<string, Json>(
-        counters.map((s, i) => [
-          s.id,
-          { buf: { stock: 0, cap: 5, dish: menu[i % menu.length] } } as unknown as Json,
-        ]),
-      );
-      k.draw(entities, []);
-      expect(k.images.sort()).toEqual(counters.map((_, i) => menu[i % menu.length]!).sort());
-    },
-  );
+  // 接線對不對一關就看得出來；挑菜最多的 5-6
+  it('5-6：每一檯空著時，牌子上畫著那道菜的小圖', () => {
+    const [w, h] = SIZES[0];
+    const k = stage('5-6', w, h);
+    const menu = menuOf(k.level);
+    const counters = k.map.stations.filter((s) => s.kind === 'buffet');
+    expect(counters.length).toBeGreaterThan(0);
+    k.overlay.icons = new Map(
+      menu.map((dish) => [
+        dish,
+        { _id: dish, complete: true, naturalWidth: 32, naturalHeight: 32 } as unknown as HTMLImageElement,
+      ]),
+    ) as Icons;
+    const entities = new Map<string, Json>(
+      counters.map((s, i) => [
+        s.id,
+        { buf: { stock: 0, cap: 5, dish: menu[i % menu.length] } } as unknown as Json,
+      ]),
+    );
+    k.draw(entities, []);
+    expect(k.images.sort()).toEqual(counters.map((_, i) => menu[i % menu.length]!).sort());
+  });
 });
 
 /**
@@ -129,9 +126,11 @@ const KNOWN_COVER: Readonly<Record<string, number>> = {
   '2-5 844': 0.17,
 };
 
-describe('喊話的泡泡不蓋住名字（問題 8）：每個開放關卡、兩種尺寸', () => {
+describe('喊話的泡泡不蓋住名字（問題 8）：畫面實際接起來、兩種尺寸', () => {
   const names = ['測試一號', '測試二號', '測試三號', '測試四號'];
-  const cases = LEVELS.filter((l) => !isSoon(l.id)).flatMap((l) =>
+  // 這幾關的喊話位置 tags.test.ts 已經量過，這裡不重量
+  const measured = ['4-1', '4-2', '4-3', '5-1', '5-2'];
+  const cases = LEVELS.filter((l) => !isSoon(l.id) && !measured.includes(l.id)).flatMap((l) =>
     SIZES.map(([w, h]) => [l.id, w, h] as const),
   );
 

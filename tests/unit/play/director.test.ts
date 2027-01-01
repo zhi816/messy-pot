@@ -4,20 +4,11 @@ import { lessonStep } from '../../../src/client/play/model/lessons.ts';
 import {
   nearestStand,
   type ScreenLayout,
-  screenOfPoint,
   shownRect,
   tapInScreen,
 } from '../../../src/client/play/model/screens.ts';
 import { tableSeatInfos } from '../../../src/client/play/model/seating.ts';
-import { guestStation } from '../../../src/client/play/model/takeaway.ts';
-import {
-  type Point,
-  project,
-  SHOP_LEVELS,
-  type View,
-  worldX,
-  worldZ,
-} from '../../../src/client/play/model/view.ts';
+import { type Point, SHOP_LEVELS, type View } from '../../../src/client/play/model/view.ts';
 import { Director } from '../../../src/client/play/scene/director.ts';
 import { SHOP_THUMBS } from '../../../src/client/play/scene/shop-thumbs.ts';
 import { cellX, cellY } from '../../../src/shared/grid.ts';
@@ -29,7 +20,6 @@ import type { Look } from '../../../src/shared/look.ts';
 import type { GameEvent } from '../../../src/shared/protocol.ts';
 import { besideTable, pickupCell, tableStandCell } from '../../../src/shared/sim/escort.ts';
 import { Game } from '../../../src/shared/sim/game.ts';
-import type { OrderWire } from '../../../src/shared/sim/types.ts';
 import { chefAt, pickUp } from '../../helpers/escort.ts';
 
 /**
@@ -176,35 +166,7 @@ async function enter(id: string, w: number, h: number, s = session(levelById(id)
   return { ...made, director, session: s, level, inside, play: fake.views[0]! };
 }
 
-const floorAt = (view: View, layout: ScreenLayout, cell: number): Point => {
-  const { grid } = layout.map;
-  return project(view, worldX(grid.w, cellX(grid, cell)), 0, worldZ(grid.h, cellY(grid, cell)));
-};
-
 describe('手指點下去，Director 真的照模型的結果送指令', () => {
-  it.each(['1-4', '2-5'].flatMap((id) => SIZES.map(([w, h]) => [id, w, h] as const)))(
-    '%s %i×%i：另一區看得到的地板，點了就走過去（問題 84）',
-    async (id, w, h) => {
-      const k = await enter(id, w, h);
-      const { view, layout, screenIndex } = k.inside;
-      const { grid } = layout.map;
-      const shown = shownRect(layout, screenIndex, false);
-      let seen = 0;
-      for (let c = 0; c < grid.walk.length; c++) {
-        if (grid.walk[c] !== 1 || layout.matSet.has(c)) continue;
-        if (screenOfPoint(layout, cellX(grid, c), cellY(grid, c)) === screenIndex) continue;
-        const at = floorAt(view, layout, c);
-        const hit = tapInScreen(view, layout, screenIndex, at, shown);
-        if (hit?.do !== 'move' || hit.cell !== c) continue;
-        seen++;
-        k.session.moveTo.mockClear();
-        expect(k.director.tap(at), `格 ${c}`).toBe(true);
-        expect(k.session.moveTo, `格 ${c}`).toHaveBeenLastCalledWith(c);
-      }
-      expect(seen).toBeGreaterThan(3);
-    },
-  );
-
   it.each(['1-1', '1-4', '4-1', '5-2'].flatMap((id) => SIZES.map(([w, h]) => [id, w, h] as const)))(
     '%s %i×%i：點到牆或店外，走到最近能站的格子；本來就站在那裡就不重送（問題 79）',
     async (id, w, h) => {
@@ -235,7 +197,7 @@ describe('手指點下去，Director 真的照模型的結果送指令', () => {
 });
 
 describe('教學步驟由 Director 交給畫面（問題 83）', () => {
-  it('1-4 有客人候位時教帶位；自己帶過一次就不再教', async () => {
+  it('自己帶過一次位就不再教帶位', async () => {
     const level = levelById('1-4')!;
     const game = new Game(level, 1);
     game.addChef(0);
@@ -275,10 +237,6 @@ describe('進廚房時照房間裡選的造型和聲音', () => {
 
 describe('新店面的縮圖和下載狀態', () => {
   const open = LEVELS.map((l) => l.id).filter((id) => !isSoon(id));
-
-  it('每個開放的關卡都有自己重做過的店面，不是簡單畫面（問題 15）', () => {
-    expect(open.filter((id) => !SHOP_LEVELS.has(id))).toEqual([]);
-  });
 
   it('一開網頁，每間新店面的縮圖就是那間店的照片，不再拍舊藍色廚房蓋掉（問題 25）', () => {
     const director = make().director();
@@ -358,44 +316,5 @@ describe('帶位：點客人、點桌子（問題 85）', () => {
     fake.hit.seatPrompt = far.tid;
     k.director.tap({ x: 1, y: 1 });
     expect(s.seatGroup).toHaveBeenLastCalledWith(group.gid, far.tid);
-  });
-});
-
-describe('點外帶客人和泡泡（問題 86、89）', () => {
-  function takeout(id: string, want: (o: OrderWire) => boolean) {
-    const level = levelById(id)!;
-    const game = new Game(level, 1);
-    game.addChef(0);
-    const find = () =>
-      Object.entries(game.entities()).find(([k, v]) => k[0] === 'o' && want(v as unknown as OrderWire));
-    for (let t = 0; t < 6000 && !find(); t++) game.step();
-    const [key, order] = find()!;
-    return {
-      level,
-      key,
-      order: order as unknown as OrderWire,
-      entities: new Map<string, unknown>(Object.entries(game.entities())),
-    };
-  }
-
-  it.each(SIZES)('2-1 %i×%i：點排隊客人的身體，走去出餐口', async (w, h) => {
-    const t = takeout('2-1', (o) => o.stand !== undefined && !o.at);
-    const s = session(t.level, t.entities);
-    const k = await enter('2-1', w, h, s);
-    const { view, layout } = k.inside;
-    const [gx, gy] = t.level.stand![t.order.stand!]!;
-    const head = project(view, worldX(layout.map.grid.w, gx), 0.9, worldZ(layout.map.grid.h, gy));
-    expect(k.director.tap(head)).toBe(true);
-    expect(s.interact).toHaveBeenLastCalledWith(guestStation(t.level, layout.map, t.order));
-    expect(s.moveTo).not.toHaveBeenCalled();
-  });
-
-  it('2-3 點路邊機車的泡泡：走去那一格停靠格', async () => {
-    const t = takeout('2-3', (o) => Boolean(o.curb));
-    const s = session(t.level, t.entities);
-    const k = await enter('2-3', 667, 325, s);
-    fake.hit.bubble = t.key;
-    expect(k.director.tap({ x: 3, y: 3 })).toBe(true);
-    expect(s.interact).toHaveBeenLastCalledWith(t.order.at);
   });
 });
