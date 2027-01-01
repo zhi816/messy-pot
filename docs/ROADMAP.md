@@ -11,6 +11,9 @@
 - [x] 介面層框架 Preact；GLB 壓縮用 meshopt（[ADR-0020](decisions/0020-client-stack.md)）
 - [ ] 網域
 
+## 程式整理
+關卡設定集中、單關特例拿掉、大檔案拆分：[REFACTOR_PLAN](tech/REFACTOR_PLAN.md)（還沒動手）。
+
 ## 上架平台（最後一階段，見 M5）
 以下是 2026-12-22 讀廠商文件得到的資訊，**實際採用前要重新查證**：
 - **Discord Activities**：網頁 App 透過 Embedded App SDK 在 iframe 內執行；未驗證的 App 可在 25 人以下的伺服器給受邀測試者使用。

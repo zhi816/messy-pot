@@ -228,3 +228,28 @@ describe('飲料機看得出是飲料機：和 4-4 同一台，出水口朝鏡�
     expect(spouts.some((f) => f.p.every((p) => p[0]! > cx + 0.05))).toBe(true);
   });
 });
+
+describe('4-4 地板那圈紅線框真的拿掉了（問題 50）', () => {
+  const book = JSON.parse(readFileSync(new URL('4-4.json', dir), 'utf8')) as Book;
+  /** 貼在地板高度、而且是紅布色的頂點數 */
+  const framed = (parts: readonly Part[]) =>
+    parts.reduce(
+      (n, part) =>
+        n +
+        [...new Set(part.i)].filter(
+          (v) =>
+            part.p[v * 3 + 1]! < 0.01 &&
+            book.slots[Math.round((part.tag?.[v * 4 + 1] ?? 0) * 63)] === 'cloth',
+        ).length,
+      0,
+    );
+
+  it('玩家看到的模型地板上沒有紅色（原始模型裡有，靠載入修正拿掉）', async () => {
+    const file = readFileSync(new URL('4-4-lite.glb', dir));
+    const data = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer;
+    const raw = partsOf((await glbLoader().parseAsync(data, '')).scene);
+    expect(framed(await read('4-4'))).toBe(0);
+    // 原始模型重建後如果已經沒有紅框，這一句會提醒：修正可以拿掉了
+    expect(framed(raw)).toBeGreaterThan(0);
+  });
+});
