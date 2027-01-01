@@ -132,6 +132,8 @@ export interface Session {
   act(on: boolean): void;
   drop(): void;
   seatGroup(gid: number, tid: number): void;
+  /** 帶位：認下（on）或放掉一組候位客人 */
+  lead(gid: number, on: boolean): void;
   // 房間操作
   setLook(name: string, look: Look): void;
   ready(on: boolean): void;

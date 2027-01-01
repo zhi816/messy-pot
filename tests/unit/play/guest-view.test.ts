@@ -119,13 +119,7 @@ const STANDS = LEVELS.filter((l) => (l.stand?.length ?? 0) > 0 && SHOP_LEVELS.ha
  * 量到還被店面模型擋住、這次沒有改的站位（畫面座標的站位序號）。修好的人把那一行拿掉。
  * 這裡只放過「被模型擋住」，出畫面、被食譜欄或牌子蓋住一樣會失敗
  */
-const EVERY = [0, 1, 2, 3, 4];
 const WAITING: Readonly<Record<string, readonly number[]>> = {
-  // 2-2～2-6 的店面和外帶站位由「一鍋亂模型精細化」負責
-  '2-2': EVERY,
-  '2-3': EVERY,
-  '2-4': EVERY,
-  '2-6': EVERY,
   // 4-4 站位 4 腰部左側被一個約半公尺高的東西擋住 3/12 點，問題 87 之前就這樣
   '4-4': [4],
 };

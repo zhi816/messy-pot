@@ -512,9 +512,9 @@ export const howTo = (level: LevelDef): string[] => {
   if (level.bell) {
     base = ['做好飯糰、豆漿、三明治放', '備餐檯', '，一次端', '3份', '搬到', '攤位', '給學生自取'];
   } else if (level.seating?.mode === 'player') {
-    base = ['點候位客', '帶位', '，', '剛好坐滿', '小費多三成，吃完', '收碗盤'];
+    base = ['點候位客', '帶位', '，走到桌邊', '入座', '；剛好坐滿小費多三成，吃完', '收碗盤'];
   } else if (level.flow?.window) {
-    base = ['外帶', '送到窗口', '，內用走到桌邊', '點餐', '，做好', '端過去'];
+    base = ['外帶做好', '點窗外客人', '交給他，內用走到桌邊', '點餐', '，做好', '端過去'];
   } else if (level.service === 'table') base = ['走到桌邊', '點餐', '，做好', '端過去', '，吃完', '收盤子'];
   else if (level.service === 'buffet') {
     const drinks = menuOf(level).some((id) => recipeOf(id).container === null);
@@ -593,6 +593,8 @@ const NOPE: Readonly<Record<EventMap['nope']['why'], string>> = {
   thinking: '他還在看菜單',
   small: '這桌位子不夠坐',
   dirty: '桌子還沒收，先收碗盤再帶位',
+  near: '走到那張桌子旁邊才能入座',
+  led: '別人正在帶這一組',
   empty: '沒貨了，去倉庫搬箱補貨',
   'need-bowl': '這道要用碗裝',
   'need-plate': '這道要用盤子裝',

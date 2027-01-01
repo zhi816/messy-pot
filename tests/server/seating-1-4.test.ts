@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { NET, TICK_HZ, TICK_MS } from '../../src/shared/config.ts';
-import { cellOf } from '../../src/shared/grid.ts';
+import { cellOf, cellX, cellY } from '../../src/shared/grid.ts';
+import { pickupCell, tableStandCell } from '../../src/shared/sim/escort.ts';
 import { Game } from '../../src/shared/sim/game.ts';
 import type { HostGroupWire, SeatedGroupWire, StationWire } from '../../src/shared/sim/types.ts';
 import { Client, inside, migrate, newPlayer, newRoom, play, skip } from './helpers.ts';
@@ -82,7 +83,19 @@ describe('新 1-4 伺服器權威：隨機種子、並發帶位、整桌入座�
       loaded.kitchen.at(chair.id).dirty = 2;
       loaded.kitchen.at(chair.id).dirtyBowls = 1;
       room.flow!.game = loaded;
-      return { coolerId: cooler.id, chairId: chair.id };
+      // 帶位要廚師自己走：接 101 的格子、走去 2 人桌 (tid=3) 的格子、接 102 的格子
+      const host = loaded.level.seating!.host!;
+      const spawn = loaded.map.spawns[0]!;
+      const from = { x: cellX(loaded.map.grid, spawn), y: cellY(loaded.map.grid, spawn) };
+      const pickup = pickupCell(loaded.map, from, host[0]!);
+      const beside = { x: cellX(loaded.map.grid, pickup), y: cellY(loaded.map.grid, pickup) };
+      return {
+        coolerId: cooler.id,
+        chairId: chair.id,
+        pickup,
+        stand: tableStandCell(loaded.map, beside, 3)!,
+        pickup2: pickupCell(loaded.map, beside, host[1]!),
+      };
     });
 
     await advanceTicks(code, NET.snapshotEveryTicks, [a, b]);
@@ -98,28 +111,55 @@ describe('新 1-4 伺服器權威：隨機種子、並發帶位、整桌入座�
     await advanceTicks(code, NET.snapshotEveryTicks, [a, b]);
     expect(a.events.filter((e) => e.e === 'nope').at(-1)?.x).toEqual({ why: 'dirty' });
 
-    // 3. 兩人同時帶同一組 gid=101 去 2 人桌 tid=3 → 只有一人成功，另一人收到 taken
-    const k2 = await tickOf(code);
-    a.send({ t: 'seat', s: 3, k: k2, gid: 101, tid: 3 });
-    b.send({ t: 'seat', s: 1, k: k2, gid: 101, tid: 3 });
+    // 3. A 走過去接 gid=101；B 同時想接同一組 → 只有一個人帶得到
+    const walk = () => advanceTicks(code, 6 * TICK_HZ, [a, b]);
+    a.send({ t: 'mv', s: 3, k: await tickOf(code), c: ids.pickup });
+    a.send({ t: 'lead', s: 4, k: await tickOf(code), gid: 101, on: true });
+    await walk();
+    b.send({ t: 'lead', s: 1, k: await tickOf(code), gid: 101, on: true });
+    await advanceTicks(code, NET.snapshotEveryTicks, [a, b]);
+    expect(b.events.filter((e) => e.e === 'nope').at(-1)?.x).toEqual({ why: 'led' });
+    const led = b.entities.get('h101') as unknown as HostGroupWire;
+    expect(led.by).toBe(0);
+    expect(led.tr!.length).toBeGreaterThan(0);
+
+    // 還沒走到桌邊就要入座 → 伺服器拒絕
+    a.send({ t: 'seat', s: 5, k: await tickOf(code), gid: 101, tid: 3 });
+    await advanceTicks(code, NET.snapshotEveryTicks, [a, b]);
+    expect(a.events.filter((e) => e.e === 'nope').at(-1)?.x).toEqual({ why: 'near' });
+
+    // 走到桌邊才坐得下
+    a.send({ t: 'mv', s: 6, k: await tickOf(code), c: ids.stand });
+    await walk();
+    a.send({ t: 'seat', s: 7, k: await tickOf(code), gid: 101, tid: 3 });
     await advanceTicks(code, NET.snapshotEveryTicks, [a, b]);
     const seatEvents = [...a.events, ...b.events].filter((e) => e.e === 'seat');
-    const uniqueSeatEvents = new Set(seatEvents.map((e) => `${e.k}:${e.seat}:${JSON.stringify(e.x)}`));
-    expect(uniqueSeatEvents.size).toBe(1);
-    const takenCount = [...a.events, ...b.events].filter(
-      (e) => e.e === 'nope' && (e.x as { why?: string })?.why === 'taken',
-    ).length;
-    expect(takenCount).toBeGreaterThanOrEqual(1);
+    expect(new Set(seatEvents.map((e) => `${e.k}:${e.seat}:${JSON.stringify(e.x)}`)).size).toBe(1);
+
+    // B 去接 102，然後帶到一半斷線：那一組要回到候位區
+    b.send({ t: 'mv', s: 2, k: await tickOf(code), c: ids.pickup2 });
+    b.send({ t: 'lead', s: 3, k: await tickOf(code), gid: 102, on: true });
+    await walk();
+    expect((a.entities.get('h102') as unknown as HostGroupWire).by).toBe(1);
 
     // 4. B 斷線重連：候位、整桌入座 q101、耐心、髒碗、冷藏櫃存量都和 A 一致
     await b.close();
     await advanceTicks(code, 2 * TICK_HZ, [a]);
+    const dropped = a.entities.get('h102') as unknown as HostGroupWire;
+    expect(dropped.by).toBeUndefined();
+    expect(dropped.tr).toBeUndefined();
+
+    // A 帶著 102 時 B 重連，看到的要和 A 一樣
+    a.send({ t: 'mv', s: 8, k: await tickOf(code), c: ids.pickup2 });
+    a.send({ t: 'lead', s: 9, k: await tickOf(code), gid: 102, on: true });
+    await advanceTicks(code, 6 * TICK_HZ, [a]);
     const back = await Client.join(code, b.player, b.seat);
     await back.ping();
     await advanceTicks(code, NET.snapshotEveryTicks, [a, back]);
 
     const hA = a.entities.get('h102') as unknown as HostGroupWire;
     const hB = back.entities.get('h102') as unknown as HostGroupWire;
+    expect(hA.by).toBe(0);
     expect(hB).toEqual(hA);
     expect(back.entities.get('h101')).toBeUndefined();
     const qA = a.entities.get('q101') as unknown as SeatedGroupWire;

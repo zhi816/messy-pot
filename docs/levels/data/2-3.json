@@ -31,7 +31,7 @@
   "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 19, "2": 10, "3": 5.5, "4": 3.5}, "patienceSec": 65, "windowPatienceSec": {"1": 85, "2": 70, "3": 65, "4": 65}, "curbPatienceSec": {"1": 75, "2": 50, "3": 45, "4": 45}},
   "service": "table",
   "lane": [[10, -1], [1, -1]],
-  "stand": [[1, -1], [2.5, -1], [4.5, -1], [6.5, -1], [8, -1]],
+  "stand": [[4, -1], [6, -1], [2.5, -1], [7.5, -1], [1, -1]],
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,

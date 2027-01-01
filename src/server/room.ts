@@ -439,7 +439,8 @@ export class GameRoom extends DurableObject<Env> {
       case 'it':
       case 'ac':
       case 'drop':
-      case 'seat': {
+      case 'seat':
+      case 'lead': {
         if (!playing) break;
         const note = flow.intent(seat, msg, now);
         if (note) conn.note(note);
