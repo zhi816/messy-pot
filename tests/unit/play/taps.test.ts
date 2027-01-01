@@ -25,10 +25,11 @@ import {
   worldZ,
 } from '../../../src/client/play/model/view.ts';
 import { cellOf } from '../../../src/shared/grid.ts';
-import { levelById } from '../../../src/shared/levels/index.ts';
+import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
+import { isSoon } from '../../../src/shared/levels/release.ts';
 import { Terrain } from '../../../src/shared/levels/terrain.ts';
 
-const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '2-1', '2-2', '2-3', '2-4', '2-5', '2-6'];
+const IDS = LEVELS.map((l) => l.id).filter((id) => !isSoon(id));
 const SIZES = [
   [667, 325],
   [844, 390],
@@ -63,7 +64,7 @@ function screensOf(id: string) {
   return { map, layout, views };
 }
 
-describe('點了一定有反應（問題 79）', () => {
+describe('點了一定有反應（問題 79）：每個開放關卡、兩種尺寸', () => {
   for (const id of IDS) {
     it(`${id}`, () => {
       const { map, layout, views } = screensOf(id);
