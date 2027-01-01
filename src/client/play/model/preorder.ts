@@ -9,7 +9,7 @@ export interface PreorderItem {
 }
 
 /**
- * 倒數開始前看公布的下一波，倒數中看這一波還沒拿到的人。
+ * 公布後到學生走進來看公布的那一波，倒數中看這一波還沒拿到的人。
  * 備餐檯、攤位架和正端在手上的備餐都算已經做好。
  */
 export function preorderOf(entities: ReadonlyMap<string, Json>, b: BellWire): PreorderItem[] {

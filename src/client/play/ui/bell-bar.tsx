@@ -38,7 +38,7 @@ export function BellBar({ store, bell, waves }: { store: Store; bell: BellView; 
                   <Pic store={store} id={id} />
                   <b>×{want}</b>
                 </span>
-                <em class={short > 0 ? 'short' : 'ok'}>{short > 0 ? `差${short}` : '✓好了'}</em>
+                <em class={short > 0 ? 'short' : 'ok'}>{short > 0 ? `差${short}` : '好了'}</em>
               </li>
             ))}
           </ul>

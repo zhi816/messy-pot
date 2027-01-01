@@ -294,7 +294,7 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
     if (held?.t === 'bundle') {
       return step('放上攤位架，學生自己拿', stall);
     }
-    // 順序：看預訂單 → 照數量備餐 → 搬到攤位（問題 104）
+    // 順序：看預訂單公布 → 照數量備餐 → 搬到攤位（問題 104）
     const order = preorderOf(s.entities, bell);
     const short = order.some((item) => item.short > 0);
     const wanted = serves(
@@ -303,7 +303,9 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
     );
     if (finished(held, s.level) && (bell.active || wanted)) return step('給學生的先放上備餐檯', prep);
     const first = bell.stall.length === 0 && s.board.served === 0;
-    if (first && short && !bell.active) return step('看預訂單，照數量放備餐檯', prep);
+    const more = bell.wave < s.level.bell!.atSec.length;
+    if (first && more && !bell.active && !order.length) return step('等右上出現學生預訂單');
+    if (first && short && !bell.active) return step('看預訂單，把要的份數放備餐檯', prep);
     if (!held && bell.prep.length > 0) return step('點備餐檯端餐，搬去攤位', prep);
     return first && short ? step('打鐘前做好，放上備餐檯', prep) : null;
   },

@@ -298,7 +298,7 @@ export interface GameSave {
   bellWaveNext?: number;
   bellActive?: BellActiveState | null;
   bellLastRing?: number | null;
-  /** 下一波學生要的餐（已公布）；舊存檔沒有就補抽 */
+  /** 已公布、還沒走進來的那一波要的餐 */
   bellOrder?: string[] | null;
   students?: StudentState[];
   nextStudentId?: number;
@@ -461,7 +461,6 @@ export class Game {
     } else {
       this.releaseOrders();
     }
-    this.planBellWave();
     this.events = [];
   }
 
@@ -967,10 +966,13 @@ export class Game {
     return guestWalkTicksForDistance(Math.max(1, dist));
   }
 
-  /** 下一波還沒公布就抽好公布：開局公布第一波，打鐘後馬上公布下一波 */
+  /** 學生走進來前 previewSec 秒，抽出這一波要什麼並公布。之前不抽，手機也就拿不到 */
   private planBellWave(): void {
     const bell = this.level.bell;
-    if (!bell || this.bellActive || this.bellOrder || bell.atSec[this.bellWaveNext] === undefined) return;
+    const nextSec = bell?.atSec[this.bellWaveNext];
+    if (!bell || nextSec === undefined || this.bellActive || this.bellOrder) return;
+    const showSec = nextSec - bell.countdownSec - (bell.previewSec ?? 0);
+    if (this.tick < this.start + Math.round(showSec * TICK_HZ)) return;
     this.bellOrder = drawWave(bell, this.crew, () => this.nextRand());
   }
 
@@ -985,7 +987,6 @@ export class Game {
     if (!bell) return;
     const stallStation = this.map.stations.find((s) => s.kind === 'stall');
     const stallId = stallStation?.id;
-    // 舊存檔沒有公布內容
     this.planBellWave();
     const nextSec = bell.atSec[this.bellWaveNext];
     if (!this.bellActive && nextSec !== undefined) {
@@ -1028,7 +1029,6 @@ export class Game {
       this.bellLastRing = this.tick;
       this.bellActive = null;
       this.emit('bell', { wave, kind: 'ring', lost }, stallId ? { id: stallId } : {});
-      this.planBellWave();
     }
   }
 

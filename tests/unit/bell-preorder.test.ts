@@ -21,7 +21,7 @@ const start = (crew: number, seed: number) => {
 const dishes = (b: BellWire) => b.students.map((s) => s.r);
 
 describe('2-5 學生預訂單', () => {
-  it('兩波都先公布：開局公布第一波，打鐘馬上公布下一波，來的學生一樣不差', () => {
+  it('兩波都在學生走進來前 40 秒才公布，之前手機拿不到，來的學生一樣不差', () => {
     for (const [crew, size] of [
       [1, 3],
       [2, 5],
@@ -29,33 +29,39 @@ describe('2-5 學生預訂單', () => {
       [4, 10],
     ] as const) {
       const game = start(crew, 7 + crew);
-      const first = bellOf(game).order!;
-      expect(first).toHaveLength(size);
-      runTo(game, 69);
-      expect(bellOf(game).order).toEqual(first);
-      runTo(game, 71);
-      expect(dishes(bellOf(game))).toEqual(first);
-      expect(bellOf(game).order).toBeUndefined();
-
-      runTo(game, 111);
-      const second = bellOf(game).order!;
-      expect(second).toHaveLength(size);
-      runTo(game, 186);
-      expect(dishes(bellOf(game))).toEqual(second);
+      // 第 1 波：打鐘 110 秒、70 秒走進來、30 秒公布；第 2 波：225、185、145
+      const waves = [
+        [30, 70],
+        [145, 185],
+      ] as const;
+      for (const [shown, arrive] of waves) {
+        runTo(game, shown - 1);
+        expect(bellOf(game).order).toBeUndefined();
+        expect(game.save().bellOrder ?? null).toBeNull();
+        runTo(game, shown);
+        const order = bellOf(game).order!;
+        expect(order).toHaveLength(size);
+        runTo(game, arrive - 1);
+        expect(bellOf(game).order).toEqual(order);
+        runTo(game, arrive);
+        expect(dishes(bellOf(game))).toEqual(order);
+        expect(bellOf(game).order).toBeUndefined();
+      }
       runTo(game, 226);
       expect(bellOf(game).order).toBeUndefined();
     }
   });
 
-  it('存檔讀回來公布的內容不變；沒有這一欄的舊存檔補抽一份照樣開打', () => {
+  it('公布後存檔讀回來內容不變；沒有這一欄的舊存檔補抽一份照樣開打', () => {
     const game = start(4, 31);
+    runTo(game, 40);
     const order = bellOf(game).order!;
     const save = game.save();
     expect(bellOf(Game.load(level, save)).order).toEqual(order);
 
     delete save.bellOrder;
     const old = Game.load(level, save);
-    runTo(old, 1);
+    runTo(old, 41);
     const drawn = bellOf(old).order!;
     expect(drawn).toHaveLength(10);
     runTo(old, 71);
@@ -88,29 +94,22 @@ describe('2-5 學生預訂單', () => {
     expect(preorderOf(new Map(), active)).toEqual([{ id: 'rice-ball', want: 1, short: 1 }]);
   });
 
-  it('教學照順序帶：先看預訂單備餐，備好了再搬去攤位', () => {
+  it('教學照順序帶：等公布、看預訂單備餐，備好了再搬去攤位', () => {
     const game = start(1, 3);
-    const say = () =>
+    const say = (g: Game) =>
       lessonStep({
-        entities: new Map<string, Json>(Object.entries(game.entities())),
+        entities: new Map<string, Json>(Object.entries(g.entities())),
         level,
-        map: game.map,
+        map: g.map,
         me: 0,
         learned: new Set(),
       })?.text;
-    expect(say()).toBe('看預訂單，照數量放備餐檯');
+    expect(say(game)).toBe('等右上出現學生預訂單');
+    runTo(game, 31);
+    expect(say(game)).toBe('看預訂單，把要的份數放備餐檯');
 
     const save = game.save();
     save.prepItems = [...save.bellOrder!];
-    const ready = Game.load(level, save);
-    expect(
-      lessonStep({
-        entities: new Map<string, Json>(Object.entries(ready.entities())),
-        level,
-        map: ready.map,
-        me: 0,
-        learned: new Set(),
-      })?.text,
-    ).toBe('點備餐檯端餐，搬去攤位');
+    expect(say(Game.load(level, save))).toBe('點備餐檯端餐，搬去攤位');
   });
 });

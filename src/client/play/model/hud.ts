@@ -508,9 +508,9 @@ export const howTo = (level: LevelDef): string[] => {
   let base: string[];
   if (level.bell) {
     base = [
-      '看右上',
+      '右上出現',
       '學生預訂單',
-      '，照數量做好放',
+      '後，把要的份數做好放',
       '備餐檯',
       '，一次端',
       '3份',
