@@ -35,13 +35,13 @@ import {
   PEOPLE,
   type Point,
   project,
-  REDESIGN_SHOPS,
   SHOP_LEVELS,
   type Tap,
   type View,
   worldX,
   worldZ,
 } from '../model/view.ts';
+import { FALLBACK_SHOPS } from '../shops.ts';
 import { loadKit } from './assets.ts';
 import { Chef } from './chef.ts';
 import { homeSet } from './home-set.ts';
@@ -374,7 +374,7 @@ export class Director {
     void this.shopTick.value;
     if (!SHOP_LEVELS.has(level)) return 'ready';
     const state = this.shops.state(level) ?? 'loading';
-    if (REDESIGN_SHOPS.has(level) && state === 'failed') return 'ready';
+    if (FALLBACK_SHOPS.has(level) && state === 'failed') return 'ready';
     return state;
   }
 
@@ -515,7 +515,7 @@ export class Director {
     if (SHOP_LEVELS.has(s.level.id)) {
       this.shops.want(s.level.id);
       theme = this.shops.get(s.level.id);
-      const failedFallback = REDESIGN_SHOPS.has(s.level.id) && this.shops.state(s.level.id) === 'failed';
+      const failedFallback = FALLBACK_SHOPS.has(s.level.id) && this.shops.state(s.level.id) === 'failed';
       // 店面還沒到：什麼都不畫，下載好了 shopChanged 會再進來一次；重設計店面若失敗則退回簡單畫面照常遊玩
       if (!theme && !failedFallback) {
         this.endPlay();
