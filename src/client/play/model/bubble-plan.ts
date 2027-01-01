@@ -1,4 +1,6 @@
+import type { Json } from '../../../shared/entities.ts';
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
+import type { SeatedGroupWire } from '../../../shared/sim/types.ts';
 import {
   type Around,
   type Ask,
@@ -136,48 +138,6 @@ export function stockBadgeBox(
   const h = 20 * u;
   return { x: p.x - w / 2, y: p.y - 6 * u - h / 2, w, h };
 }
-
-/** 食材牌的尖角指哪一邊（指回它的補貨檯） */
-export type TagPoint = 'down' | 'up' | 'left' | 'right';
-
-/**
- * 補貨檯的食材牌放哪裡（問題 82）。預設在箱子正上方；會蓋到別的箱子時往走道側挪
- *（上下相鄰的兩個補貨檯，或正上方是分數、時間列）；最上排沒地方往旁邊挪、又會頂出畫面的放到下面。
- */
-export function restockTagBox(
-  view: View,
-  map: LevelMap,
-  s: Station,
-  u: number,
-  at: readonly [number, number],
-  safe: Insets,
-): Box & { point: TagPoint } {
-  const { w, walk } = map.grid;
-  const beside = ([1, -1] as const).find((dx) => walk[s.y * w + s.x + dx]) ?? 0;
-  const size = RESTOCK_TAG * u;
-  const box = (p: { x: number; y: number }, lift: number) => ({
-    x: p.x - size / 2,
-    y: p.y - lift - size / 2,
-    w: size,
-    h: size,
-  });
-  // 放正上方的要整個高過堆起來的箱子
-  const above = box(project(view, at[0], TOP + 0.5, at[1] - 0.33), size / 2 + 3 * u);
-  const stacked = map.stations.some((o) => o.x === s.x && Math.abs(o.y - s.y) === 1);
-  const blocked = hudBoxes(view.width, u, safe).some((hud) => cover(above, hud) > 0);
-  const offTop = above.y < safe.top + 3 * u;
-  if (beside !== 0 && (stacked || blocked || offTop)) {
-    // 往旁邊挪的放低一點，才不會頂到上一列的存量牌
-    const side = box(project(view, at[0] + beside * 0.68, TOP - 0.34, at[1]), 0);
-    return { ...side, point: beside > 0 ? 'left' : 'right' };
-  }
-  if (!offTop) return { ...above, point: 'down' };
-  // 箱子前面的墊板上：尖角朝上指著箱子
-  return { ...box(project(view, at[0], TOP - 0.25, at[1] + 0.45), -4 * u), point: 'up' };
-}
-
-/** 食材牌邊長（乘上介面倍率） */
-export const RESTOCK_TAG = 28;
 
 export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight): Scenery {
   const [ox, oy, w, h] = rect;
@@ -431,3 +391,81 @@ function besideOwn(
 const NEAR_HEAD = 24;
 
 const gapOf = (a: Box, b: Box): number => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y - b.y);
+
+/** 一桌一顆的點餐泡泡要排的那一桌：w 是泡泡寬（畫面像素） */
+export interface TableAsk {
+  id: string;
+  table: number;
+  w: number;
+}
+export interface TableBubble {
+  head: { x: number; y: number; chin: number };
+  box: Placed;
+  /** 怎麼排都會蓋到客人：底色畫成半透明（問題 91） */
+  faded: boolean;
+}
+/** 蓋到一位客人超過這個比例才算擋住 */
+const HIDDEN = 0.1;
+
+/** 有客人坐著的椅子：有單的那張，加上同一組的（整桌合點時其他人沒有自己的單） */
+export function seatedChairs(
+  entities: ReadonlyMap<string, Json>,
+  orders: readonly { table: string | null }[],
+): Set<string> {
+  const out = new Set<string>();
+  for (const o of orders) if (o.table) out.add(o.table);
+  for (const [key, value] of entities)
+    if (key[0] === 'q') for (const id of (value as unknown as SeatedGroupWire).chairs) out.add(id);
+  return out;
+}
+
+/** 坐著的客人在畫面上的身體（chairs：有人坐的椅子） */
+export function seatedBodies(sight: Sight, chairs: ReadonlySet<string>): { id: string; box: Box }[] {
+  const { level, map, view, rect, tall = 0 } = sight;
+  const half = cellPixels(view) * 0.3;
+  return placesOf(level, map, rect)
+    .filter((p) => !isStand(p.id) && chairs.has(p.id))
+    .map((p) => {
+      const head = headOf(view, { ...p, y: p.y + tall });
+      const seat = project(view, p.x, p.y + tall, p.z).y;
+      return { id: p.id, box: { x: head.x - half, y: head.y, w: half * 2, h: seat - head.y } };
+    });
+}
+
+/**
+ * 整桌一起點菜的店（1-4～1-6）：每桌一顆，放在自己那一桌客人頭上或旁邊，不蓋任何坐著的客人（問題 91）。
+ * more：另外要避開的東西（上緣提示、候位人數牌）
+ */
+export function tableBubbles(
+  sight: Sight,
+  asks: readonly TableAsk[],
+  chairs: ReadonlySet<string>,
+  more: readonly Box[] = [],
+): Map<string, TableBubble> {
+  const { level, map, view, u, rect = wholeMap(map) } = sight;
+  const [ox, oy, rw, rh] = rect;
+  const guests = seatedBodies(sight, chairs);
+  const heads = asks.flatMap((ask) => {
+    const def = level.tables?.[ask.table];
+    if (!def) return [];
+    const [tw, th] = def.size;
+    const cx = worldX(rw, def.at[0] + (tw - 1) / 2 - ox);
+    const cz = worldZ(rh, def.at[1] + (th - 1) / 2 - oy);
+    const top = project(view, cx, 0.72, cz);
+    // 自己這桌有人坐在後排時，從他們頭上起算
+    const own = guests.filter((g) => map.byId.get(g.id)?.table === ask.table).map((g) => g.box.y);
+    const head = { x: top.x, y: Math.min(top.y, ...own), chin: project(view, cx, 0.42, cz).y };
+    return [{ id: ask.id, w: ask.w, h: BUBBLE.h * u, ...head }];
+  });
+  const around = aroundOf(sight, [...more, ...guests.map((g) => g.box)]);
+  const placed = new Map(placeBubbles(heads, around).map((b) => [b.id, b]));
+  const out = new Map<string, TableBubble>();
+  for (const a of heads) {
+    const box = placed.get(a.id);
+    if (!box) continue;
+    const drawn = framed(box, BUBBLE.edge * u);
+    const faded = guests.some((g) => cover(drawn, g.box) > HIDDEN * g.box.w * g.box.h);
+    out.set(a.id, { head: { x: a.x, y: a.y, chin: a.chin }, box, faded });
+  }
+  return out;
+}

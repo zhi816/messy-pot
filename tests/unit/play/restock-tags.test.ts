@@ -1,5 +1,6 @@
 /**
- * 補貨檯泡泡和冷藏櫃／飲料機的份數牌要標出是什麼食材，不能只有一個顏色圓點（問題 82）。
+ * 冷藏櫃／飲料機的份數牌要標出是什麼食材，不能只有一個顏色圓點（問題 82）。
+ * 補貨箱本身看得出裝什麼，上面不掛泡泡（問題 90）。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Box, cover } from '../../../src/client/play/model/bubbles.ts';
@@ -7,7 +8,7 @@ import { cameraSafe } from '../../../src/client/play/model/hold.ts';
 import { levelPics, stockPic } from '../../../src/client/play/model/pictures.ts';
 import { createScreenLayout } from '../../../src/client/play/model/screens.ts';
 import { standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
-import { fitScreen, project, SHOP_LEVELS, TOP, worldX, worldZ } from '../../../src/client/play/model/view.ts';
+import { fitScreen, SHOP_LEVELS } from '../../../src/client/play/model/view.ts';
 import { stockShape } from '../../../src/client/play/scene/fixtures.ts';
 import { foodShape } from '../../../src/client/play/scene/food.ts';
 import type { Kit } from '../../../src/client/play/scene/kit.ts';
@@ -118,11 +119,11 @@ function draw(level: (typeof LEVELS)[number], width: number, height: number) {
       u,
       safe,
     });
-    return { map, here, view: world, u, ...seen };
+    return { here, pills: here.filter((s) => s.kind !== 'supply'), u, ...seen };
   });
 }
 
-describe('補貨檯和存量牌畫出是什麼食材（問題 82）', () => {
+describe('存量牌畫出是什麼食材（問題 82），補貨箱不掛泡泡（問題 90）', () => {
   beforeEach(() => {
     vi.stubGlobal('document', { documentElement: {} });
     vi.stubGlobal('window', { devicePixelRatio: 1 });
@@ -141,22 +142,17 @@ describe('補貨檯和存量牌畫出是什麼食材（問題 82）', () => {
 
   describe.each(SIZES)('%i×%i', (width, height) => {
     it.each(stocked.map((l) => [l.id, l] as const))(
-      '%s 每個補貨檯和存量牌都有自己那一樣的小圖，牌子彼此不重疊',
+      '%s 只有存量牌畫小圖，補貨箱上什麼都沒有；牌子彼此不重疊',
       (_id, level) => {
-        for (const { here, images, words, frames, u } of draw(level, width, height)) {
-          expect(images.map((i) => i.id).sort()).toEqual(here.map((s) => stockPic(s.stock!.item)).sort());
-          expect(words.filter((w) => w === '3/6')).toHaveLength(
-            here.filter((s) => s.kind !== 'supply').length,
-          );
+        const screens = draw(level, width, height);
+        expect(screens.flatMap((s) => s.here).filter((s) => s.kind === 'supply').length).toBeGreaterThan(0);
+        for (const { pills, images, words, frames, u } of screens) {
+          expect(images.map((i) => i.id).sort()).toEqual(pills.map((s) => stockPic(s.stock!.item)).sort());
+          expect(words.filter((w) => w === '3/6')).toHaveLength(pills.length);
           const tags = frames.filter((f) => f.h >= 18 * u);
-          expect(tags).toHaveLength(here.length);
-          const touching = tags.flatMap((a, i) =>
-            tags.slice(i + 1).filter((b) => cover(a, b) > 0.2 * Math.min(a.w * a.h, b.w * b.h)),
-          );
-          expect(touching).toEqual([]);
+          expect(tags).toHaveLength(pills.length);
           // 兩塊份數牌完全不能碰在一起，不然後畫的那塊壓掉前一塊的數字
-          const pills = tags.filter((f) => Math.abs(f.w - f.h) >= 0.5);
-          expect(pills.flatMap((a, i) => pills.slice(i + 1).filter((b) => cover(a, b) > 0))).toEqual([]);
+          expect(tags.flatMap((a, i) => tags.slice(i + 1).filter((b) => cover(a, b) > 0))).toEqual([]);
         }
       },
     );
@@ -174,29 +170,6 @@ describe('補貨檯和存量牌畫出是什麼食材（問題 82）', () => {
             .filter((i) => i.x < t.x && Math.abs(i.y - t.y) < 4)
             .sort((a, b) => b.x - a.x)[0]!;
           expect(t.x - t.w / 2 - (pic.x + pic.w / 2)).toBeGreaterThan(u);
-        }
-      }
-    });
-
-    it.each(stocked.map((l) => [l.id, l] as const))('%s 泡泡不蓋住補貨檯上的箱子', (_id, level) => {
-      for (const { map, here, view, frames, u } of draw(level, width, height)) {
-        const tags = frames.filter((f) => Math.abs(f.w - f.h) < 0.5 && f.h >= 18 * u);
-        for (const s of here.filter((s) => s.kind === 'supply')) {
-          const [x, z] = [worldX(map.grid.w, s.x), worldZ(map.grid.h, s.y)];
-          // 堆在墊板上的那一疊（不含墊板本身）
-          const corners = [-0.22, 0.22].flatMap((dx) =>
-            [TOP + 0.1, TOP + 0.34].flatMap((y) => [-0.2, 0.2].map((dz) => project(view, x + dx, y, z + dz))),
-          );
-          const xs = corners.map((c) => c.x);
-          const ys = corners.map((c) => c.y);
-          const goods = {
-            x: Math.min(...xs),
-            y: Math.min(...ys),
-            w: Math.max(...xs) - Math.min(...xs),
-            h: Math.max(...ys) - Math.min(...ys),
-          };
-          const hidden = Math.max(...tags.map((t) => cover(t, goods))) / (goods.w * goods.h);
-          expect(hidden, `${level.id} 補貨檯 (${s.x},${s.y})`).toBeLessThan(0.2);
         }
       }
     });

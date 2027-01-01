@@ -39,6 +39,8 @@ export class FakeRoom {
     this.inner.orders.length = 0;
     this.inner.arrivals.length = 0;
     this.inner.queue.next = this.game.plan.at.length;
+    // 帶位關自己出候位組，一人組會自己坐下
+    this.inner.nextArrivalTick = Number.POSITIVE_INFINITY;
     // 開工走位演完之後才開始，客人不會還在走進來
     for (let i = 0; i < 30 * TICK_HZ; i++) this.game.step();
     this.game.takeEvents();
@@ -49,14 +51,20 @@ export class FakeRoom {
       orders: Order[];
       arrivals: unknown[];
       queue: { next: number };
+      nextArrivalTick: number;
       seatGuest(id: number, at?: string, stand?: number, party?: undefined, curb?: boolean): void;
     };
   }
 
-  /** 叫一位客人來：站在外帶第 stand 個位置，或停在路邊的 curb 停靠格。回傳單號（實體是 `o單號`） */
-  guest(where: { stand: number } | { curb: string }, dishes: string[], patienceSec = 120): number {
+  /** 叫一位客人來：站在外帶第 stand 個位置、坐在 chair 那張椅子，或停在路邊的 curb 停靠格。回傳單號（實體是 `o單號`） */
+  guest(
+    where: { stand: number } | { chair: string } | { curb: string },
+    dishes: string[],
+    patienceSec = 120,
+  ): number {
     const id = this.ids++;
     if ('stand' in where) this.inner.seatGuest(id, undefined, where.stand);
+    else if ('chair' in where) this.inner.seatGuest(id, where.chair);
     else this.inner.seatGuest(id, where.curb, undefined, undefined, true);
     const order = this.order(id)!;
     order.r = dishes;
@@ -89,6 +97,13 @@ export class FakeRoom {
 
   get holding(): boolean {
     return this.game.chefs.get(0)!.hold !== null;
+  }
+
+  /** 開始之前先讓廚師走到 (x, y)，雙畫面的關卡才看得到另一區 */
+  walkTo(x: number, y: number): void {
+    this.game.move(0, y * this.game.map.grid.w + x, this.game.tick);
+    for (let i = 0; i < 30 * TICK_HZ; i++) this.game.step();
+    this.game.takeEvents();
   }
 
   /** 打開這個房間的網址，等廚房畫出來 */
