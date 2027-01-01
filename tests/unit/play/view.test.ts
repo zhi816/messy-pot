@@ -11,7 +11,6 @@ import {
   fitScreen,
   fitView,
   kitchenPad,
-  LEVEL_LOOK,
   LOOK,
   ledgePad,
   lineOrder,
@@ -110,7 +109,7 @@ describe('2-1 自己的鏡頭（問題 88）', () => {
   const size = [map.grid.w, map.grid.h] as const;
 
   it('只有 2-1 換鏡頭，其他關照舊', () => {
-    expect(Object.keys(LEVEL_LOOK)).toEqual(['2-1']);
+    expect(LEVELS.filter((l) => l.ui?.camera).map((l) => l.id)).toEqual(['2-1']);
     for (const other of LEVELS) {
       if (other.id === '2-1') continue;
       const m = parseLevel(other);

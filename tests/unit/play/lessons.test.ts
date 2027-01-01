@@ -129,6 +129,8 @@ describe('新玩法教學（問題 83）', () => {
     for (const s of map.stations) if (s.kind === 'supply') entities.set(s.id, { pair: s.stock!.pairIdx });
     const scene = { entities, level, map, me: 0 };
     expect(lessonStep({ ...scene, learned: new Set() })?.text).toBe('賣完時，來搬箱子補貨');
+    // 問題 98：還不用補時不框箱子
+    expect(lessonStep({ ...scene, learned: new Set() })?.marks).toEqual([]);
     expect(lessonStep({ ...scene, learned: new Set<LessonKey>(['restock']) })).toBeNull();
   });
 

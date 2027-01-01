@@ -26,6 +26,8 @@
   "stock": {"start": 3, "cap": 3, "soloStart": 6, "soloCap": 6, "perBox": 3, "pairs": [{"station": [2, 0], "item": "cucumber-salad", "supply": [1, 7]}, {"station": [9, 0], "item": "winter-melon-tea", "supply": [12, 4]}]},
   "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 36, "2": 20, "3": 13, "4": 10}, "patienceSec": 95},
   "service": "table",
+  "ui": {"lessons": ["dishes", "table"]},
+  "lockedMap": "(11,2)–(11,4) 往倉庫 U(12,4) 單格凹槽、檯面 3 格、667×325 (5,1) 舊版泡泡估算較緊（實機另以真實截圖驗證）",
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,

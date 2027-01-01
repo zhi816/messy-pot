@@ -265,20 +265,14 @@ export const showsCoach = (level: LevelDef): boolean =>
 /** 雙畫面關卡是否靠樓梯換層（1-5、1-6、2-6），而非門墊 */
 const hasStairs = (level: LevelDef): boolean => level.map.some((row) => row.includes('X'));
 
-/** 空間較密的雙畫面關卡使用短句換區提示，避免蓋住時鐘、候位客人、工作檯或玩家 */
-export const SHORT_COACH_LEVELS: ReadonlySet<string> = new Set(['1-4', '1-5', '1-6', '2-6']);
-
-/** 整間一個模型的雙畫面店：另一區畫面上就看得到、沒有畫門墊，直接點那邊就走過去（問題 84） */
-export const OPEN_VIEW_LEVELS: ReadonlySet<string> = new Set(['1-4', '2-5']);
-
 function zoneCoach(level: LevelDef, chef: ChefWire, me: number): string | null {
   const screens = level.screens;
   if (!screens || screens.length < 2) return null;
   const tool = hasStairs(level) ? '樓梯' : '門墊';
-  const short = SHORT_COACH_LEVELS.has(level.id);
+  // 短句：避免蓋住時鐘、候位客人、工作檯或玩家
+  const short = level.ui?.shortZoneHint === true;
   const tail = short ? '' : '，兩區換著做';
-  const go = (zone: string) =>
-    OPEN_VIEW_LEVELS.has(level.id) ? `點${zone}那邊${tail}` : `點${tool}去${zone}${tail}`;
+  const go = (zone: string) => (level.ui?.openZones ? `點${zone}那邊${tail}` : `點${tool}去${zone}${tail}`);
   const [a, b] = [screens[0]!, screens[1]!];
   // 兩區共用的那一排／欄就是門墊排；座標在共用排上還沒換過去
   const seamY = Math.max(a[1], b[1]);
@@ -531,11 +525,7 @@ export const howTo = (level: LevelDef): string[] => {
   if (LESSONS[level.id]?.includes('restock')) base = [...base, '；賣完要', '搬箱補貨'];
   // 今日菜單也要先講換區（試玩問題 53）：雙畫面關補一句點門墊或樓梯，單畫面關不出現
   return (level.screens?.length ?? 0) >= 2
-    ? [
-        ...base,
-        hasStairs(level) ? '；點樓梯' : OPEN_VIEW_LEVELS.has(level.id) ? '；點另一邊' : '；點門墊',
-        '換區',
-      ]
+    ? [...base, hasStairs(level) ? '；點樓梯' : level.ui?.openZones ? '；點另一邊' : '；點門墊', '換區']
     : base;
 };
 

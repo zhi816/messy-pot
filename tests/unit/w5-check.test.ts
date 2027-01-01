@@ -57,6 +57,9 @@ const OLD_13 = {
   orderCycle: [['braised-pork-rice'], ['tomato-soup']],
   stock: undefined,
   seating: undefined,
+  // 1-3 的例外不能帶到合成地圖上
+  lockedMap: undefined,
+  waitShop: undefined,
   grid: [
     '####E######',
     '#,,,,t,,,,#',

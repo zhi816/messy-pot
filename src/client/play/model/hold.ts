@@ -76,12 +76,9 @@ const keyOf = (level: LevelDef, width: number, height: number, u: number, safe: 
 /**
  * 鏡頭用的安全區：右上那一排（時間、暫停）或分數牌會蓋到工作站的關卡，上面多留一點，
  * 廚房往下移；雙畫面的門墊中間被食譜欄擋住的關卡，下面多留一點，整張圖往上讓（問題 48）。
- * 4-4 客人站在下緣，鏡頭原本貼住最後一排、後牆被裁掉，上面固定多留一點把視角拉遠
- * （宇 2026-12-26 20:11）；多留到 44 是為了右牆屋簷的披薩招牌完整露在時間牌下方
- * （問題 51，20:25／20:40：招牌本身不挪，挪了會穿進牆柱）。其他關卡原樣不動。
- * 介面本身照真正的安全區擺。
+ * 有寫 ui.headroom 的關上面固定多留（4-4：宇 2026-12-26 20:11、20:25／20:40，招牌本身不挪，
+ * 挪了會穿進牆柱）。介面本身照真正的安全區擺。
  */
-const BACK_WALL_ROOM: Readonly<Record<string, number>> = { '4-4': 44 };
 /** 2-5 上課鐘倒數條（兩行，對齊右上角時間牌正下方；寬度留空給右側的「暫停」與直式「放下」） */
 export function bellBarBox(width: number, u: number, safe: Insets): Box {
   const [, , clock] = hudBoxes(width, u, safe);
@@ -110,7 +107,7 @@ export function cameraSafe(level: LevelDef, width: number, height: number, u: nu
         bottom: safe.bottom + bottom,
         right: safe.right + right,
       }).some((station) => guards.some((button) => overlaps(station, button)));
-    let top = BACK_WALL_ROOM[level.id] ?? 0;
+    let top = level.ui?.headroom ?? 0;
     // 問題 48：雙畫面的門墊前緣不能落在食譜欄（連凸出的盤子和菜名）後面，
     // 不然點門墊會打開食譜、角色不走。下面多留一點，整張圖往上讓。
     const layout = createScreenLayout(level, map);
@@ -157,7 +154,7 @@ export function cameraSafe(level: LevelDef, width: number, height: number, u: nu
     // 雙畫面關上方最多讓 12px（原標準）：門墊前緣要讓、下面多留會把上排工作站推向
     // 右上時間牌，上面再往下讓廚房就太矮。改成右邊多留一點，整間廚房往左推離時間牌，
     // 上方停在 12px；工作站和門墊一樣要全露出來，找不到就退回上面多讓的舊算法。
-    if (layout.split && top > TOP_ROOM && BACK_WALL_ROOM[level.id] === undefined) {
+    if (layout.split && top > TOP_ROOM && level.ui?.headroom === undefined) {
       for (let r = 2; r <= MOST_ROOM; r += 2) {
         let b = bottom;
         while (b < MOST_ROOM && matCovered(TOP_ROOM, b, r)) b += 2;
@@ -169,10 +166,10 @@ export function cameraSafe(level: LevelDef, width: number, height: number, u: nu
         }
       }
     }
-    // 2-6 一樓右側 (15,11) 的砧板在 667×325 會擦到直式「放下」按鈕左下角：右邊略微多留一點避開
+    // 直式「放下」按鈕左下角會擦到右側工作站（2-6 一樓 (15,11) 的砧板，667×325）：右邊略微多留一點避開
     const tallHold = holdBox(width, u, safe, 'tall');
     const hidesTall = (r: number) =>
-      level.id === '2-6' &&
+      level.ui?.clearHold === true &&
       stationSpots(level, map, width, height, u, {
         ...safe,
         top: safe.top + top,
