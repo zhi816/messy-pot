@@ -15,6 +15,7 @@ import type {
   SeatedGroupWire,
   StationWire,
 } from '../../../shared/sim/types.ts';
+import { preorderOf } from './preorder.ts';
 import { lowStock } from './restock.ts';
 import { tableSeatInfos } from './seating.ts';
 
@@ -293,9 +294,18 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
     if (held?.t === 'bundle') {
       return step('放上攤位架，學生自己拿', stall);
     }
+    // 順序：看預訂單 → 照數量備餐 → 搬到攤位（問題 104）
+    const order = preorderOf(s.entities, bell);
+    const short = order.some((item) => item.short > 0);
+    const wanted = serves(
+      held,
+      order.map((item) => item.id),
+    );
+    if (finished(held, s.level) && (bell.active || wanted)) return step('給學生的先放上備餐檯', prep);
+    const first = bell.stall.length === 0 && s.board.served === 0;
+    if (first && short && !bell.active) return step('看預訂單，照數量放備餐檯', prep);
     if (!held && bell.prep.length > 0) return step('點備餐檯端餐，搬去攤位', prep);
-    if (finished(held, s.level) && bell.active) return step('給學生的先放上備餐檯', prep);
-    return bell.stall.length === 0 && s.board.served === 0 ? step('打鐘前做好，放上備餐檯', prep) : null;
+    return first && short ? step('打鐘前做好，放上備餐檯', prep) : null;
   },
 };
 

@@ -29,6 +29,7 @@ import {
 } from '../motion.ts';
 import type { ChefStats, GameEvent, ScoreLines } from '../protocol.ts';
 import { cookedPart, priceOf, REUSABLE, recipeOf } from '../recipes.ts';
+import { drawWave } from './bell.ts';
 import { cookTicks } from './cooking.ts';
 import { besideTable, nearHost, REACH_SLACK, TABLE_REACH, TRAIL_MAX } from './escort.ts';
 import { cleanStack, Kitchen, type StationState } from './kitchen.ts';
@@ -297,6 +298,8 @@ export interface GameSave {
   bellWaveNext?: number;
   bellActive?: BellActiveState | null;
   bellLastRing?: number | null;
+  /** 下一波學生要的餐（已公布）；舊存檔沒有就補抽 */
+  bellOrder?: string[] | null;
   students?: StudentState[];
   nextStudentId?: number;
   /** 辦桌進度（1-6） */
@@ -394,6 +397,7 @@ export class Game {
   private bellWaveNext = 0;
   private bellActive: BellActiveState | null = null;
   private bellLastRing: number | null = null;
+  private bellOrder: string[] | null = null;
   private students: StudentState[] = [];
   private nextStudentId = 1;
   private feastState: FeastState | null = null;
@@ -457,6 +461,7 @@ export class Game {
     } else {
       this.releaseOrders();
     }
+    this.planBellWave();
     this.events = [];
   }
 
@@ -962,9 +967,16 @@ export class Game {
     return guestWalkTicksForDistance(Math.max(1, dist));
   }
 
+  /** 下一波還沒公布就抽好公布：開局公布第一波，打鐘後馬上公布下一波 */
+  private planBellWave(): void {
+    const bell = this.level.bell;
+    if (!bell || this.bellActive || this.bellOrder || bell.atSec[this.bellWaveNext] === undefined) return;
+    this.bellOrder = drawWave(bell, this.crew, () => this.nextRand());
+  }
+
   /**
    * 2-5 上課鐘：
-   * 1. 倒數開始（bellAt - countdownSec）一次派出該波學生從校門走進排隊格；
+   * 1. 倒數開始（bellAt - countdownSec）一次派出該波學生從校門走進排隊格，要的就是公布的那幾樣；
    * 2. 先結算「已走到位且攤位架有貨」的學生自取（含打鐘當刻剛好放上的情況）；
    * 3. 再檢查打鐘（tick >= bellAt），還沒拿到的學生全部離開算流失。
    */
@@ -973,17 +985,19 @@ export class Game {
     if (!bell) return;
     const stallStation = this.map.stations.find((s) => s.kind === 'stall');
     const stallId = stallStation?.id;
+    // 舊存檔沒有公布內容
+    this.planBellWave();
     const nextSec = bell.atSec[this.bellWaveNext];
     if (!this.bellActive && nextSec !== undefined) {
       const bellAt = this.start + Math.round(nextSec * TICK_HZ);
       const warnAt = bellAt - Math.round(bell.countdownSec * TICK_HZ);
       if (this.tick >= warnAt) {
         const wave = this.bellWaveNext++;
-        const n = bell.wave[Math.min(Math.max(this.crew, 1), bell.wave.length) - 1] ?? bell.wave[0]!;
-        this.bellActive = { wave, warn: warnAt, at: bellAt, total: n, got: 0, lost: 0 };
-        for (let i = 0; i < n; i++) {
+        const order = this.bellOrder!;
+        this.bellOrder = null;
+        this.bellActive = { wave, warn: warnAt, at: bellAt, total: order.length, got: 0, lost: 0 };
+        for (const [i, r] of order.entries()) {
           const slot = i % bell.queue.length;
-          const r = bell.stallItems[Math.floor(this.nextRand() * bell.stallItems.length)]!;
           const k0 = this.tick + i * 8;
           const k1 = k0 + this.studentWalkTicksToSlot(slot);
           this.students.push({ id: this.nextStudentId++, r, slot, k0, k1, wave });
@@ -1014,6 +1028,7 @@ export class Game {
       this.bellLastRing = this.tick;
       this.bellActive = null;
       this.emit('bell', { wave, kind: 'ring', lost }, stallId ? { id: stallId } : {});
+      this.planBellWave();
     }
   }
 
@@ -3357,6 +3372,7 @@ export class Game {
         stall: [...this.stallItems],
         cap: bell.stallCap,
         students,
+        ...(this.bellOrder ? { order: [...this.bellOrder] } : {}),
       };
       out.b = wire;
     }
@@ -3421,6 +3437,7 @@ export class Game {
             bellWaveNext: this.bellWaveNext,
             bellActive: this.bellActive,
             bellLastRing: this.bellLastRing,
+            bellOrder: this.bellOrder,
             students: this.students,
             nextStudentId: this.nextStudentId,
           }
@@ -3486,6 +3503,7 @@ export class Game {
     game.bellWaveNext = d.bellWaveNext ?? 0;
     game.bellActive = d.bellActive ?? null;
     game.bellLastRing = d.bellLastRing ?? null;
+    game.bellOrder = d.bellOrder ?? null;
     game.students = d.students ?? [];
     game.nextStudentId = d.nextStudentId ?? 1;
     game.feastState = d.feastState ?? null;

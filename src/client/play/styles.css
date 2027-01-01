@@ -2175,13 +2175,13 @@ main.today {
   position: absolute;
   top: calc(0.6rem + var(--hit) + 0.9rem);
   right: calc(0.6rem + var(--hit) + max(0.8rem, 8px));
-  width: 12rem;
+  width: 13rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
-  padding: 0.35rem 0.65rem;
+  gap: 0.15rem;
+  padding: 0.2rem 0.3rem;
   border-radius: 1.2rem;
   background: rgb(255 253 247 / 0.94);
   border: 0.2rem solid var(--cream-edge);
@@ -2224,6 +2224,64 @@ main.today {
   font-size: 1.1rem;
   line-height: 1.3rem;
   font-weight: 700;
+}
+/* 學生預訂單：每樣一格，圖示×數量，下面是還差幾份（問題 104） */
+.bell-order {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.1rem;
+  border-radius: 0.8rem;
+  background: var(--enamel);
+  color: var(--ink);
+}
+.bell-label {
+  writing-mode: vertical-rl;
+  font-size: 1rem;
+  line-height: 1.1rem;
+  letter-spacing: 0.1rem;
+}
+.bell-order ul {
+  display: flex;
+  flex: 1;
+  justify-content: space-around;
+  padding: 0;
+  list-style: none;
+}
+.bell-order li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.bell-dish {
+  display: flex;
+  align-items: center;
+}
+.bell-dish .pic {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.bell-dish .pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.bell-bar .bell-order b {
+  font-size: 1.1rem;
+}
+.bell-order em {
+  font-style: normal;
+  font-size: 1.2rem;
+  line-height: 1.3rem;
+  font-weight: 900;
+}
+.bell-order em.short {
+  color: var(--late);
+}
+.bell-order em.ok {
+  color: var(--scallion);
 }
 .bell-track {
   display: inline-block;

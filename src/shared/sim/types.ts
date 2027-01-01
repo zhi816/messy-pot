@@ -302,6 +302,8 @@ export interface BellWire {
   stall: string[];
   cap: number;
   students: BellStudentWire[];
+  /** 下一波學生要的餐（倒數開始前公布，問題 104） */
+  order?: string[];
 }
 
 export interface BoardWire {

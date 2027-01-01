@@ -168,7 +168,7 @@ describe('新 2-5 校門口畫面模型（上課鐘倒數、跨區提示、學�
         const alerts = alertPlaces(
           [120 * u],
           edge,
-          { view: { width: w, height: h }, u, safe: none, hold },
+          { view: { width: w, height: h }, u, safe: none, hold, bell },
           null,
         );
         for (const ab of alerts) expect(cover(bell, ab), `${w}x${h} screen${si} alert`).toBe(0);

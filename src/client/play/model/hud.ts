@@ -33,6 +33,7 @@ import {
 import type { LevelRecord } from '../../contract.ts';
 import { groupDishes } from './bubbles.ts';
 import { LESSONS } from './lessons.ts';
+import { type PreorderItem, preorderOf } from './preorder.ts';
 
 /** 把遊戲狀態換成畫面要顯示的內容。純函式，不碰 DOM；玩家看到的字都在這裡或 ui/ */
 
@@ -473,6 +474,7 @@ export interface BellView {
   prep: number;
   stall: number;
   cap: number;
+  preorder: PreorderItem[];
 }
 
 export function bellView(entities: Entities, tick: number): BellView | null {
@@ -497,6 +499,7 @@ export function bellView(entities: Entities, tick: number): BellView | null {
     prep: b.prep.length,
     stall: b.stall.length,
     cap: b.cap,
+    preorder: preorderOf(entities, b),
   };
 }
 
@@ -504,7 +507,17 @@ export function bellView(entities: Entities, tick: number): BellView | null {
 export const howTo = (level: LevelDef): string[] => {
   let base: string[];
   if (level.bell) {
-    base = ['做好飯糰、豆漿、三明治放', '備餐檯', '，一次端', '3份', '搬到', '攤位', '給學生自取'];
+    base = [
+      '看右上',
+      '學生預訂單',
+      '，照數量做好放',
+      '備餐檯',
+      '，一次端',
+      '3份',
+      '搬到',
+      '攤位',
+      '給學生自取',
+    ];
   } else if (level.seating?.mode === 'player') {
     base = ['點候位客', '帶位', '，走到桌邊', '入座', '；剛好坐滿小費多三成，吃完', '收碗盤'];
   } else if (level.flow?.window) {

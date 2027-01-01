@@ -86,6 +86,8 @@ describe('新 2-5 伺服器權威：並發備餐／攤位上限、打鐘邊界�
     await advanceTicks(code, NET.snapshotEveryTicks, [a, back]);
 
     expect(back.entities.get('b')).toEqual(a.entities.get('b'));
+    // 兩人看到同一份學生預訂單，重連的人也一樣（問題 104）
+    expect((back.entities.get('b') as unknown as BellWire).order).toHaveLength(5);
     expect(back.entities.get('g')).toEqual(a.entities.get('g'));
   });
 });
