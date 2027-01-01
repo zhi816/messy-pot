@@ -1083,7 +1083,7 @@ def shop_2_3_redesign():
     # Back wall: serving window, scooter lightbox, entrance
     # HERO: HUGE front-facing 3D soy-milk cup centered on back wall (10.65)!
     p_b = g(0)
-    # 外帶窗 3 格寬（問題 99）：前三位站在窗外，第 4、5 位站在左邊開放的騎樓
+    # 外帶窗 3 格寬（問題 100）：前三位站在窗外，第 4、5 位站在左邊開放的騎樓
     h_tw = TW.span(s, p_b, 4.0, -0.03, 7.0, -0.03, TW.BACK_SILL, TW.BACK_TOP)
     h_ent = Hole(s.u(p_b, 9.0, -0.03), 1.06, -0.012, 1.44, 0.14, glass=False)
     h_w1 = Hole(s.u(p_b, 15.05, -0.03), 1.02, 0.62, 1.54, 0.24, (2, 2), "trim")

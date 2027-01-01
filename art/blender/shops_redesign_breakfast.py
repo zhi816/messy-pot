@@ -381,7 +381,7 @@ def shop_2_2_redesign():
     p_f = g(4)
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="woodDark")
     p_l = g(5)
-    # 外帶窗 3 格寬（問題 99）：第 1～4 位站在窗外，第 5 位站在後面那扇落地展示窗外
+    # 外帶窗 3 格寬（問題 100）：第 1～4 位站在窗外，第 5 位站在後面那扇落地展示窗外
     h_tw = TW.span(s, p_l, 0, 4.50, 0, 7.48, TW.SIDE_SILL, TW.SIDE_TOP)
     h_lw = TW.span(s, p_l, 0, 2.08, 0, 3.47, TW.SIDE_SILL, TW.SIDE_TOP)
     TW.wall_with_openings(s, p_l, [h_tw, h_lw], **wall_m)
@@ -459,7 +459,7 @@ def shop_2_4_redesign():
 
     p_b = g(0)
     h_ent = Hole(s.u(p_b, 4.5, 0), 1.04, -0.012, 1.44, 0.14, glass=False)
-    # 外帶窗 2.5 格寬（問題 99）：前兩位站在廚房這扇窗外，再來兩位、最後一位站在用餐區兩扇低玻璃窗外
+    # 外帶窗 2.5 格寬（問題 100）：前兩位站在廚房這扇窗外，再來兩位、最後一位站在用餐區兩扇低玻璃窗外
     h_tw = TW.span(s, p_b, 10.75, 0, 13.25, 0, TW.BACK_SILL, TW.BACK_TOP)
     h_dw = TW.span(s, p_b, 6.72, 0, 8.56, 0, TW.BACK_SILL, 1.50)
     h_bw = TW.span(s, p_b, 1.35, 0, 3.05, 0, TW.BACK_SILL, 1.50)
@@ -524,7 +524,7 @@ def shop_2_4_redesign():
     B2.curved_counter_with_rim(s, [(10, 7, 0.06), (15, 7, 0.06), (15, 8.02, 0), (10, 8.02, 0)], body="cab", top="top", rim="metalDark")
 
     # Shop-authentic stainless utility cart, mop bucket, gas bottle (varied props!)
-    # 靠牆那一圈走得到（問題 99），只有四個角落擺了東西才過不去：推車、收音機櫃、盆栽、水桶；廚房和用餐區交界再放一疊椅凳
+    # 靠牆那一圈走得到（問題 100），只有四個角落擺了東西才過不去：推車、收音機櫃、盆栽、水桶；廚房和用餐區交界再放一疊椅凳
     s.put(V2.stainless_utility_cart(), 0.52, 0.52, 0.0, 12)
     s.put(V2.mop_bucket_prop("wain"), 3.48, 7.45, 0.0, 28)
     s.put(S.pot_plant("leafy", 1.5, 5), 0.50, 5.50)
@@ -939,7 +939,7 @@ def shop_2_6_a():
     s.wall(p_f, None, base=False, outer="wain", tall=LOW, coping="wood")
     p_l = g(3)
     h_ex = Hole(s.u(p_l, -0.03, 10.5), 1.02, -0.012, 1.44, 0.16, glass=False)
-    # 外帶窗 3 格寬（問題 99）：第 1～4 位站在窗外，門口讓出來，第 5 位站在門後面那扇落地窗外
+    # 外帶窗 3 格寬（問題 100）：第 1～4 位站在窗外，門口讓出來，第 5 位站在門後面那扇落地窗外
     h_tw = TW.span(s, p_l, -0.03, 11.65, -0.03, 14.55, TW.SIDE_SILL, TW.SIDE_TOP)
     h_dw = TW.span(s, p_l, -0.03, 8.05, -0.03, 9.43, TW.SIDE_SILL, TW.SIDE_TOP)
     TW.wall_with_openings(s, p_l, [h_tw, h_ex, h_dw], **wall_m)

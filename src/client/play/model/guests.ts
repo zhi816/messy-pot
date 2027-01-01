@@ -301,7 +301,7 @@ export class GuestTracker {
     return [];
   }
 
-  /** 走到一半換了站位：從現在的位置照走路速度接著走，不跳到新站位的起點（問題 99） */
+  /** 走到一半換了站位：從現在的位置照走路速度接著走，不跳到新站位的起點（問題 100） */
   private turnedWalk(w: GuestWalkWire): ActiveWalk | undefined {
     const before = this.activeWalks.get(w.id);
     const to = w.stand !== undefined ? this.level.stand?.[w.stand] : undefined;

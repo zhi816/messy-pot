@@ -438,7 +438,7 @@ def shop_1_2_redesign():
     ex, ey = s.xy(5.5, 6.5)
     s.solid += B2.wbox_b("wain", 0.90, 0.52, 0.018, ex, ey, 0.009, 0.04)
 
-    # 左下缺角朝鏡頭的三段是半高牆（問題 77），直接做在模型裡、不在載入時壓低；每個轉角收一根短柱（問題 99）
+    # 左下缺角朝鏡頭的三段是半高牆（問題 77），直接做在模型裡、不在載入時壓低；每個轉角收一根短柱（問題 100）
     low_m = dict(low=("board", 0.54), rail="wood", base="trim", outer="wain", coping="cap")
     TW.low_wall(s, 2.0, 7.03, 2.0, 4.0, **low_m)
     TW.low_wall(s, 2.0, 4.0, 0.0, 4.0, **low_m)
@@ -748,7 +748,7 @@ def shop_1_6_a():
     ex, ey = s.xy(10.5, 14.5)
     s.solid += B2.wbox_b("red", 0.96, 0.54, 0.018, ex, ey, 0.009, 0.04)
 
-    # 左下缺角朝鏡頭的三段是半高牆（問題 77），直接做在模型裡；高牆收在木柱上，每個轉角收一根短柱（問題 99）
+    # 左下缺角朝鏡頭的三段是半高牆（問題 77），直接做在模型裡；高牆收在木柱上，每個轉角收一根短柱（問題 100）
     low_m = dict(low=("board", 0.54), rail="gold", base="woodDark", outer="wain", coping="gold")
     TW.low_wall(s, 2.0, 15.03, 2.0, 12.0, **low_m)
     TW.low_wall(s, 2.0, 12.0, 0.0, 12.0, **low_m)
