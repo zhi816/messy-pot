@@ -11,13 +11,11 @@ import {
   headOf,
   type Plan,
   planBubbles,
-  restockTagBox,
   SIGN,
   type Sight,
   sceneryOf,
   seatedChairs,
   stockBadgeBox,
-  type TagPoint,
   tableBubbles,
 } from '../model/bubble-plan.ts';
 import {
@@ -52,6 +50,7 @@ import type { Mark } from '../model/lessons.ts';
 import { seatColor } from '../model/looks.ts';
 import { type PartySignView, type PartySpotCache, partySignViews } from '../model/party.ts';
 import { COIN, facePic, stockPic, warePic } from '../model/pictures.ts';
+import { boxesToFetch } from '../model/restock.ts';
 import type { OffScreenAlert, ScreenEdge } from '../model/screens.ts';
 import {
   type HostBadgeLayout,
@@ -327,9 +326,11 @@ export class Overlay {
     for (const s of f.map.stations) {
       if (!inRect(s.x, s.y)) continue;
       const wire = f.entities.get(s.id) as StationWire | undefined;
-      if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell, f);
+      if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell);
     }
     this.drawMarks(f, rect);
+    // 要補貨的箱子框起來（問題 98）
+    this.drawMarks({ ...f, marks: boxesToFetch(f.map, f.entities) }, rect);
     this.drawWindows(f, rect);
     // 剛開工的客人還在走進來，坐好了泡泡才出來
     const orders = orderViews(f.entities, f.tick).filter(
@@ -655,26 +656,11 @@ export class Overlay {
     c.lineWidth = 4;
     c.stroke();
   }
-  private capsule(
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    fill: string,
-    edge: string,
-    tail?: number,
-    tipX = x,
-  ): void {
+  private capsule(x: number, y: number, w: number, h: number, fill: string, edge: string): void {
     const { c } = this;
     const r = Math.min(h / 2, 12);
     c.beginPath();
     c.roundRect(x - w / 2, y - h / 2, w, h, r);
-    if (tail) {
-      const tx = Math.min(x + w / 2 - 8, Math.max(x - w / 2 + 8, tipX));
-      c.moveTo(tx - 5, y + h / 2 - 1);
-      c.lineTo(tipX, y + h / 2 + tail);
-      c.lineTo(tx + 5, y + h / 2 - 1);
-    }
     c.lineWidth = 3;
     c.strokeStyle = edge;
     c.stroke();
@@ -878,50 +864,7 @@ export class Overlay {
     }
   }
 
-  /** 補貨檯的食材牌（問題 82：不能只靠顏色圓點）。配對色當框當輔助 */
-  private restockTagAt(f: OverlayFrame, s: Station): Box & { point: TagPoint } {
-    const { w, h } = f.map.grid;
-    const box = restockTagBox(f.view, f.map, s, f.u, [worldX(w, s.x), worldZ(h, s.y)], f.safe);
-    const c = clearOfHud({ x: box.x + box.w / 2, y: box.y + box.h / 2 }, f);
-    return { ...box, x: c.x - box.w / 2, y: c.y - box.h / 2 };
-  }
-
-  private restockTag(f: OverlayFrame, s: Station, pairIdx: number): void {
-    const { c } = this;
-    const { u } = f;
-    const pair = stockPairColor(s.stock?.item, pairIdx);
-    const box = this.restockTagAt(f, s);
-    const [x, y] = [box.x + box.w / 2, box.y + box.h / 2];
-    if (box.point === 'up') {
-      // 放在箱子下面的，尖角朝上指回箱子
-      const ey = y - box.h / 2;
-      c.beginPath();
-      c.moveTo(x - 5 * u, ey + u);
-      c.lineTo(x, ey - 6 * u);
-      c.lineTo(x + 5 * u, ey + u);
-      c.lineWidth = 3;
-      c.strokeStyle = pair.edge;
-      c.stroke();
-      c.fillStyle = pair.light;
-      c.fill();
-    }
-    this.capsule(x, y, box.w, box.h, pair.light, pair.edge, box.point === 'down' ? 5 * u : undefined);
-    if (s.stock) this.picture(stockPic(s.stock.item), x, y, box.w - 3 * u, box.h - 3 * u);
-  }
-
-  private station(
-    s: Station,
-    wire: StationWire,
-    tick: number,
-    at: Point,
-    u: number,
-    cell: number,
-    f: OverlayFrame,
-  ): void {
-    if (s.kind === 'supply' && wire.pair !== undefined) {
-      this.restockTag(f, s, wire.pair);
-      return;
-    }
+  private station(s: Station, wire: StationWire, tick: number, at: Point, u: number, cell: number): void {
     if (s.kind === 'buffet' && wire.buf) {
       const { stock, cap } = wire.buf;
       const empty = stock === 0;
@@ -1558,21 +1501,11 @@ export class Overlay {
     const out: Box[] = [];
     for (const s of map.stations) {
       const wire = entities.get(s.id) as StationWire | undefined;
-      if (
-        !wire?.cook &&
-        !wire?.stk &&
-        !(s.kind === 'supply' && wire?.pair !== undefined) &&
-        !(s.kind === 'buffet' && wire?.buf) &&
-        !(wire && cleanOn(s, wire) > 1)
-      )
+      if (!wire?.cook && !wire?.stk && !(s.kind === 'buffet' && wire?.buf) && !(wire && cleanOn(s, wire) > 1))
         continue;
       if (wire?.stk) {
         const p = this.stockPillAt(f, s);
         out.push({ x: p.x - 26 * f.u, y: p.y - 13 * f.u, w: 52 * f.u, h: 26 * f.u });
-        continue;
-      }
-      if (s.kind === 'supply' && wire?.pair !== undefined) {
-        out.push(framed(this.restockTagAt(f, s), 2));
         continue;
       }
       if (s.kind === 'buffet') {
