@@ -4,13 +4,13 @@
 > 這個 repo 是公開的，不寫玩家 ID、朋友名字和個人資料。
 
 ## 現在進行中
-> 這一段隨時改成最新狀態，不留舊話。更新：2027-01-02 06:20，Claude Code。
+> 這一段隨時改成最新狀態，不留舊話。更新：2027-01-02 06:28，Claude Code。
 
 | 工作 | 誰在做 | 分支、commit | 做到哪 | 下一步、卡在哪 |
 |---|---|---|---|---|
 | 1、2 主題 12 關新地圖排查（問題 76～80、83）和食材標示（81、82） | Claude Code | `mac/browser-test` `80d3b7f`（PR #141、#139、#142） | 已上線 0.1.6.1；問題 80 只列清單 | 等宇真手機確認；問題 80 等宇決定；狀態 PR #144 草稿 |
 | 另一區和樓梯點不到（84）、1-1／1-2 出餐窗口和 2-1 鏡頭（87、88） | Claude Code | `mac/browser-test` `d1d9d0d`（PR #146、#147） | 已上線 0.1.6.2；狀態 PR #144 草稿 | 等宇真手機確認；2-2、2-3、2-4、2-6 的外帶客人還看不到；之後做程式優化，再補回歸測試 |
-| 程式整理（只整理，不改玩法和畫面） | Claude Code | `claude/refactor-5-overlay` `c2c8f6c`（[草稿 PR #166](https://github.com/zhi816/messy-pot/pull/166)） | 第 0、1、2 項已併入；第 5 項（拆 `overlay.ts`）等審 | 接著做第 6 項（拆 `sim/game.ts`）；第 3、4 項這次不做 |
+| 程式整理（只整理，不改玩法和畫面） | Claude Code | `claude/refactor-5-overlay` `c2c8f6c`（[草稿 PR #166](https://github.com/zhi816/messy-pot/pull/166)） | 第 0、1、2 項已併入；第 5 項（拆 `overlay.ts`）等審 | 第 6 項第 1 塊在 `claude/refactor-6-sim`（[草稿 PR #170](https://github.com/zhi816/messy-pot/pull/170)）等審，審過再做下一塊；第 3、4 項這次不做 |
 | 2-5 學生預訂單（問題 104） | Claude Code | `claude/preorder-104` `2334663`（[草稿 PR #169](https://github.com/zhi816/messy-pot/pull/169)） | 走進來前 40 秒公布；`npm run check` 過；未合併、未部署 | 等審；排下一版（不進 0.1.6.6）；和 #166 在 `overlay.ts` 會衝突 |
 | 試玩後的四項畫面修改（問題 90～93）、帶位三關門口（96）和線上版 0.1.6.5 | 已上線 | `mac/browser-test` `e39abfd`（PR #158；`da566208-cf7a-453d-870f-e8b941d2cd7d`） | 18:31 上線，電腦版 Chrome 兩人看過；退回用 `d1587b83-003d-4b06-8795-9666abe3dd50` | 等宇真手機確認；紀錄 [PR #160](https://github.com/zhi816/messy-pot/pull/160) |
 | 下一版：問題 97（1-2 窗戶）、98（補貨框框）、縮圖重拍 | Claude Code | `mac/browser-test` `2b36375`（PR #163） | 已併入、未部署 | 等下一次部署後真手機確認 |
@@ -76,6 +76,14 @@
 標題的第三段只能用：接班、完成、審查、決定、交班。後面可以加「：」和一句說明。
 
 ## 紀錄
+
+### 2027-01-02 06:28｜Claude Code｜完成：程式整理第 6 項第 1 塊（PR #170）
+- 做了什麼：`sim/game.ts` 的狀態和存檔型別搬到 `sim/state.ts`，[草稿 PR #170](https://github.com/zhi816/messy-pot/pull/170)。
+- 為什麼這樣做：整理計畫規定一次搬一塊、各一個 PR，從最獨立的開始。
+- 怎麼確認的：30 關 1、4 人完整局指紋拆前拆後相同；`npm run check` 有 2 個逾時（機器忙），單獨重跑通過。
+- 宇說了什麼：（另一個對話轉述，2027-01-02）「然后就不要再问我了，就是能做好的就先做」。
+- 還沒做完、卡在哪：等審。下一塊（移動檯面和輸送帶）審過再做。
+- 要 Claude 看的：和 #169 會衝突，`bellOrder` 要搬到 `sim/state.ts` 的 `GameSave`。
 
 ### 2027-01-02 06:20｜Claude Code｜完成：2-5 學生預訂單（PR #169）、拆 overlay.ts（PR #166）
 - 做了什麼：[PR #169](https://github.com/zhi816/messy-pot/pull/169) 學生走進來前 40 秒公布那一波要什麼；[PR #166](https://github.com/zhi816/messy-pot/pull/166) 把 `scene/overlay.ts` 拆成 11 個檔。兩個都是草稿。
