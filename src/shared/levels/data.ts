@@ -39,6 +39,7 @@ import type {
   FeastDef,
   FlowDef,
   LevelDef,
+  LevelUi,
   PartyDef,
   RushDef,
   ScreenRect,
@@ -53,6 +54,7 @@ import type {
 /** docs/levels/data/*.json 的樣子（說明見 docs/levels/README.md §3） */
 export interface RawLevel {
   id: string;
+  ui?: LevelUi;
   venue: string;
   index: number;
   name: string;
@@ -208,5 +210,6 @@ export function toLevel(raw: RawLevel): LevelDef {
     ...(raw.flow ? { flow: raw.flow } : {}),
     ...(raw.curb ? { curb: raw.curb } : {}),
     ...(raw.feast ? { feast: raw.feast } : {}),
+    ...(raw.ui ? { ui: raw.ui } : {}),
   };
 }

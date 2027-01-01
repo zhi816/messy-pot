@@ -7,6 +7,9 @@ const ROOTS = ['src/client', 'src/shared', 'docs/levels/data', 'play.html'];
 const files = (path) =>
   statSync(path).isDirectory() ? readdirSync(path).flatMap((name) => files(join(path, name))) : [path];
 
+/** 關卡資料裡只給檢查工具看的說明，不會顯示 */
+const notes = (text) => text.replace(/^\s*"(lockedMap|waitShop)":.*$/gm, '');
+
 /** 註解不會出現在畫面上，不必放進字型 */
 const visible = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
 
@@ -17,7 +20,7 @@ export function uiChars() {
     if (!/\.(tsx?|json|html)$/.test(file)) continue;
     const text = readFileSync(file, 'utf8');
     // 表情符號交給系統字型畫
-    for (const c of file.endsWith('.json') ? text : visible(text)) {
+    for (const c of file.endsWith('.json') ? notes(text) : visible(text)) {
       if (c > '\x7f' && !/\p{Extended_Pictographic}|\p{Cc}|\p{Cf}|\uFE0F/u.test(c)) found.add(c);
     }
   }

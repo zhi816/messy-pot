@@ -30,6 +30,8 @@
   "soloRelief": true,
   "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 26, "2": 20, "3": 14, "4": 9.5}, "patienceSec": 105, "eatSec": 65},
   "teaches": "第一次帶位，大組來時剛好沒大桌就是你的錯。四人：一人專職帶位兼收桌、一人顧冷藏櫃和補貨、兩人煮湯麵。差別：玩家決定客人坐哪，有四種桌型要取捨。",
+  "ui": {"shortZoneHint": true, "openZones": true, "shortTail": true, "lessons": ["seat"]},
+  "lockedMap": "(12,6) 單格過道與 (7,1)/(7,2) 出餐檯被 1 人桌擋住導致可傳檯面=2",
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,

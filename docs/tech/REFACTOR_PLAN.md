@@ -1,6 +1,6 @@
 # 重構清單（第二步）
 
-> 摘要：關卡設定集中成一份、單關特例拿掉、大檔案拆開。每項寫做法、風險和順序。第 0、1 項已做。2026-12-31 依 `mac/browser-test` `10139ba` 盤點，行數和位置之後會變。
+> 摘要：關卡設定集中成一份、單關特例拿掉、大檔案拆開。每項寫做法、風險和順序。第 0、1、2 項已做。2026-12-31 依 `mac/browser-test` `10139ba` 盤點，行數和位置之後會變。
 
 **開始條件**：宇或 Claude 點頭，而且正在改 `src/` 的分支（`claude/maps-sweep-016`、`claude/clearer-models`）已經合完，否則一定衝突。每一項單獨一個 PR，只搬不改行為；有畫面的附改前改後截圖。
 
@@ -22,17 +22,24 @@
 名單在 `src/client/play/shops.ts`，一關一行；素材用 `import.meta.glob` 照檔名帶入。`release.ts` 是伺服器也要讀的開放名單，維持獨立。
 
 ## 2. 單關特例改成資料
-| 位置 | 特例 | 改法 |
-|---|---|---|
-| `model/bubble-plan.ts` `WINDOW_LEVELS` | 4-4 泡泡不蓋窗口客人 | 關卡資料有 `window` 就套用（先確認其他有窗口的關畫面不變） |
-| `model/hold.ts` `BACK_WALL_ROOM` | 4-4 多留上方空間 | 店面 JSON 加欄位 |
-| `model/hold.ts` `level.id === '2-6'` | 「放下」按鈕讓砧板 | 改成「任何關蓋到就讓」，逐關比截圖 |
-| `model/hud.ts` `SHORT_COACH_LEVELS` | 1-4、1-5、1-6、2-6 換區提示用短句 | 依畫面空間判斷，或關卡資料欄位 |
-| `scene/overlay.ts` `level.id === '1-4'` | 泡泡尾巴較短 | 關卡資料欄位 |
-| `scene/theme-model.ts` | 4-4、4-2、4-5、4-6 的模型修補 | 第 4 項 |
-| `docs/levels/tools/levels.py` `WAIT_SHOP`、`LOCKED_REDESIGN` | 檢查工具的例外名單 | 移到關卡資料，寫明理由 |
+**已做**（分支 `claude/refactor-2-cases`）：指名關卡的名單和判斷搬到關卡資料，欄位見 [關卡檔格式](../levels/README.md#5-關卡檔格式)。
 
-風險：泡泡和按鈕位置是宇逐關看過的（問題 50、51），改判斷方式後每關都要比畫面。
+| 原本 | 現在 |
+|---|---|
+| `bubble-plan.ts` `WINDOW_LEVELS`（2-1、4-4） | `ui.clearStand` |
+| `hold.ts` `BACK_WALL_ROOM`（4-4） | `ui.headroom` |
+| `hold.ts` `level.id === '2-6'` | `ui.clearHold` |
+| `hud.ts` `SHORT_COACH_LEVELS`、`OPEN_VIEW_LEVELS` | `ui.shortZoneHint`、`ui.openZones` |
+| `overlay.ts` `level.id === '1-4'` | `ui.shortTail` |
+| `view.ts` `LEVEL_LOOK`（2-1 鏡頭） | `ui.camera` |
+| `lessons.ts` 依關卡編號的教學表 | `ui.lessons` |
+| `levels.py` `WAIT_SHOP`、`LOCKED_REDESIGN` | `waitShop`、`lockedMap`（值是理由） |
+
+兩項原本想改成通用判斷，試算後畫面會變，所以改用欄位：
+- 「有窗口的關，泡泡就不蓋客人」：4-4 沒有 `window` 欄位，4-4 和另外四關的泡泡位置會變。
+- 「任何關的『放下』按鈕蓋到工作站都讓」：1-5、1-6、2-1、2-4、5-1、5-2、5-3 的鏡頭會動。
+
+要改成通用判斷是畫面改動，另外開工、逐關給宇看。`scene/theme-model.ts` 的模型修補屬於第 4 項。
 
 ## 3. 建模腳本整理
 - 匯出函式在店面腳本 `shops_redesign_15_23.py` 裡，搬成獨立的共用檔；一併寫 `door`、`floor`，預設輸出到 `out/`。

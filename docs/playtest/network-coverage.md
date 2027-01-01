@@ -7,7 +7,7 @@
 
 | §11.3 情境／規則 | 條件 | 單元測試（客戶端模擬） | 伺服器測試（Durable Object） | 真實 Chrome E2E | 備註 |
 |---|---|---|---|---|---|
-| 良好 | RTT 30 ms、抖動 5 ms、遺失 0% | `tests/unit/net/weak.test.ts`（2P）、`tests/unit/net/weak-gaps.test.ts`（**1、3、4P** 走路＋工作站、1–4P 途中斷線） | — | `tests/e2e/situations.spec.ts`：`弱網路 good：兩人玩完一關` | 含頻寬 `< 5 KB/s` 與 `corrections / taps` 門檻 |
+| 良好 | RTT 30 ms、抖動 5 ms、遺失 0% | `tests/unit/net/weak.test.ts`（2P）、`tests/unit/net/weak-gaps.test.ts`（**1、3、4P** 走路＋工作站、1–4P 途中斷線） | — | —（`good` 那條和下面三條是同一段測試，2027-01-01 拿掉） | 含頻寬 `< 5 KB/s` 與 `corrections / taps` 門檻 |
 | 一般 4G | RTT 100 ms、抖動 30 ms、遺失 0.5% | `weak.test.ts`（2P）、`weak-gaps.test.ts`（**1、3、4P** 走路＋工作站、1–4P 途中斷線） | — | `situations.spec.ts`：`弱網路 4g：兩人玩完一關` | — |
 | 差 | RTT 300 ms、抖動 100 ms、遺失 2% | `weak.test.ts`（2P）、`weak-gaps.test.ts`（**1、3、4P** 走路＋工作站、1–4P 途中斷線） | — | `situations.spec.ts`：`弱網路 bad：兩人玩完一關` | 另測 `bad` 無遺失純走路零修正 |
 | 很差 | RTT 600 ms、抖動 200 ms、遺失 5%、每 30 秒卡住 1 秒 | `weak.test.ts`（2P）、`weak-gaps.test.ts`（**1、3、4P** 走路＋工作站、1–4P 途中斷線） | — | `situations.spec.ts`：`弱網路 awful：兩人玩完一關` | 另測 `freeze` 與殭屍連線 |

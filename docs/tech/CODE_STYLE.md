@@ -42,7 +42,7 @@
 
 9. 測試：`tests/unit/levels.test.ts`（關卡數和名單）、`tests/unit/play/theme.test.ts`、`shops.test.ts`、`shop-thumbs.test.ts`。
 10. 文件：`docs/levels/README.md`、`docs/art/ASSET_REGISTER.md`、`CHANGELOG.md`。
-11. `npm run check`，再跑 `npm run test:e2e`。
+11. 照階段跑測試：只動這一關的資料和模型用 `npm run check:level -- <關卡>`，合併用 `npm run check:merge -- <關卡>`（[REGRESSION](../REGRESSION.md)「各階段跑什麼」）。
 
 ## 4. 不可以為單一關卡寫補丁
 程式裡不要再新增這些寫法：
@@ -54,11 +54,11 @@
 
 | 情況 | 做法 |
 |---|---|
-| 某種關卡要不同行為 | 從地圖或關卡資料判斷（例如換區提示用地圖有沒有 `X` 判斷樓梯），或在關卡資料加一個欄位 |
-| 某間店的畫面要留位置、招牌被蓋 | 在店面 JSON 加欄位，讓程式讀欄位 |
+| 某種關卡要不同行為 | 從地圖或關卡資料判斷（例如換區提示用地圖有沒有 `X` 判斷樓梯），或在關卡資料的 `ui` 加一個欄位（型別 `LevelUi`） |
+| 某間店的畫面要留位置、招牌被蓋 | 在關卡資料的 `ui`（例如 `headroom`）或店面 JSON 加欄位，讓程式讀欄位 |
 | 模型有錯 | 改建模腳本、重新匯出 |
 
-現有的特例列在 [REFACTOR_PLAN](REFACTOR_PLAN.md) 第 2 項，不要照著抄。趕著上線、非加特例不可時，先問宇，並在那張表加一列。
+剩下的特例只有 `scene/theme-model.ts` 的模型修補（[REFACTOR_PLAN](REFACTOR_PLAN.md) 第 4 項），不要照著抄。趕著上線、非加特例不可時，先問宇，並在那一項加一列。
 
 ## 5. 寫法
 - TypeScript 嚴格模式；排版和 lint 用 Biome（`npm run format`、`npm run lint`）。

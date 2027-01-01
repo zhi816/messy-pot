@@ -259,3 +259,18 @@ describe('牆不擋人、不穿牆（問題 77、78）', () => {
     }, 60_000);
   }
 });
+
+// 問題 97：窗子開到「壓矮」的那條線上時，一側的牆被壓掉，窗框像浮在外面
+it('1-2 左牆的窗整扇在高牆上，兩側都還有牆', async () => {
+  const zone = (await shopOf('1-2')).zones[0]!;
+  const { w, h } = parseLevel(levelById('1-2')!).grid;
+  const panes = trianglesOf(zone.glass).filter((t) => t.max[0] < worldX(w, -0.3) && t.max[1] > 0.6);
+  expect(panes.length).toBeGreaterThan(0);
+  const walls = indexed(trianglesOf(zone.walls));
+  const beside = (worldZ(h, 1) - worldZ(h, 0)) * 0.25;
+  for (const z of [
+    Math.min(...panes.map((t) => t.min[2])) - beside,
+    Math.max(...panes.map((t) => t.max[2])) + beside,
+  ])
+    expect(blocked([worldX(w, 0.5), 1.2, z], [worldX(w, -1.5), 1.2, z], walls), `z=${z}`).toBe(true);
+});

@@ -1,5 +1,6 @@
 import { Q } from '../../../shared/config.ts';
 import type { Json } from '../../../shared/entities.ts';
+import { LEVELS } from '../../../shared/levels/index.ts';
 import type { LevelDef, LevelMap, Station } from '../../../shared/levels/types.ts';
 import type { GameEvent } from '../../../shared/protocol.ts';
 import { recipeOf } from '../../../shared/recipes.ts';
@@ -14,6 +15,7 @@ import type {
   SeatedGroupWire,
   StationWire,
 } from '../../../shared/sim/types.ts';
+import { lowStock } from './restock.ts';
 import { tableSeatInfos } from './seating.ts';
 
 /**
@@ -24,19 +26,12 @@ export type LessonKey =
   'restock' | 'table' | 'dishes' | 'seat' | 'dumbwaiter' | 'feast' | 'window' | 'assemble' | 'curb' | 'bell';
 
 /**
- * 哪一關教什麼；同一關排前面的先講。
- * 1-4、1-5、1-6 的提示框是小框（coach.ts 的 SHORT_SIZES），一行只放得下 5 個字左右。
+ * 哪一關教什麼，從關卡資料的 ui.lessons 收出來；同一關排前面的先講。
+ * 用小框提示的關（ui.shortZoneHint，coach.ts 的 SHORT_SIZES）一行只放得下 5 個字左右。
  */
-export const LESSONS: Readonly<Record<string, readonly LessonKey[]>> = {
-  '1-2': ['restock'],
-  '1-3': ['dishes', 'table'],
-  '1-4': ['seat'],
-  '1-5': ['dumbwaiter'],
-  '1-6': ['feast'],
-  '2-2': ['assemble', 'window'],
-  '2-3': ['curb'],
-  '2-5': ['bell'],
-};
+export const LESSONS: Readonly<Record<string, readonly LessonKey[]>> = Object.fromEntries(
+  LEVELS.flatMap((l) => (l.ui?.lessons ? [[l.id, l.ui.lessons as readonly LessonKey[]]] : [])),
+);
 
 /** 要框起來的一格；floor = 框在地板上（候位客人），其他框在工作檯面 */
 export interface Mark {
@@ -177,15 +172,11 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
     if (held) return null;
     const boxesFor = (idx: number) =>
       s.wires.filter(([st, w]) => st.kind === 'supply' && w.pair === idx).map(([st]) => st);
-    const [low] = stocks
-      .filter(([, w]) => w.stk!.n <= Math.floor(w.stk!.cap / 2))
-      .sort((a, b) => a[1].stk!.n - b[1].stk!.n);
+    const [low] = stocks.filter(([, w]) => lowStock(w.stk!)).sort((a, b) => a[1].stk!.n - b[1].stk!.n);
     if (low) return step('快賣完了，去搬框起來的那箱', boxesFor(low[1].stk!.idx));
     if (s.board.served > 0) return null;
-    return step(
-      '賣完時，來搬箱子補貨',
-      s.wires.filter(([st]) => st.kind === 'supply').map(([st]) => st),
-    );
+    // 還不用補：只講，不框（問題 98，平常箱子上沒有框）
+    return step('賣完時，來搬箱子補貨');
   },
 
   seat: (s) => {

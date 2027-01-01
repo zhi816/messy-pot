@@ -42,6 +42,8 @@
   "soloRelief": true,
   "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 32, "2": 24, "3": 16, "4": 10}, "patienceSec": 130, "eatSec": 65},
   "service": "table",
+  "ui": {"shortZoneHint": true, "lessons": ["feast"]},
+  "lockedMap": "兩層樓辦桌關（V 送菜梯、X 樓梯、E 在底排）、6 樣同時在賣、辦桌預訂 2F 六人長桌",
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,

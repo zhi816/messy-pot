@@ -223,10 +223,34 @@ export interface PartyDef {
   atSec: number;
 }
 
+/** 單一關卡的畫面設定：只有某幾關不一樣的事寫在關卡資料裡。規則不讀，不影響分數 */
+export interface LevelUi {
+  /** 自己的鏡頭：俯角和垂直視角（度）。2-1 客人站在下面的街上，俯角高一點看得到更多街面（問題 88） */
+  camera?: { pitch: number; fov: number };
+  /**
+   * 鏡頭上方固定多留幾 px，把視角拉遠。4-4 客人站在下緣，原本後牆被裁掉；
+   * 44 是為了右牆屋簷的披薩招牌完整露在時間牌下方（問題 51）
+   */
+  headroom?: number;
+  /** 直式「放下」按鈕蓋到工作站時右邊多留一點（2-6 在 667×325 的砧板） */
+  clearHold?: boolean;
+  /** 空間較密的雙畫面關：換區提示用短句和小框 */
+  shortZoneHint?: boolean;
+  /** 整間一個模型的雙畫面店：另一區畫面上就看得到，提示「點那邊」（問題 84） */
+  openZones?: boolean;
+  /** 點餐泡泡的尾巴較短 */
+  shortTail?: boolean;
+  /** 泡泡不蓋排隊取餐客人的臉：放頭上或旁邊（問題 88） */
+  clearStand?: boolean;
+  /** 這一關教的玩法，同一關排前面的先講（鍵名見 client/play/model/lessons.ts） */
+  lessons?: readonly string[];
+}
+
 export interface LevelDef {
   /** 例如 '1-4' */
   id: string;
   venue: VenueId;
+  ui?: LevelUi;
   /** 場地裡第幾關（1–6）；決定忙碌程度、耐心與長度 */
   index: number;
   name: string;

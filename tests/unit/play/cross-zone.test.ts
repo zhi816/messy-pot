@@ -5,7 +5,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cameraSafe, RAIL_LIP } from '../../../src/client/play/model/hold.ts';
-import { OPEN_VIEW_LEVELS } from '../../../src/client/play/model/hud.ts';
 import {
   createScreenLayout,
   isCellInScreen,
@@ -169,7 +168,7 @@ describe('雙畫面關：看得到的另一區點得到、走得到（問題 84�
           }
 
         // 整間一個模型的店另一區露出一大片，一定要有很多格走得過去
-        if (OPEN_VIEW_LEVELS.has(id)) expect(walked, `${id} 區${zone} ${width}`).toBeGreaterThanOrEqual(8);
+        if (level.ui?.openZones) expect(walked, `${id} 區${zone} ${width}`).toBeGreaterThanOrEqual(8);
       }
       expect(wrong).toEqual([]);
     },
@@ -178,7 +177,11 @@ describe('雙畫面關：看得到的另一區點得到、走得到（問題 84�
 
   it('直接點就走得到的提示，只用在整間一個模型的雙畫面店', () => {
     const open = DUAL.filter((l) => SHOP_LEVELS.has(l.id) && !zoned(l.id)).map((l) => l.id);
-    expect(open.sort()).toEqual([...OPEN_VIEW_LEVELS].sort());
+    expect(open.sort()).toEqual(
+      DUAL.filter((l) => l.ui?.openZones)
+        .map((l) => l.id)
+        .sort(),
+    );
   });
 
   it.each(['1-5', '1-6', '2-6'])('%s 樓梯關：沒畫出來的另一層點不到', (id) => {
