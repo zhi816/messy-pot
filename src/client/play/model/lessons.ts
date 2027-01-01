@@ -14,6 +14,7 @@ import type {
   SeatedGroupWire,
   StationWire,
 } from '../../../shared/sim/types.ts';
+import { lowStock } from './restock.ts';
 import { tableSeatInfos } from './seating.ts';
 
 /**
@@ -177,9 +178,7 @@ const HOW: Readonly<Record<LessonKey, (s: State) => Step>> = {
     if (held) return null;
     const boxesFor = (idx: number) =>
       s.wires.filter(([st, w]) => st.kind === 'supply' && w.pair === idx).map(([st]) => st);
-    const [low] = stocks
-      .filter(([, w]) => w.stk!.n <= Math.floor(w.stk!.cap / 2))
-      .sort((a, b) => a[1].stk!.n - b[1].stk!.n);
+    const [low] = stocks.filter(([, w]) => lowStock(w.stk!)).sort((a, b) => a[1].stk!.n - b[1].stk!.n);
     if (low) return step('快賣完了，去搬框起來的那箱', boxesFor(low[1].stk!.idx));
     if (s.board.served > 0) return null;
     return step(
