@@ -12,7 +12,7 @@
     "S......,,ttt,tt,tt,t,H#",
     "S..CS..=,hhh,hh,hh,h,h#",
     "B......,,,,,,,,,,,,,,t#",
-    "#D=TSWC##U######U######"
+    "#D=TSWC=#U######U######"
   ],
   "crates": {"1": "wonton", "2": "scallion", "3": "noodle", "4": "rice", "5": "braised-pork"},
   "drinks": {"L": "winter-melon-tea"},
