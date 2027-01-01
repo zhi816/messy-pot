@@ -2599,8 +2599,8 @@ main.today {
   opacity: 0;
   visibility: hidden;
 }
-/* 按得到的換樓層提示：長得和一般提示一樣 */
-.coach.go {
+/* 按得到的換樓層提示：長得和一般提示一樣。類別名不要和別的樣式撞（.go 是大廳的大按鈕） */
+.coach.tap {
   padding: 0;
   border: 0;
   background: none;

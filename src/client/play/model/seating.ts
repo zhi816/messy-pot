@@ -1,8 +1,12 @@
+import { Q } from '../../../shared/config.ts';
 import type { Json } from '../../../shared/entities.ts';
 import type { LevelDef, LevelMap, Station, TableDef } from '../../../shared/levels/types.ts';
+import { poseAt } from '../../../shared/motion.ts';
+import { followerSpots, type Spot } from '../../../shared/sim/escort.ts';
 import type { Mood } from '../../../shared/sim/rules.ts';
 import type {
   CallWire,
+  ChefWire,
   HostGroupWire,
   OrderWire,
   SeatedGroupWire,
@@ -51,12 +55,36 @@ export interface HostGroupView {
   n: number;
   left: number;
   mood: Mood;
+  /** 正在帶這一組的廚師座位（問題 85） */
+  by?: number;
+  /** 客人已經跟著走時，每個人各站在哪（格，離廚師近到遠）；x、y 是最後一位 */
+  spots?: Spot[];
+  /** 客人跟著走時，帶路廚師的位置（格）；人數牌要避開他 */
+  lead?: Spot;
+  feast?: boolean;
 }
 
+/** 一組客人在畫面上站幾個人 */
+export const figureCount = (sz: number): number => (sz <= 1 ? 1 : sz === 2 ? 2 : 3);
+
+/** 廚師在這個 tick 的位置（格） */
+export function chefSpot(entities: ReadonlyMap<string, Json>, seat: number, tick: number): Spot | null {
+  const wire = entities.get(`c${seat}`) as unknown as ChefWire | undefined;
+  if (!wire) return null;
+  const pose = poseAt({ x: wire.x, y: wire.y, f: wire.f, w: wire.w ?? null }, tick);
+  return { x: pose.x / Q, y: pose.y / Q };
+}
+
+/**
+ * 候位中的客組。跟著廚師走的那幾組要給 map 才算得出位置；
+ * chefs 給畫面上的廚師位置（自己的是預測的），沒給就用伺服器的。
+ */
 export function hostGroupsOf(
   entities: ReadonlyMap<string, Json>,
   level: LevelDef,
   tick: number,
+  map?: LevelMap,
+  chefs?: readonly { seat: number; x: number; y: number }[],
 ): HostGroupView[] {
   const host = level.seating?.host;
   if (!host || host.length === 0) return [];
@@ -67,12 +95,25 @@ export function hostGroupsOf(
     const pos = host[g.slot];
     if (!pos) continue;
     const left = Math.min(1, Math.max(0, (g.d - tick) / Math.max(1, g.n)));
+    let spots: Spot[] | undefined;
+    let lead: Spot | undefined;
+    if (g.tr && g.by !== undefined && map) {
+      const chef = chefs?.find((c) => c.seat === g.by) ?? chefSpot(entities, g.by, tick);
+      if (chef) {
+        spots = followerSpots(map, chef, g.tr, figureCount(g.sz));
+        lead = { x: chef.x, y: chef.y };
+      }
+    }
+    const at = spots?.[spots.length - 1];
     out.push({
       gid: g.gid,
       sz: g.sz,
       slot: g.slot,
-      x: pos[0],
-      y: pos[1],
+      x: at?.x ?? pos[0],
+      y: at?.y ?? pos[1],
+      ...(g.by !== undefined ? { by: g.by } : {}),
+      ...(spots ? { spots, lead } : {}),
+      ...(g.feast ? { feast: true } : {}),
       b: g.b,
       d: g.d,
       n: g.n,
@@ -183,6 +224,10 @@ export interface HostBadgeLayout {
   mood: Mood;
   selected: boolean;
   scale: number;
+  /** 帶這一組的廚師座位 */
+  leader?: number;
+  /** 客人已經跟著走：只有人數牌點得到，身體不擋地板和工作台 */
+  following: boolean;
   worldX: number;
   worldZ: number;
   head: Point;
@@ -217,13 +262,28 @@ export function layoutHostBadges(
     const foot = project(view, wx, 0.0, wz);
     const selected = selectedGroupId === g.gid;
     const scale = selected ? 1.12 : 1;
-    const bw = 42 * u * scale;
+    const bw = (g.by === undefined ? 42 : 62) * u * scale;
     const bh = 20 * u * scale;
-    const bx = Math.min(
-      view.width - safe.right - bw / 2 - 4,
-      Math.max(safe.left + bw / 2 + 4, head.x - 10 * u - bw / 2),
-    );
-    let by = Math.max(safe.top + bh / 2 + 4, bodyCenter.y - 2 * u);
+    // 候位中：牌子在客人左邊指著他。跟著走：放到不蓋住人的地方——廚師在下面就放客人頭上；
+    // 廚師在上面放客人腳下，腳下是底部菜單列就改放廚師頭上
+    let wantX = head.x - 10 * u - bw / 2;
+    let wantY = bodyCenter.y - 2 * u;
+    if (g.lead) {
+      const at = (height: number) => project(view, worldX(w, g.lead!.x), height, worldZ(h, g.lead!.y));
+      const under = foot.y + bh / 2 + 3 * u;
+      wantX = head.x;
+      wantY = head.y - bh / 2 - 3 * u;
+      if (at(0.45).y < bodyCenter.y - 4 * u) {
+        if (under + bh / 2 <= view.height - safe.bottom - 62 * u) wantY = under;
+        else {
+          const top = at(1.35);
+          wantX = top.x;
+          wantY = top.y - bh / 2;
+        }
+      }
+    }
+    const bx = Math.min(view.width - safe.right - bw / 2 - 4, Math.max(safe.left + bw / 2 + 4, wantX));
+    let by = Math.max(safe.top + bh / 2 + 4, wantY);
     // 若水平重疊到右上角時間或暫停鈕，將牌子下移到按鈕底部之下
     const bLeft = bx - bw / 2;
     const bRight = bx + bw / 2;
@@ -240,6 +300,8 @@ export function layoutHostBadges(
       mood: g.mood,
       selected,
       scale,
+      leader: g.by,
+      following: g.spots !== undefined,
       worldX: wx,
       worldZ: wz,
       head,
@@ -273,9 +335,11 @@ export function layoutHostBadges(
   }
 
   // 身體熱區垂直切線：配合 2.5D 遮擋順序（前面的頭會蓋住後面的腳），以前一組與下一組的頭頂 y 切分，確保互不重疊且點頭／身體都選對
-  return raw.map((item, i) => {
-    const prev = i > 0 ? raw[i - 1]! : null;
-    const next = i < raw.length - 1 ? raw[i + 1]! : null;
+  const waiting = raw.filter((item) => !item.following);
+  return raw.map((item) => {
+    const i = waiting.indexOf(item);
+    const prev = i > 0 ? waiting[i - 1]! : null;
+    const next = i >= 0 && i < waiting.length - 1 ? waiting[i + 1]! : null;
     const bodyTop = Math.min(item.head.y - 4 * u, item.bodyCenter.y - 22);
     const bodyBottom = Math.max(item.foot.y + 4 * u, item.bodyCenter.y + 22);
     const top = prev
@@ -294,13 +358,17 @@ export function layoutHostBadges(
       mood: item.mood,
       selected: item.selected,
       scale: item.scale,
+      ...(item.leader === undefined ? {} : { leader: item.leader }),
+      following: item.following,
       worldX: item.worldX,
       worldZ: item.worldZ,
       head: item.head,
       bodyCenter: item.bodyCenter,
       foot: item.foot,
       badgeBox: { x: item.bx - item.bw / 2, y: item.by - item.bh / 2, w: item.bw, h: item.bh },
-      hitBox: { x: hitLeft, y: top, w: hitRight - hitLeft, h: Math.max(1, bottom - top) },
+      hitBox: item.following
+        ? { x: item.bx - item.bw / 2, y: item.by - item.bh / 2, w: item.bw, h: item.bh }
+        : { x: hitLeft, y: top, w: hitRight - hitLeft, h: Math.max(1, bottom - top) },
     };
   });
 }

@@ -119,8 +119,13 @@ for (const [id, players] of [
 
       for (const [n, cook] of cooks.entries()) {
         // 那行字只在出生那一層顯示：按它上樓
-        const hint = cook.page.locator('.coach.go:not(.off)');
+        const hint = cook.page.locator('.coach.tap:not(.off)');
         await expect(hint, `${n} 號看到提示`).toHaveText('點樓梯去2F', { timeout: 15_000 });
+        // 提示整個在畫面裡，沒有被大按鈕的樣式撐寬
+        const shown = (await hint.boundingBox())!;
+        const asked = await hint.evaluate((el) => Number.parseFloat((el as HTMLElement).style.width));
+        expect(shown.width, `${n} 號提示的寬度`).toBeLessThanOrEqual(asked + 1);
+        expect(shown.x + shown.width, `${n} 號提示的右緣`).toBeLessThanOrEqual(width);
         await hint.tap();
         await arrives(cook, 1 - up, `${n} 號按「點樓梯去2F」`);
         // 樓梯本身：最高、最左、最右各一次上樓一次下樓

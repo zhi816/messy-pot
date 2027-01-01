@@ -320,6 +320,10 @@ export function sfxFor(e: GameEvent, ctx?: AudioEventContext): SfxName | null {
       return 'door';
     case 'seat':
       return 'ask';
+    case 'follow':
+      return 'take';
+    case 'unfollow':
+      return 'put';
     case 'party':
       return 'half'; // 整桌客人的預告：和換菜單同一段提醒，大事都用這一段
     case 'bell':
