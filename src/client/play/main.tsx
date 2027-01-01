@@ -12,8 +12,36 @@ import { watchUpdate } from './update.ts';
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const app = get('app');
 
-watchScreen();
+/** 打包後樣式表只是先下載（vite.config.ts 的 styleAfterBoot），這裡套上；開發模式沒有這一行 */
+function styled(): Promise<void> {
+  const early = document.querySelector<HTMLLinkElement>('link[data-app-css]');
+  if (!early) return Promise.resolve();
+  // 另外插一個一般的樣式表（和打包工具載 CSS 的寫法一樣），不靠改 rel 之後會不會再通知
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.crossOrigin = early.crossOrigin;
+  link.href = early.href;
+  return new Promise((done) => {
+    // 下載失敗就停在載入畫面，play.html 會出「再試一次」
+    link.addEventListener('load', () => done());
+    document.head.append(link);
+  });
+}
+
+/** 畫面出來了：收掉寫在 play.html 的載入畫面。等兩格，字級和版面先到位才不會跳 */
+function booted(): void {
+  const boot = document.getElementById('boot');
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      boot?.classList.add('done');
+      setTimeout(() => boot?.remove(), 250);
+    }),
+  );
+}
+
 watchInstall();
+await styled();
+watchScreen();
 effect(() => {
   const { w, h, turned } = screen.value;
   app.style.width = `${w}px`;
@@ -39,6 +67,7 @@ function open(): Store | null {
 }
 const store = open();
 if (store) begin(store);
+booted();
 
 function begin(store: Store): void {
   render(<App store={store} />, get('ui'));
