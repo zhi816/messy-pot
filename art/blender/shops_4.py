@@ -4,13 +4,13 @@ import shop_parts_4 as S
 import shopkit as K
 from shopkit import Hole, TH, TOP, hang, run
 from shop_base import HIGH, LOW, ground
-from shop_zones import DOOR, Zone
+from shop_zones import DOOR, Zone, level_grid
 from shops_2 import OUT, W, WAIST, put_all
 from shops_3 import ends, nook
 from dining import T
 
 BAY = 'bay-buffet'
-MAP_55 = ['######E#####', '#,,,,,,,,,,=', '#,h,h,,hth,I', '#,ttt,,,,,,I', '#,ttt,,abcd#', '#,h,h,=....=', 'D..........D', '#..=======.#', 'G..........W', 'G..........=', '=..........T', '4....F.....C', '4....F.....1', '#....F.....#', '#3Y3=#2CYC1#']
+MAP_55 = level_grid('5-5')
 PAL_55 = dict(wall='#f0e7d3', wallDeep='#cdbf9f', wain='#54768b', wainB='#5e8197', wainDeep='#3b5669', trim='#faf3e4', trimDeep='#dacdb2', reveal='#eadfc8', cap='#436175', capDeep='#2f4657', tile='#f4f1e6', tileB='#dce6e1', grout='#b4c1bd',
               cab='#dc8264', cabDeep='#a95c45', cabDoor='#e6917a', top='#cba473', topDeep='#987247', wood='#b8936a', woodDark='#7d6148', woodPale='#dcc298', lamp='#dca452', lampDeep='#a87733', cloth='#dc8264', kick='#4a4540', rope='#d9c08f',
               pave='#ad9071', paveB='#a08364', paveDeep='#775d43', road='#b5a58c', roadDeep='#8f7e67', line='#c3b49b', brick='#8fabb8', brickB='#54768b', pot='#cdd6d6', potDeep='#93a5ab', water='#74b9c2', waterDeep='#3f8a9b', foam='#dff0eb', red='#d3614c', gold='#ecb954', crisp='#c98744', petalA='#f1a7a0', petalB='#f0d9a4', leafB='#a9cfa2')
@@ -24,7 +24,7 @@ def louvres(s, p, u, w, h=1.18, mid=1.10, slot='cab'):
 
 
 def seam_55(s):
-    s.bench(3, 7, 10, 8, face='b', r=.09, cross=3)
+    s.bench(3, 7, 9, 8, face='b', r=.09, cross=3)
     s.bench(0, 10, 1, 13, 'l', 'r', r=.06, cross=2)
     s.bench(11, 9, 12, 10, 'r', 'l', r=.06); s.bench(11, 11, 12, 13, 'r', 'l', r=.06, cross=3)
     nook(s, 0, 7, [(S.barrel(.150, .34), -.12, -.16, 0), (S.coil(.13, 3, .020), .10, .26, 0)], box=(-.02, 7, 1, 8))
@@ -99,12 +99,12 @@ def shop_5_5_b():
     pts = [(-.03, 6.97, 0), (12.03, 6.97, 0), (12.03, 13.30, 0), (11.03, 15.03, 0), (-.03, 15.03, 0)]
     s = Zone('5-5_b', BAY, MAP_55, (0, 7, 12, 8), pts, True, PAL_55); s.name, s.hall = '廚房', HALL_55
     g = s.g
-    p = g(0); w = s.partition(p, [(.967, 3.033), (9.967, 11.033)], (3.22, 9.78), tile=('board', .0, 9.), joint='wainDeep', slot='trim', posts=4, arch=(1.30, .0), z1=.96)
-    for u, L, z in ((w.u, w.w, .96), (s.u(p, 2, 6.97), 2.066 * T, 1.30), (s.u(p, 10.5, 6.97), 1.066 * T, 1.30)):     # the boards go on above the openings
+    p = g(0); w = s.partition(p, [(.967, 3.033), (8.967, 11.033)], (3.22, 8.78), tile=('board', .0, 9.), joint='wainDeep', slot='trim', posts=4, arch=(1.30, .0), z1=.96)
+    for u, L, z in ((w.u, w.w, .96), (s.u(p, 2, 6.97), 2.066 * T, 1.30), (s.u(p, 10.0, 6.97), 2.066 * T, 1.30)):     # the boards go on above the openings
         s.solid += K.tiles(p, z + .064, HIGH - .006, 'board', u0=u - L / 2 - .020, L=u + L / 2 + .020, seed=int(L * 9))
-    s.solid += hang(p, S.awning(4.50, .20, .15, 25, ('trim', 'red')), s.u(p, 6.5, 6.97), 1.20)
+    s.solid += hang(p, S.awning(4.00, .20, .15, 23, ('trim', 'red')), s.u(p, 6.0, 6.97), 1.20)
     s.solid += hang(p, S.life_ring(.150, .040), s.u(p, .46, 6.97), 1.10) + hang(p, S.anchor(.44, 'trim'), s.u(p, 11.53, 6.97), 1.10)
-    s.solid += hang(p, S.sign_box(1.7, .30, 'fish', 'bulb', 'cab'), s.u(p, 6.5, 6.97), 1.42)
+    s.solid += hang(p, S.sign_box(1.7, .30, 'fish', 'bulb', 'cab'), s.u(p, 6.0, 6.97), 1.42)
     full = dict(low=None, tile=('subway', .0, 9.), base=False)
     p = g(4); s.wall(p, holes=[W(s, p, 0, 11.95, 1.30, .74, 1.62, .0, (3, 1), 'trim')], **full)
     s.solid += hang(p, S.hood(1.42, .62, .38), s.u(p, 0, 9.0), 1.20) + hang(p, S.rail(.80, [(-.28, S.tool('turner', .24)), (-.10, S.tool('ladle')), (.08, S.tool('whisk', .24)), (.26, S.tool('pan', .22))]), s.u(p, 0, 10.5), 1.10)
