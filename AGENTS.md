@@ -8,7 +8,9 @@
 >
 > **Claude Code 用哪個模型**：美術（3D 建模、介面設計）用 Opus 5.6「超高」，其他一律 Sonnet 5.6「高」，由宇在對話裡切換（宇 2026-12-26）。
 >
-> **做 3D 建模的**：接著讀 [docs/art/MODELLING_TEAM.md](docs/art/MODELLING_TEAM.md)，看自己做哪一塊、哪些檔案不能同時改。3D 只由 Claude Code 做。
+> **改程式的**：照 [docs/tech/CODE_STYLE.md](docs/tech/CODE_STYLE.md)（東西放哪、先用現成的、新增一關改哪裡、不寫單關補丁）。
+>
+> **做 3D 建模的**：接著讀 [docs/art/MODELLING_TEAM.md](docs/art/MODELLING_TEAM.md)，看誰做哪一類、哪些檔案不能同時改。做店面另外照 [shop-modeling](.claude/skills/shop-modeling/SKILL.md)。
 >
 > **現在誰在做什麼**：看 `git show origin/claude/multi-ai-handoff:docs/LEAD_LOG.md` 的「現在進行中」。交接文件（LEAD_LOG、LEAD）只在那條分支上改，不要放進程式分支。
 >
@@ -70,6 +72,8 @@
 | [docs/art/FOOD_MODELS_NEEDED.md](docs/art/FOOD_MODELS_NEEDED.md) | 要做食物模型時（還缺哪些、模型名稱、程式 key） |
 | [docs/tech/ASSETS.md](docs/tech/ASSETS.md) | 要建模、匯出、載入 3D 素材，或檢查檔案大小時 |
 | [docs/tech/ARCHITECTURE.md](docs/tech/ARCHITECTURE.md) | 要寫前端、伺服器、通訊協定或資料庫時 |
+| [docs/tech/CODE_STYLE.md](docs/tech/CODE_STYLE.md) | 要寫或改任何程式、新增一關時 |
+| [docs/tech/REFACTOR_PLAN.md](docs/tech/REFACTOR_PLAN.md) | 要整理或拆分現有程式時 |
 | [docs/tech/NETWORK.md](docs/tech/NETWORK.md) | 要寫連線、同步、預測、重連，或測試弱網路時 |
 | [docs/decisions/](docs/decisions/README.md) | 想知道某件事為什麼這樣定，或要推翻一個決定時 |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | 想知道下一步做什麼、還有哪些待辦時 |
@@ -88,6 +92,7 @@
 完整索引（用途、來源、授權）見 [.claude/skills/README.md](.claude/skills/README.md)。快速對照：
 - 美術：`canvas-design`、`algorithmic-art`
 - UI：`frontend-design`、`ui-ux-pro-max`
+- 做一間店：`shop-modeling`（本專案的做法，優先於下面的通用 skill）
 - 3D 建模與匯出：`blender-core`（入口）、`blender-hardsurface-modeling`、`blender-pbr-materials`、`blender-character-rigging`、`blender-animation`、`blender-export-pipelines`、`blender-game-optimization`、`blender-asset-qa` 等
 - Three.js 遊戲：`threejs-game-director`（入口）、`threejs-gameplay-systems`、`threejs-aaa-graphics-builder`、`threejs-game-ui-designer`、`threejs-debug-profiler`、`threejs-qa-release`
 - 音效：`game-audio`（Web Audio 程式合成）
