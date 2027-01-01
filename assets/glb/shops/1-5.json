@@ -225,6 +225,7 @@
  "shops": {
   "1-5": {
    "venue": "alley-diner",
+   "door": {"front": "cutaway", "cell": [13, 14], "zone": 1},
    "map": [
     "____#=###=######",
     "##U#U,hth,hth,,U",

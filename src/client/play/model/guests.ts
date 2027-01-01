@@ -24,6 +24,7 @@ import type {
   StationWire,
 } from '../../../shared/sim/types.ts';
 import { guestPoseOnPath } from './path-pose.ts';
+import { TILE, worldX, worldZ } from './view.ts';
 import { plateParts, type Walker, Walkers } from './walkers.ts';
 
 export { guestPoseOnPath } from './path-pose.ts';
@@ -733,4 +734,36 @@ function hashKey(s: string): number {
   let h = 7;
   for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 2147483647;
   return h || 1;
+}
+
+/** 帶位客人剛到的判定：進隊伍不久才走進來，重新整理網頁時已經在等的人不重走 */
+export const JUST_ARRIVED_TICKS = TICK_HZ * 3;
+
+/**
+ * 剛到的候位客人要走的路（世界座標）：第 idx 位從門外晚一點的位置出發，
+ * 經過門口、沿地板走到自己的等候格前一格。早就在等、已經被帶走、
+ * 沒有門或走不到的回 null（直接站定）。
+ */
+export function arrivalRoute(
+  map: LevelMap,
+  group: { b: number; spots?: unknown },
+  tick: number,
+  host: readonly [number, number],
+  idx: number,
+): { from: readonly [number, number]; via: (readonly [number, number])[] } | null {
+  const { entrance, grid } = map;
+  if (!entrance || group.spots || tick - group.b >= JUST_ARRIVED_TICKS) return null;
+  const { w, h } = grid;
+  const path = diningPath(map, [entrance.cell], new Set([cellOf(grid, host[0], host[1])]));
+  if (!path) return null;
+  const door: readonly [number, number] = [worldX(w, entrance.x), worldZ(h, entrance.y)];
+  const [ox, oz] = [
+    entrance.x === 0 ? -1 : entrance.x === w - 1 ? 1 : 0,
+    entrance.y === 0 ? -1 : entrance.y === h - 1 ? 1 : 0,
+  ];
+  const back = TILE * (0.7 + idx * 0.6);
+  return {
+    from: [door[0] + ox * back, door[1] + oz * back],
+    via: [door, ...path.slice(1, -1).map(([x, y]) => [worldX(w, x), worldZ(h, y)] as const)],
+  };
 }

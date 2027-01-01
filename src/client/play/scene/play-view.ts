@@ -2,7 +2,7 @@ import type { Group, Material, Mesh } from 'three';
 import { MOTION } from '../../../shared/config.ts';
 import type { Json } from '../../../shared/entities.ts';
 import { cellOf } from '../../../shared/grid.ts';
-import { diningPath } from '../../../shared/levels/guest-path.ts';
+import { diningPath, GUEST_WALK_SPEED } from '../../../shared/levels/guest-path.ts';
 import type { Terrain } from '../../../shared/levels/terrain.ts';
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import { cookedPart, RECIPES, recipeOf } from '../../../shared/recipes.ts';
@@ -20,7 +20,7 @@ import {
 } from '../../../shared/sim/types.ts';
 import type { ChefPose } from '../../contract.ts';
 import { stepAside } from '../model/crowd.ts';
-import { GuestTracker, nudgeGuestsFromChefs } from '../model/guests.ts';
+import { arrivalRoute, GuestTracker, nudgeGuestsFromChefs } from '../model/guests.ts';
 import { seatColor } from '../model/looks.ts';
 import { layoutTableExtras, layoutTablePlates, type PlateSpot, type TableExtras } from '../model/plates.ts';
 import { figureCount, hostGroupsOf } from '../model/seating.ts';
@@ -266,6 +266,8 @@ interface HostParty {
 const FOLLOW_SPEED = MOTION.speed * TILE * 1.35;
 /** 一口氣差這麼遠（重連、剛進畫面）就直接放過去 */
 const SNAP = 2.5;
+/** 客人剛進門走到候位區的速度，比跟著帶位員慢，看得出是走進來 */
+const ARRIVE_SPEED = GUEST_WALK_SPEED * TILE;
 
 const coins = (): Shape =>
   fuse(
@@ -915,6 +917,12 @@ export class PlayView {
           const guest = new Guest(this.shelf, this.stage, this.root, this.kit, this.theme);
           figure = { guest, x: target[0], z: target[1] };
           party.figures[idx] = figure;
+          // 剛到的客人從門外走進來；早就在等的（重新整理、換畫面）直接站定
+          const route = arrivalRoute(this.map, g, f.tick, [hx, hy], idx);
+          if (route) {
+            [figure.x, figure.z] = route.from;
+            party.back[idx] = [...route.via, home];
+          }
         }
         if (stopped) party.back[idx] = this.wayBack(figure, hx, hy);
         const route = party.back[idx] ?? [];
@@ -924,7 +932,12 @@ export class PlayView {
         const [tx, tz] = route[0] ?? target;
         const [dx, dz] = [tx - figure.x, tz - figure.z];
         const far = Math.hypot(dx, dz);
-        const step = far > SNAP ? far : Math.min(far, FOLLOW_SPEED * f.dt);
+        const speed = route.length > 0 && !g.spots ? ARRIVE_SPEED : FOLLOW_SPEED;
+        const step = far > SNAP ? far : Math.min(far, speed * f.dt);
+        const e = this.map.entrance;
+        if (e && route.length > 0 && Math.hypot(figure.x - worldX(w, e.x), figure.z - worldZ(h, e.y)) < 0.9) {
+          this.doorOpen = Math.max(this.doorOpen, 0.85);
+        }
         if (far > 1e-4) {
           figure.x += (dx / far) * step;
           figure.z += (dz / far) * step;

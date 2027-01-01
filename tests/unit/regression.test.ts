@@ -27,9 +27,10 @@ const rows: Row[] = table
   }));
 
 describe('回歸防線對照表（docs/REGRESSION.md）', () => {
-  it('問題 1–89 每個編號都登記一次，不漏不重', () => {
+  it('問題 1–89、94 每個編號都登記一次，不漏不重', () => {
     const ids = rows.map((r) => r.id).sort((a, b) => a - b);
-    expect(ids).toEqual(Array.from({ length: 89 }, (_, i) => i + 1));
+    // 90–93 在 claude/screen-clutter-90-93；併進來後改回連續編號
+    expect(ids).toEqual([...Array.from({ length: 89 }, (_, i) => i + 1), 94]);
   });
 
   it('登記的防復發測試檔都真的存在', () => {

@@ -9,7 +9,7 @@ import type {
 import { seatFacingYaw } from '../model/guests.ts';
 import { drawnRect } from '../model/screens.ts';
 import { facing } from '../model/seats.ts';
-import { PEOPLE, TOP, worldX, worldZ } from '../model/view.ts';
+import { PEOPLE, TILE, TOP, worldX, worldZ } from '../model/view.ts';
 import { type DollModel, type Gloss, jointed, painted } from './cast.ts';
 import type { Limb } from './chef-model.ts';
 import {
@@ -740,6 +740,65 @@ export function serveFrame(cut: ServeCut, w: number, h: number): Shape {
   );
 }
 
+/**
+ * 靠鏡頭那一排的門口：整面牆會擋住店內，改畫剖面。
+ * 完整的門框和門片，兩側是看得穿的大窗台，柱頂都有收邊帽，不是缺一塊。
+ * 兩側窗台只放在地圖本來就是牆的格子上（walls：左右各幾格），不擋任何能走的地方。
+ * 座標以門口那一格的前半部為原點；門片的座標以門軸為原點，往店內開。
+ */
+export function cutawayDoor(walls: readonly [number, number]): {
+  front: Shape;
+  leaf: ShopDoorModel['leaves'][number];
+} {
+  const wood = '#b9793f';
+  const cream = '#f4e3bd';
+  const post = (x: number, high: number) =>
+    fuse(
+      put(box(0.12, high, 0.14, 0.02, wood), { x, y: high / 2 }),
+      put(box(0.18, 0.07, 0.2, 0.03, cream), { x, y: high + 0.03 }),
+    );
+  // 大窗台：矮牆、台面、窗框上緣和中柱，中間是空的，看得到外面
+  const sill = (side: -1 | 1, cells: number): Shape => {
+    if (cells <= 0) return EMPTY;
+    const length = cells * TILE - 0.18;
+    const x = side * (DOOR_POST + length / 2);
+    return fuse(
+      put(box(length, 0.3, 0.12, 0.02, '#e9dcc0'), { x, y: 0.15 }),
+      put(box(length, 0.06, 0.2, 0.02, wood), { x, y: 0.33 }),
+      put(box(length, 0.06, 0.08, 0.02, wood), { x, y: 0.72 }),
+      put(box(0.05, 0.4, 0.05, 0.01, cream), { x, y: 0.53 }),
+      post(side * (DOOR_POST + length), 0.76),
+    );
+  };
+  const wide = DOOR_POST * 2 - 0.14;
+  return {
+    front: fuse(
+      put(box(DOOR_POST * 2, 0.04, 0.3, 0.015, '#cfc4ae'), { y: 0.02 }),
+      post(-DOOR_POST, DOOR_HIGH),
+      post(DOOR_POST, DOOR_HIGH),
+      put(box(DOOR_POST * 2 + 0.12, 0.1, 0.16, 0.03, wood), { y: DOOR_HIGH }),
+      sill(-1, walls[0]),
+      sill(1, walls[1]),
+    ),
+    leaf: {
+      shape: fuse(
+        put(box(wide, 0.2, 0.06, 0.015, wood), { x: wide / 2, y: 0.14 }),
+        put(box(0.08, 0.6, 0.06, 0.015, wood), { x: 0.04, y: 0.52 }),
+        put(box(0.08, 0.6, 0.06, 0.015, wood), { x: wide - 0.04, y: 0.52 }),
+        put(box(wide - 0.14, 0.54, 0.03, 0.01, '#bfe0e6'), { x: wide / 2, y: 0.51 }),
+        put(box(wide, 0.08, 0.07, 0.02, cream), { x: wide / 2, y: 0.84 }),
+        put(box(0.05, 0.05, 0.1, 0.02, '#e0a858'), { x: wide - 0.13, y: 0.48 }),
+      ),
+      hinge: [-DOOR_POST + 0.07, 0, 0],
+      open: Math.PI / 2,
+    },
+  };
+}
+/** 門柱中心離門口中線多遠 */
+const DOOR_POST = 0.42;
+/** 靠鏡頭那扇門的門框高度 */
+const DOOR_HIGH = 0.94;
+
 export class Theme {
   readonly kit: Kit;
   readonly people = PEOPLE;
@@ -874,7 +933,26 @@ export class Theme {
     }
   }
 
-  private doorOf(door: ShopDoorPlan, w: number, h: number): { front: Shape; model: ShopDoorModel } | null {
+  private doorOf(
+    door: ShopDoorPlan,
+    w: number,
+    h: number,
+    rows: readonly string[],
+  ): { front: Shape; model: ShopDoorModel } | null {
+    if (door.front === 'cutaway') {
+      const [cx, cy] = door.cell;
+      const solid = (step: -1 | 1) => {
+        let n = 0;
+        while (n < 2 && rows[cy]?.[cx + step * (n + 1)] === '#') n++;
+        return n;
+      };
+      const built = cutawayDoor([solid(-1), solid(1)]);
+      const [x, z] = [worldX(w, cx), worldZ(h, cy)];
+      return {
+        front: put(built.front, { x, z }),
+        model: { x, z, yaw: 0, view: EMPTY, glow: EMPTY, leaves: [built.leaf] },
+      };
+    }
     const doors = this.from.dining.book.doors;
     const plan = doors?.[this.plan.venue] ?? Object.values(doors ?? {}).find((d) => d.front === door.front);
     if (!plan) return null;
@@ -996,7 +1074,7 @@ export class Theme {
       }
       let doorModel: ShopDoorModel | null = null;
       if (plan.door && (plan.door.zone ?? 0) === k) {
-        const builtDoor = this.doorOf(plan.door, w, h);
+        const builtDoor = this.doorOf(plan.door, w, h, level.map);
         if (builtDoor) {
           still.push(builtDoor.front);
           doorModel = builtDoor.model;
