@@ -4,6 +4,7 @@ import { cellOf } from '../../src/shared/grid.ts';
 import { levelById } from '../../src/shared/levels/index.ts';
 import { parseLevel } from '../../src/shared/levels/parse.ts';
 import { recipeOf } from '../../src/shared/recipes.ts';
+import { tableStandCell } from '../../src/shared/sim/escort.ts';
 import { Game } from '../../src/shared/sim/game.ts';
 import { boxItem } from '../../src/shared/sim/kitchen.ts';
 import { priceOfOrder, round5, simPatience, tipFor } from '../../src/shared/sim/orders.ts';
@@ -16,6 +17,7 @@ import type {
   StationWire,
 } from '../../src/shared/sim/types.ts';
 import { plateCount } from '../helpers/count.ts';
+import { chefAt, escort, pickUp } from '../helpers/escort.ts';
 import { Bench } from '../helpers/kitchen.ts';
 
 const l14 = () => levelById('1-4')!;
@@ -70,8 +72,13 @@ function pushHostGroup(b: Bench, gid: number, sz: number, slot = 0, dishes?: str
     n: pat,
     dishes: dishes ?? ['wonton-soup'],
   });
-  g.nextGroupId = Math.max(g.nextGroupId, gid + 1);
+  // 自然進場的組號從很後面開始，走路接客人那段時間才不會撞號
+  g.nextGroupId = Math.max(g.nextGroupId, gid + 1000);
 }
+
+/** 照現在的規則帶位（問題 85）：走過去接、走到桌邊、入座 */
+const host = (b: Bench, gid: number, tid: number, seat = 0): boolean =>
+  escort(b.game, seat, gid, tid, () => b.run(1));
 
 describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題修復）', () => {
   it('地圖、雙區畫面、8 桌 22 位、候位 4 組、新星線、存量配對與其他關不變', () => {
@@ -117,10 +124,10 @@ describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題�
       eatSec: 65,
     });
     expect(lv.stars).toEqual({
-      '1': [70, 150, 285],
-      '2': [135, 335, 525],
-      '3': [320, 575, 785],
-      '4': [445, 780, 1000],
+      '1': [20, 110, 285],
+      '2': [90, 255, 480],
+      '3': [195, 425, 740],
+      '4': [300, 650, 910],
     });
 
     // 工作站存在且配對正確（新地圖冷藏櫃移到 [9,0]）
@@ -330,26 +337,32 @@ describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題�
     pushHostGroup(b, 1, 2, 0);
     pushHostGroup(b, 2, 2, 1);
 
-    // 兩人同時搶 gid=1 到 2 人桌 (tid=3)
-    const ok0 = b.game.seatGroup(0, 1, 3);
-    const ok1 = b.game.seatGroup(1, 1, 3);
-    expect([ok0, ok1].filter(Boolean)).toHaveLength(1);
-    const evs1 = b.game.takeEvents();
-    expect(evs1.filter((e) => e.e === 'seat')).toHaveLength(1);
-    expect(evs1.filter((e) => e.e === 'nope' && (e.x as { why: string }).why === 'taken')).toHaveLength(1);
+    // 兩人搶 gid=1：先認到的帶走，另一人收到「別人正在帶」
+    expect(pickUp(b.game, 0, 1, () => b.run(1))).toBe(true);
+    b.game.takeEvents();
+    expect(b.game.lead(1, 1, true)).toBe(false);
+    expect(b.game.takeEvents().some((e) => e.e === 'nope' && (e.x as { why: string }).why === 'led')).toBe(
+      true,
+    );
+    expect(host(b, 1, 3)).toBe(true);
+    expect(b.game.seatGroup(1, 1, 3)).toBe(false);
+    expect(b.game.takeEvents().some((e) => e.e === 'nope' && (e.x as { why: string }).why === 'taken')).toBe(
+      true,
+    );
 
     // 帶另一組到已有人坐的桌 tid=3 → taken
-    const dupTable = b.game.seatGroup(0, 2, 3);
-    expect(dupTable).toBe(false);
-    const evs2 = b.game.takeEvents();
-    expect(evs2.some((e) => e.e === 'nope' && (e.x as { why: string }).why === 'taken')).toBe(true);
+    expect(host(b, 2, 3)).toBe(false);
+    expect(b.game.takeEvents().some((e) => e.e === 'nope' && (e.x as { why: string }).why === 'taken')).toBe(
+      true,
+    );
 
-    // 兩人同時把不同組帶到同一張空桌（tid=1, 4 人桌）
+    // 兩人各帶一組到同一張空桌（tid=1, 4 人桌）：先到先坐，另一組還跟著原本的人
     pushHostGroup(b, 3, 2, 2);
-    const r0 = b.game.seatGroup(0, 2, 1);
-    const r1 = b.game.seatGroup(1, 3, 1);
-    expect([r0, r1].filter(Boolean)).toHaveLength(1);
-    expect(hostGroups(b.game).map((g) => g.gid)).toEqual([3]);
+    expect(pickUp(b.game, 1, 3, () => b.run(1))).toBe(true);
+    expect(host(b, 2, 1)).toBe(true);
+    expect(b.game.seatGroup(1, 3, 1)).toBe(false);
+    expect(hostGroups(b.game).find((g) => g.gid === 3)).toMatchObject({ by: 1 });
+    expect(hostGroups(b.game).find((g) => g.gid === 2)).toBeUndefined();
   });
 
   it('整桌一起點菜：一份訂單、點桌子任何一格都能上菜、菜上齊才吃 65 秒、剛好坐滿小費 +60%', () => {
@@ -394,7 +407,7 @@ describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題�
     // 1) 剛好坐滿：4 人組坐 4 人桌 (tid=1, [13,4] size [2,1])，整桌只產生 1 張訂單（3 份菜）
     const menuFit = ['wonton-soup', 'dry-noodles', 'winter-melon-tea'];
     pushHostGroup(b, 502, 4, 1, menuFit);
-    expect(b.game.seatGroup(0, 502, 1)).toBe(true);
+    expect(host(b, 502, 1)).toBe(true);
     const sg = seatedGroupsOf(b.game).find((x) => x.gid === 502)!;
     expect(sg.chairs).toHaveLength(4);
     expect(sg.ids).toHaveLength(4);
@@ -448,12 +461,12 @@ describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題�
     b.give(null);
     b.use(secondTableTile.id);
     expect(b.game.chefs.get(0)!.hold).toEqual({ t: 'plate', c: [], d: 2, db: 1 });
-    expect(b.game.seatGroup(0, 503, 1)).toBe(true);
+    expect(host(b, 503, 1)).toBe(true);
 
     // 2) 小組坐大桌：2 人組坐 4 人桌 (tid=2)，沒有 +60% 加成
     const menuWide = ['wonton-soup', 'dry-noodles'];
     pushHostGroup(b, 604, 2, 0, menuWide);
-    expect(b.game.seatGroup(0, 604, 2)).toBe(true);
+    expect(host(b, 604, 2)).toBe(true);
     b.run(6 * TICK_HZ);
     const wideOrder = ordersOf(b.game).find((o) => o.gid === 604)!;
     for (const d of menuWide) {
@@ -471,7 +484,7 @@ describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題�
     const b = new Bench(l14(), 2, 42);
     const menu = ['wonton-soup', 'dry-noodles', 'winter-melon-tea'];
     pushHostGroup(b, 7, 4, 0, menu);
-    expect(b.game.seatGroup(0, 7, 1)).toBe(true);
+    expect(host(b, 7, 1)).toBe(true);
     b.run(6 * TICK_HZ);
 
     const before = plateCount(b.game);
@@ -595,7 +608,7 @@ describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題�
     const supplyC = b.game.map.byCell.get(cellOf(b.game.map.grid, 9, 7))!;
     pushHostGroup(b, 5, 4, 0, ['wonton-soup', 'dry-noodles']);
     pushHostGroup(b, 6, 2, 1, ['winter-melon-tea']);
-    b.game.seatGroup(0, 6, 3);
+    expect(host(b, 6, 3)).toBe(true);
     b.give(null);
     b.use(cooler.id); // 存量 3 -> 2
     b.give(null);
@@ -604,10 +617,15 @@ describe('新 1-4 後巷廚房規則（8 桌 22 位、整桌點菜與舊問題�
     b.game.kitchen.at(chair.id).dirty = 2;
     b.game.kitchen.at(chair.id).dirtyBowls = 1;
     b.run(5 * TICK_HZ);
+    // 帶著 gid=5 走到 4 人桌邊才存檔：跟隨狀態也要能還原
+    expect(pickUp(b.game, 0, 5, () => b.run(1))).toBe(true);
+    b.game.move(0, tableStandCell(b.game.map, chefAt(b.game, 0), 1)!, b.game.tick);
+    b.run(5 * TICK_HZ);
 
     const raw = JSON.parse(JSON.stringify(b.game.save()));
     const restored = Game.load(b.game.level, raw);
     expect(restored.entities()).toEqual(b.game.entities());
+    expect(hostGroups(restored).find((g) => g.gid === 5)?.tr?.length).toBeGreaterThan(1);
     expect(restored.save().hostQueue).toEqual(b.game.save().hostQueue);
     expect(restored.save().seatedGroups).toEqual(b.game.save().seatedGroups);
     expect(restored.kitchen.cleanBowls).toBe(b.game.kitchen.cleanBowls);

@@ -40,7 +40,6 @@ function round(id: string) {
           map: g.map,
           me,
           learned: new Set(),
-          selected: null,
         });
         if (step) said.set(step.text, step.key);
         // 同一關排後面的項目：前面的學會了才輪得到
@@ -50,7 +49,6 @@ function round(id: string) {
           map: g.map,
           me,
           learned: new Set(LESSONS[id]!.slice(0, 1)),
-          selected: null,
         });
         if (rest) said.set(rest.text, rest.key);
       }
@@ -129,7 +127,7 @@ describe('新玩法教學（問題 83）', () => {
       ['g', { served: 0 } as Json],
     ]);
     for (const s of map.stations) if (s.kind === 'supply') entities.set(s.id, { pair: s.stock!.pairIdx });
-    const scene = { entities, level, map, me: 0, selected: null };
+    const scene = { entities, level, map, me: 0 };
     expect(lessonStep({ ...scene, learned: new Set() })?.text).toBe('賣完時，來搬箱子補貨');
     expect(lessonStep({ ...scene, learned: new Set<LessonKey>(['restock']) })).toBeNull();
   });
@@ -151,7 +149,7 @@ describe('新玩法教學（問題 83）', () => {
         ['g', { served: 0 }],
         ...at.map((id, i): [string, Json] => [`o${i}`, { at: id, r: [dish], ...(ask ? { ask: 1 } : {}) }]),
       ]);
-      return lessonStep({ entities, level, map, me: 0, selected: null, learned: new Set<LessonKey>() })?.text;
+      return lessonStep({ entities, level, map, me: 0, learned: new Set<LessonKey>() })?.text;
     };
     expect(said([there.id])).toBe('放上送菜梯');
     expect(said([here.id]), '同一層的客人直接端過去').toBeUndefined();

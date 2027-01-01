@@ -208,6 +208,9 @@ class RoomSession implements NetSession {
   seatGroup(gid: number, tid: number): void {
     this.intend({ t: 'seat', gid, tid });
   }
+  lead(gid: number, on: boolean): void {
+    this.intend({ t: 'lead', gid, on });
+  }
 
   private intend(d: Draft): void {
     const phase = this.room.peek()?.phase;

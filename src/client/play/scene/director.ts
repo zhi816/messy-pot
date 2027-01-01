@@ -4,6 +4,7 @@ import { levelById } from '../../../shared/levels/index.ts';
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
 import type { GameEvent } from '../../../shared/protocol.ts';
+import { besideTable, nearHost, pickupCell, tableStandCell } from '../../../shared/sim/escort.ts';
 import type { ChefWire, StationWire } from '../../../shared/sim/types.ts';
 import { type GameAudio, KitchenCueTracker } from '../../audio/index.ts';
 import type { LinkState, Session } from '../../contract.ts';
@@ -25,6 +26,7 @@ import {
 import { hostGroupsOf, tableSeatInfos } from '../model/seating.ts';
 import { standsIn, wholeMap } from '../model/seats.ts';
 import { mayReveal, ShopLoader, type ShopState } from '../model/shop-load.ts';
+import { tapStation } from '../model/takeaway.ts';
 import {
   fitChefs,
   fitScreen,
@@ -35,6 +37,7 @@ import {
   project,
   REDESIGN_SHOPS,
   SHOP_LEVELS,
+  type Tap,
   type View,
   worldX,
   worldZ,
@@ -138,7 +141,6 @@ export class Director {
   private screenIndex = 0;
   private prevLink: LinkState | null = null;
   /** 本機帶位選取的候位組 ID（不送給別人） */
-  private selectedGroupId: number | null = null;
   /** 這次開著遊戲、自己親手做過的玩法：教學不再講（問題 83） */
   private readonly learned = new Set<LessonKey>();
   private readonly pictures = new Map<string, HTMLImageElement>();
@@ -272,15 +274,37 @@ export class Director {
       map: this.play.map,
       me: s.session.me.peek(),
       learned: this.learned,
-      selected: this.selectedGroupId,
     });
+  }
+
+  /** 點到客人本人或他的泡泡：走去他那裡（外帶走到出餐口），不要當成點後面的地板（問題 86） */
+  private tapGuest(at: Point): boolean {
+    const s = this.scene;
+    if (s.kind !== 'kitchen' || !this.play || !this.view || !this.layout) return false;
+    const { map } = this.play;
+    const { entities } = s.session;
+    const shown = shownRect(this.layout, this.screenIndex, this.play.zoned);
+    const under = tapInScreen(this.view, this.layout, this.screenIndex, at, shown);
+    const rect = this.layout.screens[this.screenIndex] ?? wholeMap(map);
+    const id = tapStation(
+      this.view,
+      s.level,
+      map,
+      rect,
+      entities,
+      at,
+      under?.do === 'use' ? under.station : undefined,
+      this.overlay.hitBubble(at),
+    );
+    if (!id) return false;
+    s.session.interact(id);
+    return true;
   }
 
   /** 走最近的門或樓梯到另一區（點另一區提示牌、點「點樓梯去2F」那行字） */
   crossOver(): boolean {
     const s = this.scene;
     if (s.kind !== 'kitchen' || !this.play || !this.layout?.split || waits(s.session)) return false;
-    this.selectedGroupId = null;
     const me = s.session.me.peek();
     const mine = s.session.chefs().find((c) => c.seat === me);
     const { grid } = this.play.map;
@@ -302,22 +326,12 @@ export class Director {
     const { layout } = this;
     const { grid } = this.play.map;
     if (layout?.split && this.overlay.hitAlert(at) && this.crossOver()) return true;
-    if (s.level.seating?.mode === 'player') {
-      const gid = this.overlay.hitHostGroup(at);
-      if (gid !== null) {
-        this.selectedGroupId = this.selectedGroupId === gid ? null : gid;
-        return true;
-      }
-    }
+    if (s.level.seating?.mode === 'player' && this.tapHost(s.session, s.level, at)) return true;
+    if (this.tapGuest(at)) return true;
     if (!layout) return false;
     const shown = shownRect(layout, this.screenIndex, this.play.zoned);
     const hit = tapInScreen(this.view, layout, this.screenIndex, at, shown);
     if (!hit) {
-      // 選了客人又點空白：只取消選取
-      if (this.selectedGroupId !== null) {
-        this.selectedGroupId = null;
-        return false;
-      }
       // 其他情況一定要有反應：走到最近能站的地方（問題 79）
       const cell = nearestStand(this.view, layout, at, shown);
       if (cell === null) return false;
@@ -329,34 +343,7 @@ export class Director {
       this.play.tapped(cell);
       return true;
     }
-    if (s.level.seating?.mode === 'player' && this.selectedGroupId !== null) {
-      const gid = this.selectedGroupId;
-      const selected = hostGroupsOf(s.session.entities, s.level, s.session.tick()).find((g) => g.gid === gid);
-      if (
-        selected &&
-        hit.do === 'use' &&
-        (hit.station.kind === 'table' || hit.station.kind === 'chair') &&
-        hit.station.table !== undefined
-      ) {
-        const info = tableSeatInfos(s.level, this.play.map, s.session.entities, selected.sz).find(
-          (t) => t.tid === hit.station.table,
-        );
-        if (info?.highlight === 'exact' || info?.highlight === 'fit') {
-          s.session.seatGroup(gid, info.tid);
-          this.selectedGroupId = null;
-          return true;
-        }
-        if (info?.highlight === 'dirty') {
-          this.selectedGroupId = null;
-          s.session.interact(hit.station.id);
-          return true;
-        }
-        const me = s.session.me.peek();
-        const holding = (s.session.entities.get(`c${me}`) as unknown as ChefWire | undefined)?.h;
-        if (!holding) return true;
-      }
-      this.selectedGroupId = null;
-    }
+    if (s.level.seating?.mode === 'player' && this.tapTable(s.session, s.level, hit)) return true;
     if (hit.do === 'use') s.session.interact(hit.station.id);
     else {
       s.session.moveTo(hit.cell);
@@ -602,9 +589,76 @@ export class Director {
     this.localView = null;
     this.screenIndex = 0;
     this.prevLink = null;
-    this.selectedGroupId = null;
     this.cues.reset();
     this.audio.ambience({ chopping: 0, washing: 0, pan: 0, oven: 0, fryer: 0, fire: 0 });
+  }
+
+  /** 自己正在帶的那一組，和自己現在（預測的）位置 */
+  private escort(session: Session, level: LevelDef) {
+    const me = session.me.peek();
+    const chefs = session.chefs();
+    const chef = chefs.find((c) => c.seat === me);
+    const groups = hostGroupsOf(session.entities, level, session.tick(), this.play!.map, chefs);
+    return { chef, groups, mine: groups.find((g) => g.by === me) };
+  }
+
+  /** 點候位客人（走過去接）、自己帶的客人（放回去），或桌上的「帶到這裡」 */
+  private tapHost(session: Session, level: LevelDef, at: Point): boolean {
+    const { chef, groups, mine } = this.escort(session, level);
+    if (!chef) return false;
+    const prompt = mine?.spots ? this.overlay.hitSeatPrompt(at) : null;
+    if (mine && prompt !== null) {
+      session.seatGroup(mine.gid, prompt);
+      return true;
+    }
+    const gid = this.overlay.hitHostGroup(at);
+    const group = gid === null ? undefined : groups.find((g) => g.gid === gid);
+    if (!group) return false;
+    if (group === mine) {
+      // 跟著走的時候，牌子底下如果是桌子或工作台，以桌子、工作台為準
+      const under =
+        this.view && this.layout && this.play
+          ? tapInScreen(
+              this.view,
+              this.layout,
+              this.screenIndex,
+              at,
+              shownRect(this.layout, this.screenIndex, this.play.zoned),
+            )
+          : null;
+      if (group.spots && under?.do === 'use') return false;
+      session.lead(group.gid, false);
+      return true;
+    }
+    const host = level.seating!.host![group.slot]!;
+    // 別人在帶：照樣送出去，伺服器回「別人正在帶這一組」
+    if (group.by === undefined && !nearHost(chef.x, chef.y, host[0], host[1], 1)) {
+      const cell = pickupCell(this.play!.map, chef, host);
+      session.moveTo(cell);
+      this.play!.tapped(cell);
+    }
+    session.lead(group.gid, true);
+    return true;
+  }
+
+  /** 帶著客人時點桌子：夠近就入座，空桌太遠就走過去。其他情況照平常的點擊 */
+  private tapTable(session: Session, level: LevelDef, hit: Exclude<Tap, null>): boolean {
+    const { chef, mine } = this.escort(session, level);
+    if (!chef || !mine?.spots || hit.do !== 'use' || hit.station.table === undefined) return false;
+    const tid = hit.station.table;
+    const info = tableSeatInfos(level, this.play!.map, session.entities, mine.sz).find((t) => t.tid === tid);
+    // 髒桌、有人坐的桌子：收碗盤、上菜照舊
+    if (!info || info.status !== 'free') return false;
+    if (besideTable(this.play!.map, chef.x, chef.y, tid)) {
+      // 坐不下也送出去，讓伺服器說原因
+      session.seatGroup(mine.gid, tid);
+      return true;
+    }
+    const cell = tableStandCell(this.play!.map, chef, tid);
+    if (cell === null) return false;
+    session.moveTo(cell);
+    this.play!.tapped(cell);
+    return true;
   }
 
   private happened(e: GameEvent): void {
@@ -682,13 +736,9 @@ export class Director {
         const next = resolveScreen(this.layout, { x: mine.x, y: mine.y }, this.screenIndex);
         if (next !== this.screenIndex) {
           this.screenIndex = next;
-          this.selectedGroupId = null;
           this.fit();
         }
       }
-    }
-    if (this.selectedGroupId !== null && !session.entities.has(`h${this.selectedGroupId}`)) {
-      this.selectedGroupId = null;
     }
     play.update({
       dt,
@@ -732,8 +782,8 @@ export class Director {
       alerts,
       hold,
       away: play.awayGuests,
-      selectedGroupId: this.selectedGroupId,
       marks: this.lesson()?.marks ?? [],
+      chefs,
       level: s.level,
       map: play.map,
       entities,

@@ -20,7 +20,7 @@ export const MOTION = {
 } as const;
 
 export const NET = {
-  protocolVersion: 2,
+  protocolVersion: 3,
   /** 每幾個 tick 廣播一次差異（10 Hz） */
   snapshotEveryTicks: 2,
   /** 完整快照間隔 */

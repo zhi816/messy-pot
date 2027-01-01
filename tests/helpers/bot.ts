@@ -1,6 +1,8 @@
+import { Q } from '../../src/shared/config.ts';
 import type { Json } from '../../src/shared/entities.ts';
 import { cellOf, standCells } from '../../src/shared/grid.ts';
 import type { LevelDef, LevelMap, Station } from '../../src/shared/levels/types.ts';
+import { poseAt } from '../../src/shared/motion.ts';
 import {
   cookedPart,
   isAssembled,
@@ -11,7 +13,8 @@ import {
   recipeOf,
   splitMix,
 } from '../../src/shared/recipes.ts';
-import { heatState, isReady, Menu } from '../../src/shared/sim/cooking.ts';
+import { cookTicks, heatState, isReady, Menu } from '../../src/shared/sim/cooking.ts';
+import { besideTable, nearHost, pickupCell, tableStandCell } from '../../src/shared/sim/escort.ts';
 import { BOX_PREFIX, isBoxPart } from '../../src/shared/sim/kitchen.ts';
 import {
   type BellWire,
@@ -38,6 +41,12 @@ export interface BotView {
   entities: ReadonlyMap<string, Json>;
 }
 
+export type HostAct =
+  | { do: 'lead'; gid: number; on: boolean; cell: number | null }
+  | { do: 'walk'; cell: number }
+  | { do: 'seat'; gid: number; tid: number }
+  | { do: 'wait' };
+
 export class Bot {
   private readonly menu: Menu;
 
@@ -55,8 +64,26 @@ export class Bot {
     return new Turn(view, this.seat, me, this.menu).decide();
   }
 
+  /** 帶位要走一趟，真人會挑時機：手是空的、自己是最近的空手廚師、鍋子沒有等著處理 */
+  private goodTimeToHost(view: BotView, me: ChefWire, [hx, hy]: readonly [number, number]): boolean {
+    if (me.h) return false;
+    const far = (c: ChefWire) => Math.hypot(c.x / Q - hx, c.y / Q - hy);
+    for (const [key, value] of view.entities) {
+      if (!/^c\d+$/.test(key) || key === `c${this.seat}`) continue;
+      const mate = value as unknown as ChefWire;
+      if (!mate.h && !mate.g && !mate.j && far(mate) < far(me)) return false;
+    }
+    return !view.map.stations.some((s) => {
+      if (s.kind !== 'stove' || s.item === 'pour') return false;
+      const st = view.entities.get(s.id) as unknown as StationWire | undefined;
+      if (st?.fire === 1) return true;
+      return st?.cook?.k !== undefined && view.tick >= st.cook.k + cookTicks(s.item as Process);
+    });
+  }
+
   /** 帶位關：挑最急的候位組與坐得下的最小乾淨空桌 */
-  thinkSeat(view: BotView): { gid: number; tid: number } | null {
+  /** 帶位的下一步（問題 85）：去接 → 走到桌邊 → 入座。null = 這位現在不帶位 */
+  thinkSeat(view: BotView): HostAct | null {
     const seating = view.level.seating;
     const tables = view.level.tables;
     if (seating?.mode !== 'player' || !tables?.length) return null;
@@ -65,6 +92,14 @@ export class Bot {
       .map(([, v]) => v as unknown as HostGroupWire)
       .sort((a, b) => a.d - b.d || a.gid - b.gid);
     if (queue.length === 0) return null;
+    const me = view.entities.get(`c${this.seat}`) as unknown as ChefWire | undefined;
+    if (!me) return null;
+    const pose = poseAt({ x: me.x, y: me.y, f: me.f, w: me.w ?? null }, view.tick);
+    const here = { x: pose.x / Q, y: pose.y / Q };
+    const mine = queue.find((g) => g.by === this.seat);
+    // 正在走過去接：等走到
+    if (mine && !mine.tr) return { do: 'wait' };
+
     const orders = [...view.entities.entries()]
       .filter(([k]) => /^o\d+$/.test(k))
       .map(([, v]) => v as unknown as OrderWire);
@@ -95,18 +130,39 @@ export class Bot {
               !walks.some((w) => w.at === c.id)
             );
           });
-        return { tid, seats, ok };
+        // 帶位要走過去：同樣大小的桌子挑離自己近的
+        const far = Math.min(...chairs.map((c) => Math.abs(c.x - here.x) + Math.abs(c.y - here.y)));
+        return { tid, seats, ok, far };
       })
       .filter((t) => t.ok)
-      .sort((a, b) => a.seats - b.seats || a.tid - b.tid);
+      .sort((a, b) => a.seats - b.seats || a.far - b.far || a.tid - b.tid);
+    // 已經有人在帶的先分到桌子，兩個人才不會帶去同一桌
+    const taken = new Set<number>();
+    const pick = (g: HostGroupWire) => {
+      const fits = freeTables.filter((t) => !taken.has(t.tid));
+      const tb =
+        g.feast && feastTid !== undefined
+          ? fits.find((t) => t.tid === feastTid)
+          : fits.find((t) => t.tid !== feastTid && t.seats >= g.sz);
+      if (tb) taken.add(tb.tid);
+      return tb;
+    };
+    for (const g of queue) if (g.by !== undefined && g !== mine) pick(g);
+    if (mine) {
+      const tb = pick(mine);
+      // 沒桌子可坐：放回候位區，先去做別的事
+      if (!tb) return { do: 'lead', gid: mine.gid, on: false, cell: null };
+      if (besideTable(view.map, here.x, here.y, tb.tid)) return { do: 'seat', gid: mine.gid, tid: tb.tid };
+      const cell = tableStandCell(view.map, here, tb.tid);
+      return cell === null ? null : { do: 'walk', cell };
+    }
     for (const g of queue) {
-      if (g.feast && feastTid !== undefined) {
-        const ft = freeTables.find((t) => t.tid === feastTid);
-        if (ft) return { gid: g.gid, tid: ft.tid };
-        continue;
-      }
-      const tb = freeTables.find((t) => t.tid !== feastTid && t.seats >= g.sz);
-      if (tb) return { gid: g.gid, tid: tb.tid };
+      if (g.by !== undefined || !pick(g)) continue;
+      const host = view.level.seating!.host![g.slot]!;
+      // 客人快走了就放下手邊的事去接；不急的照真人的做法挑時機
+      if ((g.d - view.tick) / g.n >= 0.35 && !this.goodTimeToHost(view, me, host)) continue;
+      const cell = nearHost(here.x, here.y, host[0], host[1], 1) ? null : pickupCell(view.map, here, host);
+      return { do: 'lead', gid: g.gid, on: true, cell };
     }
     return null;
   }

@@ -121,7 +121,7 @@ function Coach({ text, box, onTap }: { text: string | null; box: Box; onTap?: ()
   );
   if (onTap)
     return (
-      <button type="button" class={on ? 'coach go' : 'coach go off'} style={style} onClick={onTap}>
+      <button type="button" class={on ? 'coach tap' : 'coach tap off'} style={style} onClick={onTap}>
         {words}
       </button>
     );

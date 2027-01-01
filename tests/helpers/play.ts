@@ -3,6 +3,7 @@ import type { LevelDef } from '../../src/shared/levels/types.ts';
 import type { GameEvent } from '../../src/shared/protocol.ts';
 import { Game } from '../../src/shared/sim/game.ts';
 import { Bot } from './bot.ts';
+import { doHost, walking } from './escort.ts';
 
 export interface PlayOptions {
   /** 每次動作之間的停頓（tick），模擬真人反應 */
@@ -31,11 +32,13 @@ export function play(level: LevelDef, crew: number, options: PlayOptions = {}) {
     for (const b of bots) {
       const chef = game.chefs.get(b.bot.seat)!;
       if (chef.goal || chef.job) b.ready = game.tick + pause;
-      if (game.tick < b.ready) continue;
-      const seatPick = b.bot.thinkSeat(view);
-      if (seatPick) {
-        game.seatGroup(b.bot.seat, seatPick.gid, seatPick.tid);
+      if (game.tick < b.ready || walking(game, b.bot.seat)) continue;
+      const host = b.bot.thinkSeat(view);
+      if (host) {
+        doHost(game, b.bot.seat, host);
         view.entities = new Map<string, Json>(Object.entries(game.entities()));
+        b.ready = game.tick + pause;
+        continue;
       }
       const id = b.bot.think(view);
       if (!id) continue;

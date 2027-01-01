@@ -173,6 +173,9 @@ export class Flow {
       case 'seat':
         game.seatGroup(seat.i, msg.gid, msg.tid);
         break;
+      case 'lead':
+        game.lead(seat.i, msg.gid, msg.on);
+        break;
     }
     return ok ? null : { k: game.tick, e: 'nope', seat: seat.i, x: { why: 'far' } };
   }

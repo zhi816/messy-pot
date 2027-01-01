@@ -3,7 +3,8 @@ import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/le
 import type { Look } from '../../../shared/look.ts';
 import { recipeOf } from '../../../shared/recipes.ts';
 import { cookTicks, heatState, workDone } from '../../../shared/sim/cooking.ts';
-import type { BellWire, Process, StationWire } from '../../../shared/sim/types.ts';
+import { besideTable } from '../../../shared/sim/escort.ts';
+import type { BellWire, ChefWire, Process, StationWire } from '../../../shared/sim/types.ts';
 import {
   areaOf,
   aroundOf,
@@ -11,6 +12,7 @@ import {
   type Plan,
   planBubbles,
   restockTagBox,
+  SIGN,
   type Sight,
   sceneryOf,
   stockBadgeBox,
@@ -61,6 +63,7 @@ import {
 } from '../model/seating.ts';
 import { type Place, placeId, shifted, wholeMap } from '../model/seats.ts';
 import { boardTops, bodyBox, leaderOf, placeHeld, placeShouts, placeTags, SHOUT_H } from '../model/tags.ts';
+import { windowSigns } from '../model/takeaway.ts';
 import {
   cellPixels,
   type Insets,
@@ -130,6 +133,8 @@ interface Float {
   age: number;
 }
 
+type PromptIcon = 'down' | 'ring' | 'cross';
+
 export interface OverlayFrame {
   dt: number;
   tick: number;
@@ -156,8 +161,8 @@ export interface OverlayFrame {
   hold?: Box;
   /** 自己夾菜、離開座位的客人（訂單代號 → 位置）：泡泡跟著他 */
   away?: ReadonlyMap<string, Walker>;
-  /** 自己目前選取的候位組 ID（只有自己看得到，不送給別人） */
-  selectedGroupId?: number | null;
+  /** 畫面上的廚師位置（格）；帶位的客人跟著這個位置排 */
+  chefs?: readonly { seat: number; x: number; y: number }[];
   /** 教學要框起來的格子（問題 83） */
   marks?: readonly Mark[];
 }
@@ -212,6 +217,9 @@ export class Overlay {
   /** 另一區邊緣提示的點擊熱區（最少 44×44 px） */
   private alertBoxes: Box[] = [];
   /** 候位客人人數牌與互不重疊的點擊熱區 */
+  private seatPrompts: { tid: number; box: Box }[] = [];
+  /** 畫出來的帶位提示（含「先收碗盤」「坐不下」）：名牌、手持物和喊話讓開 */
+  private promptBoxes: Box[] = [];
   private hostBadges: HostBadgeLayout[] = [];
   /** 大桌預告牌子與快取位置（跟著 arrange 的 key 重算） */
   private partySigns: readonly PartySignView[] = [];
@@ -253,6 +261,20 @@ export class Overlay {
   hitAlert(at: Point): boolean {
     return this.alertBoxes.some((b) => at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h);
   }
+  /** 點在哪一張單（或結帳）的泡泡上 */
+  hitBubble(at: Point): string | null {
+    for (const [key, { box }] of this.now) {
+      if (at.x >= box.x && at.x <= box.x + box.w && at.y >= box.y && at.y <= box.y + box.h) return key;
+    }
+    return null;
+  }
+  /** 點在「帶到這裡」上的話，是哪一張桌子 */
+  hitSeatPrompt(at: Point): number | null {
+    const hit = this.seatPrompts.find(
+      ({ box: b }) => at.x >= b.x && at.x <= b.x + b.w && at.y >= b.y && at.y <= b.y + b.h,
+    );
+    return hit?.tid ?? null;
+  }
   /** 點在畫布上的座標是否落在候位客人（或頭上人數牌）上 */
   hitHostGroup(at: Point): number | null {
     return hitHostGroupBox(this.hostBadges, at);
@@ -274,6 +296,8 @@ export class Overlay {
     this.strip = null;
     this.alertBoxes = [];
     this.hostBadges = [];
+    this.seatPrompts = [];
+    this.promptBoxes = [];
     this.partySigns = [];
     this.partySpots.clear();
     this.c.setTransform(1, 0, 0, 1, 0, 0);
@@ -284,6 +308,8 @@ export class Overlay {
     this.begin(f.view, f.dt);
     this.alertBoxes = [];
     this.hostBadges = [];
+    this.seatPrompts = [];
+    this.promptBoxes = [];
     const { w, h } = f.map.grid;
     const rect = f.rect ?? wholeMap(f.map);
     const [ox, oy, rw, rh] = rect;
@@ -300,6 +326,7 @@ export class Overlay {
       if (wire) this.station(s, wire, f.tick, this.badgeAt(f, s), f.u, cell, f);
     }
     this.drawMarks(f, rect);
+    this.drawWindows(f, rect);
     // 剛開工的客人還在走進來，坐好了泡泡才出來
     const orders = orderViews(f.entities, f.tick).filter(
       (o) =>
@@ -360,10 +387,12 @@ export class Overlay {
   /** 帶位關卡：桌子人數標示，以及選取候位客後的可坐／剛好坐滿／髒桌／不能坐高亮 */
   private drawSeatTables(f: OverlayFrame, rect: ScreenRect): void {
     const [ox, oy, rw, rh] = rect;
-    const hostList = hostGroupsOf(f.entities, f.level, f.tick);
-    const selected =
-      f.selectedGroupId != null ? (hostList.find((g) => g.gid === f.selectedGroupId) ?? null) : null;
+    // 只有自己帶著客人走時才高亮，而且只高亮走近的桌子（問題 85）
+    const mine = hostGroupsOf(f.entities, f.level, f.tick, f.map, f.chefs).find((g) => g.by === f.me);
+    const chef = f.chefs?.find((p) => p.seat === f.me);
+    const selected = mine?.spots && chef ? mine : null;
     const infos = tableSeatInfos(f.level, f.map, f.entities, selected?.sz ?? null);
+    this.seatPrompts = [];
     const { c, u } = { c: this.c, u: f.u };
     const pulse = 0.5 + 0.5 * Math.sin(this.t * 8);
 
@@ -371,6 +400,10 @@ export class Overlay {
       const [tx, ty] = info.def.at;
       const [tw, th] = info.def.size;
       if (tx + tw - 1 < ox || tx > ox + rw - 1 || ty + th - 1 < oy || ty > oy + rh - 1) continue;
+      const near = selected !== null && besideTable(f.map, chef!.x, chef!.y, info.tid);
+      if (!near) info.highlight = null;
+      // 辦桌客只能坐辦桌那張大桌
+      else if (selected!.feast && info.tid !== f.level.feast?.table) info.highlight = 'dim';
       const wr = tableWorldRect(f.map, info.def);
       const corners = [
         project(f.view, wr.minX, 0.415, wr.minZ),
@@ -452,14 +485,23 @@ export class Overlay {
             : info.highlight === 'dim'
               ? '#d4cabd'
               : CREAM;
-      const badgeLabel =
+      // 走近才出現的提示：圖示加短字，不只靠顏色
+      const prompt: readonly [PromptIcon, string] | null =
         info.highlight === 'exact'
-          ? `${info.seats} 剛好`
-          : info.highlight === 'dirty'
-            ? `${info.seats} 髒桌`
-            : `${info.seats}`;
-      const bw = info.highlight === 'exact' || info.highlight === 'dirty' ? 44 * u : 18 * u;
-      const bh = 16 * u;
+          ? ['down', '帶到這裡・剛好']
+          : info.highlight === 'fit'
+            ? ['down', '帶到這裡']
+            : info.highlight === 'dirty'
+              ? ['ring', '先收碗盤']
+              : info.highlight === 'dim' && info.status !== 'busy'
+                ? ['cross', '坐不下']
+                : null;
+      const size = (prompt ? 11 : info.highlight ? 10.5 : 11) * u;
+      const label = prompt?.[1] ?? `${info.seats}`;
+      this.c.font = `900 ${size}px ${FONT}`;
+      const icon = prompt ? 13 * u : 0;
+      const bw = prompt ? this.c.measureText(label).width + icon + 14 * u : 18 * u;
+      const bh = (prompt ? 22 : 16) * u;
       const by = Math.min(
         f.view.height - 56 * u,
         Math.max(f.safe.top + 12 * u, info.highlight ? midY : (midY + frontY) / 2),
@@ -467,19 +509,56 @@ export class Overlay {
       c.save();
       c.globalAlpha = info.highlight === 'dim' ? 0.72 : 1;
       this.capsule(midX, by, bw, bh, tagFill, tagColor);
-      this.text(badgeLabel, midX, by + 0.5 * u, (info.highlight ? 10.5 : 11) * u, tagColor);
+      this.text(label, midX + icon / 2, by + 0.5 * u, size, tagColor);
+      const box = { x: midX - bw / 2, y: by - bh / 2, w: bw, h: bh };
+      if (prompt) {
+        this.promptIcon(prompt[0], box.x + 7 * u + icon / 2 - 2 * u, by, 4 * u, tagColor);
+        this.promptBoxes.push(box);
+      }
+      if (info.highlight === 'exact' || info.highlight === 'fit') {
+        this.seatPrompts.push({ tid: info.tid, box });
+      }
       c.restore();
     }
+  }
+
+  /** 帶位提示前面的小圖：往下的箭頭（坐這裡）、圓圈（先收）、叉（不行） */
+  private promptIcon(kind: PromptIcon, x: number, y: number, r: number, color: string) {
+    const { c } = this;
+    c.save();
+    c.beginPath();
+    if (kind === 'down') {
+      c.moveTo(x - r, y - r * 0.7);
+      c.lineTo(x + r, y - r * 0.7);
+      c.lineTo(x, y + r * 0.9);
+      c.closePath();
+      c.fillStyle = color;
+      c.fill();
+    } else {
+      if (kind === 'ring') c.arc(x, y, r * 0.85, 0, Math.PI * 2);
+      else {
+        c.moveTo(x - r * 0.8, y - r * 0.8);
+        c.lineTo(x + r * 0.8, y + r * 0.8);
+        c.moveTo(x + r * 0.8, y - r * 0.8);
+        c.lineTo(x - r * 0.8, y + r * 0.8);
+      }
+      c.lineWidth = r * 0.5;
+      c.strokeStyle = color;
+      c.stroke();
+    }
+    c.restore();
   }
 
   /** 候位區每位組長頭上的人數與耐心牌（點擊可選取／取消） */
   private drawHostBadges(f: OverlayFrame, rect: ScreenRect): void {
     const [ox, oy, rw, rh] = rect;
-    const groups = hostGroupsOf(f.entities, f.level, f.tick).filter(
-      (g) => g.x >= ox && g.x <= ox + rw - 1 && g.y >= oy && g.y <= oy + rh - 1,
-    );
+    const groups = hostGroupsOf(f.entities, f.level, f.tick, f.map, f.chefs).filter((g) => {
+      const [x, y] = [Math.round(g.x), Math.round(g.y)];
+      return x >= ox && x <= ox + rw - 1 && y >= oy && y <= oy + rh - 1;
+    });
     const { c, u } = { c: this.c, u: f.u };
-    const laid = layoutHostBadges(groups, f.view, f.map, u, f.safe, f.selectedGroupId ?? null);
+    const mine = groups.find((g) => g.by === f.me);
+    const laid = layoutHostBadges(groups, f.view, f.map, u, f.safe, mine?.gid ?? null);
     this.hostBadges = laid;
     for (const item of laid) {
       const { badgeBox: b, selected, scale, mood, left, sz } = item;
@@ -493,16 +572,28 @@ export class Overlay {
       }
       this.capsule(bx, by, bw, b.h, selected ? '#fff6d8' : CREAM, selected ? MOOD.green : MOOD[mood]);
       c.shadowBlur = 0;
-      // 小箭頭指向候位組客人
-      c.beginPath();
-      c.moveTo(bx + bw / 2 - 1, by - 4 * u);
-      c.lineTo(bx + bw / 2 + 6 * u, by);
-      c.lineTo(bx + bw / 2 - 1, by + 4 * u);
-      c.closePath();
-      c.fillStyle = selected ? MOOD.green : MOOD[mood];
-      c.fill();
-      this.patience(bx - bw * 0.26, by, 6.6 * u * scale, left, MOOD[mood]);
-      this.text(`${sz}人`, bx + bw * 0.16, by + 0.5 * u, 11 * u * scale, INK);
+      // 小箭頭指向候位組客人（跟著走的組牌子就在頭上或腳下，不用箭頭）
+      if (!item.following) {
+        c.beginPath();
+        c.moveTo(bx + bw / 2 - 1, by - 4 * u);
+        c.lineTo(bx + bw / 2 + 6 * u, by);
+        c.lineTo(bx + bw / 2 - 1, by + 4 * u);
+        c.closePath();
+        c.fillStyle = selected ? MOOD.green : MOOD[mood];
+        c.fill();
+      }
+      const host = item.leader;
+      if (host === undefined) {
+        this.patience(bx - bw * 0.26, by, 6.6 * u * scale, left, MOOD[mood]);
+        this.text(`${sz}人`, bx + bw * 0.16, by + 0.5 * u, 11 * u * scale, INK);
+      } else {
+        // 誰在帶哪一組：自己的可以點掉（✕），別人的寫名字、用他的顏色
+        this.patience(bx - bw * 0.34, by, 6.6 * u * scale, left, MOOD[mood]);
+        const name = f.people.find((p) => p.seat === host)?.name ?? `${host + 1}P`;
+        const label = host === f.me ? `${sz}人 ✕` : `${sz}人 ${this.short(name, 10 * u, 24 * u)}`;
+        const color = host === f.me ? INK : deep(seatColor(host));
+        this.text(label, bx + bw * 0.14, by + 0.5 * u, 10 * u * scale, color);
+      }
       c.restore();
     }
   }
@@ -781,6 +872,25 @@ export class Overlay {
     }
   }
 
+  /** 外帶窗口掛「外帶」牌；手上的東西有外帶客人在等，整格框起來寫「交這裡」（問題 86） */
+  private drawWindows(f: OverlayFrame, [ox, oy, rw, rh]: ScreenRect): void {
+    const chef = f.entities.get(`c${f.me}`) as unknown as ChefWire | undefined;
+    const signs = windowSigns(f.level, f.map, f.entities, chef?.h).filter(
+      ({ station: s }) => s.x >= ox && s.x <= ox + rw - 1 && s.y >= oy && s.y <= oy + rh - 1,
+    );
+    if (signs.length === 0) return;
+    this.drawMarks({ ...f, marks: signs.filter((w) => w.ready).map((w) => w.station) }, [ox, oy, rw, rh]);
+    const { w, h } = f.map.grid;
+    const { u } = f;
+    for (const { station: s, ready } of signs) {
+      const at = project(f.view, worldX(w, s.x), TOP, worldZ(h, s.y) + SIGN.down);
+      const text = ready ? '交這裡' : '外帶';
+      const [bw, bh] = [(ready ? SIGN.w : 30) * u, SIGN.h * u];
+      this.capsule(at.x, at.y, bw, bh, ready ? MARK : CREAM, INK);
+      this.text(text, at.x, at.y + 0.5 * u, 10 * u, INK);
+    }
+  }
+
   /** 補貨檯的食材牌（問題 82：不能只靠顏色圓點）。配對色當框當輔助 */
   private restockTagAt(f: OverlayFrame, s: Station): Box & { point: TagPoint } {
     const { w, h } = f.map.grid;
@@ -970,12 +1080,10 @@ export class Overlay {
       // 整桌一起點菜：每桌一個泡泡置中在桌子上方，避開候位人數牌並依 b.id 對回各桌（placeBubbles 會依空間排序）
       const [ox, oy, rw, rh] = rect;
       const sight: Sight = { level: f.level, map: f.map, view, u, safe, rect, tall: f.tall };
-      const hostNow = hostGroupsOf(f.entities, f.level, f.tick).filter(
+      const hostNow = hostGroupsOf(f.entities, f.level, f.tick, f.map, f.chefs).filter(
         (g) => g.x >= ox && g.x <= ox + rw - 1 && g.y >= oy && g.y <= oy + rh - 1,
       );
-      const badgeAvoid = layoutHostBadges(hostNow, f.view, f.map, u, safe, f.selectedGroupId ?? null).map(
-        (b) => b.badgeBox,
-      );
+      const badgeAvoid = layoutHostBadges(hostNow, f.view, f.map, u, safe, null).map((b) => b.badgeBox);
       const tableAsks = orders.flatMap((o) => {
         const w = bubbleWidth(o, visible.get(o.key) ?? o.dishes);
         if (w <= 0 || !o.table) return [];
@@ -1211,8 +1319,19 @@ export class Overlay {
     c.fill();
   }
 
+  /** 外帶排隊的小圓泡泡：菜的圖，右下角耐心圓餅（問題 86） */
+  private chip(b: Box, pic: string, left: number, color: string, u: number): void {
+    this.picture(pic, b.x + b.w / 2, b.y + b.h / 2 - 0.5 * u, 26 * u, 24 * u);
+    this.patience(b.x + b.w - 4 * u, b.y + b.h - 4 * u, 6.5 * u, left, color);
+  }
+
   private order(b: Box, o: OrderView, dishes: OrderView['dishes'], u: number, ware: string): void {
     const y = b.y + b.h / 2;
+    const [first] = dishes;
+    if (b.w < BUBBLE.one * u - 1 && first) {
+      this.chip(b, first.id, o.left, MOOD[o.mood], u);
+      return;
+    }
     this.patience(b.x + 16 * u, y, 10 * u, o.left, MOOD[o.mood]);
     if (o.asking) {
       this.text('點餐', b.x + 46 * u, y + 0.5 * u, 15 * u, INK);
@@ -1251,8 +1370,14 @@ export class Overlay {
     const { c } = this;
     const { u } = f;
     const y = b.y + b.h / 2;
-    this.patience(b.x + 16 * u, y, 10 * u, call.left, MOOD[moodOf(call.left)]);
     const who = f.people.find((p) => p.seat === call.seat);
+    // 排隊的位子只放得下小圓泡泡：畫頭像（誰都可以就畫金幣）
+    if (b.w < BUBBLE.one * u - 1) {
+      const pic = who?.look ? facePic(who.look) : COIN;
+      this.chip(b, pic, call.left, MOOD[moodOf(call.left)], u);
+      return;
+    }
+    this.patience(b.x + 16 * u, y, 10 * u, call.left, MOOD[moodOf(call.left)]);
     const [x, r] = [b.x + 43 * u, 12 * u];
     if (who?.look) {
       c.save();
@@ -1484,6 +1609,7 @@ export class Overlay {
     return [
       ...[...this.now.values()].flatMap(({ box, head }) => [framed(box, BUBBLE.edge * u), faceOf(head, u)]),
       ...this.partySigns.map((s) => framed(s.box, BUBBLE.edge * u)),
+      ...this.promptBoxes.map((box) => framed(box, 2 * u)),
       ...(this.strip ? [this.strip] : []),
       ...hudBoxes(view.width, u, f.safe),
       ...(f.hold ? [f.hold] : []),

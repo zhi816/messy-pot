@@ -518,6 +518,8 @@ export interface LowWall {
   tall: number;
 }
 export const LOW_WALL = 0.6;
+/** 外帶窗台高度：比矮牆低，窗外客人的臉才露得出來 */
+export const SERVE_SILL = 0.3;
 export const LOW_WALLS: Readonly<Record<string, LowWall>> = {
   '1-2': { cols: [-1.5, 3], rows: [2.1, 7.5], tall: 2.25 },
   '1-6': { cols: [-1.5, 2], rows: [10.1, 15.5], tall: 2.25 },
@@ -544,6 +546,23 @@ export const OPENINGS: Readonly<Record<string, Opening>> = {
   '2-4': { cols: [8.2, 8.8], rows: [[0.5, 3.5]] },
 };
 
+/**
+ * 外帶窗口那一段牆，模型是整面高牆，窗外排隊的客人完全看不到（問題 86）。
+ * 載入時把這一段矮牆以上的部分切掉，改成一道窗台和兩根窗框。
+ * cols／rows 是地圖格座標；along 是牆的走向（x：後牆，z：側牆）。
+ */
+export interface ServeCut {
+  cols: readonly [number, number];
+  rows: readonly [number, number];
+  along: 'x' | 'z';
+}
+export const SERVE_CUTS: Readonly<Record<string, ServeCut>> = {
+  '2-2': { cols: [-1.4, -0.3], rows: [1.4, 8.6], along: 'z' },
+  '2-3': { cols: [0.3, 8.1], rows: [-1.3, -0.38], along: 'x' },
+  '2-4': { cols: [7, 14.4], rows: [-1.3, -0.38], along: 'x' },
+  '2-6': { cols: [-1.4, -0.3], rows: [9.5, 15.2], along: 'z' },
+};
+
 /** 一個頂點：位置、法線、顏色、亮度 */
 type Vertex = number[];
 const vertexOf = (s: Shape, v: number): Vertex => [
@@ -559,14 +578,14 @@ const vertexOf = (s: Shape, v: number): Vertex => [
   s.g?.[v] ?? 0,
 ];
 
-/** 只留多邊形在 z = at 某一側的部分 */
-function clip(poly: readonly Vertex[], at: number, side: 1 | -1): Vertex[] {
+/** 只留多邊形在某一軸（0＝x、1＝y、2＝z，預設 z）= at 某一側的部分 */
+function clip(poly: readonly Vertex[], at: number, side: 1 | -1, axis: 0 | 1 | 2 = 2): Vertex[] {
   const out: Vertex[] = [];
   for (let k = 0; k < poly.length; k++) {
     const a = poly[k]!;
     const b = poly[(k + 1) % poly.length]!;
-    const da = (a[2]! - at) * side;
-    const db = (b[2]! - at) * side;
+    const da = (a[axis]! - at) * side;
+    const db = (b[axis]! - at) * side;
     if (da >= 0) out.push(a);
     if (da >= 0 !== db >= 0) {
       const t = da / (da - db);
@@ -642,6 +661,83 @@ function opened(shape: Shape, opening: Opening, w: number, h: number): Shape {
     }
     return polys.flatMap((poly) => poly.slice(2).map((v, k) => [poly[0]!, poly[k + 1]!, v]));
   });
+}
+
+/**
+ * 窗口範圍裡比矮牆高的幾何整塊切掉，跨在邊界上的外面那段留著。
+ * reach：往店內多清幾格，掛在窗口上方的鍋架、吊燈在牆面前面一點。
+ */
+export function carved(shape: Shape, cut: ServeCut, w: number, h: number, reach = 0): Shape {
+  const [c0, c1] = cut.cols;
+  const [r0, r1] = cut.rows;
+  return boxCut(
+    shape,
+    cut.along === 'z' ? [c0, c1 + reach] : [c0, c1],
+    cut.along === 'x' ? [r0, r1 + reach] : [r0, r1],
+    SERVE_SILL,
+    w,
+    h,
+  );
+}
+
+/** 把 cols × rows 範圍裡高於 floor 的部分切掉 */
+function boxCut(
+  shape: Shape,
+  cols: readonly [number, number],
+  rows: readonly [number, number],
+  floor: number,
+  w: number,
+  h: number,
+): Shape {
+  const [x0, x1] = [worldX(w, cols[0]), worldX(w, cols[1])];
+  const [z0, z1] = [worldZ(h, rows[0]), worldZ(h, rows[1])];
+  return rebuilt(shape, (tri) => {
+    const out = (axis: 0 | 2, lo: number, hi: number) =>
+      tri.every((v) => shape.p[v * 3 + axis]! <= lo) || tri.every((v) => shape.p[v * 3 + axis]! >= hi);
+    const low = tri.every((v) => shape.p[v * 3 + 1]! <= floor + 0.001);
+    if (low || out(0, x0, x1) || out(2, z0, z1)) return [tri];
+    let rest = tri.map((v) => vertexOf(shape, v));
+    const keep: Vertex[][] = [];
+    const take = (at: number, side: 1 | -1, axis: 0 | 1 | 2) => {
+      keep.push(clip(rest, at, side === 1 ? -1 : 1, axis));
+      rest = clip(rest, at, side, axis);
+    };
+    take(x0, 1, 0);
+    take(x1, -1, 0);
+    take(z0, 1, 2);
+    take(z1, -1, 2);
+    keep.push(clip(rest, floor, -1, 1));
+    return keep
+      .filter((q) => q.length >= 3)
+      .flatMap((poly) => poly.slice(2).map((v, k) => [poly[0]!, poly[k + 1]!, v]));
+  });
+}
+
+/** 切開的牆上放一道窗台和兩根窗框，看起來就是外帶窗口 */
+export function serveFrame(cut: ServeCut, w: number, h: number): Shape {
+  const [x0, x1] = [worldX(w, cut.cols[0]), worldX(w, cut.cols[1])];
+  const [z0, z1] = [worldZ(h, cut.rows[0]), worldZ(h, cut.rows[1])];
+  const wood = '#b9793f';
+  const cream = '#f4e3bd';
+  const post = (x: number, z: number) =>
+    fuse(
+      put(box(0.14, 1.1, 0.14, 0.03, wood), { x, y: 0.55, z }),
+      put(box(0.2, 0.09, 0.2, 0.04, cream), { x, y: 1.14, z }),
+    );
+  if (cut.along === 'x') {
+    const z = z1 - 0.14;
+    return fuse(
+      put(box(x1 - x0, 0.08, 0.22, 0.03, wood), { x: (x0 + x1) / 2, y: SERVE_SILL + 0.02, z }),
+      post(x0, z),
+      post(x1, z),
+    );
+  }
+  const x = x1 - 0.14;
+  return fuse(
+    put(box(0.22, 0.08, z1 - z0, 0.03, wood), { x, y: SERVE_SILL + 0.02, z: (z0 + z1) / 2 }),
+    post(x, z0),
+    post(x, z1),
+  );
 }
 
 export class Theme {
@@ -911,10 +1007,23 @@ export class Theme {
       const gap = OPENINGS[id];
       const open = (part: Shape): Shape => (gap ? opened(part, gap, w, h) : part);
       const cut = (part: Shape): Shape => (low ? lowered(open(part), low, w, h) : open(part));
+      const hatch = SERVE_CUTS[id];
+      // 牆上掛的東西往店內多清半格；檯面和機器在 still，只清牆那一條
+      const serve = (part: Shape, reach = 0): Shape => (hatch ? carved(part, hatch, w, h, reach) : part);
+      const fixed = serve(open(fuse(...still)));
+      const walls = serve(cut(shop.get(`${z.node}_walls`)), 0.4);
+      // 窗台只放在畫得到那一段牆的區
+      const [ox, oy, rw, rh] = own;
+      const framed =
+        hatch &&
+        hatch.cols[1] > ox - 0.5 &&
+        hatch.cols[0] < ox + rw - 0.5 &&
+        hatch.rows[1] > oy - 0.5 &&
+        hatch.rows[0] < oy + rh - 0.5;
       return {
-        still: open(fuse(...still)),
-        walls: cut(shop.get(`${z.node}_walls`)),
-        glass: cut(shop.get(`${z.node}_glass`)),
+        still: framed ? fuse(fixed, serveFrame(hatch, w, h)) : fixed,
+        walls,
+        glass: serve(cut(shop.get(`${z.node}_glass`)), 0.4),
         shade: fade
           ? {
               p: fade.p,

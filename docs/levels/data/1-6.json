@@ -46,10 +46,10 @@
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 32, "orders": 8, "fullScore": 425, "stars": [15, 155, 410]},
-      "2": {"intervalSec": 24, "orders": 10, "fullScore": 690, "stars": [145, 305, 650]},
-      "3": {"intervalSec": 16, "orders": 15, "fullScore": 935, "stars": [260, 425, 665]},
-      "4": {"intervalSec": 10, "orders": 24, "fullScore": 1150, "stars": [265, 625, 1040]}
+      "1": {"intervalSec": 32, "orders": 8, "fullScore": 425, "stars": [15, 120, 405]},
+      "2": {"intervalSec": 24, "orders": 10, "fullScore": 690, "stars": [110, 280, 650]},
+      "3": {"intervalSec": 16, "orders": 15, "fullScore": 935, "stars": [190, 395, 665]},
+      "4": {"intervalSec": 10, "orders": 24, "fullScore": 1150, "stars": [245, 550, 970]}
     },
     "workSec": {"winter-melon-tea": 11.61, "wonton-soup": 58.839, "cucumber-salad": 52.563, "dry-noodles": 60.41, "braised-pork-bowl": 54.715, "century-egg-tofu": 52.563, "beef-noodles": 73.429},
     "patienceSec": [130, 130, 130, 130, 130, 130]

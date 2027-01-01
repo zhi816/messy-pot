@@ -27,10 +27,9 @@ const rows: Row[] = table
   }));
 
 describe('回歸防線對照表（docs/REGRESSION.md）', () => {
-  it('問題 1–84、87、88 每個編號都登記一次，不漏不重', () => {
+  it('問題 1–89 每個編號都登記一次，不漏不重', () => {
     const ids = rows.map((r) => r.id).sort((a, b) => a - b);
-    // 85、86 是別的分支用掉的編號，合併時補進來
-    expect(ids).toEqual([...Array.from({ length: 84 }, (_, i) => i + 1), 87, 88]);
+    expect(ids).toEqual(Array.from({ length: 89 }, (_, i) => i + 1));
   });
 
   it('登記的防復發測試檔都真的存在', () => {

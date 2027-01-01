@@ -3,7 +3,7 @@ import { type Box, cover, freest, type Placed, type Side } from './bubbles.ts';
 import { cellPixels, type Point, project, railHeight, TILE, TOP, type View, worldX, worldZ } from './view.ts';
 
 /** 名牌多高（還沒乘介面倍率） */
-const TAG_H = 15;
+export const TAG_H = 15;
 /** 名牌的人：站在哪裡、名牌多寬（像素） */
 export interface Tagged {
   seat: number;

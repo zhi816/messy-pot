@@ -1,7 +1,9 @@
+import { TICK_HZ } from '../../../shared/config.ts';
 import type { Json } from '../../../shared/entities.ts';
 import { cellOf, cellX, cellY, type Grid, walkable } from '../../../shared/grid.ts';
 import {
   diningPath,
+  GUEST_WALK_SPEED,
   guestPathFromCellToChair,
   guestPathToChair,
   guestPathToStand,
@@ -164,6 +166,17 @@ export function standFacingYaw(map: LevelMap, point: Point2): number {
   return Math.atan2(tx - point[0], ty - point[1]);
 }
 
+/**
+ * 外帶排隊的朝向（問題 86）：站在鏡頭這一側的客人如果面向窗口，只看得到後腦勺，
+ * 改成轉 45 度朝隊伍前面，看得到臉。其他位置照舊面向窗口。
+ */
+export function queueYaw(map: LevelMap, point: Point2): number {
+  const dist = (s: Station) => Math.hypot(s.x - point[0], s.y - point[1]);
+  const window = map.stations.filter((s) => s.kind === 'serve').sort((a, b) => dist(a) - dist(b))[0];
+  if (!window || window.y > point[1] - 0.5) return standFacingYaw(map, point);
+  return (window.x > point[0] + 0.25 ? 1 : -1) * 0.25 * Math.PI;
+}
+
 interface ActiveWalk {
   id: number;
   at?: string;
@@ -291,7 +304,8 @@ export class GuestTracker {
       if (st) return seatFacingYaw(this.map, st);
     }
     if (stand !== undefined && this.level.stand?.[stand]) {
-      return standFacingYaw(this.map, this.level.stand[stand]!);
+      const point = this.level.stand[stand]!;
+      return this.level.window ? queueYaw(this.map, point) : standFacingYaw(this.map, point);
     }
     return 0;
   }
@@ -555,12 +569,33 @@ export class GuestTracker {
       const prev = this.counterOccupants.get(id);
       const path = prev?.stand === info.stand ? prev.path : this.pathFor(undefined, info.stand);
       const end = path[path.length - 1];
-      const x = end ? end[0] : (prev?.x ?? 0);
-      const y = end ? end[1] : (prev?.y ?? 0);
+      let x = end ? end[0] : (prev?.x ?? 0);
+      let y = end ? end[1] : (prev?.y ?? 0);
       const faceYaw = prev?.stand === info.stand ? prev.faceYaw : this.faceFor(undefined, info.stand);
+      let yaw = faceYaw;
       const seed = info.explicit ? info.seed : (prev?.seed ?? info.seed);
+      // 排隊往前補：用走的移到新位置（問題 86）
+      let shuffling = false;
+      if (prev && !info.coming && this.prevTick !== null) {
+        const gap = Math.hypot(x - prev.x, y - prev.y);
+        const step = (Math.max(0, tick - this.prevTick) / TICK_HZ) * GUEST_WALK_SPEED;
+        if (gap > step + EPS) {
+          shuffling = true;
+          yaw = Math.atan2(x - prev.x, y - prev.y);
+          x = prev.x + ((x - prev.x) * step) / gap;
+          y = prev.y + ((y - prev.y) * step) / gap;
+        }
+      }
 
-      nextCounterOccupants.set(id, { id, seed, stand: info.stand, path, x, y, faceYaw });
+      nextCounterOccupants.set(id, {
+        id,
+        seed,
+        stand: info.stand,
+        path,
+        x,
+        y,
+        faceYaw,
+      });
 
       if (info.coming && path.length >= 2 && tick < openingWalkTicks(path)) {
         const pose = guestPoseOnPath(path, 0, openingWalkTicks(path), tick);
@@ -580,9 +615,9 @@ export class GuestTracker {
           seed,
           x,
           y,
-          yaw: faceYaw,
+          yaw,
           phase: 'seated',
-          moving: false,
+          moving: shuffling,
           stand: info.stand,
         });
       }
