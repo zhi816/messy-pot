@@ -9,7 +9,7 @@ import type {
 import { seatFacingYaw } from '../model/guests.ts';
 import { drawnRect } from '../model/screens.ts';
 import { facing } from '../model/seats.ts';
-import { PEOPLE, TOP, worldX, worldZ } from '../model/view.ts';
+import { PEOPLE, TILE, TOP, worldX, worldZ } from '../model/view.ts';
 import { type DollModel, type Gloss, jointed, painted } from './cast.ts';
 import type { Limb } from './chef-model.ts';
 import {
@@ -546,21 +546,112 @@ export const OPENINGS: Readonly<Record<string, Opening>> = {
   '2-4': { cols: [8.2, 8.8], rows: [[0.5, 3.5]] },
 };
 
+/** 牆上的一塊：沿牆（格）、離地（公尺）、垂直牆面（格）。零件的中心落在裡面就算這一塊的 */
+export interface Block {
+  at: readonly [number, number];
+  y: readonly [number, number];
+  deep: readonly [number, number];
+}
+
 /**
- * 外帶窗口那一段牆，模型是整面高牆，窗外排隊的客人完全看不到（問題 86）。
- * 載入時把這一段矮牆以上的部分切掉，改成一道窗台和兩根窗框。
- * cols／rows 是地圖格座標；along 是牆的走向（x：後牆，z：側牆）。
+ * 外帶窗口：模型的牆是整面高牆、舊的小窗太高太小，窗外排隊的客人看不到（問題 86）。
+ * 載入時在牆上開一個大窗（窗台到窗楣），窗楣以上的牆和裝飾照舊，切口用和牆同色的窗框收邊（問題 93）。
+ * cols／rows 是窗洞在地圖格上的範圍；along 是牆的走向（x：後牆，z：側牆）。
  */
 export interface ServeCut {
   cols: readonly [number, number];
   rows: readonly [number, number];
   along: 'x' | 'z';
+  /** 窗楣高度（公尺） */
+  lintel: number;
+  /** 窗框要不要在起點、終點立柱子（旁邊是門就不用） */
+  ends: readonly [boolean, boolean];
+  /** 整件拿掉：被大窗取代的舊小窗、擋住客人的擺設 */
+  remove: readonly Block[];
+  /** 整件往上移到窗楣上面：菜單板、鍋架、燈 */
+  lift: readonly Block[];
+  /** 牆的一部分但不是長牆（柱子、飾條）：和長牆一樣照窗洞切 */
+  split: readonly Block[];
 }
 export const SERVE_CUTS: Readonly<Record<string, ServeCut>> = {
-  '2-2': { cols: [-1.4, -0.3], rows: [1.4, 8.6], along: 'z' },
-  '2-3': { cols: [0.3, 8.1], rows: [-1.3, -0.38], along: 'x' },
-  '2-4': { cols: [7, 14.4], rows: [-1.3, -0.38], along: 'x' },
-  '2-6': { cols: [-1.4, -0.3], rows: [9.5, 15.2], along: 'z' },
+  '2-2': {
+    cols: [-1.45, -0.38],
+    rows: [1, 7.8],
+    along: 'z',
+    // 側牆的視線從比較高的地方穿過，窗楣再低就切到客人的頭
+    lintel: 1.9,
+    ends: [true, true],
+    // 原本的格子窗併進大窗；壁燈和層架往店內凸，會擋到客人
+    remove: [
+      { at: [1, 3], y: [0.5, 1.7], deep: [-0.8, -0.35] },
+      { at: [3.4, 3.8], y: [1.25, 1.55], deep: [-0.6, 0] },
+      { at: [3.9, 5.7], y: [0.9, 1.6], deep: [-0.6, -0.15] },
+    ],
+    lift: [],
+    // 牆尾的柱子擋到最靠邊那位
+    split: [{ at: [7.35, 7.95], y: [0.5, 1.5], deep: [-0.8, -0.4] }],
+  },
+  '2-3': {
+    cols: [2.2, 7.66],
+    rows: [-1.45, -0.3],
+    along: 'x',
+    lintel: 1.5,
+    // 右邊緊鄰大門
+    ends: [true, false],
+    remove: [
+      // 原本的兩扇小窗（含窗台和雨棚）
+      { at: [3.1, 6.25], y: [-0.1, 1.45], deep: [-0.8, -0.1] },
+      // 騎樓那桶盆栽擋住第五位客人
+      { at: [0.2, 1.2], y: [0.02, 0.8], deep: [-1.45, -0.5] },
+      // 左邊那盞燈籠垂在第三位客人前面
+      { at: [2.8, 3.2], y: [1.2, 2.3], deep: [-0.3, 0.2] },
+    ],
+    lift: [
+      { at: [2.8, 3.16], y: [1, 1.42], deep: [-0.6, -0.4] },
+      { at: [6.4, 7.6], y: [0.95, 1.56], deep: [-0.6, -0.35] },
+    ],
+    split: [{ at: [2.2, 2.6], y: [0.6, 0.75], deep: [-0.8, 0.5] }],
+  },
+  '2-4': {
+    cols: [7.3, 14.15],
+    rows: [-1.45, -0.38],
+    along: 'x',
+    lintel: 1.6,
+    ends: [true, true],
+    remove: [],
+    lift: [
+      // 菜單板、鍋架、吊燈
+      { at: [6.8, 8.1], y: [0.9, 1.6], deep: [-0.6, -0.3] },
+      { at: [10.4, 13.75], y: [0.95, 1.55], deep: [-0.6, -0.2] },
+      { at: [9.8, 10.2], y: [1.38, 1.75], deep: [-0.6, 0.2] },
+    ],
+    // 牆腳的磁磚飾條
+    split: [{ at: [12.4, 14.6], y: [0.5, 0.75], deep: [-0.5, -0.38] }],
+  },
+  '2-6': {
+    // 從大門右邊開始，門整個留著
+    cols: [-1.45, -0.38],
+    rows: [10.65, 14.8],
+    along: 'z',
+    lintel: 1.9,
+    // 左邊就是大門的門框，右邊開到牆尾
+    ends: [false, false],
+    remove: [
+      // 原本的取餐小窗、雨棚、窗外的長花盆
+      { at: [11.3, 13.7], y: [0.2, 1.5], deep: [-0.8, -0.44] },
+      { at: [11.2, 13.8], y: [1.3, 1.8], deep: [-0.5, 0.1] },
+      { at: [11.5, 13.6], y: [-0.1, 0.6], deep: [-1.5, -0.75] },
+      // 門簾會蓋到站在門口那位的臉
+      { at: [9.4, 10.7], y: [1.1, 1.42], deep: [-0.55, -0.4] },
+    ],
+    lift: [
+      // 壁燈、菜單紙條
+      { at: [11, 11.45], y: [1.3, 1.55], deep: [-0.6, 0] },
+      { at: [13.6, 14.15], y: [1, 1.45], deep: [-0.6, -0.4] },
+    ],
+    // 牆尾的柱子擋到最靠邊那位
+    split: [{ at: [14.3, 14.9], y: [0.5, 1.5], deep: [-0.8, -0.4] }],
+  },
 };
 
 /** 一個頂點：位置、法線、顏色、亮度 */
@@ -663,39 +754,112 @@ function opened(shape: Shape, opening: Opening, w: number, h: number): Shape {
   });
 }
 
-/**
- * 窗口範圍裡比矮牆高的幾何整塊切掉，跨在邊界上的外面那段留著。
- * reach：往店內多清幾格，掛在窗口上方的鍋架、吊燈在牆面前面一點。
- */
-export function carved(shape: Shape, cut: ServeCut, w: number, h: number, reach = 0): Shape {
-  const [c0, c1] = cut.cols;
-  const [r0, r1] = cut.rows;
-  return boxCut(
-    shape,
-    cut.along === 'z' ? [c0, c1 + reach] : [c0, c1],
-    cut.along === 'x' ? [r0, r1 + reach] : [r0, r1],
-    SERVE_SILL,
-    w,
-    h,
-  );
+/** 沿牆不超過這麼多格的是一件東西（窗、門、招牌、盆栽），不是牆 */
+const PIECE = 2.5;
+
+interface Extent {
+  x: [number, number];
+  z: [number, number];
+  y: [number, number];
 }
 
-/** 把 cols × rows 範圍裡高於 floor 的部分切掉 */
+/** 每個三角形屬於哪一件（頂點位置相同的算連在一起），和那一件的範圍 */
+function pieces(shape: Shape): (vertex: number) => Extent {
+  const parent = Array.from({ length: shape.p.length / 3 }, (_, i) => i);
+  const find = (i: number): number => {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!;
+    return i;
+  };
+  const at = new Map<string, number>();
+  for (let v = 0; v < parent.length; v++) {
+    const key = `${shape.p[v * 3]!.toFixed(3)},${shape.p[v * 3 + 1]!.toFixed(3)},${shape.p[v * 3 + 2]!.toFixed(3)}`;
+    const same = at.get(key);
+    if (same === undefined) at.set(key, v);
+    else parent[find(v)] = find(same);
+  }
+  for (let k = 0; k < shape.i.length; k += 3) {
+    parent[find(shape.i[k + 1]!)] = find(shape.i[k]!);
+    parent[find(shape.i[k + 2]!)] = find(shape.i[k]!);
+  }
+  const boxes = new Map<number, Extent>();
+  for (const v of shape.i) {
+    const [x, y, z] = [shape.p[v * 3]!, shape.p[v * 3 + 1]!, shape.p[v * 3 + 2]!];
+    const box = boxes.get(find(v));
+    if (!box) boxes.set(find(v), { x: [x, x], y: [y, y], z: [z, z] });
+    else {
+      box.y = [Math.min(box.y[0], y), Math.max(box.y[1], y)];
+      box.x = [Math.min(box.x[0], x), Math.max(box.x[1], x)];
+      box.z = [Math.min(box.z[0], z), Math.max(box.z[1], z)];
+    }
+  }
+  return (vertex) => boxes.get(find(vertex))!;
+}
+
+/**
+ * 在牆上開外帶窗口。長牆（和貼地的牆裙直板）把窗洞那一塊切掉，窗台以下、窗楣以上留著；
+ * 其他一件一件的東西不切：在 remove 裡的整件拿掉，在 lift 裡的整件往上移，其餘照舊（問題 93）。
+ */
+export function carved(shape: Shape, cut: ServeCut, w: number, h: number): Shape {
+  const alongX = cut.along === 'x';
+  const of = pieces(shape);
+  /** 世界座標換回地圖格 */
+  const col = (x: number) => x / TILE + (w - 1) / 2;
+  const row = (z: number) => z / TILE + (h - 1) / 2;
+  const far = alongX ? cut.rows[1] : cut.cols[1];
+  /** 'cut' 照窗洞切；'keep' 不動；'drop' 整件拿掉；數字＝整件往上移幾公尺 */
+  const fate = (vertex: number): 'cut' | 'keep' | 'drop' | number => {
+    const box = of(vertex);
+    const xs: [number, number] = [col(box.x[0]), col(box.x[1])];
+    const zs: [number, number] = [row(box.z[0]), row(box.z[1])];
+    const [along, deep] = alongX ? [xs, zs] : [zs, xs];
+    if (along[1] - along[0] > PIECE) return 'cut';
+    const center = [(along[0] + along[1]) / 2, (box.y[0] + box.y[1]) / 2, (deep[0] + deep[1]) / 2] as const;
+    const inside = (b: Block) =>
+      [b.at, b.y, b.deep].every(([lo, hi], k) => center[k]! >= lo && center[k]! <= hi);
+    if (cut.remove.some(inside)) return 'drop';
+    if (cut.split.some(inside)) return 'cut';
+    const up = cut.lift.find(inside);
+    if (up) return cut.lintel + 0.05 - up.y[0];
+    // 牆裙的一片片直板也是牆
+    return along[1] - along[0] < 0.3 && box.y[0] < 0.1 && deep[1] <= far ? 'cut' : 'keep';
+  };
+  const walls = boxCut(shape, cut.cols, cut.rows, SERVE_SILL, cut.lintel, w, h, (v) => fate(v) === 'cut');
+  // 整件處理的。rebuilt 保留原本的頂點編號
+  return rebuilt(walls, (tri) => {
+    const what = tri[0]! < shape.p.length / 3 ? fate(tri[0]!) : 'cut';
+    if (what === 'cut' || what === 'keep') return [tri];
+    if (what === 'drop') return [];
+    return [
+      tri.map((v) => {
+        const to = vertexOf(walls, v);
+        to[1] = to[1]! + what;
+        return to;
+      }),
+    ];
+  });
+}
+
+/** 把 cols × rows 範圍裡高度在 floor 到 ceil 之間的部分切掉 */
 function boxCut(
   shape: Shape,
   cols: readonly [number, number],
   rows: readonly [number, number],
   floor: number,
+  ceil: number,
   w: number,
   h: number,
+  only: (vertex: number) => boolean,
 ): Shape {
   const [x0, x1] = [worldX(w, cols[0]), worldX(w, cols[1])];
   const [z0, z1] = [worldZ(h, rows[0]), worldZ(h, rows[1])];
   return rebuilt(shape, (tri) => {
-    const out = (axis: 0 | 2, lo: number, hi: number) =>
-      tri.every((v) => shape.p[v * 3 + axis]! <= lo) || tri.every((v) => shape.p[v * 3 + axis]! >= hi);
-    const low = tri.every((v) => shape.p[v * 3 + 1]! <= floor + 0.001);
-    if (low || out(0, x0, x1) || out(2, z0, z1)) return [tri];
+    const out = (axis: 0 | 1 | 2, lo: number, hi: number) =>
+      tri.every((v) => shape.p[v * 3 + axis]! <= lo + 0.001) ||
+      tri.every((v) => shape.p[v * 3 + axis]! >= hi - 0.001);
+    const clear =
+      tri.every((v) => shape.p[v * 3 + 1]! <= floor + 0.001) ||
+      tri.every((v) => shape.p[v * 3 + 1]! >= ceil - 0.001);
+    if (!only(tri[0]!) || clear || out(0, x0, x1) || out(2, z0, z1)) return [tri];
     let rest = tri.map((v) => vertexOf(shape, v));
     const keep: Vertex[][] = [];
     const take = (at: number, side: 1 | -1, axis: 0 | 1 | 2) => {
@@ -706,37 +870,71 @@ function boxCut(
     take(x1, -1, 0);
     take(z0, 1, 2);
     take(z1, -1, 2);
-    keep.push(clip(rest, floor, -1, 1));
+    keep.push(clip(rest, floor, -1, 1), clip(rest, ceil, 1, 1));
     return keep
       .filter((q) => q.length >= 3)
       .flatMap((poly) => poly.slice(2).map((v, k) => [poly[0]!, poly[k + 1]!, v]));
   });
 }
 
-/** 切開的牆上放一道窗台和兩根窗框，看起來就是外帶窗口 */
-export function serveFrame(cut: ServeCut, w: number, h: number): Shape {
-  const [x0, x1] = [worldX(w, cut.cols[0]), worldX(w, cut.cols[1])];
-  const [z0, z1] = [worldZ(h, cut.rows[0]), worldZ(h, cut.rows[1])];
-  const wood = '#b9793f';
-  const cream = '#f4e3bd';
-  const post = (x: number, z: number) =>
-    fuse(
-      put(box(0.14, 1.1, 0.14, 0.03, wood), { x, y: 0.55, z }),
-      put(box(0.2, 0.09, 0.2, 0.04, cream), { x, y: 1.14, z }),
+/** 後牆、側牆的中線在地圖外多遠（格），和牆多厚（公尺） */
+const WALL_AT = -0.62;
+const WALL_THICK = 0.24;
+
+/**
+ * 外帶大窗的窗框：木窗台、和牆同樣配色的兩側柱子、木窗楣和下面一排短短的條紋布（問題 93）。
+ * paint：這間店的色票
+ */
+export function serveFrame(cut: ServeCut, w: number, h: number, paint: Readonly<Colors>): Shape {
+  const color = (key: string, other: string) => paint[key] ?? other;
+  const wood = color('wood', '#b9793f');
+  const trim = color('trim', '#f4e3bd');
+  const red = color('red', '#c4563d');
+  const wain = color('wain', wood);
+  const wall = color('wall', trim);
+  const cap = color('cap', wood);
+  const along = cut.along === 'x' ? cut.cols : cut.rows;
+  const [a0, a1] = along.map((c) => (cut.along === 'x' ? worldX(w, c) : worldZ(h, c))) as [number, number];
+  // 側牆只有地圖左邊（col 0 外面），後牆只有上面（row 0 外面）
+  const mid = cut.along === 'x' ? worldZ(h, WALL_AT) : worldX(w, WALL_AT);
+  /** 沿牆 a、離地 y、往店內 d 公尺的一塊 */
+  const slab = (a: number, y: number, d: number, long: number, tall: number, deep: number, hex: string) =>
+    put(
+      cut.along === 'x' ? box(long, tall, deep, 0.015, hex) : box(deep, tall, long, 0.015, hex),
+      cut.along === 'x' ? { x: a, y, z: mid + d } : { x: mid + d, y, z: a },
     );
-  if (cut.along === 'x') {
-    const z = z1 - 0.14;
-    return fuse(
-      put(box(x1 - x0, 0.08, 0.22, 0.03, wood), { x: (x0 + x1) / 2, y: SERVE_SILL + 0.02, z }),
-      post(x0, z),
-      post(x1, z),
-    );
-  }
-  const x = x1 - 0.14;
+  /** 窗洞某一端往外立一根柱子 */
+  const jamb = (edge: number, side: 1 | -1): Shape[] => {
+    const a = edge + side * 0.06;
+    const band = (lo: number, hi: number, hex: string, more = 0) =>
+      slab(a, (lo + hi) / 2, 0, 0.12 + more, hi - lo, WALL_THICK + more, hex);
+    return [
+      band(0, 0.12, cap, 0.03),
+      band(0.12, 0.6, wain),
+      band(0.6, 0.66, red, 0.012),
+      band(0.66, cut.lintel, wall),
+    ];
+  };
+  const [long, center] = [a1 - a0, (a0 + a1) / 2];
+  const strips = Math.max(2, Math.round(long / 0.18));
+  const inner = WALL_THICK / 2;
   return fuse(
-    put(box(0.22, 0.08, z1 - z0, 0.03, wood), { x, y: SERVE_SILL + 0.02, z: (z0 + z1) / 2 }),
-    post(x, z0),
-    post(x, z1),
+    slab(center, SERVE_SILL, 0.1, long, 0.05, WALL_THICK + 0.04, wood),
+    // 窗楣
+    slab(center, cut.lintel + 0.04, 0.02, long + 0.24, 0.08, WALL_THICK + 0.06, cap),
+    ...Array.from({ length: strips }, (_, k) =>
+      slab(
+        a0 + ((k + 0.5) * long) / strips,
+        cut.lintel - 0.04,
+        inner + 0.01,
+        long / strips,
+        0.08,
+        0.025,
+        k % 2 ? trim : red,
+      ),
+    ),
+    ...(cut.ends[0] ? jamb(a0, -1) : []),
+    ...(cut.ends[1] ? jamb(a1, 1) : []),
   );
 }
 
@@ -1008,10 +1206,10 @@ export class Theme {
       const open = (part: Shape): Shape => (gap ? opened(part, gap, w, h) : part);
       const cut = (part: Shape): Shape => (low ? lowered(open(part), low, w, h) : open(part));
       const hatch = SERVE_CUTS[id];
-      // 牆上掛的東西往店內多清半格；檯面和機器在 still，只清牆那一條
-      const serve = (part: Shape, reach = 0): Shape => (hatch ? carved(part, hatch, w, h, reach) : part);
+      // 外帶窗口（問題 93）：檯面和機器在店內，不在窗洞那一塊裡
+      const serve = (part: Shape): Shape => (hatch ? carved(part, hatch, w, h) : part);
       const fixed = serve(open(fuse(...still)));
-      const walls = serve(cut(shop.get(`${z.node}_walls`)), 0.4);
+      const walls = serve(cut(shop.get(`${z.node}_walls`)));
       // 窗台只放在畫得到那一段牆的區
       const [ox, oy, rw, rh] = own;
       const framed =
@@ -1021,9 +1219,11 @@ export class Theme {
         hatch.rows[1] > oy - 0.5 &&
         hatch.rows[0] < oy + rh - 0.5;
       return {
-        still: framed ? fuse(fixed, serveFrame(hatch, w, h)) : fixed,
+        still: framed
+          ? fuse(fixed, serveFrame(hatch, w, h, { ...this.from.shop.book.palette, ...plan.palette }))
+          : fixed,
         walls,
-        glass: serve(cut(shop.get(`${z.node}_glass`)), 0.4),
+        glass: serve(cut(shop.get(`${z.node}_glass`))),
         shade: fade
           ? {
               p: fade.p,
