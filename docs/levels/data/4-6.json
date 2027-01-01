@@ -7,11 +7,11 @@
   "grid": [
     "#########E###",
     "#,,,,,,,,,,,#",
-    "#,h,,,h,,h,,#",
+    "#,h,,,h,h,,,#",
     "#,t,httttth,=",
     "#,h,,,h,h,,,L",
-    "D,,,,,,,,,,,I",
-    "D,,,hth,,hth#",
+    "D,,ht,,,,,,,I",
+    "D,,,h,,,,hth#",
     "=,,,,,,,,,,,T",
     "#..C=====W..#",
     "O...........=",
@@ -23,7 +23,7 @@
     "#1=1#2C2#3=T#"
   ],
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella", "4": "mushroom", "5": "bacon"},
-  "tables": [{"kind": "long", "at": [5, 3], "size": [5, 1]}, {"kind": "booth", "at": [10, 6], "size": [1, 1]}, {"kind": "booth", "at": [5, 6], "size": [1, 1]}, {"kind": "square", "at": [2, 3], "size": [1, 1]}],
+  "tables": [{"kind": "long", "at": [5, 3], "size": [5, 1]}, {"kind": "booth", "at": [10, 6], "size": [1, 1]}, {"kind": "booth", "at": [4, 5], "size": [1, 1]}, {"kind": "square", "at": [2, 3], "size": [1, 1]}],
   "spawns": [[3, 7], [8, 7], [3, 10], [9, 10]],
   "screens": [[0, 0, 13, 9], [0, 8, 13, 8]],
   "doors": [[1, 8], [2, 8], [10, 8], [11, 8]],
@@ -35,18 +35,18 @@
   "change": {"atSec": 120, "warnSec": 10, "orderCycle": [["bacon-cheese-salad"], ["margherita", "ice-cream"], ["bacon-pizza"]], "opens": [], "text": "換菜單：蘑菇披薩收掉，換成培根披薩、培根起司沙拉和冰淇淋"},
   "teaches": "總驗收：6 位的長桌先整桌一起到，半場換菜單，最後一波人潮",
   "size": [13, 16],
-  "loadAdjust": {"1": 0.459, "2": 0.764, "3": 0.765, "4": 0.767},
+  "loadAdjust": {"1": 0.456, "2": 0.76, "3": 0.757, "4": 0.762},
   "starTune": {"1": [0.353, 1.529, 2.35], "2": [0.333, 0.638, 0.99], "3": [0.35, 0.75, 1.15], "4": [0.349, 0.678, 1.05]},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 90.3, "orders": 2, "fullScore": 85, "stars": [30, 130, 200]},
+      "1": {"intervalSec": 90.2, "orders": 2, "fullScore": 85, "stars": [30, 130, 200]},
       "2": {"intervalSec": 30.1, "orders": 6, "fullScore": 345, "stars": [115, 220, 340]},
       "3": {"intervalSec": 22.6, "orders": 8, "fullScore": 500, "stars": [175, 375, 575]},
       "4": {"intervalSec": 19.3, "orders": 10, "fullScore": 730, "stars": [255, 495, 765]}
     },
-    "workSec": {"margherita": 50.445, "cola": 11.436, "mushroom-pizza": 61.007, "bacon-cheese-salad": 43.569, "ice-cream": 10.912, "bacon-pizza": 60.483},
-    "patienceSec": [100.9, 36.0, 120.0]
+    "workSec": {"margherita": 50.314, "cola": 11.305, "mushroom-pizza": 60.352, "bacon-cheese-salad": 43.438, "ice-cream": 10.781, "bacon-pizza": 59.829},
+    "patienceSec": [100.6, 36.0, 120.0]
   }
 }
