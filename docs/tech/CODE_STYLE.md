@@ -12,6 +12,7 @@
 | 某一關的設定 | `docs/levels/data/<關>.json` | 只有某幾關不一樣的事，寫成資料 |
 | 畫面的計算（位置、大小、要不要顯示） | `src/client/play/model/` | 不碰 DOM 和 Three.js，要有單元測試 |
 | 把計算結果畫出來 | `src/client/play/scene/`（3D）、`play/ui/`（介面） | 裡面不決定規則 |
+| 3D 上面那層 2D 畫布（泡泡、名牌、牌子） | `scene/overlay/` 依畫的東西分檔 | `scene/overlay.ts` 只排先後順序和接點擊 |
 | 模型和建模腳本 | `art/blender/`、`assets/glb/` | 店面照 [shop-modeling](../../.claude/skills/shop-modeling/SKILL.md) |
 | 只在開發時跑的工具 | `tools/`、`scripts/` | 不被遊戲匯入 |
 
@@ -20,7 +21,7 @@
 2. 有就用。差一點就加參數，原本呼叫的地方結果要一樣。
 3. 第二個地方要用到時，搬到共用檔，兩邊都改成呼叫它；不要複製一份。
 4. 同一個數字或名單只留一份。其他地方匯入它，不要再抄（需要同步的名單，寫一個會擋下不一致的測試，像 `tests/unit/play/shop-thumbs.test.ts`）。
-5. 大檔案（例如 `sim/game.ts`、`scene/overlay.ts`）不要再往裡面塞獨立的新功能：放進新檔，原檔只呼叫。拆舊內容照 [REFACTOR_PLAN](REFACTOR_PLAN.md)，不要順手拆。
+5. 大檔案（例如 `sim/game.ts`、`scene/play-view.ts`）不要再往裡面塞獨立的新功能：放進新檔，原檔只呼叫。拆舊內容照 [REFACTOR_PLAN](REFACTOR_PLAN.md)，不要順手拆。
 
 ## 3. 新增一關要改哪些地方
 照順序做。
