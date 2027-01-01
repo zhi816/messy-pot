@@ -52,6 +52,8 @@ export interface Book extends ColorBook {
   tables?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** 桌椅才有：每個場地的門 */
   doors?: Readonly<Record<string, DoorPlan>>;
+  /** 桌椅才有：每個節點的尺寸（公尺，[橫, 深, 高]）、佔幾格、哪個場地的 */
+  items?: Readonly<Record<string, { size: readonly number[]; tiles: readonly number[]; venue: string }>>;
 }
 interface DoorPlan {
   front: string;
@@ -1104,7 +1106,14 @@ export class Theme {
     const isFeast = Boolean(level.feast && tid === level.feast.table);
     const bigNode = this.from.tables?.book.tables?.[`${t.kind}:${tw}x${th}`]?.[this.plan.venue];
     const playerSeating = level.seating?.mode === 'player';
-    const needsCustom = !bigNode && (isFeast || playerSeating || t.kind === 'solo' || tw > 1 || th > 1);
+    // 這種桌子剛好有同場地、同大小的模型就用它（4-3 吧檯、4-5 長桌）
+    const node = this.from.dining.book.items?.[`table_${t.kind}`];
+    const fits =
+      node?.venue === this.plan.venue &&
+      node.tiles[0] === Math.max(tw, th) &&
+      node.tiles[1] === Math.min(tw, th);
+    const needsCustom =
+      !bigNode && (isFeast || playerSeating || t.kind === 'solo' || ((tw > 1 || th > 1) && !fits));
     const cloth = this.kit.palette(level.venue).pal.awning ?? '#ef6a52';
     const shape = needsCustom
       ? multiTableShape(t, isFeast ? '#b8252a' : cloth, playerSeating && !isFeast)
@@ -1115,6 +1124,8 @@ export class Theme {
       x: worldX(level.map[0]!.length, t.at[0] + (tw - 1) / 2),
       z: worldZ(level.map.length, t.at[1] + (th - 1) / 2),
       ry: !bigNode && !needsCustom && th > tw ? -Math.PI / 2 : 0,
+      // 模型比盤子擺放用的桌面窄（吧檯 0.60，桌面 0.67）就加寬到一樣，盤子不會超出桌緣
+      s: [1, 1, fits && !needsCustom ? Math.max(1, (Math.min(tw, th) * TILE - 0.08) / node.size[1]!) : 1],
     });
   }
 
