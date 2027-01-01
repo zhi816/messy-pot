@@ -3,6 +3,11 @@
 > 摘要：記錄每個版本的重要改動，格式依 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號依 [語意化版本](https://semver.org/lang/zh-TW/)。
 
 ## [Unreleased]
+### Added
+- 店面建模腳本和共用工具收進 `art/blender/`（來源和版本選擇見 [art/blender/README.md](art/blender/README.md)）；新增 `compare_live.py` 對照線上模型。不改任何 GLB 和遊戲程式
+- 新增做店面的做法（`.claude/skills/shop-modeling`）、[程式寫法](docs/tech/CODE_STYLE.md)、[重構清單](docs/tech/REFACTOR_PLAN.md)；更新 [3D 分工](docs/art/MODELLING_TEAM.md)
+- 做店 skill（`shop-modeling`）補上從地圖到接進遊戲的固定步驟、材質和顏色、接進遊戲後的檢查
+
 ### Changed
 - 補貨泡泡直接疊在食材箱上，不掛到走道上（問題 90）；空桌不再標座位數（問題 92）
 - 回歸測試盤點並補齊（只改測試和文件，遊戲不變）：原本抓不到接線錯誤的項目補上測試，對照表涵蓋問題 1–89、94、95；`late-budget` 伺服器測試的機器人會帶位了；瀏覽器測試在 macOS 偶爾開瀏覽器卡住已找到原因（App Nap）並修掉；新登記問題 94、95（隊友名字被蓋住，未修）
