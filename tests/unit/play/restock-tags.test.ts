@@ -178,26 +178,30 @@ describe('補貨檯和存量牌畫出是什麼食材（問題 82）', () => {
       }
     });
 
-    it.each(stocked.map((l) => [l.id, l] as const))('%s 泡泡不蓋住補貨檯上的箱子', (_id, level) => {
+    // 問題 90：泡泡不佔走道，直接疊在自己的箱子上；認得出是哪一箱
+    it.each(stocked.map((l) => [l.id, l] as const))('%s 泡泡在自己的箱子上，不掛到走道上', (_id, level) => {
       for (const { map, here, view, frames, u } of draw(level, width, height)) {
         const tags = frames.filter((f) => Math.abs(f.w - f.h) < 0.5 && f.h >= 18 * u);
-        for (const s of here.filter((s) => s.kind === 'supply')) {
-          const [x, z] = [worldX(map.grid.w, s.x), worldZ(map.grid.h, s.y)];
-          // 堆在墊板上的那一疊（不含墊板本身）
-          const corners = [-0.22, 0.22].flatMap((dx) =>
-            [TOP + 0.1, TOP + 0.34].flatMap((y) => [-0.2, 0.2].map((dz) => project(view, x + dx, y, z + dz))),
-          );
-          const xs = corners.map((c) => c.x);
-          const ys = corners.map((c) => c.y);
-          const goods = {
-            x: Math.min(...xs),
-            y: Math.min(...ys),
-            w: Math.max(...xs) - Math.min(...xs),
-            h: Math.max(...ys) - Math.min(...ys),
-          };
-          const hidden = Math.max(...tags.map((t) => cover(t, goods))) / (goods.w * goods.h);
-          expect(hidden, `${level.id} 補貨檯 (${s.x},${s.y})`).toBeLessThan(0.2);
-        }
+        const supplies = here.filter((s) => s.kind === 'supply');
+        const goods = supplies.map((s) =>
+          project(view, worldX(map.grid.w, s.x), TOP + 0.22, worldZ(map.grid.h, s.y)),
+        );
+        expect(tags).toHaveLength(supplies.length);
+        supplies.forEach((s, k) => {
+          const mine = goods[k]!;
+          const far = (t: Box) => Math.hypot(t.x + t.w / 2 - mine.x, t.y + t.h / 2 - mine.y);
+          const tag = [...tags].sort((a, b) => far(a) - far(b))[0]!;
+          const [cx, cy] = [tag.x + tag.w / 2, tag.y + tag.h / 2];
+          const where = `${level.id} 補貨檯 (${s.x},${s.y})`;
+          // 左右不偏出去：牌子和箱子同一直線
+          expect(Math.abs(cx - mine.x), where).toBeLessThan(tag.w * 0.5);
+          // 上面那一格是走道的，牌子不能掛在上面
+          const road = s.y > 0 && map.grid.walk[(s.y - 1) * map.grid.w + s.x];
+          if (road) expect(Math.abs(cy - mine.y), where).toBeLessThan(tag.h * 0.5);
+          // 自己的箱子比別人的近
+          for (const [j2, other] of goods.entries())
+            if (j2 !== k) expect(far(tag), where).toBeLessThan(Math.hypot(cx - other.x, cy - other.y));
+        });
       }
     });
   });

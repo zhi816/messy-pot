@@ -14,6 +14,7 @@ import {
   project,
   railHeight,
   SHOP_LEVELS,
+  TILE,
   worldX,
   worldZ,
 } from '../../../src/client/play/model/view.ts';
@@ -21,7 +22,13 @@ import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import { Cast, type DollBook } from '../../../src/client/play/scene/cast.ts';
 import { type FoodBook, Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
 import type { Shape } from '../../../src/client/play/scene/shape.ts';
-import { type Book, type ShopPlan, type Sources, Theme } from '../../../src/client/play/scene/theme-model.ts';
+import {
+  type Book,
+  SERVE_CUTS,
+  type ShopPlan,
+  type Sources,
+  Theme,
+} from '../../../src/client/play/scene/theme-model.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
 import { isSoon } from '../../../src/shared/levels/release.ts';
@@ -183,5 +190,45 @@ describe('站在店外的客人看得到（問題 87、88）', () => {
     }
     expect(seen).toBeGreaterThan(0);
     expect(problems).toEqual([]);
+  });
+});
+
+describe('外帶窗口切得完整（問題 93）', () => {
+  /** 模型裡有沒有頂點落在這一塊（col、row 是地圖格，y 是公尺） */
+  const has = (
+    shape: Shape,
+    [w, h]: readonly [number, number],
+    cols: readonly [number, number],
+    rows: readonly [number, number],
+    y: readonly [number, number],
+  ) => {
+    for (const v of shape.i) {
+      const col = shape.p[v * 3]! / TILE + (w - 1) / 2;
+      const row = shape.p[v * 3 + 2]! / TILE + (h - 1) / 2;
+      const up = shape.p[v * 3 + 1]!;
+      if (col >= cols[0] && col <= cols[1] && row >= rows[0] && row <= rows[1] && up >= y[0] && up <= y[1])
+        return true;
+    }
+    return false;
+  };
+
+  it('2-3：門和騎樓柱子整個留著，盆栽整個拿掉', async () => {
+    const level = LEVELS.find((l) => l.id === '2-3')!;
+    const { w, h } = parseLevel(level).grid;
+    const { model } = await shopOf('2-3');
+    const [zone] = model.zones;
+    const grid = [w, h] as const;
+    // 門：左右門框和門楣
+    expect(has(zone!.walls, grid, [7.7, 7.9], [-0.8, -0.35], [1.1, 1.5])).toBe(true);
+    expect(has(zone!.walls, grid, [9.1, 9.3], [-0.8, -0.35], [1.1, 1.5])).toBe(true);
+    // 騎樓柱子：柱腳到柱身
+    expect(has(zone!.walls, grid, [0.45, 0.9], [-0.45, 0], [0.04, 0.66])).toBe(true);
+    expect(has(zone!.walls, grid, [0.45, 0.9], [-0.45, 0], [1.6, 1.8])).toBe(true);
+    // 盆栽：一點都不剩
+    expect(has(zone!.still, grid, [0.25, 1.15], [-1.4, -0.55], [0.08, 0.8])).toBe(false);
+    // 窗洞裡清空，窗楣上面的牆還在
+    const { cols } = SERVE_CUTS['2-3']!;
+    expect(has(zone!.walls, grid, [cols[0] + 1, cols[1] - 0.2], [-0.8, -0.38], [0.8, 1.3])).toBe(false);
+    expect(has(zone!.walls, grid, [-0.8, 16], [-0.8, -0.38], [1.9, 2.4])).toBe(true);
   });
 });

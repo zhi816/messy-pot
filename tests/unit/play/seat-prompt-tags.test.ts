@@ -6,7 +6,7 @@ import { fitScreen, worldX, worldZ } from '../../../src/client/play/model/view.t
 import { Overlay } from '../../../src/client/play/scene/overlay.ts';
 import type { Json } from '../../../src/shared/entities.ts';
 import { cellOf } from '../../../src/shared/grid.ts';
-import { levelById } from '../../../src/shared/levels/index.ts';
+import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
 import { besideTable } from '../../../src/shared/sim/escort.ts';
 import type { HostGroupWire } from '../../../src/shared/sim/types.ts';
@@ -119,4 +119,46 @@ describe('帶位提示和隊友名牌（問題 85）', () => {
       expect(covered).toEqual([]);
     });
   }
+});
+
+describe('桌上不標座位數（問題 92）', () => {
+  beforeEach(() => {
+    vi.stubGlobal('document', { documentElement: {}, fonts: { addEventListener: () => {} } });
+    vi.stubGlobal('window', { devicePixelRatio: 1 });
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '#333333' }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('空桌的店面畫出來，沒有任何只有數字的牌子', () => {
+    const seating = LEVELS.filter((l) => l.seating?.mode === 'player');
+    expect(seating.length).toBeGreaterThan(0);
+    const numbers: string[] = [];
+    for (const level of seating) {
+      const map = parseLevel(level);
+      for (const rect of level.screens ?? [[0, 0, map.grid.w, map.grid.h] as const]) {
+        const words: string[] = [];
+        const seen = canvas();
+        const context = seen.getContext('2d') as unknown as Record<string, unknown>;
+        context.fillText = (text: string) => words.push(text);
+        const { world, local } = fitScreen(844, 390, 1.04, safe, [map.grid.w, map.grid.h], rect, [], false);
+        new Overlay(seen).draw({
+          dt: 0.016,
+          tick: 100,
+          view: world,
+          localView: local,
+          level,
+          map,
+          entities: new Map(),
+          people: [],
+          me: 0,
+          waits: false,
+          u: 1.04,
+          safe,
+          rect,
+        });
+        numbers.push(...words.filter((t) => /^\d+$/.test(t)).map((t) => `${level.id} ${t}`));
+      }
+    }
+    expect(numbers).toEqual([]);
+  });
 });
