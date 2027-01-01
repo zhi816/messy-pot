@@ -13,7 +13,7 @@ import {
   recipeOf,
   splitMix,
 } from '../../src/shared/recipes.ts';
-import { heatState, isReady, Menu } from '../../src/shared/sim/cooking.ts';
+import { cookTicks, heatState, isReady, Menu } from '../../src/shared/sim/cooking.ts';
 import { besideTable, nearHost, pickupCell, tableStandCell } from '../../src/shared/sim/escort.ts';
 import { BOX_PREFIX, isBoxPart } from '../../src/shared/sim/kitchen.ts';
 import {
@@ -62,6 +62,23 @@ export class Bot {
     const me = view.entities.get(`c${this.seat}`) as unknown as ChefWire | undefined;
     if (!me || me.g || me.j) return null;
     return new Turn(view, this.seat, me, this.menu).decide();
+  }
+
+  /** 帶位要走一趟，真人會挑時機：手是空的、自己是最近的空手廚師、鍋子沒有等著處理 */
+  private goodTimeToHost(view: BotView, me: ChefWire, [hx, hy]: readonly [number, number]): boolean {
+    if (me.h) return false;
+    const far = (c: ChefWire) => Math.hypot(c.x / Q - hx, c.y / Q - hy);
+    for (const [key, value] of view.entities) {
+      if (!/^c\d+$/.test(key) || key === `c${this.seat}`) continue;
+      const mate = value as unknown as ChefWire;
+      if (!mate.h && !mate.g && !mate.j && far(mate) < far(me)) return false;
+    }
+    return !view.map.stations.some((s) => {
+      if (s.kind !== 'stove' || s.item === 'pour') return false;
+      const st = view.entities.get(s.id) as unknown as StationWire | undefined;
+      if (st?.fire === 1) return true;
+      return st?.cook?.k !== undefined && view.tick >= st.cook.k + cookTicks(s.item as Process);
+    });
   }
 
   /** 帶位關：挑最急的候位組與坐得下的最小乾淨空桌 */
@@ -142,6 +159,8 @@ export class Bot {
     for (const g of queue) {
       if (g.by !== undefined || !pick(g)) continue;
       const host = view.level.seating!.host![g.slot]!;
+      // 客人快走了就放下手邊的事去接；不急的照真人的做法挑時機
+      if ((g.d - view.tick) / g.n >= 0.35 && !this.goodTimeToHost(view, me, host)) continue;
       const cell = nearHost(here.x, here.y, host[0], host[1], 1) ? null : pickupCell(view.map, here, host);
       return { do: 'lead', gid: g.gid, on: true, cell };
     }
