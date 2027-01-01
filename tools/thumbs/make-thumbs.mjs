@@ -2,13 +2,13 @@
 // 用測試伺服器（tests/e2e/serve.mjs，鎖住的關卡也開）逐關進去，
 // 在今日菜單那一刻把介面藏起來，拍下新店面本身，縮成 webp 放進 assets/thumbs/。
 // 店面模型改了就重跑這一支：node tools/thumbs/make-thumbs.mjs
-// 只拍 SHOP_LEVELS（src/client/play/model/view.ts）裡的關卡。名單直接匯入那一份，不從原始碼裡抓：
+// 只拍 SHOP_LEVELS（src/client/play/shops.ts）裡的關卡。名單直接匯入那一份，不從原始碼裡抓：
 // 用正規表示式抓會漏掉展開（...）進去的關卡，1-x、2-x 就這樣漏拍過。
 // 只想看會拍哪幾關：node tools/thumbs/make-thumbs.mjs --list
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { SHOP_LEVELS } from '../../src/client/play/model/view.ts';
+import { SHOP_LEVELS } from '../../src/client/play/shops.ts';
 import { PLAYERS } from '../../tests/e2e/players.mjs';
 
 const PORT = 8797;
