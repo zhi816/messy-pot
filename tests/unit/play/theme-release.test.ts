@@ -309,3 +309,23 @@ describe('載入店面時套用模型修正（問題 50 的紅線框、窯底、
     vi.doUnmock(model);
   });
 });
+
+describe('有正式模型的多格桌用模型，不用暫時造型（問題 44）', () => {
+  // 暫時造型的範圍和模型一樣，上面那組量範圍的測試分不出來
+  it.each([
+    ['4-3', 'table_bar'],
+    ['4-5', 'table_long'],
+  ])('%s 用 %s，寬度蓋得住盤子', async (id, node) => {
+    const theme = await import('../../../src/client/play/scene/theme.ts');
+    const level = levelById(id)!;
+    const shop = (await theme.loadTheme(await makeBaseKit(), level))!;
+    const t = level.tables![0]!;
+    const { p } = shop.table(level, t, 0);
+    const parts = (await loadRealFile('dining/dining-lite.glb')).filter((part) => part.name === node);
+    expect(p.length).toBe(parts.reduce((sum, part) => sum + part.p.length, 0));
+    const narrow = t.size[1] > t.size[0] ? 0 : 2;
+    const v = p.filter((_, i) => i % 3 === narrow);
+    // 盤子照 model/plates.ts 的桌面擺：格子寬減 0.08
+    expect(Math.max(...v) - Math.min(...v)).toBeGreaterThan(Math.min(...t.size) * TILE - 0.081);
+  });
+});
