@@ -19,7 +19,16 @@ import {
 } from './bubbles.ts';
 import { holdKeep } from './hold.ts';
 import { maxPlateCount, seatPlateBounds } from './plates.ts';
-import { guestsBelow, isStand, type Place, placesOf, shifted, wholeMap } from './seats.ts';
+import {
+  curbsOf,
+  guestsBelow,
+  isStand,
+  type Place,
+  placesOf,
+  SCOOTER_TOP,
+  shifted,
+  wholeMap,
+} from './seats.ts';
 import {
   cellPixels,
   GUEST,
@@ -210,14 +219,22 @@ export const takeoutQueue = (level: LevelDef): boolean => Boolean(level.window?.
 /** 外帶牌子寬高（乘上介面倍率；「交這裡」那塊，scene/overlay.ts 的 drawWindows） */
 export const SIGN = { w: 40, h: 15, down: 0.34 } as const;
 
+/** 機器正中間留給手指的半徑（乘上介面倍率） */
+const BUTTON = 3;
+
 /**
  * 要讓玩家一直看得到的東西（問題 86，宇：「可以看得到那個窗口，也可以看得到客人」）：
- * 每個站位上客人的身體，和每個出餐口連同「外帶」牌子。任何泡泡都不蓋。
+ * 每個站位上客人的身體、路邊的機車（問題 89），和每個出餐口連同「外帶」牌子。任何泡泡都不蓋。
  */
 export function takeoutSights({ level, map, view, u, rect = wholeMap(map) }: Sight): Box[] {
-  if (!takeoutQueue(level)) return [];
-  const [ox, oy, w, h] = rect;
   const half = cellPixels(view) * 0.3;
+  const scooters = curbsOf(map, rect).map((p) => {
+    const top = project(view, p.x, SCOOTER_TOP, p.z);
+    const foot = project(view, p.x, 0, p.z + 0.3).y;
+    return { x: top.x - half, y: top.y, w: half * 2, h: foot - top.y };
+  });
+  if (!takeoutQueue(level)) return scooters;
+  const [ox, oy, w, h] = rect;
   const guests = placesOf(level, map, rect)
     .filter((p) => isStand(p.id))
     .map((p) => {
@@ -225,8 +242,16 @@ export function takeoutSights({ level, map, view, u, rect = wholeMap(map) }: Sig
       const foot = project(view, p.x, p.y, p.z).y;
       return { x: head.x - half, y: head.y, w: half * 2, h: foot - head.y };
     });
-  const windows = map.stations
-    .filter((s) => s.kind === 'serve' && s.x >= ox && s.x < ox + w && s.y >= oy && s.y < oy + h)
+  const shown = map.stations.filter((s) => s.x >= ox && s.x < ox + w && s.y >= oy && s.y < oy + h);
+  // 泡泡畫在最上層、點了算客人：機器和檯面的正中間要露出來，才點得到（問題 86 補測）
+  const buttons = shown
+    .filter((s) => !['serve', 'chair', 'table', 'entrance', 'door', 'belt'].includes(s.kind))
+    .map((s) => {
+      const c = project(view, worldX(w, s.x - ox), TOP, worldZ(h, s.y - oy));
+      return { x: c.x - BUTTON * u, y: c.y - BUTTON * u, w: BUTTON * 2 * u, h: BUTTON * 2 * u };
+    });
+  const windows = shown
+    .filter((s) => s.kind === 'serve')
     .flatMap((s) => {
       const [x, z] = [worldX(w, s.x - ox), worldZ(h, s.y - oy)];
       const sign = project(view, x, TOP, z + SIGN.down);
@@ -235,11 +260,14 @@ export function takeoutSights({ level, map, view, u, rect = wholeMap(map) }: Sig
         { x: sign.x - (SIGN.w / 2) * u, y: sign.y - (SIGN.h / 2) * u, w: SIGN.w * u, h: SIGN.h * u },
       ];
     });
-  return [...guests, ...windows];
+  return [...guests, ...scooters, ...windows, ...buttons];
 }
 
-const guestsIn = ({ level, map, rect, tall = 0 }: Sight): Place[] =>
-  placesOf(level, map, rect).map((p) => (isStand(p.id) ? p : { ...p, y: p.y + tall }));
+/** 會點單的位置：座位、外帶站位，加上路邊停靠格 */
+const guestsIn = ({ level, map, rect, tall = 0 }: Sight): Place[] => [
+  ...placesOf(level, map, rect).map((p) => (isStand(p.id) ? p : { ...p, y: p.y + tall })),
+  ...curbsOf(map, rect),
+];
 
 /**
  * 外帶窗口的客人臉要完全露出來：泡泡放頭上或旁邊（站位間隔兩、三格，旁邊放得下）。
@@ -254,10 +282,13 @@ export function asksOf(sight: Sight, places: readonly Place[] = guestsIn(sight))
   const w = Math.max(orderWidth(mostSlots(level)), level.service === 'counter' ? 0 : BUBBLE.ask) * u;
   const window = WINDOW_LEVELS.has(level.id);
   const queue = takeoutQueue(level);
+  // 機車一次點的樣數和內用不同（2-3 最多兩樣），照它自己的留位子
+  const curbs = new Set(curbsOf(sight.map, sight.rect).map((p) => p.id));
+  const curbWidth = Math.max(w, orderWidth(level.curb?.items[1] ?? 1) * u);
   return places.map((p) => ({
     id: p.id,
     ...headOf(view, p),
-    w: queue && isStand(p.id) ? CHIP * u : w,
+    w: curbs.has(p.id) ? curbWidth : queue && isStand(p.id) ? CHIP * u : w,
     h: BUBBLE.h * u,
     toward: p.toward,
     clear: window && isStand(p.id),

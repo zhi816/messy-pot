@@ -1,7 +1,7 @@
 import type { LevelDef, LevelMap, ScreenRect, Station } from '../../../shared/levels/types.ts';
 import type { Side } from './bubbles.ts';
 import { queueYaw, standFacingYaw } from './guests.ts';
-import { LEVEL_LOOK, type Look, TILE, worldX, worldZ } from './view.ts';
+import { GUEST, LEVEL_LOOK, type Look, TILE, worldX, worldZ } from './view.ts';
 
 /**
  * 客人在哪裡、菜放在哪裡。純計算，不碰 three.js。
@@ -112,6 +112,26 @@ export function placesOf(level: LevelDef, map: LevelMap, rect: ScreenRect = whol
 /** 站在地圖外的客人，出餐口在他的哪一邊 */
 const outer = (x: number, y: number, w: number, h: number): Side =>
   y < 0 ? 'below' : y > h - 1 ? 'above' : x < w / 2 ? 'right' : 'left';
+
+/** 停在路邊的機車多高（公尺，fixtures.ts 的 scooterShape） */
+export const SCOOTER_TOP = 0.62;
+
+/**
+ * 路邊停靠格：機車的點單泡泡指著車（問題 89）。只給泡泡用，這裡不畫客人；
+ * y 讓泡泡把車頂當成頭頂。廚師從右邊的騎樓交餐。
+ */
+export function curbsOf(map: LevelMap, [ox, oy, w, h]: ScreenRect = wholeMap(map)): Place[] {
+  return map.stations
+    .filter((s) => s.kind === 'curb' && s.x >= ox && s.x < ox + w && s.y >= oy && s.y < oy + h)
+    .map((s) => ({
+      id: s.id,
+      x: worldX(w, s.x - ox),
+      y: SCOOTER_TOP - GUEST.head,
+      z: worldZ(h, s.y - oy),
+      ry: 0,
+      toward: 'right',
+    }));
+}
 
 /** 站位滿了，新客人和等結帳的那位站在同一處：等結帳的往旁邊讓一點，兩張臉都看得到 */
 export function shifted(p: Place): Place {

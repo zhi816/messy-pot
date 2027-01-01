@@ -4,7 +4,7 @@ import { levelById } from '../../../shared/levels/index.ts';
 import type { LevelDef } from '../../../shared/levels/types.ts';
 import type { Look } from '../../../shared/look.ts';
 import type { GameEvent } from '../../../shared/protocol.ts';
-import type { ChefWire, OrderWire, StationWire } from '../../../shared/sim/types.ts';
+import type { ChefWire, StationWire } from '../../../shared/sim/types.ts';
 import { type GameAudio, KitchenCueTracker } from '../../audio/index.ts';
 import type { LinkState, Session } from '../../contract.ts';
 import { cameraSafe, holdBox, holdShape } from '../model/hold.ts';
@@ -25,7 +25,7 @@ import {
 import { hostGroupsOf, tableSeatInfos } from '../model/seating.ts';
 import { standsIn, wholeMap } from '../model/seats.ts';
 import { mayReveal, ShopLoader, type ShopState } from '../model/shop-load.ts';
-import { guestAt, guestStation, guestWins } from '../model/takeaway.ts';
+import { tapStation } from '../model/takeaway.ts';
 import {
   fitChefs,
   fitScreen,
@@ -285,17 +285,17 @@ export class Director {
     const { entities } = s.session;
     const shown = shownRect(this.layout, this.screenIndex, this.play.zoned);
     const under = tapInScreen(this.view, this.layout, this.screenIndex, at, shown);
-    if (!guestWins(under?.do === 'use' ? under.station.kind : undefined)) return false;
-    const key = this.overlay.hitBubble(at);
-    // 訂單泡泡的鍵是 o<id>；結帳泡泡是 pay，客人在 n
-    const wireKey = key === 'pay' ? 'n' : key?.startsWith('o') ? key : null;
-    const order = wireKey ? (entities.get(wireKey) as unknown as OrderWire | undefined) : undefined;
     const rect = this.layout.screens[this.screenIndex] ?? wholeMap(map);
-    const id = order
-      ? guestStation(s.level, map, order)
-      : key === null
-        ? guestAt(this.view, s.level, map, rect, entities, at)
-        : null;
+    const id = tapStation(
+      this.view,
+      s.level,
+      map,
+      rect,
+      entities,
+      at,
+      under?.do === 'use' ? under.station : undefined,
+      this.overlay.hitBubble(at),
+    );
     if (!id) return false;
     s.session.interact(id);
     return true;

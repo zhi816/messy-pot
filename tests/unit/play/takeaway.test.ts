@@ -1,23 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { planBubbles, type Sight, takeoutSights } from '../../../src/client/play/model/bubble-plan.ts';
-import { BUBBLE, CHIP, cover, framed } from '../../../src/client/play/model/bubbles.ts';
+import { type Box, BUBBLE, CHIP, cover, framed } from '../../../src/client/play/model/bubbles.ts';
 import { GuestTracker } from '../../../src/client/play/model/guests.ts';
 import { cameraSafe } from '../../../src/client/play/model/hold.ts';
+import { createScreenLayout, shownRect, tapInScreen } from '../../../src/client/play/model/screens.ts';
 import { placesOf, standId, standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
 import {
   fits,
   guestAt,
   guestStation,
   guestWins,
+  tapStation,
   windowSigns,
 } from '../../../src/client/play/model/takeaway.ts';
-import { fitScreen, project, SHOP_LEVELS, worldX, worldZ } from '../../../src/client/play/model/view.ts';
+import {
+  fitScreen,
+  type Point,
+  project,
+  SHOP_LEVELS,
+  TOP,
+  worldX,
+  worldZ,
+} from '../../../src/client/play/model/view.ts';
 import { box, put } from '../../../src/client/play/scene/shape.ts';
 import { carved, SERVE_CUTS, SERVE_SILL } from '../../../src/client/play/scene/theme-model.ts';
 import { TICK_HZ } from '../../../src/shared/config.ts';
 import type { Json } from '../../../src/shared/entities.ts';
 import { levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
+import type { Station } from '../../../src/shared/levels/types.ts';
 import { recipeOf } from '../../../src/shared/recipes.ts';
 import type { Item, OrderWire } from '../../../src/shared/sim/types.ts';
 import { play } from '../../helpers/play.ts';
@@ -37,16 +48,21 @@ const of = (id: string) => {
 /** 窗口在哪一區（2-5、2-6 有兩區） */
 const shopScreen = (id: string) => {
   const { level, map } = of(id);
+  const layout = createScreenLayout(level, map);
   const serve = map.stations.find((s) => s.kind === 'serve')!;
-  const home = level.screens?.find(
-    ([x, y, w, h]) => serve.x >= x && serve.x < x + w && serve.y >= y && serve.y < y + h,
+  const index = Math.max(
+    0,
+    layout.screens.findIndex(
+      ([x, y, w, h]) => serve.x >= x && serve.x < x + w && serve.y >= y && serve.y < y + h,
+    ),
   );
-  return home ?? wholeMap(map);
+  return { layout, index, rect: layout.screens[index] ?? wholeMap(map) };
 };
 
-const cameraFor = (id: string, width: number, height: number) => {
+/** 和遊戲一樣：world 接點擊，local 排泡泡（兩區的店兩個不同） */
+const camerasFor = (id: string, width: number, height: number) => {
   const { level, map } = of(id);
-  const rect = shopScreen(id);
+  const { rect } = shopScreen(id);
   const u = Math.min(1.8, Math.max(0.9, Math.min(width / 667, height / 375)));
   const safe = { top: 0, right: 0, bottom: 0, left: 0 };
   return fitScreen(
@@ -58,7 +74,16 @@ const cameraFor = (id: string, width: number, height: number) => {
     rect,
     standsIn(level, rect),
     SHOP_LEVELS.has(id),
-  ).world;
+  );
+};
+const cameraFor = (id: string, width: number, height: number) => camerasFor(id, width, height).world;
+
+const sightFor = (id: string, width: number, height: number): Sight => {
+  const { level, map } = of(id);
+  const u = Math.min(1.8, Math.max(0.9, Math.min(width / 667, height / 375)));
+  const safe = { top: 0, right: 0, bottom: 0, left: 0 };
+  const view = camerasFor(id, width, height).local;
+  return { level, map, view, u, safe, rect: shopScreen(id).rect };
 };
 
 const order = (extra: Partial<OrderWire>): OrderWire => ({
@@ -178,7 +203,7 @@ describe('點客人就走去他那裡（問題 86）', () => {
     for (const id of TAKEOUT) {
       const { level, map } = of(id);
       const view = cameraFor(id, width, height);
-      const rect = shopScreen(id);
+      const { rect } = shopScreen(id);
       for (const stand of [0, 1]) {
         const o = order({ stand });
         const want = guestStation(level, map, o);
@@ -265,11 +290,8 @@ describe('泡泡不蓋客人和窗口（問題 86 審查）', () => {
   for (const id of TAKEOUT)
     for (const [width, height] of SIZES)
       it(`${id} ${width}×${height} 全部站位和座位都有人`, () => {
-        const { level, map } = of(id);
-        const rect = shopScreen(id);
-        const u = Math.min(1.8, Math.max(0.9, Math.min(width / 667, height / 375)));
-        const safe = { top: 0, right: 0, bottom: 0, left: 0 };
-        const sight: Sight = { level, map, view: cameraFor(id, width, height), u, safe, rect };
+        const sight = sightFor(id, width, height);
+        const { u } = sight;
         const plan = planBubbles(sight);
         const sights = takeoutSights(sight);
         // 5 位客人加上出餐口和它的牌子
@@ -286,4 +308,121 @@ describe('泡泡不蓋客人和窗口（問題 86 審查）', () => {
         expect(takeout).toHaveLength(5);
         for (const { b } of takeout) expect(b.w).toBeCloseTo(CHIP * u);
       });
+});
+
+/** 泡泡裡要點得到的幾個點：正中間和靠四個角 */
+const spots = (b: Box): Point[] =>
+  [
+    [0.5, 0.5],
+    [0.2, 0.2],
+    [0.8, 0.2],
+    [0.2, 0.8],
+    [0.8, 0.8],
+  ].map(([i, j]) => ({ x: b.x + b.w * i!, y: b.y + b.h * j! }));
+const inside = (b: Box, p: Point): boolean =>
+  p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+
+/** 排隊五個位子同時有人，照遊戲的點擊順序算每一下會去哪裡 */
+const tapper = (id: string, width: number, height: number) => {
+  const { level, map } = of(id);
+  const { layout, index, rect } = shopScreen(id);
+  const world = cameraFor(id, width, height);
+  const plan = planBubbles(sightFor(id, width, height));
+  const shown = shownRect(layout, index, Boolean(level.zones));
+  const under = (at: Point): Station | undefined => {
+    const hit = tapInScreen(world, layout, index, at, shown);
+    return hit?.do === 'use' ? hit.station : undefined;
+  };
+  const tap = (entities: ReadonlyMap<string, Json>, at: Point, bubble: string | null) =>
+    tapStation(world, level, map, rect, entities, at, under(at), bubble);
+  const onScreen = (x: number, y: number, z: number): Point => project(world, x, y, z);
+  return { level, map, rect, world, plan, under, tap, onScreen };
+};
+
+describe('排隊每一位點身體和泡泡都走去出餐口（問題 86 補測）', () => {
+  for (const id of TAKEOUT)
+    for (const [width, height] of SIZES) {
+      it(`${id} ${width}×${height}：第一到第五位`, () => {
+        const { level, map, plan, under, tap, onScreen } = tapper(id, width, height);
+        for (const [stand, [x, y]] of level.stand!.entries()) {
+          const o = order({ stand });
+          const alone = new Map<string, Json>([['o1', o as unknown as Json]]);
+          const want = guestStation(level, map, o);
+          for (const h of [1, 0.7, 0.4]) {
+            const at = onScreen(worldX(map.grid.w, x), h, worldZ(map.grid.h, y));
+            const s = under(at);
+            // 站在機器後面的（2-4 的腳）看得到的是機器，點了算機器
+            const hidden = s !== undefined && !guestWins(s.kind) && y < s.y + 0.5;
+            expect(tap(alone, at, null), `第 ${stand + 1} 位身體高 ${h}`).toBe(hidden ? null : want);
+            if (h > 0.5) expect(hidden, `第 ${stand + 1} 位上半身被機器搶走`).toBe(false);
+          }
+          for (const at of spots(plan.orders.get(standId(stand))!))
+            expect(tap(alone, at, 'o1'), `第 ${stand + 1} 位泡泡`).toBe(want);
+        }
+      });
+
+      it(`${id} ${width}×${height}：等結帳的客人點身體和泡泡都收得到`, () => {
+        const { level, map, plan, tap, onScreen } = tapper(id, width, height);
+        const window = map.stations.filter((s) => s.kind === 'serve').at(-1)!;
+        for (const [stand, [x, y]] of level.stand!.entries()) {
+          // 伺服器送來的結帳客人 at 是剛才交餐的出餐口，人還站在原位
+          const call = new Map<string, Json>([['n', { at: window.id, stand, seat: 0 }]]);
+          const body = onScreen(worldX(map.grid.w, x), 0.9, worldZ(map.grid.h, y));
+          expect(tap(call, body, null), `第 ${stand + 1} 位身體`).toBe(window.id);
+          expect(tap(call, spots(plan.pays.get(standId(stand))!)[0]!, 'pay'), `第 ${stand + 1} 位泡泡`).toBe(
+            window.id,
+          );
+        }
+      });
+
+      it(`${id} ${width}×${height}：排滿時點機器正中間還是機器`, () => {
+        const { level, map, rect, plan, tap, onScreen } = tapper(id, width, height);
+        const queue = new Map<string, Json>(
+          level.stand!.map((_, stand) => [`o${stand}`, order({ stand }) as unknown as Json]),
+        );
+        const [ox, oy, w, h] = rect;
+        const taken: string[] = [];
+        for (const s of map.stations) {
+          if (guestWins(s.kind) || s.kind === 'entrance' || s.x < ox || s.x >= ox + w) continue;
+          if (s.y < oy || s.y >= oy + h) continue;
+          const at = onScreen(worldX(map.grid.w, s.x), TOP, worldZ(map.grid.h, s.y));
+          const chip = level.stand!.findIndex((_, k) => inside(plan.orders.get(standId(k))!, at));
+          if (tap(queue, at, chip < 0 ? null : `o${chip}`) !== null) taken.push(`${s.kind} ${s.x},${s.y}`);
+        }
+        expect(taken).toEqual([]);
+      });
+    }
+
+  it('內用客人的泡泡蓋到機器時，照舊點機器', () => {
+    const { level, map } = of('2-4');
+    const chair = map.stations.find((s) => s.kind === 'chair')!;
+    const stove = map.stations.find((s) => s.kind === 'stove')!;
+    const dine = new Map<string, Json>([['o1', order({ at: chair.id }) as unknown as Json]]);
+    const view = cameraFor('2-4', 667, 325);
+    const tap = (under?: Station) =>
+      tapStation(view, level, map, wholeMap(map), dine, { x: 0, y: 0 }, under, 'o1');
+    expect(tap(stove)).toBeNull();
+    expect(tap()).toBe(chair.id);
+  });
+
+  it.each(TAKEOUT)('%s：往前移的客人，單子上還是原本點的菜', (id) => {
+    const seen = new Map<string, { stand: number; r: string }>();
+    let moved = 0;
+    play(levelById(id)!, 4, {
+      pause: 30,
+      inspect: (g) => {
+        for (const [key, value] of Object.entries(g.entities())) {
+          const o = value as unknown as OrderWire;
+          if (key[0] !== 'o' || o.stand === undefined) continue;
+          const before = seen.get(key);
+          if (before) {
+            expect(o.r.join(), `${key} 的菜`).toBe(before.r);
+            if (o.stand < before.stand) moved++;
+          }
+          seen.set(key, { stand: o.stand, r: o.r.join() });
+        }
+      },
+    });
+    expect(moved, '有人往前移過').toBeGreaterThan(0);
+  });
 });

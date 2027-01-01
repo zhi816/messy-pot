@@ -44,15 +44,17 @@ export function guestStation(level: LevelDef, map: LevelMap, order: OrderWire): 
 }
 
 /**
- * 泡泡會蓋到後面的機器（2-4 的豆漿機）。手指底下是機器或檯面時照舊點機器，
- * 只有原本會點到地板、椅子、桌子、出餐口或什麼都沒有時，才算點客人。
+ * 手指底下是地板、椅子、桌子、出餐口或什麼都沒有時，點到客人就算客人。
+ * 是機器或檯面時要看誰在前面：外帶泡泡畫在最上層，站在機器前面的外帶客人也擋著機器，這兩種算客人；
+ * 站在機器後面的客人、坐著的客人和內用泡泡（2-4 的豆漿機）照舊點機器。
+ * 機車的泡泡也算機車（問題 89）：它只屬於那一格停靠格。
  */
 export const guestWins = (under: Station['kind'] | undefined): boolean =>
   under === undefined || under === 'chair' || under === 'table' || under === 'serve';
 
 /**
  * 手指是不是點在某位客人身上。客人比桌面高，直接換算格子會變成點到後面的地板，
- * 廚師就走到別的地方去。回傳該去的工作站。
+ * 廚師就走到別的地方去。回傳該去的工作站。under：照一般點擊會點到的工作站。
  */
 export function guestAt(
   v: View,
@@ -61,8 +63,10 @@ export function guestAt(
   rect: ScreenRect,
   entities: Entities,
   at: Point,
+  under?: Station,
 ): string | null {
   const [ox, oy, rw, rh] = rect;
+  const blocked = !guestWins(under?.kind);
   let best: string | null = null;
   let near = Number.POSITIVE_INFINITY;
   // 等結帳的客人（n）已經沒有訂單，也要點得到
@@ -70,7 +74,8 @@ export function guestAt(
   for (const order of call ? [...ordersOf(entities), call] : ordersOf(entities)) {
     // 站起來去餐檯的客人不在位子上
     if (order.buf && order.buf.s !== 'plate' && order.buf.s !== 'think') continue;
-    const chair = order.at ? map.byId.get(order.at) : undefined;
+    // 等結帳的外帶客人 at 是出餐口，人還站在自己的位子上：先看站位
+    const chair = order.stand === undefined && order.at ? map.byId.get(order.at) : undefined;
     const spot: readonly [number, number] | undefined = chair
       ? [chair.x, chair.y]
       : order.stand !== undefined
@@ -78,13 +83,17 @@ export function guestAt(
         : undefined;
     if (!spot) continue;
     const [gx, gy] = spot;
+    if (blocked && (chair || gy < under!.y + 0.5)) continue;
     // 另一區沒畫出來的客人不算；站位本來就在地圖外一格
     if (gx < ox - 1.5 || gx > ox + rw + 0.5 || gy < oy - 1.5 || gy > oy + rh + 0.5) continue;
     const [x, z] = [worldX(map.grid.w, gx), worldZ(map.grid.h, gy)];
     const foot = project(v, x, chair ? 0.45 : 0.2, z);
     const head = project(v, x, GUEST_TOP, z);
     const half = Math.abs(project(v, x + GUEST_HALF * TILE, GUEST_TOP, z).x - head.x);
-    if (at.x < head.x - half || at.x > head.x + half || at.y < head.y - half * 0.3 || at.y > foot.y) continue;
+    if (at.y < head.y - half * 0.3 || at.y > foot.y) continue;
+    // 靠畫面邊的客人看起來是斜的：身體的中線跟著從頭連到腳
+    const down = Math.min(1, Math.max(0, (at.y - head.y) / (foot.y - head.y)));
+    if (Math.abs(at.x - head.x - (foot.x - head.x) * down) > half) continue;
     const d = Math.hypot(at.x - head.x, at.y - (head.y + foot.y) / 2);
     const id = guestStation(level, map, order);
     if (id && d < near) {
@@ -93,6 +102,27 @@ export function guestAt(
     }
   }
   return best;
+}
+
+/**
+ * 這一下是不是在找客人；是的話回傳該去的工作站。
+ * bubble：手指底下那顆泡泡（訂單是 o<id>，結帳是 pay），沒點在泡泡上是 null。
+ */
+export function tapStation(
+  v: View,
+  level: LevelDef,
+  map: LevelMap,
+  rect: ScreenRect,
+  entities: Entities,
+  at: Point,
+  under: Station | undefined,
+  bubble: string | null,
+): string | null {
+  if (bubble === null) return guestAt(v, level, map, rect, entities, at, under);
+  // 結帳泡泡的客人在 n
+  const order = entities.get(bubble === 'pay' ? 'n' : bubble) as unknown as OrderWire | undefined;
+  if (!order || (order.stand === undefined && !order.curb && !guestWins(under?.kind))) return null;
+  return guestStation(level, map, order);
 }
 
 /** 手上這樣東西是不是有人在等 */
