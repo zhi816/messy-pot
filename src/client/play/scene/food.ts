@@ -418,33 +418,56 @@ const onPlate = (kit: Kit, parts: readonly Part[]): number =>
 function dryNoodles(parts: readonly Part[], y: number): Shape {
   const r = dice(71);
   const dressed = parts.includes('scallion+');
-  const colors = dressed ? ['#cf9147', '#e6b669', '#a96c30'] : ['#f3d890', '#e9c672', '#f8e5ac'];
-  /** 波浪麵：大致順著同一個方向拌開，每一條長長地彎幾下；少數幾條斜插過去 */
-  const strands = Array.from({ length: 17 }, (_, k) => {
-    const cross = k % 5 === 4;
-    const turn = (cross ? 1.35 : 0.3) + (r() - 0.5) * 0.24;
-    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-    const side = (cross ? ((k - 9) / 5) * 0.04 : (k % 9) * 0.027 - 0.108) + (r() - 0.5) * 0.01;
-    const half = Math.sqrt(Math.max(0.004, 0.145 ** 2 - side * side));
-    const points = Array.from({ length: 21 }, (_, i): [number, number, number] => {
-      const along = (i / 20 - 0.5) * 2 * half * (0.9 + (k % 4) * 0.05);
-      const wave = side + Math.sin(i * 0.82 + k * 0.9) * 0.018;
-      const [x, z] = [cos * along - sin * wave, sin * along + cos * wave];
-      const dome = Math.max(0, 1 - (x * x + z * z) / 0.155 ** 2);
-      return [x, 0.01 + (0.012 + (k / 17) * 0.05) * dome, z];
+  const colors = dressed
+    ? ['#c98d48', '#dfae66', '#ad7034', '#e9c27c']
+    : ['#f1d288', '#f8e1a0', '#e8c26e', '#f4d995'];
+  /** 小丘的高度：中間高、往邊上塌 */
+  const dome = (x: number, z: number) => Math.max(0, 1 - (x * x + z * z) / 0.16 ** 2);
+  /** 邊緣不是正圓 */
+  const edge = (x: number, z: number) => {
+    const t = Math.atan2(z, x);
+    return 0.142 * (1 + 0.1 * Math.sin(3 * t + 1) + 0.07 * Math.sin(5 * t));
+  };
+  const strands = Array.from({ length: 27 }, (_, k) => {
+    const from = r() * Math.PI * 2;
+    let x = Math.cos(from) * Math.sqrt(r()) * 0.11;
+    let z = Math.sin(from) * Math.sqrt(r()) * 0.11;
+    let heading = r() * Math.PI * 2;
+    const bend = (r() < 0.5 ? -1 : 1) * (0.16 + r() * 0.24);
+    const points = Array.from({ length: 14 }, (_, i): [number, number, number] => {
+      heading += bend + Math.sin(i * 0.9 + k) * 0.22;
+      x += Math.cos(heading) * 0.0205;
+      z += Math.sin(heading) * 0.0205;
+      const far = Math.hypot(x, z) / edge(x, z);
+      if (far > 1) {
+        heading = Math.atan2(-z, -x) + (r() - 0.5);
+        x /= far;
+        z /= far;
+      }
+      return [x, 0.009 + (k / 27) * 0.06 * dome(x, z) + Math.sin(i * 0.8 + k * 2) * 0.004, z];
     });
-    return tube(points, 0.0095, colors[k % colors.length]!, 4);
+    return tube(points, 0.0085, colors[k % colors.length]!, 4);
   });
+  // 幾根鬆開、垂到盤子上
+  const loose = [0.4, 2.3, 3.9, 5.4].map((t, k) =>
+    tube(
+      Array.from({ length: 10 }, (_, i): [number, number, number] => {
+        const far = 0.095 + i * 0.0085;
+        const turn = t + Math.sin(i * 0.7 + k) * 0.28;
+        return [Math.cos(turn) * far, 0.007 + Math.max(0, 4 - i) * 0.005, Math.sin(turn) * far];
+      }),
+      0.0085,
+      colors[(k + 1) % colors.length]!,
+      4,
+    ),
+  );
   const seasoning = dressed
     ? [
-        // 盤底露出來的醬，形狀不規則、不發亮
-        ...[
-          [0.1, 0.05, 0.05],
-          [-0.07, 0.105, 0.04],
-          [-0.11, -0.045, 0.046],
-          [0.035, -0.115, 0.036],
-        ].map(([x, z, size]) =>
-          put(disc(size!, 0.004, '#8c4a1c', 0.002, size!, 9), { x: x!, y: 0.001, z: z!, s: [1.2, 1, 0.8] }),
+        // 麵上沾的醬渣，小、不規則
+        scatter(7, 74, 0.1, (k) =>
+          put(box(0.018, 0.009, 0.012 + (k % 3) * 0.004, 0.004, '#6d3212', false), {
+            y: 0.018 + 0.056 * (1 - (k + 0.4) / 7),
+          }),
         ),
         // 蔥花切小、撒開
         scatter(11, 72, 0.115, (k) =>
@@ -455,7 +478,7 @@ function dryNoodles(parts: readonly Part[], y: number): Shape {
         ),
       ]
     : [];
-  return put(fuse(...strands, ...seasoning), { y });
+  return put(fuse(...strands, ...loose, ...seasoning), { y });
 }
 
 /** 碗裡的餛飩湯：三顆大的浮在湯面上，中間看得到湯，幾粒蔥花（問題 101） */
