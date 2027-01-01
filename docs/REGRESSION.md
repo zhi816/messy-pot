@@ -65,7 +65,7 @@
 | 41 | 洗好盤子拿手上自己放 | `tests/unit/plates.test.ts`、`tests/unit/kitchen.test.ts`、`tests/e2e/plates.spec.ts` | 疊盤、分盤、放回盤架 | 已守 |
 | 42 | 四人都要忙、三星有難度 | `tests/unit/human.test.ts`、`tests/unit/bots.test.ts`、`tests/unit/crew-timetable.test.ts` | 1–4 人模擬忙閒與星線 | 弱：只守備料、一批幾位和至少一星，沒有量誰在發呆；忙閒比例沒有自動測試 |
 | 43 | 座位太少可以多放 | `tests/unit/play/seats.test.ts`、`tests/unit/play/crowd.test.ts`、`tests/unit/crew-timetable.test.ts` | 座位與擁擠檢查 | 已守（座位改版後複核） |
-| 44 | 4-3 長桌方向錯客人離桌遠 | `tests/unit/play/theme-release.test.ts`、`tests/unit/play/seats.test.ts` | 桌方向範圍、椅距、盤在桌面 | 已守 |
+| 44 | 4-3 長桌方向錯客人離桌遠 | `tests/unit/play/theme-release.test.ts`、`tests/unit/play/seats.test.ts` | 桌方向範圍、椅距、盤在桌面；4-3、4-5 用正式模型且寬度蓋得住盤子 | 已守 |
 | 45 | 自助餐數量牌疊菜上 | `tests/unit/play/counter-count.test.ts` | 四種尺寸、自助餐全關、牌子在廚房側不蓋菜、泡泡不蓋牌 | 已守 |
 | 46 | 時間牌蓋工作檯 | `tests/unit/play/hold.test.ts`、`tests/unit/play/hud.test.ts` | 鏡頭讓位、時間牌不蓋站 | 已守 |
 | 47 | 5-2 開場角色疊一起 | `tests/unit/levels.test.ts` | 全關卡 1–4 人出生點不重疊、不在同直排相鄰 | 已守 |

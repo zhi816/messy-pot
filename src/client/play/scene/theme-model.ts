@@ -1106,7 +1106,7 @@ export class Theme {
     const isFeast = Boolean(level.feast && tid === level.feast.table);
     const bigNode = this.from.tables?.book.tables?.[`${t.kind}:${tw}x${th}`]?.[this.plan.venue];
     const playerSeating = level.seating?.mode === 'player';
-    // 這種桌子剛好有同場地、同大小的模型就用它（4-3 吧檯、4-5 長桌）
+    // 這種桌子剛好有同場地、同大小的模型就用它（4-3 吧檯、4-5 長桌；問題 44）
     const node = this.from.dining.book.items?.[`table_${t.kind}`];
     const fits =
       node?.venue === this.plan.venue &&
