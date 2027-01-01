@@ -15,8 +15,10 @@ import {
   SIGN,
   type Sight,
   sceneryOf,
+  seatedChairs,
   stockBadgeBox,
   type TagPoint,
+  tableBubbles,
 } from '../model/bubble-plan.ts';
 import {
   type Box,
@@ -29,7 +31,6 @@ import {
   orderWidth,
   type Placed,
   payWidth,
-  placeBubbles,
   placeOne,
   waitingBox,
   within,
@@ -201,6 +202,9 @@ const cleanOn = (s: Station, wire: StationWire): number =>
 /** 小圖：名字見 model/pictures.ts */
 export type Icons = ReadonlyMap<string, HTMLImageElement>;
 
+/** 蓋到客人的泡泡底色有多透（問題 91） */
+const FADED = 0.55;
+
 export class Overlay {
   private readonly c: CanvasRenderingContext2D;
   private floats: Float[] = [];
@@ -211,7 +215,7 @@ export class Overlay {
   private key = '';
   private planned: View | null = null;
   /** 現在有哪些泡泡 */
-  private readonly now = new Map<string, { head: Head; box: Placed }>();
+  private readonly now = new Map<string, { head: Head; box: Placed; faded?: boolean }>();
   /** 「客人叫你收錢」那一條；叫到自己時才有 */
   private strip: Box | null = null;
   /** 另一區邊緣提示的點擊熱區（最少 44×44 px） */
@@ -384,7 +388,7 @@ export class Overlay {
     this.rise(f);
   }
 
-  /** 帶位關卡：桌子人數標示，以及選取候位客後的可坐／剛好坐滿／髒桌／不能坐高亮 */
+  /** 帶位關卡：帶著客人走近桌子時的可坐／剛好坐滿／髒桌／不能坐高亮和提示（平常不標人數，問題 92） */
   private drawSeatTables(f: OverlayFrame, rect: ScreenRect): void {
     const [ox, oy, rw, rh] = rect;
     // 只有自己帶著客人走時才高亮，而且只高亮走近的桌子（問題 85）
@@ -419,7 +423,6 @@ export class Overlay {
       };
       const midX = (corners[0]!.x + corners[2]!.x) / 2;
       const midY = (corners[0]!.y + corners[2]!.y) / 2;
-      const frontY = (corners[2]!.y + corners[3]!.y) / 2;
 
       if (info.highlight === 'dim') {
         c.save();
@@ -465,26 +468,6 @@ export class Overlay {
         c.restore();
       }
 
-      if (info.highlight === null && info.status === 'busy') continue;
-      // 桌型人數小標（平常只標在空桌／髒桌桌面中央，不擋住坐著的客人或廚師名牌；選取時加強提示）
-      const tagColor =
-        info.highlight === 'exact'
-          ? '#1f7a30'
-          : info.highlight === 'fit'
-            ? '#38a349'
-            : info.highlight === 'dirty'
-              ? '#c76810'
-              : info.highlight === 'dim'
-                ? '#5c4b3c'
-                : INK;
-      const tagFill =
-        info.highlight === 'exact'
-          ? '#e9ffe4'
-          : info.highlight === 'dirty'
-            ? '#fff1de'
-            : info.highlight === 'dim'
-              ? '#d4cabd'
-              : CREAM;
       // 走近才出現的提示：圖示加短字，不只靠顏色
       const prompt: readonly [PromptIcon, string] | null =
         info.highlight === 'exact'
@@ -496,25 +479,29 @@ export class Overlay {
               : info.highlight === 'dim' && info.status !== 'busy'
                 ? ['cross', '坐不下']
                 : null;
-      const size = (prompt ? 11 : info.highlight ? 10.5 : 11) * u;
-      const label = prompt?.[1] ?? `${info.seats}`;
+      if (!prompt) continue;
+      const [tagColor, tagFill] =
+        info.highlight === 'exact'
+          ? ['#1f7a30', '#e9ffe4']
+          : info.highlight === 'fit'
+            ? ['#38a349', CREAM]
+            : info.highlight === 'dirty'
+              ? ['#c76810', '#fff1de']
+              : ['#5c4b3c', '#d4cabd'];
+      const [kind, label] = prompt;
+      const size = 11 * u;
       this.c.font = `900 ${size}px ${FONT}`;
-      const icon = prompt ? 13 * u : 0;
-      const bw = prompt ? this.c.measureText(label).width + icon + 14 * u : 18 * u;
-      const bh = (prompt ? 22 : 16) * u;
-      const by = Math.min(
-        f.view.height - 56 * u,
-        Math.max(f.safe.top + 12 * u, info.highlight ? midY : (midY + frontY) / 2),
-      );
+      const icon = 13 * u;
+      const bw = this.c.measureText(label).width + icon + 14 * u;
+      const bh = 22 * u;
+      const by = Math.min(f.view.height - 56 * u, Math.max(f.safe.top + 12 * u, midY));
       c.save();
       c.globalAlpha = info.highlight === 'dim' ? 0.72 : 1;
       this.capsule(midX, by, bw, bh, tagFill, tagColor);
       this.text(label, midX + icon / 2, by + 0.5 * u, size, tagColor);
       const box = { x: midX - bw / 2, y: by - bh / 2, w: bw, h: bh };
-      if (prompt) {
-        this.promptIcon(prompt[0], box.x + 7 * u + icon / 2 - 2 * u, by, 4 * u, tagColor);
-        this.promptBoxes.push(box);
-      }
+      this.promptIcon(kind, box.x + 7 * u + icon / 2 - 2 * u, by, 4 * u, tagColor);
+      this.promptBoxes.push(box);
       if (info.highlight === 'exact' || info.highlight === 'fit') {
         this.seatPrompts.push({ tid: info.tid, box });
       }
@@ -905,14 +892,13 @@ export class Overlay {
     const pair = stockPairColor(s.stock?.item, pairIdx);
     const box = this.restockTagAt(f, s);
     const [x, y] = [box.x + box.w / 2, box.y + box.h / 2];
-    if (box.point !== 'down') {
-      // 尖角指回它的補貨檯（往旁邊挪的指左右，挪到下面的指上面）
-      const [dx, dy] = box.point === 'up' ? [0, -1] : box.point === 'left' ? [-1, 0] : [1, 0];
-      const [ex, ey] = [x + (dx * box.w) / 2, y + (dy * box.h) / 2];
+    if (box.point === 'up') {
+      // 放在箱子下面的，尖角朝上指回箱子
+      const ey = y - box.h / 2;
       c.beginPath();
-      c.moveTo(ex - dx * u - dy * 5 * u, ey - dy * u - dx * 5 * u);
-      c.lineTo(ex + dx * 6 * u, ey + dy * 6 * u);
-      c.lineTo(ex - dx * u + dy * 5 * u, ey - dy * u + dx * 5 * u);
+      c.moveTo(x - 5 * u, ey + u);
+      c.lineTo(x, ey - 6 * u);
+      c.lineTo(x + 5 * u, ey + u);
       c.lineWidth = 3;
       c.strokeStyle = pair.edge;
       c.stroke();
@@ -1077,37 +1063,30 @@ export class Overlay {
     };
     const taken = new Set<string>();
     if (f.level.seating?.ordersPerTable) {
-      // 整桌一起點菜：每桌一個泡泡置中在桌子上方，避開候位人數牌並依 b.id 對回各桌（placeBubbles 會依空間排序）
+      // 整桌一起點菜：每桌一個泡泡，避開候位人數牌和坐著的客人（問題 91）
       const [ox, oy, rw, rh] = rect;
       const sight: Sight = { level: f.level, map: f.map, view, u, safe, rect, tall: f.tall };
       const hostNow = hostGroupsOf(f.entities, f.level, f.tick, f.map, f.chefs).filter(
         (g) => g.x >= ox && g.x <= ox + rw - 1 && g.y >= oy && g.y <= oy + rh - 1,
       );
       const badgeAvoid = layoutHostBadges(hostNow, f.view, f.map, u, safe, null).map((b) => b.badgeBox);
-      const tableAsks = orders.flatMap((o) => {
+      const asks = orders.flatMap((o) => {
         const w = bubbleWidth(o, visible.get(o.key) ?? o.dishes);
-        if (w <= 0 || !o.table) return [];
-        const chair = f.map.byId.get(o.table);
-        const def = chair?.table !== undefined ? f.level.tables?.[chair.table] : undefined;
-        if (!def) return [];
-        const [tw, th] = def.size;
-        const cx = worldX(rw, def.at[0] + (tw - 1) / 2 - ox);
-        const cz = worldZ(rh, def.at[1] + (th - 1) / 2 - oy);
-        const top = project(view, cx, 0.72, cz);
-        const chin = project(view, cx, 0.42, cz);
-        return [{ key: o.key, head: { x: top.x, y: top.y, chin: chin.y }, w: w * u, h: BUBBLE.h * u }];
+        const table = o.table ? f.map.byId.get(o.table)?.table : undefined;
+        return w > 0 && table !== undefined ? [{ id: o.key, table, w: w * u }] : [];
       });
-      const around = aroundOf(sight, [...topNotes(f, view.width), ...badgeAvoid]);
-      const placedById = new Map(
-        placeBubbles(
-          tableAsks.map((a) => ({ id: a.key, x: a.head.x, y: a.head.y, chin: a.head.chin, w: a.w, h: a.h })),
-          around,
-        ).map((b) => [b.id, b]),
-      );
-      for (const a of tableAsks) {
-        const box = placedById.get(a.key);
-        if (box) this.now.set(a.key, { head: a.head, box });
-      }
+      // 庫存牌畫在泡泡上面，一起避開才不會壓到菜的圖
+      const pills = f.map.stations
+        .filter((s) => s.x >= ox && s.x < ox + rw && s.y >= oy && s.y < oy + rh)
+        .filter((s) => (f.entities.get(s.id) as StationWire | undefined)?.stk)
+        .map((s) => {
+          const p = this.stockPillAt(f, s);
+          return { x: p.x - 26 * u, y: p.y - 13 * u, w: 52 * u, h: 26 * u };
+        });
+      const chairs = seatedChairs(f.entities, orders);
+      const more = [...topNotes(f, view.width), ...badgeAvoid, ...pills];
+      const placed = tableBubbles(sight, asks, chairs, more);
+      for (const [id, at] of placed) this.now.set(id, at);
     } else {
       for (const o of orders) {
         const w = bubbleWidth(o, visible.get(o.key) ?? o.dishes);
@@ -1229,7 +1208,7 @@ export class Overlay {
   ): void {
     const now = this.now.get(id);
     if (!now) return;
-    const { box, head } = now;
+    const { box, head, faded } = now;
     const age = (this.ages.get(id) ?? 0) + this.step;
     this.ages.set(id, age);
 
@@ -1244,7 +1223,10 @@ export class Overlay {
     c.translate(cx + (late ? Math.sin(this.t * 24) * 1.6 : 0), cy);
     c.scale(0.7 + 0.3 * pop, 0.7 + 0.3 * pop);
     c.translate(-cx, -cy);
+    // 沒地方可放、會蓋到客人時只淡掉底色，菜的圖和耐心照常畫
+    if (faded) c.globalAlpha = FADED;
     this.shell(box, box.side, head, edge, tone === 'pay' ? PAPER : CREAM, u, f.level.id === '1-4');
+    c.globalAlpha = 1;
     inside(box);
     c.restore();
   }
