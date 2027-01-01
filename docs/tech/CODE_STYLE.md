@@ -23,7 +23,7 @@
 5. 大檔案（例如 `sim/game.ts`、`scene/overlay.ts`）不要再往裡面塞獨立的新功能：放進新檔，原檔只呼叫。拆舊內容照 [REFACTOR_PLAN](REFACTOR_PLAN.md)，不要順手拆。
 
 ## 3. 新增一關要改哪些地方
-照順序做。第 4～7 步的名單目前分散在好幾個檔案，收成一份是重構清單第一項。
+照順序做。
 
 **關卡本身**
 1. `docs/levels/data/<關>.json`，格式見 [levels/README §5](../levels/README.md)。用到新符號、食材、食譜或場地時改 `catalog.json`。
@@ -35,15 +35,14 @@
 **店面**（先照 [shop-modeling](../../.claude/skills/shop-modeling/SKILL.md) 做好、宇看過）
 
 6. `assets/glb/shops/<關>-lite.glb`、`<關>.json`。
-7. `src/client/play/scene/theme.ts`：匯入網址，加進 `SINGLE_SCREEN_SHOPS` 或 `TWO_SCREEN_SHOPS`。
-8. `src/client/play/model/view.ts`：`SHOP_LEVELS`。
-9. `node tools/thumbs/make-thumbs.mjs` 拍縮圖，在 `scene/shop-thumbs.ts` 加一行。這支工具目前會漏掉 1-x、2-x（[REFACTOR_PLAN](REFACTOR_PLAN.md) 第 0 項）。
+7. `src/client/play/shops.ts`：加一行。`shared` 寫它和哪個共用檔一起載（`tools` 或 `tables`）；下載失敗能退回簡單畫面的加 `fallback`。模型、JSON、縮圖照檔名帶入，不用寫匯入。
+8. `node tools/thumbs/make-thumbs.mjs` 拍縮圖（`assets/thumbs/<關>.webp`）。
 
 **收尾**
 
-10. 測試：`tests/unit/levels.test.ts`（關卡數和名單）、`tests/unit/play/theme.test.ts`、`shop-thumbs.test.ts`。
-11. 文件：`docs/levels/README.md`、`docs/art/ASSET_REGISTER.md`、`CHANGELOG.md`。
-12. 照階段跑測試：只動這一關的資料和模型用 `npm run check:level -- <關卡>`，合併用 `npm run check:merge -- <關卡>`（[REGRESSION](../REGRESSION.md)「各階段跑什麼」）。
+9. 測試：`tests/unit/levels.test.ts`（關卡數和名單）、`tests/unit/play/theme.test.ts`、`shops.test.ts`、`shop-thumbs.test.ts`。
+10. 文件：`docs/levels/README.md`、`docs/art/ASSET_REGISTER.md`、`CHANGELOG.md`。
+11. 照階段跑測試：只動這一關的資料和模型用 `npm run check:level -- <關卡>`，合併用 `npm run check:merge -- <關卡>`（[REGRESSION](../REGRESSION.md)「各階段跑什麼」）。
 
 ## 4. 不可以為單一關卡寫補丁
 程式裡不要再新增這些寫法：

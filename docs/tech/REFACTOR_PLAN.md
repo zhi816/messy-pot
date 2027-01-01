@@ -1,6 +1,6 @@
-# 重構清單（第二步，還沒動手）
+# 重構清單（第二步）
 
-> 摘要：關卡設定集中成一份、單關特例拿掉、大檔案拆開。每項寫做法、風險和順序。2026-12-31 依 `mac/browser-test` `10139ba` 盤點，行數和位置之後會變。
+> 摘要：關卡設定集中成一份、單關特例拿掉、大檔案拆開。每項寫做法、風險和順序。第 0、1 項已做。2026-12-31 依 `mac/browser-test` `10139ba` 盤點，行數和位置之後會變。
 
 **開始條件**：宇或 Claude 點頭，而且正在改 `src/` 的分支（`claude/maps-sweep-016`、`claude/clearer-models`）已經合完，否則一定衝突。每一項單獨一個 PR，只搬不改行為；有畫面的附改前改後截圖。
 
@@ -15,15 +15,11 @@
 | 5 | 拆 `overlay.ts` | 中 | 只影響畫面 |
 | 6 | 拆 `sim/game.ts` | 高（伺服器權威、存檔） | 最後做，一次一塊 |
 
-## 0. 縮圖工具漏拍 1-x、2-x
-`tools/thumbs/make-thumbs.mjs` 用正規表示式讀 `view.ts` 的 `SHOP_LEVELS`，但 12 間重做店面是用 `...REDESIGN_SHOPS` 展開進去的，抓不到，重跑只會拍到 13 關（已用同一個式子確認）。改成讀第 1 項的名單；第 1 項之前先讓它也讀 `REDESIGN_SHOPS`。
+## 0. 縮圖工具漏拍 1-x、2-x（已做）
+`tools/thumbs/make-thumbs.mjs` 改成直接匯入名單。
 
-## 1. 關卡登記集中成一份
-現在新增一間店要改的名單：`release.ts`、`model/view.ts`（`SHOP_LEVELS`、`REDESIGN_SHOPS`）、`scene/theme.ts`（25 個匯入加兩張表）、`scene/shop-thumbs.ts`（25 個匯入加一張表）。
-
-做法：開一個 `src/client/play/shops.ts`，每關一筆（單／雙畫面、模型、JSON、縮圖、下載失敗時可否退回），其他檔案從它算出名單。可以試 Vite 的 `import.meta.glob`，有檔案就自動登記。`release.ts` 是伺服器也要讀的開放名單，維持獨立。
-
-風險：打包後網址或分檔變了（用 `check-size` 和建置輸出比對）；單元測試要能跑同一套匯入。
+## 1. 關卡登記集中成一份（已做）
+名單在 `src/client/play/shops.ts`，一關一行；素材用 `import.meta.glob` 照檔名帶入。`release.ts` 是伺服器也要讀的開放名單，維持獨立。
 
 ## 2. 單關特例改成資料
 | 位置 | 特例 | 改法 |

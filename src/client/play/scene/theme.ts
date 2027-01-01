@@ -2,35 +2,11 @@ import dining from '../../../../assets/glb/dining/dining.json' with { type: 'jso
 import diningUrl from '../../../../assets/glb/dining/dining-lite.glb?url';
 import guests from '../../../../assets/glb/guests/guests.json' with { type: 'json' };
 import guestsUrl from '../../../../assets/glb/guests/guests-lite.glb?url';
-import shop11Url from '../../../../assets/glb/shops/1-1-lite.glb?url';
-import shop12Url from '../../../../assets/glb/shops/1-2-lite.glb?url';
-import shop13Url from '../../../../assets/glb/shops/1-3-lite.glb?url';
-import shop14Url from '../../../../assets/glb/shops/1-4-lite.glb?url';
-import shop15Url from '../../../../assets/glb/shops/1-5-lite.glb?url';
-import shop16Url from '../../../../assets/glb/shops/1-6-lite.glb?url';
-import shop21Url from '../../../../assets/glb/shops/2-1-lite.glb?url';
-import shop22Url from '../../../../assets/glb/shops/2-2-lite.glb?url';
-import shop23Url from '../../../../assets/glb/shops/2-3-lite.glb?url';
-import shop24Url from '../../../../assets/glb/shops/2-4-lite.glb?url';
-import shop25Url from '../../../../assets/glb/shops/2-5-lite.glb?url';
-import shop26Url from '../../../../assets/glb/shops/2-6-lite.glb?url';
-import shop36Url from '../../../../assets/glb/shops/3-6-lite.glb?url';
-import shop41Url from '../../../../assets/glb/shops/4-1-lite.glb?url';
-import shop42Url from '../../../../assets/glb/shops/4-2-lite.glb?url';
-import shop43Url from '../../../../assets/glb/shops/4-3-lite.glb?url';
-import shop44Url from '../../../../assets/glb/shops/4-4-lite.glb?url';
-import shop45Url from '../../../../assets/glb/shops/4-5-lite.glb?url';
-import shop46Url from '../../../../assets/glb/shops/4-6-lite.glb?url';
-import shop51Url from '../../../../assets/glb/shops/5-1-lite.glb?url';
-import shop52Url from '../../../../assets/glb/shops/5-2-lite.glb?url';
-import shop53Url from '../../../../assets/glb/shops/5-3-lite.glb?url';
-import shop54Url from '../../../../assets/glb/shops/5-4-lite.glb?url';
-import shop55Url from '../../../../assets/glb/shops/5-5-lite.glb?url';
-import shop56Url from '../../../../assets/glb/shops/5-6-lite.glb?url';
 import tablesUrl from '../../../../assets/glb/shops/tables-lite.glb?url';
 import toolsUrl from '../../../../assets/glb/shops/tools.glb?url';
 import tools from '../../../../assets/glb/shops/tools.json' with { type: 'json' };
 import type { LevelDef } from '../../../shared/levels/types.ts';
+import { SHOPS, type Shop } from '../shops.ts';
 import { glbLoader, readParts } from './assets.ts';
 import type { Kit, Part } from './kit.ts';
 import { type Book, type GuestBook, type ShopPlan, Theme, withShopPropRepairs } from './theme-model.ts';
@@ -38,8 +14,8 @@ import { type Book, type GuestBook, type ShopPlan, Theme, withShopPropRepairs } 
 /**
  * 新一套模型（店面、豆豆客人、桌椅）的檔案。
  * 只有清單上的關卡會用到，進那一關才下載，不算在首次載入裡。
- * 單畫面店面（4-1 到 4-4、5-1 到 5-4）各走自己的 <關卡>-lite.glb＋共用的 tools.glb；
- * 雙畫面六關各走自己的 <關卡>-lite.glb＋tables-lite.glb。
+ * 哪些關有店面、和哪一組共用模型一起載，登記在 ../shops.ts；
+ * 每間走自己的 <關卡>-lite.glb 和 <關卡>.json，檔案照名字找。
  */
 
 interface ShopFile {
@@ -49,115 +25,28 @@ interface ShopFile {
 }
 
 interface ShopSpec {
+  shared: Shop['shared'];
   url: string;
   loadBook: () => Promise<{ default: unknown }>;
 }
 
-const SINGLE_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
-  '1-1': {
-    url: shop11Url,
-    loadBook: () => import('../../../../assets/glb/shops/1-1.json', { with: { type: 'json' } }),
-  },
-  '1-2': {
-    url: shop12Url,
-    loadBook: () => import('../../../../assets/glb/shops/1-2.json', { with: { type: 'json' } }),
-  },
-  '1-3': {
-    url: shop13Url,
-    loadBook: () => import('../../../../assets/glb/shops/1-3.json', { with: { type: 'json' } }),
-  },
-  '1-4': {
-    url: shop14Url,
-    loadBook: () => import('../../../../assets/glb/shops/1-4.json', { with: { type: 'json' } }),
-  },
-  '2-1': {
-    url: shop21Url,
-    loadBook: () => import('../../../../assets/glb/shops/2-1.json', { with: { type: 'json' } }),
-  },
-  '2-2': {
-    url: shop22Url,
-    loadBook: () => import('../../../../assets/glb/shops/2-2.json', { with: { type: 'json' } }),
-  },
-  '2-3': {
-    url: shop23Url,
-    loadBook: () => import('../../../../assets/glb/shops/2-3.json', { with: { type: 'json' } }),
-  },
-  '2-4': {
-    url: shop24Url,
-    loadBook: () => import('../../../../assets/glb/shops/2-4.json', { with: { type: 'json' } }),
-  },
-  '2-5': {
-    url: shop25Url,
-    loadBook: () => import('../../../../assets/glb/shops/2-5.json', { with: { type: 'json' } }),
-  },
-  '4-1': {
-    url: shop41Url,
-    loadBook: () => import('../../../../assets/glb/shops/4-1.json', { with: { type: 'json' } }),
-  },
-  '4-2': {
-    url: shop42Url,
-    loadBook: () => import('../../../../assets/glb/shops/4-2.json', { with: { type: 'json' } }),
-  },
-  '4-3': {
-    url: shop43Url,
-    loadBook: () => import('../../../../assets/glb/shops/4-3.json', { with: { type: 'json' } }),
-  },
-  '4-4': {
-    url: shop44Url,
-    loadBook: () => import('../../../../assets/glb/shops/4-4.json', { with: { type: 'json' } }),
-  },
-  '5-1': {
-    url: shop51Url,
-    loadBook: () => import('../../../../assets/glb/shops/5-1.json', { with: { type: 'json' } }),
-  },
-  '5-2': {
-    url: shop52Url,
-    loadBook: () => import('../../../../assets/glb/shops/5-2.json', { with: { type: 'json' } }),
-  },
-  '5-3': {
-    url: shop53Url,
-    loadBook: () => import('../../../../assets/glb/shops/5-3.json', { with: { type: 'json' } }),
-  },
-  '5-4': {
-    url: shop54Url,
-    loadBook: () => import('../../../../assets/glb/shops/5-4.json', { with: { type: 'json' } }),
-  },
-};
+const SHOP_DIR = '../../../../assets/glb/shops/';
+const shopUrls = import.meta.glob<string>('../../../../assets/glb/shops/[0-9]-[0-9]-lite.glb', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
+/** 店面的 JSON 進那一關才下載 */
+const shopBooks = import.meta.glob<{ default: unknown }>('../../../../assets/glb/shops/[0-9]-[0-9].json');
 
-const TWO_SCREEN_SHOPS: Readonly<Record<string, ShopSpec>> = {
-  '1-5': {
-    url: shop15Url,
-    loadBook: () => import('../../../../assets/glb/shops/1-5.json', { with: { type: 'json' } }),
-  },
-  '1-6': {
-    url: shop16Url,
-    loadBook: () => import('../../../../assets/glb/shops/1-6.json', { with: { type: 'json' } }),
-  },
-  '2-6': {
-    url: shop26Url,
-    loadBook: () => import('../../../../assets/glb/shops/2-6.json', { with: { type: 'json' } }),
-  },
-  '3-6': {
-    url: shop36Url,
-    loadBook: () => import('../../../../assets/glb/shops/3-6.json', { with: { type: 'json' } }),
-  },
-  '4-5': {
-    url: shop45Url,
-    loadBook: () => import('../../../../assets/glb/shops/4-5.json', { with: { type: 'json' } }),
-  },
-  '4-6': {
-    url: shop46Url,
-    loadBook: () => import('../../../../assets/glb/shops/4-6.json', { with: { type: 'json' } }),
-  },
-  '5-5': {
-    url: shop55Url,
-    loadBook: () => import('../../../../assets/glb/shops/5-5.json', { with: { type: 'json' } }),
-  },
-  '5-6': {
-    url: shop56Url,
-    loadBook: () => import('../../../../assets/glb/shops/5-6.json', { with: { type: 'json' } }),
-  },
-};
+function specOf(id: string): ShopSpec | undefined {
+  if (!Object.hasOwn(SHOPS, id)) return undefined;
+  return {
+    shared: SHOPS[id]!.shared,
+    url: shopUrls[`${SHOP_DIR}${id}-lite.glb`]!,
+    loadBook: shopBooks[`${SHOP_DIR}${id}.json`]!,
+  };
+}
 
 let sharedParts: Promise<readonly [Part[], Part[]]> | null = null;
 let toolsParts: Promise<Part[]> | null = null;
@@ -226,13 +115,13 @@ function loadShop(id: string, spec: ShopSpec): Promise<ShopFile> {
 
 /**
  * 換店並確認新畫面顯示完成後，釋放非本關的店面模型快取。
- * 單畫面共用廚具（tools.glb）在 keep 仍有任一單畫面店時保留，沒有任何一間屬於 SINGLE_SCREEN_SHOPS 時放掉。
+ * 共用廚具（tools.glb）在 keep 仍有任一間用它的店時保留，一間都沒有就放掉。
  * 共用的桌椅、客人（sharedParts）與大桌（tablesData）保留，避免下次切回重複下載。
  */
 export function releaseOtherShops(keepIds: string | ReadonlySet<string> | null): void {
   const keep =
     keepIds === null ? new Set<string>() : typeof keepIds === 'string' ? new Set([keepIds]) : keepIds;
-  if (![...keep].some((id) => Object.hasOwn(SINGLE_SCREEN_SHOPS, id))) toolsParts = null;
+  if (![...keep].some((id) => specOf(id)?.shared === 'tools')) toolsParts = null;
   for (const id of [...shopCache.keys()]) {
     if (!keep.has(id)) shopCache.delete(id);
   }
@@ -252,10 +141,9 @@ export function hasSharedCache(): boolean {
  * 只把這一關的店面檔抓進瀏覽器快取，不解開、不佔記憶體：結算時先抓下一關。
  */
 export async function preloadShop(id: string): Promise<void> {
-  const single = SINGLE_SCREEN_SHOPS[id];
-  const spec = single ?? TWO_SCREEN_SHOPS[id];
+  const spec = specOf(id);
   if (!spec) return;
-  const urls = [spec.url, diningUrl, guestsUrl, single ? toolsUrl : tablesUrl];
+  const urls = [spec.url, diningUrl, guestsUrl, spec.shared === 'tools' ? toolsUrl : tablesUrl];
   await Promise.all(
     urls.map(async (url) => {
       const response = await fetch(url, { priority: 'low' });
@@ -280,11 +168,13 @@ export async function loadTheme(
       return value;
     });
   step(done, total);
-  if (Object.hasOwn(SINGLE_SCREEN_SHOPS, level.id)) {
+  const spec = specOf(level.id);
+  if (!spec) return null;
+  if (spec.shared === 'tools') {
     const [[hall, guest], tool, shop] = await Promise.all([
       count(2, loadShared()),
       count(1, loadTools()),
-      count(1, loadShop(level.id, SINGLE_SCREEN_SHOPS[level.id]!)),
+      count(1, loadShop(level.id, spec)),
     ]);
     if (!shop.plan || shop.plan.map.join('\n') !== level.map.join('\n')) return null;
     return new Theme(base, level.id, shop.plan, {
@@ -294,11 +184,10 @@ export async function loadTheme(
       guests: { parts: guest, book: guests as unknown as GuestBook },
     });
   }
-  if (!Object.hasOwn(TWO_SCREEN_SHOPS, level.id)) return null;
   const [[hall, guest], table, shop] = await Promise.all([
     count(2, loadShared()),
     count(1, loadTables()),
-    count(1, loadShop(level.id, TWO_SCREEN_SHOPS[level.id]!)),
+    count(1, loadShop(level.id, spec)),
   ]);
   if (!shop.plan || shop.plan.map.join('\n') !== level.map.join('\n')) return null;
   return new Theme(base, level.id, shop.plan, {

@@ -15,14 +15,7 @@ import { menuOf } from '../../../src/client/play/model/hud.ts';
 import { CHARACTERS, LOOKS } from '../../../src/client/play/model/looks.ts';
 import { facePic } from '../../../src/client/play/model/pictures.ts';
 import { standsIn, wholeMap } from '../../../src/client/play/model/seats.ts';
-import {
-  fitScreen,
-  GUEST,
-  project,
-  REDESIGN_SHOPS,
-  SHOP_LEVELS,
-  TILE,
-} from '../../../src/client/play/model/view.ts';
+import { fitScreen, GUEST, project, SHOP_LEVELS, TILE } from '../../../src/client/play/model/view.ts';
 import { glbLoader, partsOf } from '../../../src/client/play/scene/assets.ts';
 import { Cast, type Doll, type DollBook } from '../../../src/client/play/scene/cast.ts';
 import { Chef } from '../../../src/client/play/scene/chef.ts';
@@ -41,6 +34,7 @@ import {
   WALK_FRAMES,
   withoutRedFloorFrame,
 } from '../../../src/client/play/scene/theme-model.ts';
+import { FALLBACK_SHOPS } from '../../../src/client/play/shops.ts';
 import { LEVELS, levelById } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
 import type { Look } from '../../../src/shared/look.ts';
@@ -740,7 +734,7 @@ describe('1、2 主題重設計 12 間新店面（df565b6）', () => {
 
   it.each(IDS)('%s：地圖一致、無缺色、雙層順序對齊 screens、PlayView 正常掛載與卸載', async (id) => {
     expect(SHOP_LEVELS.has(id)).toBe(true);
-    expect(REDESIGN_SHOPS.has(id)).toBe(true);
+    expect(FALLBACK_SHOPS.has(id)).toBe(true);
     const lv = levelById(id)!;
     const map = parseLevel(lv);
     const raw = JSON.parse(
