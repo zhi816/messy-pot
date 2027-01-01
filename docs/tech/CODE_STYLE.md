@@ -8,6 +8,7 @@
 | 要加的東西 | 放哪 | 判斷方式 |
 |---|---|---|
 | 玩法規則 | `src/shared/sim/` | 會影響分數或其他玩家看到的結果，就由伺服器決定 |
+| 模擬要記住的狀態、存檔欄位 | `src/shared/sim/state.ts` | 欄位有變就把 `SAVE_VERSION` 加一；可省略的新欄位除外 |
 | 玩法數值 | `docs/design/scoring.v1.json` | 調平衡不改程式 |
 | 某一關的設定 | `docs/levels/data/<關>.json` | 只有某幾關不一樣的事，寫成資料 |
 | 畫面的計算（位置、大小、要不要顯示） | `src/client/play/model/` | 不碰 DOM 和 Three.js，要有單元測試 |
