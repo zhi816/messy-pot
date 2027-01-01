@@ -403,7 +403,7 @@ def shop_1_1_redesign():
 
 # ------------------------------------------------------------------ 1-2 麵攤開張 (11x7 磚紅與奶茶色)
 def shop_1_2_redesign():
-    pts = [(0, 0, 0), (11.03, 0, 0), (11.03, 3.9, 0), (11.03, 7.03, 0), (2.0, 7.03, 0), (2.0, 4.0, 0), (0, 4.0, 0)]
+    pts = [(0, 0, 0), (11.03, 0, 0), (11.03, 3.9, 0), (11.03, 7.03, 0), (2.0, 7.03, 0), (2.0, 4.0, 0), (0, 4.0, 0), (0, 2.5, 0)]
     s = Shop("1-2", ALLEY, M12, pts, lambda x, z: np.full(np.shape(z), HIGH), None, dict(plates=[], wash=None, washed=None), PAL_12)
     s.prims, who = K.outline([(*s.xy(x, z), r * T) for x, z, r in pts], closed=True)
     s.seg = {k: p for k, p in zip(who, s.prims)}
@@ -443,16 +443,18 @@ def shop_1_2_redesign():
     p_s = g(5)
     s.wall(p_s, **wall_m)
     s.solid += hang(p_s, V2.wall_chalkboard_icon(0.76, 0.50, "noodle"), s.u(p_s, 1.0, 4.0), 1.18, d=0.022)
-    p_l = g(6)
-    h_lw = Hole(s.u(p_l, 0, 1.85), 1.14, 0.66, 1.48, 0.0, glass=True)
+    # 左牆：前段在模型裡就是矮牆，後段高牆收一根木柱。窗子整扇在高牆上（問題 97：
+    # 原本開到遊戲端壓矮的那條線上，窗子一側的牆被壓掉，窗框像浮在外面）。
+    # 左牆是斜著看的，洞口外再疊一扇百葉窗會看起來錯開，只用洞口自己的窗框
+    s.wall(g(6), tall=0.65, **wall_m)
+    p_l = g(7)
+    h_lw = Hole(s.u(p_l, 0, 1.38), 1.14, 0.66, 1.48, 0.0, glass=True)
     s.wall(p_l, holes=[h_lw], **wall_m)
-    s.solid += hang(p_l, V2.win_sliding_louver(1.10, 0.80, "wood", "woodPale"), h_lw.u, 1.07, 0.02)
-    s.solid += hang(p_l, V2.vintage_wall_sconce_goose("gold"), s.u(p_l, 0, 3.35), 1.38, d=0.020)
     s.solid += hang(p_r, V2.jar_bottle_shelf_rich(0.96), s.u(p_r, 11.03, 1.2), 1.10, d=0.020)
     V2.bunting_garland_wall(s, 0.6, 0.20, 3.8, 0.20, h=1.74, cols=("red", "gold", "trim", "wain"))
     V2.bunting_garland_wall(s, 7.3, 0.20, 10.6, 0.20, h=1.74, cols=("wain", "trim", "gold", "red"))
     s.band([p_b, p_r, p_l2, p_s, p_l], 1.88, "woodDark")
-    ends(s, ((-0.08, 4.05), (2.0, 7.08)))
+    ends(s, ((-0.08, 2.42), (-0.08, 4.05), (2.0, 7.08)))
 
     # Keep wall-bracket bamboo lamps flanking the 3D noodle rack (NEVER blocking center noodles!)
     for lx, lz in ((2.6, 0.42), (8.5, 0.42)):
