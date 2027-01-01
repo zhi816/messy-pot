@@ -82,6 +82,7 @@ export interface RawLevel {
   doors?: number[][];
   lane?: number[][];
   stand?: number[][];
+  standFrom?: number[][];
   window?: number[][];
   flow?: FlowDef;
   curb?: CurbDef;
@@ -206,6 +207,7 @@ export function toLevel(raw: RawLevel): LevelDef {
     ...(raw.doors ? { doors: raw.doors as Spot[] } : {}),
     ...(raw.lane ? { lane: raw.lane as Spot[] } : {}),
     ...(raw.stand ? { stand: raw.stand as Spot[] } : {}),
+    ...(raw.standFrom ? { standFrom: raw.standFrom as Spot[] } : {}),
     ...(raw.window ? { window: raw.window as Spot[] } : {}),
     ...(raw.flow ? { flow: raw.flow } : {}),
     ...(raw.curb ? { curb: raw.curb } : {}),

@@ -427,9 +427,6 @@ def shop_2_2_redesign():
 
 
 # ------------------------------------------------------------------ 2-4 前後場 (16x8)
-LEDGE = 0.08  # 2-4 靠牆那一圈木平台的高度
-
-
 def takeaway_24(s, wall, h):
     """不鏽鋼外帶窗：窗頂是捲起來的鐵捲門，出餐檯前面貼紅白格子磚"""
     s.solid += hang(wall, TW.serving_frame(h, "metal", "metal", "metalDark"), h.u)
@@ -527,19 +524,15 @@ def shop_2_4_redesign():
     B2.curved_counter_with_rim(s, [(10, 7, 0.06), (15, 7, 0.06), (15, 8.02, 0), (10, 8.02, 0)], body="cab", top="top", rim="metalDark")
 
     # Shop-authentic stainless utility cart, mop bucket, gas bottle (varied props!)
-    s.put(V2.stainless_utility_cart(), 0.52, 0.52, LEDGE, 12)
-    s.put(V2.mop_bucket_prop("wain"), 3.48, 7.45, LEDGE, 28)
-    # 靠牆這一圈地圖上走不到，原本和店裡鋪一樣的地板，看起來可以走（問題 99）：墊高成木平台，放盆栽
-    for x0, z0, x1, z1 in ((0, 0, 4, 1), (5, 0, 8.9, 1), (0, 1, 1, 5), (0, 5, 4, 6), (3, 6, 4, 8), (4, 7, 9, 8), (9, 6, 10, 8)):
-        s.step([(x0, z0, 0), (x1, z0, 0), (x1, z1, 0), (x0, z1, 0)], LEDGE, "woodDark", "woodPale", 0.10)
-    s.put(V2.herb_planter_trough(1.30), 0.42, 2.8, LEDGE, 90)
-    s.put(S.pot_plant("leafy", 1.0, 5), 0.48, 5.5, LEDGE)
-    s.put(V2.herb_planter_trough(1.30), 5.5, 7.56, LEDGE)
-    s.put(S.umbrella_stand(), 7.1, 7.5, LEDGE)
-    s.put(V2.herb_planter_trough(1.00), 8.45, 7.56, LEDGE)
+    # 靠牆那一圈走得到（問題 99），只有四個角落擺了東西才過不去：推車、收音機櫃、盆栽、水桶；廚房和用餐區交界再放一疊椅凳
+    s.put(V2.stainless_utility_cart(), 0.52, 0.52, 0.0, 12)
+    s.put(V2.mop_bucket_prop("wain"), 3.48, 7.45, 0.0, 28)
+    s.put(S.pot_plant("leafy", 1.5, 5), 0.50, 5.50)
+    s.put(S.stool_stack(5, "wain"), 9.34, 7.50)
+    s.put(S.umbrella_stand(), 9.76, 7.62)
     s.put(S.steamers(4, 0.16), 15.48, 0.48, 0.0)
     s.put(V2.milk_crate_stack("wain", "metalDark"), 15.48, 7.45, 0.0, -14)
-    s.put([*B2.wbox_b("wain", 0.48, 0.32, 0.38, 0, 0, 0.19, 0.06), *move(V2.vintage_radio_box(), np.eye(3), (0, 0, 0.38))], 8.42, 0.42, LEDGE)
+    s.put([*B2.wbox_b("wain", 0.48, 0.32, 0.38, 0, 0, 0.19, 0.06), *move(V2.vintage_radio_box(), np.eye(3), (0, 0, 0.38))], 8.42, 0.42, 0.0)
 
     # Z-fight-free floors (non-overlapping exact rects, 5mm separation!)
     with TW.evenly_shaded(s):

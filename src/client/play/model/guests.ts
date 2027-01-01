@@ -79,7 +79,7 @@ export function openingGuestWalkTicks(
     const path = chair
       ? guestPathToChair(map, chair)
       : stand !== undefined && level.lane && level.stand?.[stand]
-        ? guestPathToStand(level.lane, level.stand[stand]!)
+        ? guestPathToStand(level.lane, level.stand[stand]!, level.standFrom?.[stand])
         : [];
     ticks = path.length >= 2 ? openingWalkTicks(path) : 0;
     openingTicksCache.set(key, ticks);
@@ -185,6 +185,8 @@ interface ActiveWalk {
   k0: number;
   k1: number;
   path: readonly Point2[];
+  /** 走到一半排隊往前補：從當時的位置改走去新站位 */
+  turned?: true;
 }
 
 interface TableOccupant {
@@ -244,7 +246,7 @@ export class GuestTracker {
     }
     if (level.lane && level.stand) {
       for (let i = 0; i < level.stand.length; i++) {
-        this.standPaths.set(i, guestPathToStand(level.lane, level.stand[i]!));
+        this.standPaths.set(i, guestPathToStand(level.lane, level.stand[i]!, level.standFrom?.[i]));
       }
     }
   }
@@ -297,6 +299,24 @@ export class GuestTracker {
       if (pt) return [pt];
     }
     return [];
+  }
+
+  /** 走到一半換了站位：從現在的位置照走路速度接著走，不跳到新站位的起點（問題 99） */
+  private turnedWalk(w: GuestWalkWire): ActiveWalk | undefined {
+    const before = this.activeWalks.get(w.id);
+    const to = w.stand !== undefined ? this.level.stand?.[w.stand] : undefined;
+    if (!before || !to || before.stand === undefined || this.prevTick === null) return undefined;
+    if (before.stand === w.stand) return before.turned ? before : undefined;
+    const now = guestPoseOnPath(before.path, before.k0, before.k1, this.prevTick);
+    const path: readonly Point2[] = [[now.x, now.y], to];
+    const k1 = this.prevTick + guestWalkTicksForDistance(pathDistance(path));
+    return { id: w.id, stand: w.stand!, k0: this.prevTick, k1, path, turned: true };
+  }
+
+  /** 從站位那側離開：起點是另外指定的就走回街上，其餘照原路走回去 */
+  private standExit(from: Point2, back: readonly Point2[]): readonly Point2[] {
+    const street = this.level.standFrom && this.level.lane?.[0];
+    return street ? [from, street] : back;
   }
 
   private faceFor(at?: string, stand?: number): number {
@@ -377,14 +397,17 @@ export class GuestTracker {
       const tag = key[0];
       if (tag === 'w') {
         const w = value as unknown as GuestWalkWire;
-        walksNow.set(w.id, {
-          id: w.id,
-          ...(w.at !== undefined ? { at: w.at } : {}),
-          ...(w.stand !== undefined ? { stand: w.stand } : {}),
-          k0: w.k0,
-          k1: w.k1,
-          path: this.pathFor(w.at, w.stand, w.from),
-        });
+        walksNow.set(
+          w.id,
+          this.turnedWalk(w) ?? {
+            id: w.id,
+            ...(w.at !== undefined ? { at: w.at } : {}),
+            ...(w.stand !== undefined ? { stand: w.stand } : {}),
+            k0: w.k0,
+            k1: w.k1,
+            path: this.pathFor(w.at, w.stand, w.from),
+          },
+        );
       } else if (tag === 'o') {
         const id = Number(key.slice(1));
         seatedOrderIds.add(id);
@@ -463,7 +486,8 @@ export class GuestTracker {
       for (const [id, prev] of this.activeWalks) {
         if (!walksNow.has(id) && !seatedOrderIds.has(id) && !counterNow.has(id)) {
           const rev = reversePartialPath(prev.path, prev.k0, prev.k1, this.prevTick);
-          this.pushExit(id, 'turning-back', rev, tick, prev.at, prev.stand);
+          const path = prev.stand !== undefined ? this.standExit(rev[0]!, rev) : rev;
+          this.pushExit(id, 'turning-back', path, tick, prev.at, prev.stand);
         }
       }
     }
@@ -482,7 +506,8 @@ export class GuestTracker {
     if (!jumped && this.prevTick !== null) {
       for (const [id, occ] of this.counterOccupants) {
         if (!counterNow.has(id)) {
-          this.pushExit(occ.seed, 'leaving', [...occ.path].reverse(), tick, undefined, occ.stand);
+          const path = this.standExit([occ.x, occ.y], [...occ.path].reverse());
+          this.pushExit(occ.seed, 'leaving', path, tick, undefined, occ.stand);
         }
       }
     }
@@ -577,14 +602,20 @@ export class GuestTracker {
       const seed = info.explicit ? info.seed : (prev?.seed ?? info.seed);
       // 排隊往前補：用走的移到新位置（問題 86）
       let shuffling = false;
-      if (prev && !info.coming && this.prevTick !== null) {
-        const gap = Math.hypot(x - prev.x, y - prev.y);
+      const walk = this.activeWalks.get(id);
+      const last =
+        prev ??
+        (walk?.turned && this.prevTick !== null
+          ? guestPoseOnPath(walk.path, walk.k0, walk.k1, this.prevTick)
+          : undefined);
+      if (last && !info.coming && this.prevTick !== null) {
+        const gap = Math.hypot(x - last.x, y - last.y);
         const step = (Math.max(0, tick - this.prevTick) / TICK_HZ) * GUEST_WALK_SPEED;
         if (gap > step + EPS) {
           shuffling = true;
-          yaw = Math.atan2(x - prev.x, y - prev.y);
-          x = prev.x + ((x - prev.x) * step) / gap;
-          y = prev.y + ((y - prev.y) * step) / gap;
+          yaw = Math.atan2(x - last.x, y - last.y);
+          x = last.x + ((x - last.x) * step) / gap;
+          y = last.y + ((y - last.y) * step) / gap;
         }
       }
 

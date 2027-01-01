@@ -279,8 +279,13 @@ function onSegment(p: Point2, a: Point2, b: Point2): boolean {
   return false;
 }
 
-/** 櫃檯關：沿 lane 從門走到 standPoint 的折線 */
-export function guestPathToStand(lane: readonly Point2[], standPoint: Point2): readonly Point2[] {
+/** 櫃檯關：從 from 直走到 standPoint；沒有 from 就沿 lane 從起點走過去 */
+export function guestPathToStand(
+  lane: readonly Point2[],
+  standPoint: Point2,
+  from?: Point2,
+): readonly Point2[] {
+  if (from) return pathDistance([from, standPoint]) > EPS ? [from, standPoint] : [standPoint];
   if (lane.length === 0) return [standPoint];
   const out: Point2[] = [lane[0]!];
   for (let i = 0; i + 1 < lane.length; i++) {

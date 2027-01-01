@@ -23,6 +23,11 @@ import { Cast, type DollBook } from '../../../src/client/play/scene/cast.ts';
 import { type FoodBook, Kit, type Manifest, type Part } from '../../../src/client/play/scene/kit.ts';
 import type { Shape } from '../../../src/client/play/scene/shape.ts';
 import { type Book, type ShopPlan, type Sources, Theme } from '../../../src/client/play/scene/theme-model.ts';
+import {
+  guestPathToStand,
+  guestWalkTicksForDistance,
+  pathDistance,
+} from '../../../src/shared/levels/guest-path.ts';
 import { LEVELS } from '../../../src/shared/levels/index.ts';
 import { parseLevel } from '../../../src/shared/levels/parse.ts';
 import { isSoon } from '../../../src/shared/levels/release.ts';
@@ -269,5 +274,35 @@ describe('外帶窗口是牆上的一扇窗（問題 99）', () => {
     for (const at of [lo - 0.1, lo - 0.3, hi + 0.1, hi + 0.3])
       for (const up of [0.25, 1, 1.95])
         expect(solid(at, up), `旁邊的牆 ${at.toFixed(2)} 高 ${up}`).toBe(true);
+  });
+
+  it.each([
+    ['2-2', [11, 4, 19, 25, 1]],
+    ['2-3', [30, 20, 38, 14, 45]],
+    ['2-4', [16, 9, 24, 2, 31]],
+    ['2-6', [16, 13, 9, 5, 20]],
+  ])('%s：站位往窗口靠，客人走到各站位的時間和改之前一樣', (id, ticks) => {
+    const { lane, stand, standFrom } = LEVELS.find((l) => l.id === id)!;
+    const walk = stand!.map((at, k) => pathDistance(guestPathToStand(lane!, at, standFrom![k])));
+    expect(walk.map(guestWalkTicksForDistance)).toEqual(ticks);
+  });
+
+  it('2-4：店裡走不到的格子都擺了東西，不會看起來是空地板', async () => {
+    const level = LEVELS.find((l) => l.id === '2-4')!;
+    const { w, h } = parseLevel(level).grid;
+    const { walls, still } = (await shopOf('2-4')).model.zones[0]!;
+    const near = [-0.15, 0, 0.15];
+    const bare = level.map.flatMap((row, y) =>
+      [...row].flatMap((cell, x) => {
+        const hit = near.some((dx) =>
+          near.some((dz) => {
+            const [px, pz] = [worldX(w, x) + dx, worldZ(h, y) + dz];
+            return blocked([walls, still], [px, 1, pz], [px, 0.05, pz]);
+          }),
+        );
+        return cell === '#' && !hit ? [`${x},${y}`] : [];
+      }),
+    );
+    expect(bare).toEqual([]);
   });
 });

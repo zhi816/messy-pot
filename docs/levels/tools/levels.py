@@ -392,7 +392,7 @@ def check(lv):
             if lv['buffet'][c].get('cap', 0) < 1: e.append(f'餐檯 {c} 上限至少要 1')
             if not 0 <= lv['buffet'][c].get('start', 0) <= lv['buffet'][c].get('cap', 0): e.append(f'餐檯 {c} 開店時的份數要在 0 到上限之間')
         elif c not in TILE: e.append(f'不認識的符號 {c}')
-        if (x, y) in edge and c in '.,ht': e.append(f'邊緣不能是 {c} {(x, y)}')
+        if (x, y) in edge and c in '.,ht' and not lv.get('lockedMap'): e.append(f'邊緣不能是 {c} {(x, y)}')
     for k in ('loadAdjust', 'patienceAdjust'):
         for n, v in lv.get(k, {}).items():
             if n not in ('1', '2', '3', '4') or not isinstance(v, (int, float)) or not 0 < v <= 3: e.append(f'{k} 的 {n}: {v} 不對，要寫人數 1–4 和 0 到 3 的倍數')
@@ -434,6 +434,9 @@ def check(lv):
             if big > 2 and lv['service'] != 'counter': e.append(f'一批訂單 {o} 只能用在櫃檯關')
             if big > max(CT['batch']['byCrew'].values()): e.append(f'一批訂單 {o} 最多 {max(CT["batch"]["byCrew"].values())} 份')
     door = None; stand = []; seats = []; tables = []
+    for i, (x, y) in enumerate(lv.get('standFrom', [])):  # 站位的起點：和站位同一條直線、不在店裡
+        sx, sy = lv['stand'][i] if i < len(lv.get('stand', [])) else (None, None)
+        if len(lv['standFrom']) != len(lv.get('stand', [])) or (x != sx and y != sy) or at.get((round(x), round(y)), '_') != '_': e.append(f'standFrom {(x, y)} 對不上站位')
     if lv['service'] in ('table', 'buffet'):
         doors = of('E')
         if len(doors) != 1: e.append('要剛好一扇門')
