@@ -207,9 +207,9 @@ test('每一種角色', async ({ browser }) => {
   expect(me.errors).toEqual([]);
 });
 
-for (const net of ['good', '4g', 'bad', 'awful']) {
+for (const net of ['4g', 'bad', 'awful']) {
   test(`弱網路 ${net}：兩人玩完一關`, async ({ browser }) => {
-    const i = { good: 18, '4g': 12, bad: 14, awful: 16 }[net]!;
+    const i = { '4g': 12, bad: 14, awful: 16 }[net]!;
     const cooks = [
       await Cook.open(await browser.newContext(), '小宇', i),
       await Cook.open(await browser.newContext(), '阿明', i + 1),

@@ -197,7 +197,7 @@ cp art/blender/out/<關>.json assets/glb/shops/<關>.json
 ### 8.1 接進遊戲後的檢查
 - `tests/unit/play/shop-walls.test.ts`：牆不擋角色和工作檯、不穿牆。新店要把關卡加進它的 `IDS`。
 - `tests/unit/play/guest-view.test.ts`：店外站位的客人看得到。有站位的店自動納入。
-- `npm run check`、`npm run test:e2e`。
+- `npm run check:level -- <關卡>`；改到共用程式會自動改跑合併階段（[REGRESSION](../../../docs/REGRESSION.md)「各階段跑什麼」）。
 
 ## 9. 不能做的
 - 只改線上 GLB 或 JSON、不改腳本（下次重建就退回去）。
