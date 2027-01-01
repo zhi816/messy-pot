@@ -27,10 +27,9 @@ const rows: Row[] = table
   }));
 
 describe('回歸防線對照表（docs/REGRESSION.md）', () => {
-  it('問題 1–95、97、98 每個編號都登記一次，不漏不重', () => {
+  it('問題 1–98 每個編號都登記一次，不漏不重', () => {
     const ids = rows.map((r) => r.id).sort((a, b) => a - b);
-    // 96 是店面建模那邊預留的編號（門口），登記時補進來
-    expect(ids).toEqual([...Array.from({ length: 95 }, (_, i) => i + 1), 97, 98]);
+    expect(ids).toEqual(Array.from({ length: 98 }, (_, i) => i + 1));
   });
 
   it('登記的防復發測試檔都真的存在', () => {
