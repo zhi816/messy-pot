@@ -32,6 +32,8 @@
   "service": "table",
   "lane": [[10, -1], [1, -1]],
   "stand": [[4, -1], [6, -1], [2.5, -1], [7.25, -1], [1, -1]],
+  "ui": {"lessons": ["curb"]},
+  "lockedMap": "單畫面 16×8 路邊機車關（k 停車格＋騎樓交餐）、檯面 2 格、走道 5 格",
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,

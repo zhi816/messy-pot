@@ -26,6 +26,7 @@
   "tutorial": true,
   "lane": [[12, 6], [2, 6]],
   "stand": [[3, 6], [6.25, 6], [7.75, 6], [9.25, 6], [11, 6]],
+  "ui": {"camera": {"pitch": 55, "fov": 16}, "clearStand": true},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 180,

@@ -208,7 +208,7 @@ export class Stage {
   }
 
   private aim(camera: PerspectiveCamera, v: View): void {
-    // 視角從焦距算回來：2-1 用自己的鏡頭（view.ts 的 LEVEL_LOOK）
+    // 視角從焦距算回來：有的關用自己的鏡頭（view.ts 的 cameraOf）
     camera.fov = (Math.atan(v.height / 2 / v.focal) * 360) / Math.PI;
     camera.aspect = v.width / v.height;
     camera.position.set(v.eye.x, v.eye.y, v.eye.z);

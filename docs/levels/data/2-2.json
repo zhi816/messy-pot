@@ -29,6 +29,8 @@
   "service": "table",
   "lane": [[-1, 7], [-1, 2]],
   "stand": [[-1, 4.75], [-1, 6.25], [-1, 3.25], [-1, 2], [-1, 7]],
+  "ui": {"lessons": ["assemble", "window"]},
+  "lockedMap": "混合外帶窗＋內用 2 桌，667×375 (4,2) 舊版泡泡估算較緊（實機 TS planBubbles 9/9 皆放下，另以真實截圖驗證）",
   "generated": {
     "rulesVersion": 6,
     "levelSec": 180,
