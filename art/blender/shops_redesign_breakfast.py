@@ -514,22 +514,21 @@ def shop_2_4_redesign():
     for lx, lz in ((3.42, 0.42), (10.16, 0.42)):
         s.put([S.lathe("metal", [(0.02, 0.14), (0.14, 0.02)], 12, (0, 0, 1.50)), S.blob("bulb", (0, 0, 1.44), (0.08, 0.08, 0.08), 12, 8, mix=0.0), post("metalDark", (0, 0, 1.64), (0, 0.28, 1.72), 0.012, 0.012, 6, k=2)], lx, lz, 0.0)
 
-    # Counters: LPPGG(10..15,0) — T(9,0) OPEN ON FLOOR!, M6GD45(15,1..7), pass =(9..13,4), C(9,5), island GG(12..14,2), front 1C2A3(10..15,7)
+    # Counters: LPPGG(10..15,0) — T(9,0) OPEN ON FLOOR!, M6GD45(15,1..7), pass =(9..13,4), C(9,5), island GG(12..14,2), front =1C2A3(9..15,7)
     B2.curved_counter_with_rim(s, [(10, 0, 0.06), (15, 0, 0.06), (15, 1, 0.06), (10, 1, 0.06)], body="cab", top="top", rim="metalDark")
     B2.mount_doors(s, [(x + 0.5, 1 - 0.034 / T, 0, "drawers" if x % 2 else "double", 0.56) for x in (10, 13, 14)], panel="cabDoor", frame="cab", accent="metal", metal="knob")
     B2.curved_counter_with_rim(s, [(15, 1, 0.06), (16.02, 1, 0), (16.02, 7, 0), (15, 7, 0.06)], body="cab", top="top", rim="metalDark")
     B2.curved_counter_with_rim(s, [(9, 4, 0.06), (13, 4, 0.06), (13, 5, 0.06), (9, 5, 0.06)], body="cab", top="top", rim="metalDark")
     B2.curved_counter_with_rim(s, [(9, 5, 0.06), (10, 5, 0.06), (10, 6, 0.06), (9, 6, 0.06)], body="cab", top="top", rim="metalDark")
     B2.curved_counter_with_rim(s, [(12, 2, 0.06), (14, 2, 0.06), (14, 3, 0.06), (12, 3, 0.06)], body="cab", top="top", rim="metalDark")
-    B2.curved_counter_with_rim(s, [(10, 7, 0.06), (15, 7, 0.06), (15, 8.02, 0), (10, 8.02, 0)], body="cab", top="top", rim="metalDark")
+    B2.curved_counter_with_rim(s, [(9, 7, 0.06), (15, 7, 0.06), (15, 8.02, 0), (9, 8.02, 0)], body="cab", top="top", rim="metalDark")
 
     # Shop-authentic stainless utility cart, mop bucket, gas bottle (varied props!)
-    # 靠牆那一圈走得到（問題 100），只有四個角落擺了東西才過不去：推車、收音機櫃、盆栽、水桶；廚房和用餐區交界再放一疊椅凳
+    # 靠牆那一圈走得到（問題 100），只有四個角落擺了東西才過不去：推車、收音機櫃、盆栽、水桶
     s.put(V2.stainless_utility_cart(), 0.52, 0.52, 0.0, 12)
     s.put(V2.mop_bucket_prop("wain"), 3.48, 7.45, 0.0, 28)
     s.put(S.pot_plant("leafy", 1.5, 5), 0.50, 5.50)
-    s.put(S.stool_stack(5, "wain"), 9.34, 7.50)
-    s.put(S.umbrella_stand(), 9.76, 7.62)
+    s.put(S.umbrella_stand(), 3.82, 7.72)
     s.put(S.steamers(4, 0.16), 15.48, 0.48, 0.0)
     s.put(V2.milk_crate_stack("wain", "metalDark"), 15.48, 7.45, 0.0, -14)
     s.put([*B2.wbox_b("wain", 0.48, 0.32, 0.38, 0, 0, 0.19, 0.06), *move(V2.vintage_radio_box(), np.eye(3), (0, 0, 0.38))], 8.42, 0.42, 0.0)
