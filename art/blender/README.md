@@ -9,8 +9,7 @@
 
 | 關 | 腳本 | 重建比對 |
 |---|---|---|
-| 1-3 | `shops_redesign_alley.py` | 店外少 184 個三角形，其他相同 |
-| 1-1、1-2、1-4、1-6 | `shops_redesign_alley.py` | 相同 |
+| 1-1～1-4、1-6 | `shops_redesign_alley.py` | 相同 |
 | 1-5、2-3 | `shops_redesign_15_23.py` | 相同 |
 | 2-1 | `shops_redesign_breakfast.py` | 店外少 92 個，其他相同 |
 | 2-2、2-4、2-5、2-6 | `shops_redesign_breakfast.py` | 相同 |
@@ -52,6 +51,8 @@
 收進來時改過的兩處：
 - `shops_3.py`、`shops_4.py` 的地圖改成直接讀 `docs/levels/data/`（`shop_zones.level_grid`），不再抄一份。
 - `art/redesign/check_counters.py` 可以指定資料夾和關卡，地圖改讀 `docs/levels/data/`。
+
+2027-01-02（問題 103）重建 1-3、1-4、1-6、2-3、2-5：`shops_redesign_*` 三支的地圖改成直接讀 `docs/levels/data/`，`art/redesign/maps/` 的複本不再使用。1-3 店外那盆花用腳本版本，之後重建比對相同。
 
 ## 4. 沒收的
 | 東西 | 理由 |
