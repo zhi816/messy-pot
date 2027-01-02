@@ -126,15 +126,18 @@ export function coachScene(
   const alerts: Box[] = [];
   const alertsWide: Box[] = [];
   const stations: Box[] = [];
+  const scene = {
+    view: { width, height },
+    u,
+    safe,
+    bell: level.bell ? bellBarBox(width, u, safe) : undefined,
+  };
   // 雙畫面關：另一區的邊緣提示那一排也讓開（問題 53），1／3 顆（分數與時間之間）與 5 顆（移到時間下方）分層避讓
   if (layout.split) {
     const edges = layout.split.axis === 'y' ? (['top', 'bottom'] as const) : (['left', 'right'] as const);
     for (const edge of edges) {
-      for (const n of [1, 3])
-        alerts.push(...alertPlaces(Array(n).fill(130 * u), edge, { view: { width, height }, u, safe }, null));
-      alertsWide.push(
-        ...alertPlaces(Array(5).fill(130 * u), edge, { view: { width, height }, u, safe }, null),
-      );
+      for (const n of [1, 3]) alerts.push(...alertPlaces(Array(n).fill(130 * u), edge, scene, null));
+      alertsWide.push(...alertPlaces(Array(5).fill(130 * u), edge, scene, null));
     }
   }
   const floor: Box[] = [];

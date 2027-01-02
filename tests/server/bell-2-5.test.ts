@@ -32,6 +32,8 @@ describe('新 2-5 伺服器權威：並發備餐／攤位上限、打鐘邊界�
       const save = g.save();
       save.prepItems = ['soy-milk', 'rice-ball', 'sandwich'];
       save.stallItems = ['soy-milk', 'soy-milk', 'rice-ball', 'sandwich'];
+      // 已經公布的預訂單（問題 104）
+      save.bellOrder = ['soy-milk', 'sandwich', 'soy-milk', 'rice-ball', 'rice-ball'];
       const loaded = Game.load(g.level, save);
       // 兩位廚師移到 N 旁邊
       loaded.chefs.get(0)!.m = { x: 4 * 256, y: 5 * 256, f: null, w: null };
@@ -86,6 +88,14 @@ describe('新 2-5 伺服器權威：並發備餐／攤位上限、打鐘邊界�
     await advanceTicks(code, NET.snapshotEveryTicks, [a, back]);
 
     expect(back.entities.get('b')).toEqual(a.entities.get('b'));
+    // 兩人看到同一份學生預訂單，重連的人也一樣（問題 104）
+    expect((back.entities.get('b') as unknown as BellWire).order).toEqual([
+      'soy-milk',
+      'sandwich',
+      'soy-milk',
+      'rice-ball',
+      'rice-ball',
+    ]);
     expect(back.entities.get('g')).toEqual(a.entities.get('g'));
   });
 });
