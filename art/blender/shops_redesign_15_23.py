@@ -45,7 +45,7 @@ from shops_3 import ends
 
 ROOT = Path(HERE).resolve().parents[1]
 ALLEY = "alley-diner"
-MAPS_DIR = ROOT / "art" / "redesign" / "maps"
+MAPS_DIR = ROOT / "docs" / "levels" / "data"
 OUT_DIR = ROOT / "assets" / "glb" / "redesign" / "shops"
 
 MAP_15_DATA = json.loads((MAPS_DIR / "1-5.json").read_text(encoding="utf-8"))
@@ -1125,12 +1125,12 @@ def shop_2_3_redesign():
         s.put(B2.wbox("cap", 0.20, 0.20, hh, 0, 0, hh / 2, 0.06), cx_p, cz_p, 0.0)
 
     # Connected stainless-topped sky-blue counters WITH drawers, doors & edge trim!
-    B2.curved_counter_with_rim(s, [(8, 4, 0.14), (12, 4, 0.14), (12, 6, 0.14), (10, 6, 0.14), (10, 5, 0.08), (8, 5, 0.14)], body="cab", top="top", rim="red")
-    B2.mount_doors(s, [(8.5, 5 - 0.034 / T, 0, "drawers", 0.58), (9.5, 5 - 0.034 / T, 0, "single", 0.58), (10.5, 6 - 0.034 / T, 0, "double", 0.58), (11.5, 6 - 0.034 / T, 0, "drawers", 0.58), (8.5, 4 + 0.034 / T, 180, "open", 0.58), (9.5, 4 + 0.034 / T, 180, "single", 0.58), (10.5, 4 + 0.034 / T, 180, "double", 0.58), (11.5, 4 + 0.034 / T, 180, "single", 0.58)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
+    B2.curved_counter_with_rim(s, [(8, 4, 0.14), (13, 4, 0.14), (13, 5, 0.14), (12, 5, 0.08), (12, 6, 0.14), (10, 6, 0.14), (10, 5, 0.08), (8, 5, 0.14)], body="cab", top="top", rim="red")
+    B2.mount_doors(s, [(8.5, 5 - 0.034 / T, 0, "drawers", 0.58), (9.5, 5 - 0.034 / T, 0, "single", 0.58), (10.5, 6 - 0.034 / T, 0, "double", 0.58), (11.5, 6 - 0.034 / T, 0, "drawers", 0.58), (8.5, 4 + 0.034 / T, 180, "open", 0.58), (9.5, 4 + 0.034 / T, 180, "single", 0.58), (10.5, 4 + 0.034 / T, 180, "double", 0.58), (11.5, 4 + 0.034 / T, 180, "single", 0.58), (12.5, 4 + 0.034 / T, 180, "double", 0.58), (12.5, 5 - 0.034 / T, 0, "single", 0.58)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
     B2.curved_counter_with_rim(s, [(15, 4, 0.12), (16.02, 4, 0), (16.02, 7, 0), (15, 7, 0.12)], body="cab", top="top", rim="red")
     B2.mount_doors(s, [(15 + 0.034 / T, 4.5, -90, "single", 0.56), (15 + 0.034 / T, 5.5, -90, "drawers", 0.56), (15 + 0.034 / T, 6.5, -90, "double", 0.56)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
-    B2.curved_counter_with_rim(s, [(7, 7, 0.14), (14, 7, 0.14), (14, 8.02, 0), (7, 8.02, 0)], body="wain", top="top", rim="red", slats_slot="wain")
-    B2.mount_doors(s, [(x + 0.5, 7 + 0.034 / T, 180, "double" if x % 2 == 0 else "drawers", 0.56) for x in range(7, 14)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
+    B2.curved_counter_with_rim(s, [(7, 7, 0.14), (15, 7, 0.14), (15, 8.02, 0), (7, 8.02, 0)], body="wain", top="top", rim="red", slats_slot="wain")
+    B2.mount_doors(s, [(x + 0.5, 7 + 0.034 / T, 180, "double" if x % 2 == 0 else "drawers", 0.56) for x in range(7, 15)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
     B2.curved_counter_with_rim(s, [(6, 6, 0.14), (7, 6, 0.14), (7, 7, 0.14), (6, 7, 0.14)], body="cab", top="top", rim="red")
 
     # Tomato-red curb rail along front exterior
@@ -1147,7 +1147,7 @@ def shop_2_3_redesign():
     s.put(newspaper_rack_prop(), 3.42, 6.42, 0.002, 90)               # newspaper rack!
     s.put(plastic_baskets("water", "red"), 3.44, 7.22, 0.002, 12)     # empty plastic baskets!
     s.put(S.umbrella_stand(), 3.92, 7.45, 0.002)
-    s.put(S.stool_stack(5, "red", 0.25), 14.48, 7.46, 0.002, 16)      # red plastic stools!
+    s.put(S.stool_stack(5, "red", 0.25), 4.90, 7.46, 0.002, 16)      # red plastic stools!
     s.put([*B2.wbox_b("wain", 0.56, 0.44, 0.42, 0, 0, 0.21, 0.08), *move(chopstick_caddy(), np.eye(3), (0.0, 0.0, 0.42))], 15.48, 7.45, 0.002)
     s.put(S.steamers(3, 0.155), 15.52, 0.55, 0.002)                   # bamboo steamers in corner #(15,0)!
     s.put(S.pot_plant("leafy", 0.95, 2), 3.45, 0.55, 0.002)
