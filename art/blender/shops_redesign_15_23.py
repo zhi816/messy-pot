@@ -671,7 +671,7 @@ def shop_1_5_a():
     hl, grl = barred_bright(s, p_l, s.u(p_l, -0.03, 9.8), 1.22, motif="bowl", frame_slot="trim", accent="gold")
     s.wall(p_l, holes=[hl], **wall_2mat)
     s.solid += grl
-    s.solid += hang(p_l, stainless_exhaust_hood(1.88, 0.58, 0.40), s.u(p_l, -0.03, 12.25), 1.12)
+    s.solid += hang(p_l, stainless_exhaust_hood(1.88, 0.28, 0.32), s.u(p_l, -0.03, 12.25), 1.30)
     s.solid += hang(p_l, S.noodles_hung(1.06), s.u(p_l, -0.03, 8.4), 1.28, d=0.022)
     s.solid += hang(p_l, S.rail(0.76, [(-0.26, S.tool("ladle")), (0.0, S.tool("turner", 0.24)), (0.26, S.tool("whisk", 0.24))]), s.u(p_l, -0.03, 10.75), 1.14, d=0.022)
     s.solid += hang(p_l, S.wall_fan(0.17), s.u(p_l, -0.03, 14.35), 1.24, d=0.022)

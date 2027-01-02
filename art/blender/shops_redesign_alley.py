@@ -648,7 +648,7 @@ def shop_1_4_unified():
     h_lw = Hole(s.u(p_l, 0, 3.8), 1.38, 0.70, 1.56, 0.06, (3, 2), "iron")
     s.wall(p_l, holes=[h_lw], **wall_m)
     s.solid += hang(p_l, S.grille(1.32, 0.80, "iron", 0), h_lw.u, 1.13, 0.02)
-    s.solid += hang(p_l, R.stainless_exhaust_hood(1.65, 0.50, 0.36), s.u(p_l, 0, 4.9), 1.20)
+    s.solid += hang(p_l, R.stainless_exhaust_hood(1.65, 0.28, 0.30), s.u(p_l, 0, 4.9), 1.34)
     s.solid += hang(p_l, S.wall_fan(0.17), s.u(p_l, 0, 1.85), 1.26, d=0.022)
     s.band([p_b, p_r, p_l], 1.88, "cap")
     ends(s, ((-0.08, 8.08), (23.08, 8.08)))
