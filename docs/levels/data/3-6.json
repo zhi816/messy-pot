@@ -23,19 +23,19 @@
   "zones": [{"name": "大鍋廚房", "cell": [3, 2]}, {"name": "便當檯", "cell": [19, 5]}],
   "features": {"wash": true, "fire": true},
   "orderCycle": [["tray-cabbage", "tray-cabbage", "tray-cabbage", "tray-cabbage"], ["tray-porkchop"], ["tray-egg", "tray-egg"]],
-  "rush": [{"fromSec": 70, "toSec": 100, "gapFactor": 0.65}, {"fromSec": 170, "toSec": 200, "gapFactor": 0.65}],
-  "change": {"atSec": 120, "warnSec": 10, "orderCycle": [["tray-egg", "tray-egg", "tray-egg", "tray-egg"], ["tray-fish"], ["tray-cabbage", "tray-fish"]], "opens": [], "text": "換菜：炸排骨收掉，換成煎魚"},
+  "rush": [{"fromSec": 70, "toSec": 100, "gapFactor": 0.65}, {"fromSec": 200, "toSec": 235, "gapFactor": 0.65}, {"fromSec": 265, "toSec": 290, "gapFactor": 0.75}],
+  "change": {"atSec": 165, "warnSec": 10, "orderCycle": [["tray-egg", "tray-egg", "tray-egg", "tray-egg"], ["tray-fish"], ["tray-cabbage", "tray-fish"]], "opens": [], "text": "換菜：炸排骨收掉，換成煎魚"},
   "teaches": "總驗收：兩條輸送帶一去一回，學校一次訂一批一樣的便當，全部交齊才算完成。半場換菜",
   "size": [23, 8],
   "starTune": {"1": [0.092, 0.277, 0.677], "2": [0.152, 0.286, 0.695], "3": [0.232, 0.38, 0.775], "4": [0.281, 0.443, 0.854]},
   "generated": {
     "rulesVersion": 6,
-    "levelSec": 240,
+    "levelSec": 330,
     "players": {
-      "1": {"intervalSec": 36.6, "orders": 7, "fullScore": 325, "stars": [30, 90, 220]},
-      "2": {"intervalSec": 20.3, "orders": 12, "fullScore": 525, "stars": [80, 150, 365]},
-      "3": {"intervalSec": 18.7, "orders": 13, "fullScore": 710, "stars": [165, 270, 550]},
-      "4": {"intervalSec": 19.0, "orders": 14, "fullScore": 960, "stars": [270, 425, 820]}
+      "1": {"intervalSec": 36.6, "orders": 9, "fullScore": 395, "stars": [35, 110, 265]},
+      "2": {"intervalSec": 20.3, "orders": 17, "fullScore": 765, "stars": [115, 220, 530]},
+      "3": {"intervalSec": 18.7, "orders": 19, "fullScore": 1015, "stars": [235, 385, 785]},
+      "4": {"intervalSec": 19.0, "orders": 20, "fullScore": 1240, "stars": [350, 550, 1060]}
     },
     "workSec": {"tray-cabbage": 26.745, "tray-porkchop": 35.248, "tray-egg": 14.862, "tray-fish": 34.133},
     "patienceSec": [120.0, 70.5, 59.4]

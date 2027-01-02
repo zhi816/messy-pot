@@ -44,7 +44,7 @@ describe('客人時間表（問題 13、42、43；CREW_REPORT）', () => {
     expect(byId('4-5').party?.length).toBeGreaterThan(0);
     expect(byId('4-6').party?.length).toBeGreaterThan(0);
     expect(byId('1-6').change).toBeDefined();
-    expect(byId('2-6').rush?.length).toBe(1);
+    expect(byId('2-6').rush?.length).toBe(2);
     expect(stations('2-6', 'serve')).toBeGreaterThanOrEqual(2);
   });
 

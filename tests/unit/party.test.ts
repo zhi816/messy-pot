@@ -41,8 +41,10 @@ import { Bench } from '../helpers/kitchen.ts';
 
 /** 整桌客人一起到（docs/design/BENCHMARK.md §4.6、ADR-0046） */
 const RAWS = bigTable as unknown as RawLevel[];
-const TABLE = toLevel(RAWS[0]!);
-const BUFFET = toLevel(RAWS[1]!);
+/** 夾具是改長度之前錄的：長度照錄下來的那一份，不跟著第 5、6 關現在的設定（問題 105） */
+const recorded = (raw: RawLevel) => ({ ...toLevel(raw), seconds: raw.generated.levelSec });
+const TABLE = recorded(RAWS[0]!);
+const BUFFET = recorded(RAWS[1]!);
 const CREWS = [1, 2, 3, 4];
 const sec = (s: number) => Math.round(s * TICK_HZ);
 const PARTY = RULES.party;
@@ -102,7 +104,7 @@ describe('沒開整桌客人的關卡和以前完全一樣', () => {
     // 錄的時候是哪一版數值；改了 scoring.v1.json 的平常規則就要用新規則重錄
     expect(RULES.version).toBe(noParty.rulesVersion);
     for (const run of noParty.runs) {
-      const level = toLevel(run.level as unknown as RawLevel);
+      const level = recorded(run.level as unknown as RawLevel);
       const game = new Game(level, run.crew);
       for (let s = 0; s < run.crew; s++) game.addChef(s);
       const taps = run.taps.split(',').map((t) => t.split(' ') as [string, string, string]);
@@ -431,7 +433,9 @@ ${body}`;
     expect(errors([{ table: 9, size: 6, atSec: 70 }])).toContain('沒有第 9 張桌子');
     expect(errors([{ table: 1, size: 7, atSec: 70 }])).toContain('6 張椅子');
     expect(errors([{ table: 1, size: 6, atSec: 5 }])).toContain('5 秒');
-    expect(errors([{ table: 1, size: 6, atSec: 230 }])).toContain('230 秒');
+    // 收單前 10 秒才進場一定來不及；長度跟著那一關的設定走
+    const late = toLevel(RAWS[0]!).seconds - 10;
+    expect(errors([{ table: 1, size: 6, atSec: late }])).toContain(`${late} 秒`);
     expect(
       errors([
         { table: 1, size: 6, atSec: 70 },

@@ -8,6 +8,8 @@ import { Client, inside, migrate, newPlayer, newRoom, play, register, skip, unti
 beforeAll(migrate);
 
 const LATE_LEVELS = ['3-6', '1-6', '4-6', '5-6'] as const;
+/** 一局的寫入隨局長增加：4 分鐘上限 150 列（免費額度每天 100,000 列），加長的關卡按比例（問題 105） */
+const writeBudget = (id: string) => Math.ceil((150 * levelById(id)!.seconds) / 240);
 
 /** 數房間 DO storage 寫入列數（put / delete / setAlarm 各算一列） */
 const attachWriteCounter = (code: string, counter: { n: number }) =>
@@ -186,24 +188,26 @@ async function runFourPlayerLevel(levelId: string, withDisconnect: boolean) {
 
 describe('W36：後期關卡四人免費額度實測', () => {
   it.each(LATE_LEVELS)(
-    '%s 四人玩完整局：DO 寫入 < 150 列、結算後無計時器',
+    '%s 四人玩完整局：DO 寫入照局長不超過每 4 分鐘 150 列、結算後無計時器',
     { timeout: 60_000 },
     async (levelId) => {
       const stats = await runFourPlayerLevel(levelId, false);
       // 機器人要真的有在做事，量到的寫入和流量才算數。只靠自動入座時 1-6 最多 4 份
       expect(stats.served).toBeGreaterThanOrEqual(5);
       expect(stats.doWrites).toBeGreaterThan(10);
-      expect(stats.doWrites).toBeLessThan(150);
+      expect(stats.doWrites).toBeLessThan(writeBudget(levelId));
       expect(stats.runsDelta).toBe(1);
       expect(stats.recordsDelta).toBe(4);
       expect(stats.timerAfter).toBeNull();
     },
   );
 
-  it('5-6 四人中途斷線 15 秒再重連：補資料快照小、DO 寫入仍 < 150 列', { timeout: 60_000 }, async () => {
+  it('5-6 四人中途斷線 15 秒再重連：補資料快照小、DO 寫入仍在局長比例的上限內', {
+    timeout: 60_000,
+  }, async () => {
     const stats = await runFourPlayerLevel('5-6', true);
     expect(stats.doWrites).toBeGreaterThan(10);
-    expect(stats.doWrites).toBeLessThan(150);
+    expect(stats.doWrites).toBeLessThan(writeBudget('5-6'));
     expect(stats.catchupBytes).toBeGreaterThan(0);
     expect(stats.catchupBytes).toBeLessThan(32 * 1024);
     expect(stats.timerAfter).toBeNull();

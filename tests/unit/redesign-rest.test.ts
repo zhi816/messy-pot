@@ -206,7 +206,7 @@ describe('1-5、1-6、2-3、2-4、2-6 重設計規則驗證', () => {
     }
   });
 
-  it('2-4 與 2-6：2-4 無 soloRelief、2-6 新版二樓 7 桌 20 位與外帶尖峰（150–190s）', () => {
+  it('2-4 與 2-6：2-4 無 soloRelief、2-6 新版二樓 7 桌 20 位與外帶尖峰（200–235s、265–295s）', () => {
     const lv24 = levelById('2-4')!;
     expect(lv24.soloRelief).toBeUndefined();
     expect(patienceSeconds(0, lv24, false, 1, 'window')).toBe(90);
@@ -223,10 +223,10 @@ describe('1-5、1-6、2-3、2-4、2-6 重設計規則驗證', () => {
     expect(patienceSeconds(0, lv26, false, 2, 'dine')).toBe(90);
     expect(patienceSeconds(0, lv26, false, 4, 'dine')).toBe(85);
 
-    // 尖峰期間（150–190s）flowChoice 強制為 window
+    // 尖峰期間（200–235s）flowChoice 強制為 window
     const g = new Game(lv26, 4, 99);
     const s = g.save();
-    s.tick = 160 * 20;
+    s.tick = 210 * 20;
     const gRush = Game.load(lv26, s) as unknown as { flowChoice: (i: number) => string };
     for (let i = 0; i < 20; i++) expect(gRush.flowChoice(i)).toBe('window');
   });

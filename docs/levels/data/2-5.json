@@ -23,9 +23,10 @@
   "service": "counter",
   "features": {"wash": false, "fire": false},
   "orderCycle": [["soy-milk"], ["black-tea"], ["sandwich"], ["rice-ball"], ["egg-crepe"], ["radish-cake"]],
-  "bell": {"prep": [[4, 4]], "stall": [[11, 3], [12, 3]], "atSec": [110, 225], "countdownSec": 40, "stallItems": ["rice-ball", "soy-milk", "sandwich"], "wave": [3, 5, 7, 10], "stallCap": 6, "carryMax": 3, "gate": [16, 4], "queue": [[13, 3], [14, 3], [15, 3], [15, 4], [14, 4], [13, 4], [13, 5], [14, 5], [15, 5], [14, 6]]},
+  "bell": {"prep": [[4, 4]], "stall": [[11, 3], [12, 3]], "atSec": [140, 278], "countdownSec": 40, "stallItems": ["rice-ball", "soy-milk", "sandwich"], "wave": [3, 5, 7, 10], "stallCap": 6, "carryMax": 3, "gate": [16, 4], "queue": [[13, 3], [14, 3], [15, 3], [15, 4], [14, 4], [13, 4], [13, 5], [14, 5], [15, 5], [14, 6]]},
   "soloRelief": true,
-  "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 38, "2": 25, "3": 16.5, "4": 12}, "patienceSec": {"1": 110, "2": 80, "3": 80, "4": 80}},
+  "rush": [{"fromSec": 170, "toSec": 205, "gapFactor": 0.75}],
+  "sim": {"levelSec": 300, "arrivalIntervalSec": {"1": 38, "2": 25, "3": 16.5, "4": 12}, "patienceSec": {"1": 110, "2": 80, "3": 80, "4": 80}},
   "lane": [[8, 8], [1, 8]],
   "window": [[6, 7], [7, 7]],
   "stand": [[6, 8], [7.5, 8], [4.5, 8], [3, 8], [1, 8]],
@@ -34,7 +35,7 @@
   "lockedMap": "左店面 N 備餐搬至右校門口 J 攤位（無共用檯面傳遞）、雙 E（店面與校門）、6 樣同時在賣（企劃 §1.1）、檯面 6 格、右區僅攤位架無加工站",
   "generated": {
     "rulesVersion": 6,
-    "levelSec": 240,
+    "levelSec": 300,
     "players": {
       "1": {"intervalSec": 36, "orders": 7, "fullScore": 320, "stars": [90, 260, 400]},
       "2": {"intervalSec": 26, "orders": 10, "fullScore": 585, "stars": [245, 545, 795]},
