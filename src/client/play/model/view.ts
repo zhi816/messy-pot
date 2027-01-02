@@ -312,7 +312,7 @@ const MAT_SHARE = 0.16;
  * 椅子、桌子、垃圾桶比一格小，後面那格地板的正中央在檯面高度上卻落在它們身上。
  * 檯面中心往後超過這麼多格的那一段讓給地板，坐著的客人身體還是點得到（問題 79）
  */
-const LOW_SHARE = 0.24;
+const LOW_SHARE = 0.19;
 const LOW_KINDS: ReadonlySet<Station['kind']> = new Set(['chair', 'table', 'trash']);
 export type Tap = { do: 'move'; cell: number } | { do: 'use'; station: Station } | null;
 
@@ -332,7 +332,8 @@ export function pick(v: View, map: LevelMap, at: Point, mats: ReadonlySet<number
   };
   const cell = (s: { col: number; row: number }) => {
     const [x, y] = [Math.round(s.col), Math.round(s.row)];
-    return x >= 0 && y >= 0 && x < grid.w && y < grid.h ? y * grid.w + x : -1;
+    // 加 0：第 0 排第 0 格四捨五入會得到 -0
+    return x >= 0 && y >= 0 && x < grid.w && y < grid.h ? y * grid.w + x + 0 : -1;
   };
   const top = spot(TOP);
   const floor = spot(0);

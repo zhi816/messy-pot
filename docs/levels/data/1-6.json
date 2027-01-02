@@ -5,21 +5,21 @@
   "name": "巷口黃金夜",
   "size": [16, 15],
   "grid": [
-    "#RCRC#L#UUU##___",
-    "#,,,,,,,,,,,#___",
-    "#,,,,,,,,,,,####",
-    "#,hh,hhh,hh,t,t#",
-    "#,tt,ttt,tt,h,h#",
-    "#,hh,hhh,hh,,,,#",
+    ",RCRC,L,UUU,#___",
+    ",,,,,,,,,,,,,___",
+    ",,,,,,,,,,,,,,,#",
+    ",,hh,hhh,hh,t,t,",
+    ",,tt,ttt,tt,h,h,",
+    "#,hh,hhh,hh,,,,,",
     "=,,,,,,,,,,,,,,#",
     "#VV########XXXX#",
     "D...T6=hth,,,,,#",
     "S.B....,,h,,,,,=",
     "W..SC..,,t,,hh,U",
-    "2......,,h,,tt,#",
-    "#=4...=H,,,,hh,#",
+    "2......,,h,,tt,,",
+    "#=4...=H,,,,hh,,",
     "__5...=HHH,,,,,#",
-    "__#3C1####E###L#"
+    "__#3C1,,,,E,,,L#"
   ],
   "crates": {"1": "wonton", "2": "scallion", "3": "noodle", "4": "rice", "5": "braised-pork", "6": "beef"},
   "spawns": [[5, 10], [8, 9], [8, 5], [5, 2]],
@@ -48,12 +48,12 @@
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 32, "orders": 8, "fullScore": 425, "stars": [15, 120, 405]},
+      "1": {"intervalSec": 32, "orders": 8, "fullScore": 425, "stars": [15, 120, 400]},
       "2": {"intervalSec": 24, "orders": 10, "fullScore": 690, "stars": [110, 280, 650]},
       "3": {"intervalSec": 16, "orders": 15, "fullScore": 935, "stars": [190, 395, 665]},
       "4": {"intervalSec": 10, "orders": 24, "fullScore": 1150, "stars": [245, 550, 970]}
     },
-    "workSec": {"winter-melon-tea": 11.61, "wonton-soup": 58.839, "cucumber-salad": 52.563, "dry-noodles": 60.41, "braised-pork-bowl": 54.715, "century-egg-tofu": 52.563, "beef-noodles": 73.429},
+    "workSec": {"winter-melon-tea": 11.567, "wonton-soup": 59.319, "cucumber-salad": 52.519, "dry-noodles": 60.367, "braised-pork-bowl": 54.671, "century-egg-tofu": 52.519, "beef-noodles": 73.386},
     "patienceSec": [130, 130, 130, 130, 130, 130]
   }
 }

@@ -287,22 +287,56 @@ describe('外帶窗口是牆上的一扇窗（問題 100）', () => {
     expect(walk.map(guestWalkTicksForDistance)).toEqual(ticks);
   });
 
-  it('2-4：店裡走不到的格子都擺了東西，不會看起來是空地板', async () => {
-    const level = LEVELS.find((l) => l.id === '2-4')!;
-    const { w, h } = parseLevel(level).grid;
-    const { walls, still } = (await shopOf('2-4')).model.zones[0]!;
+  /** 看起來空、但不能開的格子：開了角色會穿牆或被牆擋住（shop-walls.test.ts 會抓） */
+  const KEEP: Readonly<Record<string, readonly string[]>> = {
+    '1-5': ['10,0'], // 人被牆擋住
+    '2-3': ['3,1', '3,3', '3,4'], // 靠騎樓那側是牆
+    '2-5': ['13,7', '16,1', '16,2', '16,6'], // 和 (12,7) 之間有東西、右邊外牆
+    '5-2': ['1,7', '2,7'], // 前緣矮欄杆外面
+    '5-3': ['11,7'], // 前緣矮欄杆外面
+    '5-5': ['8,0', '0,3'], // 後牆柱子、弧形外牆穿過這格
+  };
+
+  it.each([...SHOP_LEVELS])('%s：旁邊走得到的空地板，地圖上都走得到（問題 108）', async (id) => {
+    const level = LEVELS.find((l) => l.id === id)!;
+    const map = parseLevel(level);
+    const { w, h } = map.grid;
+    const { plan, model } = await shopOf(id);
+    const screens = level.screens ?? [wholeMap(map)];
+    const inside = ([x, y, sw, sh]: readonly number[], cx: number, cy: number) =>
+      cx >= x! && cx < x! + sw! && cy >= y! && cy < y! + sh!;
     const near = [-0.15, 0, 0.15];
     const bare = level.map.flatMap((row, y) =>
       [...row].flatMap((cell, x) => {
+        // 兩個畫面共用的那一排是兩區之間的隔牆，不能開
+        const zones = screens.flatMap((rect, k) => (inside(rect, x, y) ? [k] : []));
+        if (cell !== '#' || zones.length !== 1) return [];
+        const { walls, still } = model.zones[plan.zones ? zones[0]! : 0]!;
+        const at = (cx: number, cy: number, up: number): Vec => [worldX(w, cx), up, worldZ(h, cy)];
+        const open = [
+          [x + 1, y],
+          [x - 1, y],
+          [x, y + 1],
+          [x, y - 1],
+        ].some(
+          ([nx, ny]) =>
+            nx! >= 0 &&
+            nx! < w &&
+            ny! >= 0 &&
+            ny! < h &&
+            map.grid.walk[ny! * w + nx!] === 1 &&
+            !blocked([walls, still], at(nx!, ny!, 0.3), at(x, y, 0.3)),
+        );
+        if (!open) return [];
         const hit = near.some((dx) =>
           near.some((dz) => {
             const [px, pz] = [worldX(w, x) + dx, worldZ(h, y) + dz];
             return blocked([walls, still], [px, 1, pz], [px, 0.05, pz]);
           }),
         );
-        return cell === '#' && !hit ? [`${x},${y}`] : [];
+        return hit ? [] : [`${x},${y}`];
       }),
     );
-    expect(bare).toEqual([]);
+    expect(bare.filter((c) => !KEEP[id]?.includes(c))).toEqual([]);
   });
 });
