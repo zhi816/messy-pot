@@ -6,6 +6,7 @@ import {
   nearestDoorMat,
   resolveScreen,
 } from '../../src/client/play/model/screens.ts';
+import { hostGroupsOf, layoutHostBadges } from '../../src/client/play/model/seating.ts';
 import { standsIn, wholeMap } from '../../src/client/play/model/seats.ts';
 import { fitScreen, project, SHOP_LEVELS, TOP, worldX, worldZ } from '../../src/client/play/model/view.ts';
 import { TICK_HZ } from '../../src/shared/config.ts';
@@ -13,17 +14,19 @@ import { applyPatch, type Json } from '../../src/shared/entities.ts';
 import { cellOf, cellX, cellY } from '../../src/shared/grid.ts';
 import { levelById } from '../../src/shared/levels/index.ts';
 import { Terrain } from '../../src/shared/levels/terrain.ts';
+import { arrivalTick } from '../../src/shared/motion.ts';
 import type { ClockInfo, ErrorCode, GameEvent, RoomState, ServerMsg } from '../../src/shared/protocol.ts';
 import type {
   BoardWire,
   CallWire,
+  ChefWire,
   GuestWalkWire,
   OrderWire,
   PartyWire,
   StationWire,
   TerrainWire,
 } from '../../src/shared/sim/types.ts';
-import { Bot } from '../helpers/bot.ts';
+import { Bot, type HostAct } from '../helpers/bot.ts';
 import { PLAYERS } from './players.mjs';
 
 /**
@@ -214,8 +217,8 @@ export class Cook {
     await expect.poll(() => this.room?.phase, { timeout }).toBe(want);
   }
 
-  /** 工作站在螢幕上的位置，和遊戲用同一套鏡頭公式（含雙畫面偏移） */
-  async spot(id: string): Promise<{ x: number; y: number }> {
+  /** 現在這個畫面的鏡頭，和遊戲用同一套公式（含雙畫面偏移） */
+  private camera() {
     const v = this.page.viewportSize()!;
     const size = this.turned ? { width: v.height, height: v.width } : v;
     const { grid, byId } = this.terrain!.map;
@@ -236,6 +239,12 @@ export class Cook {
       stands,
       SHOP_LEVELS.has(level.id),
     );
+    return { world, u, safe, rect, layout, screenIndex, byId, grid };
+  }
+
+  /** 工作站在螢幕上的位置 */
+  async spot(id: string): Promise<{ x: number; y: number }> {
+    const { world, grid, byId } = this.camera();
     const s = byId.get(id)!;
     return project(world, worldX(grid.w, s.x), TOP, worldZ(grid.h, s.y));
   }
@@ -251,38 +260,99 @@ export class Cook {
     return this.lastScreen;
   }
 
-  async tapCell(cell: number): Promise<void> {
-    const v = this.page.viewportSize()!;
-    const size = this.turned ? { width: v.height, height: v.width } : v;
-    const { grid } = this.terrain!.map;
-    const level = levelById(this.room!.level)!;
-    const layout = createScreenLayout(level, this.terrain!.map);
-    const screenIndex = this.currentScreen(layout);
-    const rect = layout.screens[screenIndex] ?? wholeMap(this.terrain!.map);
-    const u = Math.min(1.8, Math.max(0.9, Math.min(size.width / 667, size.height / 375)));
-    const safe = { top: 0, right: 0, bottom: 0, left: 0 };
-    const stands = standsIn(level, rect);
-    const { world } = fitScreen(
-      size.width,
-      size.height,
-      u,
-      cameraSafe(level, size.width, size.height, u, safe),
-      [grid.w, grid.h],
-      rect,
-      stands,
-      SHOP_LEVELS.has(level.id),
-    );
-    const { x, y } = project(world, worldX(grid.w, cellX(grid, cell)), 0, worldZ(grid.h, cellY(grid, cell)));
+  /** 手指點畫面上的一點（轉向玩時換算成實際螢幕座標） */
+  private async touch({ x, y }: { x: number; y: number }): Promise<void> {
     this.taps++;
     if (this.turned) await this.page.touchscreen.tap(this.page.viewportSize()!.width - y, x);
     else await this.page.touchscreen.tap(x, y);
   }
 
+  async tapCell(cell: number): Promise<void> {
+    const { world, grid } = this.camera();
+    await this.touch(project(world, worldX(grid.w, cellX(grid, cell)), 0, worldZ(grid.h, cellY(grid, cell))));
+  }
+
   async tap(id: string): Promise<void> {
-    const { x, y } = await this.spot(id);
-    this.taps++;
-    if (this.turned) await this.page.touchscreen.tap(this.page.viewportSize()!.width - y, x);
-    else await this.page.touchscreen.tap(x, y);
+    await this.touch(await this.spot(id));
+  }
+
+  /** 要點的格子在另一區：改點門墊走過去。回傳有沒有點 */
+  private async crossTo(cell: number): Promise<boolean> {
+    const { layout, screenIndex } = this.camera();
+    const map = this.terrain!.map;
+    if (!layout.split) return false;
+    const here = resolveScreen(layout, { x: cellX(map.grid, cell), y: cellY(map.grid, cell) }, screenIndex);
+    if (here === screenIndex) return false;
+    const wire = this.entities.get(`c${this.me}`) as { x?: number; y?: number } | undefined;
+    const from =
+      wire?.x !== undefined && wire.y !== undefined
+        ? cellOf(map.grid, Math.round(wire.x / 256), Math.round(wire.y / 256))
+        : cell;
+    const mat = nearestDoorMat(layout, from);
+    if (mat === null) return false;
+    await this.tapCell(mat);
+    return true;
+  }
+
+  /**
+   * 帶位關（1-4～1-6）：點候位客人、帶到桌邊入座，和真人一樣用手指點。
+   * 回傳 true = 這一步在帶位，不要再去做菜（會把廚師叫走）。
+   */
+  private async host(): Promise<boolean> {
+    if (!this.terrain || !this.bot || !this.room) return false;
+    const level = levelById(this.room.level)!;
+    if (level.seating?.mode !== 'player') return false;
+    const me = this.entities.get(`c${this.me}`) as unknown as ChefWire | undefined;
+    if (!me) return false;
+    const walking = Boolean(me.w) && this.tick < arrivalTick(me.w!);
+    const groups = hostGroupsOf(this.entities, level, this.tick, this.terrain.map);
+    const leading = groups.some((g) => g.by === this.me);
+    // 正在走、手上在忙：帶到一半的等走到，還沒帶的先不理客人
+    if (leading ? walking : walking || me.g || me.j) return leading;
+    const act = this.bot.thinkSeat({
+      level,
+      map: this.terrain.map,
+      tick: this.tick,
+      entities: this.entities,
+    });
+    if (!act) return false;
+    if (process.env.E2E_TRACE) console.log(`[${this.me}] ${this.tick} 帶位`, JSON.stringify(act));
+    await this.hostTap(act);
+    return true;
+  }
+
+  private async hostTap(act: HostAct): Promise<void> {
+    if (act.do === 'wait') return;
+    const { map } = this.terrain!;
+    if (act.do === 'lead') {
+      // 點客人頭邊的人數牌：接人走過去、放回候位區都是點它
+      const level = levelById(this.room!.level)!;
+      const group = hostGroupsOf(this.entities, level, this.tick, map).find((g) => g.gid === act.gid);
+      if (!group) return;
+      const at = cellOf(map.grid, Math.round(group.x), Math.round(group.y));
+      if (await this.crossTo(at)) return;
+      // 和畫面一樣：只排這一區的客人，牌子才會在同一個位置
+      const {
+        world,
+        u,
+        safe,
+        rect: [ox, oy, w, h],
+      } = this.camera();
+      const shown = hostGroupsOf(this.entities, level, this.tick, map).filter((g) => {
+        const [x, y] = [Math.round(g.x), Math.round(g.y)];
+        return x >= ox && x < ox + w && y >= oy && y < oy + h;
+      });
+      const laid = layoutHostBadges(shown, world, map, u, safe, act.on ? null : act.gid);
+      const b = laid.find((x) => x.gid === act.gid)?.badgeBox;
+      if (!b) return;
+      await this.touch({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+      return;
+    }
+    // 走過去和入座都是點那張桌子的椅子（遊戲自己判斷夠不夠近）
+    const chair = map.stations.find((s) => s.kind === 'chair' && s.table === act.tid);
+    if (!chair) return;
+    if (await this.crossTo(chair.cell)) return;
+    await this.tap(chair.id);
   }
 
   /** 想一步、點一下。回傳點了哪個工作站 */
@@ -291,7 +361,14 @@ export class Cook {
     const wire = this.entities.get('m') as unknown as TerrainWire | undefined;
     if (wire) this.terrain.update(wire, this.tick);
     const level = levelById(this.room.level)!;
-    const id = this.bot.think({ level, map: this.terrain.map, tick: this.tick, entities: this.entities });
+    // 只准點特定工作站的呼叫（skip）不帶位
+    if (!skip && (await this.host())) return null;
+    const id = this.bot.think({
+      level,
+      map: this.terrain.map,
+      tick: this.tick,
+      entities: this.entities,
+    });
     if (id && !skip?.(id)) {
       if (process.env.E2E_TRACE) {
         const { x, y, h, g } = this.entities.get(`c${this.me}`) as Record<string, unknown>;
