@@ -8,6 +8,8 @@ export interface HintScene {
   safe: Insets;
   /** 手上有東西時右邊的「放下」（model/hold.ts） */
   hold?: Box;
+  /** 2-5 右上的上課鐘和學生預訂單（model/hold.ts 的 bellBarBox） */
+  bell?: Box;
 }
 
 /** 進度環、火候的半徑，連外框 */
@@ -37,7 +39,7 @@ export function clearOfHud(at: Point, { view, u, safe }: HintScene): Point {
 export function alertPlaces(
   widths: readonly number[],
   edge: ScreenEdge,
-  { view, u, safe, hold }: HintScene,
+  { view, u, safe, hold, bell }: HintScene,
   strip: Box | null,
 ): Box[] {
   const h = Math.max(26 * u, 28);
@@ -71,7 +73,9 @@ export function alertPlaces(
 
   const total = widths.length * h + between;
   const play = view.height - safe.top - safe.bottom - railHeight(u);
-  const top = safe.top + Math.max(44 * u, (play - total) / 2);
+  // 右邊那一排排在預訂單下面（問題 104）
+  const under = edge === 'right' && bell ? bell.y + bell.h + gap - safe.top : 0;
+  const top = safe.top + Math.max(44 * u, (play - total) / 2, under);
   const hud = [...hudBoxes(view.width, u, safe), ...(hold ? [hold] : [])];
   return widths.map((w, i) => {
     const box = {

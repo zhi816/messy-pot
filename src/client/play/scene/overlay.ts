@@ -1491,7 +1491,8 @@ export class Overlay {
       });
     };
 
-    const places = alertPlaces(widths, edge, f, this.strip);
+    const bell = f.level.bell ? bellBarBox(f.view.width, f.u, f.safe) : undefined;
+    const places = alertPlaces(widths, edge, { ...f, bell }, this.strip);
     for (const [i, a] of alerts.entries()) drawOne(a, places[i]!);
   }
 

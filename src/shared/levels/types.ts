@@ -154,6 +154,8 @@ export interface BellDef {
   stall: readonly (readonly [number, number])[];
   atSec: readonly number[];
   countdownSec: number;
+  /** 學生走進來前幾秒公布那一波要什麼（問題 104）；沒寫就是走進來才知道 */
+  previewSec?: number;
   stallItems: readonly string[];
   wave: readonly number[];
   stallCap: number;
