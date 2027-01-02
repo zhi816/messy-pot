@@ -114,7 +114,7 @@ const outer = (x: number, y: number, w: number, h: number): Side =>
   y < 0 ? 'below' : y > h - 1 ? 'above' : x < w / 2 ? 'right' : 'left';
 
 /** 停在路邊的機車連騎士多高（公尺，theme-model.ts 的 RIDER）：泡泡在騎士頭上 */
-export const SCOOTER_TOP = 1.05;
+export const SCOOTER_TOP = 1.18;
 /** 騎士坐在停靠格中心往後多少（公尺）：泡泡和「不能蓋」的框對著騎士算 */
 export const RIDER_BACK = 0.14;
 

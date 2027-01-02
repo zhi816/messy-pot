@@ -19,7 +19,7 @@
 | 4-4 | `shops_8.py` | 多 34 個 |
 | 4-5、4-6 | `shops_3.py`（經 `shop_zones.py`） | 只有地圖資料可比 |
 | 5-3 | `shops_9.py` | 只有地圖資料可比 |
-| 5-4 | `shops_10.py` | 店內多 47、店外多 6 個 |
+| 5-4 | `shops_10.py` | 店內多 47、店外多 6 個（2027-01-02 問題 106 起用 `export_old_shop.py` 重建） |
 | 5-5 | `shops_4.py`（經 `shop_zones.py`） | 只有地圖資料可比 |
 | 5-6 | `shops_7.py`（經 `shop_zones.py`） | 只有地圖資料可比 |
 
