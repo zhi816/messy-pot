@@ -53,6 +53,8 @@
 - `shops_3.py`、`shops_4.py` 的地圖改成直接讀 `docs/levels/data/`（`shop_zones.level_grid`），不再抄一份。
 - `art/redesign/check_counters.py` 可以指定資料夾和關卡，地圖改讀 `docs/levels/data/`。
 
+2027-01-02（問題 103）重建 1-3、1-4、1-6、2-3、2-5：`shops_redesign_*` 三支的地圖改成直接讀 `docs/levels/data/`，`art/redesign/maps/` 的複本不再使用。1-3 店外那盆花用腳本版本，之後重建比對相同。
+
 ## 4. 沒收的
 | 東西 | 理由 |
 |---|---|

@@ -37,7 +37,7 @@ from shops_3 import ends
 
 ROOT = Path(HERE).resolve().parents[1]
 ALLEY = "alley-diner"
-MAPS = ROOT / "art" / "redesign" / "maps"
+MAPS = ROOT / "docs" / "levels" / "data"
 OUT_DIR = ROOT / "assets" / "glb" / "redesign" / "shops"
 
 M11 = json.loads((MAPS / "1-1.json").read_text(encoding="utf-8"))["grid"]
@@ -562,6 +562,8 @@ def shop_1_3_redesign():
     B2.curved_counter_with_rim(s, [(12, 1, 0.08), (13.02, 1, 0), (13.02, 2, 0), (12, 2, 0.08)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(0, 2, 0.08), (1, 2, 0.08), (1, 3, 0.08), (0, 3, 0.08)], body="cab", top="top", rim="woodDark")
     B2.curved_counter_with_rim(s, [(3, 7, 0.08), (4, 7, 0.08), (4, 8.02, 0), (3, 8.02, 0)], body="cab", top="top", rim="woodDark")
+    for x in (5, 7):  # 問題 103：前牆多兩格空檯面
+        B2.curved_counter_with_rim(s, [(x, 7, 0.08), (x + 1, 7, 0.08), (x + 1, 8.02, 0), (x, 8.02, 0)], body="cab", top="top", rim="woodDark")
     # Central island left bar: (4..6,3), (5..6,4), (4..6,5)
     B2.curved_counter_with_rim(s, [(4, 3, 0.08), (6, 3, 0.08), (6, 6, 0.08), (4, 6, 0.08), (4, 5, 0.08), (5, 5, 0.04), (5, 4, 0.04), (4, 4, 0.08)], body="cab", top="top", rim="woodDark")
     B2.mount_doors(s, [(4.5, 6 - 0.034 / T, 0, "drawers", 0.54), (5.5, 6 - 0.034 / T, 0, "double", 0.54)], panel="cabDoor", frame="cab", accent="wood", metal="knob")
@@ -719,7 +721,7 @@ def wall_bulb_garland(s, runs, h=1.80):
 
 
 def shop_1_6_a():
-    pts = [(0, 6.97, 0), (16.03, 6.97, 0), (16.03, 15.03, 0), (2.0, 15.03, 0), (2.0, 12.0, 0), (0, 12.0, 0)]
+    pts = [(0, 6.97, 0), (16.03, 6.97, 0), (16.03, 15.03, 0), (2.0, 15.03, 0), (2.0, 13.0, 0), (0, 13.0, 0)]
     s = Zone("1-6_a", ALLEY, M16, (0, 7, 16, 8), pts, True, PAL_16_1F)
     s.name = "黃金夜一樓"
     g = s.g
@@ -750,10 +752,10 @@ def shop_1_6_a():
 
     # 左下缺角朝鏡頭的三段是半高牆（問題 77），直接做在模型裡；高牆收在木柱上，每個轉角收一根短柱（問題 100）
     low_m = dict(low=("board", 0.54), rail="gold", base="woodDark", outer="wain", coping="gold")
-    TW.low_wall(s, 2.0, 15.03, 2.0, 12.0, **low_m)
-    TW.low_wall(s, 2.0, 12.0, 0.0, 12.0, **low_m)
-    TW.low_wall(s, 0.0, 12.0, 0.0, 10.6, **low_m)
-    for nx, nz in ((1.893, 15.10), (1.893, 12.107), (-0.107, 12.107)):
+    TW.low_wall(s, 2.0, 15.03, 2.0, 13.0, **low_m)
+    TW.low_wall(s, 2.0, 13.0, 0.0, 13.0, **low_m)
+    TW.low_wall(s, 0.0, 13.0, 0.0, 10.6, **low_m)
+    for nx, nz in ((1.893, 15.10), (1.893, 13.107), (-0.107, 13.107)):
         TW.newel(s, nx, nz, "woodDark", "gold")
     p_l = TW.part_of(g(5), s.u(g(5), 0, 10.6), g(5).L)
     h_lw = Hole(s.u(p_l, 0, 9.6), 1.12, 0.56, 1.66, 0.36, glass=True)
@@ -773,6 +775,7 @@ def shop_1_6_a():
     B2.curved_counter_with_rim(s, [(2, 9, 0.08), (3, 9, 0.08), (3, 10, 0.08), (2, 10, 0.08)], body="cab", top="top", rim="gold")
     B2.curved_counter_with_rim(s, [(3, 10, 0.08), (5, 10, 0.08), (5, 11, 0.08), (3, 11, 0.08)], body="cab", top="top", rim="gold")
     B2.curved_counter_with_rim(s, [(2, 12, 0.08), (3, 12, 0.08), (3, 14, 0.08), (2, 14, 0.08)], body="cab", top="top", rim="gold")
+    B2.curved_counter_with_rim(s, [(1, 12, 0.08), (2, 12, 0.08), (2, 13, 0.08), (1, 13, 0.08)], body="cab", top="top", rim="gold")  # 問題 103
     # Missing counter fix: =(6,12) and =(6,13)!
     B2.curved_counter_with_rim(s, [(6, 12, 0.08), (7, 12, 0.08), (7, 14, 0.08), (6, 14, 0.08)], body="cab", top="top", rim="gold")
     B2.curved_counter_with_rim(s, [(3, 14, 0.08), (6, 14, 0.08), (6, 15.02, 0), (3, 15.02, 0)], body="cab", top="top", rim="gold")
@@ -786,14 +789,15 @@ def shop_1_6_a():
     s.put(S.steamers(4, 0.16), 2.48, 14.48, 0.0)
     s.put(V2.wine_jar_urn("gold"), 15.48, 13.78, 0.0)
     s.put([*B2.wbox_b("wain", 0.50, 0.36, 0.40, 0, 0, 0.20, 0.06), *move(R.chopstick_caddy(), np.eye(3), (0, 0, 0.40))], 15.48, 8.48, 0.0)
-    s.put(V2.wooden_rice_barrel(), 1.48, 12.48, 0.0)
+    s.put(V2.wooden_rice_barrel(), 0.48, 12.48, 0.0)
 
     R.stairs_1f_up(s, 11.06, 14.94, 7.72, 5.50, n=10, h_top=1.54)
     # Z-FIGHT-FREE non-overlapping kitchen slab rects + UNIQUE basketweave banquet floor!
     V2.floor_soft_slabs_clean(s, 0, 7, 7, 12, "tile", "tileB", "grout", sz=0.62, seed=161)
     V2.floor_soft_slabs_clean(s, 2, 12, 7, 15, "tile", "tileB", "grout", sz=0.62, seed=162)
+    V2.floor_soft_slabs_clean(s, 0, 12, 2, 13, "tile", "tileB", "grout", sz=0.62, seed=166)
     V2.floor_basketweave_parquet(s, 7, 7, 16, 15, "pave", "paveB", "line", "paveDeep")
-    s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0, 7), (16, 7), (16, 15), (2, 15), (2, 12), (0, 12))]), -0.0075))
+    s.solid.append(lid("paveDeep", np.array([s.xy(*q) for q in ((0, 7), (16, 7), (16, 15), (2, 15), (2, 13), (0, 13))]), -0.0075))
 
     z = -0.009
     s.out.append(ground(s, "roadDeep", [(-8, 3), (24, 3), (24, 21), (-8, 21)], z - 0.005, mix=0.06))
@@ -807,9 +811,9 @@ def shop_1_6_a():
         px2, py2 = s.xy(18.65, zz)
         s.out += move([*B2.wbox_b("wain", 0.62, 2.2, hb, 0.31, 0, hb * 0.5, 0.06), *B2.wbox("red", 0.72, 2.26, 0.08, 0.26, 0, hb + 0.04, 0.06), *B2.wbox("glass", 0.06, 1.32, 0.56, -0.02, 0, 0.52, 0.0)], np.eye(3), (px2, py2, z))
     s.put(S.street_lamp(1.56), 16.5, 15.8, z, 0, "out")
-    for k, zz in enumerate((14.62, 13.37)):  # 缺角外面鋪成停機車的小空地
-        s.out += slabs(s, [(-0.09, zz), (1.88, zz)], 0.93, z + 0.002, 0.50, slots=("paveDeep", "trimDeep"), seed=166 + k)
-    s.put(S.moped("gold"), 0.85, 13.6, z, 86, "out")
+    for k, zz in enumerate((14.62, 13.87)):  # 缺角外面鋪成停機車的小空地
+        s.out += slabs(s, [(-0.09, zz), (1.88, zz)], 0.93 if k == 0 else 0.62, z + 0.002, 0.50, slots=("paveDeep", "trimDeep"), seed=166 + k)
+    s.put(S.moped("gold"), 0.85, 14.2, z, 86, "out")
     s.floor = []
     return s
 
@@ -869,12 +873,13 @@ def shop_1_6_b():
     B2.curved_counter_with_rim(s, [(2, 0, 0.08), (3, 0, 0.08), (3, 1, 0.08), (2, 1, 0.08)], body="cab", top="top", rim="gold")
     B2.curved_counter_with_rim(s, [(4, 0, 0.08), (5, 0, 0.08), (5, 1, 0.08), (4, 1, 0.08)], body="cab", top="top", rim="gold")
     B2.curved_counter_with_rim(s, [(6, 0, 0.08), (7, 0, 0.08), (7, 1, 0.08), (6, 1, 0.08)], body="cab", top="top", rim="gold")
+    B2.curved_counter_with_rim(s, [(0, 6, 0.08), (1, 6, 0.08), (1, 7, 0.08), (0, 7, 0.08)], body="cab", top="top", rim="gold")  # 問題 103
     for ux in (8, 9, 10):
         s.step([(ux, 0, 0), (ux + 1, 0, 0), (ux + 1, 1, 0), (ux, 1, 0)], 0.06, "gold", "wood", 0.08)
 
     # Banquet-authentic 2F props (NO red stool stack, NO calendar, NO newspaper rack!)
     s.put(V2.wine_jar_urn("red"), 12.45, 0.48, 0.0)
-    s.put(S.folded_table(0.42), 0.42, 6.30, 0.0, 82)
+    s.put(S.folded_table(0.42), 0.42, 5.30, 0.0, 82)
     s.put(V2.wine_jar_urn("gold"), 15.48, 6.45, 0.0)
     s.put([*B2.wbox_b("wain", 0.48, 0.36, 0.40, 0, 0, 0.20, 0.06), *move(V2.watering_can_brass(), np.eye(3), (0, 0, 0.40))], 15.48, 2.55, 0.0)
 
