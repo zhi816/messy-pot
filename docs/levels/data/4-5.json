@@ -7,12 +7,12 @@
   "grid": [
     "######E#####",
     "#,,,,,,,,,,#",
-    "#,h,h,,,h,,#",
-    "#,ttt,,ht,,L",
+    "#,h,h,,h,h,#",
+    "#,ttt,ht,t,L",
     "#,h,h,,,,h,L",
-    "T,,,,hth,t,=",
-    "D,,,,,,,,h,D",
-    "#.=C===W==.#",
+    "T,,,,,hth,,=",
+    "D,,,,,,,,,,D",
+    "#..C===W=..#",
     "O..........=",
     "O..........=",
     "O..........T",
@@ -22,15 +22,16 @@
     "#1=2C2#C3=3#"
   ],
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella", "4": "bacon"},
-  "tables": [{"kind": "long", "at": [2, 3], "size": [3, 1]}, {"kind": "booth", "at": [8, 3], "size": [1, 1]}, {"kind": "booth", "at": [6, 5], "size": [1, 1]}, {"kind": "square", "at": [9, 5], "size": [1, 1]}],
+  "tables": [{"kind": "long", "at": [2, 3], "size": [3, 1]}, {"kind": "booth", "at": [7, 3], "size": [1, 1]}, {"kind": "booth", "at": [7, 5], "size": [1, 1]}, {"kind": "square", "at": [9, 3], "size": [1, 1]}],
   "spawns": [[3, 6], [8, 6], [3, 9], [8, 9]],
   "screens": [[0, 0, 12, 8], [0, 7, 12, 8]],
-  "doors": [[1, 7], [10, 7]],
+  "doors": [[1, 7], [2, 7], [9, 7], [10, 7]],
   "zones": [{"name": "露台", "cell": [5, 1]}, {"name": "廚房", "cell": [5, 8]}],
   "features": {"wash": true, "fire": true},
   "orderCycle": [["margherita"], ["bacon-cheese-salad", "cola"], ["bacon-pizza"]],
   "rush": [{"fromSec": 150, "toSec": 185, "gapFactor": 0.65}],
   "party": [{"table": 0, "size": 4, "atSec": 100}],
+  "loadAdjust": {"1": 0.971, "2": 0.971, "3": 0.974, "4": 0.969},
   "teaches": "第一次兩個畫面：廚房在下、露台在上，走過門墊就切換；中間那排是共用配料台，第一次有 4 位客人整桌一起到",
   "size": [12, 15],
   "starTune": {"1": [0.259, 0.5, 0.78], "2": [0.198, 0.397, 0.6], "3": [0.271, 0.507, 0.81], "4": [0.349, 0.678, 1.04]},
@@ -43,7 +44,7 @@
       "3": {"intervalSec": 22.9, "orders": 10, "fullScore": 720, "stars": [195, 365, 585]},
       "4": {"intervalSec": 19.7, "orders": 10, "fullScore": 730, "stars": [255, 495, 760]}
     },
-    "workSec": {"margherita": 50.21, "bacon-cheese-salad": 39.667, "cola": 10.676, "bacon-pizza": 61.295},
-    "patienceSec": [113.0, 113.3, 135.0]
+    "workSec": {"margherita": 47.905, "bacon-cheese-salad": 41.552, "cola": 10.467, "bacon-pizza": 57.419},
+    "patienceSec": [107.8, 117.0, 129.2]
   }
 }
