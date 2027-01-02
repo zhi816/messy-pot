@@ -8,7 +8,7 @@ import type {
 } from '../../../shared/levels/types.ts';
 import { seatFacingYaw } from '../model/guests.ts';
 import { drawnRect } from '../model/screens.ts';
-import { facing } from '../model/seats.ts';
+import { facing, RIDER_BACK } from '../model/seats.ts';
 import { PEOPLE, TILE, TOP, worldX, worldZ } from '../model/view.ts';
 import { type DollModel, type Gloss, jointed, painted } from './cast.ts';
 import type { Limb } from './chef-model.ts';
@@ -24,15 +24,7 @@ import {
 } from './fixtures.ts';
 import { breadingShape, foodShape } from './food.ts';
 import { Kit, type Palette, type Part } from './kit.ts';
-import {
-  binOnCrate,
-  drinks,
-  hostMat,
-  multiTableShape,
-  pairPlate,
-  prepTray,
-  stallRack,
-} from './kitchen.ts';
+import { binOnCrate, drinks, hostMat, multiTableShape, pairPlate, prepTray, stallRack } from './kitchen.ts';
 import { type ColorBook, type Colors, Library, type Source, type Triple } from './library.ts';
 import { ball, box, EMPTY, fuse, keepFaces, put, rgb, type Shape } from './shape.ts';
 
@@ -109,13 +101,25 @@ export interface Sources {
   guests: Source<GuestBook>;
 }
 
-/** 客人的動作：坐著、坐著閉眼、站著，或走路的第幾格 */
-export type GuestPose = 'sit' | 'blink' | number;
+/** 客人的動作：坐著、坐著閉眼、騎車、站著，或走路的第幾格 */
+export type GuestPose = 'sit' | 'blink' | 'ride' | number;
 /** 走一輪分成幾格。整個人合成一塊，每格先算好，畫一次就好 */
 export const WALK_FRAMES = 12;
 
 /** 客人的身體底部離腳底多高：縮小以後照樣坐在椅面上 */
 const BOTTOM = 0.05;
+/** 騎車的坐姿：腿放低踩在踏板上、兩手往前扶龍頭 */
+const RIDE = { leg: [-0.9, 0.01, -0.09], arm: [-1.15, 0, 0.12] } as const;
+/** 騎士：比坐椅子的客人小一號，坐在機車座墊上（座墊頂面高、前後左右的位置，公尺） */
+export const RIDER = {
+  size: 0.74,
+  seat: 0.36,
+  x: -0.05,
+  z: -RIDER_BACK,
+  colors: ['sky', 'butter', 'mint', 'taro'],
+} as const;
+/** 機車放大的倍數：有人坐上去還像一台車 */
+export const SCOOTER_SIZE = 1.3;
 function posed(plan: GuestPlan, m: DollModel, pose: GuestPose, size: number): Shape {
   const seated = typeof pose === 'string';
   const s = seated ? 0 : Math.sin((pose / WALK_FRAMES) * Math.PI * 2);
@@ -129,7 +133,7 @@ function posed(plan: GuestPlan, m: DollModel, pose: GuestPose, size: number): Sh
   const limb = (side: 1 | -1): Shape[] => {
     const [leg, arm] = side > 0 ? (['legL', 'armL'] as const) : (['legR', 'armR'] as const);
     if (seated) {
-      const { leg: l, arm: a } = plan.sit;
+      const { leg: l, arm: a } = pose === 'ride' ? RIDE : plan.sit;
       return [
         put(m[leg].shape, { ...at(leg, undefined, l[1], -l[2]), rx: l[0] }),
         put(m[arm].shape, { ...at(arm), rx: a[0], ry: side * a[1], rz: side * a[2] }),
@@ -146,6 +150,11 @@ function posed(plan: GuestPlan, m: DollModel, pose: GuestPose, size: number): Sh
     ...limb(1),
     ...limb(-1),
   );
+  if (pose === 'ride') {
+    // 身體底部落在座墊上；plan.sit.lift 是坐姿時身體底部原本墊高的量
+    const y = RIDER.seat - (plan.sit.lift + BOTTOM) * RIDER.size;
+    return put(put(whole, { y: plan.sit.lift, s: RIDER.size }), { x: RIDER.x, y, z: RIDER.z });
+  }
   return seated
     ? put(whole, { y: plan.sit.lift + BOTTOM * (1 - size), z: plan.sit.fwd, s: size })
     : put(whole, { y: Math.abs(s) * 0.035 * size, rx: 0.05, rz: s * 0.1, s: size });
@@ -775,7 +784,7 @@ export class Theme {
       case 'stall':
         return stallRack();
       case 'curb':
-        return scooterShape();
+        return put(scooterShape(), { s: SCOOTER_SIZE });
       case 'dumbwaiter':
         // 1-5／1-6 送菜梯井道已烘焙在店面 GLB 裡
         return EMPTY;
@@ -926,6 +935,7 @@ export class Theme {
             if (inRect(own, tx + dx, ty + dy)) visible = true;
         if (visible) still.push(shape);
       }
+      let riders = 0;
       for (const s of map.stations) {
         if (multi && !inRect(own, s.x, s.y)) continue;
         if (s.kind === 'chair') {
@@ -939,12 +949,13 @@ export class Theme {
           const eq = this.equipment(s, level.venue);
           if (eq.i.length === 0) continue;
           const ry =
-            s.kind === 'belt'
-              ? BELT_DIR[s.dir ?? 2]!
-              : s.kind === 'curb'
-                ? 0
-                : facing(map, s.x, s.y);
+            s.kind === 'belt' ? BELT_DIR[s.dir ?? 2]! : s.kind === 'curb' ? 0 : facing(map, s.x, s.y);
           still.push(place(eq, s.x, s.y, ry));
+          // 機車上一台一位騎士，只是畫面：點機車或騎士都是點這一格（問題 110）
+          if (s.kind === 'curb') {
+            const color = RIDER.colors[riders++ % RIDER.colors.length]!;
+            still.push(place(this.guest(color, 'ride'), s.x, s.y, ry));
+          }
         }
       }
       let doorModel: ShopDoorModel | null = null;
