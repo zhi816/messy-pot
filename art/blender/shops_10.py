@@ -467,7 +467,7 @@ SHOULDER = .60                                                          # 爐台
 
 
 def shoulder_ledge(s, x_out, x_wall, x_in, walls):
-    """half-height ledge between a dining wing and the stove corner behind it (問題 105). A full-height wall here hid two thirds
+    """half-height ledge between a dining wing and the stove corner behind it (問題 106). A full-height wall here hid two thirds
     of the inner fryer and griddle. x_out = the outer wall, x_wall = the kitchen side wall, x_in = the free end, in cells.
     What stands on it stays on the outer half, out of the way between the camera and the stove."""
     front, *back = walls

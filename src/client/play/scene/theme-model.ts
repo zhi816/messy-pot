@@ -27,7 +27,6 @@ import { Kit, type Palette, type Part } from './kit.ts';
 import {
   binOnCrate,
   drinks,
-  facesCamera,
   hostMat,
   multiTableShape,
   pairPlate,
@@ -942,7 +941,7 @@ export class Theme {
           const ry =
             s.kind === 'belt'
               ? BELT_DIR[s.dir ?? 2]!
-              : s.kind === 'curb' || facesCamera(s)
+              : s.kind === 'curb'
                 ? 0
                 : facing(map, s.x, s.y);
           still.push(place(eq, s.x, s.y, ry));

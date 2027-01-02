@@ -409,6 +409,21 @@ const spigot = (y: number, z: number, hex: string, handle: string): Shape =>
     put(slab(0.03, 0.08, 0.03, 0.01, handle), { y: y + 0.06, z: z + 0.09, rx: 0.25 }),
   );
 
+/** 正面的招牌在背面和兩側各掛一塊：機器朝拿的人轉過去以後，鏡頭這邊一樣認得出是哪一種（問題 109） */
+const aroundSigns = (sign: Shape, r: number, y: number, z: number): Shape =>
+  fuse(...[Math.PI / 2, Math.PI, -Math.PI / 2].map((ry) => put(put(sign, { z: r }), { y, z, ry })));
+
+/** 冬瓜片招牌（扁的，面數少），牌面朝 +z */
+const melonSign = (): Shape =>
+  put(
+    fuse(
+      can(0.085, 0.016, '#4f8558', 10),
+      put(can(0.07, 0.006, '#eef6df', 10), { y: 0.016 }),
+      put(can(0.03, 0.004, '#d8e6b0', 8), { y: 0.022 }),
+    ),
+    { rx: Math.PI / 2 },
+  );
+
 /** 冬瓜茶：圓的琥珀色大茶桶、木蓋、蓋上一塊冬瓜 */
 const winterMelonMachine = (): Shape =>
   fuse(
@@ -437,6 +452,7 @@ const winterMelonMachine = (): Shape =>
         // 正面的冬瓜招牌和出水龍頭
         put(winterMelon(), { y: 0.83, z: 0.13, rx: Math.PI / 2, s: [0.85, 0.3, 0.85] }),
         spigot(0.67, 0.11, INK, BRASS),
+        aroundSigns(melonSign(), 0.262, 0.79, -0.13),
       ),
       { z: 0.03 },
     ),
@@ -444,6 +460,14 @@ const winterMelonMachine = (): Shape =>
   );
 
 /** 豆漿：不鏽鋼保溫桶，開著口看得到乳白的豆漿，正面一顆黃豆莢 */
+/** 黃豆莢招牌，牌面朝 +z */
+const soySign = (): Shape =>
+  fuse(
+    put(slab(0.24, 0.19, 0.02, 0.008, CREAM), {}),
+    put(rod(0.042, 0.19, '#8fbf4d'), { y: 0.015, z: 0.015, rz: 0.35 }),
+    ...[-0.05, 0, 0.05].map((x) => put(egg(0.02, '#e9cf7f', 6), { x, y: -0.005 + x * 0.36, z: 0.043 })),
+  );
+
 const soyMilkMachine = (): Shape =>
   fuse(
     // 桶身往前收 3 公分，後緣不超出那一格
@@ -462,9 +486,8 @@ const soyMilkMachine = (): Shape =>
         // 長柄勺
         put(pill(0.018, 0.24, WOOD_DARK, 7), { x: 0.14, y: 1.05, z: -0.2, rz: -0.55 }),
         // 黃豆莢招牌
-        put(slab(0.24, 0.19, 0.02, 0.008, CREAM), { y: 0.8, z: 0.125 }),
-        put(rod(0.042, 0.19, '#8fbf4d'), { y: 0.815, z: 0.14, rz: 0.35 }),
-        ...[-0.05, 0, 0.05].map((x) => put(egg(0.02, '#e9cf7f', 8), { x, y: 0.795 + x * 0.36, z: 0.168 })),
+        put(soySign(), { y: 0.8, z: 0.125 }),
+        aroundSigns(soySign(), 0.255, 0.8, -0.13),
         spigot(0.66, 0.1, '#8d989c', INK),
       ),
       { z: 0.03 },
@@ -482,6 +505,13 @@ const teaLeaf = (): Shape =>
     { s: [1, 1, 0.45] },
   );
 
+/** 茶葉招牌：奶油色圓牌上兩片葉子，牌面朝 +z */
+const teaSign = (): Shape =>
+  fuse(
+    put(can(0.11, 0.025, CREAM, 16), { rx: Math.PI / 2 }),
+    ...[-1, 1].map((s) => put(teaLeaf(), { x: s * 0.038, z: 0.015, rz: -s * 0.65 })),
+  );
+
 /** 紅茶：高的方形茶桶，深紅褐色、黑框黑蓋、正面茶葉招牌 */
 const blackTeaMachine = (): Shape =>
   fuse(
@@ -494,8 +524,9 @@ const blackTeaMachine = (): Shape =>
       put(teaLeaf(), { x: s * 0.048, y: 1.098, z: -0.14, rx: -Math.PI / 2, rz: -s * 0.65, s: 1.25 }),
     ),
     // 茶葉招牌
-    put(can(0.11, 0.025, CREAM, 16), { y: 0.87, z: 0.005, rx: Math.PI / 2 }),
-    ...[-1, 1].map((s) => put(teaLeaf(), { x: s * 0.038, y: 0.87, z: 0.02, rz: -s * 0.65 })),
+    put(teaSign(), { y: 0.87, z: 0.005 }),
+    put(teaSign(), { y: 0.87, z: -0.295, ry: Math.PI }),
+    ...[-1, 1].map((s) => put(teaSign(), { x: s * 0.215, y: 0.87, z: -0.14, ry: (s * Math.PI) / 2 })),
     spigot(0.69, 0.02, BRASS, INK),
     dripTray(teaCup('#8a2a14')),
   );
