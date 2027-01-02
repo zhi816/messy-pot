@@ -27,15 +27,15 @@
   "change": {"atSec": 165, "warnSec": 10, "orderCycle": [["tray-egg", "tray-egg", "tray-egg", "tray-egg"], ["tray-fish"], ["tray-cabbage", "tray-fish"]], "opens": [], "text": "換菜：炸排骨收掉，換成煎魚"},
   "teaches": "總驗收：兩條輸送帶一去一回，學校一次訂一批一樣的便當，全部交齊才算完成。半場換菜",
   "size": [23, 8],
-  "starTune": {"1": [0.092, 0.277, 0.677], "2": [0.152, 0.286, 0.695], "3": [0.232, 0.38, 0.775], "4": [0.281, 0.443, 0.854]},
+  "starTune": {"1": [0.0759, 0.3038, 0.5696], "2": [0.1373, 0.2484, 0.634], "3": [0.2315, 0.3596, 0.7537], "4": [0.3024, 0.4718, 0.9113]},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 330,
     "players": {
-      "1": {"intervalSec": 36.6, "orders": 9, "fullScore": 395, "stars": [35, 110, 265]},
-      "2": {"intervalSec": 20.3, "orders": 17, "fullScore": 765, "stars": [115, 220, 530]},
-      "3": {"intervalSec": 18.7, "orders": 19, "fullScore": 1015, "stars": [235, 385, 785]},
-      "4": {"intervalSec": 19.0, "orders": 20, "fullScore": 1240, "stars": [350, 550, 1060]}
+      "1": {"intervalSec": 36.6, "orders": 9, "fullScore": 395, "stars": [30, 120, 225]},
+      "2": {"intervalSec": 20.3, "orders": 17, "fullScore": 765, "stars": [105, 190, 485]},
+      "3": {"intervalSec": 18.7, "orders": 19, "fullScore": 1015, "stars": [235, 365, 765]},
+      "4": {"intervalSec": 19.0, "orders": 20, "fullScore": 1240, "stars": [375, 585, 1130]}
     },
     "workSec": {"tray-cabbage": 26.745, "tray-porkchop": 35.248, "tray-egg": 14.862, "tray-fish": 34.133},
     "patienceSec": [120.0, 70.5, 59.4]

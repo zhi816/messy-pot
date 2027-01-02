@@ -141,12 +141,15 @@ describe('沒開整桌客人的關卡和以前完全一樣', () => {
     }
   });
 
-  it('只有四關有整桌客人；出單表和滿分不受影響', () => {
+  it('只有四關有整桌客人（4-5、4-6、5-6 各兩批，問題 105）；出單表和滿分不受影響', () => {
     // 4 位一起到放在第 5 關、6 位放在第 6 關；1-5／1-6 重設計後改由玩家帶位／辦桌事件處理
     expect(LEVELS.flatMap((l) => (l.party ?? []).map((p) => `${l.id} ${p.size} 位`))).toEqual([
       '4-5 4 位',
+      '4-5 4 位',
+      '4-6 6 位',
       '4-6 6 位',
       '5-5 4 位',
+      '5-6 6 位',
       '5-6 6 位',
     ]);
     for (const crew of CREWS) {
@@ -417,8 +420,10 @@ ${body}`;
       () => {},
       "print(json.dumps({n: [p['orders'], p['fullScore']] for n, p in m.generated(m.Map(lv))['players'].items()}))",
     );
+    // 工具讀現在的數值，所以這裡也用現在的局長，不是夾具錄的
+    const now = toLevel(RAWS[0]!);
     const want = Object.fromEntries(
-      CREWS.map((n) => [String(n), [planLevel(TABLE, n).planned, planLevel(TABLE, n).max]]),
+      CREWS.map((n) => [String(n), [planLevel(now, n).planned, planLevel(now, n).max]]),
     );
     expect(JSON.parse(out)).toEqual(want);
   });
