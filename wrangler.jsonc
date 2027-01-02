@@ -20,14 +20,15 @@
     {
       "binding": "DB",
       "database_name": "messy-pot",
-      // 本機模式不需要真的 ID；部署前由宇執行 docs/HANDOFF.md 的步驟換成正式值
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // 正式資料庫（2026-12-25 建立，亞太區）。這個 ID 不是密碼；本機模式用自己的本機資料庫，不會碰到它
+      "database_id": "2ebf7d56-4c52-436a-af1e-62201b9251d5",
       "migrations_dir": "migrations"
     }
   ],
   "ratelimits": [
     { "name": "API_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
-    { "name": "CODE_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+    { "name": "CODE_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "JOIN_LIMIT", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }
   ],
   "observability": { "enabled": true, "traces": { "enabled": true } }
 }

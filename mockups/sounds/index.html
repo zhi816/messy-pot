@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>一鍋亂｜音效試聽頁（W16）</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="header">
+        <h1>一鍋亂｜音效試聽頁</h1>
+        <p class="subtitle">直接呼叫遊戲的 <code>src/client/audio/</code> 合成，無需網路、無需麥克風</p>
+      </header>
+
+      <div class="notice" role="note">
+        <strong>iPhone 提醒：</strong>請確認機身側邊的靜音開關已切回「有聲」，否則網頁不會發出聲音。第一次點擊按鈕時會自動解鎖音訊。
+      </div>
+
+      <section class="panel" aria-label="音量設定">
+        <h2 class="panel-title">音量</h2>
+        <div class="sliders">
+          <label class="slider-row">
+            <span class="slider-label">
+              <span>音效音量</span>
+              <span id="sfx-vol-val">60%</span>
+            </span>
+            <input id="sfx-vol" type="range" min="0" max="1" step="0.05" value="0.6" />
+          </label>
+          <label class="slider-row">
+            <span class="slider-label">
+              <span>音樂音量</span>
+              <span id="music-vol-val">35%</span>
+            </span>
+            <input id="music-vol" type="range" min="0" max="1" step="0.05" value="0.35" />
+          </label>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="持續聲音與音樂">
+        <h2 class="panel-title">持續的聲音與背景音樂</h2>
+        <div id="loops" class="toggle-grid"></div>
+      </section>
+
+      <section class="panel" aria-label="客人講話聲測試">
+        <h2 class="panel-title">客人講話聲（切換不同客人）</h2>
+        <p class="group-desc">每位客人編號會產生不同的音高與節奏（3–6 個短音節）。</p>
+        <div class="chatter-bar">
+          <label for="guest-id">客人編號</label>
+          <select id="guest-id"></select>
+          <button id="guest-play" type="button" class="small-btn primary">播放講話聲</button>
+          <button id="guest-random" type="button" class="small-btn">隨機換一位</button>
+        </div>
+      </section>
+
+      <div id="groups"></div>
+
+      <div class="status-bar" aria-live="polite">
+        <span id="status-text">點任一個按鈕開始試聽</span>
+        <button id="stop-all" type="button" class="status-stop">全停</button>
+      </div>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

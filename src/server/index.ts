@@ -1,7 +1,7 @@
 import { normalizeRoomCode, randomCode } from '../shared/codes.ts';
 import { ROOM } from '../shared/config.ts';
 import { parseLogin } from '../shared/login.ts';
-import { parseLook } from '../shared/look.ts';
+import { lookFor, parseLook } from '../shared/look.ts';
 import { parseName } from '../shared/name.ts';
 import type { ErrorCode } from '../shared/protocol.ts';
 import { type Credentials, readCredentials } from './auth.ts';
@@ -113,12 +113,28 @@ async function joinRoom(
   if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
     throw new HttpError(426, 'websocket-only', { upgrade: 'websocket' });
   }
-  if (!(await limits.api())) return refuse('rate-limit');
+  if (!(await limits.join())) return refuse('rate-limit');
   const code = roomCode(part);
   if (!code) return (await limits.guess()) ? refuse('not-found') : refuse('rate-limit');
   const room = new URL(`/room/${code}`, url);
-  if (url.searchParams.get('open') === '1') room.searchParams.set('open', '1');
-  const response = await roomStub(env, code).fetch(new Request(room, request));
+  const headers = new Headers(request.headers);
+  headers.delete('x-try-open');
+  const stub = roomStub(env, code);
+  let response: Response;
+  if (url.searchParams.get('open') === '1') {
+    // 先直接試連既有房間（不經 status() 也不扣 API_LIMIT）；確定不存在（404）才扣開房額度並帶 ?open=1
+    const probe = new Headers(headers);
+    probe.set('x-try-open', '1');
+    const first = await stub.fetch(new Request(room, { headers: probe }));
+    if (first.status !== 404) response = first;
+    else if (!(await limits.api())) return refuse('rate-limit');
+    else {
+      room.searchParams.set('open', '1');
+      response = await stub.fetch(new Request(room, { headers }));
+    }
+  } else {
+    response = await stub.fetch(new Request(room, { headers }));
+  }
   if (response.headers.has(MISSING_HEADER)) await limits.guess();
   return response;
 }
@@ -160,7 +176,7 @@ async function putMe(request: Request, env: Env): Promise<Response> {
   const body = await readBody(request);
   const name = parseName(body.name);
   if (!name) throw new HttpError(400, 'bad-name');
-  const id = await savePlayer(env.DB, who, name, parseLook(body.look));
+  const id = await savePlayer(env.DB, who, name, parseLook(body.look) ?? lookFor(who.id));
   if (!id) throw new HttpError(401, 'unauthorized');
   return json(await profile(env, id));
 }
@@ -181,7 +197,7 @@ async function logIn(request: Request, env: Env, limits: Limits): Promise<Respon
     case 'rate-limit':
       throw tooMany();
     case 'taken':
-      throw new HttpError(409, 'taken', {}, { stars: result.stars });
+      throw new HttpError(409, 'taken', {}, { login: result.login, stars: result.stars });
     default:
       throw new HttpError(409, result.status);
   }

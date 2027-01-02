@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content" />
-    <meta name="theme-color" content="#fbe9d0" />
+    <meta name="theme-color" content="#f3e8d1" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="一鍋亂" />
@@ -11,9 +11,87 @@
     <meta property="og:title" content="一鍋亂" />
     <meta property="og:description" content="廚房缺人手，快來幫忙！" />
     <title>一鍋亂</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!--
+      載入畫面：樣式和腳本直接寫在這裡，網頁一到就看得到，不等任何外部檔案（問題 99）。
+      主程式畫出首頁後把 #boot 收掉（src/client/play/main.tsx）。顏色照 theme.css 的奶油紙和暖木。
+    -->
+    <style>
+      html, body { margin: 0; height: 100%; background: #f3e8d1; }
+      #boot {
+        position: fixed; z-index: 100; top: 0; right: 0; bottom: 0; left: 0; overflow: auto;
+        display: flex; padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+        background: #f3e8d1; color: #45311f; text-align: center;
+        font: 700 15px/1.5 "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      }
+      #boot .box { display: flex; flex: none; flex-direction: column; align-items: center; margin: auto; }
+      #boot h1 {
+        display: flex; justify-content: center; gap: 10px; margin: 0 0 22px; padding: 10px 30px 16px; border-radius: 40px;
+        background: linear-gradient(#e6bd8b, #cf9660); box-shadow: 0 6px 0 #a06d42, 0 12px 14px rgba(69, 49, 31, 0.3);
+        color: #fff9ea; font-size: 44px; font-weight: 900; line-height: 1.1;
+      }
+      #boot h1 b { -webkit-text-stroke: 7px #6b452a; paint-order: stroke fill; }
+      #boot h1 b:nth-child(1) { transform: translateY(5px) rotate(-8deg); }
+      #boot h1 b:nth-child(2) { transform: translateY(2px) rotate(2deg); }
+      #boot h1 b:nth-child(3) { transform: translateY(5px) rotate(8deg); }
+      #boot .bar { width: 190px; height: 12px; overflow: hidden; border-radius: 6px; background: #dcc9a6; }
+      #boot .bar i { display: block; width: 40%; height: 100%; border-radius: 6px; background: #498c44; animation: boot-run 1.3s ease-in-out infinite; }
+      @keyframes boot-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      @keyframes boot-breathe { 50% { opacity: 0.4; } }
+      @media (prefers-reduced-motion: reduce) { #boot .bar i { width: 100%; animation: boot-breathe 2s ease-in-out infinite; } }
+      #boot p { max-width: 340px; margin: 10px 0 0; }
+      #boot .help[hidden] { display: none; }
+      #boot button {
+        min-width: 140px; min-height: 44px; margin-top: 8px; border: 0; border-radius: 22px;
+        background: #498c44; box-shadow: 0 4px 0 #33692f; color: #fff; font: inherit;
+      }
+      #boot .hint { color: #75593f; font-size: 13px; }
+      #boot.failed .bar, #boot.failed .say { display: none; }
+      #boot.done { opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    </style>
+    <script>
+      (function () {
+        function ask(why) {
+          var boot = document.getElementById('boot');
+          if (!boot) return null;
+          boot.querySelector('.why').textContent = why;
+          boot.querySelector('.help').hidden = false;
+          return boot;
+        }
+        var slow = setTimeout(function () {
+          ask('載入比平常久。網路慢的話，可以再等一下。');
+        }, 15000);
+        // 只認自己的檔案：有些 App 內建瀏覽器會塞自己的腳本進來，那些出錯不算
+        addEventListener(
+          'error',
+          function (e) {
+            var t = e.target;
+            var from = t === window ? e.filename : t && (t.src || t.href);
+            if (!from || String(from).indexOf('/assets/') < 0) return;
+            clearTimeout(slow);
+            var boot = ask('沒有載完，請檢查網路後再試一次。');
+            if (boot) boot.className = 'failed';
+          },
+          true,
+        );
+      })();
+    </script>
   </head>
   <body>
+    <div id="boot">
+      <div class="box">
+        <h1 aria-label="一鍋亂"><b>一</b><b>鍋</b><b>亂</b></h1>
+        <div class="bar" aria-hidden="true"><i></i></div>
+        <p class="say" role="status">廚房準備中…</p>
+        <div class="help" hidden>
+          <p class="why" role="alert"></p>
+          <button type="button" onclick="location.reload()">再試一次</button>
+          <p class="hint">在 Messenger、LINE 裡打開很慢或打不開，改用 Safari 或 Chrome 打開同一個連結</p>
+        </div>
+      </div>
+    </div>
     <div id="app">
       <canvas id="stage"></canvas>
       <canvas id="paper"></canvas>

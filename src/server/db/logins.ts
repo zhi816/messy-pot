@@ -1,3 +1,4 @@
+import { loginKey } from '../../shared/login.ts';
 import { type Credentials, randomSecret, sha256 } from '../auth.ts';
 import { time } from '../time.ts';
 import { checkPlayer } from './players.ts';
@@ -10,11 +11,14 @@ import { KEEP_BETTER } from './records.ts';
  */
 export type SignIn =
   | { status: 'ok'; id: string; key: string }
-  | { status: 'taken'; stars: number }
+  | { status: 'taken'; login: string; stars: number }
   | { status: 'new' | 'signed-in' | 'denied' | 'rate-limit' };
 
 const ownerOf = (db: D1Database, login: string) =>
-  db.prepare('SELECT player_id FROM logins WHERE login = ?1').bind(login).first<string>('player_id');
+  db
+    .prepare('SELECT player_id AS id, shown FROM logins WHERE login = ?1')
+    .bind(loginKey(login))
+    .first<{ id: string; shown: string }>();
 
 const starsOf = async (db: D1Database, id: string) =>
   (await db
@@ -43,10 +47,12 @@ export async function signIn(
     const check = await checkPlayer(db, who);
     if (check.status === 'denied') return { status: 'denied' };
     const me = check.status === 'ok' ? check.id : null;
-    const owner = await ownerOf(db, login);
+    const found = await ownerOf(db, login);
+    const owner = found?.id ?? null;
 
     if (owner !== null && owner === me) return { status: 'ok', id: me, key: who.key };
-    if (owner !== null && !sure.mine) return { status: 'taken', stars: await starsOf(db, owner) };
+    if (found && !sure.mine)
+      return { status: 'taken', login: found.shown, stars: await starsOf(db, found.id) };
     if (owner === null && !sure.create) return { status: 'new' };
     if (owner === null && me === null) return { status: 'denied' };
 
@@ -82,11 +88,11 @@ export async function signIn(
 async function create(db: D1Database, login: string, id: string): Promise<boolean> {
   const { meta } = await db
     .prepare(
-      `INSERT INTO logins (login, player_id, created_at)
-       SELECT ?1, id, ?3 FROM players WHERE id = ?2 AND merged_into IS NULL
+      `INSERT INTO logins (login, shown, player_id, created_at)
+       SELECT ?1, ?4, id, ?3 FROM players WHERE id = ?2 AND merged_into IS NULL
        ON CONFLICT DO NOTHING`,
     )
-    .bind(login, id, time.now())
+    .bind(loginKey(login), id, time.now(), login)
     .run();
   return meta.changes > 0;
 }

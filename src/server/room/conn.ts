@@ -30,7 +30,12 @@ interface Attachment {
   seat: number;
   joinBy: number;
   awaySince: number | null;
+  /** 最後一次聽到這條連線的聲音 */
+  heardAt: number;
 }
+
+/** 隔多久把「最後聽到的時間」記到 WebSocket 上一次 */
+const NOTE_HEARD_MS = 5000;
 
 /** 一條連線：限流、離開判定、快照進度。時間都是房間的伺服器時間（毫秒）。 */
 export class Conn {
@@ -42,6 +47,7 @@ export class Conn {
   awaySince: number | null = null;
   /** 從什麼時候開始算「沒聲音」 */
   private quietFrom: number;
+  private notedAt = Number.NEGATIVE_INFINITY;
   /** 已經因為沒聲音而算離線：要真的收到訊息才算回來，不會因為換階段、時限變長就自己復活 */
   private quiet = false;
   emoteAt = Number.NEGATIVE_INFINITY;
@@ -80,13 +86,25 @@ export class Conn {
     const conn = new Conn(ws, now, saved.joinBy);
     conn.seat = saved.seat;
     conn.awaySince = saved.awaySince;
+    // 房間在大廳會一直休眠又醒來：每次都從零算的話，已經斷線的人永遠不會被發現
+    conn.quietFrom = Math.min(now, saved.heardAt ?? now);
     return conn;
   }
 
   /** 把座位記在 WebSocket 上，休眠醒來才認得 */
   remember(): void {
-    const data: Attachment = { seat: this.seat, joinBy: this.joinBy, awaySince: this.awaySince };
-    this.ws.serializeAttachment(data);
+    const data: Attachment = {
+      seat: this.seat,
+      joinBy: this.joinBy,
+      awaySince: this.awaySince,
+      heardAt: this.quietFrom,
+    };
+    this.notedAt = this.quietFrom;
+    try {
+      this.ws.serializeAttachment(data);
+    } catch {
+      // 剛好斷線：webSocketClose 會處理座位
+    }
   }
 
   /** 不再是房間的連線（被踢、被取代、離開）：之後的訊息一律不理 */
@@ -155,11 +173,13 @@ export class Conn {
   heard(now: number): void {
     this.quietFrom = now;
     this.quiet = false;
+    if (now - this.notedAt >= NOTE_HEARD_MS) this.remember();
   }
 
   /** 換了階段、心跳間隔不同：從現在重新算，不拿大廳裡的安靜當作遊戲中的斷線 */
   recount(now: number): void {
     this.quietFrom = now;
+    this.remember();
   }
 
   /** 休眠前就已經算離線的連線，醒來不要自己變回在線 */

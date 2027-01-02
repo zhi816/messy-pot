@@ -1,4 +1,4 @@
-import { type Look, parseLook } from '../../shared/look.ts';
+import { type Look, lookFor, parseLook } from '../../shared/look.ts';
 import { type Credentials, sameSecret } from '../auth.ts';
 import { time } from '../time.ts';
 
@@ -25,8 +25,9 @@ export interface Progress {
   fails: Record<string, number>;
 }
 
-/** ok：密鑰正確；unknown：沒註冊過（離線時產生的 ID）；denied：ID 存在但密鑰不對 */
-export type Check = { status: 'ok'; id: string } | { status: 'unknown' } | { status: 'denied' };
+/** ok：密鑰正確，since 是這個 ID 建立的時間；unknown：沒註冊過（離線時產生的 ID）；denied：ID 存在但密鑰不對 */
+export type Check =
+  { status: 'ok'; id: string; since: number } | { status: 'unknown' } | { status: 'denied' };
 
 /** 合併過的 ID 一律換成合併後的那個 */
 const CANONICAL = '(SELECT COALESCE(merged_into, id) FROM players WHERE id = ?1)';
@@ -38,7 +39,7 @@ const CANONICAL = '(SELECT COALESCE(merged_into, id) FROM players WHERE id = ?1)
 const keyOf = (db: D1Database, who: Pick<Credentials, 'id' | 'keyHash'>) =>
   db
     .prepare(
-      `SELECT p.id AS player_id, k.key_hash FROM players p
+      `SELECT p.id AS player_id, p.created_at, k.key_hash FROM players p
        LEFT JOIN player_keys k ON k.key_hash = ?2 AND k.player_id = p.id
        WHERE p.id = ${CANONICAL}`,
     )
@@ -46,13 +47,14 @@ const keyOf = (db: D1Database, who: Pick<Credentials, 'id' | 'keyHash'>) =>
 
 interface KeyRow {
   player_id: string;
+  created_at: number;
   key_hash: string | null;
 }
 
 function judge(who: Pick<Credentials, 'keyHash'>, row: KeyRow | null | undefined): Check {
   if (!row) return { status: 'unknown' };
   const ok = row.key_hash !== null && sameSecret(row.key_hash, who.keyHash);
-  return ok ? { status: 'ok', id: row.player_id } : { status: 'denied' };
+  return ok ? { status: 'ok', id: row.player_id, since: row.created_at } : { status: 'denied' };
 }
 
 export async function checkPlayer(db: D1Database, who: Credentials): Promise<Check> {
@@ -84,7 +86,9 @@ export async function loadMember(
 export async function loadProfile(db: D1Database, id: string): Promise<ProfileView | null> {
   const [players, records] = await db.batch([
     db
-      .prepare('SELECT name, look, login FROM players LEFT JOIN logins ON player_id = id WHERE id = ?1')
+      .prepare(
+        'SELECT name, look, shown AS login FROM players LEFT JOIN logins ON player_id = id WHERE id = ?1',
+      )
       .bind(id),
     db
       .prepare(
@@ -95,9 +99,15 @@ export async function loadProfile(db: D1Database, id: string): Promise<ProfileVi
   ]);
   const player = players?.results[0] as { name: string; look: string; login: string | null } | undefined;
   if (!player) return null;
+  let look = parseLook(JSON.parse(player.look));
+  if (!look) {
+    // 存的是拿掉的舊角色：換好就寫回去，之後角色數量變了也還是同一個。只改造型，不算玩家改過資料
+    look = lookFor(id);
+    await db.prepare('UPDATE players SET look = ?2 WHERE id = ?1').bind(id, JSON.stringify(look)).run();
+  }
   return {
     name: player.name,
-    look: parseLook(JSON.parse(player.look)),
+    look,
     login: player.login,
     records: (
       (records?.results ?? []) as {

@@ -37,6 +37,14 @@ export class Limits {
     return this.spend(this.env.API_LIMIT);
   }
 
+  /**
+   * 連進房間。自己一份額度：朋友常共用同一個 Wi-Fi，換造型、查紀錄用掉的次數不能害人進不了房。
+   * 也不看「猜錯暫停」，否則一個人打錯代碼，整間屋子的人拿著對的代碼也進不去。
+   */
+  join(): Promise<boolean> {
+    return this.spend(this.env.JOIN_LIMIT);
+  }
+
   /** 查到不存在的房間，或用「這是我」換成別人的登入 ID */
   async guess(): Promise<boolean> {
     const ok = await this.spend(this.env.CODE_LIMIT);

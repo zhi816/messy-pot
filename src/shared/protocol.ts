@@ -1,6 +1,6 @@
 import { NET, ROOM } from './config.ts';
 import type { EntityPatch, Json } from './entities.ts';
-import { type Look, parseLook } from './look.ts';
+import { type Look, lookFor, parseLook } from './look.ts';
 import { parseName } from './name.ts';
 
 /**
@@ -26,14 +26,17 @@ export type Intent =
   | { t: 'mv'; s: number; k: number; c: number }
   | { t: 'it'; s: number; k: number; id: string }
   | { t: 'ac'; s: number; k: number; on: boolean }
-  | { t: 'drop'; s: number; k: number };
+  | { t: 'drop'; s: number; k: number }
+  | { t: 'seat'; s: number; k: number; gid: number; tid: number }
+  | { t: 'lead'; s: number; k: number; gid: number; on: boolean };
 
 export type LobbyMsg =
-  | { t: 'look'; name: string; look: Look }
+  /** look 是 null：更新前就開著的頁面送來拿掉的舊角色，房間保留原本的樣子 */
+  | { t: 'look'; name: string; look: Look | null }
   | { t: 'ready'; on: boolean }
   | { t: 'pick'; level: string }
   | { t: 'start' }
-  /** 素材載完，可以倒數 */
+  /** 今日菜單看好了，可以開工 */
   | { t: 'loaded' }
   | { t: 'pause'; on: boolean }
   /** onDisconnect = 'wait' 時：不等了，繼續 */
@@ -41,6 +44,8 @@ export type LobbyMsg =
   /** 結束這關回大廳 */
   | { t: 'quit' }
   | { t: 'again' }
+  /** 結算按「下一關」：run 是這次結算的識別碼，伺服器靠它擋連點與重送（只能前進一關） */
+  | { t: 'next'; run: string }
   | { t: 'kick'; seat: number }
   | { t: 'emote'; id: number };
 
@@ -59,9 +64,11 @@ export interface SeatInfo {
   on: boolean;
   ready: boolean;
   loaded: boolean;
+  /** 這一局還沒上場：開局後才進來，等下一關或回大廳 */
+  wait?: boolean;
 }
 
-export type Phase = 'lobby' | 'loading' | 'countdown' | 'playing' | 'result';
+export type Phase = 'lobby' | 'loading' | 'playing' | 'result';
 
 export interface PauseInfo {
   /** user = 有人按暫停；empty = 沒有人連著；wait = 等斷線的人（ROOM.onDisconnect = 'wait' 時） */
@@ -90,7 +97,11 @@ export interface ResultInfo {
   stars: number;
   /** 1★／2★／3★ 門檻 */
   marks: [number, number, number];
+  /** 中途少了人，門檻比開局時低 */
+  eased?: true;
   served: number;
+  /** 送到客人手上的樣數（飲料也算）；改版前存下的結算沒有 */
+  portions?: number;
   missed: number;
   lines: ScoreLines;
   /** 每個人做了什麼（只誇獎，不排名） */
@@ -132,8 +143,6 @@ export interface RoomState {
   crew: number;
   /** 可以選的關卡：在場所有人解鎖的聯集 */
   unlocked: string[];
-  /** countdown 階段：開始的伺服器時間 */
-  startAt?: number;
   result?: ResultInfo;
 }
 
@@ -234,7 +243,14 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
       if (!name || typeof m.v !== 'number') return null;
       if (typeof m.pid !== 'string' || !PLAYER_ID.test(m.pid)) return null;
       if (typeof m.key !== 'string' || !PLAYER_KEY.test(m.key)) return null;
-      const join: JoinMsg = { t: 'join', v: m.v, pid: m.pid, key: m.key, name, look: parseLook(m.look) };
+      const join: JoinMsg = {
+        t: 'join',
+        v: m.v,
+        pid: m.pid,
+        key: m.key,
+        name,
+        look: parseLook(m.look) ?? lookFor(m.pid),
+      };
       if (isStr(m.seat, 100)) join.seat = m.seat;
       return join;
     }
@@ -246,6 +262,12 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
       return seqOk && bool ? { t: 'ac', s, k, on } : null;
     case 'drop':
       return seqOk ? { t: 'drop', s, k } : null;
+    case 'seat':
+      return seqOk && isInt(m.gid, 1, MAX_SEQ) && isInt(m.tid, 0, 63)
+        ? { t: 'seat', s, k, gid: m.gid, tid: m.tid }
+        : null;
+    case 'lead':
+      return seqOk && bool && isInt(m.gid, 1, MAX_SEQ) ? { t: 'lead', s, k, gid: m.gid, on } : null;
     case 'look': {
       const name = parseName(m.name);
       return name ? { t: 'look', name, look: parseLook(m.look) } : null;
@@ -256,6 +278,8 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
       return bool ? { t: m.t, on } : null;
     case 'pick':
       return isStr(m.level, 32) ? { t: 'pick', level: m.level } : null;
+    case 'next':
+      return isStr(m.run, 100) ? { t: 'next', run: m.run } : null;
     case 'start':
     case 'loaded':
     case 'skip':

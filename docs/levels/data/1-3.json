@@ -3,34 +3,41 @@
   "venue": "alley-diner",
   "index": 3,
   "name": "坐滿了",
-  "size": [10, 7],
+  "size": [13, 8],
   "grid": [
-    "#12C=C#tt#",
-    "D........t",
-    "D..SS....t",
-    "=..SS.P..t",
-    "W.....P..=",
-    "W........t",
-    "#3=T==#==#"
+    "#CR#E,,,,L,D#",
+    ",,,,,hth,,,,W",
+    "B,,,,,,,,,,,,",
+    ",,h,1S.2C,h,,",
+    ",,t,.S.S.,t,U",
+    ",,h,=C.3=,h,#",
+    "T,,,,,,,,,###",
+    "#U,=,=,=,#___"
   ],
-  "crates": {"1": "rice", "2": "pork", "3": "tomato"},
-  "spawns": [[2, 1], [5, 1], [2, 5], [5, 5]],
-  "service": "table",
+  "crates": {"1": "wonton", "2": "scallion", "3": "noodle"},
+  "spawns": [[1, 1], [5, 2], [11, 3], [4, 6]],
+  "screens": [[0, 0, 13, 8]],
   "features": {"wash": true, "fire": false},
-  "orderCycle": [["braised-pork-rice"], ["tomato-soup"]],
-  "tutorial": true,
-  "teaches": "桌邊服務：先點餐，做好端上桌，再收盤子來洗",
-  "starTune": {"1": [0.35, 0.91, 1.09], "2": [0.35, 0.87, 1.07], "3": [0.35, 0.93, 1.08], "4": [0.35, 0.96, 1.13]},
+  "teaches": "客人自己坐、要端上桌再收碗回來洗。四人：兩人煮（湯、乾麵）、一人洗碗、一人跑桌。差別：從櫃檯變桌邊服務，多了洗碗循環。",
+  "drinks": {"L": "winter-melon-tea"},
+  "orderCycle": [["winter-melon-tea"], ["wonton-soup"], ["cucumber-salad"], ["dry-noodles"]],
+  "tables": [{"kind": "round", "at": [6, 1], "size": [1, 1], "seats": 2}, {"kind": "round", "at": [2, 4], "size": [1, 1], "seats": 2}, {"kind": "round", "at": [10, 4], "size": [1, 1], "seats": 2}],
+  "seating": {"mode": "auto", "merge": false, "maxGroups": [2, 3, 3, 4], "groups": {"2": 1}, "queueMax": 2},
+  "stock": {"start": 3, "cap": 3, "soloStart": 6, "soloCap": 6, "perBox": 3, "pairs": [{"station": [2, 0], "item": "cucumber-salad", "supply": [1, 7]}, {"station": [9, 0], "item": "winter-melon-tea", "supply": [12, 4]}]},
+  "sim": {"levelSec": 240, "arrivalIntervalSec": {"1": 36, "2": 20, "3": 13, "4": 10}, "patienceSec": 95},
+  "service": "table",
+  "ui": {"lessons": ["dishes", "table"]},
+  "lockedMap": "(11,2)–(11,4) 往倉庫 U(12,4) 單格凹槽、檯面 5 格、667×325 (5,1) 舊版泡泡估算較緊（實機另以真實截圖驗證）",
   "generated": {
-    "rulesVersion": 2,
+    "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 33.7, "orders": 7, "fullScore": 270, "stars": [95, 245, 295]},
-      "2": {"intervalSec": 18.7, "orders": 13, "fullScore": 495, "stars": [175, 430, 530]},
-      "3": {"intervalSec": 14.0, "orders": 16, "fullScore": 600, "stars": [210, 560, 650]},
-      "4": {"intervalSec": 12.0, "orders": 20, "fullScore": 750, "stars": [265, 720, 845]}
+      "1": {"intervalSec": 34, "orders": 0, "fullScore": 325, "stars": [50, 160, 315]},
+      "2": {"intervalSec": 20, "orders": 0, "fullScore": 615, "stars": [165, 365, 635]},
+      "3": {"intervalSec": 15, "orders": 0, "fullScore": 885, "stars": [290, 580, 900]},
+      "4": {"intervalSec": 12, "orders": 0, "fullScore": 1110, "stars": [410, 745, 1030]}
     },
-    "workSec": {"braised-pork-rice": 29.2, "tomato-soup": 30.095},
-    "patienceSec": [73.0, 75.2]
+    "workSec": {"winter-melon-tea": 7.463, "wonton-soup": 32.168, "cucumber-salad": 26.416, "dry-noodles": 33.74},
+    "patienceSec": [95, 95, 95, 95]
   }
 }

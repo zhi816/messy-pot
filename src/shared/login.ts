@@ -4,11 +4,14 @@
  */
 export const LOGIN = { min: 1, max: 12 } as const;
 
-/** 使用者輸入 → 標準寫法：全形轉半形、不分大小寫、去掉前後空白。只收文字、數字、- 和 _，中間不能有空白；不合法回傳 null */
+/** 使用者輸入 → 顯示用的寫法：全形轉半形、去掉前後空白，大小寫照原樣。只收中文、英文、數字；不合法回傳 null */
 export function parseLogin(input: unknown): string | null {
   if (typeof input !== 'string') return null;
-  const id = input.slice(0, 100).normalize('NFKC').toLowerCase().trim();
+  const id = input.slice(0, 100).normalize('NFKC').trim();
   const length = [...id].length;
   if (length < LOGIN.min || length > LOGIN.max) return null;
-  return /^[\p{L}\p{M}\p{N}_-]+$/u.test(id) ? id : null;
+  return /^[\p{Script=Han}A-Za-z0-9]+$/u.test(id) ? id : null;
 }
+
+/** 比對用的寫法：大小寫不同算同一個 ID */
+export const loginKey = (id: string): string => id.toLowerCase();

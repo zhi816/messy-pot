@@ -1,12 +1,17 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { device, guiding } from '../install.ts';
+import { homeGuide } from '../model/install.ts';
 import { screen, toGame, turnScreen } from '../screen.ts';
 import type { Store } from '../store.ts';
-import { Home } from './home.tsx';
-import { Hud, Intro } from './kitchen.tsx';
+import { Dressing, Enter, Home } from './home.tsx';
+import { HomeGuide } from './install.tsx';
+import { Count, Menu, Tip } from './intro.tsx';
+import { Hud, Waiting } from './kitchen.tsx';
 import { Lobby } from './lobby.tsx';
 import { Login } from './login.tsx';
 import { LookEditor } from './look.tsx';
-import { Button, Toast } from './parts.tsx';
+import { Notes } from './notes.tsx';
+import { Button, Icon, Toast } from './parts.tsx';
 import { Result } from './result.tsx';
 import { Sound } from './sound.tsx';
 
@@ -58,6 +63,15 @@ function RotateHint({ store }: { store: Store }) {
       <Button store={store} kind="main" onClick={turnScreen}>
         直接橫著玩
       </Button>
+      {homeGuide(device, true).how !== 'none' && (
+        <div class="full">
+          <p>網頁版會留著網址列，從主畫面的圖示打開才會滿版</p>
+          <Button store={store} onClick={() => (guiding.value = true)}>
+            <Icon name="plus" />
+            加到主畫面
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -68,36 +82,49 @@ function Page({ store }: { store: Store }) {
   const sheet = store.sheet.value;
   if (sheet === 'look') return <LookEditor store={store} />;
   if (!session) return <Home store={store} />;
-  if (!room || session.me.value < 0) {
-    return (
-      <main class="wait">
-        <p>
-          {session.link.value === 'reconnecting' ? '連線不太穩，再試一次…' : `進入房間 ${store.code.value}…`}
-        </p>
-        <Button store={store} back onClick={() => store.leave()}>
-          回首頁
-        </Button>
-      </main>
-    );
-  }
+  if (!room || session.me.value < 0) return <Enter store={store} session={session} />;
   if (room.phase === 'lobby') return <Lobby store={store} session={session} room={room} />;
   if (room.phase === 'result' && room.result) return <Result store={store} session={session} room={room} />;
-  if (room.phase === 'playing') return <Hud store={store} session={session} room={room} />;
-  return <Intro store={store} session={session} room={room} />;
+  const mine = room.seats.find((s) => s.i === session.me.value);
+  if (!store.kitchen.value) return <Tip store={store} room={room} wait={mine?.wait === true} />;
+  if (mine?.wait) return <Waiting store={store} session={session} room={room} />;
+  if (room.phase === 'loading') return <Menu store={store} session={session} room={room} />;
+  return (
+    <>
+      <Hud store={store} session={session} room={room} />
+      <Count store={store} session={session} room={room} />
+    </>
+  );
 }
 
 export function App({ store }: { store: Store }) {
   const { w, h, safe, u, portrait, turned } = screen.value;
   const model = store.director.state.value;
-  const playing = store.session.value?.room.value?.phase === 'playing';
+  const room = store.session.value?.room.value;
+  const playing = room?.phase === 'playing';
+  // 關卡開始後由提示卡顯示載入進度
+  const inLevel = playing || room?.phase === 'loading';
+  // 遊戲中的資訊自己會寫「重新連線中」
+  const hud = store.kitchen.value && playing;
+  const lost = room && !hud && store.session.value?.link.value === 'reconnecting';
 
   // 直著拿時單人就先暫停；多人時角色停在原地，朋友照玩（UI_LAYOUT §6）
   const upright = portrait && !turned;
+  // 只在時間會走的時候停：已經停著的（自己按的、大家都不在），轉回來也不會被我們取消
+  const running = playing && (!room.pause || room.pause.resumeAt !== undefined);
+  const held = useRef(false);
   useEffect(() => {
     const s = store.session.peek();
-    const on = s?.room.peek()?.seats.filter((x) => x.on).length ?? 0;
-    if (upright && playing && on <= 1) s?.pause(true);
-  }, [store, upright, playing]);
+    if (upright && running) {
+      const alone = (s?.room.peek()?.seats.filter((x) => x.on && !x.wait).length ?? 0) <= 1;
+      if (!alone) return;
+      held.current = true;
+      s?.pause(true);
+    } else if (!upright || !playing) {
+      if (held.current && playing) s?.pause(false);
+      held.current = false;
+    }
+  }, [store, upright, playing, running]);
 
   useEffect(() => {
     // 1rem = 10px × 放大倍率，所有尺寸都跟著走
@@ -109,27 +136,34 @@ export function App({ store }: { store: Store }) {
   return (
     <>
       <Touch store={store} />
-      <div class="ui" style={{ padding: edge, '--low': `${safe.bottom}px` }}>
+      <div
+        class="ui"
+        style={{
+          padding: edge,
+          '--low': `${safe.bottom}px`,
+          '--l': `${safe.left}px`,
+          '--r': `${safe.right}px`,
+        }}
+      >
         {!upright && <Page store={store} />}
         {store.sheet.value === 'login' && <Login store={store} />}
         {store.sheet.value === 'sound' && <Sound store={store} />}
-        {model !== 'ready' && (
-          <div class="boot">
-            {model === 'loading' ? (
-              <p>熱鍋中…</p>
-            ) : (
-              <>
-                <p>畫面沒載完，檢查網路再試一次</p>
-                <Button store={store} kind="main" onClick={() => void store.director.load()}>
-                  再試一次
-                </Button>
-              </>
-            )}
-          </div>
+        {store.sheet.value === 'notes' && <Notes store={store} />}
+        {!upright && model !== 'ready' && !inLevel && (
+          <Dressing
+            store={store}
+            at={room?.phase === 'lobby' && !store.sheet.value ? store.mirror.value : null}
+          />
+        )}
+        {lost && (
+          <p class="lost" role="status">
+            連線斷了，正在重新連線…
+          </p>
         )}
         <Toast store={store} />
       </div>
       {upright && <RotateHint store={store} />}
+      <HomeGuide store={store} />
     </>
   );
 }

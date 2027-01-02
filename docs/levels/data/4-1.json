@@ -1,0 +1,41 @@
+{
+  "id": "4-1",
+  "venue": "corner-pizza",
+  "index": 1,
+  "name": "開幕第一爐",
+  "service": "table",
+  "grid": [
+    "##,,#E#####",
+    "#,,,,,,,,,#",
+    "#hth,,,hth#",
+    "#,,,ht,,,,#",
+    "T.===.===.W",
+    "1.........=",
+    "=.........=",
+    "2.........D",
+    "#3=C=C=OO=#"
+  ],
+  "tables": [{"kind": "booth", "at": [2, 2], "size": [1, 1]}, {"kind": "square", "at": [5, 3], "size": [1, 1]}, {"kind": "square", "at": [8, 2], "size": [1, 1]}],
+  "crates": {"1": "dough", "2": "tomato", "3": "mozzarella"},
+  "spawns": [[2, 6], [4, 6], [6, 6], [8, 6]],
+  "loadAdjust": {"1": 0.9},
+  "features": {"wash": true, "fire": false},
+  "orderCycle": [["margherita"]],
+  "teaches": "切、組合、烤、裝盤、上桌：一種披薩做到熟",
+  "tutorial": true,
+  "size": [11, 9],
+  "starTune": {"1": [0.357, 0.786, 1.29], "2": [0.286, 0.5, 0.86], "3": [0.345, 0.821, 1.3], "4": [0.333, 0.571, 1.0]},
+  "waitShop": "地圖已重排好、在等新店面；換上新地圖時拿掉",
+  "generated": {
+    "rulesVersion": 6,
+    "levelSec": 180,
+    "players": {
+      "1": {"intervalSec": 68.2, "orders": 2, "fullScore": 140, "stars": [50, 110, 180]},
+      "2": {"intervalSec": 34.1, "orders": 6, "fullScore": 420, "stars": [120, 210, 360]},
+      "3": {"intervalSec": 25.6, "orders": 6, "fullScore": 420, "stars": [145, 345, 545]},
+      "4": {"intervalSec": 21.9, "orders": 9, "fullScore": 630, "stars": [210, 360, 630]}
+    },
+    "workSec": {"margherita": 42.981},
+    "patienceSec": [128.9]
+  }
+}

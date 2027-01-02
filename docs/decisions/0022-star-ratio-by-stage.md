@@ -11,7 +11,7 @@
 
 ## 決定
 - `scoring.v1.json` 新增 `starRatioByStage`，優先於原本的 `starRatio`。原欄位保留，因為 `sim/score_sim.py` 還在讀
-- 新增 `teachStartMaxSec: 60`，避免先囤一堆菜才開始計時
+- 新增 `teachStartMaxSec: 60`，避免先囤一堆菜才開始計時（已由 [ADR-0049](0049-tutorial-clock.md) 取代：教學關開工就計時）
 - `rulesVersion` 仍是 1：還沒發佈，沒有舊紀錄
 
 ## 考慮過的選項

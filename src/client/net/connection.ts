@@ -33,7 +33,7 @@ export interface ConnectionHooks {
   delivered(sent: number): void;
   /** 平常的往返時間（毫秒） */
   rtt(): number;
-  /** 正在載入、倒數或遊戲中：心跳要密；大廳與結算畫面不用 */
+  /** 正在載入或遊戲中：心跳要密；大廳與結算畫面不用 */
   busy(): boolean;
   link(state: LinkState): void;
   /** 每個節拍呼叫：silence = 最久還沒回應的心跳已經等了多久 */

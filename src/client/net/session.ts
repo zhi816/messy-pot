@@ -134,7 +134,7 @@ class RoomSession implements NetSession {
       rtt: () => this.clock.rtt,
       busy: () => {
         const phase = this.room.peek()?.phase;
-        return phase === 'loading' || phase === 'countdown' || phase === 'playing';
+        return phase === 'loading' || phase === 'playing';
       },
       delivered: (sent) => this.commands.confirm(sent),
       sample: (sent, received, serverTime) => {
@@ -205,11 +205,17 @@ class RoomSession implements NetSession {
   drop(): void {
     this.intend({ t: 'drop' });
   }
+  seatGroup(gid: number, tid: number): void {
+    this.intend({ t: 'seat', gid, tid });
+  }
+  lead(gid: number, on: boolean): void {
+    this.intend({ t: 'lead', gid, on });
+  }
 
   private intend(d: Draft): void {
     const phase = this.room.peek()?.phase;
-    if (phase !== 'playing' && phase !== 'countdown') return;
-    // 一律先排隊。倒數或暫停時伺服器不執行意圖，等時鐘動了再送，搶先點的那一下才不會白點；
+    if (phase !== 'playing') return;
+    // 一律先排隊。暫停時伺服器不執行意圖，等時鐘動了再送，搶先點的那一下才不會白點；
     // 知道自己斷線時也不預測：伺服器上的角色站著不動，先走出去，回來只會被拉回原地
     this.log.hold(d);
     this.flush();
@@ -304,6 +310,9 @@ class RoomSession implements NetSession {
   again(): void {
     this.command({ t: 'again' });
   }
+  nextLevel(run: string): void {
+    this.command({ t: 'next', run });
+  }
   kick(seat: number): void {
     this.command({ t: 'kick', seat });
   }
@@ -318,10 +327,10 @@ class RoomSession implements NetSession {
     else this.conn.nudge();
   }
 
-  leave(): void {
+  leave(keepSeat = false): void {
     this.unlisten();
     this.conn.close({ t: 'leave' });
-    this.seats.clear(this.code);
+    if (!keepSeat) this.seats.clear(this.code);
   }
 
   // ───────── 連線狀態 ─────────

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>一鍋亂｜喊話聲試聽</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; background: #fbf6ec; color: #3d332b; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      h2 { font-size: 17px; margin: 14px 0 6px; }
+      small { font-weight: 400; color: #7a6c60; }
+      div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      button { min-height: 44px; padding: 6px 12px; border: 1px solid #cdbda6; border-radius: 10px; background: #fff; font: inherit; color: inherit; }
+      button:active { background: #f2e4c8; }
+    </style>
+  </head>
+  <body>
+    <h1>一鍋亂｜喊話聲試聽</h1>
+    <p>聲音全部由程式即時合成，和遊戲用同一份程式。iPhone 請先關掉靜音開關。</p>
+    <div id="tools">
+      <label>音效音量 <input id="volume" type="range" min="0" max="1" step="0.05" value="0.6" /></label>
+    </div>
+    <main id="cast"></main>
+  </body>
+</html>

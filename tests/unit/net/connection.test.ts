@@ -104,6 +104,11 @@ describe('連線', () => {
       return { send: () => {}, close: () => {} };
     };
     const a = connect(new FakeServer(world), 1, 'good', 1, { wire: refuse });
+    // 失敗一兩次很平常，不要嚇人；第三次才說連不上
+    while (at.length < 3) {
+      expect(a.session.error.value).toBeNull();
+      world.run(10);
+    }
     world.run(60_000);
     const gaps = at.slice(1).map((t, i) => t - at[i]!);
     for (const [i, base] of [...NET.backoffMs, NET.backoffMs.at(-1)!].entries()) {

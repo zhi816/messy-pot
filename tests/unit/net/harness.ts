@@ -8,7 +8,6 @@ import type { WireFactory, WireHandlers } from '../../../src/client/net/wire.ts'
 import { NET, TICK_MS } from '../../../src/shared/config.ts';
 import { EntityDiffer } from '../../../src/shared/entities.ts';
 import { levelById } from '../../../src/shared/levels/index.ts';
-import { DEFAULT_LOOK } from '../../../src/shared/look.ts';
 import {
   type ClientMsg,
   type ClockInfo,
@@ -152,7 +151,7 @@ export class FakeServer {
       seats: this.seats.map((s) => ({
         i: s.i,
         name: `P${s.i}`,
-        look: DEFAULT_LOOK,
+        look: { who: 1 },
         on: s.conn !== null,
         ready: false,
         loaded: false,
@@ -201,6 +200,8 @@ export class FakeServer {
       case 'it':
       case 'ac':
       case 'drop':
+      case 'lead':
+      case 'seat':
         this.intent(seat, msg);
         break;
     }
@@ -244,6 +245,8 @@ export class FakeServer {
     if (msg.t === 'it') this.game.interact(seat.i, msg.id, msg.k);
     if (msg.t === 'ac') this.game.act(seat.i, msg.on);
     if (msg.t === 'drop') this.game.drop(seat.i, msg.k);
+    if (msg.t === 'lead') this.game.lead(seat.i, msg.gid, msg.on);
+    if (msg.t === 'seat') this.game.seatGroup(seat.i, msg.gid, msg.tid);
   }
 
   play(): void {
@@ -328,7 +331,7 @@ export const profileOf = (n: number): Profile => ({
   id: `00000000-0000-4000-8000-00000000000${n}`,
   key: String(n).repeat(43),
   name: `玩家${n}`,
-  look: DEFAULT_LOOK,
+  look: { who: 1 },
 });
 
 export interface Client {

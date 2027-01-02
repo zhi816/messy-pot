@@ -12,6 +12,7 @@ const why = (events: { e: string; x?: unknown }[]) =>
 const FULL: LevelDef = {
   ...levelById('1-2')!,
   id: 'test-full',
+  stock: undefined,
   map: ['#1=2=SKM#', '=.......C', '=.......C', 'P.......W', '=.......=', '#=T=D=P=#'],
   crates: { '1': 'tomato', '2': 'greens' },
   spawns: [
@@ -136,7 +137,15 @@ describe('拿放切煮（BENCHMARK §2.2）', () => {
     const sink = b.id('sink');
     expect(b.station(sink).d).toBe(1);
     b.use(sink);
-    expect(clean()).toBe(total);
+    // 洗好的在手上，不會自己回到原盤子位（問題 41）；放回去是放在檯面上
+    expect(b.hold()).toEqual({ t: 'plate', c: [] });
+    expect(clean()).toBe(total - 1);
+    b.use(b.id('plates'));
+    expect(clean()).toBe(total - 1);
+    expect(b.item(b.id('plates'))).toEqual({ t: 'plate', c: [] });
+    b.use(b.id('plates'));
+    expect(b.hold()).toEqual({ t: 'plate', c: [] });
+    b.give(null);
     b.game.kitchen.clean = 0;
     expect(why(b.use(b.id('plates')))).toEqual(['none']);
   });
@@ -157,10 +166,18 @@ describe('拿放切煮（BENCHMARK §2.2）', () => {
     }
     b.use(spot);
     expect(b.hold()).toEqual({ t: 'plate', c: [], d: 2 });
-    expect(why(b.use(b.id('plates')))).toEqual(['wrong']);
+    // 髒盤也可以暫放在原盤子位，再拿起來去洗
+    b.use(b.id('plates'));
+    expect(b.item(b.id('plates'))).toEqual({ t: 'plate', c: [], d: 2 });
+    b.use(b.id('plates'));
+    expect(b.hold()).toEqual({ t: 'plate', c: [], d: 2 });
     const before = b.game.kitchen.clean;
     b.use(b.id('sink'));
-    expect(b.game.kitchen.clean).toBe(before + 2);
+    expect(b.game.kitchen.clean).toBe(before);
+    expect(b.hold()).toEqual({ t: 'plate', c: [], n: 2 });
+    b.use(b.id('plates'));
+    expect(b.game.kitchen.clean).toBe(before);
+    expect(b.item(b.id('plates'))).toEqual({ t: 'plate', c: [], n: 2 });
   });
 
   it('兩個人同時搶同一樣東西：一個拿到，另一個收到「被拿走了」', () => {
@@ -189,7 +206,22 @@ describe('拿放切煮（BENCHMARK §2.2）', () => {
   });
 
   it('飲料機倒好就停，放再久也不會壞，拿了直接出餐', () => {
-    const b = new Bench({ ...levelById('2-2')!, cycle: [['milk-tea']], work: { 'milk-tea': 15 } });
+    // 所有正式 2-x 已改為即時 dispenser；以合成地圖保留 stove pour 規則測試
+    const base = levelById('2-3')!;
+    const b = new Bench({
+      ...base,
+      dispensers: undefined,
+      service: 'counter',
+      map: ['##E##', 'M...P', '#####'],
+      spawns: [
+        [1, 1],
+        [2, 1],
+        [3, 1],
+        [2, 1],
+      ],
+      cycle: [['milk-tea']],
+      work: { 'milk-tea': 15 },
+    });
     const machine = b.id('stove', 'pour');
     b.give({ t: 'food', p: 'cup' });
     b.use(machine);
@@ -271,21 +303,14 @@ describe('分數與計時', () => {
     expect(b.game.summary().lines.left).toBe(7);
   });
 
-  it('教學關送出第一道菜才開始計時，在那之前客人不會不耐煩', () => {
+  it('教學關也是開工就倒數，客人照樣會等不及', () => {
     const b = new Bench({ ...SOUP, teach: true });
-    b.run(400);
-    expect(b.board.end).toBeNull();
-    expect(b.orders.every((o) => o.d === null)).toBe(true);
-    serveSoup(b);
-    expect(b.board.end).toBeGreaterThan(b.game.tick);
-    expect(b.game.score).toBe(30);
-  });
-
-  it('教學關太久沒送出第一道菜，也會開始計時', () => {
-    const b = new Bench({ ...SOUP, teach: true });
-    b.run(RULES.teachStartTicks + 1);
-    expect(b.board.end).toBeGreaterThan(b.game.tick);
-    expect(b.orders[0]!.d).toBeGreaterThan(b.game.tick);
+    b.run(20);
+    expect(b.board.end).toBe(b.board.len);
+    expect(b.orders.every((o) => o.d! > b.game.tick)).toBe(true);
+    const plain = new Bench({ ...SOUP, teach: false });
+    plain.run(20);
+    expect(b.game.entities()).toEqual(plain.game.entities());
   });
 
   it('場上訂單太少滿一段時間，下一張提早來', () => {
@@ -327,11 +352,13 @@ describe('隊友斷線（BENCHMARK §5.3、NETWORK §8）', () => {
   });
 
   it('從頭斷到尾，門檻也不會低於少一個人的程度', () => {
+    const solo = new Bench(FULL, 1).board.marks;
     const b = new Bench(FULL, 2);
     const before = b.board.marks[2];
     b.game.halt(1);
     b.run(6000);
-    expect(b.game.marks[2] / before).toBeGreaterThan(RULES.power(1) / RULES.power(2) - 0.03);
+    expect(b.game.marks[2]).toBeLessThan(before);
+    for (let i = 0; i < 3; i++) expect(b.game.marks[i]).toBeGreaterThanOrEqual(solo[i]!);
   });
 
   it('多出來的客人先離開，不扣分', () => {

@@ -1,0 +1,83 @@
+/* scripts/font-subset.sh 產生的，不要手改。昭源環方 Chiron GoRound TC，SIL OFL 1.1 */
+@font-face {
+  font-family: "Goround UI";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./ui-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Goround UI";
+  font-weight: 900;
+  font-display: swap;
+  src: url("./ui-900.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Goround Name";
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("./name-0.woff2") format("woff2");
+  unicode-range: U+4E00-540F;
+}
+@font-face {
+  font-family: "Goround Name";
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("./name-1.woff2") format("woff2");
+  unicode-range: U+5410-5B89;
+}
+@font-face {
+  font-family: "Goround Name";
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("./name-2.woff2") format("woff2");
+  unicode-range: U+5B8B-6276;
+}
+@font-face {
+  font-family: "Goround Name";
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("./name-3.woff2") format("woff2");
+  unicode-range: U+6279-6975;
+}
+@font-face {
+  font-family: "Goround Name";
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("./name-4.woff2") format("woff2");
+  unicode-range: U+6977-7199;
+}
+@font-face {
+  font-family: "Goround Name";
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("./name-5.woff2") format("woff2");
+  unicode-range: U+719F-79E3;
+}
+@font-face {
+  font-family: "Goround Name";
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("./name-6.woff2") format("woff2");
+  unicode-range: U+79E4-81FE;
+}
+@font-face {
+  font-family: "Goround Name";
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("./name-7.woff2") format("woff2");
+  unicode-range: U+8200-8AFA;
+}
+@font-face {
+  font-family: "Goround Name";
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("./name-8.woff2") format("woff2");
+  unicode-range: U+8AFC-9394;
+}
+@font-face {
+  font-family: "Goround Name";
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("./name-9.woff2") format("woff2");
+  unicode-range: U+9396-9F9C;
+}

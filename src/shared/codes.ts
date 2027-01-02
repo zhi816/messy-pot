@@ -15,10 +15,14 @@ export function randomCode(length: number): string {
   return out;
 }
 
-/** 使用者輸入 → 標準房號：去空白與連字號、轉大寫。不合法回傳 null。 */
+/** 使用者輸入 → 標準房號：去空白與連字號、轉大寫；逐字檢查，拒絕會展開成多個字元的輸入。不合法回傳 null。 */
 export function normalizeRoomCode(input: string): string | null {
-  const code = input.normalize('NFKC').toUpperCase().replace(/[\s-]/g, '');
-  if (code.length !== ROOM.codeLength) return null;
-  for (const ch of code) if (!CODE_ALPHABET.includes(ch)) return null;
-  return code;
+  let code = '';
+  for (const raw of input) {
+    const norm = raw.normalize('NFKC').toUpperCase();
+    if (/^[\s-]+$/.test(norm)) continue;
+    if (norm.length !== 1 || !CODE_ALPHABET.includes(norm)) return null;
+    code += norm;
+  }
+  return code.length === ROOM.codeLength ? code : null;
 }

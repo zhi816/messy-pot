@@ -1,0 +1,40 @@
+{
+  "id": "5-3",
+  "venue": "bay-buffet",
+  "index": 3,
+  "name": "花間小館",
+  "service": "buffet",
+  "guestPlate": true,
+  "grid": [
+    "#1=2=###=L###",
+    "G....#D,,,,,,",
+    "G......,hth,,",
+    "G....a,,,,,,E",
+    "F....b,hth,,#",
+    "F....c,,,,,,#",
+    "C.....,,hth,#",
+    "#3=CT=WD#####"
+  ],
+  "tables": [{"kind": "cafe", "at": [9, 2], "size": [1, 1]}, {"kind": "cafe", "at": [8, 4], "size": [1, 1]}, {"kind": "cafe", "at": [9, 6], "size": [1, 1]}],
+  "crates": {"1": "greens", "2": "tomato", "3": "potato"},
+  "buffet": {"a": {"dish": "sauteed-greens", "cap": 3, "start": 1}, "b": {"dish": "grilled-tomato", "cap": 4, "start": 1}, "c": {"dish": "fries", "cap": 5, "start": 1}},
+  "spawns": [[2, 1], [2, 3], [2, 5], [4, 4]],
+  "loadAdjust": {"1": 0.5, "2": 0.6},
+  "features": {"wash": true, "fire": false},
+  "orderCycle": [["sauteed-greens", "fries"], ["grilled-tomato", "cola"], ["grilled-tomato", "sauteed-greens"]],
+  "teaches": "平底鍋的菜：青菜不用切，番茄要切；煎和炸同時顧",
+  "size": [13, 8],
+  "starTune": {"1": [0.7097, 1.3871, 2.2581], "2": [0.7258, 1.4032, 2.2581], "3": [0.5081, 0.9839, 1.5887], "4": [0.5484, 1.0645, 1.7226]},
+  "generated": {
+    "rulesVersion": 6,
+    "levelSec": 240,
+    "players": {
+      "1": {"intervalSec": 87.7, "orders": 3, "fullScore": 155, "stars": [110, 215, 350]},
+      "2": {"intervalSec": 40.6, "orders": 6, "fullScore": 310, "stars": [225, 435, 700]},
+      "3": {"intervalSec": 18.3, "orders": 12, "fullScore": 620, "stars": [315, 610, 985]},
+      "4": {"intervalSec": 15.7, "orders": 15, "fullScore": 775, "stars": [425, 825, 1335]}
+    },
+    "workSec": {"sauteed-greens": 19.708, "fries": 23.832, "grilled-tomato": 25.141, "cola": 2.248},
+    "patienceSec": [108.8, 68.5, 112.1]
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import scoring from '../../docs/design/scoring.v1.json';
+import scoring from '../../docs/design/scoring.v1.json' with { type: 'json' };
 import { RAW_LEVELS } from '../../src/shared/levels/data.ts';
 import { LEVELS, levelById } from '../../src/shared/levels/index.ts';
 import { priceOf, recipeOf } from '../../src/shared/recipes.ts';
@@ -45,6 +45,10 @@ describe('出單排程（BENCHMARK §6）', () => {
         const want = RAW_LEVELS[i]!.generated.players[String(crew)]!;
         const plan = planLevel(level, crew);
         const name = `${level.id}／${crew} 人`;
+        if (level.sim) {
+          expect(marksFor(level, crew, want.fullScore), name).toEqual(want.stars);
+          continue;
+        }
         expect(plan.planned, name).toBe(want.orders);
         expect(plan.max, name).toBe(want.fullScore);
         expect(Math.abs(orderInterval(level, crew) - want.intervalSec), name).toBeLessThan(0.11);
