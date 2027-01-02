@@ -92,7 +92,7 @@ const KNOWN_WARNINGS: Readonly<Record<string, readonly AuditWarning['code'][]>> 
   '1-3': ['no-sink-counter'],
   '1-4': ['sink-too-far'],
   '1-5': ['no-sink-counter', 'sink-too-far'],
-  '1-6': ['no-sink-counter', 'sink-too-far'],
+  '1-6': ['sink-too-far'],
   // 後期大店客席和水槽隔一個畫面：髒盤先放中島，廚房的人接去洗（docs/levels/drafts/LATE_MAPS.md）
   '5-5': ['sink-too-far'],
   '5-6': ['sink-too-far'],

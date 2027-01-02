@@ -40,7 +40,7 @@ from shops_3 import ends
 
 ROOT = Path(HERE).resolve().parents[1]
 VENUE = B2.VENUE
-MAPS = ROOT / "art" / "redesign" / "maps"
+MAPS = ROOT / "docs" / "levels" / "data"
 OUT_DIR = ROOT / "assets" / "glb" / "redesign" / "shops"
 
 M21 = json.loads((MAPS / "2-1.json").read_text(encoding="utf-8"))["grid"]
@@ -610,7 +610,9 @@ def shop_2_5_unified():
     B2.mount_doors(s, [(x + 0.5, 1 - 0.034 / T, 0, "drawers" if x % 2 else "double", 0.56) for x in range(1, 9)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
     B2.curved_counter_with_rim(s, [(0, 1, 0.06), (1, 1, 0.06), (1, 7, 0.06), (0, 7, 0.06)], body="cab", top="top", rim="cap")
     B2.curved_counter_with_rim(s, [(3, 3, 0.08), (5, 3, 0.08), (5, 5, 0.08), (3, 5, 0.08)], body="cab", top="top", rim="cap")
-    B2.curved_counter_with_rim(s, [(6, 4, 0.06), (7, 4, 0.06), (7, 5, 0.06), (6, 5, 0.06)], body="cab", top="top", rim="cap")
+    B2.curved_counter_with_rim(s, [(6, 2, 0.06), (7, 2, 0.06), (7, 5, 0.06), (6, 5, 0.06)], body="cab", top="top", rim="cap")  # 問題 103：往上接兩格
+    B2.curved_counter_with_rim(s, [(2, 2, 0.08), (3, 2, 0.08), (3, 3, 0.08), (2, 3, 0.08)], body="cab", top="top", rim="cap")  # 問題 103
+    B2.mount_doors(s, [(2.5, 3 - 0.034 / T, 0, "drawers", 0.56), (6.5, 5 - 0.034 / T, 0, "double", 0.56)], panel="cabDoor", frame="cab", accent="gold", metal="knob")
     B2.curved_counter_with_rim(s, [(8, 5, 0.06), (9, 5, 0.06), (9, 6, 0.06), (8, 6, 0.06)], body="cab", top="top", rim="cap")
     B2.curved_counter_with_rim(s, [(1, 7, 0.06), (5, 7, 0.06), (5, 8.02, 0), (1, 8.02, 0)], body="cab", top="top", rim="cap")
     B2.curved_counter_with_rim(s, [(6, 7, 0.06), (8, 7, 0.06), (8, 8.02, 0), (6, 8.02, 0)], body="cab", top="top", rim="cap")
