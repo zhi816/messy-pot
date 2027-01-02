@@ -43,7 +43,7 @@ export interface BotView {
 
 export type HostAct =
   | { do: 'lead'; gid: number; on: boolean; cell: number | null }
-  | { do: 'walk'; cell: number }
+  | { do: 'walk'; cell: number; tid: number }
   | { do: 'seat'; gid: number; tid: number }
   | { do: 'wait' };
 
@@ -154,7 +154,7 @@ export class Bot {
       if (!tb) return { do: 'lead', gid: mine.gid, on: false, cell: null };
       if (besideTable(view.map, here.x, here.y, tb.tid)) return { do: 'seat', gid: mine.gid, tid: tb.tid };
       const cell = tableStandCell(view.map, here, tb.tid);
-      return cell === null ? null : { do: 'walk', cell };
+      return cell === null ? null : { do: 'walk', cell, tid: tb.tid };
     }
     for (const g of queue) {
       if (g.by !== undefined || !pick(g)) continue;
