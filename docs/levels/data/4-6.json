@@ -36,15 +36,15 @@
   "teaches": "總驗收：6 位的長桌先整桌一起到，半場換菜單，最後一波人潮",
   "size": [13, 16],
   "loadAdjust": {"1": 0.456, "2": 0.76, "3": 0.757, "4": 0.762},
-  "starTune": {"1": [0.353, 1.529, 2.35], "2": [0.333, 0.638, 0.99], "3": [0.35, 0.75, 1.15], "4": [0.349, 0.678, 1.05]},
+  "starTune": {"1": [0.353, 1.059, 2.176], "2": [0.333, 0.638, 0.99], "3": [0.35, 0.69, 1.15], "4": [0.349, 0.589, 1.05]},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 90.2, "orders": 2, "fullScore": 85, "stars": [30, 130, 200]},
+      "1": {"intervalSec": 90.2, "orders": 2, "fullScore": 85, "stars": [30, 90, 185]},
       "2": {"intervalSec": 30.1, "orders": 6, "fullScore": 345, "stars": [115, 220, 340]},
-      "3": {"intervalSec": 22.6, "orders": 8, "fullScore": 500, "stars": [175, 375, 575]},
-      "4": {"intervalSec": 19.3, "orders": 10, "fullScore": 730, "stars": [255, 495, 765]}
+      "3": {"intervalSec": 22.6, "orders": 8, "fullScore": 500, "stars": [175, 345, 575]},
+      "4": {"intervalSec": 19.3, "orders": 10, "fullScore": 730, "stars": [255, 430, 765]}
     },
     "workSec": {"margherita": 50.314, "cola": 11.305, "mushroom-pizza": 60.352, "bacon-cheese-salad": 43.438, "ice-cream": 10.781, "bacon-pizza": 59.829},
     "patienceSec": [100.6, 36.0, 120.0]

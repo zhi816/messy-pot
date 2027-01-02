@@ -310,11 +310,11 @@
     "grout": "#726d62"
    },
    "tris": {
-    "inside": 18660,
-    "walls": 14958,
-    "out": 7138,
-    "glass": 160,
-    "shade": 660
+    "inside": 19145,
+    "walls": 12187,
+    "out": 6684,
+    "glass": 80,
+    "shade": 738
    }
   }
  }

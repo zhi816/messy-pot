@@ -164,12 +164,6 @@ const MACHINES: Readonly<Record<string, () => Shape>> = {
   烤: brickOven,
 };
 
-/**
- * 靠正面認的器材一律正面朝鏡頭：照走道方向轉的話，背對時出水口、杯子、玻璃門全看不到（問題 81）
- */
-export const facesCamera = (s: Station): boolean =>
-  s.kind === 'dispenser' || s.kind === 'supply' || s.kind === 'cooler';
-
 /** 要補貨的飲料機：底下墊一塊配對色，和補貨檯同色 */
 export const pairPlate = (s: Station): Shape =>
   s.stock
@@ -454,7 +448,8 @@ function equipment(kit: Kit, level: LevelDef, s: Station, turn: number): Shape {
         return piece('counter');
     }
   })();
-  return s.kind === 'belt' || s.kind === 'table' || facesCamera(s) ? own : put(own, { ry: turn });
+  // 飲料機、冷藏櫃、補貨檯也朝拿的人那一側（問題 109）
+  return s.kind === 'belt' || s.kind === 'table' ? own : put(own, { ry: turn });
 }
 
 /** 人行道的一塊磚（之後由外場地板的模型取代） */

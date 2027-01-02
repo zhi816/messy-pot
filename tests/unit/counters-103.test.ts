@@ -4,7 +4,7 @@ import { LEVELS } from '../../src/shared/levels/index.ts';
 import { parseLevel } from '../../src/shared/levels/parse.ts';
 
 // 問題 103：1、2 章有些關放東西的檯面不太夠。數量和位置是宇 2027-01-02 同意的。
-// 2-4 的檯面由外帶窗口那個 PR 放（同一格改走道），不在這裡。
+// 2-4 的檯面由外帶窗 PR #174 放在前排 (9,7)（問題 100）。
 const AGREED: Record<string, { total: number; added: [number, number][] }> = {
   '1-3': {
     total: 5,
@@ -28,6 +28,7 @@ const AGREED: Record<string, { total: number; added: [number, number][] }> = {
       [12, 4],
     ],
   },
+  '2-4': { total: 5, added: [[9, 7]] },
   '2-5': {
     total: 6,
     added: [

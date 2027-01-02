@@ -73,7 +73,7 @@ export class KitchenCueTracker {
     }
     if (level.lane && level.stand) {
       for (let i = 0; i < level.stand.length; i++) {
-        const path = guestPathToStand(level.lane, level.stand[i]!);
+        const path = guestPathToStand(level.lane, level.stand[i]!, level.standFrom?.[i]);
         this.standWalkTicks.set(i, path.length >= 2 ? guestWalkTicksForDistance(pathDistance(path)) : 0);
       }
     }

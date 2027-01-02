@@ -598,17 +598,17 @@
    },
    "waist": [],
    "tris": {
-    "inside": 22013,
-    "walls": 26084,
-    "out": 22046,
-    "glass": 118,
+    "inside": 21758,
+    "walls": 23394,
+    "out": 22052,
+    "glass": 112,
     "shade": 1278
    },
    "light": {
-    "inside": 2701,
-    "walls": 3454,
-    "out": 2501,
-    "glass": 68,
+    "inside": 5747,
+    "walls": 5964,
+    "out": 8507,
+    "glass": 100,
     "shade": 426
    }
   }

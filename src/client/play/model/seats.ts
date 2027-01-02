@@ -113,12 +113,14 @@ export function placesOf(level: LevelDef, map: LevelMap, rect: ScreenRect = whol
 const outer = (x: number, y: number, w: number, h: number): Side =>
   y < 0 ? 'below' : y > h - 1 ? 'above' : x < w / 2 ? 'right' : 'left';
 
-/** 停在路邊的機車多高（公尺，fixtures.ts 的 scooterShape） */
-export const SCOOTER_TOP = 0.62;
+/** 停在路邊的機車連騎士多高（公尺，theme-model.ts 的 RIDER）：泡泡在騎士頭上 */
+export const SCOOTER_TOP = 1.18;
+/** 騎士坐在停靠格中心往後多少（公尺）：泡泡和「不能蓋」的框對著騎士算 */
+export const RIDER_BACK = 0.14;
 
 /**
- * 路邊停靠格：機車的點單泡泡指著車（問題 89）。只給泡泡用，這裡不畫客人；
- * y 讓泡泡把車頂當成頭頂。廚師從右邊的騎樓交餐。
+ * 路邊停靠格：機車的點單泡泡指著車（問題 89）。只給泡泡用，騎士做在店面裡；
+ * y 讓泡泡把騎士的頭當成頭頂。廚師從右邊的騎樓交餐。
  */
 export function curbsOf(map: LevelMap, [ox, oy, w, h]: ScreenRect = wholeMap(map)): Place[] {
   return map.stations
@@ -127,7 +129,7 @@ export function curbsOf(map: LevelMap, [ox, oy, w, h]: ScreenRect = wholeMap(map
       id: s.id,
       x: worldX(w, s.x - ox),
       y: SCOOTER_TOP - GUEST.head,
-      z: worldZ(h, s.y - oy),
+      z: worldZ(h, s.y - oy) - RIDER_BACK,
       ry: 0,
       toward: 'right',
     }));

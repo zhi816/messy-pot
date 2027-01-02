@@ -141,6 +141,21 @@ describe.each(SIZES)('2-3 路邊機車的泡泡（問題 89）%ix%i', (width, he
     }
   });
 
+  it('點車上的騎士也是走去那一格（問題 110）', () => {
+    for (const p of curbs) {
+      const entities = new Map<string, Json>([
+        ['o1', { r: ['soy-milk'], got: 0, b: 1, d: 900, n: 900, curb: 1, at: p.id }],
+      ]);
+      // 騎士的身體和頭
+      for (const high of [0.6, 0.9]) {
+        const at = project(view, p.x, high, p.z);
+        expect(tapStation(view, level, map, rect, entities, at, undefined, null), `${p.id} ${high}`).toBe(
+          p.id,
+        );
+      }
+    }
+  });
+
   it('教學講出要送什麼、看哪裡；兩台都在時講最急的那一台', () => {
     const [far, near] = curbs.map((p) => p.id) as [string, string];
     const rider = (at: string, r: string[], d: number) =>
