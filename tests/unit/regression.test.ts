@@ -27,10 +27,10 @@ const rows: Row[] = table
   }));
 
 describe('回歸防線對照表（docs/REGRESSION.md）', () => {
-  it('問題 1–110 每個編號都登記一次，不漏不重', () => {
+  it('問題 1–111 每個編號都登記一次，不漏不重', () => {
     const ids = rows.map((r) => r.id).sort((a, b) => a - b);
     // 103～105 登記在還沒合併的其他分支
-    const all = Array.from({ length: 110 }, (_, i) => i + 1).filter((id) => id < 103 || id > 105);
+    const all = Array.from({ length: 111 }, (_, i) => i + 1).filter((id) => id < 103 || id > 105);
     expect(ids).toEqual(all);
   });
 

@@ -23,7 +23,7 @@ import { stepAside } from '../model/crowd.ts';
 import { arrivalRoute, GuestTracker, nudgeGuestsFromChefs } from '../model/guests.ts';
 import { seatColor } from '../model/looks.ts';
 import { layoutTableExtras, layoutTablePlates, type PlateSpot, type TableExtras } from '../model/plates.ts';
-import { figureCount, hostGroupsOf } from '../model/seating.ts';
+import { hostGroupsOf, waitingOffsets } from '../model/seating.ts';
 import {
   facing,
   isStand,
@@ -253,6 +253,8 @@ interface HostFigure {
   guest: Guest;
   x: number;
   z: number;
+  /** 已經離開候位格跟著廚師走 */
+  out?: boolean;
 }
 
 interface HostParty {
@@ -881,35 +883,23 @@ export class PlayView {
     const groups = hostGroupsOf(f.entities, this.level, f.tick, this.map, f.chefs);
     const alive = new Set<string>();
     const { w, h } = this.map.grid;
-    const offsets: readonly (readonly [number, number])[][] = [
-      [[0, 0]],
-      [
-        [-0.08, -0.14],
-        [0.08, 0.14],
-      ],
-      [
-        [-0.14, -0.16],
-        [0.12, 0],
-        [-0.1, 0.18],
-      ],
-    ];
     for (const g of groups) {
       const key = `h${g.gid}`;
       alive.add(key);
-      const count = figureCount(g.sz);
+      const layout = waitingOffsets(g.sz);
+      const count = layout.length;
       let party = this.hostGuests.get(key);
       if (!party) {
         party = { figures: [], following: false, back: [] };
         this.hostGuests.set(key, party);
       }
       const [hx, hy] = this.level.seating!.host![g.slot]!;
-      const layout = offsets[count - 1]!;
       const stopped = party.following && !g.spots;
       party.following = g.spots !== undefined;
-      if (g.spots) party.back = [];
       for (let idx = 0; idx < count; idx++) {
         const [ox, oz] = layout[idx]!;
         const home: readonly [number, number] = [worldX(w, hx) + ox, worldZ(h, hy) + oz];
+        // 還沒輪到跟上的人留在原地；跟上過的不會自己跳回候位格
         const spot = g.spots?.[idx];
         const target: readonly [number, number] = spot ? [worldX(w, spot.x), worldZ(h, spot.y)] : home;
         let figure = party.figures[idx];
@@ -925,14 +915,19 @@ export class PlayView {
           }
         }
         if (stopped) party.back[idx] = this.wayBack(figure, hx, hy);
+        if (!g.spots) figure.out = false;
+        if (spot) {
+          figure.out = true;
+          party.back[idx] = [];
+        }
         const route = party.back[idx] ?? [];
         while (route.length > 0 && Math.hypot(route[0]![0] - figure.x, route[0]![1] - figure.z) < 0.08) {
           route.shift();
         }
-        const [tx, tz] = route[0] ?? target;
+        const [tx, tz] = route[0] ?? (!spot && figure.out ? [figure.x, figure.z] : target);
         const [dx, dz] = [tx - figure.x, tz - figure.z];
         const far = Math.hypot(dx, dz);
-        const speed = route.length > 0 && !g.spots ? ARRIVE_SPEED : FOLLOW_SPEED;
+        const speed = route.length > 0 && !spot ? ARRIVE_SPEED : FOLLOW_SPEED;
         const step = far > SNAP ? far : Math.min(far, speed * f.dt);
         const e = this.map.entrance;
         if (e && route.length > 0 && Math.hypot(figure.x - worldX(w, e.x), figure.z - worldZ(h, e.y)) < 0.9) {
@@ -947,7 +942,9 @@ export class PlayView {
         const at: Seat = { x: figure.x, y: 0, z: figure.z, ry };
         const { guest } = figure;
         guest.update(f.dt, this.time, at, true, g.gid * 17 + idx + 1, true, false, moving);
-        guest.slot.mesh.scale.multiplyScalar(count >= 3 ? 0.78 : count === 2 ? 0.88 : 0.96);
+        guest.slot.mesh.scale.multiplyScalar(
+          count >= 5 ? 0.72 : count >= 3 ? 0.78 : count === 2 ? 0.88 : 0.96,
+        );
         guest.carry(f.dt, at, undefined);
       }
     }
