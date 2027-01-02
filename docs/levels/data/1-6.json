@@ -48,7 +48,7 @@
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 32, "orders": 8, "fullScore": 425, "stars": [15, 120, 405]},
+      "1": {"intervalSec": 32, "orders": 8, "fullScore": 425, "stars": [15, 120, 400]},
       "2": {"intervalSec": 24, "orders": 10, "fullScore": 690, "stars": [110, 280, 650]},
       "3": {"intervalSec": 16, "orders": 15, "fullScore": 935, "stars": [190, 395, 665]},
       "4": {"intervalSec": 10, "orders": 24, "fullScore": 1150, "stars": [245, 550, 970]}
