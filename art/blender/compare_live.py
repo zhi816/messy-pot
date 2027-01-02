@@ -105,12 +105,13 @@ def compare(level):
     return lines
 
 
-for level in only or sorted([*OLD, *TWO, *NEW]):
-    t = time.time()
-    try:
-        for line in compare(level):
-            print(line, f'[{time.time() - t:.0f}s]', flush=True)
-    except Exception as e:
-        print(level, 'ERROR', type(e).__name__, e, flush=True)
-        if len(only) == 1:
-            traceback.print_exc()
+if __name__ == '__main__':
+    for level in only or sorted([*OLD, *TWO, *NEW]):
+        t = time.time()
+        try:
+            for line in compare(level):
+                print(line, f'[{time.time() - t:.0f}s]', flush=True)
+        except Exception as e:
+            print(level, 'ERROR', type(e).__name__, e, flush=True)
+            if len(only) == 1:
+                traceback.print_exc()

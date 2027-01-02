@@ -64,7 +64,8 @@ function longestRoute(levelId: string): number {
     for (const b of counters)
       if (a.id !== b.id) best = Math.max(best, pathDistance(guestPathBetween(map, a, b)));
   if (lv.lane && lv.stand)
-    for (const st of lv.stand) best = Math.max(best, pathDistance(guestPathToStand(lv.lane, st)));
+    for (const [k, st] of lv.stand.entries())
+      best = Math.max(best, pathDistance(guestPathToStand(lv.lane, st, lv.standFrom?.[k])));
   return best;
 }
 

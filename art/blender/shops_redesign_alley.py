@@ -26,6 +26,7 @@ import shop_parts_5 as S
 import shopkit as K
 import shops as SH
 import shops_breakfast_v2 as B2
+import takeaway_window as TW
 import shops_redesign_15_23 as R
 from dining import P_, Q, T, cap, move, post, rect, rope, slab, turn
 from sdf import V, smoothstep
@@ -437,24 +438,22 @@ def shop_1_2_redesign():
     ex, ey = s.xy(5.5, 6.5)
     s.solid += B2.wbox_b("wain", 0.90, 0.52, 0.018, ex, ey, 0.009, 0.04)
 
-    p_l2 = g(4)
-    s.wall(p_l2, **wall_m)
-    s.solid += hang(p_l2, V2.jar_bottle_shelf_rich(0.92), s.u(p_l2, 2.0, 5.5), 1.04)
-    p_s = g(5)
-    s.wall(p_s, **wall_m)
-    s.solid += hang(p_s, V2.wall_chalkboard_icon(0.76, 0.50, "noodle"), s.u(p_s, 1.0, 4.0), 1.18, d=0.022)
-    # 左牆：前段在模型裡就是矮牆，後段高牆收一根木柱。窗子整扇在高牆上（問題 97：
-    # 原本開到遊戲端壓矮的那條線上，窗子一側的牆被壓掉，窗框像浮在外面）。
-    # 左牆是斜著看的，洞口外再疊一扇百葉窗會看起來錯開，只用洞口自己的窗框
-    s.wall(g(6), tall=0.65, **wall_m)
+    # 左下缺角朝鏡頭的三段是半高牆（問題 77），直接做在模型裡、不在載入時壓低；每個轉角收一根短柱（問題 100）
+    low_m = dict(low=("board", 0.54), rail="wood", base="trim", outer="wain", coping="cap")
+    TW.low_wall(s, 2.0, 7.03, 2.0, 4.0, **low_m)
+    TW.low_wall(s, 2.0, 4.0, 0.0, 4.0, **low_m)
+    TW.low_wall(s, 0.0, 4.0, 0.0, 2.5, **low_m)
+    for nx, nz in ((1.893, 7.10), (1.893, 4.107), (-0.107, 4.107)):
+        TW.newel(s, nx, nz, "cap", "wood")
+    # 左牆後段是高牆，窗子整扇在高牆上（問題 97）。左牆是斜著看的，洞口外再疊一扇百葉窗會看起來錯開，只用洞口自己的窗框
     p_l = g(7)
     h_lw = Hole(s.u(p_l, 0, 1.38), 1.14, 0.66, 1.48, 0.0, glass=True)
     s.wall(p_l, holes=[h_lw], **wall_m)
     s.solid += hang(p_r, V2.jar_bottle_shelf_rich(0.96), s.u(p_r, 11.03, 1.2), 1.10, d=0.020)
     V2.bunting_garland_wall(s, 0.6, 0.20, 3.8, 0.20, h=1.74, cols=("red", "gold", "trim", "wain"))
     V2.bunting_garland_wall(s, 7.3, 0.20, 10.6, 0.20, h=1.74, cols=("wain", "trim", "gold", "red"))
-    s.band([p_b, p_r, p_l2, p_s, p_l], 1.88, "woodDark")
-    ends(s, ((-0.08, 2.42), (-0.08, 4.05), (2.0, 7.08)))
+    s.band([p_b, p_r, p_l], 1.88, "woodDark")
+    ends(s, ((-0.08, 2.42),))
 
     # Keep wall-bracket bamboo lamps flanking the 3D noodle rack (NEVER blocking center noodles!)
     for lx, lz in ((2.6, 0.42), (8.5, 0.42)):
@@ -493,6 +492,8 @@ def shop_1_2_redesign():
 
     z = -0.009
     V2.rich_street_block_v2(s, 11, 7, z=z, sides=("L", "R", "B", "F"))
+    for k, zz in enumerate((6.62, 5.37)):  # 缺角外面鋪成停機車的小空地
+        s.out += slabs(s, [(-0.09, zz), (1.88, zz)], 0.93, z + 0.002, 0.50, slots=("paveB", "trimDeep"), seed=126 + k)
     s.put(S.moped("gold"), 0.85, 5.5, z, 18, "out")
     s.put(S.drink_crates(2, ("red", "gold")), 1.25, 6.45, z, -8, "out")
     s.put(S.street_lamp(1.52), 11.7, 7.2, z, 0, "out")
@@ -514,7 +515,7 @@ def shop_1_3_redesign():
     p_b = g(0)
     h_ent = Hole(s.u(p_b, 4.5, 0), 0.96, -0.012, 1.44, 0.24, glass=False)
     h_bw = Hole(s.u(p_b, 6.8, 0), 1.38, 0.56, 1.56, 0.0, glass=True)
-    s.wall(p_b, holes=[h_ent, h_bw], **wall_m)
+    TW.wall_with_openings(s, p_b, [h_ent], [h_bw], **wall_m)
     s.solid += hang(p_b, V2.win_rect_cafe_grid(1.34, 0.98, "woodDark"), h_bw.u, 1.06, 0.02)
     s.solid += hang(p_b, S.gateway(h_ent, "woodDark"), h_ent.u)
     s.solid += hang(p_b, S.noren(0.88, 0.24, 3, "wain"), h_ent.u, 1.38, 0.02)
@@ -544,7 +545,11 @@ def shop_1_3_redesign():
     s.solid += hang(p_l, S.shelf(0.92, [(-0.30, S.jar(0.04, 0.09, fill="red")), (0.0, S.jar(0.04, 0.10, fill="gold")), (0.30, S.bowls(4, 0.05, "trim"))]), s.u(p_l, 0, 1.7), 1.18)
     s.solid += hang(p_l, S.menu_strips(4, 6, 0.42), s.u(p_l, 0, 5.8), 1.24, d=0.022)
     s.band([p_b, p_r, p_l], 1.88, "woodDark")
-    ends(s, ((-0.08, 8.08), (10.08, 8.08)))
+    ends(s, ((-0.08, 8.08), (13.10, 6.02)))  # 右邊高牆停在缺角，柱子要立在那裡；矮牆轉角只收短柱
+    for nx, nz in ((10.107, 8.10), (10.107, 6.107)):
+        TW.newel(s, nx, nz, "woodDark", "woodDark", h=0.44)
+    # 缺角外面原本是一塊沒鋪的灰地：鋪成停腳踏車的門口小空地
+    s.out += slabs(s, [(10.24, 7.62), (13.09, 7.62)], 1.05, -0.007, 0.54, slots=("paveB", "trimDeep"), seed=136)
 
     # HERO: BIG lantern arch mounted on wall brackets (ZERO ceiling wires blocking central island!)
     s.solid += hero_lantern_wall_arch_13(s)
@@ -643,7 +648,7 @@ def shop_1_4_unified():
     h_lw = Hole(s.u(p_l, 0, 3.8), 1.38, 0.70, 1.56, 0.06, (3, 2), "iron")
     s.wall(p_l, holes=[h_lw], **wall_m)
     s.solid += hang(p_l, S.grille(1.32, 0.80, "iron", 0), h_lw.u, 1.13, 0.02)
-    s.solid += hang(p_l, R.stainless_exhaust_hood(1.65, 0.50, 0.36), s.u(p_l, 0, 4.9), 1.20)
+    s.solid += hang(p_l, R.stainless_exhaust_hood(1.65, 0.28, 0.30), s.u(p_l, 0, 4.9), 1.34)
     s.solid += hang(p_l, S.wall_fan(0.17), s.u(p_l, 0, 1.85), 1.26, d=0.022)
     s.band([p_b, p_r, p_l], 1.88, "cap")
     ends(s, ((-0.08, 8.08), (23.08, 8.08)))
@@ -743,19 +748,22 @@ def shop_1_6_a():
     ex, ey = s.xy(10.5, 14.5)
     s.solid += B2.wbox_b("red", 0.96, 0.54, 0.018, ex, ey, 0.009, 0.04)
 
-    p_s1 = g(3)
-    s.wall(p_s1, **wall_m)
-    p_s2 = g(4)
-    s.wall(p_s2, **wall_m)
-    p_l = g(5)
+    # 左下缺角朝鏡頭的三段是半高牆（問題 77），直接做在模型裡；高牆收在木柱上，每個轉角收一根短柱（問題 100）
+    low_m = dict(low=("board", 0.54), rail="gold", base="woodDark", outer="wain", coping="gold")
+    TW.low_wall(s, 2.0, 15.03, 2.0, 12.0, **low_m)
+    TW.low_wall(s, 2.0, 12.0, 0.0, 12.0, **low_m)
+    TW.low_wall(s, 0.0, 12.0, 0.0, 10.6, **low_m)
+    for nx, nz in ((1.893, 15.10), (1.893, 12.107), (-0.107, 12.107)):
+        TW.newel(s, nx, nz, "woodDark", "gold")
+    p_l = TW.part_of(g(5), s.u(g(5), 0, 10.6), g(5).L)
     h_lw = Hole(s.u(p_l, 0, 9.6), 1.12, 0.56, 1.66, 0.36, glass=True)
     s.wall(p_l, holes=[h_lw], **wall_m)
     s.solid += hang(p_l, V2.win_octagonal_moon(0.56, "gold"), h_lw.u, 1.11, 0.022)
     s.band([p_b, p_r, p_l], 1.88, "gold")
-    ends(s, ((2.0, 15.08), (16.08, 15.08)))
+    ends(s, ((-0.08, 10.54), (16.08, 15.08)))
 
     # Festive warm golden bulb garland tucked flush along back & side walls (ZERO lines across ceiling!)
-    wall_bulb_garland(s, [((0.4, 7.18), (10.6, 7.18), 10), ((15.82, 7.4), (15.82, 14.6), 7), ((0.18, 7.4), (0.18, 11.6), 5)], h=1.80)
+    wall_bulb_garland(s, [((0.4, 7.18), (10.6, 7.18), 10), ((15.82, 7.4), (15.82, 14.6), 7), ((0.18, 7.4), (0.18, 10.4), 4)], h=1.80)  # 燈串跟著高牆收在柱子前
     for lx, lz in ((4.0, 7.45), (9.8, 7.45), (15.35, 7.45)):
         s.put(R.big_lantern_pendant(1.38, 0.16, "red" if lx != 9.8 else "gold", "gold"), lx, lz, 0.0)
 
@@ -799,6 +807,8 @@ def shop_1_6_a():
         px2, py2 = s.xy(18.65, zz)
         s.out += move([*B2.wbox_b("wain", 0.62, 2.2, hb, 0.31, 0, hb * 0.5, 0.06), *B2.wbox("red", 0.72, 2.26, 0.08, 0.26, 0, hb + 0.04, 0.06), *B2.wbox("glass", 0.06, 1.32, 0.56, -0.02, 0, 0.52, 0.0)], np.eye(3), (px2, py2, z))
     s.put(S.street_lamp(1.56), 16.5, 15.8, z, 0, "out")
+    for k, zz in enumerate((14.62, 13.37)):  # 缺角外面鋪成停機車的小空地
+        s.out += slabs(s, [(-0.09, zz), (1.88, zz)], 0.93, z + 0.002, 0.50, slots=("paveDeep", "trimDeep"), seed=166 + k)
     s.put(S.moped("gold"), 0.85, 13.6, z, 86, "out")
     s.floor = []
     return s

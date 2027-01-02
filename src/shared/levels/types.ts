@@ -318,6 +318,8 @@ export interface LevelDef {
   /** 櫃檯關客人走的路線與 5 個站位（地圖外座標，可為半格） */
   lane?: readonly (readonly [number, number])[];
   stand?: readonly (readonly [number, number])[];
+  /** 走到各站位的起點（和站位同一條直線）。沒寫就從 lane 的起點走；換站位又不想動走路時間時用 */
+  standFrom?: readonly (readonly [number, number])[];
   /** 早餐店外帶窗座標（保留 P 為出餐口） */
   window?: readonly (readonly [number, number])[];
   /** 混合外帶窗與內用桌的客流比例 */

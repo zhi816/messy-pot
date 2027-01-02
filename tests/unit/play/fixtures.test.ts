@@ -174,15 +174,17 @@ describe('店面裡的飲料機', () => {
     expect(seen).toBeGreaterThan(20);
   });
 
-  it('走道在機器後面時，正面（杯子和滴水盤）還是朝鏡頭', async () => {
+  it('正面（杯子和滴水盤）朝拿的人那一側（問題 109）', async () => {
     const { map, zones } = await themed('2-5');
     const spots = map.stations.filter((s) => s.kind === 'dispenser');
     expect(spots.length).toBe(2);
     for (const s of spots) {
-      // 原樣（沒轉過）的機器整台都在店裡；轉了方向就對不上
+      // 2-5 這兩台的人在後面拿：整台轉過去的模型要在店裡
       const item = (s.stock?.item ?? s.item)!;
+      const yaw = facing(map, s.x, s.y);
+      expect(Math.abs(yaw), item).toBeCloseTo(Math.PI);
       expect(
-        missing(zones, dispenserShape(item)!, worldX(map.grid.w, s.x), worldZ(map.grid.h, s.y)),
+        missing(zones, dispenserShape(item)!, worldX(map.grid.w, s.x), worldZ(map.grid.h, s.y), yaw),
         item,
       ).toBe(0);
     }
@@ -262,8 +264,7 @@ describe('店面裡實際擺出來的就是這些模型', () => {
         })();
         if (!want) continue;
         const [cx, cz] = [worldX(map.grid.w, s.x), worldZ(map.grid.h, s.y)];
-        // 砧板照走道方向轉，其他正面朝鏡頭或本來就面向鏡頭
-        const yaw = ['board', 'box', 'stove'].includes(s.kind) ? facing(map, s.x, s.y) : 0;
+        const yaw = facing(map, s.x, s.y);
         expect(missing(zones, want, cx, cz, yaw), `${id} ${s.kind} ${item ?? ''}`).toBe(0);
         seen.add(s.kind);
       }

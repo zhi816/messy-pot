@@ -306,9 +306,9 @@
    },
    "hall": {},
    "tris": {
-    "inside": 10018,
-    "walls": 11361,
-    "out": 8747,
+    "inside": 10098,
+    "walls": 11261,
+    "out": 8567,
     "glass": 18,
     "shade": 1132
    }
