@@ -163,7 +163,7 @@ describe('關卡資料', () => {
     const has = (kind: StationKind, item?: string) =>
       map.stations.filter((s) => s.kind === kind && (!item || s.item === item));
 
-    it('地圖大小和關卡檔一致，每個畫面不超過限制（一般 13×9、1-x／2-x 重設計新圖 16×9），時間是 3 或 4 分鐘', () => {
+    it('地圖大小和關卡檔一致，每個畫面不超過限制（一般 13×9、1-x／2-x 重設計新圖 16×9），時間是 3 或 4 分鐘，第 5 關 5 分、第 6 關 5 分半', () => {
       expect([map.grid.w, map.grid.h]).toEqual(raw.size);
       const maxW = /^(1|2)-/.test(level.id) ? 16 : 13;
       const screens = level.screens ?? [[0, 0, map.grid.w, map.grid.h]];
@@ -171,7 +171,10 @@ describe('關卡資料', () => {
         expect(sw).toBeLessThanOrEqual(maxW);
         expect(sh).toBeLessThanOrEqual(9);
       }
-      expect([180, 240]).toContain(level.seconds);
+      // 問題 105：每家店第 5 關 300 秒、第 6 關 330 秒，第 1～4 關不變
+      const long = { 5: 300, 6: 330 }[level.index];
+      if (long) expect(level.seconds).toBe(long);
+      else expect([180, 240]).toContain(level.seconds);
       expect(map.spawns).toHaveLength(4);
     });
 

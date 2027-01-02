@@ -59,12 +59,12 @@ describe('新 2-5 校門口規則（上課鐘、備餐檯、攤位架、組裝�
       [9, 0, 8, 8],
     ]);
     expect(lv.stars).toEqual({
-      '1': [90, 260, 400],
-      '2': [245, 545, 795],
-      '3': [320, 705, 925],
-      '4': [635, 995, 1275],
+      '1': [120, 310, 470],
+      '2': [325, 695, 1010],
+      '3': [400, 880, 1150],
+      '4': [820, 1245, 1605],
     });
-    expect(lv.bell?.atSec).toEqual([110, 225]);
+    expect(lv.bell?.atSec).toEqual([140, 278]);
     expect(lv.bell?.countdownSec).toBe(40);
     expect(lv.bell?.wave).toEqual([3, 5, 7, 10]);
     expect(lv.bell?.stallCap).toBe(6);
@@ -236,8 +236,8 @@ describe('新 2-5 校門口規則（上課鐘、備餐檯、攤位架、組裝�
     ] as const) {
       const game = new Game(levelById('2-5')!, crew, 77);
       for (let s = 0; s < crew; s++) game.addChef(s);
-      // 走到 70 秒（第 1 波倒數開始）
-      const warnTick = (110 - 40) * TICK_HZ;
+      // 走到 100 秒（第 1 波倒數開始）
+      const warnTick = (140 - 40) * TICK_HZ;
       const ev = runTicks(game, warnTick);
       expect(ev.some((e) => e.e === 'bell' && (e.x as { kind: string }).kind === 'warn')).toBe(true);
       const b = game.entities().b as unknown as BellWire;
@@ -250,15 +250,15 @@ describe('新 2-5 校門口規則（上課鐘、備餐檯、攤位架、組裝�
     const game = new Game(levelById('2-5')!, 1, 77);
     game.addChef(0);
     const stall0 = game.map.byCell.get(cellOf(game.map.grid, 11, 3))!.id;
-    runTicks(game, (110 - 40) * TICK_HZ);
+    runTicks(game, (140 - 40) * TICK_HZ);
     const first = (game.entities().b as unknown as BellWire).students[0]!;
     game.chefs.get(0)!.hold = { t: 'bundle', r: [first.r] };
     tap(game, 0, stall0);
     const dishesBefore = game.summary().lines.dishes;
     const missedBefore = game.summary().missed;
 
-    // 跑到打鐘 110s
-    const ev = runTicks(game, 110 * TICK_HZ - game.tick);
+    // 跑到打鐘 140s
+    const ev = runTicks(game, 140 * TICK_HZ - game.tick);
     expect(ev.some((e) => e.e === 'pick' && (e.x as { r: string }).r === first.r)).toBe(true);
     expect(ev.some((e) => e.e === 'bell' && (e.x as { kind: string }).kind === 'ring')).toBe(true);
     expect(game.summary().lines.dishes - dishesBefore).toBe(priceOf(recipeOf(first.r)));
@@ -272,8 +272,8 @@ describe('新 2-5 校門口規則（上課鐘、備餐檯、攤位架、組裝�
     const game = new Game(levelById('2-5')!, 1, 99);
     game.addChef(0);
     const stall0 = game.map.byCell.get(cellOf(game.map.grid, 11, 3))!.id;
-    // 走到打鐘前 1 tick（110s - 1 tick）
-    const bellTick = 110 * TICK_HZ;
+    // 走到打鐘前 1 tick（140s - 1 tick）
+    const bellTick = 140 * TICK_HZ;
     runTicks(game, bellTick - 1);
     const before = game.entities().b as unknown as BellWire;
     expect(before.active).toBe(true);

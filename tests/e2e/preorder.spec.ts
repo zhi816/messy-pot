@@ -12,7 +12,7 @@ for (const [width, height] of [
   test(`2-5 公布前看不到學生預訂單，公布後看得到且沒超出版面留的框 ${width}x${height}`, async ({
     browser,
   }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
     const cook = await Cook.open(
       await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2 }),
       '測試',
@@ -25,7 +25,8 @@ for (const [width, height] of [
     await expect(cook.page.locator('.bell-bar')).toBeVisible();
     await expect(order).toHaveCount(0);
     await expect(order.getByRole('listitem').first()).toHaveAccessibleName(/份，還差 \d 份/, {
-      timeout: 45_000,
+      // 第 1 波 60 秒公布（140 秒打鐘，問題 105）
+      timeout: 75_000,
     });
     const u = Math.min(1.8, Math.max(0.9, Math.min(width / 667, height / 375)));
     const room = bellBarBox(width, u, { top: 0, right: 0, bottom: 0, left: 0 });

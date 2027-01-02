@@ -140,7 +140,7 @@ test('W31-2：4-6 商場美食廣場，整桌客人預告期間斷線、進門�
 });
 
 test('W31-3：5-6 渡輪大餐，半場換菜時網路很差並短暫斷線，回來後餐檯存量一致', async ({ browser }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(360_000);
   const [ca, cb] = [await browser.newContext(), await browser.newContext()];
   const host = await Cook.open(ca, '小宇', 4);
   const guest = await Cook.open(cb, '阿明', 5);
@@ -153,8 +153,8 @@ test('W31-3：5-6 渡輪大餐，半場換菜時網路很差並短暫斷線，�
   const seat = guest.me;
   const halfTick = (levelById('5-6')!.change!.atSec - 6) * 20;
 
-  // 一邊玩到接近半場換菜（第 114 秒）
-  const preHalfDeadline = Date.now() + 140_000;
+  // 一邊玩到接近半場換菜（換菜前 6 秒），多給 26 秒的餘裕
+  const preHalfDeadline = Date.now() + (halfTick / 20 + 26) * 1000;
   await Promise.all([
     host.cookUntil(() => host.tick >= halfTick || Date.now() > preHalfDeadline),
     guest.cookUntil(() => host.tick >= halfTick || Date.now() > preHalfDeadline),

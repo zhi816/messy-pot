@@ -41,8 +41,10 @@ import { Bench } from '../helpers/kitchen.ts';
 
 /** 整桌客人一起到（docs/design/BENCHMARK.md §4.6、ADR-0046） */
 const RAWS = bigTable as unknown as RawLevel[];
-const TABLE = toLevel(RAWS[0]!);
-const BUFFET = toLevel(RAWS[1]!);
+/** 夾具是改長度之前錄的：長度照錄下來的那一份，不跟著第 5、6 關現在的設定（問題 105） */
+const recorded = (raw: RawLevel) => ({ ...toLevel(raw), seconds: raw.generated.levelSec });
+const TABLE = recorded(RAWS[0]!);
+const BUFFET = recorded(RAWS[1]!);
 const CREWS = [1, 2, 3, 4];
 const sec = (s: number) => Math.round(s * TICK_HZ);
 const PARTY = RULES.party;
@@ -102,7 +104,7 @@ describe('沒開整桌客人的關卡和以前完全一樣', () => {
     // 錄的時候是哪一版數值；改了 scoring.v1.json 的平常規則就要用新規則重錄
     expect(RULES.version).toBe(noParty.rulesVersion);
     for (const run of noParty.runs) {
-      const level = toLevel(run.level as unknown as RawLevel);
+      const level = recorded(run.level as unknown as RawLevel);
       const game = new Game(level, run.crew);
       for (let s = 0; s < run.crew; s++) game.addChef(s);
       const taps = run.taps.split(',').map((t) => t.split(' ') as [string, string, string]);
@@ -139,12 +141,15 @@ describe('沒開整桌客人的關卡和以前完全一樣', () => {
     }
   });
 
-  it('只有四關有整桌客人；出單表和滿分不受影響', () => {
+  it('只有四關有整桌客人（4-5、4-6、5-6 各兩批，問題 105）；出單表和滿分不受影響', () => {
     // 4 位一起到放在第 5 關、6 位放在第 6 關；1-5／1-6 重設計後改由玩家帶位／辦桌事件處理
     expect(LEVELS.flatMap((l) => (l.party ?? []).map((p) => `${l.id} ${p.size} 位`))).toEqual([
       '4-5 4 位',
+      '4-5 4 位',
+      '4-6 6 位',
       '4-6 6 位',
       '5-5 4 位',
+      '5-6 6 位',
       '5-6 6 位',
     ]);
     for (const crew of CREWS) {
@@ -415,8 +420,10 @@ ${body}`;
       () => {},
       "print(json.dumps({n: [p['orders'], p['fullScore']] for n, p in m.generated(m.Map(lv))['players'].items()}))",
     );
+    // 工具讀現在的數值，所以這裡也用現在的局長，不是夾具錄的
+    const now = toLevel(RAWS[0]!);
     const want = Object.fromEntries(
-      CREWS.map((n) => [String(n), [planLevel(TABLE, n).planned, planLevel(TABLE, n).max]]),
+      CREWS.map((n) => [String(n), [planLevel(now, n).planned, planLevel(now, n).max]]),
     );
     expect(JSON.parse(out)).toEqual(want);
   });
@@ -431,7 +438,9 @@ ${body}`;
     expect(errors([{ table: 9, size: 6, atSec: 70 }])).toContain('沒有第 9 張桌子');
     expect(errors([{ table: 1, size: 7, atSec: 70 }])).toContain('6 張椅子');
     expect(errors([{ table: 1, size: 6, atSec: 5 }])).toContain('5 秒');
-    expect(errors([{ table: 1, size: 6, atSec: 230 }])).toContain('230 秒');
+    // 收單前 10 秒才進場一定來不及；長度跟著那一關的設定走
+    const late = toLevel(RAWS[0]!).seconds - 10;
+    expect(errors([{ table: 1, size: 6, atSec: late }])).toContain(`${late} 秒`);
     expect(
       errors([
         { table: 1, size: 6, atSec: 70 },

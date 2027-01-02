@@ -379,7 +379,8 @@ describe('隊友斷線的星線（ADR-0029）', () => {
       ] as const) {
         const b = new Bench({ ...l, teach: false }, crew);
         for (let seat = left; seat < crew; seat++) b.game.halt(seat);
-        b.run(RULES.compensateTicks + 6000);
+        // 跑到打烊：第 6 關 330 秒（問題 105）
+        b.run(RULES.compensateTicks + l.seconds * TICK_HZ);
         const [full, fewer] = [marksOf(l, crew), marksOf(l, left)];
         b.game.marks.forEach((m, i) => {
           // 開頭 10 秒不算，所以會停在差一點點的地方；本來就比較低的線不會變高
