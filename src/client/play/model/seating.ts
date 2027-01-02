@@ -57,15 +57,43 @@ export interface HostGroupView {
   mood: Mood;
   /** 正在帶這一組的廚師座位（問題 85） */
   by?: number;
-  /** 客人已經跟著走時，每個人各站在哪（格，離廚師近到遠）；x、y 是最後一位 */
+  /** 客人已經跟著走時，已經跟上的人各站在哪（格，離廚師近到遠）；x、y 是最後一位 */
   spots?: Spot[];
   /** 客人跟著走時，帶路廚師的位置（格）；人數牌要避開他 */
   lead?: Spot;
   feast?: boolean;
 }
 
-/** 一組客人在畫面上站幾個人 */
-export const figureCount = (sz: number): number => (sz <= 1 ? 1 : sz === 2 ? 2 : 3);
+/** 候位時每個人在那一格裡的位置（公尺，離格子中心）；幾人組就畫幾個人（問題 111） */
+const WAITING: readonly (readonly (readonly [number, number])[])[] = [
+  [[0, 0]],
+  [
+    [-0.08, -0.14],
+    [0.08, 0.14],
+  ],
+  [
+    [-0.14, -0.16],
+    [0.12, 0],
+    [-0.1, 0.18],
+  ],
+  [
+    [-0.2, -0.14],
+    [0.08, -0.18],
+    [-0.1, 0.18],
+    [0.18, 0.14],
+  ],
+];
+/** 5 人以上排兩列、前後錯開 */
+const WAITING_CROWD: readonly (readonly [number, number])[] = [
+  [-0.28, -0.17],
+  [-0.04, -0.17],
+  [0.2, -0.17],
+  [-0.18, 0.17],
+  [0.06, 0.17],
+  [0.3, 0.17],
+];
+export const waitingOffsets = (sz: number): readonly (readonly [number, number])[] =>
+  WAITING[Math.max(1, sz) - 1] ?? WAITING_CROWD.slice(0, sz);
 
 /** 廚師在這個 tick 的位置（格） */
 export function chefSpot(entities: ReadonlyMap<string, Json>, seat: number, tick: number): Spot | null {
@@ -100,7 +128,7 @@ export function hostGroupsOf(
     if (g.tr && g.by !== undefined && map) {
       const chef = chefs?.find((c) => c.seat === g.by) ?? chefSpot(entities, g.by, tick);
       if (chef) {
-        spots = followerSpots(map, chef, g.tr, figureCount(g.sz));
+        spots = followerSpots(map, chef, g.tr, g.sz);
         lead = { x: chef.x, y: chef.y };
       }
     }
@@ -266,7 +294,8 @@ export function layoutHostBadges(
     const bh = 20 * u * scale;
     // 候位中：牌子在客人左邊指著他。跟著走：放到不蓋住人的地方——廚師在下面就放客人頭上；
     // 廚師在上面放客人腳下，腳下是底部菜單列就改放廚師頭上
-    let wantX = head.x - 10 * u - bw / 2;
+    // 人多時那一格站得比較寬，牌子再往左讓，才數得出幾個人（問題 111）
+    let wantX = head.x - (g.sz >= 4 ? 24 : 10) * u - bw / 2;
     let wantY = bodyCenter.y - 2 * u;
     if (g.lead) {
       const at = (height: number) => project(view, worldX(w, g.lead!.x), height, worldZ(h, g.lead!.y));

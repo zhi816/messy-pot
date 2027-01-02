@@ -2304,7 +2304,9 @@ export class Game {
       let ticks = this.standWalkTicks.get(stand);
       if (ticks === undefined) {
         ticks = guestWalkTicksForDistance(
-          pathDistance(guestPathToStand(this.level.lane, this.level.stand[stand]!)),
+          pathDistance(
+            guestPathToStand(this.level.lane, this.level.stand[stand]!, this.level.standFrom?.[stand]),
+          ),
         );
         this.standWalkTicks.set(stand, ticks);
       }

@@ -18,6 +18,12 @@ from dining import Q, T
 from shopkit import Arc, Hole, TH, TOP, hang, lid
 from shop_base import HIGH, LOW, Shop
 
+def level_grid(lid):
+    """the map of a level, read from its data file so the two never drift apart"""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs', 'levels', 'data', lid + '.json'), encoding='utf-8') as f:
+        return json.load(f)['grid']
+
+
 DOOR = .600                                                              # half the width of a doorway for one of the doors of doors.py, in cells
 
 

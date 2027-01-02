@@ -27,10 +27,11 @@ const rows: Row[] = table
   }));
 
 describe('回歸防線對照表（docs/REGRESSION.md）', () => {
-  it('問題 1–101、104 每個編號都登記一次，不漏不重', () => {
+  it('問題 1–111 每個編號都登記一次，不漏不重', () => {
     const ids = rows.map((r) => r.id).sort((a, b) => a - b);
-    // 102、103 在還沒合併的分支上，併進來時把它們補進這裡
-    expect(ids).toEqual([...Array.from({ length: 101 }, (_, i) => i + 1), 104]);
+    // 105 登記在還沒合併的其他分支
+    const all = Array.from({ length: 111 }, (_, i) => i + 1).filter((id) => id !== 105);
+    expect(ids).toEqual(all);
   });
 
   it('登記的防復發測試檔都真的存在', () => {

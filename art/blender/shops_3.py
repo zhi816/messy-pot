@@ -4,7 +4,7 @@ import shop_parts_3 as S
 import shopkit as K
 from shopkit import Hole, TH, TOP, hang, run
 from shop_base import HIGH, LOW, ground, lawn, paving, slabs, strip
-from shop_zones import DOOR, Zone
+from shop_zones import DOOR, Zone, level_grid
 from shops_2 import W, bed, put_all
 from dining import T
 
@@ -34,7 +34,7 @@ def border(s, d=.10, w=.09, z=.0022, slot='cap', mix=.1):
 
 
 # ------------------------------------------------------------------ 4-5
-MAP_45 = ['######E#####', '#,,,,,,,,,,#', '#,h,h,,,h,,#', '#,ttt,,ht,,L', '#,h,h,,,,h,L', 'T,,,,hth,t,=', 'D,,,,,,,,h,D', '#.=C===W==.#', 'O..........=', 'O..........=', 'O..........T', '1.....=....4', '1.....=....C', '#.....=....#', '#1=2C2#C3=3#']
+MAP_45 = level_grid('4-5')
 PAL_45 = dict(wall='#f0dabb', wallDeep='#d3ad86', wain='#8b9a72', wainB='#97a57e', wainDeep='#67774f', trim='#f6ecd8', trimDeep='#d9c6a2', reveal='#ead3b0', cap='#b7755a', capDeep='#8c533e', tile='#f3ead6', tileB='#e6d8bd', grout='#c9b594',
               brick='#c48563', brickB='#b27353', cab='#8f9d77', cabDeep='#6b7a55', cabDoor='#9dab86', top='#a9764f', topDeep='#7d5237', wood='#a5795a', woodDark='#765238', woodPale='#d3b48b', lamp='#c9a24e', lampDeep='#93702c', cloth='#c98a62', kick='#5b4a3c',
               pave='#e0b592', paveB='#cd9a75', paveDeep='#b18362', grass='#8ba56c', grassDeep='#69874f', leaf='#7f9f69', leafDark='#557349', road='#cdbd9d', roadDeep='#b3a180', line='#efe4c8')
@@ -43,8 +43,8 @@ HALL_45 = dict(tileA='#f1e7d3', tileB='#d8bd9b', grout='#ab9675', check='#b98a68
 
 def seam_45(s):
     """the row both rooms share, and what stands along the side walls close to it"""
-    s.bench(2, 7, 7, 8, face='b', r=.12)
-    s.bench(8, 7, 10, 8, face='b', r=.12, cross=2)
+    s.bench(3, 7, 7, 8, face='b', r=.12)
+    s.bench(8, 7, 9, 8, face='b', r=.12, cross=2)
     for z in (8.5, 9.5, 10.5):
         s.put(S.hearth(), .5, z, 0, -90)
     s.bench(11, 8, 12, 10, 'r', 'l', cross=3); s.bench(0, 11, 1, 13, 'l', 'r', cross=3); s.bench(11, 11, 12, 13, 'r', 'l', cross=3)
@@ -118,9 +118,9 @@ def shop_4_5_b():
     pts = [(-.03, 6.97, 0), (12.03, 6.97, 0), (12.03, 15.03, 1.3), (-.03, 15.03, 1.3)]
     s = Zone('4-5_b', PZ, MAP_45, (0, 7, 12, 8), pts, True, PAL_45); s.name, s.hall = '廚房', HALL_45
     g = s.g
-    p = g(0); s.partition(p, [(.967, 2.033), (9.967, 11.033)], (2.22, 9.78), tile=('subway', .0, 9.))
+    p = g(0); s.partition(p, [(.967, 3.033), (8.967, 11.033)], (3.22, 8.78), tile=('subway', .0, 9.))
     s.solid += hang(p, S.hanging_pans(1.30, 6), s.u(p, 4.05, 6.97), 1.16) + hang(p, S.slips(1.20, 7), s.u(p, 7.55, 6.97), 1.085, .032)
-    s.solid += hang(p, S.awning(.98, .20, .12, 7, ('trim', 'cloth')), s.u(p, 1.5, 6.97), 1.50) + hang(p, S.awning(.98, .20, .12, 7, ('trim', 'cloth')), s.u(p, 10.5, 6.97), 1.50)
+    s.solid += hang(p, S.awning(1.72, .20, .12, 13, ('trim', 'cloth')), s.u(p, 2.0, 6.97), 1.50) + hang(p, S.awning(1.72, .20, .12, 13, ('trim', 'cloth')), s.u(p, 10.0, 6.97), 1.50)
     kit = dict(low=None, tile=('subway', .50, 1.25), base=False)
     p = g(3); s.wall(p, holes=[W(s, p, 0, 12.35, .92, .74, 1.62, .30)], **{**kit, 'tile': ('subway', .0, 9.)})
     s.solid += hang(p, S.hood(2.05, .66, .40), s.u(p, 0, 9.5), 1.22)
@@ -178,7 +178,7 @@ def garden(s):
 
 
 # ------------------------------------------------------------------ 4-6
-MAP_46 = ['#########E###', '#,,,,,,,,,,,#', '#,,,,,,,,,h,#', '#,,,h,h,,,t,=', '#,httttth,h,L', 'D,,,h,h,,,,,I', 'D,,,,,,,,hth#', '=,,,,hth,,,,T', '#.=C=====W=.#', 'O...........=', 'O...........W', 'O...........=', 'O...C...C...5', '=...C...=...4', '#...=...C...#', '#1=1#2C2#3=T#']
+MAP_46 = level_grid('4-6')
 PAL_46 = dict(wall='#efe8dc', wallDeep='#cfc2ae', wain='#8b5d66', wainB='#96676f', wainDeep='#694550', trim='#f7f1e4', trimDeep='#dccfb6', reveal='#e8dcc6', cap='#6d4f45', capDeep='#4f3831', tile='#f2efe6', tileB='#e4dfd2', grout='#c5bcab',
               brick='#8b5d66', brickB='#7d525c', mortar='#b9a59c', cab='#d9a94e', cabDeep='#a97c31', cabDoor='#e4b95f', top='#7a5744', topDeep='#573c2e', wood='#8c6650', woodDark='#614536', woodPale='#cda987', lamp='#d2a24a', lampDeep='#9b7230', cloth='#8b5d66', kick='#4d3d38',
               pave='#ece5d8', paveB='#ddd2c1', paveDeep='#b7a994', road='#cbb9a4', roadDeep='#b29f88', line='#f2ede2', water='#7fb3bf', waterDeep='#5b8f9d', red='#c25b4a')
@@ -194,7 +194,7 @@ def inlay(s, x0, z0, x1, z1, slot='cloth', r=.085, z=.0016):
 
 
 def seam_46(s):
-    s.bench(2, 8, 9, 9, face='b', r=.06); s.bench(10, 8, 11, 9, face='b', r=.06, cross=2)
+    s.bench(3, 8, 9, 9, face='b', r=.06)
     for z in (9, 10, 11, 12):
         s.put(S.hearth(), .5, z + .5, 0, -90)
     s.bench(12, 9, 13, 10, 'r', 'l', r=.04); s.bench(12, 11, 13, 14, 'r', 'l', r=.04, cross=3); s.bench(0, 13, 1, 14, 'l', 'r', r=.05)
@@ -253,9 +253,9 @@ def shop_4_6_b():
     pts = [(-.03, 7.97, 0), (13.03, 7.97, 0), (13.03, 14.72, 0), (11.60, 16.03, 0), (1.40, 16.03, 0), (-.03, 14.72, 0)]
     s = Zone('4-6_b', PZ, MAP_46, (0, 8, 13, 8), pts, True, PAL_46); s.name, s.hall = '廚房', HALL_46
     g = s.g
-    p = g(0); s.partition(p, [(.967, 2.033), (10.967, 12.033)], (2.22, 10.78), tile=('subway', .0, 9.), z1=.90, arch=(1.24, .0), slot='lamp', posts=5)
-    for x, k in ((3.65, 'pizza'), (6.5, 'cup'), (9.35, 'pizza')):
-        s.solid += hang(p, S.sign_box(1.62, .235, k, 'bulb', 'wainDeep', .080), s.u(p, x, 7.97), 1.075)
+    p = g(0); s.partition(p, [(.967, 3.033), (9.967, 12.033)], (3.22, 9.78), tile=('subway', .0, 9.), z1=.90, arch=(1.24, .0), slot='lamp', posts=5)
+    for x, k in ((4.3, 'pizza'), (6.5, 'cup'), (8.7, 'pizza')):
+        s.solid += hang(p, S.sign_box(1.50, .235, k, 'bulb', 'wainDeep', .080), s.u(p, x, 7.97), 1.075)
     tile = dict(low=None, tile=('subway', .0, 9.), base=False)
     p = g(5); s.wall(p, holes=[], **tile)
     for z in (10.0, 12.0):

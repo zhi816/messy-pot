@@ -9,11 +9,9 @@
 
 | 關 | 腳本 | 重建比對 |
 |---|---|---|
-| 1-3 | `shops_redesign_alley.py` | 店外少 184 個三角形，其他相同 |
-| 1-1、1-2、1-4、1-6 | `shops_redesign_alley.py` | 相同 |
+| 1-1～1-4、1-6 | `shops_redesign_alley.py` | 相同 |
 | 1-5、2-3 | `shops_redesign_15_23.py` | 相同 |
-| 2-1 | `shops_redesign_breakfast.py` | 店外少 92 個，其他相同 |
-| 2-2、2-4、2-5、2-6 | `shops_redesign_breakfast.py` | 相同 |
+| 2-1、2-2、2-4～2-6 | `shops_redesign_breakfast.py` | 相同 |
 | 3-6 | `shops_6.py`（經 `shop_zones.py`） | 兩區多 29、52 個 |
 | 4-1、5-1 | `shops.py` | 多 23、24 個 |
 | 4-2、5-2 | `shops_2.py` | 只有地圖資料可比（JSON 只記輕量版） |
@@ -21,13 +19,15 @@
 | 4-4 | `shops_8.py` | 多 34 個 |
 | 4-5、4-6 | `shops_3.py`（經 `shop_zones.py`） | 只有地圖資料可比 |
 | 5-3 | `shops_9.py` | 只有地圖資料可比 |
-| 5-4 | `shops_10.py` | 店內多 47、店外多 6 個 |
+| 5-4 | `shops_10.py` | 店內多 47、店外多 6 個（2027-01-02 問題 106 起用 `export_old_shop.py` 重建） |
 | 5-5 | `shops_4.py`（經 `shop_zones.py`） | 只有地圖資料可比 |
 | 5-6 | `shops_7.py`（經 `shop_zones.py`） | 只有地圖資料可比 |
 
 2027-01-01 接上 0.1.6.2 後全部重跑過：1-1 因為問題 87 用腳本版本重建過，現在相同；其他結果不變。
 
-多出的 23～52 個推測是相容層切面方式和 Blender 不同；店外少的 92、184 個原因沒查出。兩者都沒有用 Blender 證實。比對只看數量和地圖，**看不出顏色和位置有沒有不同**。
+2027-01-02（問題 100）第 1、2 章 12 間都用腳本重建過，三角形數全部相同。外帶窗、矮牆、轉角小柱的共用零件在 `takeaway_window.py`。
+
+多出的 23～52 個推測是相容層切面方式和 Blender 不同；沒有用 Blender 證實。比對只看數量和地圖，**看不出顏色和位置有沒有不同**。
 
 ## 2. 重建前一定要知道：線上有腳本裡沒有的修改
 | 關 | 修改 | 在哪裡 |
@@ -50,8 +50,10 @@
 | `shops.py` 的 `shop_4_1`、`street` | `a2ca1d6`（12-24 的 11×9） | 線上 4-1 是這版；12-25 的 13×9 重做沒做成模型 |
 
 收進來時改過的兩處：
-- `shops_3.py` 的 `MAP_45` 三列對齊 `docs/levels/data/4-5.json`（12-26 兩次移椅子只改了資料，腳本沒跟著改，重建會被遊戲當成地圖不符）。
+- `shops_3.py`、`shops_4.py` 的地圖改成直接讀 `docs/levels/data/`（`shop_zones.level_grid`），不再抄一份。
 - `art/redesign/check_counters.py` 可以指定資料夾和關卡，地圖改讀 `docs/levels/data/`。
+
+2027-01-02（問題 103）重建 1-3、1-4、1-6、2-3、2-5：`shops_redesign_*` 三支的地圖改成直接讀 `docs/levels/data/`，`art/redesign/maps/` 的複本不再使用。1-3 店外那盆花用腳本版本，之後重建比對相同。
 
 ## 4. 沒收的
 | 東西 | 理由 |
@@ -76,6 +78,10 @@ python3 art/blender/compare_live.py
 python3 art/blender/shops_redesign_alley.py
 ```
 重做版（`shops_redesign_*`）寫到 `assets/glb/redesign/shops/`，不會碰線上檔。其他腳本預設寫到 `art/blender/out/`（git 忽略），但要先載入相容層或在 Blender 裡跑。
+
+### 用 `bpy` 套件建兩區的店
+4-x、5-x 原本是用 Blender 做的。沒有 Blender 程式時可以用 `bpy` 套件（Python 3.13）。2027-01-02 用它重建未修改的 4-5，壓縮後和線上檔逐位元組相同。
+`shop_zones.py` 直接跑會在 fork 後卡住，要另外寫幾行，把它的 `multiprocessing.get_context` 換成照順序跑。
 
 ## 7. 還沒驗證
 - 這台電腦沒有 Blender：陰影烘焙、輕量版剔面、`qa_shops.py`、`qa_zones.py` 都沒跑。

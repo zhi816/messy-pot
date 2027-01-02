@@ -167,8 +167,9 @@ export function sceneryOf({ level, map, view, u, rect = wholeMap(map) }: Sight):
     door = { x: t.x - 10, y: t.y, w: 20, h: b.y - t.y };
   }
   const stocks = here.filter((s) => s.kind === 'buffet').map((s) => stockBadgeBox(view, map, s, u, at(s)));
+  // 機車不是檯面：連騎士的保護框在 takeoutSights
   const tops = here
-    .filter((s) => !['serve', 'chair', 'table', 'entrance', 'belt', 'door'].includes(s.kind))
+    .filter((s) => !['serve', 'chair', 'table', 'entrance', 'belt', 'door', 'curb'].includes(s.kind))
     .map(top);
   return { plates, door, stocks, tops };
 }

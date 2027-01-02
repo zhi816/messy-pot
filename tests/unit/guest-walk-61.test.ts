@@ -30,7 +30,7 @@ const LONGEST: Record<string, number> = {
   '4-3': 10,
   '4-4': 12,
   '4-5': 10,
-  '4-6': 12,
+  '4-6': 15, // 問題 102 改座位後（原 12）
   '5-1': 9,
   '5-2': 10,
   '5-3': 7,
@@ -64,7 +64,8 @@ function longestRoute(levelId: string): number {
     for (const b of counters)
       if (a.id !== b.id) best = Math.max(best, pathDistance(guestPathBetween(map, a, b)));
   if (lv.lane && lv.stand)
-    for (const st of lv.stand) best = Math.max(best, pathDistance(guestPathToStand(lv.lane, st)));
+    for (const [k, st] of lv.stand.entries())
+      best = Math.max(best, pathDistance(guestPathToStand(lv.lane, st, lv.standFrom?.[k])));
   return best;
 }
 

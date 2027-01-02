@@ -227,14 +227,14 @@
    "venue": "alley-diner",
    "door": {"front": "door_alley", "cell": [20, 0]},
    "map": [
-    "#1C2S5C##RC###L#####E##",
-    "3......=t,,hth,hth,,,H#",
-    "S..SC..=h,,,,,,,,,,,,H#",
-    "4......=,hhh,hh,hh,h,H#",
-    "S......,,ttt,tt,tt,t,H#",
-    "S..CS..=,hhh,hh,hh,h,h#",
+    "#1C2S5C##RC###L,,,,#E,#",
+    "3......=t,,hth,hth,,,H,",
+    "S..SC..=h,,,,,,,,,,,,H,",
+    "4......=,hhh,hh,hh,h,H,",
+    "S......,,ttt,tt,tt,t,H,",
+    "S..CS..=,hhh,hh,hh,h,h,",
     "B......,,,,,,,,,,,,,,t#",
-    "#D=TSWC##U######U######"
+    "#D=TSWC=#U#,,,,,U,,,,,#"
    ],
    "cells": [
     23,
@@ -309,7 +309,7 @@
    "tris": {
     "inside": 24438,
     "walls": 17384,
-    "out": 13252,
+    "out": 13248,
     "glass": 132,
     "shade": 1252
    }

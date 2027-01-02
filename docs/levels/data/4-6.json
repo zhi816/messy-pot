@@ -5,15 +5,15 @@
   "name": "商場美食廣場",
   "service": "table",
   "grid": [
-    "#########E###",
-    "#,,,,,,,,,,,#",
-    "#,,,,,,,,,h,#",
-    "#,,,h,h,,,t,=",
-    "#,httttth,h,L",
-    "D,,,h,h,,,,,I",
-    "D,,,,,,,,hth#",
-    "=,,,,hth,,,,T",
-    "#.=C=====W=.#",
+    "#,,,,,,,#E###",
+    ",,,,,,,,,,,,#",
+    "#,h,,,h,h,,,,",
+    "#,t,httttth,=",
+    "#,h,,,h,h,,,L",
+    "D,,ht,,,,,,,I",
+    "D,,,h,,,,hth#",
+    "=,,,,,,,,,,,T",
+    "#..C=====W..#",
     "O...........=",
     "O...........W",
     "O...........=",
@@ -23,10 +23,10 @@
     "#1=1#2C2#3=T#"
   ],
   "crates": {"1": "dough", "2": "tomato", "3": "mozzarella", "4": "mushroom", "5": "bacon"},
-  "tables": [{"kind": "long", "at": [3, 4], "size": [5, 1]}, {"kind": "booth", "at": [10, 6], "size": [1, 1]}, {"kind": "booth", "at": [6, 7], "size": [1, 1]}, {"kind": "square", "at": [10, 3], "size": [1, 1]}],
+  "tables": [{"kind": "long", "at": [5, 3], "size": [5, 1]}, {"kind": "booth", "at": [10, 6], "size": [1, 1]}, {"kind": "booth", "at": [4, 5], "size": [1, 1]}, {"kind": "square", "at": [2, 3], "size": [1, 1]}],
   "spawns": [[3, 7], [8, 7], [3, 10], [9, 10]],
   "screens": [[0, 0, 13, 9], [0, 8, 13, 8]],
-  "doors": [[1, 8], [11, 8]],
+  "doors": [[1, 8], [2, 8], [10, 8], [11, 8]],
   "zones": [{"name": "中庭", "cell": [6, 1]}, {"name": "廚房", "cell": [6, 9]}],
   "features": {"wash": true, "fire": true},
   "orderCycle": [["margherita"], ["cola"], ["mushroom-pizza", "cola"]],
@@ -35,18 +35,18 @@
   "change": {"atSec": 120, "warnSec": 10, "orderCycle": [["bacon-cheese-salad"], ["margherita", "ice-cream"], ["bacon-pizza"]], "opens": [], "text": "換菜單：蘑菇披薩收掉，換成培根披薩、培根起司沙拉和冰淇淋"},
   "teaches": "總驗收：6 位的長桌先整桌一起到，半場換菜單，最後一波人潮",
   "size": [13, 16],
-  "loadAdjust": {"1": 0.6},
-  "starTune": {"1": [0.353, 1.529, 2.35], "2": [0.333, 0.638, 0.99], "3": [0.35, 0.75, 1.15], "4": [0.349, 0.678, 1.05]},
+  "loadAdjust": {"1": 0.456, "2": 0.76, "3": 0.757, "4": 0.762},
+  "starTune": {"1": [0.353, 1.059, 2.176], "2": [0.333, 0.638, 0.99], "3": [0.35, 0.69, 1.15], "4": [0.349, 0.589, 1.05]},
   "generated": {
     "rulesVersion": 6,
     "levelSec": 240,
     "players": {
-      "1": {"intervalSec": 90.3, "orders": 2, "fullScore": 85, "stars": [30, 130, 200]},
+      "1": {"intervalSec": 90.2, "orders": 2, "fullScore": 85, "stars": [30, 90, 185]},
       "2": {"intervalSec": 30.1, "orders": 6, "fullScore": 345, "stars": [115, 220, 340]},
-      "3": {"intervalSec": 22.6, "orders": 8, "fullScore": 500, "stars": [175, 375, 575]},
-      "4": {"intervalSec": 19.3, "orders": 10, "fullScore": 730, "stars": [255, 495, 765]}
+      "3": {"intervalSec": 22.6, "orders": 8, "fullScore": 500, "stars": [175, 345, 575]},
+      "4": {"intervalSec": 19.3, "orders": 10, "fullScore": 730, "stars": [255, 430, 765]}
     },
-    "workSec": {"margherita": 73.711, "cola": 6.94, "mushroom-pizza": 87.94, "bacon-cheese-salad": 43.787, "ice-cream": 7.463, "bacon-pizza": 87.416},
-    "patienceSec": [120.0, 36.0, 120.0]
+    "workSec": {"margherita": 50.314, "cola": 11.305, "mushroom-pizza": 60.352, "bacon-cheese-salad": 43.438, "ice-cream": 10.781, "bacon-pizza": 59.829},
+    "patienceSec": [100.6, 36.0, 120.0]
   }
 }
