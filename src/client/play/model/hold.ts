@@ -79,11 +79,11 @@ const keyOf = (level: LevelDef, width: number, height: number, u: number, safe: 
  * 有寫 ui.headroom 的關上面固定多留（4-4：宇 2026-12-26 20:11、20:25／20:40，招牌本身不挪，
  * 挪了會穿進牆柱）。介面本身照真正的安全區擺。
  */
-/** 2-5 上課鐘倒數條（兩行，對齊右上角時間牌正下方；寬度留空給右側的「暫停」與直式「放下」） */
+/** 2-5 上課鐘倒數條（含學生預訂單，對齊右上角時間牌正下方；寬度留空給右側的「暫停」與直式「放下」） */
 export function bellBarBox(width: number, u: number, safe: Insets): Box {
   const [, , clock] = hudBoxes(width, u, safe);
-  const w = 120 * u;
-  const h = 48 * u;
+  const w = 130 * u;
+  const h = 74 * u;
   return {
     x: clock!.x + clock!.w - w,
     y: clock!.y + clock!.h + 6 * u,

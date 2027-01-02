@@ -23,7 +23,7 @@
   "service": "counter",
   "features": {"wash": false, "fire": false},
   "orderCycle": [["soy-milk"], ["black-tea"], ["sandwich"], ["rice-ball"], ["egg-crepe"], ["radish-cake"]],
-  "bell": {"prep": [[4, 4]], "stall": [[11, 3], [12, 3]], "atSec": [140, 278], "countdownSec": 40, "stallItems": ["rice-ball", "soy-milk", "sandwich"], "wave": [3, 5, 7, 10], "stallCap": 6, "carryMax": 3, "gate": [16, 4], "queue": [[13, 3], [14, 3], [15, 3], [15, 4], [14, 4], [13, 4], [13, 5], [14, 5], [15, 5], [14, 6]]},
+  "bell": {"prep": [[4, 4]], "stall": [[11, 3], [12, 3]], "atSec": [140, 278], "countdownSec": 40, "previewSec": 40, "stallItems": ["rice-ball", "soy-milk", "sandwich"], "wave": [3, 5, 7, 10], "stallCap": 6, "carryMax": 3, "gate": [16, 4], "queue": [[13, 3], [14, 3], [15, 3], [15, 4], [14, 4], [13, 4], [13, 5], [14, 5], [15, 5], [14, 6]]},
   "soloRelief": true,
   "rush": [{"fromSec": 170, "toSec": 205, "gapFactor": 0.75}],
   "sim": {"levelSec": 300, "arrivalIntervalSec": {"1": 38, "2": 25, "3": 16.5, "4": 12}, "patienceSec": {"1": 110, "2": 80, "3": 80, "4": 80}},
