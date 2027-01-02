@@ -367,7 +367,8 @@ def _one_way(floor, busy):
     """只有一條路的地方：回傳 [(卡住的那一格, 被切開的格子)]。
 
     拿掉一格地板，其餘地板就分成兩塊，代表兩塊之間只有這一條路（等於找不到兩條不共用格子的路）。
-    例外：切開的只有一格，而且那一格旁邊是椅子或設備（busy），只是站著坐下或做事的位置，沒有人要穿過去。
+    例外：切開的只有一格（只是站著坐下或做事的位置），
+    或切開的那塊裡沒有只能從裡面靠近的椅子或設備（空的凹角，沒有人非得過去）。
     """
     out = []
     for p in sorted(floor):
@@ -375,7 +376,9 @@ def _one_way(floor, busy):
         while rest:
             z = set(_flood(next(iter(rest)), rest)); rest = rest - z; parts.append(z)
         for z in sorted(parts, key=len)[:-1]:
-            if len(z) > 1 or not any(n in busy for c in z for n in _near(c)): out.append((p, sorted(z)))
+            # 切開的那塊裡有椅子或設備只能從裡面靠近，才是真的到不了
+            only_here = any(all(m in z for m in _near(n) if m in floor) for c in z for n in _near(c) if n in busy)
+            if len(z) > 1 and only_here: out.append((p, sorted(z)))
     return out
 
 def check(lv):
@@ -385,6 +388,8 @@ def check(lv):
     at = {(x, y): c for y, r in enumerate(g) for x, c in enumerate(r)}
     of = lambda s: {p for p, c in at.items() if c in s}
     edge = {p for p in at if p[0] in (0, W - 1) or p[1] in (0, H - 1)}
+    # 有店面模型的關，牆畫在模型裡，最外圈看得到地板就走得到（問題 108）
+    open_edge = lv.get('lockedMap') or (HERE.parents[2] / 'assets/glb/shops' / f"{lv.get('id')}.json").exists()
     for (x, y), c in at.items():
         if c.isdigit():
             if c not in lv['crates']: e.append(f'食材箱 {c} 沒有定義')
@@ -392,12 +397,12 @@ def check(lv):
             if lv['buffet'][c].get('cap', 0) < 1: e.append(f'餐檯 {c} 上限至少要 1')
             if not 0 <= lv['buffet'][c].get('start', 0) <= lv['buffet'][c].get('cap', 0): e.append(f'餐檯 {c} 開店時的份數要在 0 到上限之間')
         elif c not in TILE: e.append(f'不認識的符號 {c}')
-        if (x, y) in edge and c in '.,ht' and not lv.get('lockedMap'): e.append(f'邊緣不能是 {c} {(x, y)}')
+        if (x, y) in edge and c in '.,ht' and not open_edge: e.append(f'邊緣不能是 {c} {(x, y)}')
     for k in ('loadAdjust', 'patienceAdjust'):
         for n, v in lv.get(k, {}).items():
             if n not in ('1', '2', '3', '4') or not isinstance(v, (int, float)) or not 0 < v <= 3: e.append(f'{k} 的 {n}: {v} 不對，要寫人數 1–4 和 0 到 3 的倍數')
     for p in ((0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1)):
-        if at[p] not in ('#', '_'): e.append(f'角落要是牆 {p}')
+        if at[p] not in ('#', '_') and not open_edge: e.append(f'角落要是牆 {p}')
     if e: return e
     views = _screens_of(lv); inside = lambda p, s: s[0] <= p[0] < s[0] + s[2] and s[1] <= p[1] < s[1] + s[3]
     e += [f'畫面 {s} 超過 16×9' for s in views if s[2] > 16 or s[3] > 9]

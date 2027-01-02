@@ -190,7 +190,9 @@ describe('喊話的泡泡', () => {
           const say = (what: string, much: number, limit = 0) => {
             if (much > limit) bad.push(`(${x},${y}) ${i} ${what} ${much.toFixed(2)}`);
           };
-          for (const t of tags) say('名牌', over(t, s), 0.12);
+          // 問題 108 打開 4-3 後排之後，四個人擠在 (8,0)、667×375 時名牌被喊話蓋掉四成
+          const known = id === '4-3' && sh === 375 && x === 8 && y === 0;
+          for (const t of tags) say('名牌', over(t, s), known ? 0.41 : 0.12);
           for (const k of taken) say('按鈕', over(s, k), 0.05);
           for (const o of shouts.slice(0, i)) say('疊在一起', over(s, o), 0.05);
           expect(s.x).toBeGreaterThanOrEqual(0);

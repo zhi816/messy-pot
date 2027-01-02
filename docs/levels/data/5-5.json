@@ -6,7 +6,7 @@
   "service": "buffet",
   "guestPlate": true,
   "grid": [
-    "######E#####",
+    "##,,,#E##,,#",
     "#,,,,,,,,,,=",
     "#,h,h,,hth,I",
     "#,ttt,,,,,,I",
