@@ -549,6 +549,88 @@ def shop_2_4_redesign():
 
 
 # ------------------------------------------------------------------ 2-5 校門口 (17x8, ONE continuous unified model!)
+# ───────── 2-5 校門口：早餐攤和內外分隔（問題 107）。局部座標：x 東、y 北、z 上，公尺 ─────────
+def stripes_25(width, depth, height, y, z, n=8):
+    """紅白直條布：攤車正面、棚子、備餐檯正面同一款，看得出是一組"""
+    w = width / n
+    return [q for i in range(n) for q in B2.wbox_b("trim" if i % 2 else "red", w, depth, height, -width / 2 + w * (i + .5), y, z, .04)]
+
+
+def wheel_25(x, y, z, r=.13):
+    flat = lambda parts: [q for p in parts for q in (p if isinstance(p, list) else [p])]
+    return [*move(flat(B2.cyl_z("iron", r, .05, 16, cap_bot=True)), B2.rot_x(90), (x, y, z)),
+            *move(flat(B2.cyl_z("gold", r * .35, .02, 10, cap_bot=True)), B2.rot_x(90), (x, y - .05, z))]
+
+
+def stall_cart_25():
+    """兩格寬的早餐攤車：車身、輪子、後面兩根柱子撐著條紋棚，棚子上面一塊空白板（之後放預約）。
+
+    車頂高 0.52：上面那兩個菜架由遊戲畫。棚子在後半格不擋菜架；板子放棚子上面，才不會被「攤位 0/6」的牌子蓋住。
+    """
+    out = [*B2.wbox_b("woodDark", 1.44, .60, .04, 0, 0, .14, .05),
+           *B2.wbox_b("red", 1.40, .56, .34, 0, 0, .31, .06),
+           *B2.wbox_b("wood", 1.46, .64, .035, 0, 0, .50, .04),
+           *stripes_25(1.32, .02, .24, -.29, .33)]
+    for x in (-.52, .52):
+        out += wheel_25(x, -.30, .13)
+    for x in (-.69, .69):
+        out.append(post("woodDark", (x, .28, .50), (x, .28, 1.34), .022, .022, 8, k=2))
+    # 空白板：木框、米白板面，什麼都不寫
+    for x in (-.40, .40):
+        out.append(post("woodDark", (x, .36, 1.36), (x, .36, 1.46), .018, .018, 6, k=2))
+    out += B2.wbox_b("woodDark", 1.14, .04, .36, 0, .36, 1.62, .05)
+    out += B2.wbox_b("trim", 1.04, .02, .26, 0, .33, 1.62, .02)
+    out += stripes_25(1.54, .34, .045, .36, 1.36)
+    out += stripes_25(1.54, .025, .09, .185, 1.315, 16)
+    return out
+
+
+def divider_25():
+    """(9,3)～(9,5) 走不到的三格：矮磚牆分開店裡和校門口，上面放保溫箱、紙袋、菜單板（看得到的都拿不走）"""
+    out = [*B2.wbox_b("brick", .52, 2.18, .46, 0, 0, .23, .08),
+           *B2.wbox_b("trim", .60, 2.24, .05, 0, 0, .485, .04)]
+    # 蓋著的保溫箱
+    out += [*B2.wbox_b("red", .40, .52, .24, 0, -.62, .63, .05), *B2.wbox_b("trim", .43, .55, .06, 0, -.62, .78, .03),
+            *B2.wbox_b("woodDark", .16, .05, .035, 0, -.62, .83, .02)]
+    # 一疊摺好的牛皮紙袋
+    for i, (dx, turn_by) in enumerate(((0, 0), (.015, 6), (-.012, -5))):
+        out += move(B2.wbox_b("wood", .26, .34, .04, 0, 0, 0, .04 + i * .03), turn(math.radians(turn_by)), (dx, .02, .53 + i * .042))
+    # 立著的小菜單板
+    out += [*B2.wbox_b("woodDark", .42, .05, .36, 0, .66, .69, .05), *B2.wbox_b("iron", .34, .02, .28, 0, .63, .69, .03)]
+    for i, w in enumerate((.24, .18, .22)):
+        out += B2.wbox_b("trim", w, .012, .028, -.02, .615, .77 - i * .08, .02)
+    return out
+
+
+def menu_stand_25():
+    """落地菜單板：兩腳、深色板面、三道粉筆線"""
+    out = [post("woodDark", (x, 0, 0), (x, 0, .62), .022, .022, 8, k=2) for x in (-.30, .30)]
+    out += [*B2.wbox_b("woodDark", .74, .05, .42, 0, 0, .56, .05), *B2.wbox_b("iron", .64, .02, .32, 0, -.03, .56, .03)]
+    for i, w in enumerate((.40, .30, .36)):
+        out += B2.wbox_b("trim", w, .012, .03, -.04, -.045, .65 - i * .09, .02)
+    out += [*B2.wbox_b("red", .74, .07, .06, 0, 0, .80, .04)]
+    return out
+
+
+def school_sign_25():
+    """路邊的黃色菱形告示牌（不寫字）"""
+    diamond = move(B2.wbox_b("gold", .34, .04, .34, 0, 0, 0, .04), B2.rot_y(45), (0, -.02, 1.02))
+    return [post("iron", (0, 0, 0), (0, 0, 1.0), .025, .025, 8, k=2), *diamond,
+            *B2.wbox_b("iron", .06, .012, .14, 0, -.048, 1.05, .02), *B2.wbox_b("iron", .06, .012, .05, 0, -.048, .92, .02),
+            *B2.wbox_b("woodDark", .20, .20, .05, 0, 0, .025, .05)]
+
+
+def bench_25():
+    """長凳上放兩個蓋著的保溫箱"""
+    out = [*B2.wbox_b("wood", 1.10, .34, .05, 0, 0, .27, .05)]
+    for x in (-.45, .45):
+        out += B2.wbox_b("woodDark", .07, .30, .25, x, 0, .125, .05)
+    for x, slot in ((-.28, "grass"), (.24, "red")):
+        out += [*B2.wbox_b(slot, .40, .30, .22, x, 0, .41, .05), *B2.wbox_b("trim", .43, .33, .05, x, 0, .545, .03),
+                *B2.wbox_b("woodDark", .14, .04, .03, x, 0, .585, .02)]
+    return out
+
+
 def shop_2_5_unified():
     """Single continuous 17x8 school-gate breakfast shop + courtyard model (ZERO void edges, ONE palette!)."""
     pts = [(0, 0, 0), (17.03, 0, 0), (17.03, 8.03, 0), (0, 8.03, 0)]
@@ -647,20 +729,25 @@ def shop_2_5_unified():
         bx, by = s.xy(cx_b, cz_b)
         s.solid.append(S.blob("gold", (bx, by, 0.068), (0.045, 0.045, 0.025), 10, 6, mix=0.0))
 
+    # 校門口的早餐攤、內外分隔、備餐檯（N 4,4）正面同款條紋布（問題 107）
+    s.put(stall_cart_25(), 12.0, 3.5)
+    s.put(divider_25(), 9.5, 4.5)
+    s.put(stripes_25(.66, .02, .26, 0, 0), 4.5, 5 - .022 / T, .24)
+
     # Grouped lively breakfast-stall plaza props strictly in NON-WALKABLE # wall rims/corners!
     s.put(V2.milk_crate_stack("grass", "gold"), 0.48, 0.48, 0.0)
     s.put(V2.mop_bucket_prop("grass"), 0.48, 7.46, 0.0, 20)
     # Front wall # rim (r07: x=9..16): varied clusters of layered flower planters, A-frame easel, wooden bench & milk crates!
-    s.put(V2.layered_shrub_planter(1.16, "red"), 11.4, 7.52, 0.0)
-    s.put(V2.layered_shrub_planter(0.92, "petalA"), 14.5, 7.52, 0.0)
+    s.put(menu_stand_25(), 11.4, 7.45)
+    s.put(bench_25(), 14.6, 7.45)
     s.put(V2.campus_aframe_easel(), 13.0, 7.34, 0.0, 12)
     s.put(S.umbrella_stand(), 9.48, 7.46, 0.0)
     s.put(V2.milk_crate_stack("grass", "trim"), 16.38, 7.44, 0.0, -14)
     # Back wall # rim (r00: x=10..16): wooden stool stack + lush blossom planter!
     s.put(V2.layered_shrub_planter(1.06, "gold"), 16.12, 0.56, 0.0, -90)
     s.put(S.stool_stack(4, "red", 0.23), 15.80, 7.42, 0.0, 12)
-    s.put(V2.layered_shrub_planter(0.96, "red"), 16.38, 1.85, 0.0, -90)
-    s.put(V2.layered_shrub_planter(0.96, "petalA"), 16.38, 6.42, 0.0, -90)
+    s.put(school_sign_25(), 16.38, 1.85)
+    s.put(menu_stand_25(), 16.38, 6.35, 0.0, -90)
     # Cute subtle cream stepping stones embedded flat guiding gate -> stall -> shop (even spacing, zero dark border!)
     for sx_p, sz_p in ((15.6, 4.5), (14.4, 4.5), (10.3, 4.5), (12.0, 2.25), (12.0, 5.25)):
         mx, my = s.xy(sx_p, sz_p)
