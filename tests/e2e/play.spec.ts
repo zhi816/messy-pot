@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { levelById } from '../../src/shared/levels/index.ts';
 import { Cook, closeAll, gather, startLevel } from './cook.ts';
 
 test.afterEach(closeAll);
@@ -79,6 +80,8 @@ test.describe('每一關', () => {
   const levels = (process.env.E2E_LEVELS ?? '').split(',').filter(Boolean);
   for (const [i, level] of levels.entries()) {
     test(`兩人玩完 ${level}`, async ({ browser }) => {
+      // 一局多長看關卡資料，另外留時間給開房、載入和看結果
+      test.setTimeout((levelById(level)!.seconds + 5 * 60) * 1000);
       const cooks = [
         await Cook.open(await browser.newContext(), '小宇', (i * 2) % 24),
         await Cook.open(await browser.newContext(), '阿明', (i * 2 + 1) % 24),
