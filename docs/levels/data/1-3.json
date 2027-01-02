@@ -5,14 +5,14 @@
   "name": "坐滿了",
   "size": [13, 8],
   "grid": [
-    "#CR#E####L#D#",
-    "#,,,,hth,,,,W",
-    "B,,,,,,,,,,,#",
-    "#,h,1S.2C,h,#",
-    "#,t,.S.S.,t,U",
-    "#,h,=C.3=,h,#",
+    "#CR#E,,,,L,D#",
+    ",,,,,hth,,,,W",
+    "B,,,,,,,,,,,,",
+    ",,h,1S.2C,h,,",
+    ",,t,.S.S.,t,U",
+    ",,h,=C.3=,h,#",
     "T,,,,,,,,,###",
-    "#U#=#=#=##___"
+    "#U,=,=,=,#___"
   ],
   "crates": {"1": "wonton", "2": "scallion", "3": "noodle"},
   "spawns": [[1, 1], [5, 2], [11, 3], [4, 6]],
@@ -37,7 +37,7 @@
       "3": {"intervalSec": 15, "orders": 0, "fullScore": 885, "stars": [290, 580, 900]},
       "4": {"intervalSec": 12, "orders": 0, "fullScore": 1110, "stars": [410, 745, 1030]}
     },
-    "workSec": {"winter-melon-tea": 7.987, "wonton-soup": 32.168, "cucumber-salad": 26.416, "dry-noodles": 33.74},
+    "workSec": {"winter-melon-tea": 7.463, "wonton-soup": 32.168, "cucumber-salad": 26.416, "dry-noodles": 33.74},
     "patienceSec": [95, 95, 95, 95]
   }
 }

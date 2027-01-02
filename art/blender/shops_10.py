@@ -463,6 +463,33 @@ def evening_alley_54(s):
     B(S.barrel(.12, .28), 11.82, 8.45, 18)
 
 
+SHOULDER = .60                                                          # 爐台前面那段牆的高度：看得到後面整台機器
+
+
+def shoulder_ledge(s, x_out, x_wall, x_in, walls):
+    """half-height ledge between a dining wing and the stove corner behind it (問題 106). A full-height wall here hid two thirds
+    of the inner fryer and griddle. x_out = the outer wall, x_wall = the kitchen side wall, x_in = the free end, in cells.
+    What stands on it stays on the outer half, out of the way between the camera and the stove."""
+    front, *back = walls
+    s.wall(front, low=('board', .44), high='wall', rail='woodDark', base='woodDark', tall=SHOULDER, coping='woodDark')
+    for p in back:
+        s.wall(p, low=None, high='wall', base=False, tall=SHOULDER, coping='woodDark')
+    side = 1 if x_in > x_out else -1
+    a, b = x_out - side * .10, x_in + side * .03
+    (xa, ya), (xb, yb) = s.xy(a, 1.99), s.xy(b, 2.66)
+    w, d, cx, cy = abs(xb - xa), abs(ya - yb), (xa + xb) / 2, (ya + yb) / 2
+    s.solid += wbox('wainDeep', w - .05, d - .06, SHOULDER - .02, cx, cy, (SHOULDER - .02) / 2, .16)
+    s.solid += wbox('woodDark', w, d, .050, cx, cy, SHOULDER + .012, .08, bottom=True)
+    # the high walls stop here: a timber post closes each of them
+    for px, pz in ((x_wall - side * .07, 2.05), (x_out - side * .07, 2.60)):
+        s.put(S.pillar(HIGH - .02, .20, 'woodDark', foot=False), px, pz)
+    top = SHOULDER + .037
+    at = lambda q: x_out + side * q
+    s.put(plinth_lantern(), at(.22), 2.34, top, 0)
+    s.put(S.barrel(.085, .17), at(.50), 2.36, top, 10)
+    s.put(S.jar(.036, .085, fill='red'), at(.66), 2.44, top)
+
+
 # ------------------------------------------------------------------ main shop builder: 5-4 燈籠夜席
 def shop_5_4():
     """5-4 燈籠夜席 (Lantern Night Pavilion): cruciform old timber house with upper kitchen & left/right/south dining wings,
@@ -527,23 +554,16 @@ def shop_5_4():
     s.wall(g(5), low=None, high='wall', tile=('subway', .48, 1.24), base=False)
     s.solid += hang(g(5), S.hanging_pans(.74, 3, seed=1), g(5).L * .50, 1.24)
     s.wall(g(4), low=None, high='wall', tile=('subway', .48, 1.24), base=False)
-    s.wall(g(3), low=None, high='wall', tile=('subway', .48, 1.24), base=False)
-    s.wall(g(2), low=None, high='wall', tile=('subway', .48, 1.24), base=False)
 
     s.wall(g(7), low=None, high='wall', tile=('subway', .48, 1.24), base=False)
     s.solid += hang(g(7), S.hood(.92, .52, .26), g(7).L * .50, 1.16)
     s.wall(g(8), low=None, high='wall', tile=('subway', .48, 1.24), base=False)
-    s.wall(g(9), low=None, high='wall', tile=('subway', .48, 1.24), base=False)
-    s.wall(g(10), low=None, high='wall', tile=('subway', .48, 1.24), base=False)
 
     # ================= LEFT WING WALL g(0), g(1), g(22), g(23) — 「提燈迎賓茶屋牆」 =================
     # Rice-paper cream stucco + deep walnut wainscoting + rectangular wooden lattice window + indigo noren + tea shelf
     stucco = dict(low=('board', .44), high='wall', rail='woodDark', base='woodDark')
     s.wall(g(0), **stucco)
-    p = g(1)
-    h_ls = Hole(p.L * .52, .86, .56, 1.46, .0, (3, 2), 'woodDark')
-    s.wall(p, holes=[h_ls], **stucco)
-    s.solid += hang(p, indigo_noren(.80, .30), p.L * .52, 1.48)
+    shoulder_ledge(s, .134, .97, 1.82, (g(1), g(2), g(3)))
 
     p = g(22)
     h_lw = Hole(s.u(p, -.03, 5.15), 1.06, .58, 1.54, .0, (3, 3), 'woodDark')
@@ -556,11 +576,7 @@ def shop_5_4():
     # ================= RIGHT WING WALL g(11), g(12) — 「清酒花窗夜席牆」 =================
     # Deep roasted timber paneling (NO stucco — completely asymmetric vs left wall!) + ROUND MOON LATTICE WINDOW + sake bottle rack + hanging scroll
     timber_wall = dict(low=('board', .44), high='wood', rail='gold', base='woodDark')
-    p = g(11)
-    s.wall(p, holes=[], **timber_wall)
-    s.solid += hang(p, tea_shelf(.84), p.L * .50, 1.18)
-    s.solid += hang(p, wall_lantern_sconce(), p.L * .18, 1.32)
-    s.solid += hang(p, wall_lantern_sconce(), p.L * .82, 1.32)
+    shoulder_ledge(s, 13.03, 12.03, 11.18, (g(11), g(10), g(9)))
 
     p = g(12)
     h_moon = Hole(s.u(p, 13.03, 4.55), .88, .66, 1.54, .44, glass=False)
@@ -581,21 +597,15 @@ def shop_5_4():
 
     # Doorway lintel, heavy walnut roof beams, and dark walnut corner pillars (capping low screens cleanly at h=0.55 < 0.56!)
     s.lintel(1.24)
-    s.band([g(0), g(1), g(6), g(11), g(12), g(22)], 1.76, 'woodDark')
+    s.band([g(0), g(6), g(12), g(22)], 1.76, 'woodDark')
     eq = .107 / T
     ends(s, ((-.03 - eq, 6.08 + eq), (13.03 + eq, 6.08 + eq)), w=.28, slot='woodDark')
     for px, pz in ((.74 - .09, 6.08 + .09), (.74 - eq, 8.03 + eq), (3.97 - .03, 8.03 + eq), (10.03 + .03, 8.03 + eq), (12.26 + eq, 8.03 + eq), (12.26 + .09, 6.08 + .09)):
         s.put(S.pillar(.55, .24, 'woodDark', foot=False), px, pz)
 
-    # Deep walnut corner timber columns accentuating the cruciform interior angles (strictly inside '#' walls!)
-    for px, pz in ((1.86, 2.58), (11.14, 2.58)):
-        s.put(S.pillar(HIGH - .02, .16, 'woodDark', foot=False), px, pz)
-
     # ================= HERO PROP: ROWS OF GLOWING PAPER LANTERNS (一排紙燈籠) =================
     # Strung along the back kitchen eave & flanking both dining wings — 100% unclipped in 852x393 & 667x375, 0% SIGHT occlusion!
     lantern_row(s, 2.35, .58, 10.65, .58, z_hi=1.44, n=7, sag=.055, r=.118, h=.200, to='solid')
-    lantern_row(s, .35, 2.86, 1.72, 2.86, z_hi=1.48, n=2, sag=.03, r=.100, h=.175, to='solid')
-    lantern_row(s, 11.28, 2.86, 12.68, 2.86, z_hi=1.50, n=2, sag=.03, r=.100, h=.175, to='solid')
 
     # ================= COUNTERS & STATIONS (100% MATCHING MAP_54) =================
     def bench(x0, z0, x1, z1, wall='', face='', r=.05):

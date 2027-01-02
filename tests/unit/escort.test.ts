@@ -170,8 +170,9 @@ describe('上下樓、兩區', () => {
       const trail = host(b.game, 1)!.tr!;
       // 廚師走過的每一格都是能走的地板，客人照著走不會穿牆
       for (const c of trail) expect(b.game.map.grid.walk[c]).toBe(1);
-      const last = followerSpots(b.game.map, chefAt(b.game, 0), trail, 2)[1]!;
-      floors.add(screenOf(id, Math.round(last.x), Math.round(last.y)));
+      // 剛起步時路還不夠長，後面的人還沒跟上
+      const last = followerSpots(b.game.map, chefAt(b.game, 0), trail, 2).at(-1);
+      if (last) floors.add(screenOf(id, Math.round(last.x), Math.round(last.y)));
     }
     b.run(1);
     expect(floors.size).toBe(2);
@@ -261,7 +262,7 @@ describe('存檔與畫面', () => {
     const view = (g: Game) => hostGroupsOf(new Map(Object.entries(g.entities())), g.level, g.tick, g.map);
     expect(view(restored)).toEqual(view(b.game));
     const [mine] = view(restored);
-    expect(mine!.spots).toHaveLength(3);
+    expect(mine!.spots).toHaveLength(4);
     expect(restored.seatGroup(0, 1, 2)).toBe(true);
   });
 

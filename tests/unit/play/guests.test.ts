@@ -333,9 +333,8 @@ describe('客人位置與進出門模型（model/guests.ts）', () => {
           if (!old) {
             if (g.phase === 'entering') {
               const distDoor = Math.hypot(g.x - door.x, g.y - door.y);
-              const laneStart = lv.lane?.[0];
-              const distLane = laneStart ? Math.hypot(g.x - laneStart[0], g.y - laneStart[1]) : Infinity;
-              const dist = Math.min(distDoor, distLane);
+              const starts = lv.standFrom ?? lv.lane?.slice(0, 1) ?? [];
+              const dist = Math.min(distDoor, ...starts.map(([x, y]) => Math.hypot(g.x - x, g.y - y)));
               expect(
                 dist,
                 `${id} ${crew}P t=${game.tick} ${g.key} 憑空出現在 (${g.x},${g.y})`,

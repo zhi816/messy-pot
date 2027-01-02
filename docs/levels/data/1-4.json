@@ -5,14 +5,14 @@
   "name": "後巷廚房",
   "size": [23, 8],
   "grid": [
-    "#1C2S5C##RC###L#####E##",
-    "3......=t,,hth,hth,,,H#",
-    "S..SC..=h,,,,,,,,,,,,H#",
-    "4......=,hhh,hh,hh,h,H#",
-    "S......,,ttt,tt,tt,t,H#",
-    "S..CS..=,hhh,hh,hh,h,h#",
+    "#1C2S5C##RC###L,,,,#E,#",
+    "3......=t,,hth,hth,,,H,",
+    "S..SC..=h,,,,,,,,,,,,H,",
+    "4......=,hhh,hh,hh,h,H,",
+    "S......,,ttt,tt,tt,t,H,",
+    "S..CS..=,hhh,hh,hh,h,h,",
     "B......,,,,,,,,,,,,,,t#",
-    "#D=TSWC=#U######U######"
+    "#D=TSWC=#U#,,,,,U,,,,,#"
   ],
   "crates": {"1": "wonton", "2": "scallion", "3": "noodle", "4": "rice", "5": "braised-pork"},
   "drinks": {"L": "winter-melon-tea"},

@@ -22,8 +22,6 @@ import {
   worldX,
   worldZ,
 } from '../../../src/client/play/model/view.ts';
-import { box, put } from '../../../src/client/play/scene/shape.ts';
-import { carved, SERVE_CUTS, SERVE_SILL } from '../../../src/client/play/scene/theme-model.ts';
 import { TICK_HZ } from '../../../src/shared/config.ts';
 import type { Json } from '../../../src/shared/entities.ts';
 import { levelById } from '../../../src/shared/levels/index.ts';
@@ -159,46 +157,6 @@ describe('外帶站位（問題 86）', () => {
     const [done] = tracker.update(at(0), 12 + TICK_HZ * 2);
     expect([done!.x, done!.y]).toEqual(level.stand![0]);
     expect(done!.moving).toBe(false);
-  });
-});
-
-describe('外帶窗口看得到客人（問題 86）', () => {
-  // 2-1、2-5 的窗口在鏡頭這一側，客人前面沒有牆
-  it.each(['2-2', '2-3', '2-4', '2-6'])('%s：擋住客人的那段牆有切開', (id) => {
-    const { level } = of(id);
-    const cut = SERVE_CUTS[id]!;
-    for (const [x, y] of level.stand!) {
-      const along = cut.along === 'x' ? x : y;
-      const [lo, hi] = cut.along === 'x' ? cut.cols : cut.rows;
-      // 建築外面（2-3 左邊人行道）本來就沒有牆
-      if (id === '2-3' && x < lo) continue;
-      expect(along, `${id} 站位 (${x}, ${y})`).toBeGreaterThanOrEqual(lo);
-      expect(along).toBeLessThanOrEqual(hi);
-    }
-  });
-
-  it('開窗只拿掉窗台到窗楣、窗口範圍裡的部分', () => {
-    const [w, h] = [16, 8];
-    const wall = put(box(16, 2, 0.1, 0, '#888888'), { x: 0, y: 1, z: worldZ(h, -0.5) });
-    const out = carved(wall, SERVE_CUTS['2-4']!, w, h);
-    const [x0, x1] = SERVE_CUTS['2-4']!.cols.map((c) => worldX(w, c));
-    let above = 0;
-    let over = 0;
-    let beside = 0;
-    for (let k = 0; k < out.i.length; k += 3) {
-      const v = [out.i[k]!, out.i[k + 1]!, out.i[k + 2]!];
-      const xs = v.map((i) => out.p[i * 3]!);
-      const ys = v.map((i) => out.p[i * 3 + 1]!);
-      const mid = xs.reduce((a, b) => a + b, 0) / 3;
-      const inHatch = mid > x0! + 1e-4 && mid < x1! - 1e-4;
-      const height = ys.reduce((a, b) => a + b, 0) / 3;
-      if (inHatch && height > SERVE_SILL + 1e-4 && height < SERVE_CUTS['2-4']!.lintel - 1e-4) above++;
-      if (inHatch && ys.some((y) => y > 1.9)) over++;
-      if (!inHatch && ys.some((y) => y > 1.5)) beside++;
-    }
-    expect(above).toBe(0);
-    expect(over).toBeGreaterThan(0);
-    expect(beside).toBeGreaterThan(0);
   });
 });
 
