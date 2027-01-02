@@ -149,13 +149,16 @@ export const VENUES: readonly VenueDef[] = [...catalog.venues]
   .sort((a, b) => a.order - b.order)
   .map((v) => ({ id: v.id as VenueId, name: v.name, blurb: v.signature }));
 
-/** 一關只用一種容器；只有飲料的單不影響 */
+/**
+ * 這一關沒標成碗的容器是哪一種；只有飲料的單不影響。碗另外有記號（`k: 'bowl'`），
+ * 所以碗和盤子都用的關卡要算盤子，不能看第一道菜，不然乾麵和空盤會畫成碗（問題 101）。全是碗的關卡才算碗。
+ */
 function containerOf(cycles: readonly (readonly string[])[]): Container {
-  for (const r of cycles.flat()) {
-    const { container } = recipeOf(r);
-    if (container) return container;
-  }
-  return 'plate';
+  const used = cycles
+    .flat()
+    .map((r) => recipeOf(r).container)
+    .filter((c) => c !== null);
+  return used.find((c) => c !== 'bowl') ?? used[0] ?? 'plate';
 }
 
 type Spot = [number, number];
