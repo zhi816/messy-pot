@@ -448,7 +448,8 @@ const winterMelonMachine = (): Shape =>
         put(hoop(0.262, 0.016, WOOD, 18), { y: 0.7, z: -0.13 }),
         put(hoop(0.262, 0.016, WOOD, 18), { y: 0.86, z: -0.13 }),
         put(can(0.245, 0.045, WOOD, 18), { y: 0.93, z: -0.13 }),
-        put(winterMelon(), { y: 1.055, z: -0.14, rx: 0.8, s: 1.2 }),
+        // 平放：切面朝上，機器轉到哪一邊都看得出是冬瓜（斜著放，背面只看到綠皮，像一只碗）
+        put(winterMelon(), { y: 1.055, z: -0.14, s: 1.2 }),
         // 正面的冬瓜招牌和出水龍頭
         put(winterMelon(), { y: 0.83, z: 0.13, rx: Math.PI / 2, s: [0.85, 0.3, 0.85] }),
         spigot(0.67, 0.11, INK, BRASS),
