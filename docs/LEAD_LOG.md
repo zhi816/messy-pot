@@ -4,7 +4,7 @@
 > 這個 repo 是公開的，不寫玩家 ID、朋友名字和個人資料。
 
 ## 現在進行中
-> 這一段隨時改成最新狀態，不留舊話。更新：2027-01-02 13:05，Claude Code。
+> 這一段隨時改成最新狀態，不留舊話。更新：2027-01-02 14:25，Claude Code。
 
 | 工作 | 誰在做 | 分支、commit | 做到哪 | 下一步、卡在哪 |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@
 | 試玩後的四項畫面修改（問題 90～93）、帶位三關門口（96）和線上版 0.1.6.5 | 已上線 | `mac/browser-test` `e39abfd`（PR #158；`da566208-cf7a-453d-870f-e8b941d2cd7d`） | 18:31 上線，電腦版 Chrome 兩人看過；退回用 `d1587b83-003d-4b06-8795-9666abe3dd50` | 等宇真手機確認；紀錄 [PR #160](https://github.com/zhi816/messy-pot/pull/160) |
 | 下一版：問題 97（1-2 窗戶）、98（補貨框框）、縮圖重拍 | Claude Code | `mac/browser-test` `2b36375`（PR #163） | 已併入、未部署 | 等下一次部署後真手機確認 |
 | 0.1.6.6 已上線（問題 97～102、106、107、109、110） | 已上線 | `mac/browser-test` `66013c7`（PR #175；Version ID `a8ab6726-f6f8-426d-ad8e-734eb6315f5e`） | 12:14 上線，電腦版 Chrome 實玩過；退回用 `da566208-cf7a-453d-870f-e8b941d2cd7d` | 等宇真手機確認；紀錄 [PR #176](https://github.com/zhi816/messy-pot/pull/176) 等併 |
-| 帶位看得到整組人（問題 111） | 草稿，等宇看圖 | `claude/follow-party-six` [PR #178](https://github.com/zhi816/messy-pot/pull/178) | `npm run check` 通過；真手機、`test:e2e` 沒跑 | 宇看圖；不合併、不部署 |
+| 帶位看得到整組人（問題 111） | 已併入、未上線 | `mac/browser-test` `7f706331`（[PR #178](https://github.com/zhi816/messy-pot/pull/178)，`5379fa07`） | `npm run check` 通過；瀏覽器 24 項有 22 項通過（1-5、1-6 機器人分數不穩，改前也會）；真手機沒試 | 下一版一起部署；修那兩項瀏覽器測試 |
 | 老店餛飩湯和乾麵分不出來（問題 101） | Claude Code | `claude/noodle-bowls-101` `a72eec2`（[草稿 PR #165](https://github.com/zhi816/messy-pot/pull/165)） | 重做完、已合進最新 `mac/browser-test`，`npm run check` 3032 項通過；未合併、未部署 | 可以審；合併和部署 0.1.6.6 由另一個對話處理 |
 | 0.1.6.3 之後 | 還沒派 | 無 | 加快部署前檢查、完整回歸測試排在這版之後 | PR #140（店面建模規範）和 #144（0.1.6.1、0.1.6.2 問題狀態）還沒併；#144 併時 `ISSUES.md` 可能要解衝突 |
 | 1、2 主題重做：地圖和企劃 | Grok 做完 | `grok/issue-72-redesign-spec` `418cae0` | 地圖定案。1-4、1-5、1-6 重排過桌子，2-6 上下對調，這四關的正本在 [drafts/redesign](levels/drafts/redesign/) | 不要再改。企劃書裡這四關是舊的，不要用 |
@@ -77,6 +77,14 @@
 標題的第三段只能用：接班、完成、審查、決定、交班。後面可以加「：」和一句說明。
 
 ## 紀錄
+
+### 2027-01-02 14:25｜Claude Code｜完成：PR #178 併入
+- 做了什麼：[PR #178](https://github.com/zhi816/messy-pot/pull/178) 併入 `mac/browser-test`（`5379fa07`），狀態文件補在 `7f706331`。沒部署、沒動 main。
+- 為什麼這樣做：宇要併 #168、#177、#178；我只併 #178。
+- 怎麼確認的：head 是審過的 `6822ebb`，併完內容一樣；`play`、`next-level`、`pause-quit`、`shop-load`、`update` 和 1-4～1-6 共 24 項，22 項通過。
+- 宇說了什麼：「合併 PR #168 #177 #178」（另一個對話轉來）。
+- 還沒做完、卡在哪：「兩人玩完 1-5、1-6」分數有時不到一星，改之前的程式也一樣（機器人不會帶位）。`check:full`、部署會被它卡到，要先修。[PR #176](https://github.com/zhi816/messy-pot/pull/176) 的 ISSUES 改動和 #178 相鄰，併之前可能要解衝突。
+- 要 Claude 看的：那兩項瀏覽器測試要怎麼改。
 
 ### 2027-01-02 13:00｜Claude Code｜完成：問題 111 草稿 PR（帶 6 人組看得到 6 個人）
 - 做了什麼：開 [PR #178](https://github.com/zhi816/messy-pot/pull/178)。幾人組就畫幾個人，跟隨排成一列；只改畫面。
